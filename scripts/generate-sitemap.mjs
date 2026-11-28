@@ -194,6 +194,10 @@ const routes = [
   { path: "/tools/ai", priority: "0.7", changefreq: "monthly" },
   { path: "/tools/pro", priority: "0.7", changefreq: "monthly" },
   { path: "/feedback", priority: "0.7", changefreq: "monthly" },
+  // Public verification portal. It is prerendered (scripts/prerender.mjs) and
+  // crawlable, but was never listed here, so a crawler working from the
+  // sitemap never reached it.
+  { path: "/verify", priority: "0.6", changefreq: "monthly" },
   { path: "/faq", priority: "0.9", changefreq: "monthly" },
   ...faqArticleRoutes(),
   { path: "/data-request", priority: "0.6", changefreq: "yearly" },
