@@ -23,7 +23,7 @@ exists. **Optional** means the feature is dormant by choice.
 | A1  | Settings     | `site_settings.logo_url`             | null                                               | Logo image URL (or file to upload)                                        |
 | A2  | Settings     | `seo_title`                          | null                                               | Site-wide title, 50-60 chars                                              |
 | A3  | Settings     | `seo_description`                    | null                                               | Site-wide description, 150-160 chars                                      |
-| A4  | Integrations | `google_analytics` (disabled, empty) | **Blocking** for measurement                       | GA4 measurement ID `G-XXXXXXX`                                            |
+| A4  | Integrations | `google_analytics` (configured)     | Configured (`G-MPHE53M93W`, `GTM-NLVBFFH7`)         | GA4 measurement ID `G-MPHE53M93W`, GTM `GTM-NLVBFFH7`                     |
 | A5  | Integrations | `meta_pixel` (disabled, empty)       | Optional                                           | Pixel ID                                                                  |
 | A6  | Integrations | `google_search_console`              | configured (`google61eb…html`)                     | nothing                                                                   |
 | A7  | Settings     | `ad_slots`                           | `{}`                                               | Per-slot AdSense unit IDs, only if manual slots wanted (auto ads run now) |

@@ -99,8 +99,10 @@ export default function AnalyticsScripts() {
       }
 
       // Fallback: static config from siteConfig
-      if (!gaId) gaId = siteConfig.analytics.gaMeasurementId;
-      if (!pixelId) pixelId = siteConfig.metaPixel.pixelId;
+      gaId = (gaId ?? "").trim();
+      if (!gaId) gaId = (siteConfig.analytics.gaMeasurementId ?? "").trim();
+      pixelId = (pixelId ?? "").trim();
+      if (!pixelId) pixelId = (siteConfig.metaPixel.pixelId ?? "").trim();
 
       // Google Tag Manager container, when configured. It goes in through this
       // component rather than index.html so admin routes stay untagged and the

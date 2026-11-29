@@ -64,7 +64,7 @@ const DEFAULT_FORM: SeoFormState = {
     "User-agent: *\nAllow: /\n\nSitemap: https://freluxtools.com/sitemap.xml",
   google_site_verification: "",
   bing_site_verification: "",
-  ga_measurement_id: "",
+  ga_measurement_id: "G-MPHE53M93W",
   meta_pixel_id: "",
 };
 
@@ -616,7 +616,7 @@ export default function AdminSeo() {
                       ga_measurement_id: e.target.value,
                     }))
                   }
-                  placeholder="e.g. G-ABC123XYZ"
+                  placeholder="e.g. G-MPHE53M93W"
                 />
               </AdminField>
 

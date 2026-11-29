@@ -48,9 +48,9 @@ export const siteConfig = {
   metaPixel: {
     pixelId: "", // numeric string
   },
-  // Google Analytics, leave empty until ready.
+  // Google Analytics & Google Tag Manager configuration.
   analytics: {
-    gaMeasurementId: "", // e.g. 'G-XXXXXXXXXX'
+    gaMeasurementId: "G-MPHE53M93W", // Google Analytics 4 / Google Tag Measurement ID
     // Google Tag Manager container. The container loads through
     // AnalyticsScripts (never hardcoded in index.html) so admin surfaces stay
     // untagged and the consent default is always pushed first.

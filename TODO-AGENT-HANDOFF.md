@@ -575,3 +575,25 @@ Built and hardened three key user retention engines in the Frelux workspace and 
    - `npx tsc --noEmit -p tsconfig.app.json`: 0 errors.
    - `npm run lint`: 0 errors.
    - Production Vite build: All 11 steps completed successfully.
+
+## Google Analytics 4 & Google Tag Manager Integration (2026-11-29)
+
+Integrated and configured production Google Tag and Google Tag Manager properties:
+
+1. **Measurement & Container Configuration**:
+   - Wired GA4 / Google Tag Measurement ID `G-MPHE53M93W` into `src/config/site.ts` (`siteConfig.analytics.gaMeasurementId`) alongside existing GTM container `GTM-NLVBFFH7`.
+   - Updated `src/components/AnalyticsScripts.tsx` with robust string sanitization and fallback to `siteConfig.analytics.gaMeasurementId` when database settings are unpopulated.
+   - Updated `src/lib/traffic-report.ts` so admin traffic analytics recognizes static `siteConfig.analytics.gaMeasurementId` fallback.
+   - Set default form state and placeholder in `src/pages/admin/AdminSeo.tsx` to reference `G-MPHE53M93W`.
+   - Updated `docs/ADMIN_FILL_CHECKLIST.md` marking Google Analytics integration as configured.
+   - Added preconnect and dns-prefetch resource hints in `index.html` for `www.googletagmanager.com` and `www.google-analytics.com`.
+2. **Consent Mode v2 & Admin Route Protection**:
+   - Verified that Google Consent Mode v2 default denies (`analytics_storage: 'denied'`, `ad_personalization: 'denied'`) are pushed once before tags load, respecting user cookie preferences.
+   - Admin routes remain strictly untagged.
+   - Added tests in `src/components/AnalyticsScripts.test.tsx` verifying static fallback and `src/lib/analytics.test.ts` verifying custom event dispatch via `window.gtag`.
+3. **Validation**:
+   - 21 unit tests passed across `AnalyticsScripts.test.tsx`, `analytics.test.ts`, and `traffic.test.ts`.
+   - `python3 scripts/check-migration-order.py`: 911 public objects, clean.
+   - `python3 scripts/check-privileged-grants.py`: 55 functions verified.
+   - `npx tsc --noEmit -p tsconfig.app.json`: 0 errors.
+   - `npm run build`: All 11 steps completed successfully.

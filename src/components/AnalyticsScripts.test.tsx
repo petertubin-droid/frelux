@@ -6,7 +6,10 @@ const { builder } = vi.hoisted(() => {
   const b = {
     select: () => b,
     limit: () => b,
-    maybeSingle: async () => ({
+    maybeSingle: async (): Promise<{
+      data: { ga_measurement_id: string | null; meta_pixel_id: string | null } | null;
+      error: unknown;
+    }> => ({
       // Mirrors production: the GA4 property is stored in settings, so the
       // direct tag runs alongside the container.
       data: { ga_measurement_id: "G-MPHE53M93W", meta_pixel_id: null },
@@ -102,6 +105,18 @@ describe("AnalyticsScripts", () => {
     await renderComp();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(headScripts()).not.toContain("gtm.js?id=");
+  });
+
+  it("falls back to siteConfig.analytics.gaMeasurementId when database settings have no GA id", async () => {
+    vi.spyOn(builder, "maybeSingle").mockResolvedValueOnce({
+      data: { ga_measurement_id: null, meta_pixel_id: null },
+      error: null,
+    });
+    await renderComp();
+    await waitFor(() => {
+      expect(headScripts()).toContain("gtag/js?id=G-MPHE53M93W");
+    });
+    expect(headScripts()).toContain("gtag('config','G-MPHE53M93W')");
   });
 
   it("rejects malformed container ids", async () => {

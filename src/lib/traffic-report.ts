@@ -6,6 +6,7 @@
 // can see whether the tag is live without hunting through another screen.
 
 import { getSupabase } from "@/lib/supabase-lazy";
+import { siteConfig } from "@/config/site";
 
 export interface TrafficTotals {
   page_views: number;
@@ -156,8 +157,10 @@ export async function fetchGa4Configuration(): Promise<Ga4Configuration> {
     // fall through to static config
   }
 
-  const statically = import.meta.env.VITE_GA_MEASUREMENT_ID as
-    string | undefined;
+  const statically = (
+    import.meta.env.VITE_GA_MEASUREMENT_ID ||
+    siteConfig.analytics.gaMeasurementId
+  ) as string | undefined;
   if (statically?.trim()) {
     return {
       measurementId: statically.trim(),
