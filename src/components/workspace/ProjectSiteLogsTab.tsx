@@ -881,7 +881,15 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
                     className="rounded-xl border bg-card overflow-hidden hover:shadow-sm transition-shadow"
                   >
                     <div
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setExpandedId(isExpanded ? null : log.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setExpandedId(isExpanded ? null : log.id);
+                        }
+                      }}
                       className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer select-none bg-card hover:bg-muted/20"
                     >
                       <div className="flex items-center gap-3">

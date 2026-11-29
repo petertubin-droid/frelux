@@ -174,10 +174,11 @@ export const ProjectTeamTab: React.FC<Props> = ({ project }) => {
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-5">
-              <label className="text-xs font-medium text-foreground block mb-1">
+              <label htmlFor="collab-invite-email" className="text-xs font-medium text-foreground block mb-1">
                 Collaborator Email *
               </label>
               <Input
+                id="collab-invite-email"
                 type="email"
                 placeholder="engineer@contractor.com"
                 value={inviteEmail}
@@ -188,14 +189,14 @@ export const ProjectTeamTab: React.FC<Props> = ({ project }) => {
             </div>
 
             <div className="sm:col-span-4">
-              <label className="text-xs font-medium text-foreground block mb-1">
+              <label htmlFor="collab-invite-role" className="text-xs font-medium text-foreground block mb-1">
                 Project Role *
               </label>
               <Select
                 value={inviteRole}
                 onValueChange={(val: WorkspaceRole) => setInviteRole(val)}
               >
-                <SelectTrigger className="text-xs">
+                <SelectTrigger id="collab-invite-role" className="text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -211,10 +212,11 @@ export const ProjectTeamTab: React.FC<Props> = ({ project }) => {
             </div>
 
             <div className="sm:col-span-3">
-              <label className="text-xs font-medium text-foreground block mb-1">
+              <label htmlFor="collab-invite-title" className="text-xs font-medium text-foreground block mb-1">
                 Job Title (Optional)
               </label>
               <Input
+                id="collab-invite-title"
                 placeholder="e.g. Structural Consultant"
                 value={inviteTitle}
                 onChange={(e) => setInviteTitle(e.target.value)}
