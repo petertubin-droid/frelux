@@ -4,7 +4,6 @@ import {
   Building2,
   ChevronDown,
   Plus,
-  Users,
   Settings,
   ShieldCheck,
   Check,

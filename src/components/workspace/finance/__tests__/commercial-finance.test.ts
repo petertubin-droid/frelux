@@ -28,7 +28,7 @@ describe("Commercial Contract Financial Math (AIA G701 / G702 / G703)", () => {
     // Period 1: 30% complete, no stored materials
     const p1CurrentPct = 30;
     const p1StoredMaterials = 0;
-    const p1Gross = (adjustedContract * (p1CurrentPct / 100)) + p1StoredMaterials; // 3,300,000
+    const p1Gross = adjustedContract * (p1CurrentPct / 100) + p1StoredMaterials; // 3,300,000
     const p1Retention = p1Gross * (retentionPct / 100); // 165,000
     const p1NetToDate = p1Gross - p1Retention; // 3,135,000
     const p1PreviousNet = 0;
@@ -41,7 +41,7 @@ describe("Commercial Contract Financial Math (AIA G701 / G702 / G703)", () => {
     // Period 2: 60% complete, 500,000 materials stored on site
     const p2CurrentPct = 60;
     const p2StoredMaterials = 500_000;
-    const p2Gross = (adjustedContract * (p2CurrentPct / 100)) + p2StoredMaterials; // 6,600,000 + 500,000 = 7,100,000
+    const p2Gross = adjustedContract * (p2CurrentPct / 100) + p2StoredMaterials; // 6,600,000 + 500,000 = 7,100,000
     const p2Retention = p2Gross * (retentionPct / 100); // 355,000
     const p2NetToDate = p2Gross - p2Retention; // 6,745,000
     const p2PreviousNet = p1NetToDate; // 3,135,000
@@ -61,10 +61,41 @@ describe("Commercial Contract Financial Math (AIA G701 / G702 / G703)", () => {
     const gross = adjustedContract * (currentPct / 100);
     const retention = gross * (retentionPct / 100);
     const netToDate = gross - retention;
-    const prevNet = (adjustedContract * (previousPct / 100)) * (1 - retentionPct / 100);
+    const prevNet =
+      adjustedContract * (previousPct / 100) * (1 - retentionPct / 100);
     const payable = Math.max(0, netToDate - prevNet);
 
     expect(payable).toBe(0);
+  });
+
+  it("calculates 2.5% defects liability half-release retention accurately", () => {
+    const adjustedContract = 40_000_000;
+    const retentionPct = 2.5; // 2.5%
+    const currentPct = 100;
+    const materialsStored = 0;
+
+    const gross = adjustedContract * (currentPct / 100) + materialsStored;
+    const retention = gross * (retentionPct / 100);
+    const netToDate = gross - retention;
+
+    expect(gross).toBe(40_000_000);
+    expect(retention).toBe(1_000_000); // 2.5% of 40m = 1m
+    expect(netToDate).toBe(39_000_000);
+  });
+
+  it("calculates approved change orders schedule impact days accurately", () => {
+    const changeOrders = [
+      { id: "co-1", scheduleImpactDays: 14, status: "approved" },
+      { id: "co-2", scheduleImpactDays: -3, status: "approved" }, // schedule acceleration
+      { id: "co-3", scheduleImpactDays: 20, status: "pending_review" }, // not approved yet
+      { id: "co-4", scheduleImpactDays: 10, status: "rejected" },
+    ];
+
+    const netApprovedDays = changeOrders
+      .filter((co) => co.status === "approved")
+      .reduce((sum, co) => sum + co.scheduleImpactDays, 0);
+
+    expect(netApprovedDays).toBe(11); // 14 - 3 = 11 days
   });
 });
 

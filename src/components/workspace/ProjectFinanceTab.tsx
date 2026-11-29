@@ -1,26 +1,27 @@
-import { ChangeOrdersSection, type ProjectChangeOrder } from "@/components/workspace/finance/ChangeOrdersSection";
-import { SubcontractorClaimsSection, type SubcontractorProgressClaim } from "@/components/workspace/finance/SubcontractorClaimsSection";
+import {
+  ChangeOrdersSection,
+  type ProjectChangeOrder,
+} from "@/components/workspace/finance/ChangeOrdersSection";
+import {
+  SubcontractorClaimsSection,
+  type SubcontractorProgressClaim,
+} from "@/components/workspace/finance/SubcontractorClaimsSection";
 import { FileSignature, Briefcase } from "lucide-react";
 import React, { useState, useMemo } from "react";
 import {
   DollarSign,
-  TrendingUp,
   FileSpreadsheet,
   Download,
   Printer,
   ShieldCheck,
-  Percent,
   Layers,
   ArrowRightLeft,
   Building2,
-  FileText,
-  Info,
 } from "lucide-react";
 import type { DbContractorProject } from "@/types/database";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { formatByCode } from "@/lib/international/currency-format";
 import {
-  convertProjectCurrency,
   buildProjectCurrencySummary,
   ProjectCurrencyConfig,
 } from "@/lib/finance/multi-currency";
@@ -42,7 +43,6 @@ import {
   resolveMarketBoqStandard,
 } from "@/lib/finance/boq-standard";
 import { Button } from "@/components/ui/shadcn/button";
-import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import {
   Select,
@@ -186,7 +186,7 @@ export const ProjectFinanceTab: React.FC<Props> = ({ project }) => {
         retentionPercent: retentionPercent,
         taxResult: taxCalculation,
       },
-      sections: defaultTemplates.slice(0, 4).map((tpl, i) => ({
+      sections: defaultTemplates.slice(0, 4).map((tpl) => ({
         code: tpl.code,
         title: tpl.title,
         subSections: [
@@ -210,6 +210,7 @@ export const ProjectFinanceTab: React.FC<Props> = ({ project }) => {
     });
   }, [
     project,
+    projectLocationStr,
     projectMarket,
     quoteCurrency,
     boqStandard,
@@ -401,10 +402,12 @@ export const ProjectFinanceTab: React.FC<Props> = ({ project }) => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3">
           <div>
             <h4 className="font-semibold text-sm flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-primary" /> Commercial Contract Financial Position
+              <ShieldCheck className="h-4 w-4 text-primary" /> Commercial
+              Contract Financial Position
             </h4>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Original contract sum adjusted for approved variations (AIA G701) and certified progress billings (AIA G702).
+              Original contract sum adjusted for approved variations (AIA G701)
+              and certified progress billings (AIA G702).
             </p>
           </div>
           <span className="text-xs font-mono px-2 py-0.5 rounded bg-muted text-foreground border">
@@ -414,36 +417,48 @@ export const ProjectFinanceTab: React.FC<Props> = ({ project }) => {
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
           <div className="p-3 rounded-lg border bg-card/60">
-            <span className="text-[10px] text-muted-foreground block">Original BOQ Total</span>
+            <span className="text-[10px] text-muted-foreground block">
+              Original BOQ Total
+            </span>
             <span className="font-mono font-bold text-sm text-foreground">
               {formatByCode(originalContractSum, quoteCurrency)}
             </span>
           </div>
 
           <div className="p-3 rounded-lg border bg-card/60">
-            <span className="text-[10px] text-muted-foreground block">Net Approved Variations</span>
-            <span className={`font-mono font-bold text-sm ${netApprovedChangeOrders >= 0 ? "text-foreground" : "text-rose-600"}`}>
+            <span className="text-[10px] text-muted-foreground block">
+              Net Approved Variations
+            </span>
+            <span
+              className={`font-mono font-bold text-sm ${netApprovedChangeOrders >= 0 ? "text-foreground" : "text-rose-600"}`}
+            >
               {netApprovedChangeOrders >= 0 ? "+" : ""}
               {formatByCode(netApprovedChangeOrders, quoteCurrency)}
             </span>
           </div>
 
           <div className="p-3 rounded-lg border bg-primary/10 border-primary/30">
-            <span className="text-[10px] text-primary font-semibold block">Revised Contract Sum</span>
+            <span className="text-[10px] text-primary font-semibold block">
+              Revised Contract Sum
+            </span>
             <span className="font-mono font-bold text-sm text-primary">
               {formatByCode(revisedContractSum, quoteCurrency)}
             </span>
           </div>
 
           <div className="p-3 rounded-lg border bg-card/60">
-            <span className="text-[10px] text-muted-foreground block">Subcontract Work Certified</span>
+            <span className="text-[10px] text-muted-foreground block">
+              Subcontract Work Certified
+            </span>
             <span className="font-mono font-bold text-sm text-emerald-600">
               {formatByCode(totalCertifiedClaims, quoteCurrency)}
             </span>
           </div>
 
           <div className="p-3 rounded-lg border bg-card/60">
-            <span className="text-[10px] text-muted-foreground block">Statutory Retention Held</span>
+            <span className="text-[10px] text-muted-foreground block">
+              Statutory Retention Held
+            </span>
             <span className="font-mono font-bold text-sm text-amber-600">
               {formatByCode(totalRetentionHeld, quoteCurrency)}
             </span>
@@ -522,534 +537,575 @@ export const ProjectFinanceTab: React.FC<Props> = ({ project }) => {
       {activeFinanceSection === "boq" && (
         <div className="space-y-6">
           {/* 3-Tier Multi-Currency Accounting */}
-      <div className="p-6 rounded-xl border bg-card space-y-4">
-        <div className="flex items-center justify-between border-b pb-3">
-          <h4 className="font-semibold text-base flex items-center gap-2">
-            <ArrowRightLeft className="h-5 w-5 text-primary" /> 3-Layer Project
-            Currency Accounting
-          </h4>
-          <span className="text-xs bg-muted px-2.5 py-1 rounded-full text-muted-foreground font-mono">
-            FX Risk Buffer: {(riskMarginBps / 100).toFixed(2)}%
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-          {/* Base Budget */}
-          <div className="p-4 rounded-lg border bg-muted/20 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                1. Project Base Budget
+          <div className="p-6 rounded-xl border bg-card space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h4 className="font-semibold text-base flex items-center gap-2">
+                <ArrowRightLeft className="h-5 w-5 text-primary" /> 3-Layer
+                Project Currency Accounting
+              </h4>
+              <span className="text-xs bg-muted px-2.5 py-1 rounded-full text-muted-foreground font-mono">
+                FX Risk Buffer: {(riskMarginBps / 100).toFixed(2)}%
               </span>
-              <Building2 className="h-4 w-4 text-primary" />
             </div>
-            <div className="text-2xl font-bold">
-              {currencySummary.base.formatted}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {t("Internal accounting & material takeoff baseline.")}
-            </p>
-            {canEditFinancials && (
-              <div className="pt-2">
-                <Label className="text-xs">{t("Base Currency")}</Label>
-                <Select value={baseCurrency} onValueChange={setBaseCurrency}>
-                  <SelectTrigger className="h-8 text-xs mt-1">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {WORLD_CURRENCIES.map((c) => (
-                      <SelectItem
-                        key={c.code}
-                        value={c.code}
-                        className="text-xs"
-                      >
-                        {c.code} — {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-          </div>
 
-          {/* Contractor Settlement */}
-          <div className="p-4 rounded-lg border bg-muted/20 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                2. Contractor Settlement
-              </span>
-              <Layers className="h-4 w-4 text-emerald-600" />
-            </div>
-            <div className="text-2xl font-bold text-emerald-600">
-              {currencySummary.settlement.formatted}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {t("Trade labor and local subcontractor payout currency.")}
-            </p>
-            {canEditFinancials && (
-              <div className="pt-2">
-                <Label className="text-xs">{t("Settlement Currency")}</Label>
-                <Select
-                  value={settlementCurrency}
-                  onValueChange={setSettlementCurrency}
-                >
-                  <SelectTrigger className="h-8 text-xs mt-1">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {WORLD_CURRENCIES.map((c) => (
-                      <SelectItem
-                        key={c.code}
-                        value={c.code}
-                        className="text-xs"
-                      >
-                        {c.code} — {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-          </div>
-
-          {/* Client Quote */}
-          <div className="p-4 rounded-lg border bg-muted/20 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                3. Client Quote / Financing
-              </span>
-              <ShieldCheck className="h-4 w-4 text-blue-600" />
-            </div>
-            <div className="text-2xl font-bold text-blue-600">
-              {currencySummary.clientQuote.formatted}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {t("Contract sum & commercial bank loan underwriting currency.")}
-            </p>
-            {canEditFinancials && (
-              <div className="pt-2">
-                <Label className="text-xs">{t("Client Quote Currency")}</Label>
-                <Select value={quoteCurrency} onValueChange={setQuoteCurrency}>
-                  <SelectTrigger className="h-8 text-xs mt-1">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {WORLD_CURRENCIES.map((c) => (
-                      <SelectItem
-                        key={c.code}
-                        value={c.code}
-                        className="text-xs"
-                      >
-                        {c.code} — {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {canEditFinancials && (
-          <div className="flex items-center gap-4 pt-2">
-            <Label className="text-xs text-muted-foreground whitespace-nowrap">
-              FX Volatility Contingency Margin:
-            </Label>
-            <NumericInput
-              value={riskMarginBps}
-              min={0}
-              max={1000}
-              step={25}
-              onValueChange={setRiskMarginBps}
-              className="w-24 h-8 text-xs font-mono"
-            />
-            <span className="text-xs text-muted-foreground">
-              basis points ({(riskMarginBps / 100).toFixed(2)}%) buffer against
-              exchange rate drift.
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Standard BOQ Assembly & Summary */}
-      <div className="p-6 rounded-xl border bg-card space-y-4">
-        <div className="flex items-center justify-between border-b pb-3">
-          <h4 className="font-semibold text-base flex items-center gap-2">
-            <FileSpreadsheet className="h-5 w-5 text-primary" /> Standardized
-            Bill of Quantities (BOQ)
-          </h4>
-          <div className="flex items-center gap-2">
-            <Label className="text-xs font-medium">Standard:</Label>
-            <Select
-              value={boqStandard}
-              onValueChange={(val: BoqStandard) => setBoqStandard(val)}
-            >
-              <SelectTrigger className="w-36 h-8 text-xs font-semibold">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="BESMM4">
-                  {t("BESMM4 (NIQS Nigeria)")}
-                </SelectItem>
-                <SelectItem value="NRM2">{t("NRM2 (RICS)")}</SelectItem>
-                <SelectItem value="SMM7">{t("SMM7 (Commonwealth)")}</SelectItem>
-                <SelectItem value="CESMM4">{t("CESMM4 (Civil)")}</SelectItem>
-                <SelectItem value="CSI_MASTERFORMAT">
-                  {t("CSI MasterFormat")}
-                </SelectItem>
-                <SelectItem value="ICMS">{t("ICMS (Global)")}</SelectItem>
-                <SelectItem value="Commercial">{t("Commercial")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {/* Commercial Markups Row */}
-        {canEditFinancials && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-3 rounded-lg bg-muted/20 border text-xs">
-            <div>
-              <Label className="text-xs text-muted-foreground">
-                Preliminaries (%)
-              </Label>
-              <NumericInput
-                value={prelimsPercent}
-                min={0}
-                max={30}
-                onValueChange={setPrelimsPercent}
-                className="h-7 text-xs mt-1"
-              />
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground">
-                Overhead & Profit (%)
-              </Label>
-              <NumericInput
-                value={ohpPercent}
-                min={0}
-                max={40}
-                onValueChange={setOhpPercent}
-                className="h-7 text-xs mt-1"
-              />
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground">
-                Contingency (%)
-              </Label>
-              <NumericInput
-                value={contingencyPercent}
-                min={0}
-                max={25}
-                onValueChange={setContingencyPercent}
-                className="h-7 text-xs mt-1"
-              />
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground">
-                Retention / Holdback (%)
-              </Label>
-              <NumericInput
-                value={retentionPercent}
-                min={0}
-                max={20}
-                onValueChange={setRetentionPercent}
-                className="h-7 text-xs mt-1"
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Collection Summary Card */}
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="bg-muted/40 border-b text-left">
-                <th className="p-2.5 font-semibold">{t("Cost Component")}</th>
-                <th className="p-2.5 font-semibold">{t("Standard Basis")}</th>
-                <th className="p-2.5 font-semibold text-right">
-                  Amount ({quoteCurrency})
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              <tr>
-                <td className="p-2.5 font-medium">
-                  {t("Measured Building Works")}
-                </td>
-                <td className="p-2.5 text-muted-foreground">
-                  {t("Takeoff calculations & quantities")}
-                </td>
-                <td className="p-2.5 text-right font-semibold">
-                  {formatByCode(
-                    boqDocument.summary.measuredWorksTotal,
-                    quoteCurrency,
-                  )}
-                </td>
-              </tr>
-              {boqDocument.summary.preliminariesAmount > 0 && (
-                <tr>
-                  <td className="p-2.5">
-                    {t("Preliminaries & General Requirements")}
-                  </td>
-                  <td className="p-2.5 text-muted-foreground">
-                    {prelimsPercent}% of measured works
-                  </td>
-                  <td className="p-2.5 text-right">
-                    {formatByCode(
-                      boqDocument.summary.preliminariesAmount,
-                      quoteCurrency,
-                    )}
-                  </td>
-                </tr>
-              )}
-              {boqDocument.summary.overheadProfitAmount > 0 && (
-                <tr>
-                  <td className="p-2.5">
-                    {t("Contractor Overhead & Profit (OH&P)")}
-                  </td>
-                  <td className="p-2.5 text-muted-foreground">
-                    {ohpPercent}% markup
-                  </td>
-                  <td className="p-2.5 text-right">
-                    {formatByCode(
-                      boqDocument.summary.overheadProfitAmount,
-                      quoteCurrency,
-                    )}
-                  </td>
-                </tr>
-              )}
-              {boqDocument.summary.contingencyAmount > 0 && (
-                <tr>
-                  <td className="p-2.5">{t("Construction Contingency")}</td>
-                  <td className="p-2.5 text-muted-foreground">
-                    {contingencyPercent}% unforeseen reserve
-                  </td>
-                  <td className="p-2.5 text-right">
-                    {formatByCode(
-                      boqDocument.summary.contingencyAmount,
-                      quoteCurrency,
-                    )}
-                  </td>
-                </tr>
-              )}
-              <tr className="bg-muted/20">
-                <td className="p-2.5 font-semibold">
-                  {t("Net Contract Sum (Excl. Tax)")}
-                </td>
-                <td className="p-2.5 text-muted-foreground">
-                  {t("Commercial subtotal")}
-                </td>
-                <td className="p-2.5 text-right font-semibold">
-                  {formatByCode(
-                    boqDocument.summary.subtotalBeforeTax,
-                    quoteCurrency,
-                  )}
-                </td>
-              </tr>
-              <tr>
-                <td className="p-2.5 text-muted-foreground">
-                  Statutory Tax (
-                  {taxCalculation.provenance[0]?.taxCode || "Tax"})
-                </td>
-                <td className="p-2.5 text-muted-foreground">
-                  {taxCalculation.status === "calculated"
-                    ? `${((taxCalculation.provenance[0]?.rate ?? 0) * 100).toFixed(1)}%`
-                    : "Reviewer-approved rate required"}
-                </td>
-                <td className="p-2.5 text-right font-medium">
-                  {taxCalculation.status === "calculated"
-                    ? formatByCode(boqDocument.summary.taxAmount, quoteCurrency)
-                    : "—"}
-                </td>
-              </tr>
-              <tr className="bg-primary/5 font-bold text-sm">
-                <td className="p-3 text-primary">
-                  {t("GROSS BILL OF QUANTITIES TOTAL")}
-                </td>
-                <td className="p-3 text-xs text-muted-foreground font-normal">
-                  Standard {boqStandard} schedule
-                </td>
-                <td className="p-3 text-right text-primary">
-                  {formatByCode(boqDocument.summary.grossTotal, quoteCurrency)}
-                </td>
-              </tr>
-              {boqDocument.summary.retentionAmount > 0 && (
-                <tr className="text-muted-foreground">
-                  <td className="p-2.5">
-                    {t("Less Statutory Holdback / Retention")}
-                  </td>
-                  <td className="p-2.5">
-                    {retentionPercent}% held during defects liability period
-                  </td>
-                  <td className="p-2.5 text-right text-rose-600">
-                    -
-                    {formatByCode(
-                      boqDocument.summary.retentionAmount,
-                      quoteCurrency,
-                    )}
-                  </td>
-                </tr>
-              )}
-              {boqDocument.summary.retentionAmount > 0 && (
-                <tr className="font-bold text-xs bg-muted/30">
-                  <td className="p-2.5">
-                    {t("Net Initial Contract Draw Baseline")}
-                  </td>
-                  <td className="p-2.5 text-muted-foreground">
-                    {t("Payable during construction phases")}
-                  </td>
-                  <td className="p-2.5 text-right">
-                    {formatByCode(
-                      boqDocument.summary.netPayableTotal,
-                      quoteCurrency,
-                    )}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Measured Work Sections & Granular Rate Breakdown */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h4 className="text-sm font-semibold text-foreground">
-              {t("Measured Work Sections & Granular Rate Build-Up")}
-            </h4>
-            <span className="text-xs text-muted-foreground">
-              Standard {boqStandard} Method of Measurement
-            </span>
-          </div>
-
-          <div className="space-y-3">
-            {boqDocument.sections.map((sec) => {
-              const allItems = sec.subSections.flatMap((sub) => sub.items);
-              return (
-                <div
-                  key={sec.id || sec.code}
-                  className="rounded-lg border bg-card/60 overflow-hidden"
-                >
-                  <div className="flex items-center justify-between bg-muted/40 px-3 py-2 text-xs font-semibold border-b">
-                    <span>
-                      Section {sec.code}: {sec.title}
-                    </span>
-                    <span>{formatByCode(sec.sectionTotal, quoteCurrency)}</span>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-[11px]">
-                      <thead>
-                        <tr className="border-b bg-muted/20 text-muted-foreground text-left">
-                          <th className="p-2 w-12">{t("Item")}</th>
-                          <th className="p-2">{t("Description")}</th>
-                          <th className="p-2 w-14">{t("Unit")}</th>
-                          <th className="p-2 w-14 text-right">{t("Qty")}</th>
-                          <th className="p-2 text-right">{t("Mat.")}</th>
-                          <th className="p-2 text-right">{t("Labor")}</th>
-                          <th className="p-2 text-right">{t("Plant")}</th>
-                          <th className="p-2 text-right">{t("Haulage")}</th>
-                          <th className="p-2 text-right">{t("OH&P")}</th>
-                          <th className="p-2 text-right">{t("Unit Rate")}</th>
-                          <th className="p-2 text-right">{t("Total")}</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border/40">
-                        {allItems.map((item) => (
-                          <tr
-                            key={item.itemNumber}
-                            className="hover:bg-muted/10"
-                          >
-                            <td className="p-2 font-mono text-muted-foreground">
-                              {item.itemNumber}
-                            </td>
-                            <td className="p-2 font-medium">
-                              {item.description}
-                            </td>
-                            <td className="p-2 text-muted-foreground">
-                              {item.unit}
-                            </td>
-                            <td className="p-2 text-right">{item.quantity}</td>
-                            <td className="p-2 text-right text-muted-foreground">
-                              {formatByCode(item.materialRate, quoteCurrency)}
-                            </td>
-                            <td className="p-2 text-right text-muted-foreground">
-                              {formatByCode(item.laborRate, quoteCurrency)}
-                            </td>
-                            <td className="p-2 text-right text-muted-foreground">
-                              {formatByCode(item.plantRate, quoteCurrency)}
-                            </td>
-                            <td className="p-2 text-right text-muted-foreground">
-                              {formatByCode(
-                                item.transportRate || 0,
-                                quoteCurrency,
-                              )}
-                            </td>
-                            <td className="p-2 text-right text-muted-foreground">
-                              {formatByCode(
-                                (item.overheadRate || 0) +
-                                  (item.profitRate || 0),
-                                quoteCurrency,
-                              )}
-                            </td>
-                            <td className="p-2 text-right font-semibold">
-                              {formatByCode(item.unitRate, quoteCurrency)}
-                            </td>
-                            <td className="p-2 text-right font-semibold text-primary">
-                              {formatByCode(item.totalCost, quoteCurrency)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+              {/* Base Budget */}
+              <div className="p-4 rounded-lg border bg-muted/20 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    1. Project Base Budget
+                  </span>
+                  <Building2 className="h-4 w-4 text-primary" />
                 </div>
-              );
-            })}
-          </div>
-        </div>
+                <div className="text-2xl font-bold">
+                  {currencySummary.base.formatted}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t("Internal accounting & material takeoff baseline.")}
+                </p>
+                {canEditFinancials && (
+                  <div className="pt-2">
+                    <Label className="text-xs">{t("Base Currency")}</Label>
+                    <Select
+                      value={baseCurrency}
+                      onValueChange={setBaseCurrency}
+                    >
+                      <SelectTrigger className="h-8 text-xs mt-1">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {WORLD_CURRENCIES.map((c) => (
+                          <SelectItem
+                            key={c.code}
+                            value={c.code}
+                            className="text-xs"
+                          >
+                            {c.code} — {c.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
 
-        {/* Commercial Tender Governance & Sign-Off */}
-        <div className="rounded-lg border border-border/80 bg-muted/20 p-4 text-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-semibold text-foreground">
-              {t(
-                "Commercial Tender Governance & Quantity Surveyor Verification",
-              )}
-            </span>
-            <span className="text-[11px] text-muted-foreground">
-              {boqStandard === "BESMM4"
-                ? "NIQS / QSRBN Standard"
-                : "RICS / Commonwealth Standard"}
-            </span>
-          </div>
-          <p className="text-muted-foreground mb-3 text-[11px]">
-            {t(
-              "Binding tenders and commercial bank facilities require valuation by a licensed Quantity Surveyor. Generated schedules reflect standard method measurement rules.",
+              {/* Contractor Settlement */}
+              <div className="p-4 rounded-lg border bg-muted/20 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    2. Contractor Settlement
+                  </span>
+                  <Layers className="h-4 w-4 text-emerald-600" />
+                </div>
+                <div className="text-2xl font-bold text-emerald-600">
+                  {currencySummary.settlement.formatted}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t("Trade labor and local subcontractor payout currency.")}
+                </p>
+                {canEditFinancials && (
+                  <div className="pt-2">
+                    <Label className="text-xs">
+                      {t("Settlement Currency")}
+                    </Label>
+                    <Select
+                      value={settlementCurrency}
+                      onValueChange={setSettlementCurrency}
+                    >
+                      <SelectTrigger className="h-8 text-xs mt-1">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {WORLD_CURRENCIES.map((c) => (
+                          <SelectItem
+                            key={c.code}
+                            value={c.code}
+                            className="text-xs"
+                          >
+                            {c.code} — {c.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+
+              {/* Client Quote */}
+              <div className="p-4 rounded-lg border bg-muted/20 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    3. Client Quote / Financing
+                  </span>
+                  <ShieldCheck className="h-4 w-4 text-blue-600" />
+                </div>
+                <div className="text-2xl font-bold text-blue-600">
+                  {currencySummary.clientQuote.formatted}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "Contract sum & commercial bank loan underwriting currency.",
+                  )}
+                </p>
+                {canEditFinancials && (
+                  <div className="pt-2">
+                    <Label className="text-xs">
+                      {t("Client Quote Currency")}
+                    </Label>
+                    <Select
+                      value={quoteCurrency}
+                      onValueChange={setQuoteCurrency}
+                    >
+                      <SelectTrigger className="h-8 text-xs mt-1">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {WORLD_CURRENCIES.map((c) => (
+                          <SelectItem
+                            key={c.code}
+                            value={c.code}
+                            className="text-xs"
+                          >
+                            {c.code} — {c.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {canEditFinancials && (
+              <div className="flex items-center gap-4 pt-2">
+                <Label className="text-xs text-muted-foreground whitespace-nowrap">
+                  FX Volatility Contingency Margin:
+                </Label>
+                <NumericInput
+                  value={riskMarginBps}
+                  min={0}
+                  max={1000}
+                  step={25}
+                  onValueChange={setRiskMarginBps}
+                  className="w-24 h-8 text-xs font-mono"
+                />
+                <span className="text-xs text-muted-foreground">
+                  basis points ({(riskMarginBps / 100).toFixed(2)}%) buffer
+                  against exchange rate drift.
+                </span>
+              </div>
             )}
-          </p>
-          <div className="grid sm:grid-cols-3 gap-3 border-t border-border/60 pt-3 text-[11px]">
-            <div>
-              <span className="text-muted-foreground block">
-                {t("Measurement Basis")}
-              </span>
-              <span className="font-medium text-foreground">{boqStandard}</span>
+          </div>
+
+          {/* Standard BOQ Assembly & Summary */}
+          <div className="p-6 rounded-xl border bg-card space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h4 className="font-semibold text-base flex items-center gap-2">
+                <FileSpreadsheet className="h-5 w-5 text-primary" />{" "}
+                Standardized Bill of Quantities (BOQ)
+              </h4>
+              <div className="flex items-center gap-2">
+                <Label className="text-xs font-medium">Standard:</Label>
+                <Select
+                  value={boqStandard}
+                  onValueChange={(val: BoqStandard) => setBoqStandard(val)}
+                >
+                  <SelectTrigger className="w-36 h-8 text-xs font-semibold">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="BESMM4">
+                      {t("BESMM4 (NIQS Nigeria)")}
+                    </SelectItem>
+                    <SelectItem value="NRM2">{t("NRM2 (RICS)")}</SelectItem>
+                    <SelectItem value="SMM7">
+                      {t("SMM7 (Commonwealth)")}
+                    </SelectItem>
+                    <SelectItem value="CESMM4">
+                      {t("CESMM4 (Civil)")}
+                    </SelectItem>
+                    <SelectItem value="CSI_MASTERFORMAT">
+                      {t("CSI MasterFormat")}
+                    </SelectItem>
+                    <SelectItem value="ICMS">{t("ICMS (Global)")}</SelectItem>
+                    <SelectItem value="Commercial">
+                      {t("Commercial")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <div>
-              <span className="text-muted-foreground block">
-                {t("Rate Build-Up Model")}
-              </span>
-              <span className="font-medium text-foreground">
-                {t("Granular (Mat + Lab + Plt + Log + OH&P)")}
-              </span>
+
+            {/* Commercial Markups Row */}
+            {canEditFinancials && (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-3 rounded-lg bg-muted/20 border text-xs">
+                <div>
+                  <Label className="text-xs text-muted-foreground">
+                    Preliminaries (%)
+                  </Label>
+                  <NumericInput
+                    value={prelimsPercent}
+                    min={0}
+                    max={30}
+                    onValueChange={setPrelimsPercent}
+                    className="h-7 text-xs mt-1"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">
+                    Overhead & Profit (%)
+                  </Label>
+                  <NumericInput
+                    value={ohpPercent}
+                    min={0}
+                    max={40}
+                    onValueChange={setOhpPercent}
+                    className="h-7 text-xs mt-1"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">
+                    Contingency (%)
+                  </Label>
+                  <NumericInput
+                    value={contingencyPercent}
+                    min={0}
+                    max={25}
+                    onValueChange={setContingencyPercent}
+                    className="h-7 text-xs mt-1"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">
+                    Retention / Holdback (%)
+                  </Label>
+                  <NumericInput
+                    value={retentionPercent}
+                    min={0}
+                    max={20}
+                    onValueChange={setRetentionPercent}
+                    className="h-7 text-xs mt-1"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Collection Summary Card */}
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="bg-muted/40 border-b text-left">
+                    <th className="p-2.5 font-semibold">
+                      {t("Cost Component")}
+                    </th>
+                    <th className="p-2.5 font-semibold">
+                      {t("Standard Basis")}
+                    </th>
+                    <th className="p-2.5 font-semibold text-right">
+                      Amount ({quoteCurrency})
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  <tr>
+                    <td className="p-2.5 font-medium">
+                      {t("Measured Building Works")}
+                    </td>
+                    <td className="p-2.5 text-muted-foreground">
+                      {t("Takeoff calculations & quantities")}
+                    </td>
+                    <td className="p-2.5 text-right font-semibold">
+                      {formatByCode(
+                        boqDocument.summary.measuredWorksTotal,
+                        quoteCurrency,
+                      )}
+                    </td>
+                  </tr>
+                  {boqDocument.summary.preliminariesAmount > 0 && (
+                    <tr>
+                      <td className="p-2.5">
+                        {t("Preliminaries & General Requirements")}
+                      </td>
+                      <td className="p-2.5 text-muted-foreground">
+                        {prelimsPercent}% of measured works
+                      </td>
+                      <td className="p-2.5 text-right">
+                        {formatByCode(
+                          boqDocument.summary.preliminariesAmount,
+                          quoteCurrency,
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                  {boqDocument.summary.overheadProfitAmount > 0 && (
+                    <tr>
+                      <td className="p-2.5">
+                        {t("Contractor Overhead & Profit (OH&P)")}
+                      </td>
+                      <td className="p-2.5 text-muted-foreground">
+                        {ohpPercent}% markup
+                      </td>
+                      <td className="p-2.5 text-right">
+                        {formatByCode(
+                          boqDocument.summary.overheadProfitAmount,
+                          quoteCurrency,
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                  {boqDocument.summary.contingencyAmount > 0 && (
+                    <tr>
+                      <td className="p-2.5">{t("Construction Contingency")}</td>
+                      <td className="p-2.5 text-muted-foreground">
+                        {contingencyPercent}% unforeseen reserve
+                      </td>
+                      <td className="p-2.5 text-right">
+                        {formatByCode(
+                          boqDocument.summary.contingencyAmount,
+                          quoteCurrency,
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                  <tr className="bg-muted/20">
+                    <td className="p-2.5 font-semibold">
+                      {t("Net Contract Sum (Excl. Tax)")}
+                    </td>
+                    <td className="p-2.5 text-muted-foreground">
+                      {t("Commercial subtotal")}
+                    </td>
+                    <td className="p-2.5 text-right font-semibold">
+                      {formatByCode(
+                        boqDocument.summary.subtotalBeforeTax,
+                        quoteCurrency,
+                      )}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="p-2.5 text-muted-foreground">
+                      Statutory Tax (
+                      {taxCalculation.provenance[0]?.taxCode || "Tax"})
+                    </td>
+                    <td className="p-2.5 text-muted-foreground">
+                      {taxCalculation.status === "calculated"
+                        ? `${((taxCalculation.provenance[0]?.rate ?? 0) * 100).toFixed(1)}%`
+                        : "Reviewer-approved rate required"}
+                    </td>
+                    <td className="p-2.5 text-right font-medium">
+                      {taxCalculation.status === "calculated"
+                        ? formatByCode(
+                            boqDocument.summary.taxAmount,
+                            quoteCurrency,
+                          )
+                        : "—"}
+                    </td>
+                  </tr>
+                  <tr className="bg-primary/5 font-bold text-sm">
+                    <td className="p-3 text-primary">
+                      {t("GROSS BILL OF QUANTITIES TOTAL")}
+                    </td>
+                    <td className="p-3 text-xs text-muted-foreground font-normal">
+                      Standard {boqStandard} schedule
+                    </td>
+                    <td className="p-3 text-right text-primary">
+                      {formatByCode(
+                        boqDocument.summary.grossTotal,
+                        quoteCurrency,
+                      )}
+                    </td>
+                  </tr>
+                  {boqDocument.summary.retentionAmount > 0 && (
+                    <tr className="text-muted-foreground">
+                      <td className="p-2.5">
+                        {t("Less Statutory Holdback / Retention")}
+                      </td>
+                      <td className="p-2.5">
+                        {retentionPercent}% held during defects liability period
+                      </td>
+                      <td className="p-2.5 text-right text-rose-600">
+                        -
+                        {formatByCode(
+                          boqDocument.summary.retentionAmount,
+                          quoteCurrency,
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                  {boqDocument.summary.retentionAmount > 0 && (
+                    <tr className="font-bold text-xs bg-muted/30">
+                      <td className="p-2.5">
+                        {t("Net Initial Contract Draw Baseline")}
+                      </td>
+                      <td className="p-2.5 text-muted-foreground">
+                        {t("Payable during construction phases")}
+                      </td>
+                      <td className="p-2.5 text-right">
+                        {formatByCode(
+                          boqDocument.summary.netPayableTotal,
+                          quoteCurrency,
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
-            <div>
-              <span className="text-muted-foreground block">
-                {t("Audit Trail")}
-              </span>
-              <span className="font-medium text-foreground">
-                {t("Deterministic Formula Verification")}
-              </span>
+
+            {/* Measured Work Sections & Granular Rate Breakdown */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-semibold text-foreground">
+                  {t("Measured Work Sections & Granular Rate Build-Up")}
+                </h4>
+                <span className="text-xs text-muted-foreground">
+                  Standard {boqStandard} Method of Measurement
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                {boqDocument.sections.map((sec) => {
+                  const allItems = sec.subSections.flatMap((sub) => sub.items);
+                  return (
+                    <div
+                      key={sec.id || sec.code}
+                      className="rounded-lg border bg-card/60 overflow-hidden"
+                    >
+                      <div className="flex items-center justify-between bg-muted/40 px-3 py-2 text-xs font-semibold border-b">
+                        <span>
+                          Section {sec.code}: {sec.title}
+                        </span>
+                        <span>
+                          {formatByCode(sec.sectionTotal, quoteCurrency)}
+                        </span>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-[11px]">
+                          <thead>
+                            <tr className="border-b bg-muted/20 text-muted-foreground text-left">
+                              <th className="p-2 w-12">{t("Item")}</th>
+                              <th className="p-2">{t("Description")}</th>
+                              <th className="p-2 w-14">{t("Unit")}</th>
+                              <th className="p-2 w-14 text-right">
+                                {t("Qty")}
+                              </th>
+                              <th className="p-2 text-right">{t("Mat.")}</th>
+                              <th className="p-2 text-right">{t("Labor")}</th>
+                              <th className="p-2 text-right">{t("Plant")}</th>
+                              <th className="p-2 text-right">{t("Haulage")}</th>
+                              <th className="p-2 text-right">{t("OH&P")}</th>
+                              <th className="p-2 text-right">
+                                {t("Unit Rate")}
+                              </th>
+                              <th className="p-2 text-right">{t("Total")}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border/40">
+                            {allItems.map((item) => (
+                              <tr
+                                key={item.itemNumber}
+                                className="hover:bg-muted/10"
+                              >
+                                <td className="p-2 font-mono text-muted-foreground">
+                                  {item.itemNumber}
+                                </td>
+                                <td className="p-2 font-medium">
+                                  {item.description}
+                                </td>
+                                <td className="p-2 text-muted-foreground">
+                                  {item.unit}
+                                </td>
+                                <td className="p-2 text-right">
+                                  {item.quantity}
+                                </td>
+                                <td className="p-2 text-right text-muted-foreground">
+                                  {formatByCode(
+                                    item.materialRate,
+                                    quoteCurrency,
+                                  )}
+                                </td>
+                                <td className="p-2 text-right text-muted-foreground">
+                                  {formatByCode(item.laborRate, quoteCurrency)}
+                                </td>
+                                <td className="p-2 text-right text-muted-foreground">
+                                  {formatByCode(item.plantRate, quoteCurrency)}
+                                </td>
+                                <td className="p-2 text-right text-muted-foreground">
+                                  {formatByCode(
+                                    item.transportRate || 0,
+                                    quoteCurrency,
+                                  )}
+                                </td>
+                                <td className="p-2 text-right text-muted-foreground">
+                                  {formatByCode(
+                                    (item.overheadRate || 0) +
+                                      (item.profitRate || 0),
+                                    quoteCurrency,
+                                  )}
+                                </td>
+                                <td className="p-2 text-right font-semibold">
+                                  {formatByCode(item.unitRate, quoteCurrency)}
+                                </td>
+                                <td className="p-2 text-right font-semibold text-primary">
+                                  {formatByCode(item.totalCost, quoteCurrency)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Commercial Tender Governance & Sign-Off */}
+            <div className="rounded-lg border border-border/80 bg-muted/20 p-4 text-xs">
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-semibold text-foreground">
+                  {t(
+                    "Commercial Tender Governance & Quantity Surveyor Verification",
+                  )}
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  {boqStandard === "BESMM4"
+                    ? "NIQS / QSRBN Standard"
+                    : "RICS / Commonwealth Standard"}
+                </span>
+              </div>
+              <p className="text-muted-foreground mb-3 text-[11px]">
+                {t(
+                  "Binding tenders and commercial bank facilities require valuation by a licensed Quantity Surveyor. Generated schedules reflect standard method measurement rules.",
+                )}
+              </p>
+              <div className="grid sm:grid-cols-3 gap-3 border-t border-border/60 pt-3 text-[11px]">
+                <div>
+                  <span className="text-muted-foreground block">
+                    {t("Measurement Basis")}
+                  </span>
+                  <span className="font-medium text-foreground">
+                    {boqStandard}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground block">
+                    {t("Rate Build-Up Model")}
+                  </span>
+                  <span className="font-medium text-foreground">
+                    {t("Granular (Mat + Lab + Plt + Log + OH&P)")}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground block">
+                    {t("Audit Trail")}
+                  </span>
+                  <span className="font-medium text-foreground">
+                    {t("Deterministic Formula Verification")}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
         </div>
       )}
     </div>

@@ -3,9 +3,13 @@ import {
   currencySymbolOrCode,
 } from "@/lib/international/currency-format";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
+  useParams,
+  Link,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
+import {
   TrendingUp,
   ClipboardList,
   FileText,
@@ -137,7 +141,22 @@ export default function ProjectDetail() {
   });
 
   const [project, setProject] = useState<DbContractorProject | null>(null);
-  const [tab, setTab] = useState<Tab>("overview");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = useMemo(() => {
+    const raw = searchParams.get("view") || searchParams.get("tab");
+    if (raw && TABS.some((item) => item.key === raw)) {
+      return raw as Tab;
+    }
+    return "overview";
+  }, [searchParams]);
+  const [tab, setTab] = useState<Tab>(initialTab);
+
+  useEffect(() => {
+    const raw = searchParams.get("view") || searchParams.get("tab");
+    if (raw && TABS.some((item) => item.key === raw) && raw !== tab) {
+      setTab(raw as Tab);
+    }
+  }, [searchParams, tab]);
   const [loading, setLoading] = useState(true);
   const [calculations, setCalculations] = useState<DbProjectCalculation[]>([]);
   const [shoppingItems, setShoppingItems] = useState<ShoppingItemWithActual[]>(
@@ -316,7 +335,18 @@ export default function ProjectDetail() {
               <Button
                 variant="ghost"
                 key={t.key}
-                onClick={() => setTab(t.key)}
+                onClick={() => {
+                  setTab(t.key);
+                  setSearchParams(
+                    (prev) => {
+                      const next = new URLSearchParams(prev);
+                      next.set("tab", t.key);
+                      next.delete("view");
+                      return next;
+                    },
+                    { replace: true },
+                  );
+                }}
                 className={`inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-all duration-200 ${
                   tab === t.key
                     ? "border-primary text-primary"
@@ -1058,7 +1088,8 @@ export default function ProjectDetail() {
                       Remote Client & Diaspora Sponsor Portal
                     </h3>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Real-time visibility for overseas property owners, diaspora sponsors, and commercial investors.
+                      Real-time visibility for overseas property owners,
+                      diaspora sponsors, and commercial investors.
                     </p>
                   </div>
                 </div>
@@ -1071,7 +1102,8 @@ export default function ProjectDetail() {
                       await navigator.clipboard.writeText(url);
                       toast({
                         title: "Client Portal Link Copied",
-                        message: "Share this link with your diaspora client for live read-only visibility.",
+                        message:
+                          "Share this link with your diaspora client for live read-only visibility.",
                         variant: "success",
                       });
                     } catch {
@@ -1094,10 +1126,12 @@ export default function ProjectDetail() {
                 >
                   <div>
                     <span className="font-semibold text-foreground flex items-center gap-1">
-                      <ShieldCheck className="h-4 w-4 text-emerald-600" /> Milestone Escrow Protection
+                      <ShieldCheck className="h-4 w-4 text-emerald-600" />{" "}
+                      Milestone Escrow Protection
                     </span>
                     <p className="text-muted-foreground text-[11px] mt-1">
-                      Fund construction milestones safely. Disbursements release only when verified by site logs.
+                      Fund construction milestones safely. Disbursements release
+                      only when verified by site logs.
                     </p>
                   </div>
                   <span className="text-primary font-medium text-[11px] mt-2 inline-flex items-center gap-1">
@@ -1111,10 +1145,12 @@ export default function ProjectDetail() {
                 >
                   <div>
                     <span className="font-semibold text-foreground flex items-center gap-1">
-                      <TrendingUp className="h-4 w-4 text-primary" /> Remittance & FX Inflation Hedge
+                      <TrendingUp className="h-4 w-4 text-primary" /> Remittance
+                      & FX Inflation Hedge
                     </span>
                     <p className="text-muted-foreground text-[11px] mt-1">
-                      Track USD/GBP/EUR funding tranches against local construction material inflation rates.
+                      Track USD/GBP/EUR funding tranches against local
+                      construction material inflation rates.
                     </p>
                   </div>
                   <span className="text-primary font-medium text-[11px] mt-2 inline-flex items-center gap-1">
@@ -1128,10 +1164,12 @@ export default function ProjectDetail() {
                 >
                   <div>
                     <span className="font-semibold text-foreground flex items-center gap-1">
-                      <FileCheck className="h-4 w-4 text-blue-600" /> Tamper-Proof Cryptographic Receipts
+                      <FileCheck className="h-4 w-4 text-blue-600" />{" "}
+                      Tamper-Proof Cryptographic Receipts
                     </span>
                     <p className="text-muted-foreground text-[11px] mt-1">
-                      Verify on-chain OpenTimestamps and cryptographic hashes for all client estimates and BOQs.
+                      Verify on-chain OpenTimestamps and cryptographic hashes
+                      for all client estimates and BOQs.
                     </p>
                   </div>
                   <span className="text-primary font-medium text-[11px] mt-2 inline-flex items-center gap-1">

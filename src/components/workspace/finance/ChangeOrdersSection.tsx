@@ -155,7 +155,9 @@ export const ChangeOrdersSection: React.FC<Props> = ({
     .filter((o) => o.status === "approved")
     .reduce((sum, o) => sum + o.scheduleImpactDays, 0);
 
-  const pendingCount = changeOrders.filter((o) => o.status === "pending_review").length;
+  const pendingCount = changeOrders.filter(
+    (o) => o.status === "pending_review",
+  ).length;
 
   const filteredOrders = changeOrders.filter((o) => {
     if (filterStatus === "all") return true;
@@ -197,7 +199,8 @@ export const ChangeOrdersSection: React.FC<Props> = ({
           <div className="flex items-center gap-1.5">
             <Clock className="h-4 w-4 text-primary" />
             <span className="text-xl font-bold font-mono text-foreground">
-              {netApprovedDays > 0 ? `+${netApprovedDays}` : netApprovedDays} Days
+              {netApprovedDays > 0 ? `+${netApprovedDays}` : netApprovedDays}{" "}
+              Days
             </span>
           </div>
           <span className="text-xs text-muted-foreground block">
@@ -225,17 +228,21 @@ export const ChangeOrdersSection: React.FC<Props> = ({
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl border bg-card/60">
         <div>
           <h4 className="font-semibold text-base flex items-center gap-2">
-            <FileSignature className="h-5 w-5 text-primary" /> Change Orders Ledger (AIA G701 / FIDIC)
+            <FileSignature className="h-5 w-5 text-primary" /> Change Orders
+            Ledger (AIA G701 / FIDIC)
           </h4>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Formal adjustments to project scope, contract sum, and completion schedule with full audit trail.
+            Formal adjustments to project scope, contract sum, and completion
+            schedule with full audit trail.
           </p>
         </div>
         <div className="flex items-center gap-2">
           {canEdit && !showCreate && (
             <Button
               onClick={() => {
-                setCoNumber(`CO-${String(changeOrders.length + 1).padStart(3, "0")}`);
+                setCoNumber(
+                  `CO-${String(changeOrders.length + 1).padStart(3, "0")}`,
+                );
                 setShowCreate(true);
               }}
               size="sm"
@@ -255,7 +262,8 @@ export const ChangeOrdersSection: React.FC<Props> = ({
         >
           <div className="flex items-center justify-between border-b pb-3">
             <h4 className="font-semibold text-sm flex items-center gap-2">
-              <FileSignature className="h-4 w-4 text-primary" /> Record Contract Change Order (AIA G701)
+              <FileSignature className="h-4 w-4 text-primary" /> Record Contract
+              Change Order (AIA G701)
             </h4>
             <Button
               type="button"
@@ -269,8 +277,11 @@ export const ChangeOrdersSection: React.FC<Props> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-3">
-              <Label className="text-xs">{t("CO Number")} *</Label>
+              <Label htmlFor="co-number" className="text-xs">
+                {t("CO Number")} *
+              </Label>
               <Input
+                id="co-number"
                 value={coNumber}
                 onChange={(e) => setCoNumber(e.target.value)}
                 required
@@ -279,8 +290,11 @@ export const ChangeOrdersSection: React.FC<Props> = ({
             </div>
 
             <div className="sm:col-span-9">
-              <Label className="text-xs">{t("Change Order Title / Scope Summary")} *</Label>
+              <Label htmlFor="co-title" className="text-xs">
+                {t("Change Order Title / Scope Summary")} *
+              </Label>
               <Input
+                id="co-title"
                 placeholder="e.g. Additional foundation pile reinforcement due to high groundwater table"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -290,31 +304,51 @@ export const ChangeOrdersSection: React.FC<Props> = ({
             </div>
 
             <div className="sm:col-span-4">
-              <Label className="text-xs">{t("Trade / Spec Section")}</Label>
-              <Select
-                value={tradePackage}
-                onValueChange={setTradePackage}
-              >
-                <SelectTrigger className="text-xs mt-1">
+              <Label htmlFor="co-trade" className="text-xs">
+                {t("Trade / Spec Section")}
+              </Label>
+              <Select value={tradePackage} onValueChange={setTradePackage}>
+                <SelectTrigger id="co-trade" className="text-xs mt-1">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Civil & Substructure">Civil & Substructure</SelectItem>
-                  <SelectItem value="Structural Concrete">Structural Concrete</SelectItem>
-                  <SelectItem value="Masonry & Partitions">Masonry & Partitions</SelectItem>
-                  <SelectItem value="Roofing & Waterproofing">Roofing & Waterproofing</SelectItem>
-                  <SelectItem value="Electrical & MEP">Electrical & MEP</SelectItem>
-                  <SelectItem value="Plumbing & Drainage">Plumbing & Drainage</SelectItem>
-                  <SelectItem value="Doors, Windows & Glazing">Doors, Windows & Glazing</SelectItem>
-                  <SelectItem value="Finishes & Screeding">Finishes & Screeding</SelectItem>
-                  <SelectItem value="External Works & Landscaping">External Works & Landscaping</SelectItem>
+                  <SelectItem value="Civil & Substructure">
+                    Civil & Substructure
+                  </SelectItem>
+                  <SelectItem value="Structural Concrete">
+                    Structural Concrete
+                  </SelectItem>
+                  <SelectItem value="Masonry & Partitions">
+                    Masonry & Partitions
+                  </SelectItem>
+                  <SelectItem value="Roofing & Waterproofing">
+                    Roofing & Waterproofing
+                  </SelectItem>
+                  <SelectItem value="Electrical & MEP">
+                    Electrical & MEP
+                  </SelectItem>
+                  <SelectItem value="Plumbing & Drainage">
+                    Plumbing & Drainage
+                  </SelectItem>
+                  <SelectItem value="Doors, Windows & Glazing">
+                    Doors, Windows & Glazing
+                  </SelectItem>
+                  <SelectItem value="Finishes & Screeding">
+                    Finishes & Screeding
+                  </SelectItem>
+                  <SelectItem value="External Works & Landscaping">
+                    External Works & Landscaping
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="sm:col-span-4">
-              <Label className="text-xs">{t("Originating Party / Requested By")}</Label>
+              <Label htmlFor="co-requested-by" className="text-xs">
+                {t("Originating Party / Requested By")}
+              </Label>
               <Input
+                id="co-requested-by"
                 value={requestedBy}
                 onChange={(e) => setRequestedBy(e.target.value)}
                 placeholder="e.g. Client Instruction"
@@ -323,8 +357,11 @@ export const ChangeOrdersSection: React.FC<Props> = ({
             </div>
 
             <div className="sm:col-span-4">
-              <Label className="text-xs">{t("Cost Impact")} ({currency})</Label>
+              <Label htmlFor="co-cost" className="text-xs">
+                {t("Cost Impact")} ({currency})
+              </Label>
               <NumericInput
+                id="co-cost"
                 value={costImpact}
                 onValueChange={(val: number) => setCostImpact(val || 0)}
                 placeholder="Positive for addition, negative for deduction"
@@ -333,8 +370,11 @@ export const ChangeOrdersSection: React.FC<Props> = ({
             </div>
 
             <div className="sm:col-span-4">
-              <Label className="text-xs">{t("Schedule Extension")} ({t("Days")})</Label>
+              <Label htmlFor="co-schedule" className="text-xs">
+                {t("Schedule Extension")} ({t("Days")})
+              </Label>
               <NumericInput
+                id="co-schedule"
                 value={scheduleImpactDays}
                 onValueChange={(val: number) => setScheduleImpactDays(val || 0)}
                 placeholder="e.g. 5 days"
@@ -343,8 +383,11 @@ export const ChangeOrdersSection: React.FC<Props> = ({
             </div>
 
             <div className="sm:col-span-12">
-              <Label className="text-xs">{t("Engineering Justification / Scope Description")}</Label>
+              <Label htmlFor="co-description" className="text-xs">
+                {t("Engineering Justification / Scope Description")}
+              </Label>
               <Textarea
+                id="co-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Detailed explanation of the site condition or client request justifying the scope and cost modification..."
@@ -374,7 +417,9 @@ export const ChangeOrdersSection: React.FC<Props> = ({
       <div className="rounded-xl border bg-card overflow-hidden">
         <div className="p-4 border-b bg-muted/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-foreground">Filter Orders:</span>
+            <span className="text-xs font-semibold text-foreground">
+              Filter Orders:
+            </span>
             <div className="flex items-center gap-1 text-xs">
               {["all", "pending_review", "approved", "rejected"].map((st) => (
                 <button
@@ -399,9 +444,12 @@ export const ChangeOrdersSection: React.FC<Props> = ({
         {filteredOrders.length === 0 ? (
           <div className="p-12 text-center rounded-xl space-y-3">
             <FileSignature className="h-10 w-10 text-muted-foreground/40 mx-auto" />
-            <h4 className="font-semibold text-sm">No Change Orders in this view</h4>
+            <h4 className="font-semibold text-sm">
+              No Change Orders in this view
+            </h4>
             <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-              Track project variations and schedule changes here to maintain commercial integrity.
+              Track project variations and schedule changes here to maintain
+              commercial integrity.
             </p>
             {canEdit && !showCreate && (
               <Button
@@ -433,8 +481,8 @@ export const ChangeOrdersSection: React.FC<Props> = ({
                         order.status === "approved"
                           ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
                           : order.status === "rejected"
-                          ? "bg-rose-500/10 text-rose-600 border-rose-500/20"
-                          : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                            ? "bg-rose-500/10 text-rose-600 border-rose-500/20"
+                            : "bg-amber-500/10 text-amber-600 border-amber-500/20"
                       }`}
                     >
                       {order.status.replace("_", " ").toUpperCase()}
@@ -454,7 +502,11 @@ export const ChangeOrdersSection: React.FC<Props> = ({
                     </span>
                     {order.scheduleImpactDays !== 0 && (
                       <span className="font-mono text-foreground">
-                        Schedule: {order.scheduleImpactDays > 0 ? `+${order.scheduleImpactDays}` : order.scheduleImpactDays} days
+                        Schedule:{" "}
+                        {order.scheduleImpactDays > 0
+                          ? `+${order.scheduleImpactDays}`
+                          : order.scheduleImpactDays}{" "}
+                        days
                       </span>
                     )}
                     {order.approvedBy && (
@@ -468,7 +520,9 @@ export const ChangeOrdersSection: React.FC<Props> = ({
                 <div className="flex flex-row sm:flex-col items-end justify-between sm:justify-center gap-2 shrink-0">
                   <span
                     className={`font-mono font-bold text-sm ${
-                      order.costImpact >= 0 ? "text-foreground" : "text-rose-600"
+                      order.costImpact >= 0
+                        ? "text-foreground"
+                        : "text-rose-600"
                     }`}
                   >
                     {order.costImpact >= 0 ? "+" : ""}
@@ -481,7 +535,9 @@ export const ChangeOrdersSection: React.FC<Props> = ({
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => handleUpdateStatus(order.id, "approved")}
+                          onClick={() =>
+                            handleUpdateStatus(order.id, "approved")
+                          }
                           className="h-7 text-xs text-emerald-600 border-emerald-500/30 hover:bg-emerald-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Approve
@@ -489,7 +545,9 @@ export const ChangeOrdersSection: React.FC<Props> = ({
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => handleUpdateStatus(order.id, "rejected")}
+                          onClick={() =>
+                            handleUpdateStatus(order.id, "rejected")
+                          }
                           className="h-7 text-xs text-rose-600 border-rose-500/30 hover:bg-rose-50"
                         >
                           <XCircle className="h-3.5 w-3.5 mr-1" /> Reject
