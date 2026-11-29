@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Calendar,
   Clock,
   Users,
   Sun,
-  CloudRain,
   AlertTriangle,
   CheckCircle,
   XCircle,
@@ -15,11 +14,16 @@ import {
   ChevronDown,
   ChevronUp,
   FileCheck,
+  TrendingUp,
+  AlertCircle,
+  Check,
+  RotateCcw,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import type { DbContractorProject } from "@/types/database";
 import type { ProjectSiteLog, MaterialUsageRecord } from "@/types/workspace";
+import type { ShoppingItemWithActual } from "@/lib/project-intelligence";
 import {
   fetchProjectSiteLogs,
   createProjectSiteLog,
@@ -42,9 +46,15 @@ import { NumericInput } from "@/components/ui/NumericInput";
 
 interface Props {
   project: DbContractorProject;
+  shoppingItems?: ShoppingItemWithActual[];
+  formatMoney?: (value: number) => string;
 }
 
-export const ProjectSiteLogsTab: React.FC<Props> = ({ project }) => {
+export const ProjectSiteLogsTab: React.FC<Props> = ({
+  project,
+  shoppingItems = [],
+  formatMoney: _formatMoney,
+}) => {
   const { t } = useLanguage();
   const { user } = useAuth();
   const { can, currentRole, activeWorkspace } = useWorkspace();
@@ -55,6 +65,10 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({ project }) => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [activeSubView, setActiveSubView] = useState<"logs" | "reconciliation">("logs");
+
+  // Local storage draft key for field resilience
+  const draftKey = `frelux_sitelog_draft_${project.id}`;
 
   // New log form state
   const [logDate, setLogDate] = useState(
@@ -68,28 +82,97 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({ project }) => {
   const [equipmentOnSite, setEquipmentOnSite] = useState("");
   const [safetyIncidents, setSafetyIncidents] = useState("");
   const [delaysIssues, setDelaysIssues] = useState("");
+  const [materials, setMaterials] = useState<MaterialUsageRecord[]>([]);
 
-  // Material usage rows
-  const [materials, setMaterials] = useState<MaterialUsageRecord[]>([
-    { material_name: "", quantity: 0, unit: "units", purpose: "" },
+  // Restores local draft on mount if available
+  const [hasRestoredDraft, setHasRestoredDraft] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(draftKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.workPerformed || parsed.materials?.length) {
+          if (parsed.logDate) setLogDate(parsed.logDate);
+          if (parsed.shift) setShift(parsed.shift);
+          if (parsed.weatherCondition) setWeatherCondition(parsed.weatherCondition);
+          if (parsed.temperatureCelsius) setTemperatureCelsius(parsed.temperatureCelsius);
+          if (parsed.workersCount) setWorkersCount(parsed.workersCount);
+          if (parsed.workPerformed) setWorkPerformed(parsed.workPerformed);
+          if (parsed.equipmentOnSite) setEquipmentOnSite(parsed.equipmentOnSite);
+          if (parsed.safetyIncidents) setSafetyIncidents(parsed.safetyIncidents);
+          if (parsed.delaysIssues) setDelaysIssues(parsed.delaysIssues);
+          if (Array.isArray(parsed.materials)) setMaterials(parsed.materials);
+          setHasRestoredDraft(true);
+        }
+      }
+    } catch {
+      // ignore draft parse error
+    }
+  }, [draftKey]);
+
+  // Persists local draft when user edits form
+  useEffect(() => {
+    if (!showCreate) return;
+    try {
+      const payload = {
+        logDate,
+        shift,
+        weatherCondition,
+        temperatureCelsius,
+        workersCount,
+        workPerformed,
+        equipmentOnSite,
+        safetyIncidents,
+        delaysIssues,
+        materials,
+      };
+      localStorage.setItem(draftKey, JSON.stringify(payload));
+    } catch {
+      // ignore
+    }
+  }, [
+    showCreate,
+    draftKey,
+    logDate,
+    shift,
+    weatherCondition,
+    temperatureCelsius,
+    workersCount,
+    workPerformed,
+    equipmentOnSite,
+    safetyIncidents,
+    delaysIssues,
+    materials,
   ]);
+
+  const clearDraft = useCallback(() => {
+    try {
+      localStorage.removeItem(draftKey);
+      setHasRestoredDraft(false);
+    } catch {
+      // ignore
+    }
+  }, [draftKey]);
+
+  // Temporary row for adding materials
+  const [tempMatName, setTempMatName] = useState("");
+  const [tempMatQty, setTempMatQty] = useState<number>(0);
+  const [tempMatUnit, setTempMatUnit] = useState("bags");
+  const [tempMatPurpose, setTempMatNotes] = useState("");
 
   const loadLogs = useCallback(async () => {
     setLoading(true);
-    try {
-      const { data, error } = await fetchProjectSiteLogs(project.id);
-      if (error) {
-        toast({
-          title: "Failed to load site logs",
-          message: error,
-          variant: "error",
-        });
-      } else {
-        setLogs(data);
-      }
-    } finally {
-      setLoading(false);
+    const { data, error } = await fetchProjectSiteLogs(project.id);
+    if (error) {
+      toast({
+        title: "Could not load site logs",
+        message: error,
+        variant: "error",
+      });
+    } else {
+      setLogs(data);
     }
+    setLoading(false);
   }, [project.id, toast]);
 
   useEffect(() => {
@@ -97,29 +180,38 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({ project }) => {
   }, [loadLogs]);
 
   const handleAddMaterialRow = () => {
+    if (!tempMatName.trim() || tempMatQty <= 0) {
+      toast({
+        title: "Material name and quantity required",
+        variant: "error",
+      });
+      return;
+    }
     setMaterials((prev) => [
       ...prev,
-      { material_name: "", quantity: 0, unit: "bags", purpose: "" },
+      {
+        material_name: tempMatName.trim(),
+        quantity: tempMatQty,
+        unit: tempMatUnit.trim(),
+        purpose: tempMatPurpose.trim() || undefined,
+      },
     ]);
+    setTempMatName("");
+    setTempMatQty(0);
+    setTempMatNotes("");
   };
 
   const handleRemoveMaterialRow = (idx: number) => {
     setMaterials((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const handleMaterialChange = (
-    idx: number,
-    field: keyof MaterialUsageRecord,
-    val: unknown,
-  ) => {
-    setMaterials((prev) =>
-      prev.map((item, i) => (i === idx ? { ...item, [field]: val } : item)),
-    );
+  const handleSelectBoqMaterial = (item: ShoppingItemWithActual) => {
+    setTempMatName(item.name);
+    setTempMatUnit(item.unit || "units");
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
     if (!workPerformed.trim()) {
       toast({
         title: "Work performed description is required",
@@ -130,50 +222,52 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({ project }) => {
 
     setSubmitting(true);
     try {
-      const validMaterials = materials.filter(
-        (m) => m.material_name.trim().length > 0 && m.quantity > 0,
-      );
-
-      const res = await createProjectSiteLog({
+      const payload: Parameters<typeof createProjectSiteLog>[0] = {
         project_id: project.id,
-        workspace_id: project.workspace_id || activeWorkspace?.id || null,
-        created_by: user.id,
+        workspace_id: activeWorkspace?.id || null,
+        created_by: user?.id || "",
         log_date: logDate,
         shift,
-        weather_condition: weatherCondition || null,
+        weather_condition: weatherCondition,
         temperature_celsius: temperatureCelsius
           ? parseFloat(temperatureCelsius)
           : null,
-        workers_count: Number(workersCount) || 0,
+        workers_count: workersCount,
         work_performed: workPerformed.trim(),
-        material_usage: validMaterials,
         equipment_on_site: equipmentOnSite.trim() || null,
+        material_usage: materials.length > 0 ? materials : [],
         safety_incidents: safetyIncidents.trim() || null,
         delays_issues: delaysIssues.trim() || null,
         attachments: [],
         status: "submitted",
-      });
+      };
 
-      if (res.error) {
+      const { data, error } = await createProjectSiteLog(payload);
+
+      if (error) {
         toast({
-          title: "Error submitting site log",
-          message: res.error,
+          title: "Failed to record site log",
+          message: error,
           variant: "error",
         });
       } else {
         toast({
-          title: "Daily site log recorded successfully!",
+          title: "Daily Site Log Recorded",
+          message: `Logged ${logDate} (${shift} shift) with ${materials.length} material lines`,
           variant: "success",
         });
+        clearDraft();
         setShowCreate(false);
         setWorkPerformed("");
-        setMaterials([
-          { material_name: "", quantity: 0, unit: "units", purpose: "" },
-        ]);
         setEquipmentOnSite("");
         setSafetyIncidents("");
         setDelaysIssues("");
-        await loadLogs();
+        setMaterials([]);
+        if (data) {
+          setLogs((prev) => [data, ...prev]);
+        } else {
+          loadLogs();
+        }
       }
     } finally {
       setSubmitting(false);
@@ -184,511 +278,769 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({ project }) => {
     logId: string,
     status: "approved" | "rejected",
   ) => {
-    const res = await updateProjectSiteLogStatus(logId, status);
-    if (res.error) {
-      toast({ title: "Update failed", message: res.error, variant: "error" });
+    const { error } = await updateProjectSiteLogStatus(logId, status);
+    if (error) {
+      toast({
+        title: "Status update failed",
+        message: error,
+        variant: "error",
+      });
     } else {
       toast({
-        title: status === "approved" ? "Log Approved" : "Log Marked Rejected",
+        title: `Site log ${status}`,
         variant: "success",
       });
-      await loadLogs();
+      setLogs((prev) =>
+        prev.map((l) => (l.id === logId ? { ...l, status } : l)),
+      );
     }
   };
 
-  const canCreateLog =
+  // Material consumption reconciliation vs BOQ estimated quantities
+  const materialReconciliation = useMemo(() => {
+    // 1. Aggregate consumption from logs
+    const consumedMap = new Map<string, { totalQty: number; unit: string; logsCount: number }>();
+    
+    logs.forEach((log) => {
+      if (Array.isArray(log.material_usage)) {
+        log.material_usage.forEach((mat) => {
+          if (!mat || !mat.material_name) return;
+          const key = mat.material_name.toLowerCase().trim();
+          const existing = consumedMap.get(key) || { totalQty: 0, unit: mat.unit || "", logsCount: 0 };
+          existing.totalQty += Number(mat.quantity) || 0;
+          existing.logsCount += 1;
+          consumedMap.set(key, existing);
+        });
+      }
+    });
+
+    // 2. Build combined reconciliation against BOQ items
+    const rows = shoppingItems.map((item) => {
+      const itemKey = item.name.toLowerCase().trim();
+      
+      // Look for exact match or substring match in logs
+      let matchedQty = 0;
+      let matchedLogsCount = 0;
+
+      consumedMap.forEach((val, logKey) => {
+        if (logKey === itemKey || itemKey.includes(logKey) || logKey.includes(itemKey)) {
+          matchedQty += val.totalQty;
+          matchedLogsCount += val.logsCount;
+        }
+      });
+
+      const estimatedQty = Number(item.quantity) || 0;
+      const varianceQty = matchedQty - estimatedQty;
+      const utilizationPct = estimatedQty > 0 ? (matchedQty / estimatedQty) * 100 : 0;
+      
+      let status: "normal" | "near_limit" | "over_budget" = "normal";
+      if (matchedQty > estimatedQty && estimatedQty > 0) {
+        status = "over_budget";
+      } else if (utilizationPct >= 90) {
+        status = "near_limit";
+      }
+
+      return {
+        id: item.id,
+        name: item.name,
+        category: item.category,
+        unit: item.unit || "unit",
+        estimatedQty,
+        consumedQty: matchedQty,
+        varianceQty,
+        utilizationPct,
+        status,
+        logsCount: matchedLogsCount,
+        estimatedPrice: item.estimated_price,
+        actualPrice: item.actual_price,
+      };
+    });
+
+    const overBudgetCount = rows.filter((r) => r.status === "over_budget").length;
+    const nearLimitCount = rows.filter((r) => r.status === "near_limit").length;
+
+    return {
+      rows,
+      overBudgetCount,
+      nearLimitCount,
+      totalTrackedItems: rows.length,
+    };
+  }, [logs, shoppingItems]);
+
+  const canCreate =
     can("canSubmitSiteLogs") ||
-    project.user_id === user?.id ||
     ["owner", "project_manager", "contractor", "foreman"].includes(
       currentRole || "",
     );
-
-  const canApproveLog =
+  const canApprove =
     can("canManageMembers") ||
-    project.user_id === user?.id ||
     ["owner", "project_manager"].includes(currentRole || "");
 
   return (
     <div className="space-y-6">
-      {/* Header with summary and action */}
+      {/* Overview & Sub-Navigation */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl border bg-card/60">
         <div>
           <h3 className="text-lg font-bold flex items-center gap-2">
-            <Calendar className="h-5 w-5 text-primary" />{" "}
-            {t("Daily Field Site Logs")}
+            <Calendar className="h-5 w-5 text-primary" /> Daily Jobsite Logs & Material Reconciliation
           </h3>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Real-time daily activity tracking, workforce attendance, weather
-            conditions, and material consumption verified on site.
+            Shift-by-shift field progress, workforce attendance, and real-time material usage tracking against estimated BOQ quantities.
           </p>
         </div>
-        {canCreateLog && (
-          <Button
-            onClick={() => setShowCreate(!showCreate)}
-            className="flex items-center gap-1.5"
-          >
-            <Plus className="h-4 w-4" />
-            {showCreate ? "Close Form" : "Record Daily Site Log"}
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {canCreate && !showCreate && (
+            <Button
+              onClick={() => setShowCreate(true)}
+              className="flex items-center gap-1.5"
+            >
+              <Plus className="h-4 w-4" /> {t("New Shift Log")}
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* New Log Entry Form */}
-      {showCreate && (
-        <form
-          onSubmit={handleSubmit}
-          className="p-6 rounded-xl border border-primary/20 bg-card space-y-5 shadow-sm"
+      {/* Sub-view Navigation Tabs */}
+      <div className="flex border-b border-border/80 gap-2 pb-px overflow-x-auto text-sm">
+        <button
+          onClick={() => setActiveSubView("logs")}
+          className={`px-4 py-2 font-medium border-b-2 whitespace-nowrap transition-colors flex items-center gap-2 ${
+            activeSubView === "logs"
+              ? "border-primary text-primary font-semibold"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
         >
-          <div className="flex items-center justify-between border-b pb-3">
-            <h4 className="font-semibold text-base flex items-center gap-2">
-              <FileCheck className="h-5 w-5 text-primary" /> New Field Shift
-              Report
-            </h4>
-            <span className="text-xs text-muted-foreground font-mono">
-              Project #{project.name}
+          <Clock className="h-4 w-4" />
+          <span>{t("Shift Site Logs")}</span>
+          <span className="text-xs px-2 py-0.5 rounded-full bg-muted font-mono">
+            {logs.length}
+          </span>
+        </button>
+        <button
+          onClick={() => setActiveSubView("reconciliation")}
+          className={`px-4 py-2 font-medium border-b-2 whitespace-nowrap transition-colors flex items-center gap-2 ${
+            activeSubView === "reconciliation"
+              ? "border-primary text-primary font-semibold"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <TrendingUp className="h-4 w-4" />
+          <span>{t("Material Consumption vs BOQ")}</span>
+          {materialReconciliation.overBudgetCount > 0 ? (
+            <span className="text-xs px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 font-bold border border-rose-500/20">
+              {materialReconciliation.overBudgetCount} Overrun
             </span>
-          </div>
+          ) : (
+            <span className="text-xs px-2 py-0.5 rounded-full bg-muted font-mono">
+              {shoppingItems.length} Items
+            </span>
+          )}
+        </button>
+      </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div>
-              <Label htmlFor="log-date">{t("Log Date")}</Label>
-              <Input
-                id="log-date"
-                type="date"
-                value={logDate}
-                onChange={(e) => setLogDate(e.target.value)}
-                required
-              />
+      {/* MATERIAL RECONCILIATION SUBVIEW */}
+      {activeSubView === "reconciliation" && (
+        <div className="space-y-6">
+          {/* Summary KPIs */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="p-4 rounded-xl border bg-card space-y-1">
+              <span className="text-xs text-muted-foreground block">BOQ Materials Tracked</span>
+              <span className="text-2xl font-bold text-foreground">
+                {materialReconciliation.totalTrackedItems}
+              </span>
+              <span className="text-xs text-muted-foreground block">
+                Quantities derived from project Bill of Quantities
+              </span>
             </div>
 
-            <div>
-              <Label htmlFor="shift">{t("Shift")}</Label>
-              <Select
-                value={shift}
-                onValueChange={(val: "day" | "night" | "weekend") =>
-                  setShift(val)
-                }
-              >
-                <SelectTrigger id="shift">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="day">
-                    {t("Day Shift (Standard)")}
-                  </SelectItem>
-                  <SelectItem value="night">{t("Night Shift")}</SelectItem>
-                  <SelectItem value="weekend">
-                    {t("Weekend / Overtime")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label htmlFor="workers">{t("Workers On Site")}</Label>
-              <div className="relative">
-                <Users className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <NumericInput
-                  id="workers"
-                  value={workersCount}
-                  min={0}
-                  onValueChange={setWorkersCount}
-                  className="pl-8"
-                />
+            <div className="p-4 rounded-xl border bg-card space-y-1">
+              <span className="text-xs text-muted-foreground block">Consumption Variance Alerts</span>
+              <div className="flex items-center gap-2">
+                <span className={`text-2xl font-bold ${materialReconciliation.overBudgetCount > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                  {materialReconciliation.overBudgetCount}
+                </span>
+                <span className="text-xs text-muted-foreground">items exceeding estimate</span>
               </div>
+              <span className="text-xs text-muted-foreground block">
+                Flagged for quantity surveyor or project manager audit
+              </span>
             </div>
 
-            <div>
-              <Label htmlFor="weather">Weather & Temp (°C)</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="weather"
-                  placeholder="e.g., Sunny / 31°C"
-                  value={weatherCondition}
-                  onChange={(e) => setWeatherCondition(e.target.value)}
-                />
-                <Input
-                  id="temp"
-                  placeholder="°C"
-                  type="number"
-                  className="w-20"
-                  value={temperatureCelsius}
-                  onChange={(e) => setTemperatureCelsius(e.target.value)}
-                />
+            <div className="p-4 rounded-xl border bg-card space-y-1">
+              <span className="text-xs text-muted-foreground block">Nearing Threshold (90-100%)</span>
+              <span className="text-2xl font-bold text-amber-600">
+                {materialReconciliation.nearLimitCount}
+              </span>
+              <span className="text-xs text-muted-foreground block">
+                Close to exhausting allocated BOQ quota
+              </span>
+            </div>
+          </div>
+
+          {/* Reconciliation Table */}
+          <div className="rounded-xl border bg-card overflow-hidden">
+            <div className="p-4 border-b bg-muted/30 flex items-center justify-between">
+              <div>
+                <h4 className="font-semibold text-sm">Material Consumption Ledger</h4>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Comparison between estimated BOQ bill quantities and actual site log consumption.
+                </p>
               </div>
-            </div>
-          </div>
-
-          <div>
-            <Label htmlFor="work-performed">
-              {t("Work Performed Today")}{" "}
-              <span className="text-destructive">*</span>
-            </Label>
-            <Textarea
-              id="work-performed"
-              rows={3}
-              placeholder="Describe ongoing activities: e.g., Completed first coat screeding on second floor; foundation rebar tied for grid lines A to D; plumbing pressure test conducted."
-              value={workPerformed}
-              onChange={(e) => setWorkPerformed(e.target.value)}
-              required
-            />
-          </div>
-
-          {/* Material Usage Tracking */}
-          <div className="space-y-2 border rounded-lg p-4 bg-muted/20">
-            <div className="flex items-center justify-between">
-              <Label className="font-semibold text-sm flex items-center gap-1.5">
-                <Package className="h-4 w-4 text-primary" /> Materials Consumed
-                Today
-              </Label>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleAddMaterialRow}
-                className="h-7 text-xs flex items-center gap-1"
-              >
-                <Plus className="h-3 w-3" /> {t("Add Material")}
-              </Button>
+              <span className="text-xs text-muted-foreground font-mono">
+                {logs.length} Site Logs Processed
+              </span>
             </div>
 
-            <div className="space-y-2 mt-2">
-              {materials.map((mat, idx) => (
-                <div
-                  key={idx}
-                  className="flex flex-col sm:flex-row gap-2 items-center"
-                >
-                  <Input
-                    placeholder={t("Material name (e.g. Portland Cement)")}
-                    className="flex-1 text-sm"
-                    value={mat.material_name}
-                    onChange={(e) =>
-                      handleMaterialChange(idx, "material_name", e.target.value)
-                    }
-                  />
-                  <NumericInput
-                    value={mat.quantity || ""}
-                    step="any"
-                    placeholder={t("Qty")}
-                    onValueChange={(n) =>
-                      handleMaterialChange(idx, "quantity", n)
-                    }
-                    className="w-24 text-sm"
-                  />
-                  <Input
-                    placeholder={t("Unit (bags, m³, kg)")}
-                    className="w-28 text-sm"
-                    value={mat.unit}
-                    onChange={(e) =>
-                      handleMaterialChange(idx, "unit", e.target.value)
-                    }
-                  />
-                  <Input
-                    placeholder={t("Purpose / Location")}
-                    className="flex-1 text-sm"
-                    value={mat.purpose || ""}
-                    onChange={(e) =>
-                      handleMaterialChange(idx, "purpose", e.target.value)
-                    }
-                  />
-                  {materials.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleRemoveMaterialRow(idx)}
-                      className="text-destructive h-8 px-2"
-                    >
-                      ×
-                    </Button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <Label htmlFor="equipment" className="flex items-center gap-1.5">
-                <Wrench className="h-3.5 w-3.5 text-muted-foreground" />{" "}
-                Equipment / Machinery
-              </Label>
-              <Input
-                id="equipment"
-                placeholder="e.g. 1x 500L mixer, scaffolding, vibrator"
-                value={equipmentOnSite}
-                onChange={(e) => setEquipmentOnSite(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="delays" className="flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-muted-foreground" /> Delays /
-                Roadblocks
-              </Label>
-              <Input
-                id="delays"
-                placeholder="e.g. Power outage 2 hrs; cement truck late"
-                value={delaysIssues}
-                onChange={(e) => setDelaysIssues(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="safety" className="flex items-center gap-1.5">
-                <ShieldAlert className="h-3.5 w-3.5 text-destructive" /> Safety
-                Incidents
-              </Label>
-              <Input
-                id="safety"
-                placeholder="e.g. Zero incidents; PPE enforced"
-                value={safetyIncidents}
-                onChange={(e) => setSafetyIncidents(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setShowCreate(false)}
-              disabled={submitting}
-            >
-              {t("Cancel")}
-            </Button>
-            <Button type="submit" disabled={submitting}>
-              {submitting ? "Submitting Log..." : "Submit Site Log"}
-            </Button>
-          </div>
-        </form>
-      )}
-
-      {/* Site Logs History List */}
-      <div className="space-y-3">
-        {loading ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            {t("Loading site logs...")}
-          </div>
-        ) : logs.length === 0 ? (
-          <div className="p-8 text-center rounded-xl border border-dashed bg-card/40">
-            <Calendar className="h-10 w-10 text-muted-foreground/40 mx-auto mb-3" />
-            <p className="font-semibold text-sm">
-              {t("No site logs recorded yet")}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-              Field foremen and site managers can record daily shifts, worker
-              headcounts, material consumption, and weather reports here.
-            </p>
-            {canCreateLog && !showCreate && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="mt-4"
-                onClick={() => setShowCreate(true)}
-              >
-                <Plus className="h-3.5 w-3.5 mr-1" /> {t("Record First Log")}
-              </Button>
+            {materialReconciliation.rows.length === 0 ? (
+              <div className="p-8 text-center text-muted-foreground text-sm">
+                No BOQ items found for this project. Add materials in the Shopping/Takeoff tab to reconcile against site logs.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b bg-muted/20 text-muted-foreground text-left">
+                      <th className="p-3">Material & Category</th>
+                      <th className="p-3 text-right">BOQ Estimate</th>
+                      <th className="p-3 text-right">Site Consumed</th>
+                      <th className="p-3 text-right">Variance</th>
+                      <th className="p-3 text-center">Utilization</th>
+                      <th className="p-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50">
+                    {materialReconciliation.rows.map((row) => (
+                      <tr key={row.id} className="hover:bg-muted/10 transition-colors">
+                        <td className="p-3">
+                          <span className="font-medium text-foreground block">{row.name}</span>
+                          <span className="text-[11px] text-muted-foreground capitalize">
+                            {row.category} {row.logsCount > 0 && `· ${row.logsCount} shift logs`}
+                          </span>
+                        </td>
+                        <td className="p-3 text-right font-medium">
+                          {row.estimatedQty.toLocaleString()} {row.unit}
+                        </td>
+                        <td className="p-3 text-right font-bold text-foreground">
+                          {row.consumedQty.toLocaleString()} {row.unit}
+                        </td>
+                        <td className={`p-3 text-right font-semibold ${row.varianceQty > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                          {row.varianceQty > 0 ? `+${row.varianceQty.toLocaleString()}` : row.varianceQty.toLocaleString()} {row.unit}
+                        </td>
+                        <td className="p-3 text-center">
+                          <div className="w-24 mx-auto space-y-1">
+                            <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                              <div
+                                className={`h-full ${
+                                  row.status === "over_budget"
+                                    ? "bg-rose-500"
+                                    : row.status === "near_limit"
+                                    ? "bg-amber-500"
+                                    : "bg-emerald-500"
+                                }`}
+                                style={{ width: `${Math.min(100, row.utilizationPct)}%` }}
+                              />
+                            </div>
+                            <span className="text-[10px] text-muted-foreground font-mono">
+                              {row.utilizationPct.toFixed(1)}%
+                            </span>
+                          </div>
+                        </td>
+                        <td className="p-3">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
+                              row.status === "over_budget"
+                                ? "bg-rose-500/10 text-rose-600 border-rose-500/20"
+                                : row.status === "near_limit"
+                                ? "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                                : "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                            }`}
+                          >
+                            {row.status === "over_budget" && <AlertTriangle className="h-3 w-3" />}
+                            {row.status === "near_limit" && <AlertCircle className="h-3 w-3" />}
+                            {row.status === "normal" && <Check className="h-3 w-3" />}
+                            {row.status === "over_budget"
+                              ? "Over Estimate"
+                              : row.status === "near_limit"
+                              ? "Near Quota"
+                              : "Within Budget"}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
-        ) : (
-          logs.map((log) => {
-            const isExpanded = expandedId === log.id;
-            const isApproved = log.status === "approved";
-            const isRejected = log.status === "rejected";
+        </div>
+      )}
 
-            return (
-              <div
-                key={log.id}
-                className="rounded-xl border bg-card transition-all duration-150 overflow-hidden"
-              >
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      (e.currentTarget as HTMLElement).click();
+      {/* SHIFT SITE LOGS SUBVIEW */}
+      {activeSubView === "logs" && (
+        <div className="space-y-6">
+          {/* Create Log Form */}
+          {showCreate && (
+            <form
+              onSubmit={handleCreateSubmit}
+              className="p-6 rounded-xl border bg-card space-y-5"
+            >
+              <div className="flex items-center justify-between border-b pb-3">
+                <div className="flex items-center gap-2">
+                  <h4 className="font-semibold text-base flex items-center gap-2">
+                    <FileCheck className="h-5 w-5 text-primary" /> {t("Record Daily Site Shift Log")}
+                  </h4>
+                  {hasRestoredDraft && (
+                    <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full border border-primary/20">
+                      Draft Restored
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={clearDraft}
+                    className="text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    <RotateCcw className="h-3 w-3 mr-1" /> Reset Form
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowCreate(false)}
+                  >
+                    {t("Cancel")}
+                  </Button>
+                </div>
+              </div>
+
+              {/* Form Row 1: Date, Shift, Weather, Workers */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                  <Label className="text-xs">{t("Date")}</Label>
+                  <Input
+                    type="date"
+                    value={logDate}
+                    onChange={(e) => setLogDate(e.target.value)}
+                    required
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">{t("Shift")}</Label>
+                  <Select
+                    value={shift}
+                    onValueChange={(val: "day" | "night" | "weekend") =>
+                      setShift(val)
                     }
-                  }}
-                  className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer hover:bg-accent/40"
-                  onClick={() => setExpandedId(isExpanded ? null : log.id)}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-sm shrink-0">
-                      {new Date(log.log_date).getDate()}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm">
-                          {new Date(log.log_date).toLocaleDateString(
-                            undefined,
-                            {
-                              weekday: "short",
-                              year: "numeric",
-                              month: "short",
-                              day: "numeric",
-                            },
-                          )}
-                        </span>
-                        <span className="text-xs uppercase font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                          {log.shift} shift
-                        </span>
-                        {isApproved && (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                            <CheckCircle className="h-3 w-3" /> {t("Approved")}
-                          </span>
-                        )}
-                        {isRejected && (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-500/10 px-2 py-0.5 rounded-full border border-rose-500/20">
-                            <XCircle className="h-3 w-3" /> {t("Rejected")}
-                          </span>
-                        )}
-                        {!isApproved && !isRejected && (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
-                            {t("Submitted (Pending Review)")}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
-                        {log.work_performed}
-                      </p>
-                    </div>
-                  </div>
+                  >
+                    <SelectTrigger className="mt-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="day">{t("Day Shift")}</SelectItem>
+                      <SelectItem value="night">{t("Night Shift")}</SelectItem>
+                      <SelectItem value="weekend">{t("Weekend Shift")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs">{t("Weather Condition")}</Label>
+                  <Input
+                    value={weatherCondition}
+                    onChange={(e) => setWeatherCondition(e.target.value)}
+                    placeholder="e.g. Sunny / 32°C"
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">{t("Site Workers Count")}</Label>
+                  <NumericInput
+                    value={workersCount}
+                    onValueChange={(val: number) => setWorkersCount(val || 0)}
+                    min={0}
+                    className="mt-1"
+                  />
+                </div>
+              </div>
 
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground shrink-0 w-full sm:w-auto justify-between sm:justify-end">
-                    <div className="flex items-center gap-1">
-                      <Users className="h-3.5 w-3.5" />
-                      <span>{log.workers_count} workers</span>
-                    </div>
-                    {log.weather_condition && (
-                      <div className="flex items-center gap-1">
-                        <Sun className="h-3.5 w-3.5" />
-                        <span>{log.weather_condition}</span>
-                      </div>
-                    )}
-                    {isExpanded ? (
-                      <ChevronUp className="h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4" />
-                    )}
+              {/* Work Performed */}
+              <div>
+                <Label className="text-xs">{t("Work Performed Today")} *</Label>
+                <Textarea
+                  value={workPerformed}
+                  onChange={(e) => setWorkPerformed(e.target.value)}
+                  placeholder="e.g. Completed second floor slab rebar placement, cast concrete beams 1-6, installed electrical PVC conduits in blockwork..."
+                  rows={3}
+                  className="mt-1"
+                  required
+                />
+              </div>
+
+              {/* Materials Consumed on Site */}
+              <div className="space-y-3 pt-2 border-t">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-xs font-semibold flex items-center gap-1.5">
+                      <Package className="h-4 w-4 text-primary" /> {t("Material Consumption (Reconciled with BOQ)")}
+                    </Label>
+                    <p className="text-[11px] text-muted-foreground">
+                      Track bags, rods, and litres consumed today.
+                    </p>
                   </div>
                 </div>
 
-                {isExpanded && (
-                  <div className="px-4 pb-4 pt-2 border-t bg-muted/10 space-y-4 text-sm">
-                    <div>
-                      <h5 className="font-semibold text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                        {t("Work Performed")}
-                      </h5>
-                      <p className="whitespace-pre-wrap text-foreground">
-                        {log.work_performed}
-                      </p>
+                {/* Quick-pick from BOQ */}
+                {shoppingItems.length > 0 && (
+                  <div className="space-y-1.5 bg-muted/30 p-2.5 rounded-lg border">
+                    <span className="text-[11px] text-muted-foreground block font-medium">
+                      Quick-Pick from Project BOQ Items:
+                    </span>
+                    <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                      {shoppingItems.slice(0, 12).map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleSelectBoqMaterial(item)}
+                          className="text-[11px] px-2 py-0.5 rounded-md border bg-card hover:bg-primary/10 hover:border-primary/40 transition-colors text-left"
+                        >
+                          {item.name} <span className="text-muted-foreground font-mono">({item.unit})</span>
+                        </button>
+                      ))}
                     </div>
+                  </div>
+                )}
 
-                    {log.material_usage && log.material_usage.length > 0 && (
-                      <div>
-                        <h5 className="font-semibold text-xs text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center gap-1">
-                          <Package className="h-3.5 w-3.5" />{" "}
-                          {t("Material Usage")}
-                        </h5>
-                        <div className="overflow-x-auto rounded-lg border bg-card">
-                          <table className="w-full text-xs">
-                            <thead>
-                              <tr className="border-b bg-muted/40 text-left">
-                                <th className="p-2">{t("Material")}</th>
-                                <th className="p-2">{t("Quantity")}</th>
-                                <th className="p-2">{t("Purpose")}</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {log.material_usage.map((mat, i) => (
-                                <tr key={i} className="border-b last:border-0">
-                                  <td className="p-2 font-medium">
-                                    {mat.material_name}
-                                  </td>
-                                  <td className="p-2">
-                                    {mat.quantity} {mat.unit}
-                                  </td>
-                                  <td className="p-2 text-muted-foreground">
-                                    {mat.purpose || "—"}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    )}
+                {/* Material Input Row */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-muted/20 p-3 rounded-lg border">
+                  <div className="sm:col-span-5">
+                    <Input
+                      placeholder={t("Material name (e.g. Dangote Cement 50kg)")}
+                      value={tempMatName}
+                      onChange={(e) => setTempMatName(e.target.value)}
+                      className="text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <NumericInput
+                      placeholder={t("Qty")}
+                      value={tempMatQty}
+                      onValueChange={(val: number) => setTempMatQty(val || 0)}
+                      min={0}
+                      className="text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Input
+                      placeholder={t("Unit (bags/tons)")}
+                      value={tempMatUnit}
+                      onChange={(e) => setTempMatUnit(e.target.value)}
+                      className="text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Input
+                      placeholder={t("Notes / Supplier")}
+                      value={tempMatPurpose}
+                      onChange={(e) => setTempMatNotes(e.target.value)}
+                      className="text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-1">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={handleAddMaterialRow}
+                      className="w-full text-xs h-9 px-2"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </Button>
+                  </div>
+                </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                      {log.equipment_on_site && (
-                        <div className="p-2.5 rounded-lg border bg-card">
-                          <span className="font-semibold text-muted-foreground block mb-0.5">
-                            Equipment on Site:
-                          </span>
-                          <span>{log.equipment_on_site}</span>
-                        </div>
-                      )}
-                      {log.delays_issues && (
-                        <div className="p-2.5 rounded-lg border bg-card">
-                          <span className="font-semibold text-amber-600 block mb-0.5">
-                            Delays / Issues:
-                          </span>
-                          <span>{log.delays_issues}</span>
-                        </div>
-                      )}
-                      {log.safety_incidents && (
-                        <div className="p-2.5 rounded-lg border bg-card md:col-span-2">
-                          <span className="font-semibold text-rose-600 block mb-0.5">
-                            Safety Reports / Incidents:
-                          </span>
-                          <span>{log.safety_incidents}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Manager Approval Actions */}
-                    {canApproveLog && (
-                      <div className="flex items-center justify-between pt-2 border-t">
-                        <span className="text-xs text-muted-foreground">
-                          Logged at {new Date(log.created_at).toLocaleString()}
-                        </span>
+                {/* Added Materials List */}
+                {materials.length > 0 && (
+                  <div className="divide-y rounded-lg border bg-card/60 overflow-hidden text-xs">
+                    {materials.map((m, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-between p-2.5 hover:bg-muted/30"
+                      >
                         <div className="flex items-center gap-2">
-                          {!isApproved && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="text-emerald-600 border-emerald-500/30 hover:bg-emerald-500/10 text-xs h-7"
-                              onClick={() =>
-                                handleStatusChange(log.id, "approved")
-                              }
-                            >
-                              <CheckCircle className="h-3 w-3 mr-1" /> Approve
-                              Log
-                            </Button>
-                          )}
-                          {!isRejected && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="text-rose-600 border-rose-500/30 hover:bg-rose-500/10 text-xs h-7"
-                              onClick={() =>
-                                handleStatusChange(log.id, "rejected")
-                              }
-                            >
-                              <XCircle className="h-3 w-3 mr-1" />{" "}
-                              {t("Reject Log")}
-                            </Button>
+                          <Package className="h-3.5 w-3.5 text-muted-foreground" />
+                          <span className="font-semibold text-foreground">
+                            {m.material_name}
+                          </span>
+                          <span className="text-muted-foreground">
+                            — {m.quantity} {m.unit}
+                          </span>
+                          {m.purpose && (
+                            <span className="text-muted-foreground italic">
+                              ({m.purpose})
+                            </span>
                           )}
                         </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRemoveMaterialRow(idx)}
+                          className="h-6 w-6 p-0 text-muted-foreground hover:text-rose-500"
+                        >
+                          ✕
+                        </Button>
                       </div>
-                    )}
+                    ))}
                   </div>
                 )}
               </div>
-            );
-          })
-        )}
-      </div>
+
+              {/* Equipment, Safety & Delays */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t">
+                <div>
+                  <Label className="text-xs flex items-center gap-1">
+                    <Wrench className="h-3.5 w-3.5 text-muted-foreground" /> {t("Equipment on Site")}
+                  </Label>
+                  <Input
+                    value={equipmentOnSite}
+                    onChange={(e) => setEquipmentOnSite(e.target.value)}
+                    placeholder="e.g. 1 Concrete mixer, 2 vibrators"
+                    className="mt-1 text-xs"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs flex items-center gap-1">
+                    <ShieldAlert className="h-3.5 w-3.5 text-amber-500" /> {t("Safety Incidents / Toolbox Talk")}
+                  </Label>
+                  <Input
+                    value={safetyIncidents}
+                    onChange={(e) => setSafetyIncidents(e.target.value)}
+                    placeholder="e.g. Zero incidents, PPE check passed"
+                    className="mt-1 text-xs"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs flex items-center gap-1">
+                    <AlertTriangle className="h-3.5 w-3.5 text-rose-500" /> {t("Delays / Blocking Issues")}
+                  </Label>
+                  <Input
+                    value={delaysIssues}
+                    onChange={(e) => setDelaysIssues(e.target.value)}
+                    placeholder="e.g. Rain halted exterior screeding for 2 hrs"
+                    className="mt-1 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowCreate(false)}
+                >
+                  {t("Cancel")}
+                </Button>
+                <Button type="submit" disabled={submitting}>
+                  {submitting ? t("Submitting...") : t("Save & Submit Daily Log")}
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {/* Logs List */}
+          {loading ? (
+            <div className="p-8 text-center text-muted-foreground text-sm">
+              Loading site logs...
+            </div>
+          ) : logs.length === 0 ? (
+            <div className="p-12 text-center rounded-xl border border-dashed bg-card/40 space-y-3">
+              <Calendar className="h-10 w-10 text-muted-foreground/40 mx-auto" />
+              <h4 className="font-semibold text-base">No Daily Site Logs Yet</h4>
+              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                Record daily shifts, worker headcounts, and material deliveries to keep an auditable ledger and stop jobsite leakage.
+              </p>
+              {canCreate && (
+                <Button onClick={() => setShowCreate(true)} size="sm">
+                  <Plus className="h-4 w-4 mr-1.5" /> Record First Shift Log
+                </Button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {logs.map((log) => {
+                const isExpanded = expandedId === log.id;
+                const materialsCount = Array.isArray(log.material_usage)
+                  ? log.material_usage.length
+                  : 0;
+
+                return (
+                  <div
+                    key={log.id}
+                    className="rounded-xl border bg-card overflow-hidden hover:shadow-sm transition-shadow"
+                  >
+                    <div
+                      onClick={() => setExpandedId(isExpanded ? null : log.id)}
+                      className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer select-none bg-card hover:bg-muted/20"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs uppercase shrink-0">
+                          {log.shift}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-sm text-foreground">
+                              {new Date(log.log_date).toLocaleDateString(undefined, {
+                                weekday: "short",
+                                year: "numeric",
+                                month: "short",
+                                day: "numeric",
+                              })}
+                            </span>
+                            <span
+                              className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${
+                                log.status === "approved"
+                                  ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                                  : log.status === "rejected"
+                                  ? "bg-rose-500/10 text-rose-600 border-rose-500/20"
+                                  : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                              }`}
+                            >
+                              {log.status.toUpperCase()}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
+                            <span className="flex items-center gap-1">
+                              <Users className="h-3 w-3" /> {log.workers_count} workers
+                            </span>
+                            {log.weather_condition && (
+                              <span className="flex items-center gap-1">
+                                <Sun className="h-3 w-3" /> {log.weather_condition}
+                              </span>
+                            )}
+                            {materialsCount > 0 && (
+                              <span className="flex items-center gap-1">
+                                <Package className="h-3 w-3" /> {materialsCount} materials
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+                        {canApprove && log.status === "submitted" && (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex items-center gap-1"
+                          >
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-8 text-xs text-emerald-600 border-emerald-500/30 hover:bg-emerald-50"
+                              onClick={() => handleStatusChange(log.id, "approved")}
+                            >
+                              <CheckCircle className="h-3.5 w-3.5 mr-1" /> Approve
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-8 text-xs text-rose-600 border-rose-500/30 hover:bg-rose-50"
+                              onClick={() => handleStatusChange(log.id, "rejected")}
+                            >
+                              <XCircle className="h-3.5 w-3.5 mr-1" /> Reject
+                            </Button>
+                          </div>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 text-muted-foreground"
+                        >
+                          {isExpanded ? (
+                            <ChevronUp className="h-4 w-4" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Expanded details */}
+                    {isExpanded && (
+                      <div className="p-4 border-t bg-muted/10 space-y-4 text-xs">
+                        <div>
+                          <span className="font-semibold text-foreground block mb-1">
+                            {t("Work Performed")}:
+                          </span>
+                          <p className="text-muted-foreground whitespace-pre-wrap leading-relaxed">
+                            {log.work_performed}
+                          </p>
+                        </div>
+
+                        {materialsCount > 0 && (
+                          <div>
+                            <span className="font-semibold text-foreground block mb-1">
+                              {t("Material Consumed")}:
+                            </span>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                              {log.material_usage?.map((m, idx) => (
+                                <div
+                                  key={idx}
+                                  className="p-2.5 rounded-lg border bg-card flex flex-col justify-between"
+                                >
+                                  <div className="font-semibold text-foreground">
+                                    {m.material_name}
+                                  </div>
+                                  <div className="text-primary font-mono text-[11px] mt-1">
+                                    {m.quantity} {m.unit}
+                                  </div>
+                                  {m.purpose && (
+                                    <div className="text-muted-foreground text-[10px] mt-0.5 italic">
+                                      {m.purpose}
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t">
+                          {log.equipment_on_site && (
+                            <div>
+                              <span className="font-semibold text-muted-foreground block">
+                                {t("Equipment")}:
+                              </span>
+                              <span className="text-foreground">{log.equipment_on_site}</span>
+                            </div>
+                          )}
+                          {log.safety_incidents && (
+                            <div>
+                              <span className="font-semibold text-muted-foreground block">
+                                {t("Safety / Toolbox")}:
+                              </span>
+                              <span className="text-foreground">{log.safety_incidents}</span>
+                            </div>
+                          )}
+                          {log.delays_issues && (
+                            <div>
+                              <span className="font-semibold text-muted-foreground block">
+                                {t("Delays / Incidents")}:
+                              </span>
+                              <span className="text-foreground">{log.delays_issues}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

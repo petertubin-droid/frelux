@@ -1,7 +1,9 @@
+import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
 import {
   Download,
   PackageCheck,
+  Send,
   ShoppingCart,
   AlertTriangle,
 } from "lucide-react";
@@ -140,14 +142,21 @@ export function ProjectProcurementTab({
             </p>
           </div>
         </div>
-        <Button
-          onClick={exportCsv}
-          variant="outline"
-          className="shrink-0"
-          aria-label={t("Export purchase requisition CSV")}
-        >
-          <Download className="mr-2 h-4 w-4" /> {t("Export requisition CSV")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button
+            onClick={exportCsv}
+            variant="outline"
+            className="shrink-0"
+            aria-label={t("Export purchase requisition CSV")}
+          >
+            <Download className="mr-2 h-4 w-4" /> {t("Export requisition CSV")}
+          </Button>
+          <Button asChild className="shrink-0">
+            <Link to={`/procurement/new?title=${encodeURIComponent(projectName)}`}>
+              <Send className="mr-2 h-4 w-4" /> {t("Request Supplier Quotes (RFQ)")}
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

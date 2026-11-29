@@ -1,3 +1,6 @@
+import { ChangeOrdersSection, type ProjectChangeOrder } from "@/components/workspace/finance/ChangeOrdersSection";
+import { SubcontractorClaimsSection, type SubcontractorProgressClaim } from "@/components/workspace/finance/SubcontractorClaimsSection";
+import { FileSignature, Briefcase } from "lucide-react";
 import React, { useState, useMemo } from "react";
 import {
   DollarSign,
@@ -279,6 +282,87 @@ export const ProjectFinanceTab: React.FC<Props> = ({ project }) => {
       "finance_officer",
     ].includes(currentRole || "");
 
+  // Sub-navigation section
+  const [activeFinanceSection, setActiveFinanceSection] = useState<
+    "boq" | "change_orders" | "subcontractor_claims"
+  >("boq");
+
+  const changeOrdersKey = `frelux_change_orders_${project.id}`;
+  const claimsKey = `frelux_subcontractor_claims_${project.id}`;
+
+  const [changeOrders, setChangeOrders] = useState<ProjectChangeOrder[]>(() => {
+    try {
+      const saved = localStorage.getItem(changeOrdersKey);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [claims, setClaims] = useState<SubcontractorProgressClaim[]>(() => {
+    try {
+      const saved = localStorage.getItem(claimsKey);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const handleChangeOrdersChange = (newOrders: ProjectChangeOrder[]) => {
+    setChangeOrders(newOrders);
+    try {
+      localStorage.setItem(changeOrdersKey, JSON.stringify(newOrders));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleClaimsChange = (newClaims: SubcontractorProgressClaim[]) => {
+    setClaims(newClaims);
+    try {
+      localStorage.setItem(claimsKey, JSON.stringify(newClaims));
+    } catch {
+      // ignore
+    }
+  };
+
+  const netApprovedChangeOrders = useMemo(() => {
+    return changeOrders
+      .filter((co) => co.status === "approved")
+      .reduce((sum, co) => sum + co.costImpact, 0);
+  }, [changeOrders]);
+
+  const originalContractSum = boqDocument.summary.grossTotal;
+  const revisedContractSum = originalContractSum + netApprovedChangeOrders;
+
+  const totalCertifiedClaims = useMemo(() => {
+    return claims
+      .filter((c) => c.status === "certified" || c.status === "paid")
+      .reduce((sum, c) => {
+        const gross =
+          c.adjustedContractSum * (c.currentWorkCompletedPct / 100) +
+          c.materialsStoredOnSite;
+        const retention = gross * (c.retentionPct / 100);
+        const net = gross - retention;
+        const prev =
+          c.adjustedContractSum *
+          (c.previousWorkCompletedPct / 100) *
+          (1 - c.retentionPct / 100);
+        return sum + Math.max(0, net - prev);
+      }, 0);
+  }, [claims]);
+
+  const totalRetentionHeld = useMemo(() => {
+    return claims
+      .filter((c) => c.status === "certified" || c.status === "paid")
+      .reduce((sum, c) => {
+        const gross =
+          c.adjustedContractSum * (c.currentWorkCompletedPct / 100) +
+          c.materialsStoredOnSite;
+        return sum + gross * (c.retentionPct / 100);
+      }, 0);
+  }, [claims]);
+
   return (
     <div className="space-y-6">
       {/* Overview Header */}
@@ -312,7 +396,132 @@ export const ProjectFinanceTab: React.FC<Props> = ({ project }) => {
         </div>
       </div>
 
-      {/* 3-Tier Multi-Currency Accounting */}
+      {/* Commercial Contract Financial Position Summary Card */}
+      <div className="p-5 rounded-xl border border-primary/20 bg-gradient-to-br from-card via-card to-primary/5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3">
+          <div>
+            <h4 className="font-semibold text-sm flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-primary" /> Commercial Contract Financial Position
+            </h4>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Original contract sum adjusted for approved variations (AIA G701) and certified progress billings (AIA G702).
+            </p>
+          </div>
+          <span className="text-xs font-mono px-2 py-0.5 rounded bg-muted text-foreground border">
+            Standard: {boqStandard} · {quoteCurrency}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
+          <div className="p-3 rounded-lg border bg-card/60">
+            <span className="text-[10px] text-muted-foreground block">Original BOQ Total</span>
+            <span className="font-mono font-bold text-sm text-foreground">
+              {formatByCode(originalContractSum, quoteCurrency)}
+            </span>
+          </div>
+
+          <div className="p-3 rounded-lg border bg-card/60">
+            <span className="text-[10px] text-muted-foreground block">Net Approved Variations</span>
+            <span className={`font-mono font-bold text-sm ${netApprovedChangeOrders >= 0 ? "text-foreground" : "text-rose-600"}`}>
+              {netApprovedChangeOrders >= 0 ? "+" : ""}
+              {formatByCode(netApprovedChangeOrders, quoteCurrency)}
+            </span>
+          </div>
+
+          <div className="p-3 rounded-lg border bg-primary/10 border-primary/30">
+            <span className="text-[10px] text-primary font-semibold block">Revised Contract Sum</span>
+            <span className="font-mono font-bold text-sm text-primary">
+              {formatByCode(revisedContractSum, quoteCurrency)}
+            </span>
+          </div>
+
+          <div className="p-3 rounded-lg border bg-card/60">
+            <span className="text-[10px] text-muted-foreground block">Subcontract Work Certified</span>
+            <span className="font-mono font-bold text-sm text-emerald-600">
+              {formatByCode(totalCertifiedClaims, quoteCurrency)}
+            </span>
+          </div>
+
+          <div className="p-3 rounded-lg border bg-card/60">
+            <span className="text-[10px] text-muted-foreground block">Statutory Retention Held</span>
+            <span className="font-mono font-bold text-sm text-amber-600">
+              {formatByCode(totalRetentionHeld, quoteCurrency)}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Sub-Navigation Tabs */}
+      <div className="flex border-b border-border/80 gap-2 pb-px overflow-x-auto text-sm">
+        <button
+          onClick={() => setActiveFinanceSection("boq")}
+          className={`px-4 py-2 font-medium border-b-2 whitespace-nowrap transition-colors flex items-center gap-2 ${
+            activeFinanceSection === "boq"
+              ? "border-primary text-primary font-semibold"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <FileSpreadsheet className="h-4 w-4" />
+          <span>{t("Standard BOQ & Multi-Currency")}</span>
+        </button>
+
+        <button
+          onClick={() => setActiveFinanceSection("change_orders")}
+          className={`px-4 py-2 font-medium border-b-2 whitespace-nowrap transition-colors flex items-center gap-2 ${
+            activeFinanceSection === "change_orders"
+              ? "border-primary text-primary font-semibold"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <FileSignature className="h-4 w-4" />
+          <span>{t("Change Orders (AIA G701)")}</span>
+          <span className="text-xs px-2 py-0.5 rounded-full bg-muted font-mono">
+            {changeOrders.length}
+          </span>
+        </button>
+
+        <button
+          onClick={() => setActiveFinanceSection("subcontractor_claims")}
+          className={`px-4 py-2 font-medium border-b-2 whitespace-nowrap transition-colors flex items-center gap-2 ${
+            activeFinanceSection === "subcontractor_claims"
+              ? "border-primary text-primary font-semibold"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Briefcase className="h-4 w-4" />
+          <span>{t("Subcontractor Progress Claims")}</span>
+          <span className="text-xs px-2 py-0.5 rounded-full bg-muted font-mono">
+            {claims.length}
+          </span>
+        </button>
+      </div>
+
+      {/* Active Section Views */}
+      {activeFinanceSection === "change_orders" && (
+        <ChangeOrdersSection
+          projectId={project.id}
+          currency={quoteCurrency}
+          canEdit={canEditFinancials}
+          changeOrders={changeOrders}
+          onChangeOrdersChange={handleChangeOrdersChange}
+          formatMoney={(val) => formatByCode(val, quoteCurrency)}
+        />
+      )}
+
+      {activeFinanceSection === "subcontractor_claims" && (
+        <SubcontractorClaimsSection
+          projectId={project.id}
+          currency={quoteCurrency}
+          canEdit={canEditFinancials}
+          claims={claims}
+          onClaimsChange={handleClaimsChange}
+          formatMoney={(val) => formatByCode(val, quoteCurrency)}
+        />
+      )}
+
+      {activeFinanceSection === "boq" && (
+        <div className="space-y-6">
+          {/* 3-Tier Multi-Currency Accounting */}
       <div className="p-6 rounded-xl border bg-card space-y-4">
         <div className="flex items-center justify-between border-b pb-3">
           <h4 className="font-semibold text-base flex items-center gap-2">
@@ -841,6 +1050,8 @@ export const ProjectFinanceTab: React.FC<Props> = ({ project }) => {
           </div>
         </div>
       </div>
+        </div>
+      )}
     </div>
   );
 };

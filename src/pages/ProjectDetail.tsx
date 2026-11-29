@@ -21,6 +21,10 @@ import {
   Crown,
   ClipboardCheck,
   AlertTriangle,
+  ExternalLink,
+  Globe,
+  ShieldCheck,
+  FileCheck,
 } from "lucide-react";
 import { ProjectSiteLogsTab } from "@/components/workspace/ProjectSiteLogsTab";
 import { ProjectTeamTab } from "@/components/workspace/ProjectTeamTab";
@@ -1042,6 +1046,100 @@ export default function ProjectDetail() {
         {/* Client tab */}
         {tab === "client" && (
           <div className="space-y-4">
+            {/* Remote Sponsor & Diaspora Visibility Card */}
+            <div className="p-5 rounded-xl border border-primary/20 bg-gradient-to-br from-card via-card to-primary/5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                    <Globe className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-foreground">
+                      Remote Client & Diaspora Sponsor Portal
+                    </h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Real-time visibility for overseas property owners, diaspora sponsors, and commercial investors.
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    try {
+                      const url = `${window.location.origin}/project-workspace/${id}?view=client`;
+                      await navigator.clipboard.writeText(url);
+                      toast({
+                        title: "Client Portal Link Copied",
+                        message: "Share this link with your diaspora client for live read-only visibility.",
+                        variant: "success",
+                      });
+                    } catch {
+                      toast({
+                        title: "Failed to copy client portal link",
+                        variant: "error",
+                      });
+                    }
+                  }}
+                  className="text-xs shrink-0 flex items-center gap-1.5"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" /> Copy Client View Link
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <Link
+                  to="/escrow"
+                  className="p-3 rounded-lg border bg-card/60 hover:bg-card hover:border-primary/30 transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <span className="font-semibold text-foreground flex items-center gap-1">
+                      <ShieldCheck className="h-4 w-4 text-emerald-600" /> Milestone Escrow Protection
+                    </span>
+                    <p className="text-muted-foreground text-[11px] mt-1">
+                      Fund construction milestones safely. Disbursements release only when verified by site logs.
+                    </p>
+                  </div>
+                  <span className="text-primary font-medium text-[11px] mt-2 inline-flex items-center gap-1">
+                    Inspect Escrow Flow &rarr;
+                  </span>
+                </Link>
+
+                <Link
+                  to="/diaspora-tracker"
+                  className="p-3 rounded-lg border bg-card/60 hover:bg-card hover:border-primary/30 transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <span className="font-semibold text-foreground flex items-center gap-1">
+                      <TrendingUp className="h-4 w-4 text-primary" /> Remittance & FX Inflation Hedge
+                    </span>
+                    <p className="text-muted-foreground text-[11px] mt-1">
+                      Track USD/GBP/EUR funding tranches against local construction material inflation rates.
+                    </p>
+                  </div>
+                  <span className="text-primary font-medium text-[11px] mt-2 inline-flex items-center gap-1">
+                    Open FX Tracker &rarr;
+                  </span>
+                </Link>
+
+                <Link
+                  to="/verify"
+                  className="p-3 rounded-lg border bg-card/60 hover:bg-card hover:border-primary/30 transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <span className="font-semibold text-foreground flex items-center gap-1">
+                      <FileCheck className="h-4 w-4 text-blue-600" /> Tamper-Proof Cryptographic Receipts
+                    </span>
+                    <p className="text-muted-foreground text-[11px] mt-1">
+                      Verify on-chain OpenTimestamps and cryptographic hashes for all client estimates and BOQs.
+                    </p>
+                  </div>
+                  <span className="text-primary font-medium text-[11px] mt-2 inline-flex items-center gap-1">
+                    Receipt Verifier &rarr;
+                  </span>
+                </Link>
+              </div>
+            </div>
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-lg">{t("Client Estimates")}</h3>
               <Link
@@ -1362,7 +1460,11 @@ export default function ProjectDetail() {
           <ProjectFinanceTab project={project} />
         )}
         {tab === "sitelogs" && project && (
-          <ProjectSiteLogsTab project={project} />
+          <ProjectSiteLogsTab
+            project={project}
+            shoppingItems={shoppingItems}
+            formatMoney={fmt}
+          />
         )}
         {tab === "team" && project && <ProjectTeamTab project={project} />}
       </Container>
