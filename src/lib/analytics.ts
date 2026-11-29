@@ -103,7 +103,16 @@ export type TrackEvent =
   | "exterior_finishing_clicked"
   | "colour_design_clicked"
   | "calculator_tab_change"
-  | "cross_promo_click";
+  | "cross_promo_click"
+  | "jobsite_log_created"
+  | "jobsite_reconciliation_exported"
+  | "price_alert_created"
+  | "price_alert_triggered"
+  | "subcontractor_claim_created"
+  | "subcontractor_claim_certified"
+  | "change_order_logged"
+  | "wallpaper_calculated"
+  | "retention_calculated";
 
 export function track(
   event: TrackEvent,
@@ -116,11 +125,9 @@ export function track(
     }
   }
 
-  // GA4
-  if (siteConfig.analytics.gaMeasurementId && typeof window !== "undefined") {
-    if (typeof window.gtag === "function") {
-      window.gtag("event", event, params);
-    }
+  // GA4 / Google Tag Manager
+  if (typeof window !== "undefined" && typeof window.gtag === "function") {
+    window.gtag("event", event, params);
   }
 
   // Log to Supabase for FRELUX analytics dashboard (fire-and-forget).

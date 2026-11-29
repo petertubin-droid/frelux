@@ -597,3 +597,27 @@ Integrated and configured production Google Tag and Google Tag Manager propertie
    - `python3 scripts/check-privileged-grants.py`: 55 functions verified.
    - `npx tsc --noEmit -p tsconfig.app.json`: 0 errors.
    - `npm run build`: All 11 steps completed successfully.
+
+## Global Readiness, Commercial Finance & Analytics Verification (2026-11-29)
+
+Audited and hardened production codebase for global correctness and international operational usage:
+
+1. **Commercial Finance & Subcontractor Valuation (AIA G702 / FIDIC)**:
+   - Fixed `exportClaimsCsv` in `src/lib/workspace/commercial-finance.ts` to accept and pass `previousWorkCompletedPct` to `calculateClaimValuation`. Multi-period progress claims now compute cumulative previous net paid and current certified payable amounts accurately in CSV exports.
+   - Added unit test verification in `src/components/workspace/finance/__tests__/commercial-finance.test.ts`.
+
+2. **Multi-Market Project Site Logs & Material Reconciliation**:
+   - Enhanced `src/components/workspace/ProjectSiteLogsTab.tsx` with international currency fallback resolution (USD, GBP, CAD, AUD, ZAR, KES, GHS, NGN) when project currency is unconfigured.
+   - Updated site log reconciliation CSV export headers to explicitly label unit rates, estimated costs, and consumed costs with the active project currency symbol.
+
+3. **Global Analytics Performance & Consent Mode v2 Queuing**:
+   - Added preconnect for `https://www.google-analytics.com` in `index.html` alongside GTM preconnect for low-latency tag delivery across international mobile networks.
+   - Queued Consent Mode v2 updates via `window.dataLayer` in `src/lib/cookie-consent.ts` so consent updates are safely recorded even if script assets are still loading.
+   - Extended `TrackEvent` types in `src/lib/analytics.ts` to support typed events for commercial finance, price alerts, and jobsite reconciliation.
+   - Prevented redundant `gtag('js', new Date())` execution in `src/components/AnalyticsScripts.tsx` when container scripts have already executed tag bootstrapping.
+
+4. **Verification & Checks**:
+   - `npx vitest run`: 63 tests passed across 7 test suites.
+   - `npx tsc --noEmit -p tsconfig.app.json`: 0 errors.
+   - ESLint on modified files: 0 errors.
+   - Production Vite build: All 11 steps completed successfully.

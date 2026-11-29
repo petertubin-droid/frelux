@@ -202,10 +202,12 @@ function injectGtag(gaId: string, consentDefault = CONSENT_DEFAULT) {
   const inline = document.createElement("script");
   // Consent Mode v2 defaults to denied and is lifted only by the visitor's
   // banner choice (cookie-consent.ts calls gtag('consent','update', ...)).
+  const initJs = consentDefault ? `gtag('js',new Date());` : "";
   inline.innerHTML =
     `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}` +
     consentDefault +
-    `gtag('js',new Date());gtag('config','${gaId}');`;
+    initJs +
+    `gtag('config','${gaId}');`;
   document.head.appendChild(inline);
   // Returning visitors already answered the banner: replay their choice so the
   // defaults above are lifted without prompting them again.

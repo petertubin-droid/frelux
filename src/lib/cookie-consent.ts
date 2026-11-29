@@ -178,15 +178,23 @@ export function applyGoogleConsent(
   categories?: Record<CookieCategory, boolean>,
 ): void {
   if (typeof window === "undefined") return;
-  const tag = (window as { gtag?: (...args: unknown[]) => void }).gtag;
-  if (typeof tag !== "function") return;
+  const win = window as unknown as {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  };
+  win.dataLayer = win.dataLayer || [];
+  if (typeof win.gtag !== "function") {
+    win.gtag = function (...args: unknown[]) {
+      win.dataLayer!.push(args);
+    };
+  }
   const resolved = categories ??
     getStoredConsent()?.categories ?? {
       essential: true,
       analytics: false,
       advertising: false,
     };
-  tag("consent", "update", googleConsentState(resolved));
+  win.gtag("consent", "update", googleConsentState(resolved));
 }
 
 /** Withdraw consent, clears storage so banner reappears. */

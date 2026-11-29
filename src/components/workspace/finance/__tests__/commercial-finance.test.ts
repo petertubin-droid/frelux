@@ -110,6 +110,7 @@ describe("Commercial Contract Financial Math (AIA G701 / G702 / G703 / FIDIC)", 
         subcontractorName: "Apex Rebar & Concrete Ltd",
         tradePackage: "Structural Concrete",
         adjustedContractSum: 15_000_000,
+        previousWorkCompletedPct: 20,
         currentWorkCompletedPct: 40,
         materialsStoredOnSite: 500_000,
         retentionPct: 5,
@@ -128,6 +129,8 @@ describe("Commercial Contract Financial Math (AIA G701 / G702 / G703 / FIDIC)", 
     expect(csv).toContain('"Apex Rebar & Concrete Ltd"');
     expect(csv).toContain('"FIDIC_14"');
     expect(csv).toContain('"CERT-ABCD1234"');
+    expect(csv).toContain("2850000.00");
+    expect(csv).toContain("3325000.00");
   });
 
   it("exports formatted Change Orders register CSV", () => {

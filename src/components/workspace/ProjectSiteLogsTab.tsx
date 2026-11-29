@@ -63,7 +63,23 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
   const { can, currentRole, activeWorkspace } = useWorkspace();
   const { toast } = useToast();
 
-  const currencySymbol = project.currency || "NGN";
+  const currencySymbol =
+    project.currency ||
+    (project.location?.country_code === "US"
+      ? "USD"
+      : project.location?.country_code === "GB"
+        ? "GBP"
+        : project.location?.country_code === "CA"
+          ? "CAD"
+          : project.location?.country_code === "AU"
+            ? "AUD"
+            : project.location?.country_code === "ZA"
+              ? "ZAR"
+              : project.location?.country_code === "KE"
+                ? "KES"
+                : project.location?.country_code === "GH"
+                  ? "GHS"
+                  : "NGN");
   const formatMoney = useMemo(() => {
     if (passedFormatMoney) return passedFormatMoney;
     return (val: number) => `${currencySymbol} ${val.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
@@ -493,10 +509,10 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
       "Site Consumed Qty",
       "Variance Qty",
       "Utilization (%)",
-      "Unit Rate",
-      "Estimated Cost",
-      "Consumed Cost",
-      "Cost Variance",
+      `Unit Rate (${currencySymbol})`,
+      `Estimated Cost (${currencySymbol})`,
+      `Consumed Cost (${currencySymbol})`,
+      `Cost Variance (${currencySymbol})`,
       "Status",
     ];
 

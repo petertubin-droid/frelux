@@ -104,6 +104,7 @@ export function exportClaimsCsv(
     tradePackage: string;
     adjustedContractSum: number;
     currentWorkCompletedPct: number;
+    previousWorkCompletedPct?: number;
     materialsStoredOnSite: number;
     retentionPct: number;
     status: string;
@@ -138,7 +139,7 @@ export function exportClaimsCsv(
     const val = calculateClaimValuation({
       adjustedContractSum: c.adjustedContractSum,
       currentWorkCompletedPct: c.currentWorkCompletedPct,
-      previousWorkCompletedPct: 0,
+      previousWorkCompletedPct: c.previousWorkCompletedPct ?? 0,
       materialsStoredOnSite: c.materialsStoredOnSite,
       retentionPct: c.retentionPct,
     });
