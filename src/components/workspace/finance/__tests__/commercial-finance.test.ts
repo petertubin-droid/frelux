@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
+import {
+  calculateClaimValuation,
+  generateDigitalCertificateStamp,
+  exportClaimsCsv,
+  exportChangeOrdersCsv,
+} from "@/lib/workspace/commercial-finance";
 
-describe("Commercial Contract Financial Math (AIA G701 / G702 / G703)", () => {
+describe("Commercial Contract Financial Math (AIA G701 / G702 / G703 / FIDIC)", () => {
   it("calculates AIA G701 net contract sum adjustment accurately", () => {
     const originalContractSum = 50_000_000;
     const changeOrders = [
@@ -19,108 +25,132 @@ describe("Commercial Contract Financial Math (AIA G701 / G702 / G703)", () => {
     expect(revisedContractSum).toBe(51_750_000);
   });
 
-  it("calculates AIA G702 / G703 progress billing with statutory 5% retention", () => {
+  it("calculates AIA G702 / G703 progress billing with statutory 5% retention via engine", () => {
     const originalSubcontract = 10_000_000;
     const approvedVariations = 1_000_000;
-    const adjustedContract = originalSubcontract + approvedVariations; // 11,000,000
-    const retentionPct = 5; // 5%
+    const adjustedContractSum = originalSubcontract + approvedVariations; // 11,000,000
 
     // Period 1: 30% complete, no stored materials
-    const p1CurrentPct = 30;
-    const p1StoredMaterials = 0;
-    const p1Gross = adjustedContract * (p1CurrentPct / 100) + p1StoredMaterials; // 3,300,000
-    const p1Retention = p1Gross * (retentionPct / 100); // 165,000
-    const p1NetToDate = p1Gross - p1Retention; // 3,135,000
-    const p1PreviousNet = 0;
-    const p1CertifiedPayable = p1NetToDate - p1PreviousNet; // 3,135,000
+    const p1 = calculateClaimValuation({
+      adjustedContractSum,
+      currentWorkCompletedPct: 30,
+      previousWorkCompletedPct: 0,
+      materialsStoredOnSite: 0,
+      retentionPct: 5,
+    });
 
-    expect(p1Gross).toBe(3_300_000);
-    expect(p1Retention).toBe(165_000);
-    expect(p1CertifiedPayable).toBe(3_135_000);
+    expect(p1.grossCompletedAndStored).toBe(3_300_000);
+    expect(p1.retentionHeld).toBe(165_000);
+    expect(p1.netPayableToDate).toBe(3_135_000);
+    expect(p1.previousNetPaid).toBe(0);
+    expect(p1.currentCertifiedPayable).toBe(3_135_000);
 
     // Period 2: 60% complete, 500,000 materials stored on site
-    const p2CurrentPct = 60;
-    const p2StoredMaterials = 500_000;
-    const p2Gross = adjustedContract * (p2CurrentPct / 100) + p2StoredMaterials; // 6,600,000 + 500,000 = 7,100,000
-    const p2Retention = p2Gross * (retentionPct / 100); // 355,000
-    const p2NetToDate = p2Gross - p2Retention; // 6,745,000
-    const p2PreviousNet = p1NetToDate; // 3,135,000
-    const p2CertifiedPayable = p2NetToDate - p2PreviousNet; // 3,610,000
+    const p2 = calculateClaimValuation({
+      adjustedContractSum,
+      currentWorkCompletedPct: 60,
+      previousWorkCompletedPct: 30,
+      materialsStoredOnSite: 500_000,
+      retentionPct: 5,
+    });
 
-    expect(p2Gross).toBe(7_100_000);
-    expect(p2Retention).toBe(355_000);
-    expect(p2CertifiedPayable).toBe(3_610_000);
+    expect(p2.grossCompletedAndStored).toBe(7_100_000); // 6,600,000 + 500,000
+    expect(p2.retentionHeld).toBe(355_000);
+    expect(p2.netPayableToDate).toBe(6_745_000);
+    expect(p2.previousNetPaid).toBe(3_135_000);
+    expect(p2.currentCertifiedPayable).toBe(3_610_000);
   });
 
   it("handles 10% commercial high-risk retention and guards against negative payable", () => {
-    const adjustedContract = 20_000_000;
-    const retentionPct = 10;
-    const currentPct = 10;
-    const previousPct = 10;
+    const val = calculateClaimValuation({
+      adjustedContractSum: 20_000_000,
+      currentWorkCompletedPct: 10,
+      previousWorkCompletedPct: 10,
+      materialsStoredOnSite: 0,
+      retentionPct: 10,
+    });
 
-    const gross = adjustedContract * (currentPct / 100);
-    const retention = gross * (retentionPct / 100);
-    const netToDate = gross - retention;
-    const prevNet =
-      adjustedContract * (previousPct / 100) * (1 - retentionPct / 100);
-    const payable = Math.max(0, netToDate - prevNet);
-
-    expect(payable).toBe(0);
+    expect(val.currentCertifiedPayable).toBe(0);
   });
 
   it("calculates 2.5% defects liability half-release retention accurately", () => {
-    const adjustedContract = 40_000_000;
-    const retentionPct = 2.5; // 2.5%
-    const currentPct = 100;
-    const materialsStored = 0;
+    const val = calculateClaimValuation({
+      adjustedContractSum: 40_000_000,
+      currentWorkCompletedPct: 100,
+      previousWorkCompletedPct: 0,
+      materialsStoredOnSite: 0,
+      retentionPct: 2.5,
+    });
 
-    const gross = adjustedContract * (currentPct / 100) + materialsStored;
-    const retention = gross * (retentionPct / 100);
-    const netToDate = gross - retention;
-
-    expect(gross).toBe(40_000_000);
-    expect(retention).toBe(1_000_000); // 2.5% of 40m = 1m
-    expect(netToDate).toBe(39_000_000);
+    expect(val.grossCompletedAndStored).toBe(40_000_000);
+    expect(val.retentionHeld).toBe(1_000_000); // 2.5% of 40m = 1m
+    expect(val.netPayableToDate).toBe(39_000_000);
   });
 
-  it("calculates approved change orders schedule impact days accurately", () => {
-    const changeOrders = [
-      { id: "co-1", scheduleImpactDays: 14, status: "approved" },
-      { id: "co-2", scheduleImpactDays: -3, status: "approved" }, // schedule acceleration
-      { id: "co-3", scheduleImpactDays: 20, status: "pending_review" }, // not approved yet
-      { id: "co-4", scheduleImpactDays: 10, status: "rejected" },
+  it("generates an auditable digital certification sign-off stamp", () => {
+    const stamp = generateDigitalCertificateStamp(
+      "PC-001",
+      "Engr. Adebayo Ogunlesi",
+      "Lead Quantity Surveyor",
+      3_610_000,
+      "NIQS/2018/8892",
+    );
+
+    expect(stamp.certifierName).toBe("Engr. Adebayo Ogunlesi");
+    expect(stamp.signatoryRole).toBe("Lead Quantity Surveyor");
+    expect(stamp.registrationNumber).toBe("NIQS/2018/8892");
+    expect(stamp.certificateHash).toMatch(/^CERT-[A-F0-9]+-[A-Z0-9]+$/);
+    expect(stamp.certifiedAt).toBeDefined();
+  });
+
+  it("exports formatted Claims register CSV with international currency", () => {
+    const claims = [
+      {
+        claimNumber: "PC-001",
+        subcontractorName: "Apex Rebar & Concrete Ltd",
+        tradePackage: "Structural Concrete",
+        adjustedContractSum: 15_000_000,
+        currentWorkCompletedPct: 40,
+        materialsStoredOnSite: 500_000,
+        retentionPct: 5,
+        status: "certified",
+        periodEnding: "2026-11-30",
+        contractStandard: "FIDIC_14",
+        certifiedBy: "Engr. Adebayo",
+        signatoryRole: "Quantity Surveyor",
+        certificateHash: "CERT-ABCD1234",
+      },
     ];
 
-    const netApprovedDays = changeOrders
-      .filter((co) => co.status === "approved")
-      .reduce((sum, co) => sum + co.scheduleImpactDays, 0);
-
-    expect(netApprovedDays).toBe(11); // 14 - 3 = 11 days
-  });
-});
-
-describe("Material Consumption Reconciliation vs BOQ Engine", () => {
-  it("detects and flags material overrun when consumed > estimated", () => {
-    const boqItem = { name: "Dangote Cement 50kg", quantity: 500 };
-    const consumed = 530;
-
-    const variance = consumed - boqItem.quantity;
-    const utilizationPct = (consumed / boqItem.quantity) * 100;
-    const isOverrun = consumed > boqItem.quantity;
-
-    expect(variance).toBe(30);
-    expect(utilizationPct).toBe(106);
-    expect(isOverrun).toBe(true);
+    const csv = exportClaimsCsv(claims, "NGN");
+    expect(csv).toContain("Adjusted Contract (NGN)");
+    expect(csv).toContain('"PC-001"');
+    expect(csv).toContain('"Apex Rebar & Concrete Ltd"');
+    expect(csv).toContain('"FIDIC_14"');
+    expect(csv).toContain('"CERT-ABCD1234"');
   });
 
-  it("flags near limit when utilization is between 90% and 100%", () => {
-    const boqItem = { name: "12mm High-Yield Deformed Rebar", quantity: 100 };
-    const consumed = 95;
+  it("exports formatted Change Orders register CSV", () => {
+    const orders = [
+      {
+        coNumber: "CO-001",
+        title: "Substructure footing depth extension",
+        tradePackage: "Earthworks",
+        costImpact: 850_000,
+        scheduleImpactDays: 5,
+        status: "approved",
+        requestedBy: "Site Engineer",
+        approvedBy: "Project Director",
+        date: "2026-11-15",
+      },
+    ];
 
-    const utilizationPct = (consumed / boqItem.quantity) * 100;
-    const isNearLimit = utilizationPct >= 90 && consumed <= boqItem.quantity;
-
-    expect(utilizationPct).toBe(95);
-    expect(isNearLimit).toBe(true);
+    const csv = exportChangeOrdersCsv(orders, "USD");
+    expect(csv).toContain("Cost Impact (USD)");
+    expect(csv).toContain('"CO-001"');
+    expect(csv).toContain('"Substructure footing depth extension"');
+    expect(csv).toContain("850000.00");
+    expect(csv).toContain("5");
+    expect(csv).toContain('"APPROVED"');
   });
 });

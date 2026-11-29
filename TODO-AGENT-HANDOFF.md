@@ -550,3 +550,28 @@ Audited calculator engine interfaces across Frelux for global readiness, unit co
    - `npx tsc --noEmit -p tsconfig.app.json`: 0 errors.
    - `npm run lint`: 0 errors.
    - `npm run build`: all 11 stages and prerendering completed successfully.
+
+## Workspace Retention & Commercial Execution Engines Upgrade (2026-11-29)
+
+Built and hardened three key user retention engines in the Frelux workspace and market suites:
+
+1. **Daily Jobsite Logs & BOQ Material Reconciliation (`ProjectSiteLogsTab.tsx`)**:
+   - Added interactive shifts filter and multi-unit temperature selector (°C/°F) auto-configured based on project country code (US/BS/KY/LR default to Fahrenheit).
+   - Real-time material reconciliation matrix comparing actual jobsite logs consumption against BOQ shopping item estimates, computing quantitative and monetary overruns/savings.
+   - Comprehensive CSV export capabilities for both daily shifts and material consumption audit trails.
+2. **Material Price Alerts & Watchlist Engine (`src/lib/market/price-alerts.ts`)**:
+   - Implemented automated price alert evaluation (percentage increase, decrease, or absolute threshold breaches).
+   - Local storage persistence for user-configured material watchlist alerts across regional price indices.
+   - Watchlist and triggered alerts exportable as structured CSV records.
+3. **Subcontractor Stage Claims & Commercial Contract Certifications (`SubcontractorClaimsSection.tsx` & `commercial-finance.ts`)**:
+   - Support for international standard valuation workflows: AIA G702 (Application and Certificate for Payment), FIDIC Red Book Clause 14 (Interim Payment Certificate), NEC4 ECC Clause 50 (Project Manager Assessment), and JCT SBC Clause 4.9 (Interim Valuation).
+   - Accurate retention deduction and previous certificate amortization mathematics (`calculateClaimValuation`).
+   - Digital certificate stamp generation with audit reference codes and printable Interim Payment Certificates (IPC).
+   - Searchable change orders register with cost and time impact tracking and CSV export.
+4. **Validation**:
+   - 18 targeted unit tests passed across 4 test suites (`ProjectSiteLogsTab.test.tsx`, `commercial-finance.test.ts`, `price-alerts.test.ts`, `MaterialPriceTracker.test.tsx`).
+   - `python3 scripts/check-migration-order.py`: 911 public objects, clean.
+   - `python3 scripts/check-privileged-grants.py`: 55 functions verified.
+   - `npx tsc --noEmit -p tsconfig.app.json`: 0 errors.
+   - `npm run lint`: 0 errors.
+   - Production Vite build: All 11 steps completed successfully.

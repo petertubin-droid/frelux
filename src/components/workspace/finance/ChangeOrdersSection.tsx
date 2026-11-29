@@ -11,6 +11,8 @@ import {
   Trash2,
   TrendingUp,
   TrendingDown,
+  Download,
+  Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
@@ -26,6 +28,7 @@ import {
 import { NumericInput } from "@/components/ui/NumericInput";
 import { useToast } from "@/components/ui/Toast";
 import { useLanguage } from "@/lib/i18n";
+import { exportChangeOrdersCsv } from "@/lib/workspace/commercial-finance";
 
 export interface ProjectChangeOrder {
   id: string;
@@ -63,6 +66,7 @@ export const ChangeOrdersSection: React.FC<Props> = ({
 
   const [showCreate, setShowCreate] = useState(false);
   const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Form State
   const nextCoNumber = `CO-${String(changeOrders.length + 1).padStart(3, "0")}`;
@@ -101,7 +105,7 @@ export const ChangeOrdersSection: React.FC<Props> = ({
     onChangeOrdersChange(updated);
     toast({
       title: "Change Order Logged",
-      message: `${newOrder.coNumber} logged for review under AIA G701 standard`,
+      message: `${newOrder.coNumber} logged for review under AIA G701 / FIDIC standard`,
       variant: "success",
     });
 
@@ -147,6 +151,22 @@ export const ChangeOrdersSection: React.FC<Props> = ({
     });
   };
 
+  const handleExportCsv = () => {
+    const csv = exportChangeOrdersCsv(changeOrders, currency);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `change_orders_register_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({
+      title: "Change orders register exported to CSV",
+      variant: "success",
+    });
+  };
+
   const netApprovedCost = changeOrders
     .filter((o) => o.status === "approved")
     .reduce((sum, o) => sum + o.costImpact, 0);
@@ -160,8 +180,18 @@ export const ChangeOrdersSection: React.FC<Props> = ({
   ).length;
 
   const filteredOrders = changeOrders.filter((o) => {
-    if (filterStatus === "all") return true;
-    return o.status === filterStatus;
+    if (filterStatus !== "all" && o.status !== filterStatus) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      return (
+        o.coNumber.toLowerCase().includes(q) ||
+        o.title.toLowerCase().includes(q) ||
+        o.tradePackage.toLowerCase().includes(q) ||
+        o.requestedBy.toLowerCase().includes(q) ||
+        (o.description || "").toLowerCase().includes(q)
+      );
+    }
+    return true;
   });
 
   return (
@@ -237,6 +267,17 @@ export const ChangeOrdersSection: React.FC<Props> = ({
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {changeOrders.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportCsv}
+              className="flex items-center gap-1.5 text-xs"
+              title="Export change orders to CSV"
+            >
+              <Download className="h-3.5 w-3.5" /> {t("Export Variations (CSV)")}
+            </Button>
+          )}
           {canEdit && !showCreate && (
             <Button
               onClick={() => {
@@ -415,8 +456,8 @@ export const ChangeOrdersSection: React.FC<Props> = ({
 
       {/* Change Orders List */}
       <div className="rounded-xl border bg-card overflow-hidden">
-        <div className="p-4 border-b bg-muted/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="p-4 border-b bg-muted/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-foreground">
               Filter Orders:
             </span>
@@ -436,9 +477,21 @@ export const ChangeOrdersSection: React.FC<Props> = ({
               ))}
             </div>
           </div>
-          <span className="text-xs text-muted-foreground font-mono">
-            {filteredOrders.length} of {changeOrders.length} records
-          </span>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-56">
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                placeholder="Search variations..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-8 pl-8 text-xs"
+              />
+            </div>
+            <span className="text-xs text-muted-foreground font-mono shrink-0">
+              {filteredOrders.length} of {changeOrders.length}
+            </span>
+          </div>
         </div>
 
         {filteredOrders.length === 0 ? (

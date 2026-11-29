@@ -18,6 +18,9 @@ import {
   AlertCircle,
   Check,
   RotateCcw,
+  Download,
+  Search,
+  DollarSign,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
@@ -53,12 +56,18 @@ interface Props {
 export const ProjectSiteLogsTab: React.FC<Props> = ({
   project,
   shoppingItems = [],
-  formatMoney: _formatMoney,
+  formatMoney: passedFormatMoney,
 }) => {
   const { t } = useLanguage();
   const { user } = useAuth();
   const { can, currentRole, activeWorkspace } = useWorkspace();
   const { toast } = useToast();
+
+  const currencySymbol = project.currency || "NGN";
+  const formatMoney = useMemo(() => {
+    if (passedFormatMoney) return passedFormatMoney;
+    return (val: number) => `${currencySymbol} ${val.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  }, [passedFormatMoney, currencySymbol]);
 
   const [logs, setLogs] = useState<ProjectSiteLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -67,16 +76,25 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
   const [submitting, setSubmitting] = useState(false);
   const [activeSubView, setActiveSubView] = useState<"logs" | "reconciliation">("logs");
 
+  // Filtering & search states for logs
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterShift, setFilterShift] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+
+  // Temperature unit selector (°C vs °F)
+  const [tempUnit, setTempUnit] = useState<"C" | "F">(() => {
+    const code = String(project.location?.country_code || "").toUpperCase();
+    return ["US", "BS", "KY", "LR"].includes(code) ? "F" : "C";
+  });
+
   // Local storage draft key for field resilience
   const draftKey = `frelux_sitelog_draft_${project.id}`;
 
   // New log form state
-  const [logDate, setLogDate] = useState(
-    new Date().toISOString().split("T")[0],
-  );
+  const [logDate, setLogDate] = useState(new Date().toISOString().split("T")[0]);
   const [shift, setShift] = useState<"day" | "night" | "weekend">("day");
   const [weatherCondition, setWeatherCondition] = useState("Clear / Sunny");
-  const [temperatureCelsius, setTemperatureCelsius] = useState<string>("28");
+  const [tempInput, setTempInput] = useState<string>(tempUnit === "F" ? "82" : "28");
   const [workersCount, setWorkersCount] = useState<number>(6);
   const [workPerformed, setWorkPerformed] = useState("");
   const [equipmentOnSite, setEquipmentOnSite] = useState("");
@@ -95,7 +113,7 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
           if (parsed.logDate) setLogDate(parsed.logDate);
           if (parsed.shift) setShift(parsed.shift);
           if (parsed.weatherCondition) setWeatherCondition(parsed.weatherCondition);
-          if (parsed.temperatureCelsius) setTemperatureCelsius(parsed.temperatureCelsius);
+          if (parsed.tempInput) setTempInput(parsed.tempInput);
           if (parsed.workersCount) setWorkersCount(parsed.workersCount);
           if (parsed.workPerformed) setWorkPerformed(parsed.workPerformed);
           if (parsed.equipmentOnSite) setEquipmentOnSite(parsed.equipmentOnSite);
@@ -118,7 +136,7 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
         logDate,
         shift,
         weatherCondition,
-        temperatureCelsius,
+        tempInput,
         workersCount,
         workPerformed,
         equipmentOnSite,
@@ -136,7 +154,7 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
     logDate,
     shift,
     weatherCondition,
-    temperatureCelsius,
+    tempInput,
     workersCount,
     workPerformed,
     equipmentOnSite,
@@ -222,6 +240,14 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
 
     setSubmitting(true);
     try {
+      let tempCelsius: number | null = null;
+      if (tempInput) {
+        const num = parseFloat(tempInput);
+        if (!isNaN(num)) {
+          tempCelsius = tempUnit === "F" ? Math.round((((num - 32) * 5) / 9) * 10) / 10 : num;
+        }
+      }
+
       const payload: Parameters<typeof createProjectSiteLog>[0] = {
         project_id: project.id,
         workspace_id: activeWorkspace?.id || null,
@@ -229,9 +255,7 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
         log_date: logDate,
         shift,
         weather_condition: weatherCondition,
-        temperature_celsius: temperatureCelsius
-          ? parseFloat(temperatureCelsius)
-          : null,
+        temperature_celsius: tempCelsius,
         workers_count: workersCount,
         work_performed: workPerformed.trim(),
         equipment_on_site: equipmentOnSite.trim() || null,
@@ -296,9 +320,17 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
     }
   };
 
-  // Material consumption reconciliation vs BOQ estimated quantities
+  const formatTemperature = (celsius: number | null | undefined) => {
+    if (celsius === null || celsius === undefined) return null;
+    if (tempUnit === "F") {
+      const f = Math.round((celsius * 1.8 + 32) * 10) / 10;
+      return `${f}°F`;
+    }
+    return `${celsius}°C`;
+  };
+
+  // Material consumption reconciliation vs BOQ estimated quantities + Financial Impact
   const materialReconciliation = useMemo(() => {
-    // 1. Aggregate consumption from logs
     const consumedMap = new Map<string, { totalQty: number; unit: string; logsCount: number }>();
     
     logs.forEach((log) => {
@@ -314,11 +346,12 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
       }
     });
 
-    // 2. Build combined reconciliation against BOQ items
+    let totalEstimatedFinancial = 0;
+    let totalConsumedFinancial = 0;
+
     const rows = shoppingItems.map((item) => {
       const itemKey = item.name.toLowerCase().trim();
       
-      // Look for exact match or substring match in logs
       let matchedQty = 0;
       let matchedLogsCount = 0;
 
@@ -340,6 +373,14 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
         status = "near_limit";
       }
 
+      const unitRate = Number(item.actual_price) || Number(item.estimated_price) || 0;
+      const estimatedCost = estimatedQty * unitRate;
+      const consumedCost = matchedQty * unitRate;
+      const costVariance = consumedCost - estimatedCost;
+
+      totalEstimatedFinancial += estimatedCost;
+      totalConsumedFinancial += consumedCost;
+
       return {
         id: item.id,
         name: item.name,
@@ -351,27 +392,144 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
         utilizationPct,
         status,
         logsCount: matchedLogsCount,
-        estimatedPrice: item.estimated_price,
-        actualPrice: item.actual_price,
+        unitRate,
+        estimatedCost,
+        consumedCost,
+        costVariance,
       };
     });
 
     const overBudgetCount = rows.filter((r) => r.status === "over_budget").length;
     const nearLimitCount = rows.filter((r) => r.status === "near_limit").length;
+    const netFinancialVariance = totalConsumedFinancial - totalEstimatedFinancial;
 
     return {
       rows,
       overBudgetCount,
       nearLimitCount,
       totalTrackedItems: rows.length,
+      totalEstimatedFinancial,
+      totalConsumedFinancial,
+      netFinancialVariance,
     };
   }, [logs, shoppingItems]);
 
+  // Filtered logs
+  const filteredLogs = useMemo(() => {
+    return logs.filter((log) => {
+      if (filterShift !== "all" && log.shift !== filterShift) return false;
+      if (filterStatus !== "all" && log.status !== filterStatus) return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matMatch = Array.isArray(log.material_usage) &&
+          log.material_usage.some((m) => m.material_name.toLowerCase().includes(q));
+        return (
+          log.work_performed.toLowerCase().includes(q) ||
+          (log.equipment_on_site || "").toLowerCase().includes(q) ||
+          (log.safety_incidents || "").toLowerCase().includes(q) ||
+          (log.delays_issues || "").toLowerCase().includes(q) ||
+          (log.weather_condition || "").toLowerCase().includes(q) ||
+          matMatch
+        );
+      }
+      return true;
+    });
+  }, [logs, filterShift, filterStatus, searchQuery]);
+
+  // Export site logs to CSV
+  const handleExportLogsCsv = () => {
+    const headers = [
+      "Log Date",
+      "Shift",
+      "Status",
+      "Workers Count",
+      "Weather",
+      "Temperature (°C)",
+      "Work Performed",
+      "Materials Consumed",
+      "Equipment On Site",
+      "Safety Incidents",
+      "Delays Issues",
+    ];
+
+    const rows = logs.map((l) => {
+      const mats = Array.isArray(l.material_usage)
+        ? l.material_usage.map((m) => `${m.quantity} ${m.unit} ${m.material_name}`).join("; ")
+        : "";
+      return [
+        `"${l.log_date}"`,
+        `"${l.shift}"`,
+        `"${l.status.toUpperCase()}"`,
+        l.workers_count,
+        `"${(l.weather_condition || "").replace(/"/g, '""')}"`,
+        l.temperature_celsius ?? "",
+        `"${l.work_performed.replace(/"/g, '""')}"`,
+        `"${mats.replace(/"/g, '""')}"`,
+        `"${(l.equipment_on_site || "").replace(/"/g, '""')}"`,
+        `"${(l.safety_incidents || "").replace(/"/g, '""')}"`,
+        `"${(l.delays_issues || "").replace(/"/g, '""')}"`,
+      ].join(",");
+    });
+
+    const csv = [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `site_logs_${project.id}_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: "Site logs exported to CSV", variant: "success" });
+  };
+
+  // Export reconciliation to CSV
+  const handleExportReconciliationCsv = () => {
+    const headers = [
+      "Material Name",
+      "Category",
+      "Unit",
+      "BOQ Estimated Qty",
+      "Site Consumed Qty",
+      "Variance Qty",
+      "Utilization (%)",
+      "Unit Rate",
+      "Estimated Cost",
+      "Consumed Cost",
+      "Cost Variance",
+      "Status",
+    ];
+
+    const rows = materialReconciliation.rows.map((r) => [
+      `"${r.name.replace(/"/g, '""')}"`,
+      `"${r.category.replace(/"/g, '""')}"`,
+      `"${r.unit}"`,
+      r.estimatedQty,
+      r.consumedQty,
+      r.varianceQty,
+      r.utilizationPct.toFixed(1) + "%",
+      r.unitRate.toFixed(2),
+      r.estimatedCost.toFixed(2),
+      r.consumedCost.toFixed(2),
+      r.costVariance.toFixed(2),
+      `"${r.status.toUpperCase()}"`,
+    ].join(","));
+
+    const csv = [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `material_reconciliation_${project.id}_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: "Reconciliation exported to CSV", variant: "success" });
+  };
+
   const canCreate =
     can("canSubmitSiteLogs") ||
-    ["owner", "project_manager", "contractor", "foreman"].includes(
-      currentRole || "",
-    );
+    ["owner", "project_manager", "contractor", "foreman"].includes(currentRole || "");
   const canApprove =
     can("canManageMembers") ||
     ["owner", "project_manager"].includes(currentRole || "");
@@ -389,6 +547,52 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {/* Temperature unit toggle */}
+          <div className="flex items-center rounded-lg border bg-muted/40 p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setTempUnit("C")}
+              className={`px-2 py-1 rounded font-medium transition-colors ${
+                tempUnit === "C" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              °C
+            </button>
+            <button
+              type="button"
+              onClick={() => setTempUnit("F")}
+              className={`px-2 py-1 rounded font-medium transition-colors ${
+                tempUnit === "F" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              °F
+            </button>
+          </div>
+
+          {activeSubView === "logs" && logs.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportLogsCsv}
+              className="flex items-center gap-1.5 text-xs"
+              title="Export all shift logs to CSV"
+            >
+              <Download className="h-3.5 w-3.5" /> CSV
+            </Button>
+          )}
+
+          {activeSubView === "reconciliation" && shoppingItems.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportReconciliationCsv}
+              className="flex items-center gap-1.5 text-xs"
+              title="Export reconciliation to CSV"
+            >
+              <Download className="h-3.5 w-3.5" /> CSV
+            </Button>
+          )}
+
           {canCreate && !showCreate && (
             <Button
               onClick={() => setShowCreate(true)}
@@ -442,7 +646,7 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
       {activeSubView === "reconciliation" && (
         <div className="space-y-6">
           {/* Summary KPIs */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div className="p-4 rounded-xl border bg-card space-y-1">
               <span className="text-xs text-muted-foreground block">BOQ Materials Tracked</span>
               <span className="text-2xl font-bold text-foreground">
@@ -454,7 +658,7 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
             </div>
 
             <div className="p-4 rounded-xl border bg-card space-y-1">
-              <span className="text-xs text-muted-foreground block">Consumption Variance Alerts</span>
+              <span className="text-xs text-muted-foreground block">Consumption Overruns</span>
               <div className="flex items-center gap-2">
                 <span className={`text-2xl font-bold ${materialReconciliation.overBudgetCount > 0 ? "text-rose-600" : "text-emerald-600"}`}>
                   {materialReconciliation.overBudgetCount}
@@ -462,7 +666,7 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
                 <span className="text-xs text-muted-foreground">items exceeding estimate</span>
               </div>
               <span className="text-xs text-muted-foreground block">
-                Flagged for quantity surveyor or project manager audit
+                Flagged for quantity surveyor audit
               </span>
             </div>
 
@@ -475,13 +679,27 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
                 Close to exhausting allocated BOQ quota
               </span>
             </div>
+
+            <div className="p-4 rounded-xl border bg-card space-y-1">
+              <span className="text-xs text-muted-foreground block">Financial Variance Impact</span>
+              <div className="flex items-center gap-1.5">
+                <DollarSign className={`h-4 w-4 ${materialReconciliation.netFinancialVariance > 0 ? "text-rose-600" : "text-emerald-600"}`} />
+                <span className={`text-xl font-bold font-mono ${materialReconciliation.netFinancialVariance > 0 ? "text-rose-600" : "text-foreground"}`}>
+                  {materialReconciliation.netFinancialVariance > 0 ? "+" : ""}
+                  {formatMoney(materialReconciliation.netFinancialVariance)}
+                </span>
+              </div>
+              <span className="text-xs text-muted-foreground block">
+                {materialReconciliation.netFinancialVariance > 0 ? "Estimated cost overrun to date" : "Within planned BOQ material budget"}
+              </span>
+            </div>
           </div>
 
           {/* Reconciliation Table */}
           <div className="rounded-xl border bg-card overflow-hidden">
             <div className="p-4 border-b bg-muted/30 flex items-center justify-between">
               <div>
-                <h4 className="font-semibold text-sm">Material Consumption Ledger</h4>
+                <h4 className="font-semibold text-sm">Material Consumption Ledger & Cost Impact</h4>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Comparison between estimated BOQ bill quantities and actual site log consumption.
                 </p>
@@ -505,6 +723,7 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
                       <th className="p-3 text-right">Site Consumed</th>
                       <th className="p-3 text-right">Variance</th>
                       <th className="p-3 text-center">Utilization</th>
+                      <th className="p-3 text-right">Financial Impact</th>
                       <th className="p-3">Status</th>
                     </tr>
                   </thead>
@@ -544,6 +763,16 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
                               {row.utilizationPct.toFixed(1)}%
                             </span>
                           </div>
+                        </td>
+                        <td className="p-3 text-right font-mono">
+                          {row.unitRate > 0 ? (
+                            <span className={row.costVariance > 0 ? "text-rose-600 font-semibold" : "text-muted-foreground"}>
+                              {row.costVariance > 0 ? "+" : ""}
+                              {formatMoney(row.costVariance)}
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
                         </td>
                         <td className="p-3">
                           <span
@@ -632,9 +861,7 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
                   <Label className="text-xs">{t("Shift")}</Label>
                   <Select
                     value={shift}
-                    onValueChange={(val: "day" | "night" | "weekend") =>
-                      setShift(val)
-                    }
+                    onValueChange={(val: "day" | "night" | "weekend") => setShift(val)}
                   >
                     <SelectTrigger className="mt-1">
                       <SelectValue />
@@ -647,13 +874,24 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
                   </Select>
                 </div>
                 <div>
-                  <Label className="text-xs">{t("Weather Condition")}</Label>
-                  <Input
-                    value={weatherCondition}
-                    onChange={(e) => setWeatherCondition(e.target.value)}
-                    placeholder="e.g. Sunny / 32°C"
-                    className="mt-1"
-                  />
+                  <Label className="text-xs flex items-center justify-between">
+                    <span>{t("Weather Condition")}</span>
+                    <span className="text-muted-foreground text-[10px]">({tempUnit === "F" ? "°F" : "°C"})</span>
+                  </Label>
+                  <div className="flex gap-2 mt-1">
+                    <Input
+                      value={weatherCondition}
+                      onChange={(e) => setWeatherCondition(e.target.value)}
+                      placeholder="e.g. Sunny"
+                      className="flex-1"
+                    />
+                    <Input
+                      value={tempInput}
+                      onChange={(e) => setTempInput(e.target.value)}
+                      placeholder={tempUnit === "F" ? "82°F" : "28°C"}
+                      className="w-16 font-mono text-center"
+                    />
+                  </div>
                 </div>
                 <div>
                   <Label className="text-xs">{t("Site Workers Count")}</Label>
@@ -849,27 +1087,76 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
             </form>
           )}
 
+          {/* Filtering and search bar */}
+          <div className="p-4 rounded-xl border bg-card/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-semibold text-foreground">Shift:</span>
+              {["all", "day", "night", "weekend"].map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setFilterShift(s)}
+                  className={`px-2.5 py-1 rounded-md transition-colors capitalize ${
+                    filterShift === s
+                      ? "bg-primary text-primary-foreground font-semibold"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+
+              <span className="font-semibold text-foreground ml-2">Status:</span>
+              {["all", "submitted", "approved", "rejected"].map((st) => (
+                <button
+                  key={st}
+                  onClick={() => setFilterStatus(st)}
+                  className={`px-2.5 py-1 rounded-md transition-colors capitalize ${
+                    filterStatus === st
+                      ? "bg-primary text-primary-foreground font-semibold"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full sm:w-60">
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                placeholder="Search logs & materials..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-8 pl-8 text-xs"
+              />
+            </div>
+          </div>
+
           {/* Logs List */}
           {loading ? (
             <div className="p-8 text-center text-muted-foreground text-sm">
               Loading site logs...
             </div>
-          ) : logs.length === 0 ? (
+          ) : filteredLogs.length === 0 ? (
             <div className="p-12 text-center rounded-xl border border-dashed bg-card/40 space-y-3">
               <Calendar className="h-10 w-10 text-muted-foreground/40 mx-auto" />
-              <h4 className="font-semibold text-base">No Daily Site Logs Yet</h4>
+              <h4 className="font-semibold text-base">
+                {logs.length === 0 ? "No Daily Site Logs Yet" : "No Matching Shift Logs"}
+              </h4>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                Record daily shifts, worker headcounts, and material deliveries to keep an auditable ledger and stop jobsite leakage.
+                {logs.length === 0
+                  ? "Record daily shifts, worker headcounts, and material deliveries to keep an auditable ledger and stop jobsite leakage."
+                  : "Try clearing search filters or logging a new shift report."}
               </p>
-              {canCreate && (
+              {canCreate && !showCreate && (
                 <Button onClick={() => setShowCreate(true)} size="sm">
-                  <Plus className="h-4 w-4 mr-1.5" /> Record First Shift Log
+                  <Plus className="h-4 w-4 mr-1.5" /> Record Shift Log
                 </Button>
               )}
             </div>
           ) : (
             <div className="space-y-4">
-              {logs.map((log) => {
+              {filteredLogs.map((log) => {
                 const isExpanded = expandedId === log.id;
                 const materialsCount = Array.isArray(log.material_usage)
                   ? log.material_usage.length
@@ -918,13 +1205,15 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
                               {log.status.toUpperCase()}
                             </span>
                           </div>
+
                           <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
                             <span className="flex items-center gap-1">
                               <Users className="h-3 w-3" /> {log.workers_count} workers
                             </span>
-                            {log.weather_condition && (
+                            {(log.weather_condition || log.temperature_celsius !== null) && (
                               <span className="flex items-center gap-1">
                                 <Sun className="h-3 w-3" /> {log.weather_condition}
+                                {log.temperature_celsius !== null && ` (${formatTemperature(log.temperature_celsius)})`}
                               </span>
                             )}
                             {materialsCount > 0 && (
@@ -945,7 +1234,7 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
                             <Button
                               size="sm"
                               variant="outline"
-                              className="h-8 text-xs text-emerald-600 border-emerald-500/30 hover:bg-emerald-50"
+                              className="h-8 text-xs text-emerald-600 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
                               onClick={() => handleStatusChange(log.id, "approved")}
                             >
                               <CheckCircle className="h-3.5 w-3.5 mr-1" /> Approve
@@ -953,7 +1242,7 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
                             <Button
                               size="sm"
                               variant="outline"
-                              className="h-8 text-xs text-rose-600 border-rose-500/30 hover:bg-rose-50"
+                              className="h-8 text-xs text-rose-600 border-rose-500/30 hover:bg-rose-50 dark:hover:bg-rose-950/30"
                               onClick={() => handleStatusChange(log.id, "rejected")}
                             >
                               <XCircle className="h-3.5 w-3.5 mr-1" /> Reject
