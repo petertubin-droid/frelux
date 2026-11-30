@@ -1133,6 +1133,367 @@ export const BUILTIN_MARKET_PROFILES: MarketProfile[] = [
   },
 ];
 
+export const PROVISIONAL_MARKET_PROFILES: MarketProfile[] = [
+  {
+    id: "profile-at",
+    country_code: "AT",
+    country_name: "Austria",
+    region: "Europe",
+    currency_code: "EUR",
+    currency_symbol: "€",
+    currency_name: "Euro",
+    default_measurement_system: "metric",
+    supported_length_units: ["meters", "centimeters", "millimeters"],
+    supported_area_units: ["sqm"],
+    default_length_unit: "meters",
+    default_area_unit: "sqm",
+    default_language: "de",
+    local_terminology: {
+      paint_bucket: "10L / 15L Gebinde",
+      cement_bag: "25kg Sack (ÖNORM EN 197-1)",
+      white_cement_bag: "25kg Sack",
+      screeding_mix: "Fließestrich / Zementestrich CT-C25-F4",
+      tile_carton: "Karton / m²",
+      pop_bag: "Gipskartonplatte (Rigips / Knauf 12.5mm)",
+    },
+    status: "active",
+    inherits_from: null,
+    profile_version: "1.0.0",
+    sort_order: 330,
+    is_visible: true,
+    admin_notes:
+      "Provisional profile for Austrian construction market (ÖNORM B 2206 / B 3350)",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: "profile-be",
+    country_code: "BE",
+    country_name: "Belgium",
+    region: "Europe",
+    currency_code: "EUR",
+    currency_symbol: "€",
+    currency_name: "Euro",
+    default_measurement_system: "metric",
+    supported_length_units: ["meters", "centimeters", "millimeters"],
+    supported_area_units: ["sqm"],
+    default_length_unit: "meters",
+    default_area_unit: "sqm",
+    default_language: "nl",
+    local_terminology: {
+      paint_bucket: "10L / 12L pot",
+      cement_bag: "25kg zak (NBN EN 197-1)",
+      white_cement_bag: "25kg zak",
+      screeding_mix: "Chape / Dekvloermortel",
+      tile_carton: "doos / boite",
+      pop_bag: "Gyproc plaat (12.5mm)",
+    },
+    status: "active",
+    inherits_from: null,
+    profile_version: "1.0.0",
+    sort_order: 340,
+    is_visible: true,
+    admin_notes:
+      "Provisional profile for Belgian construction market (NBN B 24-401 / STS 22)",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: "profile-dk",
+    country_code: "DK",
+    country_name: "Denmark",
+    region: "Europe",
+    currency_code: "DKK",
+    currency_symbol: "kr",
+    currency_name: "Danish Krone",
+    default_measurement_system: "metric",
+    supported_length_units: ["meters", "millimeters"],
+    supported_area_units: ["sqm"],
+    default_length_unit: "meters",
+    default_area_unit: "sqm",
+    default_language: "da",
+    local_terminology: {
+      paint_bucket: "10L spand",
+      cement_bag: "25kg sæk (DS/EN 197-1)",
+      white_cement_bag: "25kg sæk",
+      screeding_mix: "Slidlag / Gulvafretning",
+      tile_carton: "kasse",
+      pop_bag: "Gipsplade (Knauf/Gyproc 13mm)",
+    },
+    status: "active",
+    inherits_from: null,
+    profile_version: "1.0.0",
+    sort_order: 350,
+    is_visible: true,
+    admin_notes:
+      "Provisional profile for Danish construction market (BR18 / DS/INF 167)",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: "profile-fi",
+    country_code: "FI",
+    country_name: "Finland",
+    region: "Europe",
+    currency_code: "EUR",
+    currency_symbol: "€",
+    currency_name: "Euro",
+    default_measurement_system: "metric",
+    supported_length_units: ["meters", "millimeters"],
+    supported_area_units: ["sqm"],
+    default_length_unit: "meters",
+    default_area_unit: "sqm",
+    default_language: "fi",
+    local_terminology: {
+      paint_bucket: "9L / 10L astia",
+      cement_bag: "25kg säkki (SFS-EN 197-1)",
+      white_cement_bag: "25kg säkki",
+      screeding_mix: "Lattiatasoite / Maakostea betoni",
+      tile_carton: "laattapaketti",
+      pop_bag: "Kipsilevy (Gyproc GN 13)",
+    },
+    status: "active",
+    inherits_from: null,
+    profile_version: "1.0.0",
+    sort_order: 360,
+    is_visible: true,
+    admin_notes:
+      "Provisional profile for Finnish construction market (RakMK / SFS 7001)",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: "profile-ie",
+    country_code: "IE",
+    country_name: "Ireland",
+    region: "Europe",
+    currency_code: "EUR",
+    currency_symbol: "€",
+    currency_name: "Euro",
+    default_measurement_system: "metric",
+    supported_length_units: ["meters", "millimeters", "feet"],
+    supported_area_units: ["sqm", "sqft"],
+    default_length_unit: "meters",
+    default_area_unit: "sqm",
+    default_language: "en",
+    local_terminology: {
+      paint_bucket: "10L / 5L tub",
+      cement_bag: "25kg bag (I.S. EN 197-1 / CEM II)",
+      white_cement_bag: "25kg bag",
+      screeding_mix: "Sand-cement screed (1:4) / Liquid screed",
+      tile_carton: "box",
+      pop_bag: "Plasterboard (Gyproc 12.5mm slab)",
+    },
+    status: "active",
+    inherits_from: null,
+    profile_version: "1.0.0",
+    sort_order: 370,
+    is_visible: true,
+    admin_notes:
+      "Provisional profile for Irish construction market (TGD Part A / S.R. 325)",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: "profile-my",
+    country_code: "MY",
+    country_name: "Malaysia",
+    region: "Asia & Oceania",
+    currency_code: "MYR",
+    currency_symbol: "RM",
+    currency_name: "Malaysian Ringgit",
+    default_measurement_system: "metric",
+    supported_length_units: ["meters", "millimeters", "feet"],
+    supported_area_units: ["sqm", "sqft"],
+    default_length_unit: "meters",
+    default_area_unit: "sqm",
+    default_language: "en",
+    local_terminology: {
+      paint_bucket: "18L / 20L tin",
+      cement_bag: "50kg bag (MS EN 197-1 CEM I/II)",
+      white_cement_bag: "40kg / 50kg bag",
+      screeding_mix: "Cement sand floor screed",
+      tile_carton: "box",
+      pop_bag: "Plasterboard / Gypsum board (9.5mm / 12mm)",
+    },
+    status: "active",
+    inherits_from: null,
+    profile_version: "1.0.0",
+    sort_order: 380,
+    is_visible: true,
+    admin_notes:
+      "Provisional profile for Malaysian construction market (UBBL 1984 / MS 1933)",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: "profile-no",
+    country_code: "NO",
+    country_name: "Norway",
+    region: "Europe",
+    currency_code: "NOK",
+    currency_symbol: "kr",
+    currency_name: "Norwegian Krone",
+    default_measurement_system: "metric",
+    supported_length_units: ["meters", "millimeters"],
+    supported_area_units: ["sqm"],
+    default_length_unit: "meters",
+    default_area_unit: "sqm",
+    default_language: "no",
+    local_terminology: {
+      paint_bucket: "10L spann",
+      cement_bag: "25kg sekk (NS-EN 197-1 Norcem)",
+      white_cement_bag: "25kg sekk",
+      screeding_mix: "Støpemørtel / Avrettingsmasse",
+      tile_carton: "fliseske",
+      pop_bag: "Gipsplate (Norgips standard 12.5mm)",
+    },
+    status: "active",
+    inherits_from: null,
+    profile_version: "1.0.0",
+    sort_order: 390,
+    is_visible: true,
+    admin_notes:
+      "Provisional profile for Norwegian construction market (TEK17 / NS 3420)",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: "profile-ph",
+    country_code: "PH",
+    country_name: "Philippines",
+    region: "Asia & Oceania",
+    currency_code: "PHP",
+    currency_symbol: "₱",
+    currency_name: "Philippine Peso",
+    default_measurement_system: "metric",
+    supported_length_units: ["meters", "feet", "inches"],
+    supported_area_units: ["sqm", "sqft"],
+    default_length_unit: "meters",
+    default_area_unit: "sqm",
+    default_language: "en",
+    local_terminology: {
+      paint_bucket: "16L pail / 4L gallon",
+      cement_bag: "40kg bag (PNS 07 / ASTM C150 Type 1)",
+      white_cement_bag: "40kg bag",
+      screeding_mix: "Cement topping / Skim coat plaster",
+      tile_carton: "box",
+      pop_bag: "Gypsum board sheet (4x8 ft 9mm/12mm)",
+    },
+    status: "active",
+    inherits_from: null,
+    profile_version: "1.0.0",
+    sort_order: 400,
+    is_visible: true,
+    admin_notes:
+      "Provisional profile for Philippine construction market (NSCP 2015 / NBCP PD 1096)",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: "profile-pk",
+    country_code: "PK",
+    country_name: "Pakistan",
+    region: "Asia & Oceania",
+    currency_code: "PKR",
+    currency_symbol: "₨",
+    currency_name: "Pakistani Rupee",
+    default_measurement_system: "metric",
+    supported_length_units: ["meters", "feet", "inches"],
+    supported_area_units: ["sqm", "sqft"],
+    default_length_unit: "meters",
+    default_area_unit: "sqft",
+    default_language: "en",
+    local_terminology: {
+      paint_bucket: "16L / 4L drum",
+      cement_bag: "50kg bag (PS 232 / OPC 43)",
+      white_cement_bag: "40kg bag",
+      screeding_mix: "Cement sand floor topping (1:2:4)",
+      tile_carton: "box",
+      pop_bag: "POP bag (40kg) / Gypsum sheet",
+    },
+    status: "active",
+    inherits_from: null,
+    profile_version: "1.0.0",
+    sort_order: 410,
+    is_visible: true,
+    admin_notes:
+      "Provisional profile for Pakistani construction market (BCP 2007 / MES Specifications)",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: "profile-pt",
+    country_code: "PT",
+    country_name: "Portugal",
+    region: "Europe",
+    currency_code: "EUR",
+    currency_symbol: "€",
+    currency_name: "Euro",
+    default_measurement_system: "metric",
+    supported_length_units: ["meters", "centimeters", "millimeters"],
+    supported_area_units: ["sqm"],
+    default_length_unit: "meters",
+    default_area_unit: "sqm",
+    default_language: "pt",
+    local_terminology: {
+      paint_bucket: "15L lata / balde",
+      cement_bag: "25kg saco (NP EN 197-1)",
+      white_cement_bag: "25kg saco",
+      screeding_mix: "Betonilha de cimento (traço 1:4)",
+      tile_carton: "caixa",
+      pop_bag: "Placa de gesso cartonado (Pladur 13mm)",
+    },
+    status: "active",
+    inherits_from: null,
+    profile_version: "1.0.0",
+    sort_order: 420,
+    is_visible: true,
+    admin_notes:
+      "Provisional profile for Portuguese construction market (RGEU / LNEC E 464)",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: "profile-th",
+    country_code: "TH",
+    country_name: "Thailand",
+    region: "Asia & Oceania",
+    currency_code: "THB",
+    currency_symbol: "฿",
+    currency_name: "Thai Baht",
+    default_measurement_system: "metric",
+    supported_length_units: ["meters", "centimeters", "millimeters"],
+    supported_area_units: ["sqm"],
+    default_length_unit: "meters",
+    default_area_unit: "sqm",
+    default_language: "th",
+    local_terminology: {
+      paint_bucket: "5 gallon / 2.5 gallon tang",
+      cement_bag: "50kg bag (TIS 15 SCG / Elephant brand)",
+      white_cement_bag: "40kg bag",
+      screeding_mix: "Poon-prap-radap (Leveling mortar)",
+      tile_carton: "klong",
+      pop_bag: "Gypsum board sheet (Gyproc 9mm / 12mm)",
+    },
+    status: "active",
+    inherits_from: null,
+    profile_version: "1.0.0",
+    sort_order: 430,
+    is_visible: true,
+    admin_notes:
+      "Provisional profile for Thai construction market (BCA B.E. 2522 / DPT 1301/1302)",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+];
+
+/** The full 43-market array: 32 built-in pricing profiles + 11 provisional engineering profiles */
+export const ALL_43_MARKET_PROFILES: MarketProfile[] = [
+  ...BUILTIN_MARKET_PROFILES,
+  ...PROVISIONAL_MARKET_PROFILES,
+];
+
 function profileToResolvedContext(p: MarketProfile): ResolvedMarketContext {
   return {
     marketCode: p.country_code,
@@ -1187,7 +1548,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     try {
       const saved = localStorage.getItem(MARKET_STORAGE_KEY);
       if (saved) {
-        const found = BUILTIN_MARKET_PROFILES.find(
+        const found = ALL_43_MARKET_PROFILES.find(
           (p) => p.country_code === saved,
         );
         if (found) return profileToResolvedContext(found);
@@ -1220,7 +1581,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       return market.defaultAreaUnit;
     });
   const [availableMarkets, setAvailableMarkets] = useState<MarketProfile[]>(
-    BUILTIN_MARKET_PROFILES,
+    ALL_43_MARKET_PROFILES,
   );
   const [userMarketCode, setUserMarketCode] = useState<string>(
     () => market.marketCode,
@@ -1241,7 +1602,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       .then(({ data }) => {
         if (cancelled || !data || data.length === 0) return;
         const map = new Map<string, MarketProfile>();
-        for (const p of BUILTIN_MARKET_PROFILES) {
+        for (const p of ALL_43_MARKET_PROFILES) {
           map.set(p.country_code, p);
         }
         for (const p of data as unknown as MarketProfile[]) {
@@ -1359,11 +1720,11 @@ export function MarketProvider({ children }: { children: ReactNode }) {
       }
 
       if (!resolved) {
-        const builtin = BUILTIN_MARKET_PROFILES.find(
+        const foundProfile = ALL_43_MARKET_PROFILES.find(
           (p) => p.country_code === marketCode,
         );
-        if (builtin) {
-          resolved = profileToResolvedContext(builtin);
+        if (foundProfile) {
+          resolved = profileToResolvedContext(foundProfile);
         } else {
           resolved = NIGERIA_DEFAULTS;
         }
@@ -1421,7 +1782,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
       const targetProfile =
         availableMarkets.find((m) => m.country_code === targetCode) ||
-        BUILTIN_MARKET_PROFILES.find((m) => m.country_code === targetCode);
+        ALL_43_MARKET_PROFILES.find((m) => m.country_code === targetCode);
 
       if (targetProfile) {
         const resolved = profileToResolvedContext(targetProfile);
@@ -1557,7 +1918,7 @@ export function useMarket(): MarketContextValue {
       isNigeria: true,
       preferredLengthUnit: "meters",
       preferredAreaUnit: "sqm",
-      availableMarkets: BUILTIN_MARKET_PROFILES,
+      availableMarkets: ALL_43_MARKET_PROFILES,
       setMarket: async () => {},
       setLengthUnit: async () => {},
       setAreaUnit: async () => {},

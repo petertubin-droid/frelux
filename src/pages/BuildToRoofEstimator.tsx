@@ -17,6 +17,7 @@ import {
   getConstructionTypology,
   resolveDefaultTypology,
 } from "@/lib/estimation/construction-typologies";
+import { resolveWallMethodology } from "@/lib/engineering/wall-methodology";
 import { useWasteSettings } from "@/lib/waste/use-waste-settings";
 import { startingWastePercent } from "@/lib/waste/waste-factor";
 import type { WasteMaterialKey } from "@/lib/waste/waste-factor";
@@ -439,6 +440,10 @@ export default function BuildToRoofEstimator({
   const { market, marketCode } = useMarket();
   const typology = useMemo(
     () => getConstructionTypology(marketCode),
+    [marketCode],
+  );
+  const wallMethodology = useMemo(
+    () => resolveWallMethodology(marketCode),
     [marketCode],
   );
   const { symbol: displayCurrencySymbol } = useDisplayCurrency();
@@ -1234,6 +1239,76 @@ export default function BuildToRoofEstimator({
                                   </span>{" "}
                                   {typology.roofTypology}
                                 </div>
+                              </div>
+                              {/* Wall Methodology Details */}
+                              <div className="mt-3 border-t border-primary/15 pt-2.5">
+                                <div className="flex flex-wrap items-center justify-between gap-1">
+                                  <p className="font-semibold text-foreground">
+                                    Wall Construction Methodology (
+                                    {wallMethodology.marketCode})
+                                  </p>
+                                  <span className="text-[11px] text-muted-foreground font-mono">
+                                    {wallMethodology.source}
+                                  </span>
+                                </div>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  {wallMethodology.methodSummary}
+                                </p>
+                                <div className="mt-2 grid gap-2 sm:grid-cols-3 text-xs text-muted-foreground">
+                                  <div className="rounded bg-background/60 p-2 border border-border/40">
+                                    <span className="block font-medium text-foreground">
+                                      Foundation Wall:
+                                    </span>
+                                    <span>
+                                      {
+                                        wallMethodology.foundationWall
+                                          .description
+                                      }{" "}
+                                      (
+                                      {
+                                        wallMethodology.foundationWall
+                                          .thicknessMm
+                                      }{" "}
+                                      mm)
+                                    </span>
+                                  </div>
+                                  <div className="rounded bg-background/60 p-2 border border-border/40">
+                                    <span className="block font-medium text-foreground">
+                                      External Wall:
+                                    </span>
+                                    <span>
+                                      {wallMethodology.externalWall.description}{" "}
+                                      (
+                                      {wallMethodology.externalWall.thicknessMm}{" "}
+                                      mm)
+                                    </span>
+                                  </div>
+                                  <div className="rounded bg-background/60 p-2 border border-border/40">
+                                    <span className="block font-medium text-foreground">
+                                      Partition Wall:
+                                    </span>
+                                    <span>
+                                      {
+                                        wallMethodology.partitionWall
+                                          .description
+                                      }{" "}
+                                      (
+                                      {
+                                        wallMethodology.partitionWall
+                                          .thicknessMm
+                                      }{" "}
+                                      mm)
+                                    </span>
+                                  </div>
+                                </div>
+                                {wallMethodology.framingNote && (
+                                  <div className="mt-2 text-[11px] text-muted-foreground">
+                                    <span className="font-medium text-foreground">
+                                      Framing Note:
+                                    </span>{" "}
+                                    {wallMethodology.framingNote}
+                                  </div>
+                                )}
                               </div>
                               <p className="mt-2.5 text-xs italic text-muted-foreground">
                                 {typology.disclaimer}

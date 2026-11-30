@@ -1,6 +1,8 @@
 import { methodologyText } from "@/lib/calculatorMethodology";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
 import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
+import { resolveWallMethodology } from "@/lib/engineering/wall-methodology";
+import { getConstructionTypology } from "@/lib/estimation/construction-typologies";
 import {
   useCallback,
   useEffect,
@@ -623,6 +625,14 @@ export default function StandaloneTakeoffPage({
     () => resolveMarketMasonryConfig(marketCode),
     [marketCode],
   );
+  const wallMethodology = useMemo(
+    () => resolveWallMethodology(marketCode),
+    [marketCode],
+  );
+  const typology = useMemo(
+    () => getConstructionTypology(marketCode),
+    [marketCode],
+  );
   const [unitId, setUnitId] = useState("");
   const activeMasonryUnit =
     masonryConfig.availableUnits.find(
@@ -1204,12 +1214,51 @@ export default function StandaloneTakeoffPage({
                     })),
                   )}
                 {engine === "masonry" && (
-                  <p className="text-xs text-muted-foreground md:col-span-2">
-                    Each leaf carries its own units, mortar and cement, and the
-                    joints between leaves are counted in the thickness shown.
-                    Leave the unit set to the local brick and the default
-                    build-up gives the wall that market actually lays.
-                  </p>
+                  <div className="md:col-span-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-foreground">
+                        Regional Wall Methodology:{" "}
+                        {wallMethodology.methodSummary}
+                      </span>
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        {wallMethodology.source}
+                      </span>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-3 text-muted-foreground text-[11px]">
+                      <div className="rounded bg-background/60 p-2 border border-border/30">
+                        <span className="block font-medium text-foreground">
+                          Foundation Wall:
+                        </span>
+                        <span>
+                          {wallMethodology.foundationWall.description} (
+                          {wallMethodology.foundationWall.thicknessMm} mm)
+                        </span>
+                      </div>
+                      <div className="rounded bg-background/60 p-2 border border-border/30">
+                        <span className="block font-medium text-foreground">
+                          External Wall:
+                        </span>
+                        <span>
+                          {wallMethodology.externalWall.description} (
+                          {wallMethodology.externalWall.thicknessMm} mm)
+                        </span>
+                      </div>
+                      <div className="rounded bg-background/60 p-2 border border-border/30">
+                        <span className="block font-medium text-foreground">
+                          Partition:
+                        </span>
+                        <span>
+                          {wallMethodology.partitionWall.description} (
+                          {wallMethodology.partitionWall.thicknessMm} mm)
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-[11px] italic text-muted-foreground">
+                      Standards reference: {typology.applicableStandards}. Each
+                      leaf carries its own units, mortar and cement, and joints
+                      between leaves are counted in the thickness shown.
+                    </p>
+                  </div>
                 )}
                 {engine === "masonry" && (
                   <>

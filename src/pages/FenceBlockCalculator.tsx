@@ -27,6 +27,7 @@ import {
 import { calculateFenceBlockwork } from "@/lib/estimation/fence-blockwork";
 import { useAreaUnit, useLengthUnit } from "@/lib/use-length-unit";
 import ToolShell from "@/components/tools/ToolShell";
+import { resolveWallMethodology } from "@/lib/engineering/wall-methodology";
 import {
   formatHeight,
   regionalVocabulary,
@@ -61,6 +62,10 @@ export default function FenceBlockCalculator() {
       marketCodeVariants(option.code).includes(visitorMarketCode),
     )?.code ?? "NG";
   const [market, setMarket] = useState(initialMarket);
+  const wallMethodology = useMemo(
+    () => resolveWallMethodology(market),
+    [market],
+  );
   const [marketChosen, setMarketChosen] = useState(false);
   useEffect(() => {
     if (!marketChosen) setMarket(initialMarket);
@@ -655,10 +660,27 @@ export default function FenceBlockCalculator() {
                               {hint}, {(option.lengthM * 1000).toFixed(0)} mm
                               long, {(option.heightM * 1000).toFixed(0)} mm high
                             </span>
+                            {option.substitutedFromMarket && (
+                              <span className="block text-[11px] text-amber-600 dark:text-amber-400 mt-0.5">
+                                Reference unit (
+                                {(option.lengthM * 1000).toFixed(0)}×
+                                {(option.thicknessM * 1000).toFixed(0)}×
+                                {(option.heightM * 1000).toFixed(0)} mm). Verify
+                                local market sizes.
+                              </span>
+                            )}
                           </span>
                         </label>
                       );
                     })}
+                  </div>
+                  <div className="mt-3 rounded-lg border border-border/40 bg-muted/30 p-2.5 text-[11px] text-muted-foreground">
+                    <span className="font-semibold text-foreground">
+                      Regional Methodology ({wallMethodology.marketCode}):
+                    </span>{" "}
+                    {wallMethodology.foundationWall.description} with{" "}
+                    {wallMethodology.externalWall.thicknessMm} mm boundary
+                    practice ({wallMethodology.source}).
                   </div>
                 </fieldset>
               </div>

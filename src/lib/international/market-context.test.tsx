@@ -6,6 +6,30 @@ beforeEach(() => {
 });
 
 describe("market-context", () => {
+  it("provides all 43 market profiles with unique codes and matching country catalogue", async () => {
+    const mod = await import("@/lib/international/market-context");
+    const { MARKET_COUNTRY_CODES } =
+      await import("@/lib/settings/country-catalog");
+
+    expect(mod.ALL_43_MARKET_PROFILES.length).toBe(43);
+    const codes = mod.ALL_43_MARKET_PROFILES.map((p) => p.country_code);
+    expect(new Set(codes).size).toBe(43);
+
+    for (const code of MARKET_COUNTRY_CODES) {
+      const profile = mod.ALL_43_MARKET_PROFILES.find(
+        (p) => p.country_code === code,
+      );
+      expect(
+        profile,
+        `Market ${code} should have a profile in ALL_43_MARKET_PROFILES`,
+      ).toBeDefined();
+      expect(profile?.currency_code).toBeTruthy();
+      expect(profile?.currency_symbol).toBeTruthy();
+      expect(profile?.default_length_unit).toBeTruthy();
+      expect(profile?.default_area_unit).toBeTruthy();
+    }
+  });
+
   it("module exports international keys and defaults", async () => {
     const mod = await import("@/lib/international/market-context");
     expect(mod.DEFAULT_MARKET_CODE).toBe("NG");

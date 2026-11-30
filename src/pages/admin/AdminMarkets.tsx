@@ -23,6 +23,8 @@ import {
   Package,
 } from "lucide-react";
 import { getConstructionTypology } from "@/lib/estimation/construction-typologies";
+import { resolveWallMethodology } from "@/lib/engineering/wall-methodology";
+import { resolveTypologyProfile } from "@/lib/engineering/typology-profile";
 import { getElectricalProfile } from "@/lib/estimation/electrical-profiles";
 import { getPlumbingProfile } from "@/lib/estimation/plumbing-profiles";
 import {
@@ -1150,6 +1152,8 @@ function SelectField({
 function TypologiesTab({ marketCode }: { marketCode: string }) {
   const { t } = useLanguage();
   const typology = getConstructionTypology(marketCode);
+  const wallMethodology = resolveWallMethodology(marketCode);
+  const typologyProfile = resolveTypologyProfile(marketCode);
   const electrical = getElectricalProfile(marketCode);
   const plumbing = getPlumbingProfile(marketCode);
 
@@ -1202,6 +1206,82 @@ function TypologiesTab({ marketCode }: { marketCode: string }) {
         <p className="mt-4 text-xs italic text-muted-foreground border-l-2 border-primary/40 pl-3">
           {typology.disclaimer}
         </p>
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-bold text-foreground">
+            {t("Wall Construction Methodology")} ({wallMethodology.marketCode})
+          </h3>
+          <span className="font-mono text-xs text-muted-foreground">
+            {wallMethodology.source}
+          </span>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {wallMethodology.methodSummary}
+        </p>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-3 text-xs">
+          <div className="rounded-lg bg-muted/40 p-3">
+            <span className="block font-semibold uppercase text-muted-foreground">
+              {t("Foundation Wall")}
+            </span>
+            <span className="mt-1 block font-medium text-foreground">
+              {wallMethodology.foundationWall.description}
+            </span>
+            <span className="text-muted-foreground">
+              Nominal: {wallMethodology.foundationWall.thicknessMm} mm
+            </span>
+          </div>
+
+          <div className="rounded-lg bg-muted/40 p-3">
+            <span className="block font-semibold uppercase text-muted-foreground">
+              {t("External Wall")}
+            </span>
+            <span className="mt-1 block font-medium text-foreground">
+              {wallMethodology.externalWall.description}
+            </span>
+            <span className="text-muted-foreground">
+              Nominal: {wallMethodology.externalWall.thicknessMm} mm
+            </span>
+          </div>
+
+          <div className="rounded-lg bg-muted/40 p-3">
+            <span className="block font-semibold uppercase text-muted-foreground">
+              {t("Partition Wall")}
+            </span>
+            <span className="mt-1 block font-medium text-foreground">
+              {wallMethodology.partitionWall.description}
+            </span>
+            <span className="text-muted-foreground">
+              Nominal: {wallMethodology.partitionWall.thicknessMm} mm
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-4 border-t border-border/40 pt-3">
+          <span className="block text-xs font-semibold text-muted-foreground">
+            {t("Supported Building Typologies")} (
+            {typologyProfile.typologies.length})
+          </span>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {typologyProfile.typologies.map((item) => (
+              <span
+                key={item.typeCode}
+                className={
+                  item.typeCode === typologyProfile.defaultType
+                    ? "rounded px-2 py-0.5 text-xs font-medium bg-primary text-primary-foreground"
+                    : "rounded px-2 py-0.5 text-xs font-medium bg-muted text-muted-foreground"
+                }
+              >
+                {item.label}
+                {item.typeCode === typologyProfile.defaultType
+                  ? " (Default)"
+                  : ""}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">

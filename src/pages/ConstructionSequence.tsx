@@ -4,6 +4,10 @@ import {
   generateSequencePlan,
   type SequenceStep,
 } from "@/lib/engineering/sequence-planner";
+import { resolveTypologyProfile } from "@/lib/engineering/typology-profile";
+import { getConstructionTypology } from "@/lib/estimation/construction-typologies";
+import { resolveWallMethodology } from "@/lib/engineering/wall-methodology";
+import { useEffect } from "react";
 import {
   sequencePlanToDAG,
   initializeSimulation,
@@ -43,8 +47,33 @@ export default function ConstructionSequence() {
   const { t } = useLanguage();
 
   const { market } = useMarket();
+  const typologyProfile = useMemo(
+    () => resolveTypologyProfile(market.marketCode),
+    [market.marketCode],
+  );
+  const typology = useMemo(
+    () => getConstructionTypology(market.marketCode),
+    [market.marketCode],
+  );
+  const wallMethodology = useMemo(
+    () => resolveWallMethodology(market.marketCode),
+    [market.marketCode],
+  );
+
+  const [selectedBuildingType, setSelectedBuildingType] = useState<string>(
+    () => typologyProfile.defaultType,
+  );
+
+  useEffect(() => {
+    setSelectedBuildingType((prev) =>
+      typologyProfile.typologies.some((t) => t.typeCode === prev)
+        ? prev
+        : typologyProfile.defaultType,
+    );
+  }, [typologyProfile]);
+
   const plan = monitoredCalc("Construction Sequence", () =>
-    generateSequencePlan(undefined, market.marketCode),
+    generateSequencePlan(selectedBuildingType, market.marketCode),
   );
 
   const [viewMode, setViewMode] = useState<SequenceViewMode>("dag");
@@ -82,7 +111,7 @@ export default function ConstructionSequence() {
   return (
     <ToolShell route="/construction-sequence" hideDisclaimer>
       <SubscriptionGate feature="construction_sequence">
-        <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8 space-y-3">
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
             <p className="flex-1 min-w-[280px]">{plan.methodology_note}</p>
             <div className="flex items-center gap-2">
@@ -94,6 +123,68 @@ export default function ConstructionSequence() {
                 <Globe className="h-3 w-3 text-muted-foreground" />{" "}
                 {market.countryName} ({market.currencyCode})
               </span>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-4 shadow-sm text-xs space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {t("Building Typology & Engineering Standards")}
+                </span>
+                <h3 className="text-sm font-bold text-foreground">
+                  {typology.name} ({typology.applicableStandards})
+                </h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-medium text-muted-foreground">
+                  {t("Typology:")}
+                </label>
+                <select
+                  aria-label="Building Typology"
+                  value={selectedBuildingType}
+                  onChange={(e) => setSelectedBuildingType(e.target.value)}
+                  className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground"
+                >
+                  {typologyProfile.typologies.map((t) => (
+                    <option key={t.typeCode} value={t.typeCode}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-4 text-xs text-muted-foreground">
+              <div className="rounded-lg bg-muted/40 p-2.5">
+                <span className="block font-medium text-foreground">
+                  {t("Structural System")}
+                </span>
+                <span>{typology.primaryStructuralSystem}</span>
+              </div>
+              <div className="rounded-lg bg-muted/40 p-2.5">
+                <span className="block font-medium text-foreground">
+                  {t("Wall Assembly")}
+                </span>
+                <span>{typology.wallTypology}</span>
+              </div>
+              <div className="rounded-lg bg-muted/40 p-2.5">
+                <span className="block font-medium text-foreground">
+                  {t("Foundation")}
+                </span>
+                <span>{typology.foundationTypology}</span>
+              </div>
+              <div className="rounded-lg bg-muted/40 p-2.5">
+                <span className="block font-medium text-foreground">
+                  {t("Roof System")}
+                </span>
+                <span>{typology.roofTypology}</span>
+              </div>
+            </div>
+
+            <div className="border-t border-border/40 pt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+              <span>{typologyProfile.note}</span>
+              <span className="font-mono">{wallMethodology.source}</span>
             </div>
           </div>
         </div>
