@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Download, Plus, Cpu, Trash2 } from "lucide-react";
 import Container from "@/components/ui/Container";
 import PageHeader from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/shadcn/button";
@@ -333,7 +333,7 @@ export default function FourViewEnvelope() {
                   onClick={() => detectActiveCorners(active)}
                   disabled={!faces[active].image || detecting !== null}
                 >
-                  <Sparkles className="mr-2 h-4 w-4" />
+                  <Cpu className="mr-2 h-4 w-4" />
                   {detecting === active
                     ? "Reading the photograph…"
                     : "Detect corners with AI"}

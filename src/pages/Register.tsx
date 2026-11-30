@@ -17,7 +17,6 @@ import {
   ArrowRight,
   RotateCcw,
   Check,
-  Sparkles,
 } from "lucide-react";
 import { useAuth, type AccountType } from "@/lib/auth";
 import {
@@ -381,7 +380,7 @@ export default function Register() {
 
             <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground border-t border-border/50 pt-3">
               <span className="flex items-center gap-1">
-                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                <ShieldCheck className="h-3.5 w-3.5 text-amber-500" />
                 Global Regulatory Awareness
               </span>
               <span>•</span>

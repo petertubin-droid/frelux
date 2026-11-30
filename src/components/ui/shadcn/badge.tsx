@@ -15,6 +15,12 @@ const badgeVariants = cva(
         destructive:
           "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
         outline: "text-foreground",
+        glass:
+          "border-white/35 bg-white/60 text-foreground backdrop-blur-md shadow-xs dark:border-white/15 dark:bg-white/10 dark:text-foreground",
+        "glass-primary":
+          "border-primary/25 bg-primary/10 text-primary backdrop-blur-md shadow-xs dark:text-primary-light dark:border-primary/30",
+        "glass-premium":
+          "border-amber-500/35 bg-amber-500/10 text-amber-900 backdrop-blur-md ring-1 ring-amber-500/20 shadow-xs dark:text-amber-300 dark:border-amber-400/30 dark:bg-amber-500/15",
       },
     },
     defaultVariants: {

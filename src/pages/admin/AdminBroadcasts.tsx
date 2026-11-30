@@ -6,7 +6,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Calendar,
-  Sparkles,
+  Zap,
   TrendingUp,
   FileText,
   Trash2,
@@ -713,7 +713,7 @@ export default function AdminBroadcasts() {
               : "border-transparent text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Sparkles className="h-4 w-4" />
+          <FileText className="h-4 w-4" />
           Campaign Templates
         </button>
         <button
@@ -914,7 +914,7 @@ export default function AdminBroadcasts() {
           <div className="flex flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-sm">
             <div>
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-purple/10 text-brand-purple">
-                <Sparkles className="h-5 w-5" />
+                <Zap className="h-5 w-5" />
               </div>
               <h3 className="mt-3 text-base font-semibold text-foreground">
                 New Features & Tools
@@ -1099,7 +1099,10 @@ export default function AdminBroadcasts() {
           </div>
 
           <div>
-            <label htmlFor="broadcast-subject" className="text-xs font-medium text-foreground">
+            <label
+              htmlFor="broadcast-subject"
+              className="text-xs font-medium text-foreground"
+            >
               Email Subject Line
             </label>
             <AdminInput
@@ -1111,7 +1114,10 @@ export default function AdminBroadcasts() {
           </div>
 
           <div>
-            <label htmlFor="broadcast-preview" className="text-xs font-medium text-foreground">
+            <label
+              htmlFor="broadcast-preview"
+              className="text-xs font-medium text-foreground"
+            >
               Inbox Preview Text (Preheader)
             </label>
             <AdminInput
@@ -1123,7 +1129,10 @@ export default function AdminBroadcasts() {
           </div>
 
           <div>
-            <label htmlFor="broadcast-body" className="text-xs font-medium text-foreground">
+            <label
+              htmlFor="broadcast-body"
+              className="text-xs font-medium text-foreground"
+            >
               Message Body
             </label>
             <textarea
@@ -1178,7 +1187,10 @@ export default function AdminBroadcasts() {
           {/* CTA Link */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="broadcast-cta-label" className="text-xs font-medium text-foreground">
+              <label
+                htmlFor="broadcast-cta-label"
+                className="text-xs font-medium text-foreground"
+              >
                 Call to Action Button Label
               </label>
               <AdminInput
@@ -1189,7 +1201,10 @@ export default function AdminBroadcasts() {
               />
             </div>
             <div>
-              <label htmlFor="broadcast-cta-url" className="text-xs font-medium text-foreground">
+              <label
+                htmlFor="broadcast-cta-url"
+                className="text-xs font-medium text-foreground"
+              >
                 Call to Action URL
               </label>
               <AdminInput

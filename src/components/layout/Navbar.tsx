@@ -36,7 +36,7 @@ import {
   Paintbrush,
   Search,
   ShoppingBag,
-  Sparkles,
+  Palette,
   Sun,
   User,
   UserCircle,
@@ -158,7 +158,7 @@ function getSectionIcon(section: string) {
     s.includes("window")
   )
     return DoorOpen;
-  if (s.includes("decor") || s.includes("interior")) return Sparkles;
+  if (s.includes("decor") || s.includes("interior")) return Paintbrush;
   if (
     s.includes("cost") ||
     s.includes("project") ||
@@ -178,7 +178,7 @@ function getWorkspaceIcon(label: string) {
   if (l.includes("market intelligence") || l.includes("market overview"))
     return BarChart3;
   if (l.includes("service") || l.includes("marketplace")) return ShoppingBag;
-  if (l.includes("color")) return Sparkles;
+  if (l.includes("color")) return Palette;
   if (l.includes("project")) return FileStack;
   if (l.includes("learn")) return BookOpen;
   if (l.includes("pricing")) return Crown;

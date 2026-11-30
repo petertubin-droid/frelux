@@ -17,7 +17,6 @@ import {
   Copy,
   Check,
   ChevronDown,
-  Sparkles,
   Cpu,
   RefreshCw,
   Terminal,

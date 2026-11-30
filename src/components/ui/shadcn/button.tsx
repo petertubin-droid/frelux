@@ -20,6 +20,10 @@ const buttonVariants = cva(
         ghost:
           "text-muted-foreground hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/5 dark:hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        glass:
+          "border border-white/40 bg-white/65 text-foreground backdrop-blur-xl shadow-xs hover:bg-white/85 hover:border-white/60 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/15 dark:text-foreground",
+        "glass-premium":
+          "border border-amber-500/35 bg-amber-500/15 text-amber-900 backdrop-blur-xl shadow-xs hover:bg-amber-500/25 hover:border-amber-500/45 ring-1 ring-amber-500/20 dark:text-amber-200 dark:border-amber-400/30 dark:bg-amber-500/20",
       },
       size: {
         default: "h-10 px-4 py-2",

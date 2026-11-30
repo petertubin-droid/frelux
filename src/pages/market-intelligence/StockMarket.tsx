@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, Star } from "lucide-react";
+import { Search, Bookmark } from "lucide-react";
 import { useSeo, useBreadcrumbJsonLd } from "@/lib/seo";
 import { useAsyncData } from "@/lib/market-intelligence/use-async";
 import {
@@ -368,7 +368,7 @@ export default function StockMarket() {
                         aria-label={`${watchlist.includes(c.symbol) ? "Remove" : "Add"} ${c.symbol} ${watchlist.includes(c.symbol) ? "from" : "to"} watchlist`}
                         aria-pressed={watchlist.includes(c.symbol)}
                       >
-                        <Star
+                        <Bookmark
                           className={`h-4 w-4 ${watchlist.includes(c.symbol) ? "fill-brand-purple text-brand-purple" : "text-muted-foreground"}`}
                         />
                       </button>

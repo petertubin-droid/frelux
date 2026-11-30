@@ -1,20 +1,25 @@
-import type { ComponentType } from "react";
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
-
-async function renderComp(props: Record<string, unknown> = {}) {
-  const mod =
-    (await import("@/components/ui/shadcn/badge")) as unknown as Record<
-      string,
-      ComponentType<Record<string, unknown>>
-    >;
-  const Comp = mod.default ?? mod[Object.keys(mod)[0]];
-  return render(<Comp {...props} />);
-}
+import { Badge } from "@/components/ui/shadcn/badge";
 
 describe("shadcn/badge", () => {
-  it("renders without crashing", async () => {
-    const { container } = await renderComp();
-    expect(container.innerHTML).not.toBe("");
+  it("renders default Badge without crashing", () => {
+    const { container } = render(<Badge>Default</Badge>);
+    expect(container.textContent).toBe("Default");
+  });
+
+  it("renders glassy variants", () => {
+    const { container: glass } = render(<Badge variant="glass">Glass</Badge>);
+    expect(glass.firstChild).toHaveClass("backdrop-blur-md");
+
+    const { container: primary } = render(
+      <Badge variant="glass-primary">Primary</Badge>,
+    );
+    expect(primary.firstChild).toHaveClass("text-primary");
+
+    const { container: premium } = render(
+      <Badge variant="glass-premium">Premium</Badge>,
+    );
+    expect(premium.firstChild).toHaveClass("text-amber-900");
   });
 });

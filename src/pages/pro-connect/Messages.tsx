@@ -12,7 +12,8 @@ import {
   User,
   ExternalLink,
   Search,
-  Sparkles,
+  MessageSquare,
+  Zap,
   AlertCircle,
   X,
   FileText,
@@ -88,7 +89,9 @@ export default function Messages() {
 
   const [conversations, setConversations] = useState<DbProConversation[]>([]);
   const [messages, setMessages] = useState<DbProMessage[]>([]);
-  const [activeConvo, setActiveConvo] = useState<DbProConversation | null>(null);
+  const [activeConvo, setActiveConvo] = useState<DbProConversation | null>(
+    null,
+  );
   const [messageText, setMessageText] = useState("");
   const [searchFilter, setSearchFilter] = useState("");
   const [sending, setSending] = useState(false);
@@ -142,7 +145,9 @@ export default function Messages() {
           const direct = await getConversationById(conversationId);
           if (direct) {
             setConversations((current) =>
-              current.some((c) => c.id === direct.id) ? current : [direct, ...current],
+              current.some((c) => c.id === direct.id)
+                ? current
+                : [direct, ...current],
             );
             setActiveConvo(direct);
             loadMessages(conversationId);
@@ -231,7 +236,10 @@ export default function Messages() {
   // thread is, instead of leaving the browser's scroll position to decide.
   useEffect(() => {
     if (!conversationId) return;
-    if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
+    if (
+      typeof window !== "undefined" &&
+      typeof window.scrollTo === "function"
+    ) {
       window.scrollTo({ top: 0, behavior: "auto" });
     }
   }, [conversationId]);
@@ -286,7 +294,9 @@ export default function Messages() {
       // sender can already see and tell them, instead of showing an empty
       // conversation that looks like the message never went.
       setSendError(
-        t("Could not refresh this conversation. Your messages are saved; reload to see the latest."),
+        t(
+          "Could not refresh this conversation. Your messages are saved; reload to see the latest.",
+        ),
       );
     }
     setLoadingMessages(false);
@@ -347,7 +357,9 @@ export default function Messages() {
     try {
       result = await sendMessage(activeConvo.id, body, attachmentUrl);
     } catch {
-      setSendError("Message could not be sent. Your draft is still here; please try again.");
+      setSendError(
+        "Message could not be sent. Your draft is still here; please try again.",
+      );
       setSending(false);
       return;
     }
@@ -372,7 +384,9 @@ export default function Messages() {
 
     // Deduplicate and append
     setMessages((current) =>
-      current.some((item) => item.id === msg.id) ? current : [...current, msg as DbProMessage],
+      current.some((item) => item.id === msg.id)
+        ? current
+        : [...current, msg as DbProMessage],
     );
 
     // Refresh wallet balance
@@ -399,14 +413,17 @@ export default function Messages() {
 
   function getDisplayName(convo: DbProConversation): string {
     if (convo.other_party?.display_name) return convo.other_party.display_name;
-    if (convo.professional?.display_name) return convo.professional.display_name;
-    if (convo.professional?.business_name) return convo.professional.business_name;
+    if (convo.professional?.display_name)
+      return convo.professional.display_name;
+    if (convo.professional?.business_name)
+      return convo.professional.business_name;
     return "Conversation";
   }
 
   function getAvatarUrl(convo: DbProConversation): string | null {
     if (convo.other_party?.avatar_url) return convo.other_party.avatar_url;
-    if (convo.professional?.profile_image_url) return convo.professional.profile_image_url;
+    if (convo.professional?.profile_image_url)
+      return convo.professional.profile_image_url;
     return null;
   }
 
@@ -526,7 +543,9 @@ export default function Messages() {
                     {t("No conversations yet.")}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {t("Connect with verified architects, builders, and artisans.")}
+                    {t(
+                      "Connect with verified architects, builders, and artisans.",
+                    )}
                   </p>
                   <Link
                     to="/pro-connect/"
@@ -544,7 +563,9 @@ export default function Messages() {
                   const isSelected = conversationId === convo.id;
                   const name = getDisplayName(convo);
                   const avatar = getAvatarUrl(convo);
-                  const unread = convo.unread_count ? Number(convo.unread_count) : 0;
+                  const unread = convo.unread_count
+                    ? Number(convo.unread_count)
+                    : 0;
 
                   return (
                     <button
@@ -553,7 +574,8 @@ export default function Messages() {
                       onClick={() => navigate(`/messages/${convo.id}/`)}
                       className={classNames(
                         "flex w-full items-center gap-3.5 p-3.5 text-left transition-all hover:bg-muted/40 dark:hover:bg-white/5",
-                        isSelected && "bg-primary/5 dark:bg-primary/10 border-l-4 border-primary",
+                        isSelected &&
+                          "bg-primary/5 dark:bg-primary/10 border-l-4 border-primary",
                       )}
                     >
                       <div className="relative shrink-0">
@@ -578,7 +600,9 @@ export default function Messages() {
                           </p>
                           {convo.last_message_at && (
                             <span className="shrink-0 text-[11px] text-muted-foreground">
-                              {new Date(convo.last_message_at).toLocaleDateString("en-GB", {
+                              {new Date(
+                                convo.last_message_at,
+                              ).toLocaleDateString("en-GB", {
                                 day: "numeric",
                                 month: "short",
                               })}
@@ -676,7 +700,8 @@ export default function Messages() {
                       </div>
                       <p className="truncate text-xs text-muted-foreground">
                         {activeConvo.other_party?.is_pro
-                          ? activeConvo.professional?.business_name || t("Verified Professional")
+                          ? activeConvo.professional?.business_name ||
+                            t("Verified Professional")
                           : t("Client")}
                         {activeConvo.project_context &&
                           ` • ${(activeConvo.project_context as { service?: string }).service || "Project Inquiry"}`}
@@ -698,7 +723,9 @@ export default function Messages() {
                           const granted = await ensureAlertPermission();
                           if (!granted) {
                             setSendError(
-                              t("This browser blocked notifications. Allow them for freluxtools.com in your browser settings."),
+                              t(
+                                "This browser blocked notifications. Allow them for freluxtools.com in your browser settings.",
+                              ),
                             );
                             return;
                           }
@@ -713,7 +740,9 @@ export default function Messages() {
                         }
                         title={
                           alertsOn
-                            ? t("Alerts on for replies that arrive while this tab is in the background")
+                            ? t(
+                                "Alerts on for replies that arrive while this tab is in the background",
+                              )
                             : t("Get a desktop alert when a reply arrives")
                         }
                         className={classNames(
@@ -739,7 +768,9 @@ export default function Messages() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted dark:border-white/10 dark:text-muted-foreground transition-colors"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
-                        <span className="hidden sm:inline">{t("View Profile")}</span>
+                        <span className="hidden sm:inline">
+                          {t("View Profile")}
+                        </span>
                       </Link>
                     )}
                   </div>
@@ -765,7 +796,7 @@ export default function Messages() {
                   ) : messages.length === 0 ? (
                     <div className="flex h-full flex-col items-center justify-center py-12 text-center">
                       <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                        <Sparkles className="h-6 w-6" />
+                        <MessageSquare className="h-6 w-6" />
                       </div>
                       <p className="text-sm font-semibold text-foreground">
                         {t("Start the conversation")}
@@ -788,9 +819,11 @@ export default function Messages() {
 
                         {group.items.map((msg) => {
                           const isMe = msg.sender_id === user?.id;
-                          const isRemoved = (msg as { is_removed?: boolean }).is_removed;
+                          const isRemoved = (msg as { is_removed?: boolean })
+                            .is_removed;
                           const isModeration =
-                            (msg as { message_type?: string }).message_type === "moderation";
+                            (msg as { message_type?: string }).message_type ===
+                            "moderation";
 
                           if (isModeration) {
                             return (
@@ -812,7 +845,9 @@ export default function Messages() {
                             >
                               {!isMe && (
                                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
-                                  {getDisplayName(activeConvo).charAt(0).toUpperCase()}
+                                  {getDisplayName(activeConvo)
+                                    .charAt(0)
+                                    .toUpperCase()}
                                 </div>
                               )}
 
@@ -822,8 +857,8 @@ export default function Messages() {
                                   isRemoved
                                     ? "border border-destructive/20 bg-destructive/10 text-destructive"
                                     : isMe
-                                    ? "bg-primary text-primary-foreground rounded-br-xs"
-                                    : "bg-muted/80 text-foreground border border-border/50 dark:bg-white/5 dark:border-white/10 rounded-bl-xs",
+                                      ? "bg-primary text-primary-foreground rounded-br-xs"
+                                      : "bg-muted/80 text-foreground border border-border/50 dark:bg-white/5 dark:border-white/10 rounded-bl-xs",
                                 )}
                               >
                                 <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
@@ -836,7 +871,9 @@ export default function Messages() {
                                   msg.attachment_url &&
                                   sanitizeHttpUrl(msg.attachment_url) && (
                                     <a
-                                      href={sanitizeHttpUrl(msg.attachment_url)!}
+                                      href={sanitizeHttpUrl(
+                                        msg.attachment_url,
+                                      )!}
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       className={classNames(
@@ -862,18 +899,19 @@ export default function Messages() {
                                   )}
                                 >
                                   <span>
-                                    {new Date(msg.created_at).toLocaleTimeString("en-GB", {
+                                    {new Date(
+                                      msg.created_at,
+                                    ).toLocaleTimeString("en-GB", {
                                       hour: "2-digit",
                                       minute: "2-digit",
                                     })}
                                   </span>
-                                  {isMe && (
-                                    msg.is_read ? (
+                                  {isMe &&
+                                    (msg.is_read ? (
                                       <CheckCheck className="h-3.5 w-3.5 text-emerald-300" />
                                     ) : (
                                       <Check className="h-3.5 w-3.5 opacity-80" />
-                                    )
-                                  )}
+                                    ))}
                                 </div>
                               </div>
                             </div>
@@ -890,7 +928,7 @@ export default function Messages() {
                   <div className="border-t border-border/40 px-4 py-2 bg-muted/20 dark:bg-white/[0.02]">
                     <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
                       <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1 shrink-0">
-                        <Sparkles className="h-3 w-3 text-primary" />
+                        <Zap className="h-3 w-3 text-primary" />
                         {t("Suggestions:")}
                       </span>
                       {QUICK_PROMPTS.map((prompt, i) => (
@@ -1020,7 +1058,9 @@ export default function Messages() {
                       variant="default"
                       aria-label={t("Send message")}
                       onClick={handleSend}
-                      disabled={!messageText.trim() || sending || uploadingAttachment}
+                      disabled={
+                        !messageText.trim() || sending || uploadingAttachment
+                      }
                       className="h-10 rounded-xl px-4 font-semibold shadow-sm transition-all disabled:opacity-50"
                     >
                       {sending || uploadingAttachment ? (

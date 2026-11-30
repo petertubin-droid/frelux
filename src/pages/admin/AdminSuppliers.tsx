@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   Package,
   Flag,
-  Star,
   Store,
   Check,
   X,
@@ -581,7 +580,8 @@ export default function AdminSuppliers() {
                   <td className="px-3 py-2">
                     {supplier.is_featured ? (
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700">
-                        <Star className="h-3.5 w-3.5" /> Paid placement
+                        <Crown className="h-3.5 w-3.5 fill-current" /> Paid
+                        placement
                       </span>
                     ) : (
                       <span className="text-xs text-slate-500">

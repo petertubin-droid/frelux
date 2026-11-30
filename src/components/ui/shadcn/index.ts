@@ -5,11 +5,13 @@ export { Label } from "./label";
 export { Switch } from "./switch";
 export {
   Card,
+  GlassCard,
   CardHeader,
   CardFooter,
   CardTitle,
   CardDescription,
   CardContent,
+  type CardProps,
 } from "./card";
 export { Badge, badgeVariants, type BadgeProps } from "./badge";
 export { Separator } from "./separator";
@@ -62,3 +64,19 @@ export {
   FormDescription,
   FormMessage,
 } from "./form";
+export {
+  PremiumIcon,
+  PremiumCrown,
+  PremiumGem,
+  PremiumShield,
+  PremiumAIEngine,
+  PremiumAward,
+  PremiumWatchlist,
+  PremiumCompass,
+  PremiumSpark,
+  PremiumVerified,
+  type PremiumIconProps,
+  type PremiumIconVariant,
+  type PremiumIconSize,
+} from "@/components/ui/PremiumIcons";
+export { PremiumBadge } from "@/components/ui/PremiumBadge";

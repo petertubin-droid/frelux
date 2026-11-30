@@ -1,20 +1,20 @@
-import type { ComponentType } from "react";
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
-
-async function renderComp(props: Record<string, unknown> = {}) {
-  const mod =
-    (await import("@/components/ui/shadcn/button")) as unknown as Record<
-      string,
-      ComponentType<Record<string, unknown>>
-    >;
-  const Comp = mod.default ?? mod[Object.keys(mod)[0]];
-  return render(<Comp {...props} />);
-}
+import { Button } from "@/components/ui/shadcn/button";
 
 describe("shadcn/button", () => {
-  it("renders without crashing", async () => {
-    const { container } = await renderComp();
-    expect(container.innerHTML).not.toBe("");
+  it("renders default Button without crashing", () => {
+    const { container } = render(<Button>Click me</Button>);
+    expect(container.textContent).toBe("Click me");
+  });
+
+  it("renders glass and glass-premium variants", () => {
+    const { container: glass } = render(<Button variant="glass">Glass</Button>);
+    expect(glass.firstChild).toHaveClass("backdrop-blur-xl");
+
+    const { container: premium } = render(
+      <Button variant="glass-premium">Premium</Button>,
+    );
+    expect(premium.firstChild).toHaveClass("backdrop-blur-xl");
   });
 });

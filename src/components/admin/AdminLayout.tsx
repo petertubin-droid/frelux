@@ -38,7 +38,6 @@ import {
   KeyRound,
   Landmark,
   Languages,
-  Sparkles,
   Layers,
   LayoutDashboard,
   Link2,
@@ -361,7 +360,7 @@ export const navModules: NavModule[] = [
     heading: "ARCHIE / AI",
     items: [
       { label: "AI Control Center", to: "/admin/ai-settings", icon: Crown },
-      { label: "AI Intelligence", to: "/admin/intelligence", icon: Sparkles },
+      { label: "AI Intelligence", to: "/admin/intelligence", icon: Brain },
       { label: "AI Assistant", to: "/admin/ai-assistant", icon: Brain },
       {
         label: "AI Learning Assistant",

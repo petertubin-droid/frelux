@@ -17,7 +17,6 @@ import {
   ExternalLink,
   Save,
   RotateCcw,
-  Sparkles,
   Eye,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -468,7 +467,7 @@ export default function AdminSeo() {
 
               <div className="mt-4 p-3 bg-slate-50 dark:bg-slate-900/50 rounded border border-slate-200 dark:border-slate-800 text-xs text-slate-500 space-y-1">
                 <div className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                  <Eye className="w-3.5 h-3.5 text-indigo-500" />
                   <span>SERP Readability Guidelines</span>
                 </div>
                 <p>

@@ -4,7 +4,7 @@ import {
   FileText,
   Lock,
   Printer,
-  Sparkles,
+  Crown,
   ArrowRight,
   ShieldCheck,
   Check,
@@ -94,7 +94,9 @@ export function DocumentSubscriptionGate({
             {featureName} Gate
           </h3>
           <p className="mt-2 text-xs text-slate-600 max-w-sm mx-auto">
-            Full PDF, BOQ, and spreadsheet exports require an active subscription. Alternatively, pay <strong>$1.09</strong> to print directly.
+            Full PDF, BOQ, and spreadsheet exports require an active
+            subscription. Alternatively, pay <strong>$1.09</strong> to print
+            directly.
           </p>
 
           <div className="my-5 grid grid-cols-2 gap-2 text-left text-xs text-slate-700">
@@ -122,7 +124,7 @@ export function DocumentSubscriptionGate({
               onClick={() => onOpenChange?.(false)}
               className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-purple px-6 text-sm font-bold text-white shadow transition hover:bg-brand-purple/90"
             >
-              <Sparkles className="h-4 w-4" />
+              <Crown className="h-4 w-4 fill-current" />
               <span>Subscribe for Unlimited Exports ($4.99/mo)</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
@@ -177,7 +179,8 @@ export function DocumentSubscriptionGate({
           Subscription Required for Document Access
         </h2>
         <p className="mt-2 text-sm text-slate-600 max-w-lg mx-auto">
-          Full access to professional PDFs, BOQs, Excel, and CSV document generation is reserved for subscribed members.
+          Full access to professional PDFs, BOQs, Excel, and CSV document
+          generation is reserved for subscribed members.
         </p>
 
         <div className="my-6 grid grid-cols-1 sm:grid-cols-2 gap-3 text-left max-w-lg mx-auto text-xs text-slate-700">
@@ -204,7 +207,7 @@ export function DocumentSubscriptionGate({
             to="/pricing"
             className="flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-brand-purple px-6 text-sm font-bold text-white shadow transition hover:bg-brand-purple/90"
           >
-            <Sparkles className="h-4 w-4" />
+            <Crown className="h-4 w-4 fill-current" />
             <span>Subscribe for Full Access ($4.99/mo)</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
@@ -246,7 +249,8 @@ export function DocumentSubscriptionGate({
               Document Subscription Gate & Pay-Per-Print
             </span>
             <span className="text-slate-600">
-              Full PDF/CSV exports require a subscription. Need to print? Unlock single print for {printFee.formatted} (eqv. $1.09 USD).
+              Full PDF/CSV exports require a subscription. Need to print? Unlock
+              single print for {printFee.formatted} (eqv. $1.09 USD).
             </span>
           </div>
         </div>

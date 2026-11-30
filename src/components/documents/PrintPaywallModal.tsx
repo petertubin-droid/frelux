@@ -7,7 +7,7 @@ import {
   Coins,
   CheckCircle2,
   X,
-  Sparkles,
+  Crown,
   ArrowRight,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -77,7 +77,8 @@ export function PrintPaywallModal({
           documentId,
           // The crypto button is the multi-coin rail; card buttons map straight
           // to their gateway.
-          gateway: selectedGateway === "crypto" ? "nowpayments" : selectedGateway,
+          gateway:
+            selectedGateway === "crypto" ? "nowpayments" : selectedGateway,
           reference: paymentReference,
         });
         if (!result.ok) {
@@ -296,7 +297,7 @@ export function PrintPaywallModal({
             onClick={handleClose}
             className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-brand-purple/40 bg-brand-purple/5 px-4 text-xs font-semibold text-brand-purple transition hover:bg-brand-purple/10"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Crown className="h-3.5 w-3.5 fill-current" />
             <span>Subscribe for Unlimited Prints ($4.99/mo)</span>
             <ArrowRight className="h-3.5 w-3.5 ml-1" />
           </Link>

@@ -10,7 +10,7 @@ import {
   Copy,
   CheckCheck,
   ExternalLink,
-  Sparkles,
+  Crown,
 } from "lucide-react";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { WORKSPACE_ROLES, type WorkspaceRole } from "@/types/workspace";
@@ -42,7 +42,9 @@ export const ProjectTeamTab: React.FC<Props> = ({ project }) => {
   const [inviteTitle, setInviteTitle] = useState("");
   const [isInviting, setIsInviting] = useState(false);
   const [showInviteForm, setShowInviteForm] = useState(false);
-  const [generatedInviteLink, setGeneratedInviteLink] = useState<string | null>(null);
+  const [generatedInviteLink, setGeneratedInviteLink] = useState<string | null>(
+    null,
+  );
   const [hasCopiedLink, setHasCopiedLink] = useState(false);
 
   const handleSendInvite = async (e: React.FormEvent) => {
@@ -122,14 +124,16 @@ export const ProjectTeamTab: React.FC<Props> = ({ project }) => {
       <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0 mt-0.5">
-            <Sparkles className="h-5 w-5" />
+            <Crown className="h-5 w-5 fill-current" />
           </div>
           <div>
             <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
               Unlimited Project Collaborators · Zero Per-Seat Fees
             </h4>
             <p className="text-xs text-muted-foreground mt-0.5 max-w-2xl">
-              Invite your field superintendents, architects, quantity surveyors, artisans, and diaspora clients into this project without per-seat licensing penalties.
+              Invite your field superintendents, architects, quantity surveyors,
+              artisans, and diaspora clients into this project without per-seat
+              licensing penalties.
             </p>
           </div>
         </div>
@@ -153,10 +157,12 @@ export const ProjectTeamTab: React.FC<Props> = ({ project }) => {
           <div className="flex items-center justify-between border-b pb-3">
             <div>
               <h4 className="font-semibold text-sm flex items-center gap-2">
-                <UserPlus className="h-4 w-4 text-primary" /> Invite Collaborator to Workspace & Project
+                <UserPlus className="h-4 w-4 text-primary" /> Invite
+                Collaborator to Workspace & Project
               </h4>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Recipient receives instant access based on their assigned role permissions.
+                Recipient receives instant access based on their assigned role
+                permissions.
               </p>
             </div>
             <Button
@@ -174,7 +180,10 @@ export const ProjectTeamTab: React.FC<Props> = ({ project }) => {
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-5">
-              <label htmlFor="collab-invite-email" className="text-xs font-medium text-foreground block mb-1">
+              <label
+                htmlFor="collab-invite-email"
+                className="text-xs font-medium text-foreground block mb-1"
+              >
                 Collaborator Email *
               </label>
               <Input
@@ -189,7 +198,10 @@ export const ProjectTeamTab: React.FC<Props> = ({ project }) => {
             </div>
 
             <div className="sm:col-span-4">
-              <label htmlFor="collab-invite-role" className="text-xs font-medium text-foreground block mb-1">
+              <label
+                htmlFor="collab-invite-role"
+                className="text-xs font-medium text-foreground block mb-1"
+              >
                 Project Role *
               </label>
               <Select
@@ -200,19 +212,32 @@ export const ProjectTeamTab: React.FC<Props> = ({ project }) => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="project_manager">Project Manager (Full Ops)</SelectItem>
+                  <SelectItem value="project_manager">
+                    Project Manager (Full Ops)
+                  </SelectItem>
                   <SelectItem value="contractor">Lead Contractor</SelectItem>
-                  <SelectItem value="quantity_surveyor">Quantity Surveyor (BOQ & Costs)</SelectItem>
-                  <SelectItem value="foreman">Site Foreman (Logs & Labor)</SelectItem>
+                  <SelectItem value="quantity_surveyor">
+                    Quantity Surveyor (BOQ & Costs)
+                  </SelectItem>
+                  <SelectItem value="foreman">
+                    Site Foreman (Logs & Labor)
+                  </SelectItem>
                   <SelectItem value="architect">Project Architect</SelectItem>
-                  <SelectItem value="finance_officer">Finance Officer</SelectItem>
-                  <SelectItem value="viewer">Client / Sponsor (Read-Only Viewer)</SelectItem>
+                  <SelectItem value="finance_officer">
+                    Finance Officer
+                  </SelectItem>
+                  <SelectItem value="viewer">
+                    Client / Sponsor (Read-Only Viewer)
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="sm:col-span-3">
-              <label htmlFor="collab-invite-title" className="text-xs font-medium text-foreground block mb-1">
+              <label
+                htmlFor="collab-invite-title"
+                className="text-xs font-medium text-foreground block mb-1"
+              >
                 Job Title (Optional)
               </label>
               <Input
@@ -227,7 +252,11 @@ export const ProjectTeamTab: React.FC<Props> = ({ project }) => {
 
           <div className="flex items-center justify-between pt-2">
             <p className="text-[11px] text-muted-foreground">
-              Selected role: <span className="font-semibold text-foreground">{WORKSPACE_ROLES[inviteRole].label}</span> — {WORKSPACE_ROLES[inviteRole].description}
+              Selected role:{" "}
+              <span className="font-semibold text-foreground">
+                {WORKSPACE_ROLES[inviteRole].label}
+              </span>{" "}
+              — {WORKSPACE_ROLES[inviteRole].description}
             </p>
             <Button type="submit" size="sm" disabled={isInviting}>
               {isInviting ? t("Generating...") : t("Send / Create Invite")}
@@ -249,7 +278,8 @@ export const ProjectTeamTab: React.FC<Props> = ({ project }) => {
                 >
                   {hasCopiedLink ? (
                     <>
-                      <CheckCheck className="h-3.5 w-3.5 text-emerald-600" /> Copied
+                      <CheckCheck className="h-3.5 w-3.5 text-emerald-600" />{" "}
+                      Copied
                     </>
                   ) : (
                     <>
@@ -272,14 +302,20 @@ export const ProjectTeamTab: React.FC<Props> = ({ project }) => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl border bg-card/60">
         <div>
           <h3 className="text-lg font-bold flex items-center gap-2">
-            <Users className="h-5 w-5 text-primary" /> Active Project Team & Access Control
+            <Users className="h-5 w-5 text-primary" /> Active Project Team &
+            Access Control
           </h3>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Role-based access matrix governing estimates, daily logs, financial visibility, and blueprint submissions for {project.name}.
+            Role-based access matrix governing estimates, daily logs, financial
+            visibility, and blueprint submissions for {project.name}.
           </p>
         </div>
         {canManage && (
-          <Button asChild variant="outline" className="flex items-center gap-1.5">
+          <Button
+            asChild
+            variant="outline"
+            className="flex items-center gap-1.5"
+          >
             <Link to="/workspace-settings">
               <ExternalLink className="h-4 w-4" />
               {t("Workspace Settings")}

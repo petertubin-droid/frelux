@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, ListChecks, Star, XCircle } from "lucide-react";
+import { Bookmark, CheckCircle2, ListChecks, XCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
   AdminHeader,
@@ -189,7 +189,7 @@ export default function AdminFeedback() {
                   variant="secondary"
                   onClick={() => void setStatus(r.id, "planned")}
                 >
-                  <Star className="mr-1.5 h-3.5 w-3.5" /> {t("Plan")}
+                  <Bookmark className="mr-1.5 h-3.5 w-3.5" /> {t("Plan")}
                 </AdminButton>
               )}
               {r.status !== "shipped" && (

@@ -31,7 +31,6 @@ import {
   ShieldCheck,
   AlertTriangle,
   Crown,
-  Sparkles,
   Zap,
   Code2,
   Cpu,
@@ -637,7 +636,7 @@ export default function DeveloperPortal() {
                   onClick={() => setWizardOpen(true)}
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 shadow-sm transition-all"
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <Zap className="h-3.5 w-3.5" />
                   <span>Request API Key Wizard</span>
                 </button>
               )}

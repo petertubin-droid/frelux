@@ -17,7 +17,7 @@ import {
   AlertCircle,
   Coins,
   ShieldCheck,
-  Sparkles,
+  Zap,
   ArrowRight,
   Loader2,
 } from "lucide-react";
@@ -85,7 +85,8 @@ export default function ProConnectMessageModal({
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
 
   const isOwner = Boolean(user && profile && user.id === profile.user_id);
-  const displayName = profile?.display_name || profile?.business_name || t("Professional");
+  const displayName =
+    profile?.display_name || profile?.business_name || t("Professional");
 
   useEffect(() => {
     if (isOpen && user) {
@@ -106,9 +107,16 @@ export default function ProConnectMessageModal({
     }
   }, [isOpen]);
 
-  function handleSelectPreset(preset: typeof INQUIRY_PRESETS[0]) {
+  function handleSelectPreset(preset: (typeof INQUIRY_PRESETS)[0]) {
     setSelectedPreset(preset.id);
-    if (!messageText.trim() || INQUIRY_PRESETS.some((p) => p.template(displayName, profile?.business_name) === messageText.trim())) {
+    if (
+      !messageText.trim() ||
+      INQUIRY_PRESETS.some(
+        (p) =>
+          p.template(displayName, profile?.business_name) ===
+          messageText.trim(),
+      )
+    ) {
       setMessageText(preset.template(displayName, profile?.business_name));
     }
     setErrorMessage(null);
@@ -117,7 +125,9 @@ export default function ProConnectMessageModal({
   async function handleSend() {
     if (!profile) return;
     if (!user) {
-      navigate(`/login?redirect=${encodeURIComponent(`/pro-connect/${profile.slug}`)}`);
+      navigate(
+        `/login?redirect=${encodeURIComponent(`/pro-connect/${profile.slug}`)}`,
+      );
       return;
     }
     if (isOwner) {
@@ -146,7 +156,9 @@ export default function ProConnectMessageModal({
 
       if (!convo || !convo.id) {
         setErrorMessage(
-          t("We could not initialize the secure conversation. Please check your network and try again."),
+          t(
+            "We could not initialize the secure conversation. Please check your network and try again.",
+          ),
         );
         setSending(false);
         return;
@@ -179,7 +191,10 @@ export default function ProConnectMessageModal({
         setErrorMessage(errorDesc);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : t("An unexpected error occurred. Please try again.");
+      const msg =
+        err instanceof Error
+          ? err.message
+          : t("An unexpected error occurred. Please try again.");
       setErrorMessage(msg);
     } finally {
       setSending(false);
@@ -208,7 +223,9 @@ export default function ProConnectMessageModal({
               <Button
                 variant="default"
                 onClick={() =>
-                  navigate(`/login?redirect=${encodeURIComponent(`/pro-connect/${profile?.slug || ""}`)}`)
+                  navigate(
+                    `/login?redirect=${encodeURIComponent(`/pro-connect/${profile?.slug || ""}`)}`,
+                  )
                 }
                 className="w-full font-semibold"
               >
@@ -228,7 +245,9 @@ export default function ProConnectMessageModal({
               {t("This is your profile")}
             </DialogTitle>
             <p className="mt-2 text-sm text-muted-foreground">
-              {t("You are viewing your own professional profile. To test customer messaging, use a different account.")}
+              {t(
+                "You are viewing your own professional profile. To test customer messaging, use a different account.",
+              )}
             </p>
             <Button variant="outline" onClick={onClose} className="mt-6 w-full">
               {t("Close")}
@@ -243,8 +262,11 @@ export default function ProConnectMessageModal({
               {t("Message Delivered!")}
             </DialogTitle>
             <p className="mt-2 text-sm text-muted-foreground">
-              {t("Your message was sent to")} <strong className="text-foreground">{displayName}</strong>.
-              {" "}{t("They have been notified and can respond directly to your thread.")}
+              {t("Your message was sent to")}{" "}
+              <strong className="text-foreground">{displayName}</strong>.{" "}
+              {t(
+                "They have been notified and can respond directly to your thread.",
+              )}
             </p>
 
             <div className="mt-6 rounded-xl border border-border/60 bg-muted/30 p-4 text-left dark:border-white/5">
@@ -296,15 +318,22 @@ export default function ProConnectMessageModal({
                       {displayName}
                     </DialogTitle>
                     {profile?.verification_status === "verified" && (
-                      <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 gap-1 text-[11px] px-1.5 py-0">
+                      <Badge
+                        variant="outline"
+                        className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 gap-1 text-[11px] px-1.5 py-0"
+                      >
                         <ShieldCheck className="h-3 w-3" />
                         {t("Verified")}
                       </Badge>
                     )}
                   </div>
                   <DialogDescription className="truncate text-xs text-muted-foreground">
-                    {profile?.business_name ? `${profile.business_name} • ` : ""}
-                    {profile?.service_area_text || profile?.country || t("Professional Specialist")}
+                    {profile?.business_name
+                      ? `${profile.business_name} • `
+                      : ""}
+                    {profile?.service_area_text ||
+                      profile?.country ||
+                      t("Professional Specialist")}
                   </DialogDescription>
                 </div>
               </div>
@@ -313,7 +342,7 @@ export default function ProConnectMessageModal({
             {/* Quick Topic Chips */}
             <div className="mt-4">
               <p className="text-xs font-medium text-muted-foreground flex items-center gap-1 mb-2">
-                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                <Zap className="h-3.5 w-3.5 text-primary" />
                 {t("Quick inquiry topic:")}
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -337,7 +366,10 @@ export default function ProConnectMessageModal({
             {/* Message Area */}
             <div className="mt-4 space-y-1.5">
               <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <label htmlFor="pro-message-input" className="font-medium text-foreground">
+                <label
+                  htmlFor="pro-message-input"
+                  className="font-medium text-foreground"
+                >
                   {t("Your Message")}
                 </label>
                 <span>{messageText.length}/4000</span>
@@ -352,7 +384,9 @@ export default function ProConnectMessageModal({
                   setErrorMessage(null);
                 }}
                 disabled={sending}
-                placeholder={t("Provide project details, location, timeline, and questions...")}
+                placeholder={t(
+                  "Provide project details, location, timeline, and questions...",
+                )}
                 className="resize-none rounded-xl border border-border bg-background p-3 text-sm focus-visible:ring-primary dark:border-white/10"
               />
             </div>
@@ -366,7 +400,13 @@ export default function ProConnectMessageModal({
               {creditBalance !== null && (
                 <span className="font-medium text-foreground">
                   {t("Balance: ")}
-                  <strong className={creditBalance < 5 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"}>
+                  <strong
+                    className={
+                      creditBalance < 5
+                        ? "text-destructive"
+                        : "text-emerald-600 dark:text-emerald-400"
+                    }
+                  >
                     {creditBalance}
                   </strong>
                 </span>
@@ -375,13 +415,20 @@ export default function ProConnectMessageModal({
 
             {/* Error Message */}
             {errorMessage && (
-              <div role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-destructive/20 bg-destructive/10 p-2.5 text-xs text-destructive">
+              <div
+                role="alert"
+                className="mt-3 flex items-start gap-2 rounded-lg border border-destructive/20 bg-destructive/10 p-2.5 text-xs text-destructive"
+              >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div className="flex-1">
                   <p>{errorMessage}</p>
                   {errorMessage.includes("Credits") && (
-                    <Link to="/credits" className="mt-1 inline-flex items-center gap-1 font-semibold underline">
-                      {t("Top up credits in wallet")} <ArrowRight className="h-3 w-3" />
+                    <Link
+                      to="/credits"
+                      className="mt-1 inline-flex items-center gap-1 font-semibold underline"
+                    >
+                      {t("Top up credits in wallet")}{" "}
+                      <ArrowRight className="h-3 w-3" />
                     </Link>
                   )}
                 </div>
