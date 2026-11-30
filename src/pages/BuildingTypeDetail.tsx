@@ -19,11 +19,17 @@ import { jsonLdScript } from "@/lib/structured-data";
 import { useAreaUnit, useMarketAreaUnit } from "@/lib/use-length-unit";
 
 const CALCULATORS = [
+  { to: "/build-to-roof-estimator", label: "Build-to-Roof" },
+  { to: "/tools/plan-elevation", label: "Plan Elevation" },
+  { to: "/finish-estimator", label: "Finishes" },
   { to: "/paint-calculator", label: "Paint" },
   { to: "/screeding-calculator", label: "Screeding" },
   { to: "/tile-calculator", label: "Tiles" },
   { to: "/pop-ceiling-calculator", label: "POP ceiling" },
-  { to: "/finish-estimator", label: "Finishes" },
+  { to: "/wallpaper-calculator", label: "Wallpaper" },
+  { to: "/flooring-calculator", label: "Flooring" },
+  { to: "/foundation-calculator", label: "Foundation" },
+  { to: "/roof-framing-estimator", label: "Roof Framing" },
 ];
 
 function round(value: number, digits = 1): string {
@@ -246,9 +252,10 @@ export default function BuildingTypeDetail() {
               <Link
                 key={calc.to}
                 to={calc.to}
+                state={type ? { buildingPresetId: type.key } : undefined}
                 className="rounded-lg border border-border px-3 py-1.5 text-foreground hover:bg-muted"
               >
-                {calc.label} calculator
+                {calc.label}
               </Link>
             ))}
           </div>

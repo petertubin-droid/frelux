@@ -1,3 +1,7 @@
+import { BuildingTemplateSelector } from "@/components/measurement/BuildingTemplateSelector";
+import { useBuildingSize } from "@/lib/measurement/building-size-context";
+import { findBuildingPreset, presetFootprint } from "@/lib/measurement/building-presets";
+import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
 import { supabase } from "@/lib/supabase";
 import type { OpeningGroup } from "@/lib/estimation/openings";
 import { methodologyText } from "@/lib/calculatorMethodology";
@@ -438,6 +442,7 @@ export default function BuildToRoofEstimator({
   const location = useLocation();
   const navigate = useNavigate();
   const { market, marketCode } = useMarket();
+  const { setBuilding } = useBuildingSize();
   const typology = useMemo(
     () => getConstructionTypology(marketCode),
     [marketCode],
@@ -568,16 +573,45 @@ export default function BuildToRoofEstimator({
     },
   });
 
-  // Apply only the explicit dimensions patch carried from the deterministic elevation tool.
+  // Apply explicit dimensions patch or building preset carried from elevation or building catalogue.
   useEffect(() => {
     const state = location.state as {
       mathematicalElevationPatch?: Partial<BuildToRoofInput>;
+      buildingPresetId?: string;
     } | null;
+    if (state?.buildingPresetId) {
+      const found = findBuildingPreset(marketCode, state.buildingPresetId);
+      if (found) {
+        const fp = presetFootprint(found);
+        const perUnit = input.measurement_unit === "ft" ? 1 / 0.3048 : 1;
+        setInput((prev) => ({
+          ...prev,
+          project_name: prev.project_name || found.label,
+          building_type: fp.buildingType as BuildingType,
+          building_length: parseFloat((fp.lengthM * perUnit).toFixed(1)),
+          building_width: parseFloat((fp.widthM * perUnit).toFixed(1)),
+          number_of_floors: fp.storeys,
+          floor_to_floor_height: parseFloat((fp.wallHeightM * perUnit).toFixed(1)),
+          external_wall_thickness: parseFloat((fp.wallThicknessM * perUnit).toFixed(2)),
+          roof_pitch: fp.roofPitchDeg,
+          roof_type: fp.roofType,
+        }));
+        setSelectedPresetId(found.id);
+        const applied = createAppliedBuildingFromPreset(
+          found,
+          input.measurement_unit === "ft" ? "feet" : "meters",
+        );
+        setBuilding(applied);
+      }
+    }
     const patch = state?.mathematicalElevationPatch;
-    if (!patch) return;
-    setInput((prev) => ({ ...prev, ...patch }));
-    navigate(location.pathname, { replace: true, state: null });
-  }, [location.pathname, location.state, navigate]);
+    if (patch) {
+      setInput((prev) => ({ ...prev, ...patch }));
+    }
+    if (state?.mathematicalElevationPatch || state?.buildingPresetId) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.pathname, location.state, navigate, marketCode, input.measurement_unit, setBuilding]);
 
   // Draft persistence and recovery hook
   const {
@@ -605,6 +639,7 @@ export default function BuildToRoofEstimator({
 
   // Market price book prefill (non-NG only): cement onto the 50 kg bag
   // basis, sand as a real bulk m3 price, and rebar by diameter. Missing books keep the NG default.
+  const [selectedPresetId, setSelectedPresetId] = useState<string>("");
   const [marketCementNote, setMarketCementNote] = useState<string | null>(null);
   const [marketRebarNote, setMarketRebarNote] = useState<string | null>(null);
   // Price keys with no market book value and no user-entered local price.
@@ -1328,6 +1363,49 @@ export default function BuildToRoofEstimator({
                               onChange={(v) => update("location", v)}
                               placeholder="e.g. Your City"
                             />
+                            <div className="md:col-span-2">
+                              <BuildingTemplateSelector
+                                marketCode={marketCode}
+                                selectedPresetId={selectedPresetId}
+                                unit={input.measurement_unit === "ft" ? "feet" : "meters"}
+                                onSelectPreset={(preset, footprint) => {
+                                  setSelectedPresetId(preset.id);
+                                  const perUnit = input.measurement_unit === "ft" ? 1 / 0.3048 : 1;
+                                  setInput((prev) => ({
+                                    ...prev,
+                                    project_name: prev.project_name || preset.label,
+                                    building_type: footprint.buildingType as BuildingType,
+                                    building_length: parseFloat((footprint.lengthM * perUnit).toFixed(1)),
+                                    building_width: parseFloat((footprint.widthM * perUnit).toFixed(1)),
+                                    number_of_floors: footprint.storeys,
+                                    floor_to_floor_height: parseFloat(
+                                      (footprint.wallHeightM * perUnit).toFixed(1),
+                                    ),
+                                    external_wall_thickness: parseFloat(
+                                      (footprint.wallThicknessM * perUnit).toFixed(2),
+                                    ),
+                                    roof_pitch: footprint.roofPitchDeg,
+                                    roof_type: footprint.roofType,
+                                  }));
+                                }}
+                                onClear={() => setSelectedPresetId("")}
+                                onApplyMeasuredBuilding={(envelope) => {
+                                  const perUnit = input.measurement_unit === "ft" ? 1 / 0.3048 : 1;
+                                  setInput((prev) => ({
+                                    ...prev,
+                                    building_length: parseFloat((envelope.lengthM * perUnit).toFixed(1)),
+                                    building_width: parseFloat((envelope.widthM * perUnit).toFixed(1)),
+                                    ...(envelope.heightM !== null
+                                      ? {
+                                          floor_to_floor_height: parseFloat(
+                                            (envelope.heightM * perUnit).toFixed(1),
+                                          ),
+                                        }
+                                      : {}),
+                                  }));
+                                }}
+                              />
+                            </div>
                             <SelectField
                               label="Building type"
                               value={input.building_type}

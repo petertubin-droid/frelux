@@ -14,7 +14,7 @@
  * as an assumption.
  */
 
-import type { RoomUnitChoice, RoomDraft } from "./building-presets";
+import { presetToRoomDrafts, type RoomUnitChoice, type RoomDraft, type BuildingPreset } from "./building-presets";
 import { LENGTH_TO_M } from "@/lib/convert/units";
 import type {
   LengthUnit,
@@ -418,6 +418,121 @@ export function buildingEnvelope(
     heightReason,
   };
 }
+
+/**
+ * An indicative building envelope derived from any measured building or template.
+ * For a single-room schedule, returns the exact singleRoomFootprint/envelope.
+ * For a multi-room schedule, calculates the footprint dimensions from total floor
+ * area and storeys so that whole-building tools (Mathematical Plan Elevation,
+ * Build to Roof, Foundation, Roofing, Timeline) work seamlessly with any website template.
+ */
+export function derivedBuildingEnvelope(
+  building: AppliedBuilding | null,
+): BuildingEnvelope | { reason: string } {
+  if (!building) {
+    return {
+      reason:
+        "No measured building saved yet. Size a building or select a template first.",
+    };
+  }
+  const single = singleRoomFootprint(building);
+  if (!("reason" in single)) {
+    return buildingEnvelope(building);
+  }
+
+  const source = building;
+  const perUnit = source.unit === "feet" ? 0.3048 : 1;
+  const totalFloorAreaM2 = source.totals.floorAreaM2;
+  if (totalFloorAreaM2 <= 0) {
+    return { reason: "The measured building has zero floor area." };
+  }
+
+  const hasStairs = source.drafts.some(
+    (d) => d.spaceType === "staircase" || /stair/i.test(d.label),
+  );
+  const lowerLabel = source.label.toLowerCase();
+  let storeys = 1;
+  if (
+    lowerLabel.includes("3-storey") ||
+    lowerLabel.includes("three-storey") ||
+    lowerLabel.includes("3 storey")
+  ) {
+    storeys = 3;
+  } else if (
+    lowerLabel.includes("4-storey") ||
+    lowerLabel.includes("four-storey") ||
+    lowerLabel.includes("4 storey")
+  ) {
+    storeys = 4;
+  } else if (
+    hasStairs ||
+    lowerLabel.includes("duplex") ||
+    lowerLabel.includes("two-storey") ||
+    lowerLabel.includes("2-storey") ||
+    lowerLabel.includes("two storey") ||
+    lowerLabel.includes("flats") ||
+    lowerLabel.includes("apartment")
+  ) {
+    storeys = 2;
+  }
+
+  const footprintAreaM2 = Math.max(10, totalFloorAreaM2 / storeys);
+  const living = source.drafts.find(
+    (d) =>
+      d.spaceType === "parlour" ||
+      d.spaceType === "living_room" ||
+      /living|parlour|reception|hall/i.test(d.label),
+  );
+  let aspect = 1.3;
+  if (living && living.length > 0 && living.width > 0) {
+    const ratio =
+      Math.max(living.length, living.width) /
+      Math.min(living.length, living.width);
+    aspect = Math.min(Math.max(ratio, 1.15), 1.5);
+  }
+  const widthM = Math.round(Math.sqrt(footprintAreaM2 / aspect) * 10) / 10;
+  const lengthM = Math.round((footprintAreaM2 / widthM) * 10) / 10;
+
+  const heights = source.drafts
+    .map((d) => d.height * perUnit)
+    .filter((h) => Number.isFinite(h) && h > 0);
+  const avgHeightM =
+    heights.length > 0
+      ? heights.reduce((a, b) => a + b, 0) / heights.length
+      : 3.0;
+
+  return {
+    lengthM,
+    widthM,
+    perimeterM: 2 * (lengthM + widthM),
+    planAreaM2: totalFloorAreaM2,
+    heightM: Math.round(avgHeightM * 100) / 100,
+    heightReason:
+      storeys > 1
+        ? `${storeys} storeys derived from template (${source.drafts.length} rooms).`
+        : undefined,
+  };
+}
+
+/**
+ * Create an AppliedBuilding bundle from any BuildingPreset so it can be stored
+ * in the shared useBuildingSize() context or passed to other tools.
+ */
+export function createAppliedBuildingFromPreset(
+  preset: BuildingPreset,
+  unitChoice: RoomUnitChoice = "meters",
+): AppliedBuilding {
+  const drafts = presetToRoomDrafts(preset, unitChoice);
+  const schedule = draftsToSchedule(drafts, unitChoice, { label: preset.label });
+  return {
+    schedule,
+    totals: scheduleTotals(schedule),
+    label: preset.label,
+    unit: unitChoice,
+    drafts,
+  };
+}
+
 
 /**
  * Per-room clear spans from the measured building.

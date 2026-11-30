@@ -1,8 +1,17 @@
-import { Home, Building2, Warehouse, Store, Check } from "lucide-react";
+import { useMemo } from "react";
+import { Home, Building2, Warehouse, Store, Check, Building } from "lucide-react";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { classNames } from "@/lib/utils";
 import type { PlanElevationInput } from "@/lib/engineering/mathematical-elevation-engine";
+import {
+  getBuildingPresets,
+  findBuildingPreset,
+  presetFootprint,
+  type BuildingPreset,
+  type PresetFootprint,
+} from "@/lib/measurement/building-presets";
+import { groupBuildingPresets } from "@/lib/measurement/building-type-catalogue";
 
 export interface ElevationPreset {
   id: string;
@@ -100,7 +109,9 @@ export interface ElevationQuickStartProps {
   unitLabel: string;
   lengthStep: number;
   activePreset: string | null;
+  marketCode?: string;
   onPreset: (preset: ElevationPreset) => void;
+  onPresetSelect?: (preset: BuildingPreset, footprint: PresetFootprint) => void;
   onLength: (
     key: "building_length" | "building_width" | "floor_to_floor_height",
     value: number,
@@ -122,11 +133,52 @@ export function ElevationQuickStart({
   unitLabel,
   lengthStep,
   activePreset,
+  marketCode = "NG",
   onPreset,
+  onPresetSelect,
   onLength,
   onStoreys,
   onPitch,
 }: ElevationQuickStartProps) {
+  const marketPresets = useMemo(
+    () => getBuildingPresets(marketCode),
+    [marketCode],
+  );
+  const groupedPresets = useMemo(
+    () => groupBuildingPresets(marketPresets),
+    [marketPresets],
+  );
+
+  const handleSelectTemplate = (presetId: string) => {
+    if (!presetId) return;
+    const found = findBuildingPreset(marketCode, presetId);
+    if (!found) return;
+    const footprint = presetFootprint(found);
+    const elevationPreset: ElevationPreset = {
+      id: found.id,
+      name: found.label,
+      blurb: `${footprint.storeys} floor${footprint.storeys > 1 ? "s" : ""}, ~${footprint.lengthM} × ${footprint.widthM} m · ${found.rooms.length} room types`,
+      icon:
+        footprint.storeys > 1
+          ? Building2
+          : found.category === "commercial"
+            ? Store
+            : Home,
+      patch: {
+        building_length: footprint.lengthM,
+        building_width: footprint.widthM,
+        storeys: footprint.storeys,
+        floor_to_floor_height: footprint.wallHeightM,
+        roof_pitch_deg: footprint.roofPitchDeg,
+        roof_type: footprint.roofType,
+        wall_thickness: footprint.wallThicknessM,
+        internal_wall_length: footprint.internalWallLengthM,
+      },
+    };
+    onPreset(elevationPreset);
+    onPresetSelect?.(found, footprint);
+  };
+
   const numbers = [
     {
       key: "building_length" as const,
@@ -165,8 +217,8 @@ export function ElevationQuickStart({
           Pick the closest building, then adjust four numbers
         </h3>
         <p className="text-sm text-muted-foreground">
-          Everything else is filled in for you. You can change any of it later,
-          and the drawing and quantities update as you type.
+          Choose from the quick picks or browse all website building templates.
+          The drawing, elevations, and structural takeoffs update in real time.
         </p>
       </div>
 
@@ -212,6 +264,38 @@ export function ElevationQuickStart({
             </button>
           );
         })}
+      </div>
+
+      {/* Website Building Template Dropdown */}
+      <div className="rounded-xl border border-border/70 bg-muted/20 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <Label
+            htmlFor="elevation-template-select"
+            className="flex items-center gap-1.5 text-xs font-medium text-foreground"
+          >
+            <Building className="h-3.5 w-3.5 text-brand-purple" aria-hidden />
+            <span>Website building templates ({marketPresets.length} available in this market)</span>
+          </Label>
+        </div>
+        <select
+          id="elevation-template-select"
+          aria-label="Website Building Template"
+          value={marketPresets.some((p) => p.id === activePreset) ? activePreset ?? "" : ""}
+          onChange={(e) => handleSelectTemplate(e.target.value)}
+          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand-purple/50"
+        >
+          <option value="">Or select from all market building templates...</option>
+          {groupedPresets.map((group) => (
+            <optgroup key={group.category} label={group.label}>
+              {group.presets.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.label} · {preset.rooms.length} rooms · ~
+                  {Math.round(presetFootprint(preset).floorAreaM2)} m²
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

@@ -198,4 +198,20 @@ describe("BuildToRoofEstimator 4-Phase UI", () => {
 
     expect(window.confirm).toHaveBeenCalled();
   });
+  it("selects a website building template and updates building parameters", async () => {
+    render(
+      <MemoryRouter>
+        <BuildToRoofEstimator />
+      </MemoryRouter>,
+    );
+
+    const templateSelect = screen.getByLabelText(/Website building template/i);
+    expect(templateSelect).toBeInTheDocument();
+
+    fireEvent.change(templateSelect, { target: { value: "wa-3br-bungalow" } });
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue("3 Bedroom Bungalow")).toBeInTheDocument();
+    });
+  });
 });

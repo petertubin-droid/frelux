@@ -1556,6 +1556,166 @@ export function defaultPresetUnit(
     : "meters";
 }
 
+
+/**
+ * Estimated footprint and structural geometry for whole-building tools
+ * (Mathematical Plan Elevation, Build to Roof, Foundation, Roofing, Timeline).
+ *
+ * Derived deterministically from room schedule dimensions, staircase presence,
+ * and building category without guessing unstated architectural details.
+ */
+export interface PresetFootprint {
+  presetId: string;
+  label: string;
+  category: string;
+  floorAreaM2: number;
+  footprintAreaM2: number;
+  lengthM: number;
+  widthM: number;
+  wallHeightM: number;
+  storeys: number;
+  roofType: "hip" | "gable" | "mono_pitch" | "flat";
+  roofPitchDeg: number;
+  wallThicknessM: number;
+  internalWallLengthM: number;
+  buildingType:
+    | "bungalow"
+    | "duplex"
+    | "two_storey"
+    | "apartment"
+    | "office"
+    | "shop"
+    | "custom";
+  roomCount: number;
+  bedroomCount: number;
+}
+
+export function presetFootprint(preset: BuildingPreset): PresetFootprint {
+  const floorAreaM2 =
+    Math.round(
+      preset.rooms.reduce(
+        (sum, r) => sum + r.lengthM * r.widthM * r.quantity,
+        0,
+      ) * 10,
+    ) / 10;
+
+  const hasStairs = preset.rooms.some(
+    (r) => r.spaceType === "staircase" || /stair/i.test(r.label),
+  );
+  const lower = (preset.label + " " + preset.description).toLowerCase();
+  let storeys = 1;
+  if (
+    lower.includes("3-storey") ||
+    lower.includes("three-storey") ||
+    lower.includes("3 storey")
+  ) {
+    storeys = 3;
+  } else if (
+    lower.includes("4-storey") ||
+    lower.includes("four-storey") ||
+    lower.includes("4 storey")
+  ) {
+    storeys = 4;
+  } else if (
+    hasStairs ||
+    lower.includes("duplex") ||
+    lower.includes("two-storey") ||
+    lower.includes("2-storey") ||
+    lower.includes("two storey") ||
+    lower.includes("flats") ||
+    lower.includes("apartment")
+  ) {
+    storeys = 2;
+  }
+
+  const footprintAreaM2 =
+    Math.max(10, Math.round((floorAreaM2 / storeys) * 10) / 10);
+  const parlour = preset.rooms.find(
+    (r) =>
+      r.spaceType === "parlour" ||
+      r.spaceType === "living_room" ||
+      /living|parlour|reception|hall/i.test(r.label),
+  );
+  let aspect = 1.3;
+  if (parlour && parlour.lengthM > 0 && parlour.widthM > 0) {
+    const ratio =
+      Math.max(parlour.lengthM, parlour.widthM) /
+      Math.min(parlour.lengthM, parlour.widthM);
+    aspect = Math.min(Math.max(ratio, 1.15), 1.5);
+  }
+  const widthM = Math.round(Math.sqrt(footprintAreaM2 / aspect) * 10) / 10;
+  const lengthM = Math.round((footprintAreaM2 / widthM) * 10) / 10;
+
+  const isCommercialOrIndustrial =
+    preset.category === "commercial" ||
+    preset.category === "industrial" ||
+    /shed|warehouse|shop|store|office|factory/i.test(lower);
+
+  const roofType: "hip" | "gable" | "mono_pitch" | "flat" =
+    isCommercialOrIndustrial ? "gable" : "hip";
+  const roofPitchDeg = isCommercialOrIndustrial ? 15 : 25;
+  const wallThicknessM = 0.225;
+
+  const sumRoomPerim = preset.rooms.reduce(
+    (sum, r) => sum + 2 * (r.lengthM + r.widthM) * r.quantity,
+    0,
+  );
+  const extPerim = 2 * (lengthM + widthM) * storeys;
+  const partitionEstimate = Math.max(
+    0,
+    Math.round((sumRoomPerim - extPerim) / 2),
+  );
+  const internalWallLengthM =
+    partitionEstimate > 5 ? partitionEstimate : Math.round(footprintAreaM2 * 0.28);
+
+  let buildingType:
+    | "bungalow"
+    | "duplex"
+    | "two_storey"
+    | "apartment"
+    | "office"
+    | "shop"
+    | "custom" = "bungalow";
+  if (/office/i.test(lower)) {
+    buildingType = "office";
+  } else if (
+    /\b(shop|store|retail|warehouse|clinic|school|commercial|mall|market)\b/i.test(lower) ||
+    preset.category === "commercial" ||
+    preset.category === "industrial" ||
+    preset.category === "institutional" ||
+    preset.residential === false
+  ) {
+    buildingType = "shop";
+  } else if (/bungalow/i.test(lower)) {
+    buildingType = "bungalow";
+  } else if (/duplex/i.test(lower)) {
+    buildingType = "duplex";
+  } else if (/flat|apartment/i.test(lower)) {
+    buildingType = "apartment";
+  } else if (/two-storey|2-storey|storey/i.test(lower) || storeys > 1) {
+    buildingType = "two_storey";
+  }
+
+  return {
+    presetId: preset.id,
+    label: preset.label,
+    category: preset.category ?? "residential",
+    floorAreaM2,
+    footprintAreaM2,
+    lengthM,
+    widthM,
+    wallHeightM: preset.wallHeightM ?? 3.0,
+    storeys,
+    roofType,
+    roofPitchDeg,
+    wallThicknessM,
+    internalWallLengthM,
+    buildingType,
+    roomCount: preset.rooms.reduce((sum, r) => sum + r.quantity, 0),
+    bedroomCount: preset.bedrooms,
+  };
+}
+
 // =========================================================
 // Measurement project seeding (shared calculators)
 // =========================================================

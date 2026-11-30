@@ -140,3 +140,20 @@ describe("MathematicalPlanElevation page", () => {
     ).toBeInTheDocument();
   });
 });
+
+  it("selects a website building template from the template dropdown", async () => {
+    await renderPage();
+    const select = screen.getByLabelText(/Website building template/i);
+    expect(select).toBeInTheDocument();
+
+    fireEvent.change(select, { target: { value: "wa-3br-bungalow" } });
+    await openDetailStage();
+
+    const lengthField = screen
+      .getByText("Building Length (m)")
+      .closest("div")!
+      .querySelector("input") as HTMLInputElement;
+
+    // After picking wa-3br-bungalow, length is updated from presetFootprint
+    expect(Number(lengthField.value)).toBeGreaterThan(0);
+  });

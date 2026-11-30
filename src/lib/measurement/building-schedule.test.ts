@@ -8,8 +8,10 @@ import {
   roomSpans,
   slabSpanDirection,
   buildingEnvelope,
+  derivedBuildingEnvelope,
+  createAppliedBuildingFromPreset,
 } from "./building-schedule";
-import type { RoomDraft } from "./building-presets";
+import { type RoomDraft, findBuildingPreset } from "./building-presets";
 import { runTakeoff } from "@/lib/takeoff/engine";
 
 const draft = (over: Partial<RoomDraft> = {}): RoomDraft => ({
@@ -416,5 +418,57 @@ describe("height grouping", () => {
       totals: scheduleTotals(draftsToSchedule([{ ...one, quantity: 2 }], "meters")),
     };
     expect("reason" in buildingEnvelope(counted)).toBe(true);
+  });
+});
+
+describe("derivedBuildingEnvelope and createAppliedBuildingFromPreset", () => {
+  it("derives envelope for multi-room building schedule", () => {
+    const one: RoomDraft = {
+      id: "r1",
+      spaceType: "living_room",
+      label: "Living",
+      length: 5,
+      width: 4,
+      height: 3,
+      quantity: 1,
+      doors: 1,
+      windows: 2,
+    };
+    const two: RoomDraft = {
+      id: "r2",
+      spaceType: "bedroom",
+      label: "Bed 1",
+      length: 4,
+      width: 3.5,
+      height: 3,
+      quantity: 1,
+      doors: 1,
+      windows: 1,
+    };
+    const drafts = [one, two];
+    const schedule = draftsToSchedule(drafts, "meters");
+    const building = {
+      schedule,
+      totals: scheduleTotals(schedule),
+      label: "2 Room Flat",
+      unit: "meters" as const,
+      drafts,
+    };
+
+    const envelope = derivedBuildingEnvelope(building);
+    expect("reason" in envelope).toBe(false);
+    if ("reason" in envelope) return;
+    expect(envelope.planAreaM2).toBeCloseTo(5 * 4 + 4 * 3.5, 1);
+    expect(envelope.lengthM).toBeGreaterThan(0);
+    expect(envelope.widthM).toBeGreaterThan(0);
+    expect(envelope.perimeterM).toBe(2 * (envelope.lengthM + envelope.widthM));
+  });
+
+  it("creates AppliedBuilding from preset", () => {
+    const preset = findBuildingPreset("NG", "wa-3br-bungalow")!;
+    const applied = createAppliedBuildingFromPreset(preset, "meters");
+    expect(applied.label).toBe(preset.label);
+    expect(applied.drafts.length).toBe(preset.rooms.length);
+    expect(applied.totals.floorAreaM2).toBeGreaterThan(50);
   });
 });

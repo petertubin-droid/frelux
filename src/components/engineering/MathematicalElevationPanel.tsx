@@ -1,3 +1,4 @@
+import { useMarket } from "@/lib/international/market-context";
 // =========================================================
 // FRELUX DETERMINISTIC MATHEMATICAL PLAN ELEVATION PANEL
 // Architectural Mathematics & Hand Calculation Interface
@@ -24,7 +25,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
-import { buildingEnvelope } from "@/lib/measurement/building-schedule";
+import { derivedBuildingEnvelope, createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { Badge } from "@/components/ui/shadcn/badge";
@@ -93,7 +94,8 @@ export function MathematicalElevationPanel({
   const [currencyCode, setCurrencyCode] = useState("");
   const [unitRates, setUnitRates] = useState<Record<string, number>>({});
   const [planOrigin, setPlanOrigin] = useState<"plan" | "derived" | null>(null);
-  const { building } = useBuildingSize();
+  const { building, setBuilding } = useBuildingSize();
+  const { marketCode } = useMarket();
   const [envelopeNote, setEnvelopeNote] = useState<string | null>(null);
 
   // Read the outside envelope from the measured building. Length, width and the
@@ -101,7 +103,7 @@ export function MathematicalElevationPanel({
   // filling them is a transfer, not an estimate. Storeys stay manual because the
   // schedule counts rooms, not floors.
   const applyMeasuredEnvelope = () => {
-    const envelope = buildingEnvelope(building);
+    const envelope = derivedBuildingEnvelope(building);
     if ("reason" in envelope) {
       setEnvelopeNote(envelope.reason);
       return;
@@ -118,17 +120,13 @@ export function MathematicalElevationPanel({
     const parts = [
       `${envelope.lengthM.toFixed(2)} m x ${envelope.widthM.toFixed(2)} m`,
       `perimeter ${envelope.perimeterM.toFixed(2)} m`,
-      `plan area ${envelope.planAreaM2.toFixed(2)} m2`,
+      `plan area ${envelope.planAreaM2.toFixed(2)} m²`,
     ];
     if (envelope.heightM !== null) {
-      parts.push(`storey height ${envelope.heightM.toFixed(2)} m`);
+      parts.push(`height ${envelope.heightM.toFixed(2)} m`);
     }
-    const note = `Read from the measured building: ${parts.join(", ")}. Storeys are not read from the schedule, so confirm them.`;
-    setEnvelopeNote(
-      envelope.heightM === null && envelope.heightReason
-        ? `${note} ${envelope.heightReason}`
-        : note,
-    );
+    const note = `Read from measured building (${building?.label}): ${parts.join(", ")}.`;
+    setEnvelopeNote(note);
   };
   const [unitSystem, setUnitSystem] = useState<ElevationUnitSystem>("metric");
   const [summaryCopied, setSummaryCopied] = useState<boolean>(false);
@@ -454,6 +452,15 @@ export function MathematicalElevationPanel({
           unitLabel={lengthLabel}
           lengthStep={lengthStep(unitSystem, 0.1)}
           activePreset={activePreset}
+          marketCode={marketCode}
+          onPresetSelect={(preset) => {
+            setBuilding(
+              createAppliedBuildingFromPreset(
+                preset,
+                unitSystem === "imperial" ? "feet" : "meters",
+              ),
+            );
+          }}
           onPreset={(preset: ElevationPreset) => {
             setActivePreset(preset.id);
             setParams((current) => ({ ...current, ...preset.patch }));

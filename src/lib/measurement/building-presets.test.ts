@@ -3,6 +3,7 @@ import {
   seedProjectWithPreset,
   getBuildingPresets,
   findBuildingPreset,
+  presetFootprint,
   presetToRoomDrafts,
   presetWallHeight,
   displayDimension,
@@ -393,5 +394,38 @@ describe("applied building templates — three editable dimensions", () => {
     const drafts = presetToRoomDrafts(preset, "feet");
     expect(drafts[0].length).toBeGreaterThan(drafts[0].width);
     expect(drafts[0].height).toBeCloseTo(presetWallHeight(preset, "feet"), 5);
+  });
+});
+
+describe("presetFootprint", () => {
+  it("derives single-storey geometry for bungalows", () => {
+    const preset = findBuildingPreset("NG", "wa-3br-bungalow")!;
+    const fp = presetFootprint(preset);
+    expect(fp.storeys).toBe(1);
+    expect(fp.buildingType).toBe("bungalow");
+    expect(fp.roofType).toBe("hip");
+    expect(fp.roofPitchDeg).toBe(25);
+    expect(fp.lengthM).toBeGreaterThan(fp.widthM);
+    expect(fp.floorAreaM2).toBeGreaterThan(60);
+    expect(fp.bedroomCount).toBe(3);
+    expect(fp.internalWallLengthM).toBeGreaterThan(10);
+  });
+
+  it("derives two-storey geometry and staircase for duplexes", () => {
+    const preset = findBuildingPreset("NG", "wa-4br-duplex")!;
+    const fp = presetFootprint(preset);
+    expect(fp.storeys).toBe(2);
+    expect(fp.buildingType).toBe("duplex");
+    expect(fp.footprintAreaM2).toBeCloseTo(fp.floorAreaM2 / 2, 1);
+    expect(fp.bedroomCount).toBe(4);
+  });
+
+  it("derives commercial characteristics for commercial presets", () => {
+    const presets = getBuildingPresets("NG");
+    const preset = presets.find((p) => p.category === "commercial" || p.residential === false)!;
+    const fp = presetFootprint(preset);
+    expect(["office", "shop"]).toContain(fp.buildingType);
+    expect(fp.roofType).toBe("gable");
+    expect(fp.roofPitchDeg).toBe(15);
   });
 });
