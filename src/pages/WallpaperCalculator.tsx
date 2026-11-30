@@ -19,6 +19,7 @@ import { formatWithSymbol } from "@/lib/international/currency-format";
 import AdSlot from "@/components/ui/AdSlot";
 import {} from "@/components/seo/SeoSections";
 import ToolShell from "@/components/tools/ToolShell";
+import { track } from "@/lib/analytics";
 
 const METRES_PER_FOOT = 0.3048;
 const INITIAL_WALL: WallpaperWallInput = {
@@ -300,6 +301,15 @@ export default function WallpaperCalculator() {
   // numbers come from the same estimate object the screen shows.
   const exportCsv = () => {
     if (estimate.invalidWall) return;
+    track("calculator_completed", {
+      calculator: "wallpaper",
+      rollsCount: estimate.rolls,
+    });
+    track("wallpaper_calculated", {
+      wallpaperType,
+      wallsCount: walls.length,
+      rollsNeeded: estimate.rolls,
+    });
     const rows: string[][] = [
       [
         "Wall",

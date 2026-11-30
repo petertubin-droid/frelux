@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/shadcn/select";
 import { NumericInput } from "@/components/ui/NumericInput";
+import { track } from "@/lib/analytics";
 import { useToast } from "@/components/ui/Toast";
 import { useLanguage } from "@/lib/i18n";
 import {
@@ -63,7 +64,7 @@ interface Props {
 }
 
 export const SubcontractorClaimsSection: React.FC<Props> = ({
-  projectId: _projectId,
+  projectId,
   currency,
   canEdit,
   claims,
@@ -77,7 +78,8 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
   const [filterStatus, setFilterStatus] = useState<string>("all");
 
   // Certification Modal State
-  const [certifyingClaim, setCertifyingClaim] = useState<SubcontractorProgressClaim | null>(null);
+  const [certifyingClaim, setCertifyingClaim] =
+    useState<SubcontractorProgressClaim | null>(null);
   const [certifierName, setCertifierName] = useState("Lead Quantity Surveyor");
   const [signatoryRole, setSignatoryRole] = useState("Quantity Surveyor");
   const [regNumber, setRegNumber] = useState("");
@@ -86,15 +88,23 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
   const nextClaimNumber = `PC-${String(claims.length + 1).padStart(3, "0")}`;
   const [claimNumber, setClaimNumber] = useState(nextClaimNumber);
   const [subcontractorName, setSubcontractorName] = useState("");
-  const [tradePackage, setTradePackage] = useState("Structural Concrete & Rebar");
-  const [contractStandard, setContractStandard] = useState<ContractStandard>("FIDIC_14");
+  const [tradePackage, setTradePackage] = useState(
+    "Structural Concrete & Rebar",
+  );
+  const [contractStandard, setContractStandard] =
+    useState<ContractStandard>("FIDIC_14");
   const [originalContractSum, setOriginalContractSum] = useState<number>(0);
-  const [approvedChangeOrdersSum, setApprovedChangeOrdersSum] = useState<number>(0);
-  const [previousWorkCompletedPct, setPreviousWorkCompletedPct] = useState<number>(0);
-  const [currentWorkCompletedPct, setCurrentWorkCompletedPct] = useState<number>(25);
+  const [approvedChangeOrdersSum, setApprovedChangeOrdersSum] =
+    useState<number>(0);
+  const [previousWorkCompletedPct, setPreviousWorkCompletedPct] =
+    useState<number>(0);
+  const [currentWorkCompletedPct, setCurrentWorkCompletedPct] =
+    useState<number>(25);
   const [materialsStoredOnSite, setMaterialsStoredOnSite] = useState<number>(0);
   const [retentionPct, setRetentionPct] = useState<number>(5);
-  const [periodEnding, setPeriodEnding] = useState(new Date().toISOString().slice(0, 10));
+  const [periodEnding, setPeriodEnding] = useState(
+    new Date().toISOString().slice(0, 10),
+  );
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,6 +148,12 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
       title: "Progress Claim Submitted",
       message: `${newClaim.claimNumber} logged for certification under ${contractStandard} format`,
       variant: "success",
+    });
+    track("subcontractor_claim_created", {
+      projectId,
+      claimNumber: newClaim.claimNumber,
+      subcontractor: newClaim.subcontractorName,
+      standard: newClaim.contractStandard || "AIA_G702",
     });
 
     setShowCreate(false);
@@ -185,6 +201,11 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
       message: `${certifyingClaim.claimNumber} certified by ${certifierName} (${stamp.certificateHash})`,
       variant: "success",
     });
+    track("subcontractor_claim_certified", {
+      projectId,
+      claimNumber: certifyingClaim.claimNumber,
+      standard: certifyingClaim.contractStandard || "AIA_G702",
+    });
     setCertifyingClaim(null);
   };
 
@@ -217,7 +238,10 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", `subcontractor_claims_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      "download",
+      `subcontractor_claims_${new Date().toISOString().slice(0, 10)}.csv`,
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -231,7 +255,10 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
     const val = calculateClaimValuation(claim);
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
-      toast({ title: "Please allow popups to print certificate", variant: "error" });
+      toast({
+        title: "Please allow popups to print certificate",
+        variant: "error",
+      });
       return;
     }
 
@@ -356,11 +383,17 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
   };
 
   // Aggregated Totals
-  const totalSubcontractValue = claims.reduce((s, c) => s + c.adjustedContractSum, 0);
+  const totalSubcontractValue = claims.reduce(
+    (s, c) => s + c.adjustedContractSum,
+    0,
+  );
 
   const totalCertifiedPayable = claims
     .filter((c) => c.status === "certified" || c.status === "paid")
-    .reduce((s, c) => s + calculateClaimValuation(c).currentCertifiedPayable, 0);
+    .reduce(
+      (s, c) => s + calculateClaimValuation(c).currentCertifiedPayable,
+      0,
+    );
 
   const totalRetentionHeld = claims
     .filter((c) => c.status === "certified" || c.status === "paid")
@@ -429,7 +462,9 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
             Applications & Retention Matrix
           </h4>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Multi-jurisdictional percentage-of-completion billing, stored materials valuation, and statutory retention deductions (FIDIC Red Book / AIA G702 / NEC4).
+            Multi-jurisdictional percentage-of-completion billing, stored
+            materials valuation, and statutory retention deductions (FIDIC Red
+            Book / AIA G702 / NEC4).
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -447,7 +482,9 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
           {canEdit && !showCreate && (
             <Button
               onClick={() => {
-                setClaimNumber(`PC-${String(claims.length + 1).padStart(3, "0")}`);
+                setClaimNumber(
+                  `PC-${String(claims.length + 1).padStart(3, "0")}`,
+                );
                 setShowCreate(true);
               }}
               size="sm"
@@ -464,7 +501,8 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
         <div className="p-5 rounded-xl border border-blue-500/30 bg-blue-500/5 space-y-4">
           <div className="flex items-center justify-between border-b border-blue-500/20 pb-3">
             <h4 className="font-semibold text-sm flex items-center gap-2 text-blue-900 dark:text-blue-200">
-              <Award className="h-4 w-4 text-blue-600" /> Issue Digital Interim Payment Certificate for {certifyingClaim.claimNumber}
+              <Award className="h-4 w-4 text-blue-600" /> Issue Digital Interim
+              Payment Certificate for {certifyingClaim.claimNumber}
             </h4>
             <Button
               type="button"
@@ -494,16 +532,28 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Quantity Surveyor">Lead Quantity Surveyor</SelectItem>
-                  <SelectItem value="Project Architect">Project Architect</SelectItem>
-                  <SelectItem value="Contract Administrator">Contract Administrator</SelectItem>
-                  <SelectItem value="Project Manager">Project Manager</SelectItem>
-                  <SelectItem value="Owner Representative">Owner's Representative</SelectItem>
+                  <SelectItem value="Quantity Surveyor">
+                    Lead Quantity Surveyor
+                  </SelectItem>
+                  <SelectItem value="Project Architect">
+                    Project Architect
+                  </SelectItem>
+                  <SelectItem value="Contract Administrator">
+                    Contract Administrator
+                  </SelectItem>
+                  <SelectItem value="Project Manager">
+                    Project Manager
+                  </SelectItem>
+                  <SelectItem value="Owner Representative">
+                    Owner's Representative
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label className="text-xs">Professional Reg / Stamp No (Optional)</Label>
+              <Label className="text-xs">
+                Professional Reg / Stamp No (Optional)
+              </Label>
               <Input
                 value={regNumber}
                 onChange={(e) => setRegNumber(e.target.value)}
@@ -514,11 +564,30 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
           </div>
 
           <div className="p-3 rounded-lg bg-background border text-xs space-y-1">
-            <span className="font-medium text-muted-foreground block">Certificate Valuation Summary:</span>
+            <span className="font-medium text-muted-foreground block">
+              Certificate Valuation Summary:
+            </span>
             <div className="flex flex-wrap gap-4 font-mono">
-              <span>Gross: {formatMoney(calculateClaimValuation(certifyingClaim).grossCompletedAndStored)}</span>
-              <span className="text-amber-600">Retention: -{formatMoney(calculateClaimValuation(certifyingClaim).retentionHeld)}</span>
-              <span className="font-bold text-primary">Certified Payable: {formatMoney(calculateClaimValuation(certifyingClaim).currentCertifiedPayable)}</span>
+              <span>
+                Gross:{" "}
+                {formatMoney(
+                  calculateClaimValuation(certifyingClaim)
+                    .grossCompletedAndStored,
+                )}
+              </span>
+              <span className="text-amber-600">
+                Retention: -
+                {formatMoney(
+                  calculateClaimValuation(certifyingClaim).retentionHeld,
+                )}
+              </span>
+              <span className="font-bold text-primary">
+                Certified Payable:{" "}
+                {formatMoney(
+                  calculateClaimValuation(certifyingClaim)
+                    .currentCertifiedPayable,
+                )}
+              </span>
             </div>
           </div>
 
@@ -537,7 +606,8 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
               onClick={handleConfirmCertify}
               className="bg-blue-600 hover:bg-blue-700 text-white"
             >
-              <ShieldCheck className="h-4 w-4 mr-1.5" /> Confirm & Issue Digital IPC
+              <ShieldCheck className="h-4 w-4 mr-1.5" /> Confirm & Issue Digital
+              IPC
             </Button>
           </div>
         </div>
@@ -638,16 +708,26 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
               </Label>
               <Select
                 value={contractStandard}
-                onValueChange={(val: ContractStandard) => setContractStandard(val)}
+                onValueChange={(val: ContractStandard) =>
+                  setContractStandard(val)
+                }
               >
                 <SelectTrigger id="claim-standard" className="text-xs mt-1">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="FIDIC_14">FIDIC Red Book (Cl. 14)</SelectItem>
-                  <SelectItem value="AIA_G702">AIA G702 / G703 (USA)</SelectItem>
-                  <SelectItem value="NEC4_ECC">NEC4 ECC (UK / Commonwealth)</SelectItem>
-                  <SelectItem value="JCT_SBC">JCT Standard Building (UK)</SelectItem>
+                  <SelectItem value="FIDIC_14">
+                    FIDIC Red Book (Cl. 14)
+                  </SelectItem>
+                  <SelectItem value="AIA_G702">
+                    AIA G702 / G703 (USA)
+                  </SelectItem>
+                  <SelectItem value="NEC4_ECC">
+                    NEC4 ECC (UK / Commonwealth)
+                  </SelectItem>
+                  <SelectItem value="JCT_SBC">
+                    JCT Standard Building (UK)
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -659,7 +739,9 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
               <NumericInput
                 id="claim-original-sum"
                 value={originalContractSum}
-                onValueChange={(val: number) => setOriginalContractSum(val || 0)}
+                onValueChange={(val: number) =>
+                  setOriginalContractSum(val || 0)
+                }
                 placeholder="e.g. 5,000,000"
                 className="text-xs mt-1"
               />
@@ -672,7 +754,9 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
               <NumericInput
                 id="claim-variations-sum"
                 value={approvedChangeOrdersSum}
-                onValueChange={(val: number) => setApprovedChangeOrdersSum(val || 0)}
+                onValueChange={(val: number) =>
+                  setApprovedChangeOrdersSum(val || 0)
+                }
                 placeholder="Change order delta"
                 className="text-xs mt-1"
               />
@@ -685,7 +769,9 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
               <NumericInput
                 id="claim-prev-completed"
                 value={previousWorkCompletedPct}
-                onValueChange={(val: number) => setPreviousWorkCompletedPct(val || 0)}
+                onValueChange={(val: number) =>
+                  setPreviousWorkCompletedPct(val || 0)
+                }
                 min={0}
                 max={100}
                 className="text-xs mt-1"
@@ -699,7 +785,9 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
               <NumericInput
                 id="claim-curr-completed"
                 value={currentWorkCompletedPct}
-                onValueChange={(val: number) => setCurrentWorkCompletedPct(val || 0)}
+                onValueChange={(val: number) =>
+                  setCurrentWorkCompletedPct(val || 0)
+                }
                 min={0}
                 max={100}
                 className="text-xs mt-1"
@@ -713,7 +801,9 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
               <NumericInput
                 id="claim-materials-stored"
                 value={materialsStoredOnSite}
-                onValueChange={(val: number) => setMaterialsStoredOnSite(val || 0)}
+                onValueChange={(val: number) =>
+                  setMaterialsStoredOnSite(val || 0)
+                }
                 placeholder="e.g. 400,000"
                 className="text-xs mt-1"
               />
@@ -727,14 +817,23 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
                 value={String(retentionPct)}
                 onValueChange={(val) => setRetentionPct(Number(val))}
               >
-                <SelectTrigger id="claim-retention-rate" className="text-xs mt-1">
+                <SelectTrigger
+                  id="claim-retention-rate"
+                  className="text-xs mt-1"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="0">0% (Zero Retention)</SelectItem>
-                  <SelectItem value="2.5">2.5% (Defects Liability Half-Release)</SelectItem>
-                  <SelectItem value="5">5% (Standard UK/US/Commonwealth)</SelectItem>
-                  <SelectItem value="10">10% (Commercial High-Risk / FIDIC)</SelectItem>
+                  <SelectItem value="2.5">
+                    2.5% (Defects Liability Half-Release)
+                  </SelectItem>
+                  <SelectItem value="5">
+                    5% (Standard UK/US/Commonwealth)
+                  </SelectItem>
+                  <SelectItem value="10">
+                    10% (Commercial High-Risk / FIDIC)
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -773,7 +872,9 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
       <div className="rounded-xl border bg-card overflow-hidden">
         <div className="p-4 border-b bg-muted/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-foreground">Filter Claims:</span>
+            <span className="text-xs font-semibold text-foreground">
+              Filter Claims:
+            </span>
             <div className="flex items-center gap-1 text-xs">
               {["all", "submitted", "certified", "paid"].map((st) => (
                 <button
@@ -798,9 +899,12 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
         {filteredClaims.length === 0 ? (
           <div className="p-12 text-center rounded-xl space-y-3">
             <FileText className="h-10 w-10 text-muted-foreground/40 mx-auto" />
-            <h4 className="font-semibold text-sm">No Subcontractor Claims Found</h4>
+            <h4 className="font-semibold text-sm">
+              No Subcontractor Claims Found
+            </h4>
             <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-              Automate progress payments, calculate statutory retention, and certify trade contractor applications.
+              Automate progress payments, calculate statutory retention, and
+              certify trade contractor applications.
             </p>
             {canEdit && !showCreate && (
               <Button
@@ -867,7 +971,8 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
                           onClick={() => handleOpenCertify(claim)}
                           className="h-7 text-xs text-blue-600 border-blue-500/30 hover:bg-blue-50 dark:hover:bg-blue-950/30"
                         >
-                          <ShieldCheck className="h-3.5 w-3.5 mr-1" /> Certify Payment
+                          <ShieldCheck className="h-3.5 w-3.5 mr-1" /> Certify
+                          Payment
                         </Button>
                       )}
                       {canEdit && claim.status === "certified" && (
@@ -877,7 +982,8 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
                           onClick={() => handleUpdateStatus(claim.id, "paid")}
                           className="h-7 text-xs text-emerald-600 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Mark Paid
+                          <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Mark
+                          Paid
                         </Button>
                       )}
                       {canEdit && (
@@ -900,10 +1006,15 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
                         <Award className="h-4 w-4 text-blue-600 shrink-0" />
                         <div>
                           <span className="font-semibold text-blue-900 dark:text-blue-200">
-                            Interim Certificate Issued by {claim.certifiedBy || "Quantity Surveyor"}
+                            Interim Certificate Issued by{" "}
+                            {claim.certifiedBy || "Quantity Surveyor"}
                           </span>
                           <span className="text-muted-foreground ml-1.5">
-                            ({claim.signatoryRole} {claim.registrationNumber ? `· Reg: ${claim.registrationNumber}` : ""})
+                            ({claim.signatoryRole}{" "}
+                            {claim.registrationNumber
+                              ? `· Reg: ${claim.registrationNumber}`
+                              : ""}
+                            )
                           </span>
                         </div>
                       </div>
@@ -929,7 +1040,8 @@ export const SubcontractorClaimsSection: React.FC<Props> = ({
                         Work Progress
                       </span>
                       <span className="font-mono font-medium text-foreground">
-                        {claim.currentWorkCompletedPct}% (was {claim.previousWorkCompletedPct}%)
+                        {claim.currentWorkCompletedPct}% (was{" "}
+                        {claim.previousWorkCompletedPct}%)
                       </span>
                     </div>
 

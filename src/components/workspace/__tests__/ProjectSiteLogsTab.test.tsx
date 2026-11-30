@@ -37,9 +37,9 @@ const mockLogs = [
 ];
 
 vi.mock("@/lib/workspace/workspace-service", () => ({
-  fetchProjectSiteLogs: vi.fn().mockImplementation(() =>
-    Promise.resolve({ data: mockLogs, error: null }),
-  ),
+  fetchProjectSiteLogs: vi
+    .fn()
+    .mockImplementation(() => Promise.resolve({ data: mockLogs, error: null })),
   createProjectSiteLog: vi.fn(),
   updateProjectSiteLogStatus: vi.fn(),
 }));
@@ -99,7 +99,9 @@ describe("ProjectSiteLogsTab Component", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/Daily Jobsite Logs & Material Reconciliation/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Daily Jobsite Logs & Material Reconciliation/i),
+    ).toBeInTheDocument();
     expect(await screen.findByText(/8 workers/i)).toBeInTheDocument();
     expect(screen.getByText(/Clear \/ Sunny/i)).toBeInTheDocument();
 
@@ -107,7 +109,9 @@ describe("ProjectSiteLogsTab Component", () => {
     const logDateElem = screen.getByText(/Fri, Nov 20, 2026/i);
     fireEvent.click(logDateElem);
 
-    expect(await screen.findByText(/Cast first floor slab columns/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Cast first floor slab columns/i),
+    ).toBeInTheDocument();
   });
 
   it("calculates material overrun and financial impact in reconciliation subview", async () => {
@@ -151,5 +155,54 @@ describe("ProjectSiteLogsTab Component", () => {
 
     // 30°C is 86°F
     expect(await screen.findByText(/86°F/i)).toBeInTheDocument();
+  });
+  it("resolves international currency from country code when currency is not explicitly set", async () => {
+    // German project without project.currency -> EUR
+    const germanProject = {
+      ...mockProject,
+      currency: "",
+      location: { country_code: "DE", state: "Bavaria", city: "Munich" },
+    } as unknown as DbContractorProject;
+
+    const { unmount } = render(
+      <MemoryRouter>
+        <ToastProvider>
+          <ProjectSiteLogsTab
+            project={germanProject}
+            shoppingItems={mockShoppingItems}
+          />
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    const reconTab = screen.getByText(/Material Consumption vs BOQ/i);
+    fireEvent.click(reconTab);
+
+    // Financial impact should render in EUR
+    expect(screen.getAllByText(/EUR/i).length).toBeGreaterThan(0);
+    unmount();
+
+    // UK project with lowercase country code -> GBP
+    const ukProject = {
+      ...mockProject,
+      currency: "",
+      location: { country_code: "gb", state: "England", city: "London" },
+    } as unknown as DbContractorProject;
+
+    render(
+      <MemoryRouter>
+        <ToastProvider>
+          <ProjectSiteLogsTab
+            project={ukProject}
+            shoppingItems={mockShoppingItems}
+          />
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    const reconTabUk = screen.getByText(/Material Consumption vs BOQ/i);
+    fireEvent.click(reconTabUk);
+
+    expect(screen.getAllByText(/GBP/i).length).toBeGreaterThan(0);
   });
 });

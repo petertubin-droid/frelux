@@ -29,6 +29,7 @@ import { NumericInput } from "@/components/ui/NumericInput";
 import { useToast } from "@/components/ui/Toast";
 import { useLanguage } from "@/lib/i18n";
 import { exportChangeOrdersCsv } from "@/lib/workspace/commercial-finance";
+import { track } from "@/lib/analytics";
 
 export interface ProjectChangeOrder {
   id: string;
@@ -54,7 +55,7 @@ interface Props {
 }
 
 export const ChangeOrdersSection: React.FC<Props> = ({
-  projectId: _projectId,
+  projectId,
   currency,
   canEdit,
   changeOrders,
@@ -108,6 +109,12 @@ export const ChangeOrdersSection: React.FC<Props> = ({
       message: `${newOrder.coNumber} logged for review under AIA G701 / FIDIC standard`,
       variant: "success",
     });
+    track("change_order_logged", {
+      projectId,
+      coNumber: newOrder.coNumber,
+      costImpact: newOrder.costImpact,
+      tradePackage: newOrder.tradePackage,
+    });
 
     // Reset form
     setShowCreate(false);
@@ -157,7 +164,10 @@ export const ChangeOrdersSection: React.FC<Props> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", `change_orders_register_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      "download",
+      `change_orders_register_${new Date().toISOString().slice(0, 10)}.csv`,
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -275,7 +285,8 @@ export const ChangeOrdersSection: React.FC<Props> = ({
               className="flex items-center gap-1.5 text-xs"
               title="Export change orders to CSV"
             >
-              <Download className="h-3.5 w-3.5" /> {t("Export Variations (CSV)")}
+              <Download className="h-3.5 w-3.5" />{" "}
+              {t("Export Variations (CSV)")}
             </Button>
           )}
           {canEdit && !showCreate && (

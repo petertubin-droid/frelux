@@ -621,3 +621,27 @@ Audited and hardened production codebase for global correctness and internationa
    - `npx tsc --noEmit -p tsconfig.app.json`: 0 errors.
    - ESLint on modified files: 0 errors.
    - Production Vite build: All 11 steps completed successfully.
+
+## Universal Country Currency & Event Tracking Hardening (2026-11-30)
+
+Audited commit `f8d4be09` and completed global readiness hardening:
+
+1. **Universal Country Catalog Currency Resolution**:
+   - Upgraded `src/components/workspace/ProjectSiteLogsTab.tsx` to dynamically resolve currencies from the global `SUPPORTED_COUNTRIES` catalog via `findCountryDefaults()` with case-insensitive ISO 3166-1 alpha-2 support (e.g., EUR for DE/FR/IT, GBP for GB, JPY for JP, USD for US, etc.) instead of a fixed 7-country ternary fallback.
+   - Added unit test coverage in `src/components/workspace/__tests__/ProjectSiteLogsTab.test.tsx` verifying international currency rendering for European (EUR) and UK (GBP) projects.
+
+2. **Commercial & Operational Event Instrumentation**:
+   - Instrumented typed analytics tracking across operational modules:
+     - `jobsite_log_created` and `jobsite_reconciliation_exported` in `ProjectSiteLogsTab.tsx`.
+     - `change_order_logged` in `ChangeOrdersSection.tsx`.
+     - `subcontractor_claim_created` and `subcontractor_claim_certified` in `SubcontractorClaimsSection.tsx`.
+     - `price_alert_created` and `price_alert_triggered` in `price-alerts.ts`.
+     - `wallpaper_calculated` in `WallpaperCalculator.tsx`.
+
+3. **Consent Mode DataLayer Queuing Verification**:
+   - Added automated tests in `src/lib/cookie-consent.test.ts` verifying that `applyGoogleConsent()` properly provisions and appends consent state changes to `window.dataLayer`.
+
+4. **Verification & Checks**:
+   - `npm run typecheck` (`tsc -p tsconfig.app.json`): 0 errors.
+   - Vitest: 46/46 passed across related test suites.
+   - Production Vite build: All 11 steps completed successfully.

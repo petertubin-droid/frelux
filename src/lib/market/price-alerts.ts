@@ -1,3 +1,5 @@
+import { track } from "@/lib/analytics";
+
 /**
  * User-facing Material Price Watchlist and Threshold Alert Engine.
  *
@@ -88,6 +90,11 @@ export function savePriceAlert(
   } catch {
     // ignore storage write errors
   }
+  track("price_alert_created", {
+    materialId: newRule.materialId,
+    marketCode: newRule.marketCode,
+    condition: newRule.condition,
+  });
   return newRule;
 }
 
@@ -108,14 +115,19 @@ export function evaluatePriceAlert(
   rule: PriceAlertRule,
   currentPrice: number | null | undefined,
 ): { isTriggered: boolean; message: string } {
-  if (currentPrice === null || currentPrice === undefined || currentPrice <= 0) {
+  if (
+    currentPrice === null ||
+    currentPrice === undefined ||
+    currentPrice <= 0
+  ) {
     return { isTriggered: false, message: "" };
   }
 
   if (rule.condition === "below") {
     if (rule.targetPrice && currentPrice <= rule.targetPrice) {
       const diff = rule.baselinePrice - currentPrice;
-      const pctDrop = rule.baselinePrice > 0 ? (diff / rule.baselinePrice) * 100 : 0;
+      const pctDrop =
+        rule.baselinePrice > 0 ? (diff / rule.baselinePrice) * 100 : 0;
       return {
         isTriggered: true,
         message: `${rule.materialName} dropped to ${currentPrice.toLocaleString()} (target: ≤ ${rule.targetPrice.toLocaleString()}, -${pctDrop.toFixed(1)}%)`,
@@ -124,7 +136,8 @@ export function evaluatePriceAlert(
   } else if (rule.condition === "above") {
     if (rule.targetPrice && currentPrice >= rule.targetPrice) {
       const diff = currentPrice - rule.baselinePrice;
-      const pctRise = rule.baselinePrice > 0 ? (diff / rule.baselinePrice) * 100 : 0;
+      const pctRise =
+        rule.baselinePrice > 0 ? (diff / rule.baselinePrice) * 100 : 0;
       return {
         isTriggered: true,
         message: `${rule.materialName} rose to ${currentPrice.toLocaleString()} (target: ≥ ${rule.targetPrice.toLocaleString()}, +${pctRise.toFixed(1)}%)`,
@@ -183,6 +196,16 @@ export function evaluateAllPriceAlerts(
     // ignore
   }
 
+  if (newlyTriggered.length > 0) {
+    newlyTriggered.forEach((trig) => {
+      track("price_alert_triggered", {
+        materialId: trig.materialId,
+        marketCode: trig.marketCode,
+        condition: trig.condition,
+      });
+    });
+  }
+
   return { updatedAlerts, newlyTriggered };
 }
 
@@ -215,7 +238,9 @@ export function exportPriceTrackerCsv(
   const rows = materials.map((m) => {
     const prev = m.previous_price ?? m.current_price;
     const variancePct =
-      prev > 0 ? (((m.current_price - prev) / prev) * 100).toFixed(1) + "%" : "0.0%";
+      prev > 0
+        ? (((m.current_price - prev) / prev) * 100).toFixed(1) + "%"
+        : "0.0%";
 
     return [
       `"${m.name.replace(/"/g, '""')}"`,

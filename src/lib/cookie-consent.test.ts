@@ -121,4 +121,18 @@ describe("cookie-consent module", () => {
       expect(essential?.required).toBe(true);
     });
   });
+  describe("applyGoogleConsent", () => {
+    it("queues consent update onto window.dataLayer", async () => {
+      const { applyGoogleConsent } = await import("./cookie-consent");
+      applyGoogleConsent({
+        essential: true,
+        analytics: true,
+        advertising: false,
+      });
+
+      const win = window as unknown as { dataLayer?: unknown[] };
+      expect(Array.isArray(win.dataLayer)).toBe(true);
+      expect(win.dataLayer!.length).toBeGreaterThan(0);
+    });
+  });
 });
