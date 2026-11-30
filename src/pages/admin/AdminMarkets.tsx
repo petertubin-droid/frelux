@@ -57,7 +57,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { AdminCard, StateMessage } from "@/components/admin/AdminUi";
 import { supabase } from "@/lib/supabase";
 import { useEscapeKey } from "@/lib/use-escape-key";
-import { BUILTIN_MARKET_PROFILES } from "@/lib/international/market-context";
+import { ALL_43_MARKET_PROFILES } from "@/lib/international/market-context";
 import {
   consistencySummary,
   marketConsistencyRows,
@@ -574,7 +574,7 @@ function ProfileEditModal({
               const code = v.toUpperCase();
               // A known country is filled from the catalog so the admin never
               // has to remember its currency; an unknown one stays blank.
-              const known = BUILTIN_MARKET_PROFILES.find(
+              const known = ALL_43_MARKET_PROFILES.find(
                 (p) => p.country_code === code,
               );
               setForm({

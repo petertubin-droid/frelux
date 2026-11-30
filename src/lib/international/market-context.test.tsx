@@ -111,4 +111,33 @@ describe("market-context", () => {
     expect(jp?.default_area_unit).toBe("sqm");
     expect(jp?.supported_area_units).not.toContain("tsubo");
   });
+
+  it("verifies that all provisional market profiles define local terminology and valid defaults", async () => {
+    const mod = await import("@/lib/international/market-context");
+    expect(mod.PROVISIONAL_MARKET_PROFILES.length).toBe(11);
+
+    const requiredTerms = [
+      "paint_bucket",
+      "cement_bag",
+      "white_cement_bag",
+      "screeding_mix",
+      "tile_carton",
+      "pop_bag",
+    ];
+
+    for (const p of mod.PROVISIONAL_MARKET_PROFILES) {
+      expect(p.country_code).toMatch(/^[A-Z]{2}$/);
+      expect(p.currency_code).toBeTruthy();
+      expect(p.currency_symbol).toBeTruthy();
+      expect(p.supported_length_units.length).toBeGreaterThan(0);
+      expect(p.supported_area_units.length).toBeGreaterThan(0);
+      expect(p.supported_length_units).toContain(p.default_length_unit);
+      expect(p.supported_area_units).toContain(p.default_area_unit);
+      expect(p.admin_notes).toBeTruthy();
+
+      for (const term of requiredTerms) {
+        expect(p.local_terminology[term as keyof typeof p.local_terminology]).toBeTruthy();
+      }
+    }
+  });
 });

@@ -645,3 +645,26 @@ Audited commit `f8d4be09` and completed global readiness hardening:
    - `npm run typecheck` (`tsc -p tsconfig.app.json`): 0 errors.
    - Vitest: 46/46 passed across related test suites.
    - Production Vite build: All 11 steps completed successfully.
+
+## 43-Market Typology, Wall Methodology & Admin Profile Registry Hardening (2026-11-30)
+
+Audited and verified commit `be6901d83ec3902efc36994a87f50481b66c1415`:
+
+1. **Commit Audit & Verification**:
+   - Verified 43-market typology definitions across `src/lib/engineering/typology-profile.ts` and `src/lib/estimation/construction-typologies.ts`.
+   - Verified that `ALL_43_MARKET_PROFILES` correctly combines the 32 priced built-in markets with the 11 provisional engineering markets (`AT`, `BE`, `DK`, `FI`, `IE`, `MY`, `NO`, `PH`, `PK`, `PT`, `TH`).
+   - Verified that wall construction methodology (`resolveWallMethodology`) and building typology options are surfaced across estimators (`BuildToRoofEstimator.tsx`, `ConstructionSequence.tsx`, `FenceBlockCalculator.tsx`, `StandaloneTakeoffPage.tsx`, `AdminMarkets.tsx`).
+   - Verified that masonry unit fallbacks display explicit reference unit size warnings (`Verify local market sizes`) rather than pretending to be native sizes.
+
+2. **Admin Registry Hardening for All 43 Markets**:
+   - Upgraded `src/pages/admin/AdminLabourSettings.tsx` to resolve market currency via `ALL_43_MARKET_PROFILES`, ensuring all 43 markets receive their proper currency code instead of falling back to blank.
+   - Upgraded `src/pages/admin/AdminMarkets.tsx` modal autofill to reference `ALL_43_MARKET_PROFILES`, prefilling country names, regions, currencies, and default units for any catalog market code entered.
+
+3. **Expanded Test Suite**:
+   - Expanded `src/lib/international/market-context.test.tsx` to validate that all 11 provisional market profiles supply complete local terminology, valid supported length/area unit constraints, and building code citations in `admin_notes`.
+
+4. **Verification & Checks**:
+   - `tsc --noEmit`: 0 errors.
+   - Vitest: 14/14 passed across `market-context.test.tsx`, `AdminLabourSettings.test.tsx`, and `AdminMarkets.test.tsx`.
+   - ESLint: 0 errors on modified files.
+   - Supabase Preview: Success on commit `be6901d8`.

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { BUILTIN_MARKET_PROFILES } from "@/lib/international/market-context";
+import { ALL_43_MARKET_PROFILES } from "@/lib/international/market-context";
 import { HardHat, Plus, Pencil, Trash2, Save, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -56,7 +56,7 @@ const LABOUR_MARKETS = [
  */
 function marketCurrency(code: string): string {
   return (
-    BUILTIN_MARKET_PROFILES.find((p) => p.country_code === code)
+    ALL_43_MARKET_PROFILES.find((p) => p.country_code === code)
       ?.currency_code ?? ""
   );
 }
