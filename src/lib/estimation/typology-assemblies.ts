@@ -80,10 +80,27 @@ export function resolveDefaultTypology(
   marketCode?: string,
 ): StructuralTypologyType {
   const code = (marketCode ?? "NG").trim().toUpperCase();
-  if (code === "US" || code === "CA") {
+  if (
+    code === "US" ||
+    code === "CA" ||
+    code === "SE" ||
+    code === "NO" ||
+    code === "FI"
+  ) {
     return "north_american_timber";
   }
-  if (code === "GB" || code === "IE" || code === "ZA") {
+  if (
+    code === "GB" ||
+    code === "IE" ||
+    code === "ZA" ||
+    code === "NL" ||
+    code === "BE" ||
+    code === "DK" ||
+    code === "DE" ||
+    code === "AT" ||
+    code === "CH" ||
+    code === "PL"
+  ) {
     return "european_cavity_wall";
   }
   if (code === "AU" || code === "NZ") {
@@ -152,7 +169,7 @@ function calculateNorthAmericanTimber(
   // Sheathing: 4x8 ft (1.219 x 2.438 m = 2.973 m² per sheet)
   const OSB_SHEET_M2 = 2.973;
   const wallSheathingSheets = Math.ceil(netWallArea / OSB_SHEET_M2);
-  const subfloorSheets = Math.ceil(
+  const _subfloorSheets = Math.ceil(
     (length * width * Math.max(1, floors - 1)) / OSB_SHEET_M2,
   );
   const roofSheathingSheets = Math.ceil(roofArea / OSB_SHEET_M2);

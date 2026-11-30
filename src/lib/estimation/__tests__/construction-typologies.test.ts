@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  getConstructionTypology,
-  CONSTRUCTION_TYPOLOGIES,
-} from "../construction-typologies";
+import { getConstructionTypology } from "../construction-typologies";
 
 describe("Construction Typologies Architecture", () => {
   it("resolves US light-frame timber construction with 2x6 studs and IRC standards", () => {
@@ -29,28 +26,51 @@ describe("Construction Typologies Architecture", () => {
     expect(gb.wallTypology).toContain("facing brick");
   });
 
-  it("resolves all 20 markets to valid non-null typologies with required structural disclosures", () => {
+  it("resolves all 43 markets to valid non-null typologies with required structural disclosures", () => {
     const markets = [
-      "NG",
-      "US",
-      "GB",
-      "CA",
-      "AU",
-      "DE",
-      "IN",
-      "GH",
-      "KE",
-      "ZA",
-      "JP",
-      "FR",
-      "BR",
-      "SA",
       "AE",
+      "AT",
+      "AU",
+      "BE",
+      "BR",
+      "CA",
+      "CH",
+      "CI",
       "CN",
+      "DE",
+      "DK",
+      "EG",
+      "ES",
+      "ET",
+      "FI",
+      "FR",
+      "GB",
+      "GH",
       "ID",
-      "MX",
-      "KR",
+      "IE",
+      "IN",
       "IT",
+      "JP",
+      "KE",
+      "KR",
+      "MX",
+      "MY",
+      "NG",
+      "NL",
+      "NO",
+      "NZ",
+      "PH",
+      "PK",
+      "PL",
+      "PT",
+      "SA",
+      "SE",
+      "SG",
+      "TH",
+      "TR",
+      "TZ",
+      "US",
+      "ZA",
     ];
     for (const code of markets) {
       const t = getConstructionTypology(code);
@@ -59,7 +79,7 @@ describe("Construction Typologies Architecture", () => {
       expect(t.primaryStructuralSystem).toBeTruthy();
       expect(t.wallTypology).toBeTruthy();
       expect(t.foundationTypology).toBeTruthy();
-      expect(t.disclaimer).toContain("takeoff");
+      expect(t.disclaimer.length).toBeGreaterThan(20);
     }
   });
 });

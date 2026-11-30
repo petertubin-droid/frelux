@@ -83,10 +83,19 @@ const PROFILES: Record<string, TypologyProfile> = {
   DE: P(
     "DE",
     [
-      { typeCode: "einfamilienhaus", label: "Einfamilienhaus (single-family house)" },
+      {
+        typeCode: "einfamilienhaus",
+        label: "Einfamilienhaus (single-family house)",
+      },
       { typeCode: "reihenhaus", label: "Reihenhaus (row house)" },
-      { typeCode: "zweifamilienhaus", label: "Zweifamilienhaus (two-family house)" },
-      { typeCode: "mehrfamilienhaus", label: "Mehrfamilienhaus (multi-family)" },
+      {
+        typeCode: "zweifamilienhaus",
+        label: "Zweifamilienhaus (two-family house)",
+      },
+      {
+        typeCode: "mehrfamilienhaus",
+        label: "Mehrfamilienhaus (multi-family)",
+      },
     ],
     "einfamilienhaus",
     "Single-family houses dominate the existing stock; multi-family is the majority of new builds (58%)",
@@ -96,8 +105,14 @@ const PROFILES: Record<string, TypologyProfile> = {
   FR: P(
     "FR",
     [
-      { typeCode: "maison_individuelle", label: "Maison individuelle / pavillon" },
-      { typeCode: "maison_mitoyenne", label: "Maison mitoyenne (semi-detached)" },
+      {
+        typeCode: "maison_individuelle",
+        label: "Maison individuelle / pavillon",
+      },
+      {
+        typeCode: "maison_mitoyenne",
+        label: "Maison mitoyenne (semi-detached)",
+      },
       { typeCode: "appartement", label: "Appartement" },
     ],
     "maison_individuelle",
@@ -120,7 +135,10 @@ const PROFILES: Record<string, TypologyProfile> = {
   JP: P(
     "JP",
     [
-      { typeCode: "detached_house", label: "Detached two-storey house (wooden)" },
+      {
+        typeCode: "detached_house",
+        label: "Detached two-storey house (wooden)",
+      },
       { typeCode: "mansion", label: "Mansion (condominium)" },
     ],
     "detached_house",
@@ -256,7 +274,10 @@ const PROFILES: Record<string, TypologyProfile> = {
     "CN",
     [
       { typeCode: "apartment", label: "Apartment (commercial housing)" },
-      { typeCode: "self_built_house", label: "Self-built house (砖混 masonry)" },
+      {
+        typeCode: "self_built_house",
+        label: "Self-built house (砖混 masonry)",
+      },
     ],
     "apartment",
     "Commercial apartments dominate urban China; self-built 砖混 masonry houses are the rural standard",
@@ -288,6 +309,449 @@ const PROFILES: Record<string, TypologyProfile> = {
     "Bungalows and maisonettes are the standard Kenyan build; apartments and bedsitter blocks serve urban rental",
     "Kenya real estate market references (maisonette/bungalow plans, apartments, bedsitters; machine-cut stone walling)",
     "industry_standard",
+  ),
+  ET: P(
+    "ET",
+    [
+      { typeCode: "g_plus_one", label: "G+1 Residential house" },
+      { typeCode: "villa", label: "Villa (single-family detached)" },
+      { typeCode: "condo", label: "Condominium apartment (40/60 or 20/80)" },
+      { typeCode: "service_quarter", label: "Service quarter / Annex" },
+    ],
+    "g_plus_one",
+    "G+1 residential houses and villas dominate private residential construction; condominium apartments dominate urban housing in Addis Ababa",
+    "Addis Ababa Master Plan and Ethiopian Housing Development Agency residential classifications",
+    "industry_standard",
+  ),
+  EG: P(
+    "EG",
+    [
+      {
+        typeCode: "apartment",
+        label: "Apartment in residential block (Omara)",
+      },
+      { typeCode: "villa", label: "Standalone villa" },
+      { typeCode: "twin_house", label: "Twin house (semi-detached)" },
+      { typeCode: "townhouse", label: "Townhouse / Row villa" },
+    ],
+    "apartment",
+    "Multi-storey residential blocks (Omara) dominate Egyptian urban centres; compound villas and townhouses dominate new suburban developments",
+    "CAPMAS Egyptian census housing stock data; New Urban Communities Authority (NUCA) residential typologies",
+    "industry_standard",
+  ),
+  TZ: P(
+    "TZ",
+    [
+      { typeCode: "bungalow", label: "Bungalow (detached single storey)" },
+      { typeCode: "swahili_house", label: "Swahili house (courtyard rental)" },
+      { typeCode: "two_storey", label: "Two-storey residential house" },
+      { typeCode: "apartment", label: "Apartment unit" },
+    ],
+    "bungalow",
+    "Detached bungalows dominate self-builds; Swahili corridor/courtyard houses are common urban high-density rental units",
+    "Tanzania National Housing Corporation (NHC) housing profiles; Ardhi University housing studies",
+    "industry_standard",
+  ),
+  CI: P(
+    "CI",
+    [
+      { typeCode: "villa_basse", label: "Villa basse (bungalow)" },
+      { typeCode: "villa_duplex", label: "Villa duplex (two-storey house)" },
+      {
+        typeCode: "immeuble_rapport",
+        label: "Immeuble de rapport (apartment block)",
+      },
+      {
+        typeCode: "cour_commune",
+        label: "Cour commune (traditional compound)",
+      },
+    ],
+    "villa_basse",
+    "Villas basses and duplexes represent the majority of suburban residential construction in Abidjan (Cocody, Bingerville, Songon)",
+    "Direction Générale de l'Habitat de Côte d'Ivoire; Chambre des Métiers du Bâtiment",
+    "industry_standard",
+  ),
+  ES: P(
+    "ES",
+    [
+      { typeCode: "piso", label: "Piso en bloque plurifamiliar (apartment)" },
+      {
+        typeCode: "chalet_unifamiliar",
+        label: "Chalet unifamiliar aislado (detached villa)",
+      },
+      {
+        typeCode: "chalet_adosado",
+        label: "Chalet adosado / pareado (townhouse)",
+      },
+      { typeCode: "atico", label: "Ático con terraza (penthouse)" },
+    ],
+    "piso",
+    "Urban multi-family apartment blocks (pisos) house ~65% of the Spanish population; chalets unifamiliares and adosados dominate coastal and suburban developments",
+    "Instituto Nacional de Estadística (INE) Censo de Viviendas; Ministerio de Transportes, Movilidad y Agenda Urbana",
+    "verified",
+  ),
+  NL: P(
+    "NL",
+    [
+      {
+        typeCode: "rijtjeshuis",
+        label: "Rijtjeshuis / Tussenwoning (terraced home)",
+      },
+      {
+        typeCode: "twee_onder_een_kap",
+        label: "Twee-onder-een-kap (semi-detached)",
+      },
+      { typeCode: "vrijstaand", label: "Vrijstaande woning (detached house)" },
+      { typeCode: "appartement", label: "Appartement / Galerijwoning" },
+    ],
+    "rijtjeshuis",
+    "Rijtjeshuizen (terraced houses) represent over 40% of the entire Dutch housing stock; twee-onder-een-kap and apartments make up the remainder",
+    "Centraal Bureau voor de Statistiek (CBS) Woningvoorraad statistieken; BBL woningclassificaties",
+    "verified",
+  ),
+  PL: P(
+    "PL",
+    [
+      {
+        typeCode: "dom_jednorodzinny",
+        label: "Dom jednorodzinny wolnostojący (detached home)",
+      },
+      { typeCode: "blizniak", label: "Bliźniak (semi-detached house)" },
+      {
+        typeCode: "szeregowiec",
+        label: "Dom w zabudowie szeregowej (terraced house)",
+      },
+      { typeCode: "mieszkanie", label: "Mieszkanie w bloku / apartament" },
+    ],
+    "dom_jednorodzinny",
+    "Dom jednorodzinny wolnostojący (single-family detached) is the predominant private building type in suburban/rural Poland; apartments dominate city centres",
+    "Główny Urząd Statystyczny (GUS) Budownictwo mieszkaniowe w Polsce; Instytut Techniki Budowlanej (ITB)",
+    "verified",
+  ),
+  SE: P(
+    "SE",
+    [
+      {
+        typeCode: "villa_småhus",
+        label: "Villa / Friliggande småhus (detached house)",
+      },
+      { typeCode: "radhus", label: "Radhus (terraced house)" },
+      {
+        typeCode: "kedjehus",
+        label: "Kedjehus / Parhus (semi-detached / linked)",
+      },
+      {
+        typeCode: "bostadsrätt",
+        label: "Lägenhet / Flerbostadshus (apartment)",
+      },
+    ],
+    "villa_småhus",
+    "Villas / friliggande småhus dominate Swedish suburban and rural housing stock; over 80% are manufactured or built from timber framing",
+    "Statistiska centralbyrån (SCB) Bostadsbeståndet i Sverige; Boverket housing indicators",
+    "verified",
+  ),
+  CH: P(
+    "CH",
+    [
+      {
+        typeCode: "mehrfamilienhaus",
+        label: "Wohnung im Mehrfamilienhaus (apartment)",
+      },
+      {
+        typeCode: "einfamilienhaus",
+        label: "Einfamilienhaus (detached single-family home)",
+      },
+      {
+        typeCode: "reihenhaus",
+        label: "Reihenhaus / Doppelhaushälfte (terraced / semi-detached)",
+      },
+      {
+        typeCode: "terrassenhaus",
+        label: "Terrassenhaus (steep-slope terrace home)",
+      },
+    ],
+    "mehrfamilienhaus",
+    "Multi-family buildings (Mehrfamilienhäuser) account for ~60% of Swiss dwellings; detached homes represent high-capital private suburban investment",
+    "Bundesamt für Statistik (BFS) Gebäude- und Wohnungsstatistik Schweiz; SIA Merkblätter",
+    "verified",
+  ),
+  SG: P(
+    "SG",
+    [
+      { typeCode: "hdb_flat", label: "HDB Flat (public housing: 3/4/5-room)" },
+      {
+        typeCode: "executive_condo",
+        label: "Executive Condominium (EC / Private condo)",
+      },
+      { typeCode: "landed_terrace", label: "Landed terrace house" },
+      {
+        typeCode: "landed_detached",
+        label: "Landed semi-detached / Good Class Bungalow (GCB)",
+      },
+    ],
+    "hdb_flat",
+    "Housing & Development Board (HDB) flats house ~80% of Singapore resident population; private condominiums and landed houses make up the remainder",
+    "Singapore Housing & Development Board (HDB) Annual Report; BCA market classifications",
+    "verified",
+  ),
+  TR: P(
+    "TR",
+    [
+      {
+        typeCode: "apartman_dairesi",
+        label: "Apartman dairesi (apartment in multi-storey block)",
+      },
+      {
+        typeCode: "mustakil_ev",
+        label: "Müstakil ev / villa (detached single-family house)",
+      },
+      {
+        typeCode: "site_ici_villa",
+        label: "Site içi villa / ikiz villa (gated community villa)",
+      },
+      {
+        typeCode: "koy_evi",
+        label: "Köy / bağ evi (traditional rural masonry house)",
+      },
+    ],
+    "apartman_dairesi",
+    "Multi-storey reinforced concrete apartment buildings (apartmanlar) house the vast majority of urban Turkish residents; villas and single-family houses are suburban/coastal",
+    "Türkiye İstatistik Kurumu (TÜİK) Yapı İzin İstatistikleri; TBDY bina envanter raporları",
+    "verified",
+  ),
+  NZ: P(
+    "NZ",
+    [
+      {
+        typeCode: "standalone_house",
+        label: "Standalone house (single or two-storey)",
+      },
+      { typeCode: "townhouse", label: "Townhouse / Terraced unit" },
+      { typeCode: "lifestyle_block", label: "Lifestyle block dwelling" },
+      { typeCode: "apartment", label: "Apartment unit" },
+    ],
+    "standalone_house",
+    "Standalone single-storey and two-storey timber-framed homes dominate New Zealand residential stock; townhouses are expanding in Auckland and Christchurch",
+    "Stats NZ Building Consents; BRANZ House Condition Survey",
+    "verified",
+  ),
+  AT: P(
+    "AT",
+    [
+      {
+        typeCode: "einfamilienhaus",
+        label: "Einfamilienhaus (detached family home)",
+      },
+      {
+        typeCode: "doppelhaushälfte",
+        label: "Doppelhaushälfte (semi-detached house)",
+      },
+      { typeCode: "reihenhaus", label: "Reihenhaus (terraced house)" },
+      { typeCode: "wohnung", label: "Wohnung im Mehrparteienhaus (apartment)" },
+    ],
+    "einfamilienhaus",
+    "Einfamilienhäuser built in solid brick masonry (Ziegel massiv) are the cultural standard for Austrian private homeowners; apartments dominate Vienna and Linz",
+    "Statistik Austria Gebäude- und Wohnungsregister; OIB Bauwerkskategorien",
+    "verified",
+  ),
+  BE: P(
+    "BE",
+    [
+      {
+        typeCode: "open_bebouwing",
+        label: "Vrijstaande woning / Maison 4 façades (open bebouwing)",
+      },
+      {
+        typeCode: "halfopen_bebouwing",
+        label: "Halfopen bebouwing / Maison 3 façades (semi-detached)",
+      },
+      {
+        typeCode: "gesloten_bebouwing",
+        label: "Rijwoning / Maison mitoyenne / 2 façades (terraced)",
+      },
+      {
+        typeCode: "appartement",
+        label: "Appartement / Immeuble à appartements",
+      },
+    ],
+    "open_bebouwing",
+    "Open and half-open bebouwing dominate suburban Flanders and Wallonia; terraced row homes dominate historic urban centres",
+    "Statbel (Algemene Directie Statistiek België) Woningstatistieken; Buildwise typologie-overzicht",
+    "verified",
+  ),
+  DK: P(
+    "DK",
+    [
+      {
+        typeCode: "parcelhus",
+        label: "Parcelhus (detached single-family house)",
+      },
+      {
+        typeCode: "raekkehus",
+        label: "Rækkehus / Kædehus (terraced / linked house)",
+      },
+      {
+        typeCode: "ejerlejlighed",
+        label: "Ejerlejlighed / Etagebolig (apartment)",
+      },
+      {
+        typeCode: "sommerhus",
+        label: "Sommerhus (timber recreational cottage)",
+      },
+    ],
+    "parcelhus",
+    "The yellow/red brick parcelhus is the archetypal Danish home, representing over 50% of dwellings; rækkehuse represent urban family homes",
+    "Danmarks Statistik Boligopgørelsen; Bolius boligviden undersøgelser",
+    "verified",
+  ),
+  FI: P(
+    "FI",
+    [
+      {
+        typeCode: "omakotitalo",
+        label: "Omakotitalo (detached single-family house)",
+      },
+      { typeCode: "paritalo", label: "Paritalo (semi-detached home)" },
+      { typeCode: "rivitalo", label: "Rivitalo (terraced row house)" },
+      {
+        typeCode: "kerrostalo",
+        label: "Kerrostaloasunto (apartment in multi-storey block)",
+      },
+    ],
+    "omakotitalo",
+    "Omakotitalot (detached timber-built homes) are the dominant preference in private construction; rivitalot and kerrostalot dominate urban rentals and condominiums",
+    "Tilastokeskus Rakennukset ja asunnot; Puuinfo rakennuskannan kartoitukset",
+    "verified",
+  ),
+  IE: P(
+    "IE",
+    [
+      {
+        typeCode: "semi_detached",
+        label: "Semi-detached house (standard suburban home)",
+      },
+      {
+        typeCode: "detached_house",
+        label: "Detached house (bungalow or two-storey)",
+      },
+      { typeCode: "terraced_house", label: "Terraced house / Townhouse" },
+      { typeCode: "apartment", label: "Apartment unit" },
+    ],
+    "semi_detached",
+    "Semi-detached houses represent the dominant suburban typology across Dublin, Cork and Galway; detached bungalows dominate rural one-off housing",
+    "Central Statistics Office (CSO) Census of Housing; Irish Building Control Authorities",
+    "verified",
+  ),
+  MY: P(
+    "MY",
+    [
+      {
+        typeCode: "rumah_teres",
+        label: "Terraced house (Rumah Teres: 1 or 2-storey)",
+      },
+      { typeCode: "rumah_semi_d", label: "Semi-detached house (Rumah Semi-D)" },
+      { typeCode: "bungalow", label: "Bungalow / Detached house" },
+      { typeCode: "kondominium", label: "Condominium / Serviced apartment" },
+    ],
+    "rumah_teres",
+    "Terraced houses (Rumah Teres 22x75 ft or 20x70 ft) are the single most prolific housing form in Malaysian townships; high-rise condominiums dominate the Klang Valley",
+    "National Property Information Centre (NAPIC) Property Market Report; CIDB Malaysia",
+    "verified",
+  ),
+  NO: P(
+    "NO",
+    [
+      { typeCode: "enebolig", label: "Enebolig (detached single-family home)" },
+      {
+        typeCode: "tomannsbolig",
+        label: "Tomannsbolig (semi-detached / duplex home)",
+      },
+      { typeCode: "rekkehus", label: "Rekkehus (terraced row house)" },
+      { typeCode: "leilighet", label: "Leilighet i blokk (apartment)" },
+    ],
+    "enebolig",
+    "Eneboliger (timber-built detached homes) represent the cornerstone of Norwegian family living; rekkehus and leiligheter dominate urban growth in Oslo and Bergen",
+    "Statistisk sentralbyrå (SSB) Boligstatistikk; Byggforsk housing studies",
+    "verified",
+  ),
+  PH: P(
+    "PH",
+    [
+      {
+        typeCode: "single_detached",
+        label: "Single detached house (bungalow or 2-storey)",
+      },
+      { typeCode: "townhouse", label: "Townhouse / Row house" },
+      { typeCode: "duplex", label: "Two-storey duplex" },
+      { typeCode: "condo", label: "Condominium unit in mid/high-rise tower" },
+    ],
+    "single_detached",
+    "Single-detached two-storey concrete homes dominate suburban subdivisions (Cavite, Laguna, Bulacan); townhouses are ubiquitous in Metro Manila",
+    "Philippine Statistics Authority (PSA) Construction Statistics; Housing and Land Use Regulatory Board (DHSUD)",
+    "verified",
+  ),
+  PK: P(
+    "PK",
+    [
+      {
+        typeCode: "kothi_double_storey",
+        label: "Double-storey house (Kothi: 5-marla / 10-marla / 1-kanal)",
+      },
+      { typeCode: "single_storey", label: "Single-storey detached house" },
+      {
+        typeCode: "portion",
+        label: "Upper or lower residential portion (family division)",
+      },
+      {
+        typeCode: "apartment",
+        label: "Apartment unit in multi-storey complex",
+      },
+    ],
+    "kothi_double_storey",
+    "5-marla (125 sq yd), 10-marla (250 sq yd), and 1-kanal (500 sq yd) double-storey kothis dominate planned housing societies (DHA, Bahria, LDA)",
+    "Pakistan Bureau of Statistics Housing Census; Pakistan Engineering Council guidelines",
+    "verified",
+  ),
+  PT: P(
+    "PT",
+    [
+      {
+        typeCode: "moradia_isolada",
+        label: "Moradia isolada (detached villa)",
+      },
+      {
+        typeCode: "moradia_geminada",
+        label: "Moradia geminada / em banda (semi-detached / townhouse)",
+      },
+      {
+        typeCode: "apartamento",
+        label: "Apartamento em prédio de habitação (apartment)",
+      },
+      { typeCode: "quinta", label: "Quinta / Casa rústica tradicional" },
+    ],
+    "moradia_isolada",
+    "Moradias isoladas and geminadas dominate suburban and peri-urban construction; apartamentos represent the majority in Lisbon, Porto and the Algarve",
+    "Instituto Nacional de Estatística (INE) Censos da Habitação; LNEC building surveys",
+    "verified",
+  ),
+  TH: P(
+    "TH",
+    [
+      {
+        typeCode: "baan_diao",
+        label: "Baan Diao (single detached house: 2-storey)",
+      },
+      { typeCode: "townhome", label: "Townhome / Townhouse (2 or 3-storey)" },
+      {
+        typeCode: "baan_faed",
+        label: "Baan Faed (twin / semi-detached house)",
+      },
+      { typeCode: "condo", label: "Condominium unit" },
+    ],
+    "baan_diao",
+    "Two-storey single detached houses (Baan Diao) on minimum 50 sq wah plots are the prime suburban aspiration in Bangkok and provincial centres; townhomes provide affordable urban living",
+    "Real Estate Information Center (REIC) Thailand Housing Market Report; Department of Lands",
+    "verified",
   ),
 };
 

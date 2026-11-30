@@ -433,6 +433,467 @@ export const CONSTRUCTION_TYPOLOGIES: Record<string, ConstructionTypology> = {
     disclaimer:
       "Preliminary material takeoff only. Seismic classification (Zona sismica 1 to 4 per NTC 2018), geological site survey (Relazione geologica), and structural design registered with Genio Civile are mandatory.",
   },
+
+  ET: {
+    id: "et_hcb_concrete_frame",
+    marketCodes: ["ET"],
+    name: "Ethiopian HCB Infill & Reinforced Concrete Skeletal Frame",
+    regionalCategory: "general_rcc",
+    primaryStructuralSystem:
+      "Cast-in-situ reinforced concrete frame (columns, beams, suspended ribbed/solid slabs) per EBCS 2",
+    wallTypology:
+      "200 mm Hollow Concrete Blocks (HCB class A/B) external walls and 100-150 mm internal partitions with 2-coat cement-sand plaster",
+    foundationTypology:
+      "Isolated reinforced concrete pad footings or combined continuous strip footings on volcanic basalt / black cotton clay",
+    roofTypology:
+      "Structural steel angle or timber trusses clad with EGA 28-32 gauge galvanized corrugated iron sheets (CIS)",
+    applicableStandards:
+      "Ethiopian Building Code Standard (EBCS EN 1992 / EBCS 2) & Ministry of Urban Development and Construction",
+    typicalFramingOrUnitSize:
+      "400 x 200 x 200 mm HCB exterior blocks; 400 x 150 x 200 mm interior partition blocks",
+    disclaimer:
+      "Preliminary material takeoff only. Expansive black cotton soil in Addis Ababa and Rift Valley seismic activity require site geotechnical testing and licensed EBCS structural design.",
+  },
+  EG: {
+    id: "eg_rc_frame_clay_brick",
+    marketCodes: ["EG"],
+    name: "Egyptian Skeletal Reinforced Concrete Frame & Clay/Cement Brick Infill",
+    regionalCategory: "general_rcc",
+    primaryStructuralSystem:
+      "Cast-in-place reinforced concrete skeletal frame with flat slabs or solid slabs with dropped beams per ECP 203",
+    wallTypology:
+      "Single or double leaf perforated red clay brick (250x120x60 mm) or cement blocks with cement mortar and exterior plastic render",
+    foundationTypology:
+      "Reinforced concrete raft (mat foundation) or isolated footings with tie beams (semlat) per ECP 203",
+    roofTypology:
+      "Reinforced concrete flat roof with bituminous waterproofing membrane, thermal insulation and cement screed tiles",
+    applicableStandards:
+      "Egyptian Code of Practice for Design and Construction of Concrete Structures (ECP 203) & ECP 204 Masonry",
+    typicalFramingOrUnitSize:
+      "250 x 120 x 60 mm perforated clay bricks; 400 x 200 x 200 mm cement blocks",
+    disclaimer:
+      "Preliminary material takeoff only. Foundation tie beams (semlat) and raft design must comply with local Egyptian soil mechanics reports and ECP 203.",
+  },
+  TZ: {
+    id: "tz_sand_cement_block_rc",
+    marketCodes: ["TZ"],
+    name: "Tanzanian Sand-Cement Blockwork & Reinforced Concrete Frame",
+    regionalCategory: "general_rcc",
+    primaryStructuralSystem:
+      "Reinforced concrete columns, ring beams, and ground slab with mass concrete footings",
+    wallTypology:
+      "150 mm (6-inch) and 125 mm (5-inch) solid/hollow sand-cement blocks with 1:4 cement-sand plaster and screed finish",
+    foundationTypology:
+      "Strip footings in mass concrete (1:3:6) with blockwork foundation walls to DPC level",
+    roofTypology:
+      "Treated timber trusses clad with pre-painted corrugated or IT5 box-profile galvanized iron sheets",
+    applicableStandards:
+      "Tanzania Bureau of Standards (TBS / TZS 283) & East African Standard EAS 18-1",
+    typicalFramingOrUnitSize:
+      "400 x 150 x 200 mm (6-inch) and 400 x 125 x 200 mm (5-inch) sand-cement blocks",
+    disclaimer:
+      "Preliminary material takeoff only. High water table in coastal Dar es Salaam and seismic considerations in the Rift Valley require certified engineering sign-off.",
+  },
+  CI: {
+    id: "ci_parpaing_ossature_ba",
+    marketCodes: ["CI"],
+    name: "Ivorian Concrete Block (Parpaing) & RC Post-and-Beam Frame",
+    regionalCategory: "west_african_masonry",
+    primaryStructuralSystem:
+      "Poteaux-poutres en béton armé (reinforced concrete post-and-beam frame) with cast-in-situ floor slabs",
+    wallTypology:
+      "Parpaings creux de 15 cm ou 20 cm (150/200 mm hollow cement blocks) with 2-coat cement-sand plaster (crépi)",
+    foundationTypology:
+      "Semelles filantes en béton armé (strip footings) with libage blockwork to arase étanche (DPC)",
+    roofTypology:
+      "Charpente en bois tropical avec bacs alu ou tôles ondulées galvanisées, ou dalle terrasse en béton armé",
+    applicableStandards:
+      "Code de la Construction et de l'Habitat de Côte d'Ivoire & Normes françaises homologuées (DTU / Eurocodes)",
+    typicalFramingOrUnitSize:
+      "Parpaings 15 x 20 x 40 cm (partitions/externes) et 20 x 20 x 40 cm (murs porteurs)",
+    disclaimer:
+      "Avant-métré indicatif. L'étude de sol géotechnique et le dimensionnement par un ingénieur en structure inscrit à l'OICI sont requis.",
+  },
+  ES: {
+    id: "es_rc_frame_doble_hoja",
+    marketCodes: ["ES"],
+    name: "Spanish RC Frame & Double-Leaf Ceramic / Termoarcilla Construction",
+    regionalCategory: "european_masonry_concrete",
+    primaryStructuralSystem:
+      "Pórticos de hormigón armado (RC frame) con forjados unidireccionales de vigueta y bovedilla cerámica o de hormigón",
+    wallTypology:
+      "Cerramiento de fachada de doble hoja: ladrillo cara vista o enfoscado (115 mm) + cámara con aislamiento térmico (60-100 mm) + tabique de ladrillo hueco (70 mm) o Termoarcilla 24/29 cm",
+    foundationTypology:
+      "Zapatas aisladas y corridas arriostradas con vigas centradoras, o losa de cimentación según CTE DB-SE-C",
+    roofTypology:
+      "Cubierta inclinada de teja cerámica mixta/árabe sobre tablero cerámico, o cubierta plana transitable/invertida a la catalana",
+    applicableStandards:
+      "Código Técnico de la Edificación (CTE DB-SE, DB-HE, DB-HS) & Eurocódigo 2 / UNE-EN 1996",
+    typicalFramingOrUnitSize:
+      "Ladrillo hueco doble 240 x 115 x 70 mm; Bloque Termoarcilla 290 x 140/190 x 190 mm",
+    disclaimer:
+      "Medición y presupuesto estimativo. El proyecto de ejecución debe estar visado por arquitecto y aparejador colegiado conforme a la LOE.",
+  },
+  NL: {
+    id: "nl_cavity_kalkzandsteen",
+    marketCodes: ["NL"],
+    name: "Dutch Cavity Wall (Spouwmuur) & Precast Concrete Construction",
+    regionalCategory: "british_cavity_wall",
+    primaryStructuralSystem:
+      "Prefabricated or in-situ concrete tunnelbouw / shear walls with hollow-core precast floor slabs (kanaalplaatvloeren)",
+    wallTypology:
+      "Traditionele spouwmuur: 100 mm baksteen gevelsteen + 120-160 mm spouwisolatie (PIR/steenwol, Rc ≥ 4.7) + 100-120 mm kalkzandsteen binnenspouwblad",
+    foundationTypology:
+      "Heipalen (precast concrete driven piles) met funderingsbalken due to soft peat/clay subsoils, or staal-fundering on sand per NEN-EN 1997",
+    roofTypology:
+      "Prefab geïsoleerde dakelementen (scharnierkap) met keramische of betonnen dakpannen",
+    applicableStandards:
+      "Besluit bouwwerken leefomgeving (BBL / Bouwbesluit 2024), NEN-EN 1996 (Eurocode 6) & NEN-EN 1992",
+    typicalFramingOrUnitSize:
+      "Waalformaat baksteen 210 x 100 x 50 mm; Kalkzandsteen blokken 437 x 100 x 198 mm",
+    disclaimer:
+      "Voorlopige materiaalstaat. Funderingsadvies met sonderingen (CPT) en constructieberekening volgens BBL zijn verplicht in Nederland.",
+  },
+  PL: {
+    id: "pl_aerated_concrete_porotherm",
+    marketCodes: ["PL"],
+    name: "Polish Monolithic Autoclaved Aerated Concrete / Porotherm Masonry",
+    regionalCategory: "european_masonry_concrete",
+    primaryStructuralSystem:
+      "Load-bearing ceramic or aerated concrete masonry walls with reinforced concrete ring beams (wieńce) and Teriva or monolithic RC slabs",
+    wallTypology:
+      "240 mm Porotherm clay hollow blocks or gazobeton (aerated concrete) + 150-200 mm EPS/mineral wool ETICS + thin-coat silicone plaster",
+    foundationTypology:
+      "Ławy fundamentowe (reinforced concrete strip footings) with bloczki betonowe (solid foundation blocks) to frost depth (0.8m - 1.2m)",
+    roofTypology:
+      "Drewniana więźba dachowa (timber roof truss/rafter structure) with vapour-permeable membrane, counter-battens and ceramic or metal tiles",
+    applicableStandards:
+      "Warunki Techniczne (WT 2021), Eurocode 2 (PN-EN 1992), Eurocode 6 (PN-EN 1996)",
+    typicalFramingOrUnitSize:
+      "Pustak ceramiczny Porotherm 250 x 373 x 249 mm; Bloczki z betonu komórkowego 240 x 590 x 240 mm",
+    disclaimer:
+      "Szacunkowy przedmiar robót. Obowiązkowy projekt budowlany z adaptacją fundamentów do lokalnej strefy przemarzania i warunków gruntowych.",
+  },
+  SE: {
+    id: "se_timber_frame_passive",
+    marketCodes: ["SE"],
+    name: "Swedish High-Efficiency Timber Frame & Passive Envelope Construction",
+    regionalCategory: "north_american_timber_frame",
+    primaryStructuralSystem:
+      "Precision-engineered timber platform frame (träregelstomme 45x195 / 45x220 mm) with glulam (limträ) load-bearing beams and engineered floor cassettes",
+    wallTypology:
+      "Multi-layer envelope: timber panel cladding + ventilating air gap + wind barrier board + 220 mm stud framing with mineral wool + 45 mm installation layer + vapour barrier + OSB + gypsum (U ≤ 0.15 W/m²K)",
+    foundationTypology:
+      "Platta på mark med underliggande cellplastisolering (insulated concrete slab-on-grade with 300 mm EPS) and frost protection per BBR",
+    roofTypology:
+      "Prefabricerade takstolar (timber roof trusses) with tongue-and-groove underlayment board (råspont), roofing felt, battens, and concrete/clay tiles",
+    applicableStandards:
+      "Boverkets byggregler (BBR 30) & EKS (Eurokoder med svenska nationella val)",
+    typicalFramingOrUnitSize:
+      "Konstruktionsvirke 45 x 195 / 45 x 220 mm C24; gipsskivor 1200 x 2400 x 13 mm",
+    disclaimer:
+      "Preliminär materialmängdning. Energiberäkning enligt BBR och konstruktionsritningar upprättade av certifierad konstruktör krävs.",
+  },
+  CH: {
+    id: "ch_monolithic_backstein_beton",
+    marketCodes: ["CH"],
+    name: "Swiss Monolithic Clay Block (Backstein) & Cast Concrete Construction",
+    regionalCategory: "european_masonry_concrete",
+    primaryStructuralSystem:
+      "Massivbauweise: Ortbeton (cast-in-situ RC walls and slabs) combined with load-bearing Backstein clay block masonry",
+    wallTypology:
+      "Monolithischer Backstein (36.5 cm insulating clay block) or Aussenwärmedämmung (Kompaktfassade 180-220 mm over 200 mm RC/brick) per SIA 380/1 (Minergie)",
+    foundationTypology:
+      "Wasserdichte Stahlbeton-Bodenplatte und Kellerwände (Weisse Wanne / waterproof concrete basement) per SIA 272",
+    roofTypology:
+      "Pult- oder Satteldach mit Holzdachstuhl, Aufsparrendämmung (PIR/Holzfaser), Unterdachbahn und Tondachziegeln",
+    applicableStandards:
+      "SIA Normen (SIA 261, SIA 262, SIA 266 Mauerwerk, SIA 380/1 Energie)",
+    typicalFramingOrUnitSize:
+      "Backstein SwissModul 290 x 150/175 x 190 mm; Poroton / Calmo Schallschutzsteine",
+    disclaimer:
+      "Provisorischer Materialauszug. Bauingenieur- und Bauphysik-Nachweise nach SIA-Normen und Minergie-Standard sind obligatorisch.",
+  },
+  SG: {
+    id: "sg_precast_rc_ppvc",
+    marketCodes: ["SG"],
+    name: "Singapore Prefabricated Precast Concrete (PPVC / RC) Construction",
+    regionalCategory: "asian_rcc_frame",
+    primaryStructuralSystem:
+      "Reinforced concrete shear wall and column frame with precast hollow core / cast-in-situ floor slabs and PPVC modular units",
+    wallTypology:
+      "150 mm precast concrete panels / lightweight concrete blocks (AAC) with skim coat and emulsion paint; exterior elastomeric waterproofing",
+    foundationTypology:
+      "Reinforced concrete bored cast-in-place piles or driven spun piles with RC pile caps and grade beams per SS EN 1997",
+    roofTypology:
+      "Reinforced concrete flat roof slab with torch-applied waterproofing membrane, thermal insulation panels, and concrete pavers / green roof",
+    applicableStandards:
+      "Singapore Building and Construction Authority (BCA) Building Regulations, SS EN 1992 (Eurocode 2 Singapore National Annex)",
+    typicalFramingOrUnitSize:
+      "600 x 200 x 150 mm autoclaved aerated concrete (AAC) blocks; precast panels to BCA CONQUAS standard",
+    disclaimer:
+      "Preliminary material takeoff only. Geotechnical soil profiling and structural design by a Singapore Professional Engineer (PE) are mandatory under BCA legislation.",
+  },
+  TR: {
+    id: "tr_seismic_rc_shear_wall",
+    marketCodes: ["TR"],
+    name: "Turkish Ductile Reinforced Concrete Frame & Hollow Clay Tile Infill",
+    regionalCategory: "middle_eastern_concrete",
+    primaryStructuralSystem:
+      "Ductile reinforced concrete frame with coupled RC shear walls (perde beton), beams, and two-way reinforced slabs designed for high seismic ductility",
+    wallTypology:
+      "190 mm hollow clay tile (yatay delikli tuğla) or AAC blocks (gazbeton) with external thermal insulation (mantolama 50-80 mm EPS) and mineral plaster",
+    foundationTypology:
+      "Reinforced concrete continuous footing (mütemadi temel) or thick solid mat foundation (radye jeneral temel) per TBDY 2018",
+    roofTypology:
+      "Reinforced concrete roof slab covered with timber pitch framing, OSB, waterproof bitumen membrane, and clay roof tiles (Marsilya kiremit)",
+    applicableStandards:
+      "Türkiye Bina Deprem Yönetmeliği (TBDY 2018 Turkish Seismic Code) & TS 500 (Concrete Structures)",
+    typicalFramingOrUnitSize:
+      "190 x 190 x 135 mm / 190 x 290 x 135 mm yatay delikli tuğla; Ytong gazbeton 600 x 250 x 200 mm",
+    disclaimer:
+      "Ön keşif ve metrajdır. TBDY 2018 Türkiye Bina Deprem Yönetmeliği'ne uygun statik ve geoteknik projeler yetkili inşaat mühendisi tarafından onaylanmalıdır.",
+  },
+  NZ: {
+    id: "nz_timber_frame_brick_veneer",
+    marketCodes: ["NZ"],
+    name: "New Zealand Seismic Timber Frame & Brick Veneer Construction",
+    regionalCategory: "british_cavity_wall",
+    primaryStructuralSystem:
+      "Light-frame timber construction (SG8/SG10 radiata pine at 400/600 mm crs) with high seismic bracing demands (BU ratings) per NZS 3604",
+    wallTypology:
+      "Timber framing with 70 mm clay brick veneer cladding or fiber cement weatherboards, 20 mm drained cavity, building wrap, and R2.8 insulation",
+    foundationTypology:
+      "Engineered concrete slab-on-ground (waffle pod / ribraft slab) or timber pile foundation per NZS 3604 Section 6",
+    roofTypology:
+      "Lightweight corrugated or trapezoidal long-run Zincalume / Colorsteel metal roofing over engineered timber trusses and building underlay",
+    applicableStandards:
+      "New Zealand Building Code (NZBC Clauses B1, E2, H1) & NZS 3604:2011 Timber-framed buildings",
+    typicalFramingOrUnitSize:
+      "90 x 45 mm framing studs (100x50 nominal); 70 mm brick veneer (230 x 70 x 76 mm)",
+    disclaimer:
+      "Preliminary material takeoff only. Specific Engineering Design (SED) required for sites in high wind/earthquake zones or exceeding NZS 3604 scope.",
+  },
+  AT: {
+    id: "at_monolithic_clay_ziegel",
+    marketCodes: ["AT"],
+    name: "Austrian Monolithic Clay Block (Ziegelbau) & Solid Timber Construction",
+    regionalCategory: "european_masonry_concrete",
+    primaryStructuralSystem:
+      "Monolithic ceramic clay block masonry (Planziegel) or reinforced concrete walls with precast Filigran element slabs",
+    wallTypology:
+      "38-50 cm insulating clay block masonry (Porotherm) without synthetic insulation, or 25 cm clay blocks + 16-20 cm mineral wool/EPS ETICS (WDVS)",
+    foundationTypology:
+      "Reinforced concrete strip foundation (Streifenfundamente) or monolithic insulated slab on XPS gravel per ÖNORM B 1997",
+    roofTypology:
+      "Timber rafters/trusses with full board sarking (Vollschalung), breathable underlayment, and clay/concrete tiles (Tondach)",
+    applicableStandards:
+      "ÖNORM B 1996 (Eurocode 6 Austrian Annex), ÖNORM B 1992 & OIB-Richtlinien 1-6",
+    typicalFramingOrUnitSize:
+      "Planziegel 500 x 250 x 249 mm (50 cm external wall) or 380 x 250 x 249 mm (38 cm)",
+    disclaimer:
+      "Vorläufiger Bauzeit- und Materialauszug. Einreichplanung und statische Berechnungen nach OIB-Richtlinien durch befugten Ziviltechniker/Baumeister erforderlich.",
+  },
+  BE: {
+    id: "be_cavity_brick_snelbouw",
+    marketCodes: ["BE"],
+    name: "Belgian Traditional Cavity Wall (Spouwmuur) & Precast Slab Construction",
+    regionalCategory: "british_cavity_wall",
+    primaryStructuralSystem:
+      "Heavy masonry cavity wall construction with load-bearing terracotta blocks and precast prestressed concrete hollow-core slabs (welfsels/hourdis)",
+    wallTypology:
+      "Traditionele spouwmuur / Mur creux: 90 mm gevelsteen (facing brick) + 30 mm ventilatiespouw + 120-140 mm PIR/PUR isolatie + 140 mm snelbouwsteen",
+    foundationTypology:
+      "Sleuffunderingen (trench fill) in mass concrete or gewapende zoolfunderingen with hollow concrete foundation blocks to frost line (80 cm)",
+    roofTypology:
+      "Hellend dak (pitched timber roof) with sarking insulation board, counter-battens, and clay tiles (Pottelberg / Koramic)",
+    applicableStandards:
+      "NBN EN 1996 (Eurocode 6 Belgian Annex) & NBN EN 1992, EPB/PEB Regional Thermal Regulations",
+    typicalFramingOrUnitSize:
+      "Moduul 50 gevelsteen 190 x 90 x 50 mm; Snelbouwsteen 290 x 140 x 140 mm",
+    disclaimer:
+      "Voorlopige meetstaat / Métré estimatif. Grondonderzoek (sondering) en stabiliteitsstudie door een erkend ingenieur vereist.",
+  },
+  DK: {
+    id: "dk_cavity_brick_porebeton",
+    marketCodes: ["DK"],
+    name: "Danish Insulated Cavity Wall (Tung/Let) & Precast Concrete Construction",
+    regionalCategory: "british_cavity_wall",
+    primaryStructuralSystem:
+      "Tungt byggeri (heavy cavity brick-and-aerated concrete or precast concrete sandwich panels) with precast concrete floor elements",
+    wallTypology:
+      "Klassisk hulmur: 108 mm tegl (outer facing brick) + 190 mm mineraluld hulmursisolering (U ≤ 0.18) + 100-150 mm porebeton (aerated concrete blocks)",
+    foundationTypology:
+      "Stribefundamenter (concrete strip footings) frost-protected to 90 cm depth with Leca lightweight aggregate foundation blocks",
+    roofTypology:
+      "Gitterspær (prefabricated timber roof trusses) with breathable underlayment, battens, and concrete or glazed clay roof tiles",
+    applicableStandards:
+      "Bygningsreglementet (BR18) & DS/EN 1996 (Eurocode 6 Danish National Annex)",
+    typicalFramingOrUnitSize:
+      "Dansk normalformat tegl 228 x 108 x 54 mm; Porebeton blokke 600 x 100/150 x 200 mm",
+    disclaimer:
+      "Foreløbig materialeberegning. Geoteknisk rapport og statiske beregninger ifølge BR18 skal udarbejdes af en certificeret statiker.",
+  },
+  FI: {
+    id: "fi_arctic_timber_frame",
+    marketCodes: ["FI"],
+    name: "Finnish Cold-Climate Timber Frame & Insulated Precast Construction",
+    regionalCategory: "north_american_timber_frame",
+    primaryStructuralSystem:
+      "Precision timber frame (puurunko 48x198 / 48x223 mm) or precast concrete sandwich panels with thick mineral wool thermal insulation",
+    wallTypology:
+      "Arctic envelope: timber cladding + 25-30 mm wind-barrier board + 200 mm stud cavity + 50 mm service cross-framing + vapour barrier + 13 mm interior gypsum (insulation 250-300 mm, U ≤ 0.14 W/m²K)",
+    foundationTypology:
+      "Reunavahvistettu maanvarainen teräsbetonilaatta (insulated slab-on-ground with 200-300 mm EPS) or tuulettuva alapohja (ventilated crawlspace)",
+    roofTypology:
+      "Prefabricated timber roof trusses (kattoristikot) with 400-500 mm blown cellulose/wool attic insulation and profiled steel roofing",
+    applicableStandards:
+      "Suomen maankäyttö- ja rakennuslaki (MRL / Rakentamismääräyskokoelma) & SFS-EN 1995 (Eurocode 5 Finnish Annex)",
+    typicalFramingOrUnitSize:
+      "Sahatavara 48 x 198 / 48 x 223 mm C24; Kipsilevyt 1200 x 2600 x 13 mm",
+    disclaimer:
+      "Alustava määrälaskelma. Rakennuslupa- ja rakennesuunnitelmat sekä energiaselvitys vaativat pätevöityneen pääsuunnittelijan ja rakennesuunnittelijan hyväksynnän.",
+  },
+  IE: {
+    id: "ie_cavity_blockwork",
+    marketCodes: ["IE"],
+    name: "Irish Concrete Block Cavity Wall & Timber Frame Construction",
+    regionalCategory: "british_cavity_wall",
+    primaryStructuralSystem:
+      "Concrete block cavity wall construction (twin leaf 100 mm block with full-fill PIR or pumped bead insulation) or engineered timber frame with masonry outer leaf",
+    wallTypology:
+      "102.5 mm brick or 100 mm rendered block outer leaf + 110-150 mm fully insulated cavity + 100 mm concrete block inner leaf plastered with hardwall & skim",
+    foundationTypology:
+      "Strip foundation or raft foundation designed to TGD Part A, with rising walls in solid 100 mm or 215 mm blocks up to DPC level",
+    roofTypology:
+      "Treated softwood timber roof trusses clad with vapour-permeable membrane, timber battens and concrete roof tiles (Roadstone)",
+    applicableStandards:
+      "Building Regulations Technical Guidance Documents (TGD A, C, L) & IS EN 1996 (Eurocode 6 Irish Annex)",
+    typicalFramingOrUnitSize:
+      "Standard Irish concrete block 440 x 215 x 100 mm; 215 x 102.5 x 65 mm bricks",
+    disclaimer:
+      "Preliminary material takeoff only. Compliance with Building Control (Amendment) Regulations (BCAR) and sign-off by an Assigned Certifier required.",
+  },
+  MY: {
+    id: "my_rc_frame_clay_brick",
+    marketCodes: ["MY"],
+    name: "Malaysian RC Post-and-Beam Frame & Clay/Cement Brick Infill",
+    regionalCategory: "asian_rcc_frame",
+    primaryStructuralSystem:
+      "Cast-in-place reinforced concrete post-and-beam frame with one-way/two-way suspended floor slabs designed to MS EN 1992",
+    wallTypology:
+      "115 mm (half-brick) red clay brick or cement sand brick masonry infill with 20 mm 1:3 cement-sand plaster on both sides and weather-resistant external paint",
+    foundationTypology:
+      "Reinforced concrete pad footings on firm ground or precast spun concrete piles with RC pile caps and ground beams in alluvial soils",
+    roofTypology:
+      "Lightweight cold-formed steel truss roof system with metal battens, double-sided aluminium foil insulation, and concrete roof tiles",
+    applicableStandards:
+      "Uniform Building By-Laws (UBBL 1984), MS EN 1992 (Eurocode 2) & Malaysian Standards MS 28",
+    typicalFramingOrUnitSize:
+      "Common clay brick 215 x 102.5 x 65 mm; cement sand brick 215 x 100 x 65 mm",
+    disclaimer:
+      "Preliminary material takeoff only. Structural drawings and soil investigation reports must be endorsed by a Registered Professional Engineer with Practising Certificate (PEPC).",
+  },
+  NO: {
+    id: "no_arctic_timber_bindingsverk",
+    marketCodes: ["NO"],
+    name: "Norwegian Heavy Timber Frame (Bindingsverk) & TEK17 Envelope",
+    regionalCategory: "north_american_timber_frame",
+    primaryStructuralSystem:
+      "Precision timber frame construction (trebindingsverk 48x198 mm) with glulam (limtre) headers, engineered I-joists, and structural wood-based shear panels",
+    wallTypology:
+      "Arctic envelope: exterior wood cladding + 20 mm vented cavity + 9 mm wind barrier board + 198 mm mineral wool in stud cavity + 48 mm cross-battening with 50 mm insulation + vapour barrier + 13 mm plasterboard (250 mm insulation, U ≤ 0.15 W/m²K)",
+    foundationTypology:
+      "Isolert såle på mark (insulated slab-on-ground with 250 mm EPS/XPS) or ringmur (perimeter footing wall) on crushed stone and bedrock",
+    roofTypology:
+      "Prefabrikerte takstoler (timber roof trusses) with 350-450 mm insulation, bitumen underlayment, battens, and concrete tiles or torvtak",
+    applicableStandards:
+      "Byggteknisk forskrift (TEK17) & NS-EN 1995 (Eurocode 5 Norwegian National Annex)",
+    typicalFramingOrUnitSize:
+      "Konstruksjonsvirke 48 x 198 mm C24; gipsplater 1200 x 2400 x 13 mm",
+    disclaimer:
+      "Foreløpig materialberegning. Ansvarlig søker og prosjekterende for konstruksjonssikkerhet (RIB) må godkjenne tegninger i henhold til Plan- og bygningsloven.",
+  },
+  PH: {
+    id: "ph_seismic_rc_chb",
+    marketCodes: ["PH"],
+    name: "Philippine Ductile RC Frame & Concrete Hollow Block (CHB) Construction",
+    regionalCategory: "asian_rcc_frame",
+    primaryStructuralSystem:
+      "Ductile reinforced concrete frame (columns, tie beams, suspended slabs) designed for extreme seismic Zone 4 and typhoon wind speeds per NSCP 2015",
+    wallTypology:
+      "150 mm (6-inch) external and 100 mm (4-inch) internal Concrete Hollow Blocks (CHB) with 10 mm deformed reinforcing rebars in every block cell",
+    foundationTypology:
+      "Reinforced concrete isolated spread footings tied with continuous grade tie beams (minimum 400 mm depth)",
+    roofTypology:
+      "Light steel C-purlin framing on structural steel angle trusses, clad with corrugated or rib-type pre-painted long-span GI sheets",
+    applicableStandards:
+      "National Structural Code of the Philippines (NSCP 2015 / 7th Edition) & National Building Code of the Philippines (PD 1096)",
+    typicalFramingOrUnitSize:
+      "Standard CHB 400 x 200 x 150 mm (6-inch) and 400 x 200 x 100 mm (4-inch)",
+    disclaimer:
+      "Preliminary material takeoff only. Soil bearing capacity and structural rebar detailing must be certified by a registered Civil/Structural Engineer under PRC regulations.",
+  },
+  PK: {
+    id: "pk_rcc_frame_brick_masonry",
+    marketCodes: ["PK"],
+    name: "Pakistani RCC Skeletal Frame & Burnt Clay Brick Masonry",
+    regionalCategory: "asian_rcc_frame",
+    primaryStructuralSystem:
+      "Cast-in-situ reinforced concrete skeletal frame (columns, beams, two-way solid slabs) designed for seismic zones per Building Code of Pakistan",
+    wallTypology:
+      "9-inch (228 mm) external burnt clay brick masonry and 4.5-inch (114 mm) internal half-brick partition walls with 1:4 cement-sand plaster on both sides",
+    foundationTypology:
+      "Reinforced concrete continuous strip footings with brick masonry stepping or isolated pad footings tied with plinth beams",
+    roofTypology:
+      "Reinforced concrete flat roof slab (125-150 mm thick) with bituminous mud-phuska thermal insulation layer and square clay tiles (khaprail/brick tiles)",
+    applicableStandards:
+      "Building Code of Pakistan (BCP 2021) & ACI 318 / Eurocode 2",
+    typicalFramingOrUnitSize:
+      "First class burnt clay brick 9 x 4.5 x 3 inches (228 x 114 x 76 mm)",
+    disclaimer:
+      "Preliminary material takeoff only. Structural rebar schedules and soil strata verification must be certified by a registered Pakistan Engineering Council (PEC) engineer.",
+  },
+  PT: {
+    id: "pt_rc_frame_tijolo_termico",
+    marketCodes: ["PT"],
+    name: "Portuguese Reinforced Concrete Frame & Thermal Clay Brick (Tijolo Térmico)",
+    regionalCategory: "european_masonry_concrete",
+    primaryStructuralSystem:
+      "Estrutura reticulada em betão armado (reinforced concrete frame with columns, beams, and lightweight precast concrete joist and clay pot slabs)",
+    wallTypology:
+      "Alvenaria de tijolo cerâmico térmico (240-290 mm) com isolamento térmico pelo exterior (sistema ETICS / capoto 60-80 mm) e reboco areado, ou parede dupla de tijolo (110+40+110 mm)",
+    foundationTypology:
+      "Sapatas isoladas ou contínuas em betão armado ligadas por vigas de travamento, dimensionadas segundo o Eurocódigo 7 e RSA",
+    roofTypology:
+      "Cobertura inclinada em estrutura de vigotas de betão ou madeira, subtelha ondulada e telha cerâmica lusa (Telha Lusa/Marselha), ou cobertura plana invertida",
+    applicableStandards:
+      "Regulamento Geral das Edificações Urbanas (RGEU), Eurocódigo 2 (NP EN 1992) e Regulamento de Desempenho Energético dos Edifícios (REH)",
+    typicalFramingOrUnitSize:
+      "Tijolo cerâmico térmico 300 x 240 x 190 mm; Tijolo de 11 furos 300 x 200 x 110 mm",
+    disclaimer:
+      "Médição e estimativa orçamental. O projeto de estabilidade e térmico deve ser assinado por engenheiro civil reconhecido pela Ordem dos Engenheiros.",
+  },
+  TH: {
+    id: "th_rc_frame_aac_qcon",
+    marketCodes: ["TH"],
+    name: "Thai RC Post-and-Beam Frame & Autoclaved Aerated Concrete (Q-Con)",
+    regionalCategory: "asian_rcc_frame",
+    primaryStructuralSystem:
+      "Cast-in-place reinforced concrete post-and-beam frame with precast plank slabs (solid concrete planks with 50 mm in-situ concrete topping)",
+    wallTypology:
+      "75 mm / 100 mm Autoclaved Aerated Concrete blocks (Itt Muan Bao / Q-Con) or traditional red clay bricks (Itt Mon) with polymer-modified cement rendering",
+    foundationTypology:
+      "Reinforced concrete footings over driven precast prestressed concrete I-section friction piles (I-22 / I-26) or spread footings on rock/gravel",
+    roofTypology:
+      "Lightweight cold-formed galvanized C-channel steel roof trusses with thermal insulation foil, metal battens, and CPAC Monier concrete roof tiles",
+    applicableStandards:
+      "Ministerial Regulations under the Building Control Act B.E. 2522 & Engineering Institute of Thailand (EIT Standard 1007/1008)",
+    typicalFramingOrUnitSize:
+      "AAC lightweight block (Itt Muan Bao) 600 x 200 x 75/100 mm; red clay brick (Itt Mon) 140 x 65 x 30 mm",
+    disclaimer:
+      "Preliminary material takeoff only. Structural engineering calculations and soil pile load test reports must be stamped by an engineer licensed by the Council of Engineers (COE) Thailand.",
+  },
 };
 
 export function getConstructionTypology(

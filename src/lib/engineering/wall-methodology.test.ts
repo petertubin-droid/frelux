@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { resolveWallMethodology, listWallMethodologyMarkets } from "../engineering/wall-methodology";
+import {
+  resolveWallMethodology,
+  listWallMethodologyMarkets,
+} from "../engineering/wall-methodology";
 import { generateSequencePlan } from "../engineering/sequence-planner";
 
 describe("wall methodology profiles", () => {
@@ -33,7 +36,9 @@ describe("wall methodology profiles", () => {
   it("sequence plan uses market wall text and NG default is unchanged", () => {
     const ng = generateSequencePlan();
     const step6 = ng.steps.find((s) => s.title.includes("DPC"))!;
-    expect(step6.activities[0]).toContain("9-inch (225mm) hollow sandcrete blocks");
+    expect(step6.activities[0]).toContain(
+      "9-inch (225mm) hollow sandcrete blocks",
+    );
     expect(step6.materials_required[0]).toContain("mandatory for foundations");
     expect(ng.methodology_note).toContain("Hollow sandcrete");
 
@@ -46,18 +51,22 @@ describe("wall methodology profiles", () => {
     expect(fr.methodology_note).toContain("parpaing");
   });
 
-  it("lists all 20 mandate markets", () => {
+  it("lists all 43 markets", () => {
     const markets = listWallMethodologyMarkets().map((m) => m.code);
-    expect(markets).toHaveLength(20);
+    expect(markets).toHaveLength(43);
     expect(markets).toContain("NG");
     expect(markets).toContain("KR");
+    expect(markets).toContain("ES");
+    expect(markets).toContain("NL");
+    expect(markets).toContain("TR");
+    expect(markets).toContain("PH");
   });
 });
 
-describe("all 20 market wall profiles", () => {
+describe("all 43 market wall profiles", () => {
   it("every supported market now has a profiled methodology (no pending generics)", () => {
     const markets = listWallMethodologyMarkets();
-    expect(markets.length).toBe(20);
+    expect(markets.length).toBe(43);
     expect(markets.every((m) => m.verified)).toBe(true);
     for (const m of markets) {
       const p = resolveWallMethodology(m.code);
@@ -69,12 +78,22 @@ describe("all 20 market wall profiles", () => {
   });
 
   it("newly verified profiles carry real market specifics", () => {
-    expect(resolveWallMethodology("KE").externalWall.unitLabel).toContain("machine-cut");
+    expect(resolveWallMethodology("KE").externalWall.unitLabel).toContain(
+      "machine-cut",
+    );
     expect(resolveWallMethodology("MX").framingNote).toContain("castillos");
-    expect(resolveWallMethodology("FR").externalWall.description).toContain("parpaing");
-    expect(resolveWallMethodology("CA").externalWall.description).toContain("2x6");
-    expect(resolveWallMethodology("KR").methodSummary).toContain("Reinforced concrete");
-    expect(resolveWallMethodology("ID").externalWall.description).toContain("bata merah");
+    expect(resolveWallMethodology("FR").externalWall.description).toContain(
+      "parpaing",
+    );
+    expect(resolveWallMethodology("CA").externalWall.description).toContain(
+      "2x6",
+    );
+    expect(resolveWallMethodology("KR").methodSummary).toContain(
+      "Reinforced concrete",
+    );
+    expect(resolveWallMethodology("ID").externalWall.description).toContain(
+      "bata merah",
+    );
   });
 
   it("unprofiled codes still fall back to disclosed generics", () => {

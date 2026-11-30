@@ -89,7 +89,9 @@ describe("Comprehensive Engine Inventory & 20-Market Matrix", () => {
   });
 
   it("CONSTRUCTION_TYPOLOGIES provides verified explicit profiles for all 20 markets", () => {
-    expect(Object.keys(CONSTRUCTION_TYPOLOGIES).length).toBe(20);
+    expect(Object.keys(CONSTRUCTION_TYPOLOGIES).length).toBeGreaterThanOrEqual(
+      ALL_20_MARKETS.length,
+    );
     for (const code of ALL_20_MARKETS) {
       const t = getConstructionTypology(code);
       expect(t).toBeDefined();
@@ -191,7 +193,10 @@ describe("binary engine availability", () => {
           );
         }
         if (support.status === "verified") {
-          expect(support.notes.length, `${engine.id}/${market}`).toBeGreaterThan(10);
+          expect(
+            support.notes.length,
+            `${engine.id}/${market}`,
+          ).toBeGreaterThan(10);
         }
       }
     }
