@@ -18,6 +18,8 @@ import { track } from "@/lib/analytics";
 import { getSafeError } from "@/lib/safeError";
 import Container from "@/components/ui/Container";
 import ToolShell from "@/components/tools/ToolShell";
+import { ShareEstimateButton } from "@/components/ShareEstimateButton";
+
 import {
   fetchCashFlowTemplates,
   fetchCalcRules,
@@ -97,8 +99,6 @@ export default function CashFlowTimeline() {
     <ToolShell route="/cash-flow-timeline" hideDisclaimer>
       <Container>
         <div className="space-y-6">
-
-
           {loadError && (
             <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
               {loadError}
@@ -242,6 +242,43 @@ export default function CashFlowTimeline() {
             </div>
           )}
         </div>
+        {result?.ok && (
+          <div className="mt-6 flex justify-end">
+            <ShareEstimateButton
+              estimate={{
+                kind: "Cash-Flow Timeline",
+                summaryLines: [
+                  {
+                    label: "Contract total",
+                    value: money(result.total_amount ?? 0),
+                  },
+                  {
+                    label: "Start date",
+                    value: result.start_date ?? "not set",
+                  },
+                  {
+                    label: "Payments",
+                    value: result.payments.length + " milestones",
+                  },
+                ],
+                lineItems: result.payments.slice(0, 8).map((pay) => ({
+                  description: pay.label,
+                  quantity: pay.date,
+                  amount: money(pay.amount),
+                })),
+                totals: [
+                  {
+                    label: "Scheduled total",
+                    value: money(result.scheduled_total),
+                    emphasized: true,
+                  },
+                ],
+                notes: result.warnings.slice(0, 3),
+                link: "/cash-flow-timeline",
+              }}
+            />
+          </div>
+        )}
         <AdSlot slotKey="calculator_mid" className="mt-8" />
         <AdSlot slotKey="calculator_native" className="mt-8" />
       </Container>

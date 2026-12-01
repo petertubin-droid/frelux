@@ -2422,6 +2422,108 @@ const ENGINE_FAQ_ENTRIES: EngineFaqEntry[] = [
       ],
     },
   },
+  {
+    slug: "defs-calculator",
+    route: "/defs-calculator",
+    name: "DEFS Exterior Finish Takeoff",
+    category: "finishes",
+    questions: [
+      {
+        q: "How many square metres of mesh and base coat does a DEFS wall need?",
+        a: "The wall is measured length by height, openings are deducted, and the reveal returns are added back because the board wraps into the opening. That net figure, plus the wastage you set, drives the mesh, base coat and primer quantities, so a wall with three windows is not priced as a solid rectangle.",
+      },
+      {
+        q: "How much does a direct applied finish cost per square metre?",
+        a: "Each layer is priced from the market book by its own role: backing board, mesh, base coat, primer and finish. Where a role has no recorded price in your market the line is shown as a quantity and the page says so, instead of borrowing another market's currency.",
+      },
+      {
+        q: "How to estimate a DEFS wall?",
+        a: "Enter the wall length and height, choose the substrate, list the openings with their reveal depth, set the finish texture and the wastage allowance, then read the layer-by-layer takeoff. Nothing is assumed on your behalf: every figure traces back to a dimension you supplied.",
+      },
+      {
+        q: "Does the substrate change the quantities?",
+        a: "Yes. A cement board substrate takes a different fixing pattern and base coat build-up from a masonry wall, so the substrate choice changes the accessory lines as well as the layer schedule.",
+      },
+      {
+        q: "Is DEFS the same as EIFS?",
+        a: "No. DEFS is applied directly to a substrate with no insulation board, so it carries no insulation R-value. If you need the insulated system, the EIFS estimator adds the foam board and its adhesive or mechanical fixing.",
+      },
+    ],
+    article: {
+      summary:
+        "A layer-by-layer exterior finish takeoff for walls finished without insulation board.",
+      description:
+        "A direct applied exterior finish system measured from your wall dimensions. The engine returns the backing board, reinforcing mesh, base coat, primer and finish coat the wall consumes, with openings deducted and reveal returns added, and prices each layer from the market book where a price exists. A market that has no recorded price for a layer still returns the quantity, so the takeoff stays usable before the price book is complete.",
+      functions: [
+        "Measures the wall from length and height, deducts the openings you list and adds the reveal returns back.",
+        "Applies your wastage allowance to the net area so cutting loss is visible instead of hidden in a rate.",
+        "Converts the net area into mesh, base coat, primer and finish quantities using the published consumption for each layer.",
+        "Prices every layer through its own material role so a market with no recorded price reports quantities only.",
+        "Keeps the layer schedule itemised, so a change to the texture or substrate does not hide in a bulk figure.",
+      ],
+      advantages: [
+        "The takeoff separates layers, so you can buy mesh from one supplier and finish from another without reworking the numbers.",
+        "Openings and reveals are handled explicitly, which is where a simple area calculation usually overstates the work.",
+        "Unpriced markets are stated plainly instead of being filled with a converted figure.",
+      ],
+      limits: [
+        "It does not design the system: wind loading, substrate suitability and movement joints remain an engineer's decision.",
+        "It does not include scaffolding, access equipment or labour rates.",
+        "It carries no insulation value, because no foam board is part of a direct applied system.",
+      ],
+    },
+  },
+  {
+    slug: "four-view-envelope",
+    route: "/four-view-envelope",
+    name: "4-View Envelope and Plan Generator",
+    category: "project",
+    questions: [
+      {
+        q: "How do four photographs become wall areas?",
+        a: "Each elevation is flattened with a homography so the perspective stops distorting it, corners are dragged onto the real wall edges, and the one length you state sets the scale. The four scaled elevations are then reconciled into a footprint, a perimeter and a net wall area.",
+      },
+      {
+        q: "How many square metres of wall does a building have?",
+        a: "The generator sums the four elevations, deducts the openings you mark and reports the net wall area, which is the figure a paint, render or cladding estimate starts from. The roof is measured separately as true area, not plan area, because a pitched roof is larger than its footprint.",
+      },
+      {
+        q: "How accurate is a photo-based takeoff?",
+        a: "Accuracy rests on the one length you supply and on the corners you place, so a tape measure across a real wall matters more than the camera. Every dimension is shown with its working, which lets you check the shell against the site instead of trusting an opaque number.",
+      },
+      {
+        q: "What does the plan export contain?",
+        a: "A DXF plan of the reconciled shell, so the footprint can be opened in CAD and measured again by someone who was not there when the photos were taken.",
+      },
+      {
+        q: "When should I not use it?",
+        a: "When the building cannot be photographed square on, when a wall is obscured, or when the job needs a surveyed boundary. A four-view takeoff measures the envelope above ground, not the site, and it is not a substitute for a measured survey on a contract that depends on exact areas.",
+      },
+    ],
+    article: {
+      summary:
+        "Four elevations, one known length, and a reconciled envelope with an exportable plan.",
+      description:
+        "A photo-based measuring tool for buildings you can walk around. Front, back, left and right photographs are flattened, scaled from one length you state, and reconciled into a footprint, perimeter, net wall area and true roof area, with a DXF plan you can reopen in CAD. Where two elevations disagree about the same wall, the difference is shown instead of being averaged away, so the person holding the tape decides which measurement to trust.",
+      functions: [
+        "Flattens each elevation with a homography so perspective distortion is removed before anything is measured.",
+        "Scales all four views from the single length you enter, so one tape measurement sets the whole model.",
+        "Reconciles the elevations into a footprint and perimeter, then derives net wall area with openings deducted.",
+        "Measures the roof as true area, not plan area, so pitch is not lost.",
+        "Exports the reconciled shell as a DXF plan for CAD review.",
+      ],
+      advantages: [
+        "A building can be measured from the ground in minutes without a ladder or a total station.",
+        "Every dimension carries its working, so the takeoff can be audited instead of accepted.",
+        "The DXF export lets a second person check the shell without repeating the survey.",
+      ],
+      limits: [
+        "It measures the envelope above ground, not the site or the boundary.",
+        "Obscured or heavily angled walls cannot be reconciled reliably.",
+        "It does not replace a measured survey where exact areas carry contractual weight.",
+      ],
+    },
+  },
 ];
 
 export const ENGINE_FAQ_GROUPS: ToolFaqGroup[] = ENGINE_FAQ_ENTRIES.map(

@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/shadcn/button";
 import { useLanguage } from "@/lib/i18n";
 import { NumericInput } from "@/components/ui/NumericInput";
 import ToolShell from "@/components/tools/ToolShell";
+import { ShareEstimateButton } from "@/components/ShareEstimateButton";
+
 import {
   evaluateStageWeatherRisk,
   type WeatherRiskAlert,
@@ -503,6 +505,40 @@ export default function ProjectTimeline() {
             </>
           )}
         </div>
+        {result && (
+          <div className="mt-6 flex justify-end">
+            <ShareEstimateButton
+              estimate={{
+                kind: "Project Timeline",
+                summaryLines: [
+                  {
+                    label: "Duration",
+                    value: `${result.total_days} working days`,
+                  },
+                  {
+                    label: "Calendar time",
+                    value: `${result.total_weeks} weeks`,
+                  },
+                  { label: "Start", value: result.estimated_start },
+                  { label: "Completion", value: result.estimated_end },
+                ],
+                lineItems: result.stages.slice(0, 8).map((stage) => ({
+                  description: stage.stage_label,
+                  quantity: `${stage.estimated_days} days`,
+                })),
+                totals: [
+                  {
+                    label: "Total duration",
+                    value: `${result.total_days} working days`,
+                    emphasized: true,
+                  },
+                ],
+                notes: result.assumptions.slice(0, 3),
+                link: "/project-timeline",
+              }}
+            />
+          </div>
+        )}
       </>
     </ToolShell>
   );

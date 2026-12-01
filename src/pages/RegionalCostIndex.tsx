@@ -16,6 +16,8 @@ import { track } from "@/lib/analytics";
 import { getSafeError } from "@/lib/safeError";
 import Container from "@/components/ui/Container";
 import ToolShell from "@/components/tools/ToolShell";
+import { ShareEstimateButton } from "@/components/ShareEstimateButton";
+
 import {
   fetchRegionalCostIndices,
   fetchCalcRules,
@@ -82,8 +84,6 @@ export default function RegionalCostIndex() {
     <ToolShell route="/regional-cost-index" hideDisclaimer>
       <Container>
         <div className="space-y-6">
-
-
           {loadError && (
             <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
               {loadError}
@@ -211,7 +211,9 @@ export default function RegionalCostIndex() {
                     {result.steps.map((s, i) => (
                       <li key={i}>
                         <span className="font-medium">{s.label}:</span>{" "}
-                        <span className="text-muted-foreground">{s.detail}</span>
+                        <span className="text-muted-foreground">
+                          {s.detail}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -270,6 +272,36 @@ export default function RegionalCostIndex() {
             )}
           </div>
         </div>
+        {result?.ok && (
+          <div className="mt-6 flex justify-end">
+            <ShareEstimateButton
+              estimate={{
+                kind: "Regional Cost Adjustment",
+                summaryLines: [
+                  { label: "Base cost", value: money(Number(baseCost) || 0) },
+                  {
+                    label: "Location",
+                    value: state ? state + ", " + country : country,
+                  },
+                  {
+                    label: "Applied factor",
+                    value: String(result.applied_factor ?? ""),
+                  },
+                ],
+                lineItems: [],
+                totals: [
+                  {
+                    label: "Adjusted cost",
+                    value: money(result.adjusted_cost ?? 0),
+                    emphasized: true,
+                  },
+                ],
+                notes: result.warnings.slice(0, 3),
+                link: "/regional-cost-index",
+              }}
+            />
+          </div>
+        )}
         <AdSlot slotKey="calculator_mid" className="mt-8" />
         <AdSlot slotKey="calculator_native" className="mt-8" />
       </Container>

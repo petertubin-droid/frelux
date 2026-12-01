@@ -23,6 +23,31 @@ const COVERED = [
   "estimate-sharing",
 ];
 
+// A page can delegate its share control to a shared shell. Grepping only the
+// page file reported those as missing while audit-calculator-ui, which resolves
+// the shell, reported zero, and the two reports contradicted each other. A
+// shell counts only when it really renders one of the covered controls.
+const SHELLS = [
+  "src/components/calculators/SpecialtyCalculatorShell.tsx",
+  "src/components/tools/ToolShell.tsx",
+  "src/components/calculators/CalculatorActions.tsx",
+];
+
+const shellCovered = new Set(
+  SHELLS.filter((f) => {
+    try {
+      const src = readFileSync(f, "utf8");
+      return COVERED.some((needle) => src.includes(needle));
+    } catch {
+      return false;
+    }
+  }).map((f) => f.split("/").pop().replace(/\.tsx$/, "")),
+);
+
+// A hub is a navigation page with no result of its own, so it owes no share
+// control; counting it as a tool made the percentage look worse than reality.
+const HUB = /Hub\.tsx$/;
+
 const pages = readdirSync(PAGES)
   .filter((f) => f.endsWith(".tsx") && !f.endsWith(".test.tsx"))
   .filter((f) => statSync(join(PAGES, f)).isFile());
@@ -30,11 +55,31 @@ const pages = readdirSync(PAGES)
 const rows = pages.map((file) => {
   const source = readFileSync(join(PAGES, file), "utf8");
   const hits = COVERED.filter((needle) => source.includes(needle));
+  const viaShell = [...shellCovered].find((shell) => source.includes(shell));
+  // A thin page can delegate the whole calculator to a local component, which
+  // owns the share control. Resolve one level of local imports so a wrapper is
+  // judged by what it actually renders.
+  const viaChild = !hits.length && !viaShell
+    ? [...source.matchAll(/from "(@\/|\.\/)([^"]+)"/g)]
+        .map((m) => (m[1] === "@/" ? "src/" : "src/pages/") + m[2])
+        .map((base) => (base.endsWith(".tsx") ? base : base + ".tsx"))
+        .find((file) => {
+          try {
+            const child = readFileSync(file, "utf8");
+            return COVERED.some((needle) => child.includes(needle));
+          } catch {
+            return false;
+          }
+        })
+    : null;
   return {
     file,
-    tool: TOOL.test(file),
-    covered: hits.length > 0,
-    via: hits[0] ?? null,
+    tool: TOOL.test(file) && !HUB.test(file),
+    covered: hits.length > 0 || Boolean(viaShell) || Boolean(viaChild),
+    via:
+      hits[0] ??
+      (viaShell ? `${viaShell} (shared shell)` : null) ??
+      (viaChild ? `${viaChild} (delegated)` : null),
   };
 });
 

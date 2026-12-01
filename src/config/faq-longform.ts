@@ -35,6 +35,7 @@ import { STRUCTURE_LONGFORM } from "@/config/faq-longform/structure";
 import { STRUCTURE2_LONGFORM } from "@/config/faq-longform/structure2";
 import { STRUCTURE3_LONGFORM } from "@/config/faq-longform/structure3";
 import { STRUCTURE4_LONGFORM } from "@/config/faq-longform/structure4";
+import { DEFS_FOURVIEW_LONGFORM } from "@/config/faq-longform/defs-four-view";
 import { STRUCTURE_ICF_LONGFORM } from "@/config/faq-longform/structure-icf";
 import { FINISHES_EIFS_LONGFORM } from "@/config/faq-longform/finishes-eifs";
 import { PLAN_ELEVATION_LONGFORM } from "@/config/faq-longform/plan-elevation";
@@ -69,6 +70,7 @@ export const LONG_FORM_ARTICLES: Record<string, LongFormArticle> = {
   ...STRUCTURE2_LONGFORM,
   ...STRUCTURE3_LONGFORM,
   ...STRUCTURE4_LONGFORM,
+  ...DEFS_FOURVIEW_LONGFORM,
   ...STRUCTURE_ICF_LONGFORM,
   ...FINISHES_EIFS_LONGFORM,
   ...PLAN_ELEVATION_LONGFORM,

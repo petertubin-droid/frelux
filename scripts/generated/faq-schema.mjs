@@ -2960,6 +2960,94 @@ export const faqSchemaByPath = {
       "a": "It leaves out the things that need a person on site. The strata, the specific capacity and the water quality are modelled from what you enter, so a driller's log and a laboratory assay replace them. The stand is priced by quantity and checked against simple limits, not designed and signed: the ring beam reinforcement, the pad mesh and the column cage still need an engineer. Prices, tax and labour come from your price book, and where a market has no verified figure the tool does not invent one."
     }
   ],
+  "/faq/defs-calculator": [
+    {
+      "q": "How many square metres of mesh and base coat does a DEFS wall need?",
+      "a": "The wall is measured length by height, every opening you list is deducted, and the reveal returns are added back because board and mesh wrap into the opening. That net figure, lifted by the wastage allowance you set, drives the mesh, base coat, primer and finish quantities. A wall with three windows is therefore not priced as a solid rectangle, and a deep reveal costs more than a shallow one on the same opening."
+    },
+    {
+      "q": "How much does a direct applied finish cost per square metre?",
+      "a": "Each layer is priced from the market book by its own material role: backing board, mesh, base coat, primer and finish coat. Where a role has no recorded price in your market, the line keeps its quantity and the page states that the layer is unpriced, so no figure is borrowed from another market and no currency is converted to fill the gap."
+    },
+    {
+      "q": "How to estimate a DEFS wall?",
+      "a": "Enter the wall length and height, choose the substrate, list the openings with their reveal depth, set the finish texture and the wastage allowance, then read the layer schedule. Every figure traces back to a dimension you supplied, and each step is printed beside the number so the arithmetic can be checked line by line."
+    },
+    {
+      "q": "Does the substrate change the quantities?",
+      "a": "Yes. A cement board substrate takes a different fixing pattern and base coat build up from a masonry wall, so the substrate choice changes the accessory lines as well as the layer schedule. It also changes what the system can be expected to do at a joint, which is why the page asks rather than assuming the common case."
+    },
+    {
+      "q": "Is DEFS the same as EIFS?",
+      "a": "No. DEFS is applied directly to a substrate and contains no insulation board, so it adds no thermal resistance to the wall. When the wall needs an R value, the EIFS estimator adds the foam board and the adhesive or mechanical fixing that holds it, and the two systems should be compared on that difference."
+    }
+  ],
+  "/defs-calculator": [
+    {
+      "q": "How many square metres of mesh and base coat does a DEFS wall need?",
+      "a": "The wall is measured length by height, every opening you list is deducted, and the reveal returns are added back because board and mesh wrap into the opening. That net figure, lifted by the wastage allowance you set, drives the mesh, base coat, primer and finish quantities. A wall with three windows is therefore not priced as a solid rectangle, and a deep reveal costs more than a shallow one on the same opening."
+    },
+    {
+      "q": "How much does a direct applied finish cost per square metre?",
+      "a": "Each layer is priced from the market book by its own material role: backing board, mesh, base coat, primer and finish coat. Where a role has no recorded price in your market, the line keeps its quantity and the page states that the layer is unpriced, so no figure is borrowed from another market and no currency is converted to fill the gap."
+    },
+    {
+      "q": "How to estimate a DEFS wall?",
+      "a": "Enter the wall length and height, choose the substrate, list the openings with their reveal depth, set the finish texture and the wastage allowance, then read the layer schedule. Every figure traces back to a dimension you supplied, and each step is printed beside the number so the arithmetic can be checked line by line."
+    },
+    {
+      "q": "Does the substrate change the quantities?",
+      "a": "Yes. A cement board substrate takes a different fixing pattern and base coat build up from a masonry wall, so the substrate choice changes the accessory lines as well as the layer schedule. It also changes what the system can be expected to do at a joint, which is why the page asks rather than assuming the common case."
+    },
+    {
+      "q": "Is DEFS the same as EIFS?",
+      "a": "No. DEFS is applied directly to a substrate and contains no insulation board, so it adds no thermal resistance to the wall. When the wall needs an R value, the EIFS estimator adds the foam board and the adhesive or mechanical fixing that holds it, and the two systems should be compared on that difference."
+    }
+  ],
+  "/faq/four-view-envelope": [
+    {
+      "q": "How do four photographs become wall areas?",
+      "a": "Each elevation is flattened with a homography so the perspective stops distorting it, the corners are dragged onto the real wall edges, and the single length you state sets the scale for all four views. The scaled elevations are then reconciled into a footprint, a perimeter and a net wall area, with disagreements between views reported rather than hidden."
+    },
+    {
+      "q": "How many square metres of wall does a building have?",
+      "a": "The generator sums the four elevations, deducts the openings you mark and reports net wall area, which is the figure a paint, render or cladding estimate starts from. The roof is measured separately as true area, not plan area, because a pitched roof is larger than its footprint and a flat plan understates the covering."
+    },
+    {
+      "q": "How accurate is a photo-based takeoff?",
+      "a": "Accuracy rests on the one length you supply and on the corners you place, so a tape across a real wall matters more than the camera. Every dimension is shown with its working, which lets you check the shell against the site instead of accepting an opaque number. Where the four views disagree, the difference is shown and you decide which measurement to trust."
+    },
+    {
+      "q": "What does the plan export contain?",
+      "a": "The export is a DXF plan of the reconciled shell, so the footprint can be opened in CAD and measured again by someone who was not on site when the photographs were taken. That is what makes the takeoff reviewable rather than personal to whoever held the phone."
+    },
+    {
+      "q": "When should I not use it?",
+      "a": "Skip it when the building cannot be photographed square on, when a wall is obscured, or when the job needs a surveyed boundary. A four view takeoff measures the envelope above ground, not the site, and on a contract that depends on exact areas it supports a measured survey instead of replacing it."
+    }
+  ],
+  "/four-view-envelope": [
+    {
+      "q": "How do four photographs become wall areas?",
+      "a": "Each elevation is flattened with a homography so the perspective stops distorting it, the corners are dragged onto the real wall edges, and the single length you state sets the scale for all four views. The scaled elevations are then reconciled into a footprint, a perimeter and a net wall area, with disagreements between views reported rather than hidden."
+    },
+    {
+      "q": "How many square metres of wall does a building have?",
+      "a": "The generator sums the four elevations, deducts the openings you mark and reports net wall area, which is the figure a paint, render or cladding estimate starts from. The roof is measured separately as true area, not plan area, because a pitched roof is larger than its footprint and a flat plan understates the covering."
+    },
+    {
+      "q": "How accurate is a photo-based takeoff?",
+      "a": "Accuracy rests on the one length you supply and on the corners you place, so a tape across a real wall matters more than the camera. Every dimension is shown with its working, which lets you check the shell against the site instead of accepting an opaque number. Where the four views disagree, the difference is shown and you decide which measurement to trust."
+    },
+    {
+      "q": "What does the plan export contain?",
+      "a": "The export is a DXF plan of the reconciled shell, so the footprint can be opened in CAD and measured again by someone who was not on site when the photographs were taken. That is what makes the takeoff reviewable rather than personal to whoever held the phone."
+    },
+    {
+      "q": "When should I not use it?",
+      "a": "Skip it when the building cannot be photographed square on, when a wall is obscured, or when the job needs a surveyed boundary. A four view takeoff measures the envelope above ground, not the site, and on a contract that depends on exact areas it supports a measured survey instead of replacing it."
+    }
+  ],
   "/faq/borehole-water-system": [
     {
       "q": "How is the overhead tank and its stand sized?",
