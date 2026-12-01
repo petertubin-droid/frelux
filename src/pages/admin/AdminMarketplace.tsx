@@ -433,7 +433,7 @@ function ProductsTab() {
                 {(p.images?.length ?? 0) > 0 && (
                   <img
                     src={p.images[0]}
-                    alt=""
+                    alt="Marketplace listing photo"
                     className="h-full w-full object-cover"
                     loading="lazy"
                     decoding="async"

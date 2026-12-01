@@ -339,7 +339,7 @@ export default function OrderDetail() {
               {order.pro_profile?.profile_image_url ? (
                 <img
                   src={order.pro_profile.profile_image_url}
-                  alt=""
+                  alt="Professional profile photo"
                   className="h-10 w-10 rounded-full object-cover"
                   loading="lazy"
                   decoding="async"

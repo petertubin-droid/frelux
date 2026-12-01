@@ -276,7 +276,7 @@ export default function ListingDetail() {
                 {listing.client.avatar_url ? (
                   <img
                     src={listing.client.avatar_url}
-                    alt=""
+                    alt="Client profile photo"
                     className="h-full w-full object-cover"
                     loading="lazy"
                     decoding="async"
@@ -526,7 +526,7 @@ export default function ListingDetail() {
                         {bid.pro_profile?.profile_image_url ? (
                           <img
                             src={bid.pro_profile.profile_image_url}
-                            alt=""
+                            alt="Professional profile photo"
                             className="h-10 w-10 rounded-full object-cover"
                             loading="lazy"
                             decoding="async"

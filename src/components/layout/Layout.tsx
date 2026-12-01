@@ -686,7 +686,7 @@ export default function Layout() {
       >
         <img
           src="/assets/entry/entry-bg.jpg"
-          alt=""
+          alt="Architectural backdrop"
           loading="lazy"
           decoding="async"
           className="absolute inset-0 h-full w-full object-cover opacity-[0.05] dark:opacity-[0.10]"

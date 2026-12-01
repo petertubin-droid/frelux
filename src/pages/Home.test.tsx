@@ -37,3 +37,13 @@ describe("Home", () => {
     );
   });
 });
+
+describe("Home image alt text", () => {
+  it("gives every rendered image a non-empty alt attribute", async () => {
+    const { container } = await renderPage();
+    const offenders = Array.from(container.querySelectorAll("img"))
+      .filter((img) => !(img.getAttribute("alt") ?? "").trim())
+      .map((img) => img.getAttribute("src") ?? "(no src)");
+    expect(offenders).toEqual([]);
+  });
+});

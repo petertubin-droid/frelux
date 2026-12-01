@@ -19,7 +19,10 @@ import { openBoqPrint } from "@/lib/boq/print";
 import { ScreenProtection } from "@/components/documents/ScreenProtection";
 import { PrintPaywallModal } from "@/components/documents/PrintPaywallModal";
 import { DocumentSubscriptionGate } from "@/components/documents/DocumentSubscriptionGate";
-import { canPrintDocument, canExportDocuments } from "@/lib/documents/document-access";
+import {
+  canPrintDocument,
+  canExportDocuments,
+} from "@/lib/documents/document-access";
 import { useAuth } from "@/lib/auth";
 
 import { fetchQuoteShare } from "@/lib/boq/share-queries";
@@ -41,7 +44,6 @@ export default function QuoteShare() {
   const auth = useAuth();
   const [printPaywallOpen, setPrintPaywallOpen] = useState(false);
   const [subGateOpen, setSubGateOpen] = useState(false);
-
 
   useSeo({
     title: "Shared quotation",
@@ -168,7 +170,7 @@ export default function QuoteShare() {
           <div className="mb-4 flex items-center gap-2 border-b border-slate-200 pb-4">
             <img
               src="/brand/frelux-mark.png"
-              alt=""
+              alt="FRELUX"
               aria-hidden="true"
               width={512}
               height={315}

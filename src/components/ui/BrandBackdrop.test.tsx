@@ -4,7 +4,7 @@ import BrandBackdrop from "@/components/ui/BrandBackdrop";
 
 describe("BrandBackdrop", () => {
   it.each(["hero", "footer", "page"] as const)(
-    "renders the architectural image decoratively (%s)",
+    "renders the architectural image without announcing it (%s)",
     (variant) => {
       const { container } = render(<BrandBackdrop variant={variant} />);
       const layer = container.firstChild as HTMLElement;
@@ -12,7 +12,10 @@ describe("BrandBackdrop", () => {
       expect(layer.className).toContain("pointer-events-none");
       const img = layer.querySelector("img");
       expect(img?.getAttribute("src")).toBe("/assets/entry/entry-bg.jpg");
-      expect(img?.getAttribute("alt")).toBe("");
+      // Text, not an empty string: Bing reports alt="" as a missing attribute,
+      // and the layer is aria-hidden, so the text is never read aloud. The
+      // crawler sees a described image and the screen reader still skips it.
+      expect(img?.getAttribute("alt")).toBe("Architectural backdrop");
     },
   );
 

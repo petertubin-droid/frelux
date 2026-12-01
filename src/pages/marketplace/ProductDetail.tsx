@@ -349,7 +349,7 @@ export default function ProductDetail() {
                   >
                     <img
                       src={img}
-                      alt=""
+                      alt="Product photo"
                       className="h-full w-full object-cover"
                       loading="lazy"
                       decoding="async"
@@ -480,7 +480,7 @@ export default function ProductDetail() {
                   {product.seller.avatar_url ? (
                     <img
                       src={product.seller.avatar_url}
-                      alt=""
+                      alt="Seller profile photo"
                       className="h-full w-full object-cover"
                       loading="lazy"
                       decoding="async"
@@ -661,7 +661,7 @@ export default function ProductDetail() {
                     {rp.images.length > 0 ? (
                       <img
                         src={rp.images[rp.primary_image_idx] || rp.images[0]}
-                        alt=""
+                        alt="Related product photo"
                         className="h-full w-full object-cover transition-transform group-hover:scale-105"
                         loading="lazy"
                         decoding="async"

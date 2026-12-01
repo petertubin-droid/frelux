@@ -237,7 +237,7 @@ export function SiteTab({ projectId }: { projectId: string }) {
       <div className="relative overflow-hidden rounded-xl border border-border dark:border-white/5">
         <img
           src="https://images.pexels.com/photos/2099136/pexels-photo-2099136.jpeg?auto=compress&cs=tinysrgb&w=1600"
-          alt=""
+          alt="Construction site overview"
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover"
           loading="lazy"

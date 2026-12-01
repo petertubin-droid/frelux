@@ -187,7 +187,7 @@ export default function ProCategoryLocationPage() {
                       {pro.profile_image_url ? (
                         <img
                           src={pro.profile_image_url}
-                          alt=""
+                          alt="Professional profile photo"
                           className="h-full w-full object-cover"
                           loading="lazy"
                           decoding="async"

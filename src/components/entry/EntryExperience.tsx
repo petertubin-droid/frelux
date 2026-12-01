@@ -110,7 +110,7 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
         {/* Architectural image: quiet, right-weighted on wide screens */}
         <img
           src="/assets/entry/entry-bg.jpg"
-          alt=""
+          alt="Architectural concrete and glass facade"
           onLoad={() => setBgReady(true)}
           onError={() => setBgReady(true)}
           className={`absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-1000 ease-out ${

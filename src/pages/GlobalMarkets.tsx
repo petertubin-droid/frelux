@@ -82,7 +82,7 @@ export default function GlobalMarkets() {
       <div className="relative overflow-hidden bg-background">
         <img
           src="/lovable-uploads/hero_background.png"
-          alt=""
+          alt="Construction project background"
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover opacity-10"
           loading="lazy"

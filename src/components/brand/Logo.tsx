@@ -136,7 +136,7 @@ export default function Logo({
       {logoUrl ? (
         <img
           src={logoUrl}
-          alt=""
+          alt="FRELUX"
           aria-hidden="true"
           width={token.edge}
           height={token.edge}
@@ -197,7 +197,7 @@ export function LogoMark({
   return (
     <img
       src="/brand/frelux-mark.png"
-      alt=""
+      alt="FRELUX"
       aria-hidden="true"
       width={512}
       height={315}

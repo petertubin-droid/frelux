@@ -892,7 +892,7 @@ export default function AdminSettings() {
                                 settings?.logo_url ||
                                 ""
                               }
-                              alt=""
+                              alt="Settings image preview"
                               style={{
                                 width: 36,
                                 height: 36,

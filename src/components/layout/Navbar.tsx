@@ -729,7 +729,7 @@ export default function Navbar() {
                 {user && profile?.avatar_url && !avatarError ? (
                   <img
                     src={profile.avatar_url}
-                    alt=""
+                    alt="Your profile photo"
                     className="h-8 w-8 rounded-full object-cover ring-1 ring-border/50 dark:ring-white/15"
                     onError={() => setAvatarError(true)}
                   />
@@ -764,7 +764,7 @@ export default function Navbar() {
                           {profile?.avatar_url && !avatarError ? (
                             <img
                               src={profile.avatar_url}
-                              alt=""
+                              alt="Your profile photo"
                               className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-white shadow-md dark:ring-white/15"
                               onError={() => setAvatarError(true)}
                             />
@@ -1487,7 +1487,7 @@ export default function Navbar() {
                           ) : (
                             <img
                               src={profile.avatar_url}
-                              alt=""
+                              alt="Your profile photo"
                               className="h-full w-full object-cover"
                               onError={() => setAvatarError(true)}
                             />

@@ -205,7 +205,7 @@ export default function PredictiveAnalytics() {
       <div className="relative overflow-hidden rounded-xl border border-border dark:border-white/5">
         <img
           src="https://images.pexels.com/photos/590016/pexels-photo-590016.jpeg?auto=compress&cs=tinysrgb&w=1600"
-          alt=""
+          alt="Construction cost and progress charts"
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover"
           loading="lazy"

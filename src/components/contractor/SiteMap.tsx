@@ -129,7 +129,7 @@ export default function SiteMap({
           <img
             key={`${t.zoom}/${t.x}/${t.y}`}
             src={t.url}
-            alt=""
+            alt="Site photo"
             aria-hidden="true"
             loading="lazy"
             decoding="async"

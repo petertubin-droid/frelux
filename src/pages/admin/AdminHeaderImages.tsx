@@ -340,7 +340,7 @@ function HeaderImageCard({
       <div className="relative h-28 w-full overflow-hidden bg-muted">
         <img
           src={effectiveImage}
-          alt=""
+          alt="Header image preview"
           aria-hidden="true"
           loading="lazy"
           decoding="async"

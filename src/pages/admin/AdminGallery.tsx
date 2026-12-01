@@ -164,7 +164,7 @@ export default function AdminGallery() {
                     <img
                       key={i}
                       src={url}
-                      alt=""
+                      alt="Gallery image preview"
                       className="h-20 w-20 rounded-lg object-cover border"
                       loading="lazy"
                     />

@@ -579,7 +579,7 @@ export function Raster2DMap({
             <img
               key={tile.key}
               src={tile.src}
-              alt=""
+              alt="Map tile"
               loading="eager"
               decoding="async"
               draggable={false}

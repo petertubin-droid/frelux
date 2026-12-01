@@ -127,7 +127,7 @@ export default function ComplianceStandards() {
       <div className="relative overflow-hidden rounded-xl border border-border dark:border-white/5">
         <img
           src="https://images.pexels.com/photos/1216589/pexels-photo-1216589.jpeg?auto=compress&cs=tinysrgb&w=1600"
-          alt=""
+          alt="Contractor reviewing compliance documents on site"
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover"
           loading="lazy"

@@ -763,7 +763,7 @@ export default function BrandedLoader() {
               {logoSrc ? (
                 <img
                   src={logoSrc}
-                  alt=""
+                  alt="FRELUX"
                   style={{
                     width: size * 0.34,
                     height: size * 0.34,

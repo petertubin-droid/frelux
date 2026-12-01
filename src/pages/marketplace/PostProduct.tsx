@@ -372,7 +372,7 @@ export default function PostProduct() {
                     >
                       <img
                         src={img}
-                        alt=""
+                        alt="Product photo"
                         className="h-full w-full object-cover"
                         loading="lazy"
                         decoding="async"

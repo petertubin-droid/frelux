@@ -256,7 +256,7 @@ export default function MyProducts() {
                           product.images[product.primary_image_idx] ||
                           product.images[0]
                         }
-                        alt=""
+                        alt="Product photo"
                         className="h-full w-full object-cover"
                         loading="lazy"
                         decoding="async"

@@ -81,7 +81,7 @@ export default function BrandBackdrop({
       {/* Architectural image: fades in when it loads, never blocks */}
       <img
         src="/assets/entry/entry-bg.jpg"
-        alt=""
+        alt="Architectural backdrop"
         loading={variant === "hero" ? "eager" : "lazy"}
         decoding="async"
         onLoad={() => setReady(true)}
