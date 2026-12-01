@@ -212,3 +212,16 @@ no file, and exits non zero on either:
 ```
 SUPABASE_ACCESS_TOKEN=... node scripts/check-migration-drift.mjs
 ```
+
+## After the 2026-12-01 pull (254 commits, HEAD 2daf9473)
+
+- Migrations: 820 applied, 817 files in the repo, **0 pending**.
+  `20261201090000_derived_role_mappings` was the only pending file and is now
+  applied: `market_material_roles` covers 36 markets and 244 rows, up from 16.
+- Edge functions: 100 deployed, 100 local directories, none missing.
+- Three versions are applied with **no file in the repo**, so a fresh
+  environment cannot reproduce them:
+  `20261121120000_subscription_tier_configs_and_settings`,
+  `20261125090000_adsense_single_publisher_cleanup`,
+  `20261125100000_seed_twenty_deep_construction_guides`.
+  Capturing their SQL is the open integrity task.
