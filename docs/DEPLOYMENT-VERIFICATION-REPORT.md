@@ -225,3 +225,32 @@ SUPABASE_ACCESS_TOKEN=... node scripts/check-migration-drift.mjs
   `20261125090000_adsense_single_publisher_cleanup`,
   `20261125100000_seed_twenty_deep_construction_guides`.
   Capturing their SQL is the open integrity task.
+
+## Recovering the three unfiled migrations, 2026-12-01
+
+The three versions that existed only in production are now files, and drift is
+zero: 819 applied against 819 files.
+
+- `20261121120000_subscription_tier_configs_and_settings` was not a missing
+  migration at all. Commit 55df0d5a renamed the file to
+  `20261121090000_subscription_tier_configs_and_settings.sql`, so production held
+  both versions for one migration. The stale row was deleted; the file was
+  already in the repo.
+- `20261125090000_adsense_single_publisher_cleanup` is reconstructed: one
+  publisher, no additional ids, written so it only fires when the row differs and
+  never moves `updated_at`.
+- `20261125100000_seed_twenty_deep_construction_guides` is reconstructed from the
+  live table: twenty rows, 265,896 characters, ids and timestamps preserved,
+  applied with `on conflict (slug) do nothing`.
+
+Both reconstructed files were replayed against production and changed nothing:
+484 articles before and after, 20 seeded rows, identical content fingerprint
+`8125158b773471df97ae5422d2e34559`, and the settings row identical including
+`updated_at`.
+
+### Why they were missing
+
+Statements are not stored: every `supabase_migrations.schema_migrations` row has
+an empty `statements` column, so SQL applied through the Management API leaves no
+trace beyond a version number. Reconstruct from live state, then register the
+version by hand. That is what happened here.
