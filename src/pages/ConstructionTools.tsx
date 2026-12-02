@@ -7,8 +7,17 @@ import {
 } from "react-router-dom";
 import { Search, ArrowRight, Clock, X } from "lucide-react";
 import AdSlot from "@/components/ui/AdSlot";
-import Container from "@/components/ui/Container";
 import PageHeader from "@/components/ui/PageHeader";
+import {
+  FilterField,
+  FilterRow,
+  InfoCallout,
+  PageBody,
+  Stat,
+  StatGrid,
+  filterControlClass,
+} from "@/components/layout/PageBlocks";
+import { ALL_MARKET_CODES } from "@/lib/international/capability-registry";
 import { useSeo, useBreadcrumbJsonLd } from "@/lib/seo";
 import {
   getStoredUnitSystem,
@@ -260,138 +269,153 @@ export default function ConstructionTools() {
         }
       />
 
-      <Container className="-mt-2 pb-8">
-        <div className="relative mx-auto mt-2 max-w-2xl">
-          <Search
-            className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              if (e.target.value.length >= 3) {
-                track("construction_tools_searched", {
-                  query: e.target.value,
-                });
-              }
-              const next = new URLSearchParams(searchParams);
-              if (e.target.value) next.set("q", e.target.value);
-              else next.delete("q");
-              setSearchParams(next, { replace: true });
-            }}
-            placeholder={t("Search tools: paint, tiles, solar, BOQ, labour…")}
-            aria-label={t("Search construction tools")}
-            className="h-14 w-full rounded-xl border border-border/60 bg-card pl-12 pr-12 text-base text-foreground shadow-premium-sm outline-none ring-brand-purple/40 transition-all placeholder:text-muted-foreground/70 focus:ring-2 dark:border-white/10 dark:bg-card dark:text-primary-foreground"
-          />
-          {query && (
-            <button
-              onClick={() => setQuery("")}
-              className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label={t("Clear search")}
-            >
-              <X className="h-4 w-4" />
-            </button>
+      <PageBody className="-mt-2">
+        {/* The arrangement the price index uses: explain the page, state its
+            size in three figures, then offer labelled filters. The search box
+            and the two chip rows this replaced pushed every tool below the
+            fold on a phone. */}
+        <InfoCallout
+          links={[
+            { label: t("Material price index"), to: "/material-price-index" },
+            { label: t("Submit or review a price"), to: "/material-prices" },
+          ]}
+        >
+          {t(
+            "Every FRELUX calculator on one page, grouped by trade. Each one turns entered dimensions into exact quantities and costs, priced from the local price book where that market has one and clearly labelled where it does not. Nothing is estimated silently.",
           )}
-        </div>
-      </Container>
+        </InfoCallout>
 
-      <Container className="pb-10">
-        {/* Category chips: each carries its count, so the shape of the library
-            is legible before a single section is scrolled. */}
-        <div
-          className="flex flex-wrap gap-2"
-          role="tablist"
-          aria-label={t("Tool categories")}
-        >
-          <button
-            role="tab"
-            aria-selected={activeCategory === "all"}
-            onClick={() => {
-              const next = new URLSearchParams(searchParams);
-              next.delete("category");
-              const search = next.toString();
-              navigate(`/construction-tools${search ? `?${search}` : ""}`);
-            }}
-            className={
-              activeCategory === "all"
-                ? "rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-                : "rounded-full border border-border/60 bg-card px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground dark:border-white/10"
-            }
-          >
-            All tools ({totalTools})
-          </button>
-          {TOOL_CATEGORIES.map((cat) => {
-            const count = CONSTRUCTION_TOOLS.filter(
-              (tool) => tool.category === cat.id,
-            ).length;
-            if (count === 0) return null;
-            const active = activeCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  const next = new URLSearchParams(searchParams);
-                  next.delete("category");
-                  if (query) next.set("q", query);
-                  const search = next.toString();
-                  navigate(`/tools/${cat.id}${search ? `?${search}` : ""}`);
-                }}
-                className={
-                  active
-                    ? "rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-                    : "rounded-full border border-border/60 bg-card px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground dark:border-white/10"
-                }
-              >
-                {cat.label} ({count})
-              </button>
-            );
-          })}
-        </div>
+        <StatGrid>
+          <Stat
+            label={t("Tools")}
+            value={String(totalTools)}
+            note={t("Catalogued calculators, each with its own page")}
+          />
+          <Stat
+            label={t("Categories")}
+            value={String(TOOL_CATEGORIES.length)}
+            note={t("Grouped by trade, in build order")}
+          />
+          <Stat
+            label={t("Markets")}
+            value={String(ALL_MARKET_CODES.length)}
+            note={t("Each with its own currency, units and price book")}
+          />
+        </StatGrid>
 
-        {/* Domains: the six groupings of the work, counted from the registry */}
-        <div
-          className="mt-4 flex flex-wrap gap-2"
-          role="tablist"
-          aria-label="Construction domains"
-        >
-          {ENGINE_DOMAINS.map((domain) => {
-            const count = toolsInDomain(domain).length;
-            const active = activeDomain === domain;
-            return (
-              <button
-                key={domain}
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
+        <FilterRow>
+          <FilterField label={t("Category")}>
+            <select
+              value={activeCategory}
+              onChange={(event) => {
+                const next = new URLSearchParams(searchParams);
+                next.delete("category");
+                if (query) next.set("q", query);
+                const search = next.toString();
+                const value = event.target.value;
+                navigate(
+                  value === "all"
+                    ? `/construction-tools${search ? `?${search}` : ""}`
+                    : `/tools/${value}${search ? `?${search}` : ""}`,
+                );
+              }}
+              className={filterControlClass}
+              aria-label={t("Filter by category")}
+            >
+              <option value="all">
+                {t("All categories")} ({totalTools})
+              </option>
+              {TOOL_CATEGORIES.filter(
+                (cat) =>
+                  CONSTRUCTION_TOOLS.filter((tool) => tool.category === cat.id)
+                    .length > 0,
+              ).map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.label} (
+                  {
+                    CONSTRUCTION_TOOLS.filter(
+                      (tool) => tool.category === cat.id,
+                    ).length
+                  }
+                  )
+                </option>
+              ))}
+            </select>
+          </FilterField>
+
+          <FilterField label={t("Construction domain")}>
+            <select
+              value={activeDomain ?? "all"}
+              onChange={(event) => {
+                const next = new URLSearchParams(searchParams);
+                const value = event.target.value;
+                if (value === "all") next.delete("domain");
+                else next.set("domain", value);
+                if (query) next.set("q", query);
+                setSearchParams(next);
+                track("construction_tools_domain_changed", {
+                  domain: value,
+                  total_tools: totalTools,
+                });
+              }}
+              className={filterControlClass}
+              aria-label={t("Filter by construction domain")}
+            >
+              <option value="all">{t("All domains")}</option>
+              {ENGINE_DOMAINS.map((domain) => (
+                <option key={domain} value={domain}>
+                  {DOMAIN_LABELS[domain]} ({toolsInDomain(domain).length})
+                </option>
+              ))}
+            </select>
+          </FilterField>
+
+          <FilterField label={t("Search tools")}>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (e.target.value.length >= 3) {
+                    track("construction_tools_searched", {
+                      query: e.target.value,
+                    });
+                  }
                   const next = new URLSearchParams(searchParams);
-                  if (active) next.delete("domain");
-                  else next.set("domain", domain);
-                  if (query) next.set("q", query);
-                  setSearchParams(next);
-                  track("construction_tools_domain_changed", {
-                    domain: active ? "all" : domain,
-                    total_tools: count,
-                  });
+                  if (e.target.value) next.set("q", e.target.value);
+                  else next.delete("q");
+                  setSearchParams(next, { replace: true });
                 }}
-                className={
-                  active
-                    ? "rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-                    : "rounded-full border border-border/60 bg-card px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground dark:border-white/10"
-                }
-              >
-                {DOMAIN_LABELS[domain]} ({count})
-              </button>
-            );
-          })}
-        </div>
+                placeholder={t(
+                  "Search tools: paint, tiles, solar, BOQ, labour…",
+                )}
+                aria-label={t("Search construction tools")}
+                className={`${filterControlClass} pl-9`}
+              />
+              {query && (
+                <button
+                  onClick={() => setQuery("")}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  aria-label={t("Clear search")}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </FilterField>
+        </FilterRow>
 
         {/* Featured band: the six most used tools, numbered, before the index */}
         {isBrowsingAll && featured.length > 0 && (
-          <section className="mt-10" aria-labelledby="featured-heading">
+          <section
+            className="mt-6 rounded-xl border border-border/70 bg-card p-4 sm:p-5"
+            aria-labelledby="featured-heading"
+          >
             <h2
               id="featured-heading"
               className="text-sm font-bold uppercase tracking-widest text-muted-foreground"
@@ -429,7 +453,10 @@ export default function ConstructionTools() {
 
         {/* Recently used */}
         {!query && recentTools.length > 0 && (
-          <section className="mt-8" aria-labelledby="recent-heading">
+          <section
+            className="mt-4 rounded-xl border border-border/70 bg-card p-4 sm:p-5"
+            aria-labelledby="recent-heading"
+          >
             <h2
               id="recent-heading"
               className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-muted-foreground"
@@ -521,7 +548,7 @@ export default function ConstructionTools() {
         <div className="mt-10">
           <EstimateDisclaimer />
         </div>
-      </Container>
+      </PageBody>
     </>
   );
 }
