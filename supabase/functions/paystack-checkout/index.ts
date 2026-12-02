@@ -23,6 +23,7 @@
 // =========================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { PASS_PRICE_USD_CENTS } from "../_shared/pass-pricing.ts";
 import {
   PAYSTACK_CURRENCIES,
   resolveMarketCharge,
@@ -182,7 +183,11 @@ serveWithCors(async (req: Request) => {
         },
       );
       const initData = await initRes.json().catch(() => null);
-      if (!initRes.ok || !initData?.status || !initData?.data?.authorization_url) {
+      if (
+        !initRes.ok ||
+        !initData?.status ||
+        !initData?.data?.authorization_url
+      ) {
         return new Response(
           JSON.stringify({
             error: initData?.message || "Could not start the print payment",
@@ -197,6 +202,131 @@ serveWithCors(async (req: Request) => {
         JSON.stringify({
           authorization_url: initData.data.authorization_url,
           reference: printReference,
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        },
+      );
+    }
+
+    // ── Project Pass: a one-time, time-boxed entitlement ──
+    // Priced from the shared pass list and quoted in naira at the platform's
+    // live rate; an unpriceable currency is refused rather than guessed at.
+    if (purpose === "project_pass") {
+      const passDays = Number((body as Record<string, unknown>)?.days ?? 0);
+      const usdCents = PASS_PRICE_USD_CENTS[passDays];
+      if (!usdCents) {
+        return new Response(
+          JSON.stringify({ error: "Unsupported pass length" }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
+      }
+
+      const supabaseUrl = Deno.env.get("SUPABASE_URL");
+      const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      const secretKey = Deno.env.get("PAYSTACK_SECRET_KEY");
+      if (!supabaseUrl || !serviceRoleKey || !secretKey) {
+        return new Response(
+          JSON.stringify({ error: "Payment provider not configured" }),
+          {
+            status: 500,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
+      }
+
+      const admin = createClient(supabaseUrl, serviceRoleKey);
+      const authHeader =
+        req.headers.get("Authorization")?.replace("Bearer ", "") ?? "";
+      const tokenUser = authHeader
+        ? await admin.auth.getUser(authHeader)
+        : { data: { user: null }, error: new Error("no auth header") };
+      const user = tokenUser?.data?.user;
+      if (!user) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: rateRows } = await admin
+        .from("fx_rates")
+        .select("rate")
+        .eq("base_currency", "USD")
+        .eq("quote_currency", "NGN")
+        .eq("is_active", true)
+        .order("fetched_at", { ascending: false })
+        .limit(1);
+      const rate = Number((rateRows ?? [])[0]?.rate);
+      const amountKobo =
+        Number.isFinite(rate) && rate > 0
+          ? usdCentsToNairaKobo(usdCents, rate)
+          : null;
+      if (amountKobo === null || amountKobo <= 0) {
+        return new Response(
+          JSON.stringify({ error: "No active FX rate for NGN" }),
+          {
+            status: 409,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
+      }
+
+      const origin = req.headers.get("origin") ?? "";
+      if (!origin) {
+        return new Response(JSON.stringify({ error: "Missing origin" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const passReference = `FRX_PASS_${user.id.slice(0, 8)}_${Date.now()}`;
+      const initRes = await fetch(
+        "https://api.paystack.co/transaction/initialize",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${secretKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: user.email ?? clientEmail,
+            amount: amountKobo,
+            currency: "NGN",
+            reference: passReference,
+            callback_url: `${origin}/pricing?pass=verify&gw=paystack&days=${passDays}`,
+            metadata: {
+              purpose: "project_pass",
+              user_id: user.id,
+              days: passDays,
+            },
+          }),
+        },
+      );
+      const initData = await initRes.json().catch(() => null);
+      if (
+        !initRes.ok ||
+        !initData?.status ||
+        !initData?.data?.authorization_url
+      ) {
+        return new Response(
+          JSON.stringify({
+            error: initData?.message || "Could not start the pass payment",
+          }),
+          {
+            status: initRes.status === 200 ? 502 : initRes.status,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          authorization_url: initData.data.authorization_url,
+          reference: passReference,
         }),
         {
           status: 200,

@@ -25,6 +25,7 @@
 // in the Flutterwave dashboard (Settings → Webhooks).
 // =========================================================
 
+import { passPriceUsd } from "../_shared/pass-pricing.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   FLUTTERWAVE_CURRENCIES,
@@ -97,7 +98,11 @@ serveWithCors(async (req: Request) => {
     const chargeCurrency =
       (typeof currency === "string" && currency.toUpperCase()) || "";
 
-    if ((!plan && !isTokenPurchase && purpose !== "document_print") || !email || !user_id) {
+    if (
+      (!plan && !isTokenPurchase && purpose !== "document_print") ||
+      !email ||
+      !user_id
+    ) {
       return json({ error: "Missing required fields" }, 400);
     }
 
@@ -171,7 +176,52 @@ serveWithCors(async (req: Request) => {
           printRes.status === 200 ? 502 : printRes.status,
         );
       }
-      return json({ authorization_url: printData.data.link, reference: printRef });
+      return json({
+        authorization_url: printData.data.link,
+        reference: printRef,
+      });
+    }
+
+    // ── Project Pass: charged in USD so the amount is unambiguous ──
+    if (purpose === "project_pass") {
+      const passDays = Number((body as Record<string, unknown>)?.days ?? 0);
+      const usd = passPriceUsd(passDays);
+      if (usd === null) return json({ error: "Unsupported pass length" }, 400);
+      const origin = req.headers.get("origin") ?? "";
+      if (!origin) return json({ error: "Missing origin" }, 400);
+
+      const passRef = `FRX_PASS_${user_id.slice(0, 8)}_${Date.now()}`;
+      const passRes = await fetch("https://api.flutterwave.com/v3/payments", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${secretKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          tx_ref: passRef,
+          amount: usd,
+          currency: "USD",
+          redirect_url: `${origin}/pricing?pass=verify&gw=flutterwave&days=${passDays}`,
+          payment_options: "card",
+          customer: { email },
+          customizations: {
+            title: "FRELUX",
+            description: `Project Pass (${passDays} days)`,
+          },
+          meta: { purpose: "project_pass", user_id, days: passDays },
+        }),
+      });
+      const passData = await passRes.json().catch(() => null);
+      if (!passRes.ok || !passData?.status || !passData?.data?.link) {
+        return json(
+          { error: passData?.message || "Could not start the pass payment" },
+          passRes.status === 200 ? 502 : passRes.status,
+        );
+      }
+      return json({
+        authorization_url: passData.data.link,
+        reference: passRef,
+      });
     }
 
     // ── Token purchase branch: price ALWAYS server-side ──

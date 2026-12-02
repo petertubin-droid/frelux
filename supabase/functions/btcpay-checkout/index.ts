@@ -1,4 +1,5 @@
 const DOCUMENT_PRINT_USD_CENTS = 109;
+import { PASS_PRICE_USD_CENTS, passPriceUsd } from "../_shared/pass-pricing.ts";
 
 // FRELUX PAY: server-priced BTCPay invoices. No client-supplied amounts or
 // synthetic plan/token pricing are accepted.
@@ -53,11 +54,17 @@ serveWithCors(async (req: Request) => {
     }
     const purpose = body.purpose ?? "subscription";
     const documentId = String(body.document_id ?? body.documentId ?? "").trim();
+    const passDays = Number(body?.days ?? 0);
     const plan = typeof body.plan_id === "string" ? body.plan_id.trim() : "";
     const billingCycle = body.billing_cycle;
     if (
       !(
-        ["subscription", "token_purchase", "document_print"] as unknown[]
+        [
+          "subscription",
+          "token_purchase",
+          "document_print",
+          "project_pass",
+        ] as unknown[]
       ).includes(purpose)
     ) {
       return json({ error: "UNSUPPORTED_PURPOSE" }, 400);
@@ -88,7 +95,12 @@ serveWithCors(async (req: Request) => {
     let itemDescription: string;
     const currency = "USD";
 
-    if (purpose === "document_print") {
+    if (purpose === "project_pass") {
+      const usd = passPriceUsd(passDays);
+      if (usd === null) return json({ error: "UNSUPPORTED_PASS_LENGTH" }, 400);
+      amountMinor = PASS_PRICE_USD_CENTS[passDays];
+      itemDescription = `FRELUX Project Pass (${passDays} days)`;
+    } else if (purpose === "document_print") {
       if (!documentId || documentId.length > 200) {
         return json({ error: "MISSING_DOCUMENT_ID" }, 400);
       }
@@ -164,6 +176,7 @@ serveWithCors(async (req: Request) => {
         userId,
         purpose,
         documentId,
+        days: passDays,
         plan: purpose === "subscription" ? plan : null,
         billingCycle: purpose === "subscription" ? billingCycle : null,
         tokenAmount,

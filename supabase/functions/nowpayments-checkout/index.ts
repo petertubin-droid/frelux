@@ -1,4 +1,5 @@
 const DOCUMENT_PRINT_USD_CENTS = 109;
+import { PASS_PRICE_USD_CENTS, passPriceUsd } from "../_shared/pass-pricing.ts";
 
 // FRELUX PAY: server-priced NOWPayments invoices. No client-supplied amounts or
 // synthetic plan/token pricing are accepted.
@@ -55,6 +56,7 @@ serveWithCors(async (req: Request) => {
     // id, so one settled invoice can only ever unlock the document it was
     // created for.
     const documentId = String(body.document_id ?? body.documentId ?? "").trim();
+    const passDays = Number(body?.days ?? 0);
     const plan = typeof body.plan_id === "string" ? body.plan_id.trim() : "";
     const billingCycle = body.billing_cycle;
     const payCurrency =
@@ -64,7 +66,12 @@ serveWithCors(async (req: Request) => {
 
     if (
       !(
-        ["subscription", "token_purchase", "document_print"] as unknown[]
+        [
+          "subscription",
+          "token_purchase",
+          "document_print",
+          "project_pass",
+        ] as unknown[]
       ).includes(purpose)
     ) {
       return json({ error: "UNSUPPORTED_PURPOSE" }, 400);
@@ -92,7 +99,12 @@ serveWithCors(async (req: Request) => {
     let itemDescription: string;
     const currency = "USD";
 
-    if (purpose === "document_print") {
+    if (purpose === "project_pass") {
+      const usd = passPriceUsd(passDays);
+      if (usd === null) return json({ error: "UNSUPPORTED_PASS_LENGTH" }, 400);
+      amountMinor = PASS_PRICE_USD_CENTS[passDays];
+      itemDescription = `FRELUX Project Pass (${passDays} days)`;
+    } else if (purpose === "document_print") {
       if (!documentId || documentId.length > 200) {
         return json({ error: "MISSING_DOCUMENT_ID" }, 400);
       }
@@ -250,9 +262,11 @@ serveWithCors(async (req: Request) => {
       return json({ error: "INVALID_PRICE_CONFIGURATION" }, 503);
     }
     const orderId =
-      purpose === "document_print"
-        ? `FRX-PRINT-${documentId}`
-        : `FRX-${crypto.randomUUID()}`;
+      purpose === "project_pass"
+        ? `FRX-PASS-${passDays}-${userId.slice(0, 8)}`
+        : purpose === "document_print"
+          ? `FRX-PRINT-${documentId}`
+          : `FRX-${crypto.randomUUID()}`;
     const ipnCallbackUrl = `${supabaseUrl}/functions/v1/nowpayments-webhook`;
     const successUrl = `${siteUrl.origin}/dashboard?payment=nowpayments_success&orderId=${encodeURIComponent(orderId)}`;
     const cancelUrl = `${siteUrl.origin}/pricing`;
