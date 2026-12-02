@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildFullBuildingSample,
   buildHomeSamples,
-  getSampleMarkets,
 } from "@/lib/home/bungalow-sample";
 import { findBuildingPreset } from "@/lib/measurement/building-presets";
 import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
