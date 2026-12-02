@@ -22,6 +22,7 @@ import {
   type Tool,
   type ToolCategoryId,
 } from "@/config/construction-tools";
+import { sortByBuildStage } from "@/config/tool-stages";
 import {
   DOMAIN_LABELS,
   ENGINE_DOMAINS,
@@ -171,7 +172,7 @@ export default function ConstructionTools() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return CONSTRUCTION_TOOLS.filter((tool) => {
+    const matches = CONSTRUCTION_TOOLS.filter((tool) => {
       const inCategory =
         activeCategory === "all" || tool.category === activeCategory;
       if (!inCategory) return false;
@@ -182,6 +183,9 @@ export default function ConstructionTools() {
         `${getMarketToolCopy(tool.slug, marketCode, tool).title} ${getMarketToolCopy(tool.slug, marketCode, tool).does} ${getMarketToolCopy(tool.slug, marketCode, tool).gets} ${tool.title} ${tool.does} ${tool.gets} ${tool.benefit ?? ""} ${tool.category}`.toLowerCase();
       return q.split(/\s+/).every((w) => haystack.includes(w));
     });
+    // Build order, not build history: a reader scrolling this page follows the
+    // stages of a real project rather than the order the tools were written.
+    return sortByBuildStage(matches);
   }, [query, activeCategory, marketCode, activeDomain]);
 
   // Every category with at least one tool in the current filter, in catalogue

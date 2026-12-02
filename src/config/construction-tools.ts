@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { sortByBuildStage } from "./tool-stages";
 import {
   Paintbrush,
   Square,
@@ -1770,12 +1771,15 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
 
 ];
 
-/** Tools ordered for the navbar dropdown: only navVisible tools, grouped by category. */
+/**
+ * Tools ordered for the navbar dropdown: only navVisible tools, grouped by
+ * category, and inside each category in the order a project needs them.
+ */
 export function navToolsByCategory() {
   return TOOL_CATEGORIES.map((cat) => ({
     category: cat,
-    tools: CONSTRUCTION_TOOLS.filter(
-      (t) => t.category === cat.id && t.navVisible,
+    tools: sortByBuildStage(
+      CONSTRUCTION_TOOLS.filter((t) => t.category === cat.id && t.navVisible),
     ),
   })).filter((g) => g.tools.length > 0);
 }

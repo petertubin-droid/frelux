@@ -121,6 +121,36 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
     label: "Materials & Finishes",
     tools: [
       {
+        to: "/waterproofing",
+        label: "Waterproofing",
+        benefit: "",
+      },
+      {
+        to: "/plastering-calculator",
+        label: "Plastering & Rendering",
+        benefit: "",
+      },
+      {
+        to: "/insulation-calculator",
+        label: "Insulation Takeoff",
+        benefit: "",
+      },
+      {
+        to: "/eifs-wall-estimator",
+        label: "EIFS / ETICS Wall Estimator",
+        benefit: "",
+      },
+      {
+        to: "/defs-calculator",
+        label: "DEFS Calculator",
+        benefit: "",
+      },
+      {
+        to: "/plaster-render-calculator",
+        label: "Plaster & Render Systems Calculator",
+        benefit: "",
+      },
+      {
         to: "/paint-calculator",
         label: "Paint Calculator",
         benefit: "Buckets · Cost · Project estimate",
@@ -161,43 +191,13 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
-        to: "/waterproofing",
-        label: "Waterproofing",
+        to: "/surface-assessment",
+        label: "Surface Assessment",
         benefit: "",
       },
       {
         to: "/wall-finish-estimator",
         label: "Wall Finish Estimator",
-        benefit: "",
-      },
-      {
-        to: "/plastering-calculator",
-        label: "Plastering & Rendering",
-        benefit: "",
-      },
-      {
-        to: "/insulation-calculator",
-        label: "Insulation Takeoff",
-        benefit: "",
-      },
-      {
-        to: "/eifs-wall-estimator",
-        label: "EIFS / ETICS Wall Estimator",
-        benefit: "",
-      },
-      {
-        to: "/defs-calculator",
-        label: "DEFS Calculator",
-        benefit: "",
-      },
-      {
-        to: "/plaster-render-calculator",
-        label: "Plaster & Render Systems Calculator",
-        benefit: "",
-      },
-      {
-        to: "/surface-assessment",
-        label: "Surface Assessment",
         benefit: "",
       },
     ],
@@ -207,29 +207,14 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
     label: "Building Structure",
     tools: [
       {
-        to: "/german-floor-calculator",
-        label: "German Floor Calculator",
-        benefit: "Cement · Granite · Hardcore",
+        to: "/mathematical-plan-elevation",
+        label: "Mathematical Plan Elevation",
+        benefit: "Reads your plan, then calculates it with its own maths",
       },
       {
-        to: "/fence-block-calculator",
-        label: "Fence Block Calculator",
-        benefit: "Coaches · Trips · Blocks",
-      },
-      {
-        to: "/masonry-calculator",
-        label: "Masonry & Blockwork",
-        benefit: "",
-      },
-      {
-        to: "/drywall-calculator",
-        label: "Drywall & Partitions",
-        benefit: "",
-      },
-      {
-        to: "/paving-calculator",
-        label: "Paving & External Works",
-        benefit: "",
+        to: "/build-to-roof-estimator",
+        label: "Build-to-Roof Estimator",
+        benefit: "Foundation to roof",
       },
       {
         to: "/temporary-works-calculator",
@@ -242,38 +227,18 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
-        to: "/mathematical-plan-elevation",
-        label: "Mathematical Plan Elevation",
-        benefit: "Reads your plan, then calculates it with its own maths",
-      },
-      {
-        to: "/build-to-roof-estimator",
-        label: "Build-to-Roof Estimator",
-        benefit: "Foundation to roof",
-      },
-      {
-        to: "/structural-calculator",
-        label: "Concrete & Structural",
-        benefit: "",
-      },
-      {
-        to: "/beam-analysis",
-        label: "Beam Analysis",
-        benefit: "",
-      },
-      {
-        to: "/concrete-takeoff-calculator",
-        label: "Concrete Slab Takeoff",
-        benefit: "Free quantity takeoff",
-      },
-      {
         to: "/earthworks-cut-fill",
         label: "Earthworks Cut & Fill",
         benefit: "",
       },
       {
-        to: "/roof-framing-calculator",
-        label: "Roof Framing & Board Feet",
+        to: "/german-floor-calculator",
+        label: "German Floor Calculator",
+        benefit: "Cement · Granite · Hardcore",
+      },
+      {
+        to: "/structural-calculator",
+        label: "Concrete & Structural",
         benefit: "",
       },
       {
@@ -287,28 +252,8 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
-        to: "/icf-wall-estimator",
-        label: "ICF Wall Estimator",
-        benefit: "Blocks · Core m³ · Rebar",
-      },
-      {
-        to: "/rainwater-gutter-soffit-cost-estimator",
-        label: "Soffit, Fascia & Gutter",
-        benefit: "",
-      },
-      {
         to: "/water-tower-staging-estimator",
         label: "Overhead Water Tank Staging",
-        benefit: "",
-      },
-      {
-        to: "/structural-steel-i-beam-calculator",
-        label: "Steel I-Beam Weight",
-        benefit: "",
-      },
-      {
-        to: "/foundation",
-        label: "Foundation Cost Estimate",
         benefit: "",
       },
       {
@@ -317,9 +262,64 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/foundation",
+        label: "Foundation Cost Estimate",
+        benefit: "",
+      },
+      {
+        to: "/masonry-calculator",
+        label: "Masonry & Blockwork",
+        benefit: "",
+      },
+      {
+        to: "/beam-analysis",
+        label: "Beam Analysis",
+        benefit: "",
+      },
+      {
+        to: "/concrete-takeoff-calculator",
+        label: "Concrete Slab Takeoff",
+        benefit: "Free quantity takeoff",
+      },
+      {
+        to: "/icf-wall-estimator",
+        label: "ICF Wall Estimator",
+        benefit: "Blocks · Core m³ · Rebar",
+      },
+      {
+        to: "/structural-steel-i-beam-calculator",
+        label: "Steel I-Beam Weight",
+        benefit: "",
+      },
+      {
         to: "/tall-building-structure",
         label: "Tall Building Structure",
         benefit: "Wind , Seismic , Piles",
+      },
+      {
+        to: "/roof-framing-calculator",
+        label: "Roof Framing & Board Feet",
+        benefit: "",
+      },
+      {
+        to: "/rainwater-gutter-soffit-cost-estimator",
+        label: "Soffit, Fascia & Gutter",
+        benefit: "",
+      },
+      {
+        to: "/drywall-calculator",
+        label: "Drywall & Partitions",
+        benefit: "",
+      },
+      {
+        to: "/fence-block-calculator",
+        label: "Fence Block Calculator",
+        benefit: "Coaches · Trips · Blocks",
+      },
+      {
+        to: "/paving-calculator",
+        label: "Paving & External Works",
+        benefit: "",
       },
     ],
   },
@@ -327,6 +327,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
     id: "services",
     label: "Building Services",
     tools: [
+      {
+        to: "/material-advisor",
+        label: "Climate Material Advisor",
+        benefit: "",
+      },
       {
         to: "/drainage-calculator",
         label: "External Drainage Takeoff",
@@ -377,11 +382,6 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         label: "Live Material Price Index",
         benefit: "",
       },
-      {
-        to: "/material-advisor",
-        label: "Climate Material Advisor",
-        benefit: "",
-      },
     ],
   },
   {
@@ -426,83 +426,13 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "Room by room · Strip out · Repaint",
       },
       {
-        to: "/diaspora-budget-tracker",
-        label: "Diaspora Budget & Inflation Tracker",
-        benefit: "",
-      },
-      {
-        to: "/boq-generator",
-        label: "BOQ Generator",
-        benefit: "",
-      },
-      {
-        to: "/labour-estimator",
-        label: "Labour Cost",
-        benefit: "",
-      },
-      {
-        to: "/margin-calculator",
-        label: "Margin Calculator",
-        benefit: "",
-      },
-      {
-        to: "/quote-check",
-        label: "Quote Check",
-        benefit: "",
-      },
-      {
-        to: "/cash-flow-timeline",
-        label: "Cash-Flow Timeline",
-        benefit: "",
-      },
-      {
-        to: "/regional-cost-index",
-        label: "Regional Cost Index",
-        benefit: "",
-      },
-      {
-        to: "/project-timeline",
-        label: "Project Timeline",
-        benefit: "",
-      },
-      {
-        to: "/construction-sequence",
-        label: "Construction Sequence",
-        benefit: "",
-      },
-      {
-        to: "/maintenance-planner",
-        label: "Maintenance Planner",
-        benefit: "",
-      },
-      {
-        to: "/warranty-certificate",
-        label: "Warranty Certificate",
-        benefit: "",
-      },
-      {
-        to: "/contractor-credit",
-        label: "Contractor Credit",
-        benefit: "",
-      },
-      {
         to: "/carbon-footprint",
         label: "Embodied Carbon Estimator",
         benefit: "",
       },
       {
-        to: "/circular-reuse",
-        label: "Demolition Recovery",
-        benefit: "",
-      },
-      {
         to: "/conversational-estimator",
         label: "Conversational Estimator",
-        benefit: "",
-      },
-      {
-        to: "/estimate-refresh",
-        label: "Estimate Refresh",
         benefit: "",
       },
       {
@@ -526,8 +456,78 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/circular-reuse",
+        label: "Demolition Recovery",
+        benefit: "",
+      },
+      {
+        to: "/warranty-certificate",
+        label: "Warranty Certificate",
+        benefit: "",
+      },
+      {
+        to: "/maintenance-planner",
+        label: "Maintenance Planner",
+        benefit: "",
+      },
+      {
+        to: "/regional-cost-index",
+        label: "Regional Cost Index",
+        benefit: "",
+      },
+      {
+        to: "/labour-estimator",
+        label: "Labour Cost",
+        benefit: "",
+      },
+      {
+        to: "/margin-calculator",
+        label: "Margin Calculator",
+        benefit: "",
+      },
+      {
+        to: "/contractor-credit",
+        label: "Contractor Credit",
+        benefit: "",
+      },
+      {
         to: "/preliminaries",
         label: "Preliminaries",
+        benefit: "",
+      },
+      {
+        to: "/boq-generator",
+        label: "BOQ Generator",
+        benefit: "",
+      },
+      {
+        to: "/quote-check",
+        label: "Quote Check",
+        benefit: "",
+      },
+      {
+        to: "/diaspora-budget-tracker",
+        label: "Diaspora Budget & Inflation Tracker",
+        benefit: "",
+      },
+      {
+        to: "/cash-flow-timeline",
+        label: "Cash-Flow Timeline",
+        benefit: "",
+      },
+      {
+        to: "/project-timeline",
+        label: "Project Timeline",
+        benefit: "",
+      },
+      {
+        to: "/construction-sequence",
+        label: "Construction Sequence",
+        benefit: "",
+      },
+      {
+        to: "/estimate-refresh",
+        label: "Estimate Refresh",
         benefit: "",
       },
     ],
@@ -568,16 +568,6 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
-        to: "/global-site-safety-estimator",
-        label: "Global Site Safety & PPE Estimator",
-        benefit: "",
-      },
-      {
-        to: "/defect-diagnosis",
-        label: "Defect Diagnosis",
-        benefit: "",
-      },
-      {
         to: "/bim-ifc-import",
         label: "BIM / IFC Import",
         benefit: "",
@@ -588,8 +578,18 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/global-site-safety-estimator",
+        label: "Global Site Safety & PPE Estimator",
+        benefit: "",
+      },
+      {
         to: "/field-sync",
         label: "Field Sync",
+        benefit: "",
+      },
+      {
+        to: "/defect-diagnosis",
+        label: "Defect Diagnosis",
         benefit: "",
       },
       {

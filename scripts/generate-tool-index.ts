@@ -14,6 +14,7 @@ import {
   CONSTRUCTION_TOOLS,
   TOOL_CATEGORIES,
 } from "../src/config/construction-tools";
+import { sortByBuildStage } from "../src/config/tool-stages";
 
 const addr = (to?: string, slug?: string) =>
   (to ?? (slug ? `/${slug}` : "")).replace(/\/+$/, "") || "/";
@@ -25,8 +26,8 @@ const routes = [...new Set(CONSTRUCTION_TOOLS.map((t) => addr(t.to, t.slug)))]
 const groups = TOOL_CATEGORIES.map((cat) => ({
   id: cat.id,
   label: cat.label,
-  tools: CONSTRUCTION_TOOLS.filter(
-    (t) => t.category === cat.id && t.navVisible,
+  tools: sortByBuildStage(
+    CONSTRUCTION_TOOLS.filter((t) => t.category === cat.id && t.navVisible),
   ).map((t) => ({
     to: addr(t.to, t.slug),
     label: t.title,
