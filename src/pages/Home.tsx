@@ -2,6 +2,7 @@ import Hero from "@/components/home/Hero";
 import CommunityProof from "@/components/home/CommunityProof";
 import ChooseProject from "@/components/home/ChooseProject";
 import HowItWorks from "@/components/home/HowItWorks";
+const SampleBoq = lazy(() => import("@/components/home/SampleBoq"));
 const ToolsSection = lazy(() => import("@/components/home/ToolsSection"));
 const FeaturesSection = lazy(() => import("@/components/home/FeaturesSection"));
 const TestimonialsSection = lazy(
@@ -290,6 +291,12 @@ export default function Home() {
 
       {/* How FRELUX Works, 4-step process */}
       <HowItWorks />
+
+      {/* The document itself: a worked example with the same numbers as the
+          downloadable PDF, so a buyer sees the output before entering anything. */}
+      <Suspense fallback={<SectionSkeleton minHeight={520} />}>
+        <SampleBoq />
+      </Suspense>
 
       {/* Native banner slot, placement "home_native" */}
       <AdSlot

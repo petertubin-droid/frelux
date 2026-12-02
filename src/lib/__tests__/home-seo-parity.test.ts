@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import {
@@ -9,6 +9,12 @@ import {
 import { seoContentMap } from "../../../scripts/seo-content-map.mjs";
 import { HOME_SEO_DESCRIPTION, HOME_SEO_TITLE } from "@/pages/Home";
 import { PREMIUM_ENGINES } from "@/config/premium-engines";
+import {
+  PAYMENT_RAILS,
+  SAMPLE_BOQ_LINES,
+  SAMPLE_BOQ_PDF_PATH,
+  SAMPLE_BOQ_SUBTOTAL,
+} from "@/lib/sample-boq";
 
 /**
  * The homepage is the most visited URL and it used to carry two titles: the app
@@ -100,6 +106,8 @@ describe("homepage crawler content", () => {
     ];
     const unresolved = links.filter((link) => {
       if (link === "") return false;
+      // A static file is served from public/, not routed by the app.
+      if (/\.(pdf|png|jpe?g|svg|webp|zip|xml|txt)$/i.test(link)) return false;
       if (link.startsWith("/templates/")) return false;
       return !app.includes(`path="${link}"`);
     });
@@ -108,6 +116,59 @@ describe("homepage crawler content", () => {
 
   it("has no em or en dashes", () => {
     expect(home).not.toMatch(/[\u2013\u2014]/);
+  });
+});
+
+describe("sample bill of quantities", () => {
+  it("uses the same lines on the page as the PDF is generated from", async () => {
+    const shared = await import("../../../scripts/lib/sample-boq.mjs");
+    expect(shared.SAMPLE_LINES).toEqual(SAMPLE_BOQ_LINES);
+    expect(shared.pricedSubtotal).toBe(SAMPLE_BOQ_SUBTOTAL);
+  });
+
+  it("keeps the unpriced line out of the subtotal instead of guessing a rate", () => {
+    const unpriced = SAMPLE_BOQ_LINES.filter((line) => line.rate === null);
+    expect(unpriced).toHaveLength(1);
+    const recomputed = SAMPLE_BOQ_LINES.filter(
+      (line) => line.rate !== null,
+    ).reduce((sum, line) => sum + line.qty * (line.rate as number), 0);
+    expect(SAMPLE_BOQ_SUBTOTAL).toBe(recomputed);
+    expect(SAMPLE_BOQ_SUBTOTAL).toBe(359400);
+  });
+
+  it("ships the PDF the page links to", () => {
+    const file = join(ROOT, "public", SAMPLE_BOQ_PDF_PATH.replace(/^\//, ""));
+    const pdf = readFileSync(file);
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(pdf.length).toBeGreaterThan(2000);
+  });
+
+  it("describes the sample in the crawler body with the same figures", () => {
+    expect(home).toMatch(/<h2>See a Sample Bill of Quantities<\/h2>/);
+    for (const line of SAMPLE_BOQ_LINES) {
+      expect(home).toContain(line.material);
+    }
+    expect(home).toContain("NGN 359,400");
+    expect(home).toContain("tax_not_determined");
+    expect(home).toContain("unpriced");
+    expect(home).toContain(`href="${SAMPLE_BOQ_PDF_PATH}"`);
+  });
+});
+
+describe("payment rails named on the page", () => {
+  it("names only rails that have a checkout function", () => {
+    const functions = readdirSync(join(ROOT, "supabase", "functions"));
+    const map: Record<string, string> = {
+      Paystack: "paystack-checkout",
+      Flutterwave: "flutterwave-checkout",
+      NOWPayments: "nowpayments-checkout",
+      "BTCPay Server": "btcpay-checkout",
+    };
+    for (const rail of PAYMENT_RAILS) {
+      expect(map[rail], `no checkout function mapped for ${rail}`).toBeTruthy();
+      expect(functions).toContain(map[rail]);
+      expect(home).toContain(rail);
+    }
   });
 });
 
