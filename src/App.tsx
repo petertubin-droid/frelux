@@ -145,6 +145,7 @@ const QuoteShare = lazy(() => import("@/pages/QuoteShare"));
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Profile = lazy(() => import("@/pages/Profile"));
 const Pricing = lazy(() => import("@/pages/Pricing"));
+const ConfirmSummary = lazy(() => import("@/pages/ConfirmSummary"));
 const Verify = lazy(() => import("@/pages/Verify"));
 const Metrics = lazy(() => import("@/pages/Metrics"));
 const DataRequest = lazy(() => import("@/pages/legal/DataRequest"));
@@ -1410,6 +1411,14 @@ export default function App() {
                           element={
                             <Suspense fallback={<PageLoader />}>
                               <Pricing />
+                            </Suspense>
+                          }
+                        />
+                        <Route
+                          path="/confirm-summary"
+                          element={
+                            <Suspense fallback={<PageLoader />}>
+                              <ConfirmSummary />
                             </Suspense>
                           }
                         />

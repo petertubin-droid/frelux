@@ -55,7 +55,10 @@ import { downloadBoqXlsx } from "@/lib/boq/xlsx";
 import ScreenProtection from "@/components/documents/ScreenProtection";
 import PrintPaywallModal from "@/components/documents/PrintPaywallModal";
 import DocumentSubscriptionGate from "@/components/documents/DocumentSubscriptionGate";
-import { requestDocumentEmail } from "@/lib/documents/document-lead";
+import {
+  requestAnonymousSummary,
+  requestDocumentEmail,
+} from "@/lib/documents/document-lead";
 import {
   canExportBoqSummary,
   canExportDocuments,
@@ -2014,7 +2017,7 @@ export default function BoqStudio() {
                 setShowDocumentGate(false);
                 exportPrint();
               }}
-              onEmailSummary={() => {
+              onEmailSummary={(email?: string) => {
                 // Send only what is actually on this document. If the compiled
                 // BOQ exposes no line items, the gate hides the offer rather
                 // than mailing an empty summary.
@@ -2043,11 +2046,16 @@ export default function BoqStudio() {
                   }
                   if (lines.length >= 40) break;
                 }
-                return requestDocumentEmail({
+                const payload = {
                   documentId: doc?.reference || documentId || "boq-studio",
                   documentTitle: doc?.title || "BOQ Studio Document",
                   lines,
-                });
+                };
+                // No account: the server mails a confirmation link first, so the
+                // address is proven before anything is sent to it.
+                return email
+                  ? requestAnonymousSummary({ ...payload, email })
+                  : requestDocumentEmail(payload);
               }}
               onFreeExport={() => {
                 if (!compiled) return;

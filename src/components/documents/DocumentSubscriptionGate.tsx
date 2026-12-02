@@ -44,7 +44,11 @@ export interface DocumentSubscriptionGateProps {
    * Emails the on-screen summary to the visitor's own address. Offered where the
    * page has real line items to send, which is why it is optional.
    */
-  onEmailSummary?: () => Promise<{ ok: boolean; error?: string }>;
+  /**
+   * Emails the summary. Passes an address only when the visitor has no account;
+   * signed-in visitors are mailed at their own account address.
+   */
+  onEmailSummary?: (email?: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
 /**
@@ -76,6 +80,7 @@ export function DocumentSubscriptionGate({
   const [freeExportState, setFreeExportState] = useState<"idle" | "used">(
     "idle",
   );
+  const [leadEmail, setLeadEmail] = useState("");
   const [emailState, setEmailState] = useState<
     "idle" | "sending" | "sent" | "failed"
   >("idle");
@@ -171,25 +176,57 @@ export function DocumentSubscriptionGate({
             </Link>
 
             {onEmailSummary && (
-              <button
-                type="button"
-                disabled={emailState === "sending" || emailState === "sent"}
-                onClick={() => {
-                  setEmailState("sending");
-                  void onEmailSummary().then((result) => {
-                    setEmailState(result.ok ? "sent" : "failed");
-                  });
-                }}
-                className="mt-1 text-xs font-semibold text-slate-600 underline underline-offset-2 transition hover:text-brand-purple disabled:opacity-60"
-              >
-                {emailState === "sent"
-                  ? "Sent. Check your inbox."
-                  : emailState === "sending"
-                    ? "Sending..."
-                    : emailState === "failed"
-                      ? "Could not send. Try again."
-                      : "Or email me this summary free"}
-              </button>
+              <div className="mt-1">
+                {!auth.user && (
+                  <label className="block text-left">
+                    <span className="sr-only">Your email address</span>
+                    <input
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      value={leadEmail}
+                      onChange={(event) => {
+                        setLeadEmail(event.target.value);
+                        if (emailState === "failed") setEmailState("idle");
+                      }}
+                      placeholder="you@example.com"
+                      disabled={
+                        emailState === "sending" || emailState === "sent"
+                      }
+                      className="mb-2 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 outline-none focus:border-brand-purple disabled:bg-slate-50"
+                    />
+                  </label>
+                )}
+                <button
+                  type="button"
+                  disabled={
+                    emailState === "sending" ||
+                    emailState === "sent" ||
+                    (!auth.user && leadEmail.trim().length === 0)
+                  }
+                  onClick={() => {
+                    setEmailState("sending");
+                    void onEmailSummary(
+                      auth.user ? undefined : leadEmail.trim(),
+                    ).then((result) => {
+                      setEmailState(result.ok ? "sent" : "failed");
+                    });
+                  }}
+                  className="text-xs font-semibold text-slate-600 underline underline-offset-2 transition hover:text-brand-purple disabled:opacity-60"
+                >
+                  {emailState === "sent"
+                    ? auth.user
+                      ? "Sent. Check your inbox."
+                      : "Check your inbox to confirm."
+                    : emailState === "sending"
+                      ? "Sending..."
+                      : emailState === "failed"
+                        ? "Could not send. Try again."
+                        : auth.user
+                          ? "Or email me this summary free"
+                          : "Email me this summary free"}
+                </button>
+              </div>
             )}
 
             {onFreeExport && (
