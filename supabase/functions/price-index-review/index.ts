@@ -26,21 +26,28 @@ function json(payload: unknown, status = 200) {
 }
 
 serveWithCors(async (req: Request): Promise<Response> => {
-  if (req.method !== "POST") return json({ ok: false, error: "Use POST." }, 405);
+  if (req.method !== "POST")
+    return json({ ok: false, error: "Use POST." }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   if (!url || !serviceKey || !anonKey) {
-    return json({ ok: false, error: "Pricing service is not configured." }, 500);
+    return json(
+      { ok: false, error: "Pricing service is not configured." },
+      500,
+    );
   }
 
   const userId = await getVerifiedUserId(req);
-  if (!userId) return json({ ok: false, error: "Sign in to review prices." }, 401);
+  if (!userId)
+    return json({ ok: false, error: "Sign in to review prices." }, 401);
 
   // Service-role client: this function performs the write, but only after the
   // caller is proven to be an administrator.
-  const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
+  const supabase = createClient(url, serviceKey, {
+    auth: { persistSession: false },
+  });
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -58,7 +65,8 @@ serveWithCors(async (req: Request): Promise<Response> => {
     return json({ ok: false, error: "Invalid JSON body." }, 400);
   }
 
-  const note = typeof body.note === "string" ? body.note.trim().slice(0, 500) : null;
+  const note =
+    typeof body.note === "string" ? body.note.trim().slice(0, 500) : null;
 
   const audit = async (entry: {
     action: string;
@@ -83,7 +91,10 @@ serveWithCors(async (req: Request): Promise<Response> => {
   // ── City management ─────────────────────────────────────
   if (body.action === "toggle_city") {
     if (!body.city_slug || typeof body.is_active !== "boolean") {
-      return json({ ok: false, error: "City and target state are required." }, 400);
+      return json(
+        { ok: false, error: "City and target state are required." },
+        400,
+      );
     }
     const { data: before } = await supabase
       .from("market_cities")
@@ -94,9 +105,13 @@ serveWithCors(async (req: Request): Promise<Response> => {
 
     const { error } = await supabase
       .from("market_cities")
-      .update({ is_active: body.is_active, updated_at: new Date().toISOString() })
+      .update({
+        is_active: body.is_active,
+        updated_at: new Date().toISOString(),
+      })
       .eq("slug", body.city_slug);
-    if (error) return json({ ok: false, error: "The city could not be updated." }, 500);
+    if (error)
+      return json({ ok: false, error: "The city could not be updated." }, 500);
 
     await audit({
       action: body.is_active ? "city_enabled" : "city_disabled",
@@ -106,7 +121,11 @@ serveWithCors(async (req: Request): Promise<Response> => {
       after: { is_active: body.is_active },
       note,
     });
-    return json({ ok: true, city_slug: body.city_slug, is_active: body.is_active });
+    return json({
+      ok: true,
+      city_slug: body.city_slug,
+      is_active: body.is_active,
+    });
   }
 
   // ── Submission review ───────────────────────────────────
@@ -120,8 +139,10 @@ serveWithCors(async (req: Request): Promise<Response> => {
     .eq("id", body.submission_id)
     .maybeSingle();
 
-  if (fetchError) return json({ ok: false, error: "The submission could not be read." }, 500);
-  if (!submission) return json({ ok: false, error: "Unknown submission." }, 404);
+  if (fetchError)
+    return json({ ok: false, error: "The submission could not be read." }, 500);
+  if (!submission)
+    return json({ ok: false, error: "Unknown submission." }, 404);
 
   if (body.action === "flag") {
     const { error } = await supabase
@@ -133,7 +154,11 @@ serveWithCors(async (req: Request): Promise<Response> => {
         reviewed_at: new Date().toISOString(),
       })
       .eq("id", submission.id);
-    if (error) return json({ ok: false, error: "The submission could not be flagged." }, 500);
+    if (error)
+      return json(
+        { ok: false, error: "The submission could not be flagged." },
+        500,
+      );
 
     // If this submission had already reached a live price, pull that price out
     // of circulation until it is resolved.
@@ -164,7 +189,11 @@ serveWithCors(async (req: Request): Promise<Response> => {
         reviewed_at: new Date().toISOString(),
       })
       .eq("id", submission.id);
-    if (error) return json({ ok: false, error: "The submission could not be rejected." }, 500);
+    if (error)
+      return json(
+        { ok: false, error: "The submission could not be rejected." },
+        500,
+      );
 
     await audit({
       action: "submission_rejected",
@@ -206,7 +235,7 @@ serveWithCors(async (req: Request): Promise<Response> => {
     price_type: "material",
     ref_id: material.id,
     price: Number(submission.price),
-    currency: "NGN",
+    currency: submission.currency,
     effective_date: new Date().toISOString().slice(0, 10),
     is_active: true,
     market: submission.market,
@@ -248,7 +277,8 @@ serveWithCors(async (req: Request): Promise<Response> => {
       .from("estimation_prices")
       .update({ ...priceRow, supporting_submissions: 1 })
       .eq("id", priceId);
-    if (error) return json({ ok: false, error: "The price could not be updated." }, 500);
+    if (error)
+      return json({ ok: false, error: "The price could not be updated." }, 500);
     await audit({
       action: "price_updated",
       entity: "estimation_prices",
@@ -280,9 +310,10 @@ serveWithCors(async (req: Request): Promise<Response> => {
   await supabase.from("estimation_price_history").insert({
     price_type: "material",
     ref_id: material.id,
+    market: submission.market,
     old_price: previousPrice,
     new_price: priceRow.price,
-    currency: "NGN",
+    currency: submission.currency,
     changed_by: userId,
     change_reason: `Approved supplier submission${submission.vendor ? ` (${submission.vendor})` : ""}`,
   });
@@ -305,7 +336,8 @@ serveWithCors(async (req: Request): Promise<Response> => {
     console.error("submission status update failed", updateError.message);
     return json({
       ok: true,
-      warning: "Price published, but the submission record could not be updated.",
+      warning:
+        "Price published, but the submission record could not be updated.",
       price_id: priceId,
     });
   }

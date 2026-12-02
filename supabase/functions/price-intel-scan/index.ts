@@ -1855,6 +1855,7 @@ serveWithCors(async (req: Request) => {
       await supabase.from("estimation_price_history").insert({
         price_type: "material",
         ref_id: material.id,
+        market,
         old_price: current ? Number(current.price) : null,
         new_price: median,
         currency,

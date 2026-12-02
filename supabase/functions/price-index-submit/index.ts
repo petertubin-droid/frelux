@@ -1,8 +1,8 @@
 // Live Material Price Index, price submission endpoint.
 //
 // Public write path. Everything a client could tamper with is validated here:
-// the city must exist and be enabled, the price must be a plausible positive
-// naira amount, the basis must be one of the four recorded kinds, and a source
+// the market must be configured, a submitted city must belong to it, and price
+// input is a positive amount in that market's configured local currency.
 // link must be well formed if given. Duplicates inside 24 hours are refused so
 // one supplier cannot seed a market sample by resubmitting.
 //
@@ -18,8 +18,13 @@ import {
   rateLimitHeaders,
 } from "../_shared/rate-limit.ts";
 
-const PRICE_KINDS = ["retail", "wholesale", "delivery_inclusive", "ex_depot"] as const;
-const MAX_PRICE = 500_000_000; // ₦500m: above this it is a data-entry error.
+const PRICE_KINDS = [
+  "retail",
+  "wholesale",
+  "delivery_inclusive",
+  "ex_depot",
+] as const;
+const MAX_PRICE = Number.MAX_SAFE_INTEGER; // Numeric-safety ceiling, not a local-price benchmark.
 
 type Body = {
   market?: string;
@@ -35,7 +40,11 @@ type Body = {
   estimation_material_id?: string | null;
 };
 
-function json(payload: unknown, status = 200, headers: Record<string, string> = {}) {
+function json(
+  payload: unknown,
+  status = 200,
+  headers: Record<string, string> = {},
+) {
   return new Response(JSON.stringify(payload), {
     status,
     headers: { "Content-Type": "application/json", ...headers },
@@ -98,12 +107,16 @@ async function matchMaterial(
 }
 
 serveWithCors(async (req: Request): Promise<Response> => {
-  if (req.method !== "POST") return json({ ok: false, error: "Use POST." }, 405);
+  if (req.method !== "POST")
+    return json({ ok: false, error: "Use POST." }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !serviceKey) {
-    return json({ ok: false, error: "Pricing service is not configured." }, 500);
+    return json(
+      { ok: false, error: "Pricing service is not configured." },
+      500,
+    );
   }
 
   const limit = checkRateLimit(await getRateLimitKey(req), {
@@ -112,7 +125,10 @@ serveWithCors(async (req: Request): Promise<Response> => {
   });
   if (!limit.allowed) {
     return json(
-      { ok: false, error: "Too many submissions from this address. Try again shortly." },
+      {
+        ok: false,
+        error: "Too many submissions from this address. Try again shortly.",
+      },
       429,
       rateLimitHeaders(limit.remaining, limit.resetAt),
     );
@@ -125,10 +141,35 @@ serveWithCors(async (req: Request): Promise<Response> => {
     return json({ ok: false, error: "Invalid JSON body." }, 400);
   }
 
-  const market = (body.market ?? "NG").toUpperCase();
-  if (market !== "NG") {
-    return json({ ok: false, error: "The index currently collects Nigerian prices only." }, 400);
+  const market = String(body.market ?? "NG").toUpperCase();
+  if (!/^[A-Z]{2}$/.test(market)) {
+    return json(
+      { ok: false, error: "Choose a valid two-letter market code." },
+      400,
+    );
   }
+
+  const supabase = createClient(url, serviceKey, {
+    auth: { persistSession: false },
+  });
+  const { data: marketProfile } = await supabase
+    .from("market_profiles")
+    .select("country_code,country_name,currency_code,status")
+    .eq("country_code", market)
+    .maybeSingle();
+  if (
+    !marketProfile ||
+    ["unsupported", "test_only"].includes(String(marketProfile.status))
+  ) {
+    return json(
+      {
+        ok: false,
+        error: "This market is not configured for price submissions yet.",
+      },
+      400,
+    );
+  }
+  const marketCurrency = String(marketProfile.currency_code).toUpperCase();
 
   const itemName = text(body.item_name, 160);
   if (!itemName || itemName.length < 3) {
@@ -143,7 +184,8 @@ serveWithCors(async (req: Request): Promise<Response> => {
     return json(
       {
         ok: false,
-        error: "That price looks like a data-entry error. Check the amount and the sale unit.",
+        error:
+          "That amount is outside the safe numeric range. Check the amount and sale unit.",
       },
       400,
     );
@@ -151,15 +193,18 @@ serveWithCors(async (req: Request): Promise<Response> => {
 
   const priceKind = text(body.price_kind, 24) ?? "retail";
   if (!PRICE_KINDS.includes(priceKind as (typeof PRICE_KINDS)[number])) {
-    return json({ ok: false, error: "Choose retail, wholesale, delivery inclusive or ex-depot." }, 400);
+    return json(
+      {
+        ok: false,
+        error: "Choose retail, wholesale, delivery inclusive or ex-depot.",
+      },
+      400,
+    );
   }
 
-  const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
-
-  // City must exist and be enabled: a price cannot arrive for a market the
-  // index does not track.
+  // A city, when supplied, must belong to this market and be enabled.
   let citySlug: string | null = null;
-  let region = "Nigeria";
+  let region = String(marketProfile.country_name ?? market);
   if (body.city_slug) {
     const { data: city } = await supabase
       .from("market_cities")
@@ -168,17 +213,23 @@ serveWithCors(async (req: Request): Promise<Response> => {
       .eq("country_code", market)
       .maybeSingle();
     if (!city || !city.is_active) {
-      return json({ ok: false, error: "That city is not currently tracked." }, 400);
+      return json(
+        { ok: false, error: "That city is not currently tracked." },
+        400,
+      );
     }
     citySlug = city.slug as string;
-    region = (city.state as string | null) ?? "Nigeria";
+    region = (city.state as string | null) ?? region;
   }
 
   const supplier = text(body.vendor, 120);
   const sourceUrl = validUrl(text(body.source_url, 600));
   if (body.source_url && !sourceUrl) {
     return json(
-      { ok: false, error: "The source link must be a full http or https address." },
+      {
+        ok: false,
+        error: "The source link must be a full http or https address.",
+      },
       400,
     );
   }
@@ -208,7 +259,8 @@ serveWithCors(async (req: Request): Promise<Response> => {
     return json({
       ok: true,
       duplicate: true,
-      message: "This exact price was already submitted today and is waiting for review.",
+      message:
+        "This exact price was already submitted today and is waiting for review.",
     });
   }
 
@@ -222,7 +274,7 @@ serveWithCors(async (req: Request): Promise<Response> => {
       estimation_material_id: materialId,
       vendor: supplier,
       price,
-      currency: "NGN",
+      currency: marketCurrency,
       unit: text(body.unit, 40),
       price_kind: priceKind,
       source_url: sourceUrl,
@@ -236,16 +288,24 @@ serveWithCors(async (req: Request): Promise<Response> => {
   if (error) {
     // A unique-index collision is the dedupe rule doing its job, not a fault.
     if (error.code === "23505") {
-      return json({ ok: true, duplicate: true, message: "Already submitted today." });
+      return json({
+        ok: true,
+        duplicate: true,
+        message: "Already submitted today.",
+      });
     }
     console.error("price submission failed", error.message);
-    return json({ ok: false, error: "The submission could not be saved." }, 500);
+    return json(
+      { ok: false, error: "The submission could not be saved." },
+      500,
+    );
   }
 
   return json({
     ok: true,
     id: data.id,
     matched_material: Boolean(materialId),
-    message: "Submitted for review. It will not change any price until approved.",
+    message:
+      "Submitted for review. It will not change any price until approved.",
   });
 });

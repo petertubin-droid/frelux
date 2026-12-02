@@ -71,6 +71,10 @@ export type ResolvedIndexPrice =
       delivery_included: boolean | null;
       /** Set when the figure is not what was asked for, e.g. national instead of city. */
       fallback_reason: string | null;
+      /** Badge indicating verification tier */
+      verification_badge?: "3-Source Verified" | "Estimated Range";
+      /** Price range for this material/city */
+      range?: { min: number; max: number };
       /** Everything the calculator must surface alongside the number. */
       warnings: readonly string[];
     }
@@ -89,6 +93,10 @@ export function toSamples(listings: IndexListing[]): Sample[] {
         (listing.verified_at ?? listing.effective_date ?? "").slice(0, 10) ||
         new Date(0).toISOString().slice(0, 10),
       verification_status: listing.verification_status,
+      source_id:
+        listing.supplier_name?.trim().toLowerCase() ||
+        listing.source_url?.trim().toLowerCase() ||
+        null,
     }));
 }
 
@@ -196,6 +204,8 @@ function buildOk(params: {
   citySlug: string | null;
   note: string;
   fallbackReason: string | null;
+  badge?: "3-Source Verified" | "Estimated Range";
+  range?: { min: number; max: number };
 }): ResolvedIndexPrice {
   const { listings } = params;
   const latest = mostRecent(listings);
@@ -215,7 +225,12 @@ function buildOk(params: {
   }
   if (params.fallbackReason) warnings.push(params.fallbackReason);
 
+  const badge =
+    params.badge ??
+    (params.sampleSize >= 3 ? "3-Source Verified" : "Estimated Range");
+
   const indicative =
+    badge === "Estimated Range" ||
     params.confidence !== "verified" ||
     tier === "macro_adjusted_reference" ||
     tier === "baseline_reference";
@@ -241,6 +256,8 @@ function buildOk(params: {
     source_url: latest?.source_url ?? null,
     delivery_included: latest?.delivery_included ?? null,
     fallback_reason: params.fallbackReason,
+    verification_badge: badge,
+    range: params.range,
     warnings,
   };
 }
@@ -262,9 +279,18 @@ export function resolveMaterialPrice(params: {
   market?: string | null;
   brand?: string | null;
   saleUnit?: string | null;
+  allowEstimatedRange?: boolean;
 }): ResolvedIndexPrice {
-  const { materialId, citySlug, listings, priceKind, market, brand, saleUnit } =
-    params;
+  const {
+    materialId,
+    citySlug,
+    listings,
+    priceKind,
+    market,
+    brand,
+    saleUnit,
+    allowEstimatedRange,
+  } = params;
 
   const matching = listings.filter(
     (listing) =>
@@ -337,9 +363,12 @@ export function resolveMaterialPrice(params: {
   const cityListings = citySlug
     ? scoped.filter((listing) => listing.city_slug === citySlug)
     : [];
-  const cityStats = computeStats(toSamples(cityListings));
+  const cityStats = computeStats(toSamples(cityListings), {
+    allowEstimatedRange,
+  });
 
   if (cityStats.status === "ok") {
+    const isEstimated = cityStats.badge === "Estimated Range";
     return buildOk({
       price: cityStats.median,
       basis: "city",
@@ -347,15 +376,20 @@ export function resolveMaterialPrice(params: {
       confidence: cityStats.confidence,
       listings: cityListings,
       citySlug,
-      note:
-        cityStats.confidence === "verified"
+      badge: cityStats.badge,
+      range: { min: cityStats.min, max: cityStats.max },
+      note: isEstimated
+        ? "Estimated Range from local submissions (3-source verification in progress)."
+        : cityStats.confidence === "verified"
           ? "Verified prices from this city."
           : "Reported prices for this city, not independently verified.",
       fallbackReason: null,
     });
   }
 
-  const nationalStats = computeStats(toSamples(scoped));
+  const nationalStats = computeStats(toSamples(scoped), {
+    allowEstimatedRange,
+  });
   if (nationalStats.status === "ok") {
     const fallbackReason = citySlug
       ? "Not enough prices in this city yet, so this is the national median and is indicative."
@@ -367,6 +401,8 @@ export function resolveMaterialPrice(params: {
       confidence: nationalStats.confidence,
       listings: scoped,
       citySlug: null,
+      badge: nationalStats.badge,
+      range: { min: nationalStats.min, max: nationalStats.max },
       note: citySlug
         ? "Not enough prices in this city yet, so this is the national median and is indicative."
         : "National median. Choose a city for a local figure.",

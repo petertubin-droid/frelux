@@ -1,9 +1,9 @@
 /**
- * City-aware price layer for the Nigerian index.
+ * City-aware price layer for selected market-index observations.
  *
  * The market resolver (`resolveMaterialPriceByRole`) answers "what does this
  * role cost in this market". This layer adds one honest refinement: when the
- * user has chosen a Nigerian city and that city has enough independent
+ * user has chosen a city and that city has enough independent
  * observations for the resolved material, the city figure wins and the result
  * says so. Short of that, the market figure stands and is labelled as such.
  *
@@ -35,6 +35,8 @@ export interface CityAwarePrice extends ResolvedMaterialPrice {
   price_note: string | null;
   /** True when the figure is a city median from reported (unverified) prices. */
   indicative: boolean;
+  /** Verification tier badge */
+  verification_badge?: "3-Source Verified" | "Estimated Range";
 }
 
 /**
@@ -47,13 +49,15 @@ export async function resolveCityAwarePriceByRole(
   role: MaterialRole,
   market: string,
   citySlug?: string | null,
+  options?: { allowEstimatedRange?: boolean },
 ): Promise<CityAwarePrice | null> {
+  const allowEst = options?.allowEstimatedRange ?? false;
   // The city refinement costs an extra listings read; calculators ask for the
   // same role repeatedly, so short-cache the composed answer.
   return cachedRead(
-    `city-price:${market}:${citySlug ?? "-"}:${role}`,
+    `city-price:${market}:${citySlug ?? "-"}:${role}:${allowEst ? "est" : "std"}`,
     CACHE_TTL.prices,
-    () => loadCityAwarePriceByRole(role, market, citySlug),
+    () => loadCityAwarePriceByRole(role, market, citySlug, options),
   );
 }
 
@@ -61,6 +65,7 @@ async function loadCityAwarePriceByRole(
   role: MaterialRole,
   market: string,
   citySlug?: string | null,
+  options?: { allowEstimatedRange?: boolean },
 ): Promise<CityAwarePrice | null> {
   const base = await resolveMaterialPriceByRole(role, market);
   if (!base) return null;
@@ -74,10 +79,11 @@ async function loadCityAwarePriceByRole(
     indicative: true,
   });
 
-  if (market !== "NG" || !citySlug) return asMarket();
+  if (!citySlug) return asMarket();
 
   try {
     const { listings } = await fetchListings({
+      marketCode: market,
       citySlug,
       materialIds: [base.material.id],
       limit: 100,
@@ -87,7 +93,8 @@ async function loadCityAwarePriceByRole(
       materialId: base.material.id,
       citySlug,
       listings,
-      market: "NG",
+      market,
+      allowEstimatedRange: options?.allowEstimatedRange ?? false,
     });
 
     if (resolved.status !== "ok" || resolved.basis !== "city")
@@ -99,8 +106,10 @@ async function loadCityAwarePriceByRole(
       basis: "city",
       city_slug: citySlug,
       city_samples: resolved.sample_size,
+      verification_badge: resolved.verification_badge,
       price_note: [
         `${resolved.sample_size} independent price${resolved.sample_size === 1 ? "" : "s"} in ${citySlug.replace(/-/g, " ")}`,
+        resolved.verification_badge ? `[${resolved.verification_badge}]` : null,
         resolved.last_observed_at ? `last ${resolved.last_observed_at}` : null,
         resolved.indicative
           ? "reported, not independently verified"

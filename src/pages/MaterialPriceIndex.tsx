@@ -8,8 +8,8 @@ import {
   Send,
 } from "lucide-react";
 import {} from "@/lib/seo";
-import { formatCurrency } from "@/lib/utils";
 import { formatByCode } from "@/lib/international/currency-format";
+import { useMarket } from "@/lib/international/market-context";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -58,11 +58,17 @@ type LoadState =
   | { kind: "error"; message: string };
 
 export default function MaterialPriceIndex() {
+  const { marketCode, market } = useMarket();
+  const countryName = market.countryName;
+  const currencyCode = market.currencyCode;
   const { toast } = useToast();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [city, setCity] = useState<string>(NATIONAL);
   const [category, setCategory] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [verificationFilter, setVerificationFilter] = useState<
+    "all" | "verified" | "estimated"
+  >("all");
   const [selectedMaterial, setSelectedMaterial] = useState<string>("");
   const [history, setHistory] = useState<
     { observed_at: string; price: number }[]
@@ -72,8 +78,8 @@ export default function MaterialPriceIndex() {
   const load = useCallback(async () => {
     setState({ kind: "loading" });
     const [listingResult, cityResult] = await Promise.all([
-      fetchListings({ limit: 800 }),
-      fetchCities(),
+      fetchListings({ marketCode, limit: 800 }),
+      fetchCities(marketCode),
     ]);
     if (listingResult.error) {
       setState({ kind: "error", message: listingResult.error });
@@ -84,13 +90,21 @@ export default function MaterialPriceIndex() {
       listings: listingResult.listings,
       cities: cityResult.cities.length
         ? cityResult.cities
-        : (LAUNCH_CITIES as MarketCity[]),
+        : marketCode === "NG"
+          ? (LAUNCH_CITIES as MarketCity[])
+          : [],
     });
-  }, []);
+  }, [marketCode]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    setCity(NATIONAL);
+    setSelectedMaterial("");
+    setHistory([]);
+  }, [marketCode]);
 
   const listings = useMemo(
     () => (state.kind === "ready" ? state.listings : []),
@@ -131,11 +145,27 @@ export default function MaterialPriceIndex() {
           : materialListings.filter((listing) => listing.city_slug === city);
       const useCity =
         city !== NATIONAL &&
-        computeStats(toSamples(cityScoped)).status === "ok";
+        computeStats(toSamples(cityScoped), { allowEstimatedRange: true })
+          .status === "ok";
       const pool = useCity ? cityScoped : materialListings;
 
-      const stats = computeStats(toSamples(pool));
+      const stats = computeStats(toSamples(pool), {
+        allowEstimatedRange: true,
+      });
       if (stats.status !== "ok") continue;
+
+      if (
+        verificationFilter === "verified" &&
+        stats.badge !== "3-Source Verified"
+      ) {
+        continue;
+      }
+      if (
+        verificationFilter === "estimated" &&
+        stats.badge !== "Estimated Range"
+      ) {
+        continue;
+      }
 
       const latest = [...pool]
         .filter((listing) => listing.effective_date)
@@ -145,7 +175,7 @@ export default function MaterialPriceIndex() {
         materialId,
         name: sample.name,
         category: sample.category,
-        currency: latest?.currency ?? sample.currency ?? "NGN",
+        currency: latest?.currency ?? sample.currency ?? currencyCode,
         saleUnit: latest?.sale_unit ?? sample.sale_unit,
         stats,
         basis: useCity ? "city" : "national",
@@ -283,9 +313,9 @@ export default function MaterialPriceIndex() {
           ]}
         >
           A market figure is published only when at least three independent
-          prices agree on it. Below that, the material is listed as unpriced
-          rather than estimated. Prices marked reported have a stated source but
-          have not been independently verified.
+          prices agree on it, while emerging submissions immediately display
+          an Estimated Range rather than remaining unpriced. Prices marked reported
+          have a stated source but have not been independently verified.
         </InfoCallout>
 
         {state.kind === "error" ? (
@@ -319,7 +349,7 @@ export default function MaterialPriceIndex() {
                 label="Index level"
                 value={
                   cityIndexLevel.status === "ok"
-                    ? formatCurrency(cityIndexLevel.level, "NGN")
+                    ? formatByCode(cityIndexLevel.level, currencyCode)
                     : "Not published"
                 }
                 note={
@@ -354,7 +384,7 @@ export default function MaterialPriceIndex() {
                   onChange={(event) => setCity(event.target.value)}
                   className={filterControlClass}
                 >
-                  <option value={NATIONAL}>All Nigeria (national)</option>
+                  <option value={NATIONAL}>National — {countryName}</option>
                   {cities.map((entry) => (
                     <option key={entry.slug} value={entry.slug}>
                       {entry.name}
@@ -448,8 +478,19 @@ export default function MaterialPriceIndex() {
                         className="grid w-full grid-cols-1 gap-2 px-4 py-3 text-left hover:bg-muted/40 sm:grid-cols-[2.2fr_1fr_1fr_1.2fr_1fr_1fr] sm:items-center sm:gap-3"
                       >
                         <span>
-                          <span className="block text-sm font-medium text-foreground">
+                          <span className="flex items-center gap-2 text-sm font-medium text-foreground">
                             {row.name}
+                            {row.stats.status === "ok" && row.stats.badge ? (
+                              <span
+                                className={
+                                  row.stats.badge === "3-Source Verified"
+                                    ? "rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                    : "rounded px-1.5 py-0.5 text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                }
+                              >
+                                {row.stats.badge}
+                              </span>
+                            ) : null}
                           </span>
                           <span className="block text-xs text-muted-foreground">
                             {categoryLabel(row.category)}
@@ -529,7 +570,7 @@ export default function MaterialPriceIndex() {
                   <PriceHistoryChart
                     points={history}
                     currency={
-                      grouped.get(selectedMaterial)?.[0]?.currency ?? "NGN"
+                      grouped.get(selectedMaterial)?.[0]?.currency ?? currencyCode
                     }
                   />
                 )}
@@ -557,7 +598,7 @@ export default function MaterialPriceIndex() {
                     rows={comparison.priced}
                     unpriced={comparison.unpriced}
                     currency={
-                      grouped.get(selectedMaterial)?.[0]?.currency ?? "NGN"
+                      grouped.get(selectedMaterial)?.[0]?.currency ?? currencyCode
                     }
                   />
                 ) : null}
@@ -621,6 +662,9 @@ export default function MaterialPriceIndex() {
               </p>
               <SubmissionForm
                 cities={cities}
+                marketCode={marketCode}
+                countryName={countryName}
+                currencyCode={currencyCode}
                 onSubmitted={() => {
                   toast({
                     title: "Price submitted",
@@ -743,9 +787,15 @@ function CityComparison({
 
 function SubmissionForm({
   cities,
+  marketCode,
+  countryName,
+  currencyCode,
   onSubmitted,
 }: {
   cities: MarketCity[];
+  marketCode?: string;
+  countryName?: string;
+  currencyCode?: string;
   onSubmitted: () => void;
 }) {
   const [city, setCity] = useState(cities[0]?.slug ?? "lagos");
@@ -770,7 +820,7 @@ function SubmissionForm({
       "price-index-submit",
       {
         body: {
-          market: "NG",
+          market: marketCode ?? "NG",
           city_slug: city,
           item_name: item.trim(),
           price: numeric,

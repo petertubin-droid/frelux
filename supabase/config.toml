@@ -10,6 +10,10 @@ verify_jwt = false
 [functions.count-vision]
 verify_jwt = false
 
+# Quote image transcription uses the existing AI rate limit and never stores uploaded photos.
+[functions.quote-image-extract]
+verify_jwt = false
+
 [functions.flutterwave-checkout]
 verify_jwt = false
 

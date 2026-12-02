@@ -11,8 +11,8 @@
  *     enough observations for the rule to mean anything.
  *   - Movements require comparable evidence at both ends of the period.
  *
- * Nothing here estimates, interpolates or fills a gap. A missing number stays
- * missing and the UI says why.
+ * Thin evidence can only be shown as an explicitly labelled range; a verified
+ * market figure requires three distinct, verified source identities.
  */
 
 export const MIN_SAMPLES = 3;
@@ -20,12 +20,24 @@ export const MIN_SAMPLES_FOR_OUTLIER_RULE = 5;
 export const MIN_SAMPLES_FOR_MOVEMENT = 3;
 
 export type Sample = {
-  /** Price in NGN. */
+  /** Price in the selected market's configured currency. */
   value: number;
   /** ISO date the price was observed. */
   observed_at: string;
-  verification_status?: "verified" | "reported" | "unverified" | "flagged" | null;
+  verification_status?:
+    "verified" | "reported" | "unverified" | "flagged" | null;
+  /** Stable supplier/source identity; absent sources cannot qualify for 3-source verification. */
+  source_id?: string | null;
 };
+
+export type VerificationTier = "three_source_verified" | "estimated_range";
+export type VerificationBadge = "3-Source Verified" | "Estimated Range";
+
+export interface ComputeStatsOptions {
+  /** When true, publishes an Estimated Range for 1 or 2 samples instead of returning insufficient */
+  allowEstimatedRange?: boolean;
+  minSamples?: number;
+}
 
 export type IndexStats =
   | {
@@ -40,6 +52,9 @@ export type IndexStats =
       /** Relative spread, (max - min) / median, as a fraction. */
       spread: number;
       confidence: "verified" | "mixed" | "reported";
+      verification_tier?: VerificationTier;
+      badge?: VerificationBadge;
+      independent_sources: number;
     }
   | {
       status: "insufficient";
@@ -107,8 +122,10 @@ export function removeOutliers(values: number[]): {
   const iqr = q3 - q1;
 
   const kept = values.filter((value) => {
-    const withinMad = 3.5 * mad === 0 ? true : Math.abs(value - centre) <= 3.5 * mad;
-    const withinIqr = iqr === 0 ? true : value >= q1 - 1.5 * iqr && value <= q3 + 1.5 * iqr;
+    const withinMad =
+      3.5 * mad === 0 ? true : Math.abs(value - centre) <= 3.5 * mad;
+    const withinIqr =
+      iqr === 0 ? true : value >= q1 - 1.5 * iqr && value <= q3 + 1.5 * iqr;
     // Keep anything plausible under either rule; only drop what both reject.
     return withinMad || withinIqr;
   });
@@ -123,7 +140,10 @@ export function removeOutliers(values: number[]): {
  * Market statistics for one material in one place.
  * `samples` must already be filtered to the period and location under test.
  */
-export function computeStats(samples: Sample[]): IndexStats {
+export function computeStats(
+  samples: Sample[],
+  options?: ComputeStatsOptions,
+): IndexStats {
   const usable = samples.filter(
     (sample) =>
       Number.isFinite(sample.value) &&
@@ -131,31 +151,72 @@ export function computeStats(samples: Sample[]): IndexStats {
       sample.verification_status !== "flagged",
   );
 
-  if (usable.length < MIN_SAMPLES) {
+  const requiredSources = options?.minSamples ?? MIN_SAMPLES;
+  const verifiedSourceIds = new Set(
+    usable
+      .filter(
+        (sample) =>
+          sample.verification_status === "verified" && sample.source_id?.trim(),
+      )
+      .map((sample) => sample.source_id!.trim().toLowerCase()),
+  );
+
+  if (
+    (!options?.allowEstimatedRange &&
+      verifiedSourceIds.size < requiredSources) ||
+    (options?.allowEstimatedRange && usable.length === 0)
+  ) {
+    const required = options?.allowEstimatedRange ? 1 : requiredSources;
     return {
       status: "insufficient",
       count: usable.length,
-      required: MIN_SAMPLES,
+      required,
       reason:
         usable.length === 0
           ? "No collected price for this material in this market."
-          : `${usable.length} of the ${MIN_SAMPLES} prices needed before a market figure is published.`,
+          : options?.allowEstimatedRange
+            ? "No usable price observation is available."
+            : `${verifiedSourceIds.size} of the ${requiredSources} independent verified sources needed before a market figure is published.`,
     };
   }
 
-  const { kept, removed } = removeOutliers(usable.map((s) => s.value));
-  const values = kept;
+  // Keep the latest observation per named supplier/source so repeat quotes
+  // from one source cannot masquerade as independent market evidence.
+  const latestBySource = new Map<string, Sample>();
+  const unlinked = usable.filter((sample) => !sample.source_id?.trim());
+  for (const sample of usable) {
+    const source = sample.source_id?.trim().toLowerCase();
+    if (!source) continue;
+    const previous = latestBySource.get(source);
+    if (!previous || sample.observed_at > previous.observed_at)
+      latestBySource.set(source, sample);
+  }
+  const evidenceSamples = [...latestBySource.values(), ...unlinked];
+  const { kept, removed } = removeOutliers(evidenceSamples.map((s) => s.value));
+  const values = kept.length > 0 ? kept : evidenceSamples.map((s) => s.value);
 
   const md = median(values);
   const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
   const min = Math.min(...values);
   const max = Math.max(...values);
 
+  const isEstimatedRange = verifiedSourceIds.size < MIN_SAMPLES;
+  const verification_tier: VerificationTier = isEstimatedRange
+    ? "estimated_range"
+    : "three_source_verified";
+  const badge: VerificationBadge = isEstimatedRange
+    ? "Estimated Range"
+    : "3-Source Verified";
+
   const verified = values.length
-    ? usable.filter((s) => s.verification_status === "verified").length
+    ? evidenceSamples.filter((s) => s.verification_status === "verified").length
     : 0;
   const confidence: "verified" | "mixed" | "reported" =
-    verified === 0 ? "reported" : verified >= values.length / 2 ? "verified" : "mixed";
+    verified === 0
+      ? "reported"
+      : verified >= values.length / 2
+        ? "verified"
+        : "mixed";
 
   return {
     status: "ok",
@@ -168,6 +229,9 @@ export function computeStats(samples: Sample[]): IndexStats {
     max: round(max),
     spread: md > 0 ? round((max - min) / md, 4) : 0,
     confidence,
+    verification_tier,
+    badge,
+    independent_sources: verifiedSourceIds.size,
   };
 }
 
@@ -175,15 +239,18 @@ export function computeStats(samples: Sample[]): IndexStats {
  * Movement between two periods. Both sides must clear the sample gate;
  * a thin week against a thin month is not a trend.
  */
-export function computeMovement(
-  earlier: Sample[],
-  later: Sample[],
-): Movement {
+export function computeMovement(earlier: Sample[], later: Sample[]): Movement {
   const earlierUsable = earlier.filter(
-    (s) => Number.isFinite(s.value) && s.value > 0 && s.verification_status !== "flagged",
+    (s) =>
+      Number.isFinite(s.value) &&
+      s.value > 0 &&
+      s.verification_status !== "flagged",
   );
   const laterUsable = later.filter(
-    (s) => Number.isFinite(s.value) && s.value > 0 && s.verification_status !== "flagged",
+    (s) =>
+      Number.isFinite(s.value) &&
+      s.value > 0 &&
+      s.verification_status !== "flagged",
   );
 
   if (
@@ -199,7 +266,10 @@ export function computeMovement(
   const from = median(removeOutliers(earlierUsable.map((s) => s.value)).kept);
   const to = median(removeOutliers(laterUsable.map((s) => s.value)).kept);
   if (from <= 0) {
-    return { status: "unavailable", reason: "The earlier period has no usable median." };
+    return {
+      status: "unavailable",
+      reason: "The earlier period has no usable median.",
+    };
   }
 
   return {
@@ -212,7 +282,11 @@ export function computeMovement(
 }
 
 /** Split samples into a trailing window by observation date. */
-export function withinDays(samples: Sample[], days: number, now = new Date()): Sample[] {
+export function withinDays(
+  samples: Sample[],
+  days: number,
+  now = new Date(),
+): Sample[] {
   const cutoff = now.getTime() - days * 24 * 60 * 60 * 1000;
   return samples.filter((sample) => {
     const time = new Date(sample.observed_at).getTime();
@@ -227,6 +301,9 @@ export type CityVariation = {
   count: number;
   /** Fraction above/below the national median. */
   versus_national: number | null;
+  badge?: VerificationBadge;
+  min?: number;
+  max?: number;
 };
 
 /**
@@ -235,12 +312,13 @@ export type CityVariation = {
  */
 export function computeCityVariation(
   byCity: { city_slug: string; city_name: string; samples: Sample[] }[],
+  options?: { allowEstimatedRange?: boolean },
 ): { priced: CityVariation[]; unpriced: string[] } {
   const rows: CityVariation[] = [];
   const unpriced: string[] = [];
 
   for (const city of byCity) {
-    const stats = computeStats(city.samples);
+    const stats = computeStats(city.samples, options);
     if (stats.status !== "ok") {
       unpriced.push(city.city_name);
       continue;
@@ -251,13 +329,17 @@ export function computeCityVariation(
       median: stats.median,
       count: stats.counted,
       versus_national: null,
+      badge: stats.badge,
+      min: stats.min,
+      max: stats.max,
     });
   }
 
   if (rows.length > 0) {
     const national = median(rows.map((row) => row.median));
     for (const row of rows) {
-      row.versus_national = national > 0 ? round((row.median - national) / national, 4) : null;
+      row.versus_national =
+        national > 0 ? round((row.median - national) / national, 4) : null;
     }
   }
 
@@ -272,10 +354,12 @@ export function computeCityVariation(
 export function computeIndexLevel(
   perMaterial: { slug: string; samples: Sample[] }[],
   minimumMaterials = 3,
-): { status: "ok"; level: number; materials: number } | { status: "insufficient"; reason: string } {
+):
+  | { status: "ok"; level: number; materials: number }
+  | { status: "insufficient"; reason: string } {
   const medians: number[] = [];
   for (const material of perMaterial) {
-    const stats = computeStats(material.samples);
+    const stats = computeStats(material.samples, { allowEstimatedRange: true });
     if (stats.status === "ok") medians.push(stats.median);
   }
   if (medians.length < minimumMaterials) {
@@ -284,7 +368,11 @@ export function computeIndexLevel(
       reason: `Only ${medians.length} material${medians.length === 1 ? "" : "s"} clear the sample gate; ${minimumMaterials} are needed for an index level.`,
     };
   }
-  return { status: "ok", level: round(median(medians)), materials: medians.length };
+  return {
+    status: "ok",
+    level: round(median(medians)),
+    materials: medians.length,
+  };
 }
 
 export function round(value: number, dp = 2): number {

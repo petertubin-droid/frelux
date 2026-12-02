@@ -657,6 +657,7 @@ const GlobalSiteSafetyEstimator = lazy(
 const DiasporaBudgetTracker = lazy(
   () => import("@/pages/DiasporaBudgetTracker"),
 );
+const BuildExpenseTracker = lazy(() => import("@/pages/BuildExpenseTracker"));
 const SteelBeamEstimator = lazy(() => import("@/pages/SteelBeamEstimator"));
 const BeamAnalysis = lazy(() => import("@/pages/BeamAnalysis"));
 const SectionProperties = lazy(() => import("@/pages/SectionProperties"));
@@ -2437,6 +2438,14 @@ export default function App() {
                         <Route
                           path="/diaspora-budget-tracker"
                           element={<DiasporaBudgetTracker />}
+                        />
+                        <Route
+                          path="/build-expense-tracker"
+                          element={<BuildExpenseTracker />}
+                        />
+                        <Route
+                          path="/diaspora-expense-tracker"
+                          element={<BuildExpenseTracker />}
                         />
                         <Route
                           path="/structural-steel-i-beam-calculator"

@@ -3107,6 +3107,12 @@ const routes = [
       "Track overseas construction funds against local currency inflation, parallel exchange rates, and on-site material deviations.",
   },
   {
+    path: "/build-expense-tracker",
+    title: "Build Expense & Receipt Tracker | FRELUX",
+    description:
+      "Record site disbursements against your market budget, attach receipt photos, and export a browser ledger with user-entered exchange rates.",
+  },
+  {
     path: "/structural-steel-i-beam-calculator",
     title: "Steel I-Beam Calculator: Weight and Cost | FRELUX",
     description:

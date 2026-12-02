@@ -13,9 +13,15 @@ import type { MarketCity } from "@/lib/price-index/types";
 export const CITY_STORAGE_KEY = "frelux_project_city";
 const CITY_EVENT = "frelux:project-city";
 
-export function readProjectCity(): string | null {
+function storageKey(marketCode: string) {
+  return marketCode.toUpperCase() === "NG"
+    ? CITY_STORAGE_KEY
+    : `${CITY_STORAGE_KEY}_${marketCode.toUpperCase()}`;
+}
+
+export function readProjectCity(marketCode = "NG"): string | null {
   try {
-    return localStorage.getItem(CITY_STORAGE_KEY);
+    return localStorage.getItem(storageKey(marketCode));
   } catch {
     return null;
   }
@@ -27,15 +33,18 @@ export function useProjectCity(): {
   cities: MarketCity[];
 } {
   const { marketCode } = useMarket();
-  const [citySlug, setSlug] = useState<string | null>(() => readProjectCity());
+  const [citySlug, setSlug] = useState<string | null>(() =>
+    readProjectCity(marketCode),
+  );
   const [cities, setCities] = useState<MarketCity[]>(
-    LAUNCH_CITIES as MarketCity[],
+    marketCode === "NG" ? (LAUNCH_CITIES as MarketCity[]) : [],
   );
 
   useEffect(() => {
-    if (marketCode !== "NG") return;
     let cancelled = false;
-    fetchCities()
+    setSlug(readProjectCity(marketCode));
+    if (marketCode !== "NG") setCities([]);
+    fetchCities(marketCode)
       .then((result) => {
         if (!cancelled && result.cities.length) setCities(result.cities);
       })
@@ -48,21 +57,24 @@ export function useProjectCity(): {
   }, [marketCode]);
 
   useEffect(() => {
-    const handler = () => setSlug(readProjectCity());
+    const handler = () => setSlug(readProjectCity(marketCode));
     window.addEventListener(CITY_EVENT, handler);
     return () => window.removeEventListener(CITY_EVENT, handler);
-  }, []);
+  }, [marketCode]);
 
-  const setCitySlug = useCallback((slug: string | null) => {
-    setSlug(slug);
-    try {
-      if (slug) localStorage.setItem(CITY_STORAGE_KEY, slug);
-      else localStorage.removeItem(CITY_STORAGE_KEY);
-    } catch {
-      /* storage unavailable: the choice still applies to this session */
-    }
-    window.dispatchEvent(new Event(CITY_EVENT));
-  }, []);
+  const setCitySlug = useCallback(
+    (slug: string | null) => {
+      setSlug(slug);
+      try {
+        if (slug) localStorage.setItem(storageKey(marketCode), slug);
+        else localStorage.removeItem(storageKey(marketCode));
+      } catch {
+        /* storage unavailable: the choice still applies to this session */
+      }
+      window.dispatchEvent(new Event(CITY_EVENT));
+    },
+    [marketCode],
+  );
 
   return { citySlug, setCitySlug, cities };
 }

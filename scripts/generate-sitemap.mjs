@@ -544,6 +544,7 @@ const routes = [
     changefreq: "monthly",
   },
   { path: "/diaspora-budget-tracker", priority: "0.9", changefreq: "monthly" },
+  { path: "/build-expense-tracker", priority: "0.9", changefreq: "monthly" },
   {
     path: "/structural-steel-i-beam-calculator",
     priority: "0.9",

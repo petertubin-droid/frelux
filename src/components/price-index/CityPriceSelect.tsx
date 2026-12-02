@@ -1,8 +1,8 @@
 /**
  * Compact city picker and price-basis disclosure.
  *
- * Renders nothing outside Nigeria: the index only holds Nigerian city data, so
- * offering a city choice elsewhere would imply city prices exist.
+ * Shows city selection only for locations returned by the selected market's
+ * price-index data. Empty markets remain national-only until city data exists.
  */
 import { MapPin } from "lucide-react";
 import { useMarket } from "@/lib/international/market-context";
@@ -12,11 +12,14 @@ export function CityPriceSelect({ className = "" }: { className?: string }) {
   const { marketCode } = useMarket();
   const { citySlug, setCitySlug, cities } = useProjectCity();
 
-  if (marketCode !== "NG") return null;
+  if (!cities.length && marketCode !== "NG") return null;
 
   return (
     <label className={`flex items-center gap-2 text-xs ${className}`}>
-      <MapPin aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground" />
+      <MapPin
+        aria-hidden="true"
+        className="h-3.5 w-3.5 text-muted-foreground"
+      />
       <span className="text-muted-foreground">Prices for</span>
       <select
         value={citySlug ?? ""}

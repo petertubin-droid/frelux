@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Trash2, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, AlertTriangle, MessageSquare } from "lucide-react";
 import Container from "@/components/ui/Container";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
 import { useMarket } from "@/lib/international/market-context";
@@ -32,6 +32,8 @@ import {
 } from "@/lib/estimation/quote-check-engine";
 import AdSlot from "@/components/ui/AdSlot";
 import ToolShell from "@/components/tools/ToolShell";
+import WhatsAppQuoteImportModal from "@/components/quote-check/WhatsAppQuoteImportModal";
+import type { ParsedQuoteItem } from "@/lib/estimation/whatsapp-quote-parser";
 
 interface QuoteRow {
   key: string;
@@ -83,6 +85,7 @@ export default function QuoteCheck() {
     Record<string, ResolvedMaterialPrice | null>
   >({});
   const [rows, setRows] = useState<QuoteRow[]>([newRow()]);
+  const [isWhatsAppImportOpen, setIsWhatsAppImportOpen] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -181,14 +184,30 @@ export default function QuoteCheck() {
     );
   };
 
+  const importWhatsAppQuoteItems = (items: ParsedQuoteItem[]) => {
+    const importedRows: QuoteRow[] = items.map((item) => ({
+      key: `import-${Math.random().toString(36).slice(2, 9)}`,
+      role: item.suggestedRole ?? "",
+      description: item.description,
+      quantity: String(item.quantity),
+      unit: item.unit,
+      quotedRate: String(item.quotedRate),
+    }));
+    setRows((current) => {
+      const hasOnlyEmptyRow =
+        current.length === 1 &&
+        !current[0].description &&
+        !current[0].quotedRate;
+      return hasOnlyEmptyRow ? importedRows : [...current, ...importedRows];
+    });
+  };
+
   const resultFor = (key: string) =>
     result.lines.find((line) => line.key === key) ?? null;
 
   return (
     <ToolShell route="/quote-check" hideDisclaimer>
       <Container className="py-10">
-
-
         <div className="mt-8 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <section aria-labelledby="quote-lines" className="space-y-4">
             <div className="flex items-baseline justify-between gap-3">
@@ -198,9 +217,19 @@ export default function QuoteCheck() {
               >
                 Quote lines
               </h2>
-              <p className="text-xs text-muted-foreground">
-                {market.countryName} price book
-              </p>
+              <div className="flex items-center gap-2">
+                <p className="text-xs text-muted-foreground">
+                  {market.countryName} price book
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsWhatsAppImportOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500/15 dark:text-emerald-300"
+                >
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  Import WhatsApp Quote
+                </button>
+              </div>
             </div>
 
             {loadError && (
@@ -260,7 +289,8 @@ export default function QuoteCheck() {
                           updateRow(row.key, {
                             role,
                             unit: picked?.unit_label ?? row.unit,
-                            description: picked?.display_name ?? row.description,
+                            description:
+                              picked?.display_name ?? row.description,
                           });
                         }}
                       >
@@ -340,15 +370,16 @@ export default function QuoteCheck() {
                       <p>{line.note}</p>
                       {line.referenceRate !== null && (
                         <p className="text-foreground">
-                          Market rate {money(line.referenceRate)} per {line.unit}.
-                          Line total {money(line.quotedAmount)} against{" "}
-                          {money(line.referenceAmount ?? 0)} at market.
+                          Market rate {money(line.referenceRate)} per{" "}
+                          {line.unit}. Line total {money(line.quotedAmount)}{" "}
+                          against {money(line.referenceAmount ?? 0)} at market.
                         </p>
                       )}
                       {reference && evidence && (
                         <p>
-                          {reference.material.name} in {reference.resolved_market}{" "}
-                          price book. {evidenceSentence(reference.evidence)}
+                          {reference.material.name} in{" "}
+                          {reference.resolved_market} price book.{" "}
+                          {evidenceSentence(reference.evidence)}
                         </p>
                       )}
                     </div>
@@ -367,10 +398,10 @@ export default function QuoteCheck() {
 
             {!isLoading && !loadError && mappings.length === 0 && (
               <p className="rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
-                This market has no price book items yet, so quotes can be recorded
-                but not judged. Add material prices for {market.countryName} in
-                the price book, or switch market, and the comparison becomes
-                available.
+                This market has no price book items yet, so quotes can be
+                recorded but not judged. Add material prices for{" "}
+                {market.countryName} in the price book, or switch market, and
+                the comparison becomes available.
               </p>
             )}
           </section>
@@ -389,7 +420,9 @@ export default function QuoteCheck() {
                   </dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-muted-foreground">Comparable at market</dt>
+                  <dt className="text-muted-foreground">
+                    Comparable at market
+                  </dt>
                   <dd className="font-semibold text-foreground">
                     {money(result.comparableReferenceTotal)}
                   </dd>
@@ -438,6 +471,13 @@ export default function QuoteCheck() {
           </aside>
         </div>
         <AdSlot slotKey="tools_mid" className="mt-8" />
+        <WhatsAppQuoteImportModal
+          isOpen={isWhatsAppImportOpen}
+          onClose={() => setIsWhatsAppImportOpen(false)}
+          onImportItems={importWhatsAppQuoteItems}
+          mappings={mappings}
+          currencyCode={market.currencyCode}
+        />
       </Container>
     </ToolShell>
   );

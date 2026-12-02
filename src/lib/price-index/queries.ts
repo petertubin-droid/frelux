@@ -100,7 +100,7 @@ export const CATEGORY_ORDER = [
   "filler",
 ];
 
-export async function fetchCities(): Promise<{
+export async function fetchCities(marketCode = INDEX_COUNTRY): Promise<{
   cities: MarketCity[];
   error: string | null;
 }> {
@@ -109,7 +109,7 @@ export async function fetchCities(): Promise<{
   const { data, error } = await supabase
     .from("market_cities")
     .select("slug,country_code,name,state,is_active,sort_order")
-    .eq("country_code", INDEX_COUNTRY)
+    .eq("country_code", marketCode.toUpperCase())
     .eq("is_active", true)
     .order("sort_order", { ascending: true });
 
@@ -155,6 +155,7 @@ export async function fetchIndexMaterials(options?: {
  * every city, which is what the comparison view needs.
  */
 async function loadListings(options?: {
+  marketCode?: string;
   citySlug?: string | null;
   materialIds?: string[];
   sinceDays?: number;
@@ -168,7 +169,7 @@ async function loadListings(options?: {
       "id,ref_id,price,currency,price_type,market,city_slug,price_kind,sale_unit,supplier_name,source_url,price_source,effective_date,verified_at,verification_status,supporting_submissions,is_active",
     )
     .eq("price_type", "material")
-    .eq("market", INDEX_COUNTRY)
+    .eq("market", options?.marketCode?.toUpperCase() ?? INDEX_COUNTRY)
     .eq("is_active", true)
     .order("effective_date", { ascending: false })
     .limit(options?.limit ?? 500);
@@ -251,6 +252,7 @@ async function loadListings(options?: {
  * the next attempt goes back to the database.
  */
 export async function fetchListings(options?: {
+  marketCode?: string;
   citySlug?: string | null;
   materialIds?: string[];
   sinceDays?: number;
@@ -263,7 +265,7 @@ export async function fetchListings(options?: {
 }> {
   const key = priceCacheKey({
     r: "listings",
-    m: INDEX_COUNTRY,
+    m: options?.marketCode?.toUpperCase() ?? INDEX_COUNTRY,
     city: options?.citySlug ?? null,
     ids: options?.materialIds ?? [],
     since: options?.sinceDays ?? null,
@@ -281,6 +283,7 @@ export async function fetchListings(options?: {
 /** Recorded changes for one material, oldest first. */
 export async function fetchMaterialHistory(
   materialId: string,
+  marketCode = INDEX_COUNTRY,
   limit = 60,
 ): Promise<{
   points: { observed_at: string; price: number; note: string | null }[];
@@ -293,6 +296,7 @@ export async function fetchMaterialHistory(
     .select("old_price,new_price,change_reason,created_at")
     .eq("price_type", "material")
     .eq("ref_id", materialId)
+    .eq("market", marketCode.toUpperCase())
     .order("created_at", { ascending: true })
     .limit(limit);
 
