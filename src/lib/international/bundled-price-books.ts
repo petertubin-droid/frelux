@@ -3105,6 +3105,62 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
       },
     },
   },
+  "ng-septem-acrylic-emulsion-20l": {
+    name: "Septem Acrylic Emulsion (Economy, 20 L)",
+    category: "paint",
+    pack: 20500,
+    markets: {
+      NG: {
+        p: 20500,
+        c: "NGN",
+        v: "2026-12-02",
+        s: "Septem Paints economy acrylic emulsion, 20 L, observed 2026-12-02; https://septempaints.com/product/acrylic-emulsion-20ltr/",
+        f: "manual",
+      },
+    },
+  },
+  "ng-ignite-optima-emulsion-20l": {
+    name: "Ignite Optima Emulsion (white, 20 L)",
+    category: "paint",
+    pack: 41230,
+    markets: {
+      NG: {
+        p: 41230,
+        c: "NGN",
+        v: "2026-11-07",
+        s: "Ignite Paints November 2026 price list, Optima Emulsion white 20 L; https://ignitepaints.com/paint-price-in-nigeria/",
+        f: "manual",
+      },
+    },
+  },
+  "ng-ignite-vetra-emulsion-20l": {
+    name: "Ignite Vetra Emulsion (white, 20 L)",
+    category: "paint",
+    pack: 52276,
+    markets: {
+      NG: {
+        p: 52276,
+        c: "NGN",
+        v: "2026-11-07",
+        s: "Ignite Paints November 2026 price list, Vetra Emulsion white 20 L; https://ignitepaints.com/paint-price-in-nigeria/",
+        f: "manual",
+      },
+    },
+  },
+  "ng-buildocrat-alkali-primer-20l": {
+    name: "Buildocrat Alkali-Resistant Primer/Sealer (Lagos, 20 L)",
+    category: "paint",
+    pack: 42300,
+    markets: {
+      NG: {
+        p: 42300,
+        c: "NGN",
+        v: "2026-09-29",
+        s: "Buildocrat Lagos city price for 20 L alkali-resistant primer/sealer, checked 2026-09-29; https://buildocrat.store/materials/paint/m-fin-27-alkali-resistant-primer-sealer-20l/",
+        f: "manual",
+      },
+    },
+  },
   "acrylic-bond": {
     name: "Acrylic Bond",
     category: "binder",

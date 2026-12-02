@@ -196,6 +196,53 @@ describe("homepage sample: the full building, ground floor to roof", () => {
     }
   });
 
+  it("prices researched paint products, measured coverage and primer for every tier", () => {
+    const economy = full.tiers.find((tier) => tier.key === "economy")!;
+    const standard = full.tiers.find((tier) => tier.key === "standard")!;
+    const luxury = full.tiers.find((tier) => tier.key === "luxury")!;
+    const paint = (tier: typeof economy) =>
+      tier.stages.find((stage) => stage.key === "walls")!;
+
+    const economyPaint = paint(economy);
+    const economyTopcoat = economyPaint.lines.find((line) =>
+      line.label.includes("Septem"),
+    )!;
+    expect(economyTopcoat.basis).toContain("at 2 coats");
+    expect(economyTopcoat.basis).toContain("coverage 6 m²/L");
+    expect(economyTopcoat.quantity).toBe(5);
+    expect(economyTopcoat.rate).toBe(20500);
+    expect(economyTopcoat.cost).toBe(102500);
+    expect(economyTopcoat.source).toContain("Septem Paints");
+    expect(
+      economyPaint.lines.find((line) => line.label.includes("primer"))?.rate,
+    ).toBe(42300);
+    expect(economyPaint.total).toBe(187100);
+
+    const standardPaint = paint(standard);
+    expect(
+      standardPaint.lines.find((line) => line.label.includes("primer"))?.rate,
+    ).toBe(42300);
+    expect(
+      standardPaint.lines.find((line) => line.label.includes("Ignite Optima"))
+        ?.rate,
+    ).toBe(41230);
+    expect(
+      standardPaint.lines.find((line) => line.label.includes("Ignite Optima"))
+        ?.source,
+    ).toContain("Ignite Paints");
+    expect(standardPaint.total).toBe(208290);
+
+    const luxuryPaint = paint(luxury);
+    expect(
+      luxuryPaint.lines.find((line) => line.label.includes("primer"))?.rate,
+    ).toBe(42300);
+    expect(
+      luxuryPaint.lines.find((line) => line.label.includes("Ignite Vetra"))
+        ?.rate,
+    ).toBe(52276);
+    expect(luxuryPaint.total).toBe(241428);
+  });
+
   it("keeps the tiers in order and the structure identical", () => {
     const totals = full.tiers.map((tier) => tier.pricedTotal);
     expect(totals[0]).toBeLessThan(totals[1]);

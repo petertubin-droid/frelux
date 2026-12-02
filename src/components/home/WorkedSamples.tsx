@@ -195,9 +195,42 @@ export default function WorkedSamples() {
               {t("from the Build-to-Roof engine")} · {t("plastering")}{" "}
               {money(full.plastering.cost)} ({full.plastering.areaM2} m²,{" "}
               {full.plastering.cementBags} {t("bags")}, {full.plastering.sandM3}{" "}
-              m³ {t("sand")}) · {full.structure.priceSource} ·{" "}
-              {full.structure.priceDate}
+              m³ {t("sand")}) · {t("structure rates")}:{" "}
+              {full.structure.priceSource} · {full.structure.priceDate}
             </p>
+            <details className="rounded-lg border border-border/70 px-3 py-2 text-xs dark:border-white/10">
+              <summary className="cursor-pointer font-medium text-foreground">
+                {t("Paint quantities, unit prices and sources")}
+              </summary>
+              <div className="mt-3 space-y-3">
+                {full.tiers.map((tier) => {
+                  const stage = tier.stages.find(
+                    (entry) => entry.key === "walls",
+                  );
+                  return (
+                    <div key={tier.key}>
+                      <p className="font-semibold">{t(tier.label)}</p>
+                      {stage?.lines.map((line) => (
+                        <p
+                          key={`${tier.key}-${line.label}`}
+                          className="mt-1 text-muted-foreground"
+                        >
+                          {line.label}: {line.quantity} {line.unit} ×{" "}
+                          {line.rate === null
+                            ? t("unpriced")
+                            : `${money(line.rate)} each`}{" "}
+                          ={" "}
+                          {line.cost === null
+                            ? t("unpriced")
+                            : money(line.cost)}{" "}
+                          · {line.basis} · {line.source}
+                        </p>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
           </div>
         </div>
 

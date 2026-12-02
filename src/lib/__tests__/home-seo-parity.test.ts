@@ -108,6 +108,8 @@ describe("homepage crawler content", () => {
     ];
     const unresolved = links.filter((link) => {
       if (link === "") return false;
+      // External source citations are intentional; only local routes need matching.
+      if (/^https?:\/\//i.test(link)) return false;
       // A static file is served from public/, not routed by the app.
       if (/\.(pdf|png|jpe?g|svg|webp|zip|xml|txt)$/i.test(link)) return false;
       if (link.startsWith("/templates/")) return false;

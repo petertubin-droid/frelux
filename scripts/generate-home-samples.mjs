@@ -123,7 +123,7 @@ const html = `<h2>What a 2 bedroom bungalow costs: worked examples</h2>
   money(sample.ceiling.cost),
 )} for the standard ceiling.</p>
 <h3>Sample 4: paint for the same walls</h3>
-<p>${sample.paint.areaM2} m² of wall at two coats and 10 m² per litre is ${sample.paint.litres} litres, or ${sample.paint.pails} pails of 20 litres. The paint calculator on this page runs the same engine.</p>
+<p>Paint takeoff: ${sample.paint.areaM2} m², two coats, assumed coverage 10 m²/L: ${sample.paint.litres} L, or ${sample.paint.pails} × 20 L pails.</p>
 <p><small>Quantities are engine estimates, not a fixed-price quotation. Where a market has no verified price for a material, FRELUX shows the line as unpriced rather than estimating it. Confirm sizes and rates with your supplier before ordering.</small></p>`;
 
 const data = {

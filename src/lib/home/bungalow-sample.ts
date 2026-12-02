@@ -265,13 +265,14 @@ const TIER_SPECS: Array<{
   note: string;
   popMaterials: string[];
   includeDecorative: boolean;
-  paint: { slug: string; label: string };
-  primer: boolean;
+  paint: { slug: string; label: string; coverageM2PerL: number };
+  primer: { slug: string; label: string; coverageM2PerL: number };
+  paintCoats: number;
 }> = [
   {
     key: "economy",
     label: "Economy",
-    note: "PVC ceiling panels on wall angles, one coat of screeding paint on the walls. No cornice, no decorative trim.",
+    note: "PVC ceiling panels on wall angles, alkali-resistant primer, and two coats of economy acrylic emulsion. No cornice, no decorative trim.",
     popMaterials: [
       POP_MATERIAL_NAMES.pvcPanels,
       POP_MATERIAL_NAMES.wallAngles,
@@ -280,8 +281,17 @@ const TIER_SPECS: Array<{
       POP_MATERIAL_NAMES.helper,
     ],
     includeDecorative: false,
-    paint: { slug: "ng-screeding-paint-20l", label: "Screeding paint, 20 L" },
-    primer: false,
+    paint: {
+      slug: "ng-septem-acrylic-emulsion-20l",
+      label: "Septem economy acrylic emulsion, 20 L",
+      coverageM2PerL: 6,
+    },
+    primer: {
+      slug: "ng-buildocrat-alkali-primer-20l",
+      label: "Buildocrat alkali-resistant primer, 20 L",
+      coverageM2PerL: 10,
+    },
+    paintCoats: 2,
   },
   {
     key: "standard",
@@ -300,15 +310,21 @@ const TIER_SPECS: Array<{
     ],
     includeDecorative: true,
     paint: {
-      slug: "ng-interior-emulsion-20l",
-      label: "Interior emulsion, 20 L",
+      slug: "ng-ignite-optima-emulsion-20l",
+      label: "Ignite Optima emulsion, 20 L",
+      coverageM2PerL: 10,
     },
-    primer: true,
+    primer: {
+      slug: "ng-buildocrat-alkali-primer-20l",
+      label: "Buildocrat alkali-resistant primer, 20 L",
+      coverageM2PerL: 10,
+    },
+    paintCoats: 2,
   },
   {
     key: "luxury",
     label: "Luxury",
-    note: "The standard ceiling plus light troughs and ceiling roses, and exterior-grade emulsion on the walls for a finish that holds its colour.",
+    note: "The standard ceiling plus light troughs and ceiling roses, and premium Vetra emulsion for interior and exterior walls.",
     popMaterials: [
       POP_MATERIAL_NAMES.gypsumBoards,
       POP_MATERIAL_NAMES.popCement,
@@ -325,10 +341,16 @@ const TIER_SPECS: Array<{
     ],
     includeDecorative: true,
     paint: {
-      slug: "ng-exterior-emulsion-20l",
-      label: "Exterior emulsion, 20 L",
+      slug: "ng-ignite-vetra-emulsion-20l",
+      label: "Ignite Vetra premium emulsion, 20 L",
+      coverageM2PerL: 10,
     },
-    primer: true,
+    primer: {
+      slug: "ng-buildocrat-alkali-primer-20l",
+      label: "Buildocrat alkali-resistant primer, 20 L",
+      coverageM2PerL: 10,
+    },
+    paintCoats: 2,
   },
 ];
 
@@ -339,8 +361,8 @@ function paintPackage(
 ): SamplePackage {
   const litres = calculateTheoreticalLitres(
     wallAreaM2,
-    PAINT_COATS,
-    PAINT_COVERAGE_M2_PER_L,
+    spec.paintCoats,
+    spec.paint.coverageM2PerL,
   );
   const pails = Math.ceil(litresToBuckets(litres, PAINT_PACK_LITRES));
   const lines: SampleLine[] = [
@@ -349,25 +371,23 @@ function paintPackage(
       pails,
       "pails",
       spec.paint.slug,
-      `${round(litres, 1)} L at ${PAINT_COATS} coats over ${round(wallAreaM2, 2)} m², ${PAINT_COVERAGE_M2_PER_L} m²/L, bought in ${PAINT_PACK_LITRES} L pails`,
+      `${round(litres, 1)} L at ${spec.paintCoats} coats over ${round(wallAreaM2, 2)} m², conservative coverage ${spec.paint.coverageM2PerL} m²/L, bought in ${PAINT_PACK_LITRES} L pails`,
     ),
   ];
-  if (spec.primer) {
-    const primerLitres = calculateTheoreticalLitres(
-      wallAreaM2,
-      1,
-      PAINT_COVERAGE_M2_PER_L,
-    );
-    lines.unshift(
-      pricedLine(
-        "Wall primer, 20 L",
-        Math.ceil(litresToBuckets(primerLitres, PAINT_PACK_LITRES)),
-        "pails",
-        "ng-wall-primer-20l",
-        `One sealing coat over ${round(wallAreaM2, 2)} m²`,
-      ),
-    );
-  }
+  const primerLitres = calculateTheoreticalLitres(
+    wallAreaM2,
+    1,
+    spec.primer.coverageM2PerL,
+  );
+  lines.unshift(
+    pricedLine(
+      spec.primer.label,
+      Math.ceil(litresToBuckets(primerLitres, PAINT_PACK_LITRES)),
+      "pails",
+      spec.primer.slug,
+      `One sealing coat over ${round(wallAreaM2, 2)} m², assumed coverage ${spec.primer.coverageM2PerL} m²/L; confirm with supplier`,
+    ),
+  );
   return {
     key: "walls",
     label: "Wall paint",
