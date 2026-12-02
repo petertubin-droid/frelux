@@ -148,3 +148,17 @@ describe("gate rules", () => {
     expect(canPrintDocument({ isPaid: true }, "doc-x")).toBe(true);
   });
 });
+
+describe("free watermarked export", () => {
+  it("claims through the server RPC and reports the server's answer", async () => {
+    const { claimFreeExport } = await import("./document-access");
+    const rpc = vi.fn(async () => ({ data: true, error: null }));
+    const mod = await import("@/lib/supabase-lazy");
+    vi.spyOn(mod, "getSupabase").mockResolvedValue({ rpc } as never);
+    const granted = await claimFreeExport("doc-1");
+    expect(rpc).toHaveBeenCalledWith("claim_free_export", {
+      p_document_id: "doc-1",
+    });
+    expect(granted.granted).toBe(true);
+  });
+});

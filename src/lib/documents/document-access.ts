@@ -361,3 +361,33 @@ export function canPrintDocument(
   }
   return false;
 }
+
+/**
+ * Claim the one free watermarked export an account gets.
+ *
+ * The RPC is the authority: it inserts the grant row atomically and returns true
+ * only for the caller that won, so a second tab or a retry cannot claim another.
+ * A claimed export is still watermarked, which is the taste that sells the clean
+ * one.
+ */
+export async function claimFreeExport(
+  documentId: string,
+): Promise<{ granted: boolean; error?: string }> {
+  if (!isSupabaseConfigured)
+    return { granted: false, error: "Not configured." };
+  try {
+    const supabase = await getSupabase();
+    const { data, error } = await supabase.rpc("claim_free_export", {
+      p_document_id: documentId,
+    });
+    if (error)
+      return { granted: false, error: await getFunctionErrorMessage(error) };
+    return { granted: data === true };
+  } catch (err) {
+    return {
+      granted: false,
+      error:
+        err instanceof Error ? err.message : "Could not claim the free export.",
+    };
+  }
+}
