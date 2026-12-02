@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/shadcn/button";
 import Container from "@/components/ui/Container";
 import ToolShell from "@/components/tools/ToolShell";
+import { printQuote } from "@/lib/estimation/quote-export";
 import { drywall, shingleRoof, studWall } from "@/lib/us-market/assemblies";
 import { zipLaborRate } from "@/lib/us-market/zip-labor";
 
@@ -127,6 +129,115 @@ export default function UsFramingTakeoff() {
     }
   }, [length, height]);
 
+  /**
+   * One export control, and it prints through the shared quote layout: the same
+   * document every calculator produces. A quantity takeoff carries no prices,
+   * so the lines are quantity-only and the totals are the counts a supplier
+   * order is written from.
+   */
+  const exportPdf = () => {
+    if (!wall.result || !roof.result) return;
+    printQuote(
+      {
+        title: "US framing and drywall takeoff",
+        subtitle: `Wall ${length} ft x ${height} ft at ${spacing} in o.c. - roof ${roofArea} sqft on the slope`,
+        metaRows: [
+          ["Board", sides === "2" ? "Both faces" : "One face"],
+          ["Waste allowance", `${waste}%`],
+          ["Extra studs", extraStuds],
+          ["Labour basis", labour?.result ? labour.result.basis : "not priced"],
+        ],
+        lines: [
+          {
+            label: "Studs",
+            quantity: String(wall.result.studs),
+            unit: "pieces",
+            detail: "ceil(length x 12 / spacing) + 1, plus extras",
+          },
+          {
+            label: "Plates",
+            quantity: wall.result.plate_lf.toFixed(1),
+            unit: "lf",
+            detail: "3 x wall length: sole plate and double top plate",
+          },
+          {
+            label: "Board",
+            quantity: String(wall.result.sheets),
+            unit: "4x8 sheets",
+            detail: `${wall.result.face_area_sqft.toFixed(2)} sqft per face`,
+          },
+          {
+            label: "Joint tape",
+            quantity: wall.result.tape_lf.toFixed(1),
+            unit: "lf",
+          },
+          {
+            label: "Joint compound",
+            quantity: wall.result.compound_gal.toFixed(2),
+            unit: "gal",
+          },
+          {
+            label: "Screws",
+            quantity: String(wall.result.screws),
+            unit: "pieces",
+          },
+          {
+            label: "Roofing squares",
+            quantity: roof.result.squares.toFixed(2),
+            unit: "sq",
+          },
+          {
+            label: "Shingle bundles",
+            quantity: String(roof.result.bundles),
+            unit: "bundles",
+          },
+          {
+            label: "Underlayment",
+            quantity: String(roof.result.underlayment_rolls),
+            unit: "rolls",
+          },
+          {
+            label: "Roof nails",
+            quantity: String(roof.result.nails),
+            unit: "nails",
+          },
+          {
+            label: "Ridge cap",
+            quantity: String(roof.result.ridge_cap_bundles),
+            unit: "bundles",
+          },
+        ],
+        totals: [
+          {
+            label: "Face area",
+            value: `${wall.result.face_area_sqft.toFixed(2)} sqft`,
+          },
+          {
+            label: "Roof area with waste",
+            value: `${roof.result.area_with_waste_sqft.toFixed(2)} sqft`,
+          },
+          {
+            label: "Labour rate used",
+            value: labour?.result
+              ? `${money(labour.result.rate)} per hour (${labour.result.basis})`
+              : "not priced",
+            strong: true,
+          },
+        ],
+        steps: [
+          { label: "Wall", detail: wall.result.expression },
+          { label: "Roof", detail: roof.result.expression },
+          ...(labour?.result
+            ? [{ label: "Labour", detail: labour.result.expression }]
+            : []),
+        ],
+        footer:
+          "Quantities only: no material prices are included. Coverage rates and waste allowances are printed above and can be overridden. Labour is your own rate, priced at the national baseline until a reviewed ZIP-code index is seeded.",
+      },
+      "frelux-us-framing-takeoff.html",
+    );
+  };
+
   return (
     <ToolShell route="/us-framing-drywall">
       <Container className="pb-12">
@@ -251,9 +362,19 @@ export default function UsFramingTakeoff() {
 
           <section aria-labelledby="results" className="space-y-6">
             <div>
-              <h2 id="results" className="text-lg font-bold text-foreground">
-                Framing and board
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="results" className="text-lg font-bold text-foreground">
+                  Framing and board
+                </h2>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={exportPdf}
+                  disabled={!wall.result || !roof.result}
+                >
+                  Export PDF
+                </Button>
+              </div>
               {wall.error && (
                 <p className="mt-2 text-sm text-destructive">{wall.error}</p>
               )}

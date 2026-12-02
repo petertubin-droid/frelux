@@ -379,6 +379,10 @@ export const HOW_MANY = {
     q: "How will this colour look on my wall?",
     a: "Upload a photo of the room and the preview paints the wall in the colour you choose, so the decision is made on the actual light and furnishings rather than on a swatch.",
   },
+  "/us-framing-drywall": {
+    q: "How many studs, drywall sheets and shingles do I need?",
+    a: "Enter the wall length and height in feet, the stud spacing and the roof area on the slope to get studs, plates, 4 by 8 sheets, joint tape, compound and screws, then roofing squares, bundles, underlayment rolls, nails and ridge cap, each with the expression printed beside it.",
+  },
   "/steel-weight": {
     q: "How much does a steel plate or bar weigh?",
     a: "Enter the shape and dimensions to get the cross section, volume, mass and mass per metre at 7,850 kg/m3 for carbon steel, with the expression printed beside the figure and exact inch, foot and pound conversions.",
