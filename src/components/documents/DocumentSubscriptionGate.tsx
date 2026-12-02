@@ -40,6 +40,11 @@ export interface DocumentSubscriptionGateProps {
    * the server first and only calls this when the claim is granted.
    */
   onFreeExport?: () => void | Promise<void>;
+  /**
+   * Emails the on-screen summary to the visitor's own address. Offered where the
+   * page has real line items to send, which is why it is optional.
+   */
+  onEmailSummary?: () => Promise<{ ok: boolean; error?: string }>;
 }
 
 /**
@@ -59,6 +64,7 @@ export function DocumentSubscriptionGate({
   strict = false,
   onPrintUnlocked,
   onFreeExport,
+  onEmailSummary,
 }: DocumentSubscriptionGateProps) {
   const auth = useAuthSafe();
   const isPaid = Boolean(auth.isPaid);
@@ -70,6 +76,9 @@ export function DocumentSubscriptionGate({
   const [freeExportState, setFreeExportState] = useState<"idle" | "used">(
     "idle",
   );
+  const [emailState, setEmailState] = useState<
+    "idle" | "sending" | "sent" | "failed"
+  >("idle");
 
   // One free watermarked export per account, claimed through the server so two
   // tabs cannot both take it.
@@ -160,6 +169,28 @@ export function DocumentSubscriptionGate({
               <span>Subscribe for Unlimited Exports ({proMonthly}/mo)</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
+
+            {onEmailSummary && (
+              <button
+                type="button"
+                disabled={emailState === "sending" || emailState === "sent"}
+                onClick={() => {
+                  setEmailState("sending");
+                  void onEmailSummary().then((result) => {
+                    setEmailState(result.ok ? "sent" : "failed");
+                  });
+                }}
+                className="mt-1 text-xs font-semibold text-slate-600 underline underline-offset-2 transition hover:text-brand-purple disabled:opacity-60"
+              >
+                {emailState === "sent"
+                  ? "Sent. Check your inbox."
+                  : emailState === "sending"
+                    ? "Sending..."
+                    : emailState === "failed"
+                      ? "Could not send. Try again."
+                      : "Or email me this summary free"}
+              </button>
+            )}
 
             {onFreeExport && (
               <button

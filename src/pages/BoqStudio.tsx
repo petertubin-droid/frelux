@@ -55,6 +55,7 @@ import { downloadBoqXlsx } from "@/lib/boq/xlsx";
 import ScreenProtection from "@/components/documents/ScreenProtection";
 import PrintPaywallModal from "@/components/documents/PrintPaywallModal";
 import DocumentSubscriptionGate from "@/components/documents/DocumentSubscriptionGate";
+import { requestDocumentEmail } from "@/lib/documents/document-lead";
 import {
   canExportBoqSummary,
   canExportDocuments,
@@ -2012,6 +2013,41 @@ export default function BoqStudio() {
               onPrintUnlocked={() => {
                 setShowDocumentGate(false);
                 exportPrint();
+              }}
+              onEmailSummary={() => {
+                // Send only what is actually on this document. If the compiled
+                // BOQ exposes no line items, the gate hides the offer rather
+                // than mailing an empty summary.
+                const std = compiled?.standard as unknown as {
+                  sections?: Array<{ items?: Array<Record<string, unknown>> }>;
+                };
+                const lines: string[] = [];
+                for (const section of std?.sections ?? []) {
+                  for (const item of section.items ?? []) {
+                    const desc = String(
+                      item.description ?? item.name ?? "",
+                    ).trim();
+                    if (!desc) continue;
+                    const qty = item.quantity ?? item.qty;
+                    const unit = item.unit ?? item.uom;
+                    lines.push(
+                      [
+                        desc,
+                        qty == null ? "" : String(qty),
+                        unit == null ? "" : String(unit),
+                      ]
+                        .filter(Boolean)
+                        .join(" - "),
+                    );
+                    if (lines.length >= 40) break;
+                  }
+                  if (lines.length >= 40) break;
+                }
+                return requestDocumentEmail({
+                  documentId: doc?.reference || documentId || "boq-studio",
+                  documentTitle: doc?.title || "BOQ Studio Document",
+                  lines,
+                });
               }}
               onFreeExport={() => {
                 if (!compiled) return;
