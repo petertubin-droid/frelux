@@ -1,18 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Link,
   useNavigate,
   useParams,
   useSearchParams,
 } from "react-router-dom";
-import {
-  Search,
-  ArrowLeft,
-  ArrowRight,
-  Clock,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Search, ArrowRight, Clock, X } from "lucide-react";
 import AdSlot from "@/components/ui/AdSlot";
 import Container from "@/components/ui/Container";
 import PageHeader from "@/components/ui/PageHeader";
@@ -44,14 +37,15 @@ import { useLanguage } from "@/lib/i18n";
 /**
  * Construction Tools - the single FRELUX tool library.
  *
- * Replaces the old "Calculators" page. Users never need to know whether a
- * tool was internally a "calculator" or an "estimator": every entry is one
- * authoritative tool backed by a deterministic engine.
+ * One page, grouped by category, every tool visible. The earlier build paged
+ * the library ten tools at a time, which hid the breadth of the catalogue
+ * behind next/previous and made a reader hunt for a tool they could see named
+ * in the count. A category jump bar replaces pagination: the page stays long
+ * and scannable, and every heading carries its own count so the reader knows
+ * what is below it before scrolling.
  */
 
-const RECENT_KEY = "frelux_recent_tools";
-/** Tools per paginated section - the library is browsed 10 at a time. */
-const PAGE_SIZE = 10;
+const RECENT_KEY = "frelux:recent-tools";
 const MAX_RECENT = 6;
 
 function loadRecent(): string[] {
@@ -78,59 +72,47 @@ function rememberTool(slug: string) {
   }
 }
 
-function ToolCard({ tool, marketCode }: { tool: Tool; marketCode: string }) {
+function openTool(tool: Tool) {
+  rememberTool(tool.slug);
+  track("construction_tool_opened", {
+    tool: tool.slug,
+    category: tool.category,
+  });
+}
+
+/** One row in the library: name, what it does, and where it goes. */
+function ToolRow({ tool, marketCode }: { tool: Tool; marketCode: string }) {
   const { t } = useLanguage();
   const Icon = tool.icon;
   const copy = getMarketToolCopy(tool.slug, marketCode, tool);
   return (
     <Link
       to={tool.to}
-      onClick={() => {
-        rememberTool(tool.slug);
-        track("construction_tool_opened", {
-          tool: tool.slug,
-          category: tool.category,
-        });
-      }}
-      className="card group flex h-full flex-col p-5 transition-all hover:-translate-y-0.5 hover:shadow-premium-lg"
+      onClick={() => openTool(tool)}
+      className="group flex items-start gap-3 rounded-xl border border-transparent px-3 py-3 transition-colors hover:border-border/60 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:hover:border-white/10 dark:hover:bg-white/5"
     >
-      <div className="flex items-start justify-between gap-3">
-        <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-brand-purple">
-          <Icon className="h-5 w-5" aria-hidden="true" />
-        </span>
-        {tool.featured && (
-          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-brand-purple">
-            {t("Popular")}
-          </span>
-        )}
-      </div>
-      <h3 className="mt-4 text-lg font-bold text-foreground dark:text-primary-foreground">
-        {copy.title}
-      </h3>
-      <p className="mt-1.5 text-sm text-muted-foreground dark:text-muted-foreground">
-        {tool.does}
-      </p>
-      <dl className="mt-4 space-y-2 border-t border-border/60 pt-3 dark:border-white/10">
-        <div className="flex gap-2 text-xs">
-          <dt className="shrink-0 font-bold uppercase tracking-wide text-muted-foreground/90">
-            You enter:
-          </dt>
-          <dd className="text-muted-foreground">{copy.enters}</dd>
-        </div>
-        <div className="flex gap-2 text-xs">
-          <dt className="shrink-0 font-bold uppercase tracking-wide text-muted-foreground/90">
-            You get:
-          </dt>
-          <dd className="text-muted-foreground">{copy.gets}</dd>
-        </div>
-      </dl>
-      <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-purple">
-        {t("Open tool")}
-        <ArrowRight
-          className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-          aria-hidden="true"
-        />
+      <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-brand-purple">
+        <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold text-foreground dark:text-primary-foreground">
+            {copy.title}
+          </span>
+          {tool.featured && (
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-purple">
+              {t("Popular")}
+            </span>
+          )}
+        </span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">
+          {tool.does}
+        </span>
+      </span>
+      <ArrowRight
+        className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-brand-purple"
+        aria-hidden="true"
+      />
     </Link>
   );
 }
@@ -177,7 +159,7 @@ export default function ConstructionTools() {
       : "Construction Tools: Calculators & Estimators | FRELUX",
     description: activeCategoryDetails
       ? `${activeCategoryDetails.blurb} Browse the FRELUX ${activeCategoryDetails.label.toLowerCase()} tool collection.`
-      : "Every FRELUX construction tool in one place: paint, tiling, screeding, POP, concrete, solar, plumbing, BOQ and more. Search, compare and calculate materials and project costs with localized measurement units and verified market price books where available.",
+      : "Every FRELUX construction tool on one page, grouped by category: paint, tiling, screeding, POP, concrete, solar, plumbing, BOQ and more. Search, compare and calculate materials and project costs with localized measurement units and verified market price books where available.",
     canonicalPath: activeCategoryDetails
       ? `/tools/${activeCategoryDetails.id}`
       : "/construction-tools",
@@ -189,89 +171,58 @@ export default function ConstructionTools() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return CONSTRUCTION_TOOLS.filter((t) => {
+    return CONSTRUCTION_TOOLS.filter((tool) => {
       const inCategory =
-        activeCategory === "all" || t.category === activeCategory;
+        activeCategory === "all" || tool.category === activeCategory;
       if (!inCategory) return false;
-      if (activeDomain && domainForTool(t.slug) !== activeDomain) return false;
+      if (activeDomain && domainForTool(tool.slug) !== activeDomain)
+        return false;
       if (!q) return true;
       const haystack =
-        `${getMarketToolCopy(t.slug, marketCode, t).title} ${getMarketToolCopy(t.slug, marketCode, t).does} ${getMarketToolCopy(t.slug, marketCode, t).gets} ${t.title} ${t.does} ${t.gets} ${t.benefit ?? ""} ${t.category}`.toLowerCase();
+        `${getMarketToolCopy(tool.slug, marketCode, tool).title} ${getMarketToolCopy(tool.slug, marketCode, tool).does} ${getMarketToolCopy(tool.slug, marketCode, tool).gets} ${tool.title} ${tool.does} ${tool.gets} ${tool.benefit ?? ""} ${tool.category}`.toLowerCase();
       return q.split(/\s+/).every((w) => haystack.includes(w));
     });
   }, [query, activeCategory, marketCode, activeDomain]);
 
-  // ---- Pagination: every section of the library shows 10 tools ----
-  // The ordered list respects category + search; the default view pages
-  // through the full registry in order. Sections are URL-addressable
-  // (?page=2) so next/prev survives reloads and the back button.
-  const ordered = useMemo(
+  // Every category with at least one tool in the current filter, in catalogue
+  // order, so the page reads the same way every time.
+  const groups = useMemo(
     () =>
-      activeCategory === "all" && !query.trim() && !activeDomain
-        ? CONSTRUCTION_TOOLS
-        : filtered,
-    [filtered, activeCategory, query, activeDomain],
+      TOOL_CATEGORIES.map((cat) => ({
+        cat,
+        tools: filtered.filter((tool) => tool.category === cat.id),
+      })).filter((group) => group.tools.length > 0),
+    [filtered],
   );
-
-  const totalPages = Math.max(1, Math.ceil(ordered.length / PAGE_SIZE));
-  const rawPage = parseInt(searchParams.get("page") ?? "1", 10);
-  const currentPage =
-    Number.isFinite(rawPage) && rawPage >= 1
-      ? Math.min(rawPage, totalPages)
-      : 1;
-
-  const pageTools = useMemo(
-    () => ordered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
-    [ordered, currentPage],
-  );
-
-  // Within a section, cards stay grouped under their category headings.
-  const groupedPage = useMemo(() => {
-    if (activeCategory !== "all" || query.trim() || activeDomain) return null;
-    return TOOL_CATEGORIES.map((cat) => ({
-      cat,
-      tools: pageTools.filter((t) => t.category === cat.id),
-    })).filter((g) => g.tools.length > 0);
-  }, [pageTools, activeCategory, query, activeDomain]);
-
-  const resultsRef = useRef<HTMLDivElement | null>(null);
-  const goToPage = (page: number) => {
-    if (page < 1 || page > totalPages || page === currentPage) return;
-    const next = new URLSearchParams(searchParams);
-    if (page > 1) next.set("page", String(page));
-    else next.delete("page");
-    setSearchParams(next);
-    track("construction_tools_section_changed", {
-      section: page,
-      total_sections: totalPages,
-    });
-    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
 
   const recentTools = useMemo(
     () =>
       recent
-        .map((slug) => CONSTRUCTION_TOOLS.find((t) => t.slug === slug))
+        .map((slug) => CONSTRUCTION_TOOLS.find((tool) => tool.slug === slug))
         .filter(Boolean) as Tool[],
     [recent],
   );
 
+  const featured = useMemo(
+    () => CONSTRUCTION_TOOLS.filter((tool) => tool.featured).slice(0, 6),
+    [],
+  );
+
   const totalTools = CONSTRUCTION_TOOLS.length;
+  const isBrowsingAll =
+    activeCategory === "all" && !query.trim() && !activeDomain;
 
   // Unit display preference (display layer only - data stays metric)
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(() =>
     getStoredUnitSystem(),
   );
-  const switchUnitSystem = (u: UnitSystem) => {
-    setStoredUnitSystem(u);
-    setUnitSystem(u);
+  const switchUnitSystem = (unit: UnitSystem) => {
+    setStoredUnitSystem(unit);
+    setUnitSystem(unit);
   };
 
   return (
     <>
-      {/* The tools directory opens on the site's shared page header so it
-          matches every tool page it links to; the search stays with it
-          because finding a tool is the first job on this page. */}
       <PageHeader
         eyebrow={t("Calculators")}
         title={t("Construction Tools")}
@@ -324,7 +275,6 @@ export default function ConstructionTools() {
               const next = new URLSearchParams(searchParams);
               if (e.target.value) next.set("q", e.target.value);
               else next.delete("q");
-              next.delete("page"); // a new search restarts at section 1
               setSearchParams(next, { replace: true });
             }}
             placeholder={t("Search tools: paint, tiles, solar, BOQ, labour…")}
@@ -344,7 +294,8 @@ export default function ConstructionTools() {
       </Container>
 
       <Container className="pb-10">
-        {/* Category chips */}
+        {/* Category chips: each carries its count, so the shape of the library
+            is legible before a single section is scrolled. */}
         <div
           className="flex flex-wrap gap-2"
           role="tablist"
@@ -356,7 +307,6 @@ export default function ConstructionTools() {
             onClick={() => {
               const next = new URLSearchParams(searchParams);
               next.delete("category");
-              next.delete("page");
               const search = next.toString();
               navigate(`/construction-tools${search ? `?${search}` : ""}`);
             }}
@@ -370,7 +320,7 @@ export default function ConstructionTools() {
           </button>
           {TOOL_CATEGORIES.map((cat) => {
             const count = CONSTRUCTION_TOOLS.filter(
-              (t) => t.category === cat.id,
+              (tool) => tool.category === cat.id,
             ).length;
             if (count === 0) return null;
             const active = activeCategory === cat.id;
@@ -382,7 +332,6 @@ export default function ConstructionTools() {
                 onClick={() => {
                   const next = new URLSearchParams(searchParams);
                   next.delete("category");
-                  next.delete("page");
                   if (query) next.set("q", query);
                   const search = next.toString();
                   navigate(`/tools/${cat.id}${search ? `?${search}` : ""}`);
@@ -399,7 +348,7 @@ export default function ConstructionTools() {
           })}
         </div>
 
-        {/* Domains: the six grouping of the work, counted from the registry */}
+        {/* Domains: the six groupings of the work, counted from the registry */}
         <div
           className="mt-4 flex flex-wrap gap-2"
           role="tablist"
@@ -415,7 +364,6 @@ export default function ConstructionTools() {
                 aria-selected={active}
                 onClick={() => {
                   const next = new URLSearchParams(searchParams);
-                  next.delete("page");
                   if (active) next.delete("domain");
                   else next.set("domain", domain);
                   if (query) next.set("q", query);
@@ -437,6 +385,44 @@ export default function ConstructionTools() {
           })}
         </div>
 
+        {/* Featured band: the six most used tools, numbered, before the index */}
+        {isBrowsingAll && featured.length > 0 && (
+          <section className="mt-10" aria-labelledby="featured-heading">
+            <h2
+              id="featured-heading"
+              className="text-sm font-bold uppercase tracking-widest text-muted-foreground"
+            >
+              {t("Most used")}
+            </h2>
+            <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {featured.map((tool, index) => {
+                const copy = getMarketToolCopy(tool.slug, marketCode, tool);
+                return (
+                  <li key={tool.slug}>
+                    <Link
+                      to={tool.to}
+                      onClick={() => openTool(tool)}
+                      className="flex h-full items-start gap-3 rounded-xl border border-border/60 bg-card p-4 transition-colors hover:border-brand-purple/40 dark:border-white/10"
+                    >
+                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-brand-purple">
+                        {index + 1}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-foreground dark:text-primary-foreground">
+                          {copy.title}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          {tool.benefit ?? tool.does}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        )}
+
         {/* Recently used */}
         {!query && recentTools.length > 0 && (
           <section className="mt-8" aria-labelledby="recent-heading">
@@ -448,20 +434,20 @@ export default function ConstructionTools() {
               {t("Recently used")}
             </h2>
             <div className="mt-3 flex flex-wrap gap-2">
-              {recentTools.map((t) => {
-                const Icon: LucideIcon = t.icon;
+              {recentTools.map((tool) => {
+                const Icon = tool.icon;
                 return (
                   <Link
-                    key={t.slug}
-                    to={t.to}
-                    onClick={() => rememberTool(t.slug)}
+                    key={tool.slug}
+                    to={tool.to}
+                    onClick={() => rememberTool(tool.slug)}
                     className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:border-brand-purple/40 hover:text-brand-purple dark:border-white/10 dark:text-primary-foreground"
                   >
                     <Icon
                       className="h-4 w-4 text-brand-purple"
                       aria-hidden="true"
                     />
-                    {t.title}
+                    {tool.title}
                   </Link>
                 );
               })}
@@ -469,14 +455,10 @@ export default function ConstructionTools() {
           </section>
         )}
 
-        <div ref={resultsRef} className="scroll-mt-24" />
-
-        {/* Ad slot: top of the section */}
         <AdSlot slotKey="calculator_hub_native" className="mt-8" />
-        <AdSlot slotKey="tools_mid" className="mt-6" />
 
-        {/* Results: one section of up to 10 tools at a time */}
-        {ordered.length === 0 ? (
+        {/* The index: every category, every tool, with the count on the heading */}
+        {groups.length === 0 ? (
           <section className="mt-8" aria-live="polite">
             <div className="card p-10 text-center">
               <p className="text-lg font-semibold text-foreground dark:text-primary-foreground">
@@ -490,110 +472,45 @@ export default function ConstructionTools() {
           </section>
         ) : (
           <>
-            {groupedPage ? (
-              groupedPage.map(({ cat, tools }) => (
-                <section
-                  key={cat.id}
-                  className="mt-10"
-                  aria-labelledby={`cat-${cat.id}`}
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2
-                      id={`cat-${cat.id}`}
-                      className="text-xl font-bold text-foreground dark:text-primary-foreground"
-                    >
-                      {cat.label}
-                    </h2>
-                    <p className="text-sm text-muted-foreground">{cat.blurb}</p>
-                  </div>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {tools.map((tool) => (
-                      <ToolCard
-                        key={tool.slug}
-                        tool={tool}
-                        marketCode={marketCode}
-                      />
-                    ))}
-                  </div>
-                </section>
-              ))
-            ) : (
-              <section className="mt-8" aria-live="polite">
-                <p className="text-sm text-muted-foreground">
-                  {ordered.length} {ordered.length === 1 ? "tool" : "tools"}{" "}
-                  found
-                </p>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {pageTools.map((tool) => (
-                    <ToolCard
+            {!isBrowsingAll && (
+              <p
+                className="mt-8 text-sm text-muted-foreground"
+                aria-live="polite"
+              >
+                {filtered.length} {filtered.length === 1 ? "tool" : "tools"}{" "}
+                found
+              </p>
+            )}
+            {groups.map(({ cat, tools }, index) => (
+              <section
+                key={cat.id}
+                className="mt-10 scroll-mt-24"
+                aria-labelledby={`cat-${cat.id}`}
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/60 pb-3 dark:border-white/10">
+                  <h2
+                    id={`cat-${cat.id}`}
+                    className="flex items-center gap-2 text-xl font-bold text-foreground dark:text-primary-foreground"
+                  >
+                    {cat.label}
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                      {tools.length}
+                    </span>
+                  </h2>
+                  <p className="text-sm text-muted-foreground">{cat.blurb}</p>
+                </div>
+                <div className="mt-2 grid gap-1 md:grid-cols-2">
+                  {tools.map((tool) => (
+                    <ToolRow
                       key={tool.slug}
                       tool={tool}
                       marketCode={marketCode}
                     />
                   ))}
                 </div>
+                {index === 1 && <AdSlot slotKey="tools_mid" className="mt-6" />}
               </section>
-            )}
-
-            {/* Section controls: previous / next through 10-tool sections */}
-            <nav
-              className="mt-8 flex flex-wrap items-center justify-between gap-3"
-              aria-label={t("Tool library sections")}
-            >
-              <button
-                type="button"
-                onClick={() => goToPage(currentPage - 1)}
-                disabled={currentPage <= 1}
-                className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-brand-purple/40 hover:text-brand-purple disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-primary-foreground"
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                {t("Previous")}
-              </button>
-              <p
-                className="text-sm font-medium text-muted-foreground"
-                aria-live="polite"
-              >
-                Section {currentPage} of {totalPages}
-                <span className="mx-2 text-muted-foreground/50">|</span>
-                Showing {(currentPage - 1) * PAGE_SIZE + 1}–
-                {Math.min(currentPage * PAGE_SIZE, ordered.length)} of{" "}
-                {ordered.length} tools
-              </p>
-              <button
-                type="button"
-                onClick={() => goToPage(currentPage + 1)}
-                disabled={currentPage >= totalPages}
-                className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {t("Next")}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </nav>
-            {totalPages > 1 && (
-              <div
-                className="mt-3 flex flex-wrap justify-center gap-1.5"
-                role="group"
-                aria-label={t("Jump to section")}
-              >
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => goToPage(p)}
-                      aria-current={p === currentPage ? "page" : undefined}
-                      className={
-                        p === currentPage
-                          ? "h-9 w-9 rounded-full bg-primary text-sm font-bold text-primary-foreground"
-                          : "h-9 w-9 rounded-full border border-border/60 bg-card text-sm font-medium text-muted-foreground transition-colors hover:border-brand-purple/40 hover:text-brand-purple dark:border-white/10"
-                      }
-                    >
-                      {p}
-                    </button>
-                  ),
-                )}
-              </div>
-            )}
+            ))}
           </>
         )}
 
