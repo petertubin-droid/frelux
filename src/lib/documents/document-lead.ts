@@ -74,3 +74,55 @@ export async function requestDocumentEmail(
     return { ok: false, error: await getFunctionErrorMessage(err) };
   }
 }
+
+/**
+ * Ask for a summary without an account. The server mails a confirmation link and
+ * only sends the summary once that link is opened, so the site cannot be used to
+ * post mail to someone who did not ask for it.
+ */
+export async function requestAnonymousSummary(input: {
+  email: string;
+  documentId: string;
+  documentTitle: string;
+  lines: string[];
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!isSupabaseConfigured)
+    return { ok: false, error: "Email is not configured." };
+  const email = input.email.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email))
+    return { ok: false, error: "Enter a valid email address." };
+  if (input.lines.length === 0)
+    return { ok: false, error: "There is nothing to send yet." };
+
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.functions.invoke("send-email", {
+    body: {
+      type: "document_lead_request",
+      email,
+      document_id: input.documentId,
+      document_title: input.documentTitle,
+      lines: input.lines.slice(0, 40),
+    },
+  });
+  if (error) return { ok: false, error: await getFunctionErrorMessage(error) };
+  const payload = (data ?? {}) as { sent?: boolean; error?: string };
+  if (payload.error) return { ok: false, error: payload.error };
+  if (!payload.sent)
+    return { ok: false, error: "We could not send the confirmation just now." };
+  return { ok: true };
+}
+
+/** Complete the opt-in from the emailed link. */
+export async function confirmSummaryEmail(
+  token: string,
+): Promise<{ ok: boolean; reason?: string }> {
+  if (!isSupabaseConfigured) return { ok: false, reason: "unavailable" };
+  if (!token || token.length < 20) return { ok: false, reason: "invalid" };
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.functions.invoke("send-email", {
+    body: { type: "document_lead_confirm", token },
+  });
+  if (error) return { ok: false, reason: await getFunctionErrorMessage(error) };
+  const payload = (data ?? {}) as { sent?: boolean; reason?: string };
+  return { ok: Boolean(payload.sent), reason: payload.reason };
+}

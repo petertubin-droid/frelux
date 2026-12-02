@@ -62,11 +62,35 @@ async function resolveResendKey(): Promise<string | null> {
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { checkRateLimit } from "../_shared/rate-limit.ts";
+import { getSiteUrl } from "../_shared/site.ts";
+
+function b64url(bytes: Uint8Array): string {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
 import { serveWithCors } from "../_shared/serve.ts";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const FROM = "Frelux <noreply@freluxtools.com>";
 const REPLY_TO = "Frelux <freluxtools@gmail.com>";
+
+function respond(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
 
 interface ContactRow {
   id: string;
@@ -193,7 +217,16 @@ const handler = async (req: Request): Promise<Response> => {
     });
   }
 
-  let body: { type?: string; id?: string; conversation_id?: string };
+  let body: {
+    type?: string;
+    id?: string;
+    conversation_id?: string;
+    email?: string;
+    document_id?: string;
+    document_title?: string;
+    lines?: unknown;
+    token?: string;
+  };
   try {
     body = await req.json();
   } catch {
@@ -369,6 +402,135 @@ const handler = async (req: Request): Promise<Response> => {
         .eq("id", lead.id);
     }
     return json({ sent: sent.sent });
+  }
+
+  // ── Anonymous summary request: double opt-in ──────────────
+  // The visitor names their own address and receives a confirmation link. No
+  // summary is mailed until that link is opened, so this cannot be used to post
+  // mail to a stranger. Limits are per IP and per address.
+  if (body?.type === "document_lead_request") {
+    const email = String(body.email ?? "")
+      .trim()
+      .toLowerCase();
+    if (
+      email.length < 5 ||
+      email.length > 254 ||
+      !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)
+    ) {
+      return respond({ error: "Enter a valid email address" }, 400);
+    }
+    const documentId = String(body.document_id ?? "")
+      .trim()
+      .slice(0, 200);
+    const title = String(body.document_title ?? "FRELUX document")
+      .trim()
+      .slice(0, 200);
+    const lines = (Array.isArray(body.lines) ? body.lines : [])
+      .filter((l): l is string => typeof l === "string")
+      .map((l) => l.slice(0, 200))
+      .slice(0, 40);
+    if (!documentId || lines.length === 0) {
+      return respond({ error: "Nothing to send" }, 400);
+    }
+
+    const ipHash = await sha256Hex(ip);
+    if (
+      !checkRateLimit(`lead-ip:${ipHash}`, {
+        maxRequests: 3,
+        windowMs: 3_600_000,
+      }).allowed
+    ) {
+      return respond({ error: "Too many requests. Try again later." }, 429);
+    }
+    if (
+      !checkRateLimit(`lead-mail:${await sha256Hex(email)}`, {
+        maxRequests: 1,
+        windowMs: 3_600_000,
+      }).allowed
+    ) {
+      return respond(
+        { error: "We already sent a link to that address this hour." },
+        429,
+      );
+    }
+
+    const leadUrl = Deno.env.get("SUPABASE_URL");
+    const leadKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!leadUrl || !leadKey) return respond({ error: "unavailable" }, 503);
+    const leadAdmin = createClient(leadUrl, leadKey);
+
+    const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
+    const { error: insertError } = await leadAdmin
+      .from("document_lead_requests")
+      .insert({
+        email,
+        document_id: documentId,
+        document_title: title,
+        summary: { lines },
+        token_hash: await sha256Hex(token),
+        ip_hash: ipHash,
+      });
+    if (insertError)
+      return respond({ error: "Could not save the request" }, 503);
+
+    const link = `${getSiteUrl()}/confirm-summary?token=${encodeURIComponent(token)}`;
+    const confirmation = await sendEmail(
+      apiKey,
+      email,
+      "Confirm your FRELUX summary",
+      `<p>Tap below and we will email you the summary of <strong>${escapeHtml(title)}</strong>.</p>
+       <p><a href="${link}">Send me the summary</a></p>
+       <p style="color:#64748b;font-size:12px">If you did not ask for this, ignore this email and nothing else happens. The link expires in 24 hours.</p>`,
+    );
+    if (!confirmation.sent)
+      return respond({ error: "Could not send the confirmation" }, 502);
+    return respond({ sent: true });
+  }
+
+  // ── Confirm, then send the summary ────────────────────────
+  if (body?.type === "document_lead_confirm") {
+    const token = String(body.token ?? "");
+    if (token.length < 20 || token.length > 200) {
+      return respond({ error: "Invalid link" }, 400);
+    }
+    const confUrl = Deno.env.get("SUPABASE_URL");
+    const confKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!confUrl || !confKey) return respond({ error: "unavailable" }, 503);
+    const confAdmin = createClient(confUrl, confKey);
+    const { data: row } = await confAdmin
+      .from("document_lead_requests")
+      .select("id,email,document_title,summary,sent_at,expires_at")
+      .eq("token_hash", await sha256Hex(token))
+      .maybeSingle();
+    if (!row) return respond({ sent: false, reason: "not_found" });
+    if (row.sent_at) return respond({ sent: false, reason: "already_sent" });
+    if (Date.parse(String(row.expires_at)) < Date.now()) {
+      return respond({ sent: false, reason: "expired" });
+    }
+    const summary = (row.summary ?? {}) as { lines?: unknown };
+    const lines = (Array.isArray(summary.lines) ? summary.lines : [])
+      .filter((l): l is string => typeof l === "string")
+      .slice(0, 40);
+    const html = `<p>Here is the summary you asked for.</p>
+      <h2>${escapeHtml(String(row.document_title))}</h2>
+      <ul>${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>
+      <p>Branded QR-verified PDFs, BOQ exports and cloud saving come with a subscription or a Project Pass: <a href="${getSiteUrl()}/pricing">${getSiteUrl()}/pricing</a></p>`;
+    const sent = await sendEmail(
+      apiKey,
+      String(row.email),
+      `${String(row.document_title)} - FRELUX summary`,
+      html,
+    );
+    if (sent.sent) {
+      await confAdmin
+        .from("document_lead_requests")
+        .update({
+          sent_at: new Date().toISOString(),
+          confirmed_at: new Date().toISOString(),
+        })
+        .eq("id", row.id);
+    }
+    return respond({ sent: sent.sent });
   }
 
   if (body?.type !== "contact" || typeof body.id !== "string") {
