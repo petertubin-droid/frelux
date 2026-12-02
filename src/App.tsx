@@ -658,6 +658,7 @@ const DiasporaBudgetTracker = lazy(
   () => import("@/pages/DiasporaBudgetTracker"),
 );
 const SteelBeamEstimator = lazy(() => import("@/pages/SteelBeamEstimator"));
+const BeamAnalysis = lazy(() => import("@/pages/BeamAnalysis"));
 const Faq = lazy(() => import("@/pages/Faq"));
 const FaqArticle = lazy(() => import("@/pages/FaqArticle"));
 const GeneratorEstimator = lazy(() => import("@/pages/GeneratorEstimator"));
@@ -2432,6 +2433,10 @@ export default function App() {
                         <Route
                           path="/structural-steel-i-beam-calculator"
                           element={<SteelBeamEstimator />}
+                        />
+                        <Route
+                          path="/beam-analysis"
+                          element={<BeamAnalysis />}
                         />
                         <Route
                           path="/generator"

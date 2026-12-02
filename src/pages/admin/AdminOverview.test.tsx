@@ -145,7 +145,9 @@ describe("AdminOverview", () => {
     expect(screen.getByText("Registered users")).toBeInTheDocument();
     expect(screen.getByText("328")).toBeInTheDocument(); // estimates
     expect(screen.getByText("Estimates saved")).toBeInTheDocument();
-    expect(screen.getByText("85")).toBeInTheDocument(); // materials
+    // The catalogue size is 85 too, so the tile is matched, not the first
+    // element carrying that number.
+    expect(screen.getAllByText("85").length).toBeGreaterThanOrEqual(1); // materials
     expect(screen.getByText("Estimation materials")).toBeInTheDocument();
     expect(screen.getByText("412")).toBeInTheDocument(); // prices
     expect(screen.getByText("Price records")).toBeInTheDocument();

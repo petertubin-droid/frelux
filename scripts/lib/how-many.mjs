@@ -379,6 +379,10 @@ export const HOW_MANY = {
     q: "How will this colour look on my wall?",
     a: "Upload a photo of the room and the preview paints the wall in the colour you choose, so the decision is made on the actual light and furnishings rather than on a swatch.",
   },
+  "/beam-analysis": {
+    q: "How do I check a beam's reactions, shear, moment and deflection?",
+    a: "Reactions, shear force, bending moment and deflection for a simply supported or cantilever span under a UDL and point loads, drawn as diagrams from the same closed-form figures, with the deflection limit ratio stated.",
+  },
   "/bim-ifc-import": {
     q: "How do I get quantities out of a BIM model?",
     a: "Import the IFC model and the elements are read into a takeoff you can measure and price, instead of re-entering dimensions from drawings.",

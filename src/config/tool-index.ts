@@ -22,6 +22,7 @@ export interface NavToolGroup {
 
 export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/ai-color-assistant",
+  "/beam-analysis",
   "/bim-ifc-import",
   "/blueprint-takeoff",
   "/boq-generator",
@@ -249,6 +250,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/beam-analysis",
+        label: "Beam Analysis",
+        benefit: "",
+      },
+      {
         to: "/concrete-takeoff-calculator",
         label: "Concrete Slab Takeoff",
         benefit: "Free quantity takeoff",
@@ -394,8 +400,7 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/tv-console-calculator",
         label: "TV Console & Media Unit Calculator",
-        benefit:
-          "10 editable concepts · panel-by-panel schedule · Pro image parsing",
+        benefit: "10 editable concepts · panel-by-panel schedule · Pro image parsing",
       },
       {
         to: "/wallpaper-calculator",

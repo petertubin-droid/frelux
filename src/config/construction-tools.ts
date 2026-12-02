@@ -726,6 +726,24 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     navVisible: true,
   },
   {
+    slug: "beam-analysis",
+    title: "Beam Analysis",
+    category: "structure",
+    icon: Ruler,
+    does: "Work out the reactions, shear force, bending moment and deflection of a single span under a uniform and a point load.",
+    enters:
+      "Span, support type, uniform load, point load and position, and the section's E, width and depth.",
+    gets: "Both reactions or the fixed-end moment, the largest shear, moment and deflection with their positions, a span/250 or span/180 guide, and shear, moment and deflection diagrams.",
+    heading: "Beam Analysis",
+    lede: "Enter a span and its loads to see the reactions, the shear and moment diagrams and how far the beam sags, with the closed-form expression printed beside each figure.",
+    eyebrow: "Structural analysis",
+    seoTitle: "Beam Analysis: Shear, Moment & Deflection | FRELUX",
+    seoDescription:
+      "Free beam analysis for simply supported and cantilever spans: reactions, shear force, bending moment and deflection diagrams from the closed-form expressions.",
+    to: "/beam-analysis",
+    navVisible: true,
+  },
+  {
     slug: "concrete-slab-takeoff",
     title: "Concrete Slab Takeoff",
     category: "structure",

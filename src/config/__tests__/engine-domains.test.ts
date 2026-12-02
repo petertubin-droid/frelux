@@ -24,7 +24,7 @@ describe("domain registry coverage", () => {
     expect(new Set([...classified, ...platform]).size).toBe(
       classified.length + platform.length,
     );
-    expect(catalogueSlugs.length).toBe(84);
+    expect(catalogueSlugs.length).toBe(85);
   });
 
   it("names no tool the catalogue does not have", () => {
