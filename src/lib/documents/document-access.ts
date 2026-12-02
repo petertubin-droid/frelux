@@ -12,6 +12,7 @@
 
 import { BUNDLED_RATE_SNAPSHOT } from "@/lib/currency/rates";
 import { formatByCode } from "@/lib/international/currency-format";
+import { isProjectPassActive } from "@/lib/documents/project-pass";
 import {
   getFunctionErrorMessage,
   getSupabase,
@@ -327,6 +328,9 @@ export async function purchasePrintPass(params: {
 export function canExportDocuments(
   auth?: { isPaid?: boolean; isAdmin?: boolean } | null,
 ): boolean {
+  // A Project Pass buys the same document rights as a subscription for its
+  // window, so it satisfies the gate without an account-level plan.
+  if (isProjectPassActive()) return true;
   if (!auth) return false;
   return Boolean(auth.isAdmin || auth.isPaid);
 }

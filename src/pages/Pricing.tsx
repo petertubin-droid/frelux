@@ -50,6 +50,12 @@ import {
 } from "@/lib/payments/gateway";
 import { isPremiumEnabled } from "@/lib/premium-access";
 import { classNames } from "@/lib/utils";
+import {
+  PROJECT_PASS_OPTIONS,
+  purchaseProjectPass,
+  readProjectPassReturn,
+  startProjectPassCheckout,
+} from "@/lib/documents/project-pass";
 import { SITE_URL } from "@/lib/seo";
 import { Button } from "@/components/ui/shadcn/button";
 import { useLanguage } from "@/lib/i18n";
@@ -539,6 +545,48 @@ export default function Pricing() {
     );
   }
 
+  // A pass checkout returns here. The pass is only granted once the server has
+  // verified the payment; this handler just reports the outcome.
+  useEffect(() => {
+    const returned = readProjectPassReturn(window.location.search);
+    if (!returned) return;
+    void (async () => {
+      const result = await purchaseProjectPass(returned);
+      if (result.ok) {
+        toast({
+          title: "Project Pass active",
+          message: `Full document access until ${new Date(result.expiresAt).toLocaleDateString()}.`,
+          type: "success",
+        });
+      } else {
+        toast({
+          title: "Pass not activated",
+          message: result.error,
+          type: "error",
+        });
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const buyProjectPass = async (days: number) => {
+    const result = await startProjectPassCheckout({
+      days,
+      gateway: chosenGateway ?? "paystack",
+      email: user?.email ?? null,
+      marketCode: market.marketCode,
+    });
+    if (!result.ok) {
+      toast({
+        title: "Could not start the pass payment",
+        message: result.error,
+        type: "error",
+      });
+      return;
+    }
+    window.location.href = result.redirectUrl;
+  };
+
   return (
     <>
       <PageHeader
@@ -678,6 +726,39 @@ export default function Pricing() {
             </p>
           </div>
         )}
+
+        {/* Project Pass: one-time access for people who build once */}
+        <div className="mx-auto mb-8 max-w-4xl rounded-3xl border border-brand-purple/25 bg-gradient-to-br from-primary/[0.06] to-transparent p-5 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-brand-purple">
+                Building once?
+              </p>
+              <h3 className="mt-1 text-lg font-bold text-foreground dark:text-primary-foreground">
+                Project Pass: full access, no subscription
+              </h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Branded QR-verified PDFs, BOQ exports and cloud saving for the
+                length of your build. One payment, no renewal.
+              </p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              {PROJECT_PASS_OPTIONS.map((option) => (
+                <button
+                  key={option.days}
+                  type="button"
+                  onClick={() => void buyProjectPass(option.days)}
+                  className="rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold transition hover:border-brand-purple/60 hover:bg-muted"
+                >
+                  {option.days} days
+                  <span className="ml-2 font-bold text-brand-purple">
+                    ${option.usd}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
 
         {/* Plan cards */}
         <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -858,7 +939,9 @@ export default function Pricing() {
             className="mx-auto mt-6 max-w-xl text-center text-xs text-muted-foreground"
             data-testid="crypto-pricing-note"
           >
-            {t("Prices shown in USD. Crypto payments settle at canonical rates via NOWPayments.")}
+            {t(
+              "Prices shown in USD. Crypto payments settle at canonical rates via NOWPayments.",
+            )}
           </p>
         )}
 
