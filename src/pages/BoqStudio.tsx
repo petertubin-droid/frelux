@@ -522,9 +522,7 @@ export default function BoqStudio() {
           );
         } else if (verified) {
           toast.error(
-            t(
-              "BOQ PDF exported, but the blockchain anchor was not created.",
-            ),
+            t("BOQ PDF exported, but the blockchain anchor was not created."),
           );
         } else {
           toast.success(t("FRELUX-branded BOQ PDF downloaded."));
@@ -2014,6 +2012,16 @@ export default function BoqStudio() {
               onPrintUnlocked={() => {
                 setShowDocumentGate(false);
                 exportPrint();
+              }}
+              onFreeExport={() => {
+                if (!compiled) return;
+                // One free copy, watermarked, so the visitor can judge the
+                // document before paying for the clean one.
+                setShowDocumentGate(false);
+                void openBoqPrint(compiled.standard, compiled.document, {
+                  verify: true,
+                  freeExport: true,
+                });
               }}
             >
               <div />

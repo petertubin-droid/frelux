@@ -17,6 +17,7 @@ import {
   DOCUMENT_PRINT_USD,
   canExportDocuments,
   calculatePrintFeeInCurrency,
+  claimFreeExport,
 } from "@/lib/documents/document-access";
 import { PrintPaywallModal } from "./PrintPaywallModal";
 
@@ -34,6 +35,11 @@ export interface DocumentSubscriptionGateProps {
   strict?: boolean;
   /** Callback if user unlocks print via the one-time print modal */
   onPrintUnlocked?: () => void;
+  /**
+   * Builds the free watermarked copy. The gate claims the one free export from
+   * the server first and only calls this when the claim is granted.
+   */
+  onFreeExport?: () => void | Promise<void>;
 }
 
 /**
@@ -52,6 +58,7 @@ export function DocumentSubscriptionGate({
   documentTitle = "Document",
   strict = false,
   onPrintUnlocked,
+  onFreeExport,
 }: DocumentSubscriptionGateProps) {
   const auth = useAuthSafe();
   const isPaid = Boolean(auth.isPaid);
@@ -60,6 +67,22 @@ export function DocumentSubscriptionGate({
   const currencyCode = currency?.code || "USD";
 
   const [showPrintModal, setShowPrintModal] = useState(false);
+  const [freeExportState, setFreeExportState] = useState<"idle" | "used">(
+    "idle",
+  );
+
+  // One free watermarked export per account, claimed through the server so two
+  // tabs cannot both take it.
+  const handleFreeExport = async () => {
+    if (!onFreeExport) return;
+    const result = await claimFreeExport(documentId);
+    if (result.granted) {
+      await onFreeExport();
+      onOpenChange?.(false);
+      return;
+    }
+    setFreeExportState("used");
+  };
   const printFee = calculatePrintFeeInCurrency(currencyCode);
   // Quoted from the plan catalogue so the gate cannot advertise a stale price.
   const proMonthlyUsd = PRICING_PLANS.find((p) => p.id === "pro")?.monthlyPrice;
@@ -137,6 +160,18 @@ export function DocumentSubscriptionGate({
               <span>Subscribe for Unlimited Exports ({proMonthly}/mo)</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
+
+            {onFreeExport && (
+              <button
+                type="button"
+                onClick={() => void handleFreeExport()}
+                className="mt-2 text-xs font-semibold text-slate-600 underline underline-offset-2 transition hover:text-brand-purple"
+              >
+                {freeExportState === "used"
+                  ? "Your free export is used. Upgrade for the clean copy."
+                  : "Or try one free watermarked copy"}
+              </button>
+            )}
 
             <button
               type="button"

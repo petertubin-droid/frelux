@@ -85,11 +85,16 @@ function surveyPrintHtml(studio: BoqStudioDocument): string {
 export function boqStudioPrintHtml(
   standard: StandardBoqDocument,
   studio: BoqStudioDocument,
-  options: { qrDataUrl?: string } = {},
+  options: { qrDataUrl?: string; freeExport?: boolean } = {},
 ): string {
   if (studio.mode === "market_survey") return surveyPrintHtml(studio);
   const base = exportBoqToPrintHtml(standard);
   const status = escapeHtml(documentStatusLabel(studio));
+  // A free export still prints, but it says what it is, which is what sells the
+  // clean copy.
+  const freeBanner = options.freeExport
+    ? `<div style="margin:18px 0 6px;padding:6px 10px;border:1px dashed #7c3aed;border-radius:4px;font:700 9px/1.4 sans-serif;letter-spacing:.14em;text-align:center;color:#7c3aed">FREE EXPORT · FRELUX · upgrade for the unbranded, QR-verified copy</div>`
+    : "";
 
   const list = (title: string, entries: string[]) =>
     entries.length === 0
@@ -128,8 +133,8 @@ ${review}
 
   const seal = options.qrDataUrl ? verifySealHtml(options.qrDataUrl) : "";
   if (base.includes("</body>"))
-    return base.replace("</body>", `${block}${seal}</body>`);
-  return `${base}${block}${seal}`;
+    return base.replace("</body>", `${freeBanner}${block}${seal}</body>`);
+  return `${base}${freeBanner}${block}${seal}`;
 }
 
 /** The FRELUX VERIFY block, printed at the end of the document when enabled. */
@@ -172,7 +177,7 @@ function verifySealHtml(qrDataUrl: string, documentLabel = "BOQ"): string {
 export async function openBoqPrint(
   standard: StandardBoqDocument,
   studio: BoqStudioDocument,
-  options: { verify?: boolean } = {},
+  options: { verify?: boolean; freeExport?: boolean } = {},
 ): Promise<void> {
   let qrDataUrl = "";
   if (options.verify === true) {
@@ -190,7 +195,9 @@ export async function openBoqPrint(
   const html = boqStudioPrintHtml(
     standard,
     studio,
-    qrDataUrl ? { qrDataUrl } : undefined,
+    qrDataUrl || options.freeExport
+      ? { qrDataUrl, freeExport: options.freeExport }
+      : undefined,
   );
   const win = window.open("", "_blank", "noopener,noreferrer");
   if (!win) return;
