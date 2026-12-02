@@ -1,5 +1,59 @@
 // GENERATED FILE - do not edit. Regenerate with: npm run faqs:prerender
 export const faqSchemaByPath = {
+  "/": [
+    {
+      "q": "Is FRELUX free to use?",
+      "a": "Yes. Every calculator, estimator, and guide is free, with no trial or paywall. The platform is supported by advertising in clearly labeled slots, and no calculation or estimate is ever influenced by an advertiser."
+    },
+    {
+      "q": "How accurate are the estimates?",
+      "a": "Calculators use industry-standard formulas for surface area, coverage rates, waste allowance, and labour, and every estimate shows its full breakdown so you can verify each number. Estimates are guidance, not a guarantee, so confirm final quantities and prices with your supplier or contractor before you commit money."
+    },
+    {
+      "q": "Do I need an account?",
+      "a": "No. All public tools run directly in your browser without sign-up. Creating a free account only adds extras like saved projects, templates, and client estimates."
+    },
+    {
+      "q": "Which countries and markets does FRELUX support?",
+      "a": "FRELUX tools are available to users in multiple markets, but support varies by calculator and location. Construction methods, measurement units, languages, and verified local price data are not uniform across every market. Where a verified local price book is available, it can be loaded; otherwise, you can enter local rates and review the estimate assumptions before use."
+    },
+    {
+      "q": "Can contractors use the estimates with clients?",
+      "a": "Yes. Estimates and bills of quantities can be exported, printed, or shared with a client through a link, so you can present a transparent, itemized number instead of a single figure."
+    },
+    {
+      "q": "Who writes the guides in the Learn Hub?",
+      "a": "Guides are written and reviewed by the FRELUX Team, with practical construction detail and honest numbers, and no sponsored content. When prices or products change, guides are reviewed again. You can report an error from any article."
+    },
+    {
+      "q": "What is a FRELUX Verified Quote?",
+      "a": "When enabled before exporting, FRELUX stamps a unique Verification ID and QR code onto your BOQ PDF and anchors its cryptographic SHA-256 fingerprint to the Bitcoin blockchain via OpenTimestamps. Any client, lender, or stakeholder can scan the QR code to confirm the quote hasn't been altered after issue."
+    },
+    {
+      "q": "Are my private project details or client names published on the blockchain?",
+      "a": "No. Only an anonymous cryptographic hash (digital fingerprint) of the document is anchored to the Bitcoin blockchain. Your project details, pricing, and client information remain private and are only viewable via your unique Verification ID."
+    },
+    {
+      "q": "Why does my verified quote say \"Awaiting Bitcoin Confirmation\"?",
+      "a": "Your quote is immediately verifiable via its FRELUX Verification ID the moment you export it. OpenTimestamps batches proofs into Bitcoin blocks asynchronously, which typically takes a few hours to reach full on-chain confirmation."
+    },
+    {
+      "q": "How does FRELUX PAY work for global subscriptions?",
+      "a": "FRELUX PAY lets builders, contractors, and firms anywhere in the world pay for Pro plans and digital tools directly in Bitcoin and 200+ cryptocurrencies via NOWPayments, which avoids cross-border card declines, currency conversion hurdles, and third-party payment delays."
+    },
+    {
+      "q": "How long does it take for my Pro features to activate after paying with Bitcoin?",
+      "a": "Once your Bitcoin transaction receives the required network confirmation, your FRELUX Pro account activates automatically and your receipt appears in your dashboard transaction history."
+    },
+    {
+      "q": "How do I create a BOQ with FRELUX?",
+      "a": "Save an estimate from a calculator or template, open the BOQ generator, choose your measurement standard and generate the quote. Each line shows its quantity, unit, rate and source, and you can export the result as a PDF."
+    },
+    {
+      "q": "Can I use local prices and pay in Bitcoin?",
+      "a": "Estimates use the price book of the market you choose, in that market's currency, and you can replace any rate with your supplier's. Separately, you can pay for a plan in local currency or in Bitcoin. Bitcoin does not change estimate prices."
+    }
+  ],
   "/faq/paint-calculator": [
     {
       "q": "How many coats of paint do I need for a room?",
@@ -752,6 +806,14 @@ export const faqSchemaByPath = {
     {
       "q": "Which document can I upload to become a pro?",
       "a": "One government identity document in your own name: a Nigerian NIN of eleven digits, an international passport, a drivers licence or a voters card. The number must be readable and must match the name on the account, and anything that does not match is sent back for review."
+    },
+    {
+      "q": "Can I use local prices and pay in Bitcoin?",
+      "a": "Estimates use the price book of the market you choose, in that market's currency, and you can replace any rate with your supplier's. Separately, you can pay for a plan in local currency or in Bitcoin. Bitcoin does not change estimate prices."
+    },
+    {
+      "q": "Are templates available for different markets?",
+      "a": "Yes. Templates cover painting, tiling, screeding, POP ceilings, ICF and EIFS walls and build to roof, and each market has its own page that applies its local wall units, cement bag sizes and price book. Roadworks and commercial building templates are not offered."
     }
   ],
   "/faq": [
@@ -786,6 +848,14 @@ export const faqSchemaByPath = {
     {
       "q": "Which document can I upload to become a pro?",
       "a": "One government identity document in your own name: a Nigerian NIN of eleven digits, an international passport, a drivers licence or a voters card. The number must be readable and must match the name on the account, and anything that does not match is sent back for review."
+    },
+    {
+      "q": "Can I use local prices and pay in Bitcoin?",
+      "a": "Estimates use the price book of the market you choose, in that market's currency, and you can replace any rate with your supplier's. Separately, you can pay for a plan in local currency or in Bitcoin. Bitcoin does not change estimate prices."
+    },
+    {
+      "q": "Are templates available for different markets?",
+      "a": "Yes. Templates cover painting, tiling, screeding, POP ceilings, ICF and EIFS walls and build to roof, and each market has its own page that applies its local wall units, cement bag sizes and price book. Roadworks and commercial building templates are not offered."
     }
   ],
   "/faq/plaster-render-calculator": [
@@ -1924,6 +1994,18 @@ export const faqSchemaByPath = {
     {
       "q": "What if an estimate changes after the quote?",
       "a": "The lines regenerate. A changed measurement produces a changed line, and the rates you set stay where they are, so the bill reflects the new quantity at the price you had agreed with yourself. Where a change was agreed with the client, that is a variation rather than a regeneration, and it needs its own record so the original bill remains visible."
+    },
+    {
+      "q": "How do I create a BOQ with FRELUX?",
+      "a": "Save an estimate from a calculator or template, open the BOQ generator, choose your measurement standard, then generate the quote. Each line shows its quantity, unit, rate and source, so it can be defended, and the finished quote can be exported as a PDF."
+    },
+    {
+      "q": "Is the BOQ tamper-proof?",
+      "a": "It is tamper-evident, not tamper-proof. A verified export carries a QR code and a fingerprint of the document anchored to Bitcoin, so any later change to it is detectable by anyone who scans the code. Anchoring happens only when the verification provider returns an ID."
+    },
+    {
+      "q": "Can I export a BOQ for contractors and suppliers?",
+      "a": "Yes. The BOQ generator exports a PDF and a standards based BOQ, and BOQ Studio adds a free summary PDF and editable schedules with the quantities and rates intact. A share link sends contractors a sealed snapshot that you can revoke at any time."
     }
   ],
   "/boq-generator": [
@@ -1946,6 +2028,18 @@ export const faqSchemaByPath = {
     {
       "q": "What if an estimate changes after the quote?",
       "a": "The lines regenerate. A changed measurement produces a changed line, and the rates you set stay where they are, so the bill reflects the new quantity at the price you had agreed with yourself. Where a change was agreed with the client, that is a variation rather than a regeneration, and it needs its own record so the original bill remains visible."
+    },
+    {
+      "q": "How do I create a BOQ with FRELUX?",
+      "a": "Save an estimate from a calculator or template, open the BOQ generator, choose your measurement standard, then generate the quote. Each line shows its quantity, unit, rate and source, so it can be defended, and the finished quote can be exported as a PDF."
+    },
+    {
+      "q": "Is the BOQ tamper-proof?",
+      "a": "It is tamper-evident, not tamper-proof. A verified export carries a QR code and a fingerprint of the document anchored to Bitcoin, so any later change to it is detectable by anyone who scans the code. Anchoring happens only when the verification provider returns an ID."
+    },
+    {
+      "q": "Can I export a BOQ for contractors and suppliers?",
+      "a": "Yes. The BOQ generator exports a PDF and a standards based BOQ, and BOQ Studio adds a free summary PDF and editable schedules with the quantities and rates intact. A share link sends contractors a sealed snapshot that you can revoke at any time."
     }
   ],
   "/faq/project-timeline": [

@@ -8,6 +8,7 @@ import {
 } from "../../../scripts/lib/home-seo.mjs";
 import { seoContentMap } from "../../../scripts/seo-content-map.mjs";
 import { HOME_SEO_DESCRIPTION, HOME_SEO_TITLE } from "@/pages/Home";
+import { HOME_FAQS } from "@/config/home-faqs";
 import { PREMIUM_ENGINES } from "@/config/premium-engines";
 import {
   PAYMENT_RAILS,
@@ -169,6 +170,63 @@ describe("payment rails named on the page", () => {
       expect(functions).toContain(map[rail]);
       expect(home).toContain(rail);
     }
+  });
+});
+
+describe("homepage questions from the search report", () => {
+  const wanted = [
+    "How do I create a BOQ with FRELUX?",
+    "Can I use local prices and pay in Bitcoin?",
+  ];
+
+  it("are on the visible page and in the crawler body with the same answer", () => {
+    for (const question of wanted) {
+      const visible = HOME_FAQS.find((faq) => faq.question === question);
+      expect(visible, `${question} missing from the page`).toBeTruthy();
+      expect(home).toContain(`<h3>${question}</h3>`);
+      const crawler = home
+        .split(`<h3>${question}</h3>`)[1]!
+        .split("</p>")[0]
+        .replace(/<[^>]+>/g, "");
+      expect(crawler.trim()).toBe(visible!.answer.trim());
+    }
+  });
+
+  it("keeps Bitcoin on the payment side and away from estimate prices", () => {
+    const bitcoin = HOME_FAQS.find((faq) => faq.question === wanted[1])!;
+    expect(bitcoin.answer).toMatch(/pay for a plan/i);
+    expect(bitcoin.answer).toMatch(/does not change estimate prices/i);
+  });
+
+  it("does not promise export formats or templates the product lacks", () => {
+    const all = HOME_FAQS.map((faq) => faq.answer).join(" ");
+    expect(all).not.toMatch(/roadworks/i);
+    expect(all).not.toMatch(/tamper-proof/i);
+  });
+});
+
+describe("homepage FAQPage markup", () => {
+  it("is generated from the same questions the page renders", async () => {
+    const { faqSchemaByPath } =
+      await import("../../../scripts/generated/faq-schema.mjs");
+    const marked = faqSchemaByPath["/"] as { q: string; a: string }[];
+    expect(marked, "homepage missing from the generated schema").toBeTruthy();
+    expect(marked.map((item) => item.q)).toEqual(
+      HOME_FAQS.map((faq) => faq.question),
+    );
+    expect(marked.map((item) => item.a)).toEqual(
+      HOME_FAQS.map((faq) => faq.answer),
+    );
+  });
+
+  it("keeps every answer plain text a search result can quote", () => {
+    for (const faq of HOME_FAQS) {
+      expect(faq.answer, faq.question).not.toMatch(/<[^>]+>/);
+      expect(faq.answer.length, faq.question).toBeGreaterThan(60);
+      expect(faq.answer, faq.question).not.toMatch(/[\u2013\u2014]/);
+    }
+    const questions = HOME_FAQS.map((faq) => faq.question);
+    expect(new Set(questions).size).toBe(questions.length);
   });
 });
 

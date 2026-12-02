@@ -550,6 +550,14 @@ const BASE_TOOL_FAQS: ToolFaqGroup[] = [
         q: "Which document can I upload to become a pro?",
         a: "One government identity document in your own name: a Nigerian NIN of eleven digits, an international passport, a drivers licence or a voters card. The number must be readable and must match the name on the account, and anything that does not match is sent back for review.",
       },
+      {
+        q: "Can I use local prices and pay in Bitcoin?",
+        a: "Estimates use the price book of the market you choose, in that market's currency, and you can replace any rate with your supplier's. Separately, you can pay for a plan in local currency or in Bitcoin. Bitcoin does not change estimate prices.",
+      },
+      {
+        q: "Are templates available for different markets?",
+        a: "Yes. Templates cover painting, tiling, screeding, POP ceilings, ICF and EIFS walls and build to roof, and each market has its own page that applies its local wall units, cement bag sizes and price book. Roadworks and commercial building templates are not offered.",
+      },
     ],
   },
 ];

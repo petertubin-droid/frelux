@@ -1020,7 +1020,7 @@
     "name": "Using FRELUX",
     "route": "/faq",
     "category": "platform",
-    "question_count": 8,
+    "question_count": 10,
     "questions": [
       {
         "q": "Are the FRELUX construction calculators free?",
@@ -1053,6 +1053,14 @@
       {
         "q": "Which document can I upload to become a pro?",
         "a": "One government identity document in your own name: a Nigerian NIN of eleven digits, an international passport, a drivers licence or a voters card. The number must be readable and must match the name on the account, and anything that does not match is sent back for review."
+      },
+      {
+        "q": "Can I use local prices and pay in Bitcoin?",
+        "a": "Estimates use the price book of the market you choose, in that market's currency, and you can replace any rate with your supplier's. Separately, you can pay for a plan in local currency or in Bitcoin. Bitcoin does not change estimate prices."
+      },
+      {
+        "q": "Are templates available for different markets?",
+        "a": "Yes. Templates cover painting, tiling, screeding, POP ceilings, ICF and EIFS walls and build to roof, and each market has its own page that applies its local wall units, cement bag sizes and price book. Roadworks and commercial building templates are not offered."
       }
     ],
     "article": {
@@ -1087,7 +1095,7 @@
       "description": "FRELUX is a set of construction calculators that measure materials, a quote layer that turns those measurements into an offer, and a property intelligence",
       "keywords": "using frelux, using frelux, construction materials, construction calculator, quantity estimate, metric and imperial, Nigeria, Ghana, Kenya, South Africa, United Kingdom, United States"
     },
-    "word_count": 1048,
+    "word_count": 1148,
     "source": "longform"
   },
   {
@@ -2685,7 +2693,7 @@
     "name": "BOQ and Quote Generator",
     "route": "/boq-generator",
     "category": "commercial",
-    "question_count": 5,
+    "question_count": 8,
     "questions": [
       {
         "q": "Where do the BOQ lines come from?",
@@ -2706,6 +2714,18 @@
       {
         "q": "What if an estimate changes after the quote?",
         "a": "The lines regenerate. A changed measurement produces a changed line, and the rates you set stay where they are, so the bill reflects the new quantity at the price you had agreed with yourself. Where a change was agreed with the client, that is a variation rather than a regeneration, and it needs its own record so the original bill remains visible."
+      },
+      {
+        "q": "How do I create a BOQ with FRELUX?",
+        "a": "Save an estimate from a calculator or template, open the BOQ generator, choose your measurement standard, then generate the quote. Each line shows its quantity, unit, rate and source, so it can be defended, and the finished quote can be exported as a PDF."
+      },
+      {
+        "q": "Is the BOQ tamper-proof?",
+        "a": "It is tamper-evident, not tamper-proof. A verified export carries a QR code and a fingerprint of the document anchored to Bitcoin, so any later change to it is detectable by anyone who scans the code. Anchoring happens only when the verification provider returns an ID."
+      },
+      {
+        "q": "Can I export a BOQ for contractors and suppliers?",
+        "a": "Yes. The BOQ generator exports a PDF and a standards based BOQ, and BOQ Studio adds a free summary PDF and editable schedules with the quantities and rates intact. A share link sends contractors a sealed snapshot that you can revoke at any time."
       }
     ],
     "article": {
@@ -2741,7 +2761,7 @@
       "description": "A bill of quantities is a list of measured work with descriptions, units and rates, and its value is that every line can be traced.",
       "keywords": "boq and quote generator, boq and quote generator, quoting, records and reference, construction calculator, quantity estimate, metric and imperial, Nigeria, Ghana, Kenya, South Africa, United Kingdom, United States"
     },
-    "word_count": 808,
+    "word_count": 962,
     "source": "longform"
   },
   {

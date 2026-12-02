@@ -20,6 +20,7 @@ import {
 } from "@/config/faq-longform";
 import { faqSeoFor } from "@/config/faq-seo";
 import { FAQ_CATEGORIES, TOOL_FAQS } from "@/config/tool-faqs";
+import { HOME_FAQS } from "@/config/home-faqs";
 import { SITE_URL } from "./lib/site-url.mjs";
 
 type PrerenderRoute = {
@@ -44,6 +45,13 @@ const groups = TOOL_FAQS.filter((group) => ALL_FAQ_ARTICLES[group.slug]);
 
 /** Path -> that path's own questions, so a page never inherits another page's markup. */
 const questionsByPath: Record<string, { q: string; a: string }[]> = {};
+
+// The homepage is not a tool, so its questions are not in the registry. They
+// come from the same list the page renders, which keeps the schema honest.
+questionsByPath["/"] = HOME_FAQS.map((faq) => ({
+  q: faq.question,
+  a: faq.answer,
+}));
 
 const routes: PrerenderRoute[] = groups.map((group) => {
   const article = mergedArticle(group.slug, ALL_FAQ_ARTICLES[group.slug]);

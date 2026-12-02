@@ -1244,6 +1244,18 @@ const ENGINE_FAQ_ENTRIES: EngineFaqEntry[] = [
         q: "What if an estimate changes after the quote?",
         a: "You generate a new quote. The saved bill keeps the state it was built from, so the document stays auditable later.",
       },
+      {
+        q: "How do I create a BOQ with FRELUX?",
+        a: "Save an estimate from a calculator or template, open the BOQ generator, choose your measurement standard, then generate the quote. Each line shows its quantity, unit, rate and source, so it can be defended, and the finished quote can be exported as a PDF.",
+      },
+      {
+        q: "Is the BOQ tamper-proof?",
+        a: "It is tamper-evident, not tamper-proof. A verified export carries a QR code and a fingerprint of the document anchored to Bitcoin, so any later change to it is detectable by anyone who scans the code. Anchoring happens only when the verification provider returns an ID.",
+      },
+      {
+        q: "Can I export a BOQ for contractors and suppliers?",
+        a: "Yes. The BOQ generator exports a PDF and a standards based BOQ, and BOQ Studio adds a free summary PDF and editable schedules with the quantities and rates intact. A share link sends contractors a sealed snapshot that you can revoke at any time.",
+      },
     ],
     article: {
       summary:
