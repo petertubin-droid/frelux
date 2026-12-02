@@ -11,8 +11,10 @@ import {
   X,
 } from "lucide-react";
 import { useAuthSafe } from "@/lib/auth";
+import { PRICING_PLANS } from "@/lib/pricing-plans";
 import { useDisplayCurrency } from "@/lib/international/currency-context";
 import {
+  DOCUMENT_PRINT_USD,
   canExportDocuments,
   calculatePrintFeeInCurrency,
 } from "@/lib/documents/document-access";
@@ -59,6 +61,12 @@ export function DocumentSubscriptionGate({
 
   const [showPrintModal, setShowPrintModal] = useState(false);
   const printFee = calculatePrintFeeInCurrency(currencyCode);
+  // Quoted from the plan catalogue so the gate cannot advertise a stale price.
+  const proMonthlyUsd = PRICING_PLANS.find((p) => p.id === "pro")?.monthlyPrice;
+  const proMonthly =
+    typeof proMonthlyUsd === "number"
+      ? `$${proMonthlyUsd.toFixed(2)}`
+      : "the Pro plan";
   const hasAccess = canExportDocuments({ isPaid, isAdmin });
 
   // Dialog / Modal mode
@@ -95,8 +103,9 @@ export function DocumentSubscriptionGate({
           </h3>
           <p className="mt-2 text-xs text-slate-600 max-w-sm mx-auto">
             Full PDF, BOQ, and spreadsheet exports require an active
-            subscription. Alternatively, pay <strong>$1.09</strong> to print
-            directly.
+            subscription. Alternatively, pay{" "}
+            <strong>{printFee.formatted}</strong> (
+            {DOCUMENT_PRINT_USD.toFixed(2)} USD) to print this document once.
           </p>
 
           <div className="my-5 grid grid-cols-2 gap-2 text-left text-xs text-slate-700">
@@ -125,7 +134,7 @@ export function DocumentSubscriptionGate({
               className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-purple px-6 text-sm font-bold text-white shadow transition hover:bg-brand-purple/90"
             >
               <Crown className="h-4 w-4 fill-current" />
-              <span>Subscribe for Unlimited Exports ($4.99/mo)</span>
+              <span>Subscribe for Unlimited Exports ({proMonthly}/mo)</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
 

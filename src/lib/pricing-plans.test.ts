@@ -9,6 +9,20 @@ import {
 } from "@/lib/pricing-plans";
 
 describe("pricing-plans", () => {
+  it("advertises the document entitlements the export gate enforces", () => {
+    // The gate blocks exports and printing unless isPaid, so a paid plan that
+    // does not mention documents is selling something the buyer cannot see.
+    const pro = PRICING_PLANS.find((p) => p.id === "pro")!;
+    const premium = PRICING_PLANS.find((p) => p.id === "premium")!;
+    const free = PRICING_PLANS.find((p) => p.id === "free")!;
+
+    expect(pro.features.join(" ")).toMatch(/QR-verified PDF/i);
+    expect(pro.features.join(" ")).toMatch(/Unlimited document printing/i);
+    expect(premium.features).toContain("Everything in Pro");
+    // The free tier must never imply printing it does not grant.
+    expect(free.features.join(" ")).not.toMatch(/printing/i);
+  });
+
   it("exports exactly 4 plans", () => {
     expect(PRICING_PLANS).toHaveLength(4);
   });
