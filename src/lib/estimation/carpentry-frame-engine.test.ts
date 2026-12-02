@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { calculateCarpentryFrame } from "@/lib/estimation/carpentry-frame-engine";
+import {
+  calculateCarpentryFrame,
+  priceFrameRoles,
+} from "@/lib/estimation/carpentry-frame-engine";
 
 /**
  * Hand-computed expectations. The arithmetic is written out here so a failure
@@ -123,5 +126,37 @@ describe("carpentry frame engine", () => {
     });
     expect(out.data!.totals.sheathingM2).toBe(0);
     expect(out.data!.roles.map((r) => r.role)).not.toContain("sheathing-board");
+  });
+
+  it("prices the roles it can and names the ones it cannot", () => {
+    const out = calculateCarpentryFrame({
+      marketCode: "NG",
+      walls: [
+        {
+          lengthM: 10,
+          heightM: 2.4,
+          openings: [{ widthM: 1.2, heightM: 1.2 }],
+        },
+      ],
+      sheathing: "osb",
+    });
+    const priced = priceFrameRoles(
+      out.data!,
+      {
+        "timber-stud": 1550,
+        "timber-plate": 1550,
+        "timber-nogging": 1550,
+        "timber-lintel": 1550,
+      },
+      "NGN",
+    );
+    // 68.64 + 33 + 11 + 1.65 metres at 1550 per metre.
+    expect(priced.lines.find((l) => l.role === "timber-stud")!.amount).toBe(
+      106392,
+    );
+    expect(priced.total).toBeGreaterThan(0);
+    expect(priced.unpriced).toContain("sheathing-board");
+    expect(priced.unpriced).toContain("frame-fixing");
+    expect(priced.currency).toBe("NGN");
   });
 });
