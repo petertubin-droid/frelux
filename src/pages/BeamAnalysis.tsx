@@ -2,10 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import AdSlot from "@/components/ui/AdSlot";
 import Container from "@/components/ui/Container";
-import PageHeader from "@/components/ui/PageHeader";
-import { EstimateDisclaimer } from "@/components/calculators";
-import { useBreadcrumbJsonLd, useSeo } from "@/lib/seo";
-import { useLanguage } from "@/lib/i18n";
+import ToolShell from "@/components/tools/ToolShell";
 import {
   analyseBeam,
   rectangleInertia,
@@ -133,7 +130,6 @@ function ResultRow({
 }
 
 export default function BeamAnalysis() {
-  const { t } = useLanguage();
   const [span, setSpan] = useState(String(DEFAULTS.span));
   const [support, setSupport] = useState<BeamSupport>(DEFAULTS.support);
   const [udl, setUdl] = useState(String(DEFAULTS.udl));
@@ -142,17 +138,6 @@ export default function BeamAnalysis() {
   const [eGpa, setEGpa] = useState(String(DEFAULTS.e_gpa));
   const [width, setWidth] = useState(String(DEFAULTS.width_mm));
   const [depth, setDepth] = useState(String(DEFAULTS.depth_mm));
-
-  useSeo({
-    title: "Beam Analysis: Shear, Moment and Deflection | FRELUX",
-    description:
-      "Free beam analysis for a simply supported or cantilever span: reactions, shear force, bending moment and deflection, with the closed-form formula behind every figure and diagrams drawn from the same numbers.",
-    canonicalPath: "/beam-analysis",
-  });
-  useBreadcrumbJsonLd([
-    { name: "Construction Tools", path: "/construction-tools" },
-    { name: "Beam Analysis", path: "/beam-analysis" },
-  ]);
 
   const inertia = useMemo(
     () => rectangleInertia(Number(width) || 0, Number(depth) || 0),
@@ -179,13 +164,7 @@ export default function BeamAnalysis() {
     "text-xs font-semibold uppercase tracking-wide text-muted-foreground";
 
   return (
-    <>
-      <PageHeader
-        eyebrow={t("Structural analysis")}
-        title={t("Beam Analysis")}
-        subtitle="Reactions, shear, bending moment and deflection for one span, with the formula behind each figure and diagrams drawn from the same samples."
-      />
-
+    <ToolShell route="/beam-analysis">
       <Container className="pb-12">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
           <section className="rounded-xl border border-border/60 bg-card p-5 dark:border-white/10">
@@ -410,10 +389,7 @@ export default function BeamAnalysis() {
         </div>
 
         <AdSlot slotKey="calculator_native" className="mt-8" />
-        <div className="mt-8">
-          <EstimateDisclaimer />
-        </div>
       </Container>
-    </>
+    </ToolShell>
   );
 }

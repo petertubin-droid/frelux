@@ -40,7 +40,9 @@ describe("section properties page", () => {
     renderPage();
     expect(screen.getByText("41637.4")).toBeInTheDocument();
     expect(screen.getByText("925.3")).toBeInTheDocument();
-    expect(screen.getByText(/yields before it buckles/i)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/yields before it buckles/i).length,
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it("switches to a circle and uses pi d^4 over 64", () => {

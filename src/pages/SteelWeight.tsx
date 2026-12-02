@@ -1,9 +1,7 @@
 import { useMemo, useState } from "react";
 import AdSlot from "@/components/ui/AdSlot";
 import Container from "@/components/ui/Container";
-import PageHeader from "@/components/ui/PageHeader";
-import { EstimateDisclaimer } from "@/components/calculators";
-import { useBreadcrumbJsonLd, useSeo } from "@/lib/seo";
+import ToolShell from "@/components/tools/ToolShell";
 import {
   CARBON_STEEL_DENSITY,
   convertLength,
@@ -69,17 +67,6 @@ export default function SteelWeight() {
   const [massFrom, setMassFrom] = useState<"kg" | "lb">("kg");
   const [massTo, setMassTo] = useState<"kg" | "lb">("lb");
 
-  useSeo({
-    title: "Steel Weight Calculator: Plate, Bar, Angle and Pipe",
-    description:
-      "Work out the weight of a steel plate, flat bar, round bar, square bar, equal angle or pipe from its dimensions, at 7,850 kg/m3 for carbon steel, with mass per metre and exact unit conversions.",
-  });
-  useBreadcrumbJsonLd([
-    { name: "Home", path: "/" },
-    { name: "Construction Tools", path: "/construction-tools" },
-    { name: "Steel Weight", path: "/steel-weight" },
-  ]);
-
   const needsWidth =
     shape === "plate" ||
     shape === "flat_bar" ||
@@ -141,17 +128,7 @@ export default function SteelWeight() {
   }, [massValue, massFrom, massTo]);
 
   return (
-    <>
-      <PageHeader
-        title="Steel weight"
-        subtitle="Weight of a plate, bar, angle or pipe from its measured dimensions, at 7,850 kg/m3 for carbon steel. Mass per metre is given so a schedule can be priced without re-entering every cut length."
-        breadcrumbs={[
-          { label: "Home", path: "/" },
-          { label: "Construction Tools", path: "/construction-tools" },
-          { label: "Steel Weight" },
-        ]}
-      />
-
+    <ToolShell route="/steel-weight">
       <Container className="pb-12">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
           <section
@@ -421,10 +398,9 @@ export default function SteelWeight() {
             </section>
 
             <AdSlot slotKey="calculator_native" className="mt-2" />
-            <EstimateDisclaimer />
           </div>
         </div>
       </Container>
-    </>
+    </ToolShell>
   );
 }

@@ -70,6 +70,9 @@ export const FAQ_SPOTLIGHT_PLACEMENTS: FaqSpotlightPlacementConfig[] = [
       { slug: "temporary-works-calculator", questionIndexes: [0, 1] },
       { slug: "foundation-designer", questionIndexes: [0, 1] },
       { slug: "icf-wall-estimator", questionIndexes: [0, 1] },
+      { slug: "beam-analysis", questionIndexes: [0, 1] },
+      { slug: "section-properties", questionIndexes: [0, 1] },
+      { slug: "steel-weight", questionIndexes: [0, 1] },
     ],
   },
   {

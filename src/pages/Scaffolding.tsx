@@ -1,9 +1,7 @@
 import { useMemo, useState } from "react";
 import Container from "@/components/ui/Container";
-import PageHeader from "@/components/ui/PageHeader";
-import { EstimateDisclaimer } from "@/components/calculators";
+import ToolShell from "@/components/tools/ToolShell";
 import { useDisplayCurrency } from "@/lib/international/currency-context";
-import { useBreadcrumbJsonLd, useSeo } from "@/lib/seo";
 import {
   DEFAULT_BAY_LENGTH_M,
   DEFAULT_BOARDS_PER_BAY,
@@ -22,13 +20,25 @@ const inputClass =
 const labelClass =
   "text-xs font-semibold uppercase tracking-wide text-muted-foreground";
 
-function Stat({ label, value, unit }: { label: string; value: string; unit: string }) {
+function Stat({
+  label,
+  value,
+  unit,
+}: {
+  label: string;
+  value: string;
+  unit: string;
+}) {
   return (
     <div className="rounded-xl border border-border/60 bg-card p-4">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">
+        {label}
+      </p>
       <p className="mt-1 text-lg font-semibold text-foreground">
         <span>{value}</span>{" "}
-        <span className="text-sm font-normal text-muted-foreground">{unit}</span>
+        <span className="text-sm font-normal text-muted-foreground">
+          {unit}
+        </span>
       </p>
     </div>
   );
@@ -44,17 +54,6 @@ export default function Scaffolding() {
   const [ties, setTies] = useState(String(DEFAULT_TIE_SPACING_M));
   const [rate, setRate] = useState("0");
   const [weeks, setWeeks] = useState("4");
-
-  useSeo({
-    title: "Scaffolding Calculator: Face Area, Lifts, Bays and Ties",
-    description:
-      "Scaffold quantities from the perimeter and height: face area for the hire rate, lifts, bays, standards, ledgers, boards and ties, with hire cost for your rate and period.",
-  });
-  useBreadcrumbJsonLd([
-    { name: "Home", path: "/" },
-    { name: "Construction Tools", path: "/construction-tools" },
-    { name: "Scaffolding", path: "/scaffolding" },
-  ]);
 
   const computed = useMemo(() => {
     try {
@@ -74,7 +73,8 @@ export default function Scaffolding() {
     } catch (error) {
       return {
         result: null,
-        error: error instanceof Error ? error.message : "Enter valid dimensions.",
+        error:
+          error instanceof Error ? error.message : "Enter valid dimensions.",
       };
     }
   }, [perimeter, height, lift, bay, boards, ties, rate, weeks]);
@@ -82,19 +82,13 @@ export default function Scaffolding() {
   const r = computed.result;
 
   return (
-    <>
-      <PageHeader
-        title="Scaffolding"
-        subtitle="The face area the hire rate applies to, and the standards, ledgers, boards and ties behind it. Lift and bay are site convention, so both are yours to set."
-        breadcrumbs={[
-          { label: "Home", path: "/" },
-          { label: "Construction Tools", path: "/construction-tools" },
-          { label: "Scaffolding" },
-        ]}
-      />
+    <ToolShell route="/scaffolding">
       <Container className="pb-12">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-          <section aria-labelledby="inputs" className="rounded-2xl border border-border/60 bg-card p-5">
+          <section
+            aria-labelledby="inputs"
+            className="rounded-2xl border border-border/60 bg-card p-5"
+          >
             <h2 id="inputs" className="text-lg font-bold text-foreground">
               Face and convention
             </h2>
@@ -102,35 +96,81 @@ export default function Scaffolding() {
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
                   <span className={labelClass}>Perimeter (m)</span>
-                  <input type="number" className={inputClass} value={perimeter} onChange={(e) => setPerimeter(e.target.value)} />
+                  <input
+                    type="number"
+                    className={inputClass}
+                    value={perimeter}
+                    onChange={(e) => setPerimeter(e.target.value)}
+                  />
                 </label>
                 <label className="block">
                   <span className={labelClass}>Height (m)</span>
-                  <input type="number" className={inputClass} value={height} onChange={(e) => setHeight(e.target.value)} />
+                  <input
+                    type="number"
+                    className={inputClass}
+                    value={height}
+                    onChange={(e) => setHeight(e.target.value)}
+                  />
                 </label>
                 <label className="block">
                   <span className={labelClass}>Lift height (m)</span>
-                  <input type="number" step="0.1" className={inputClass} value={lift} onChange={(e) => setLift(e.target.value)} />
+                  <input
+                    type="number"
+                    step="0.1"
+                    className={inputClass}
+                    value={lift}
+                    onChange={(e) => setLift(e.target.value)}
+                  />
                 </label>
                 <label className="block">
                   <span className={labelClass}>Bay length (m)</span>
-                  <input type="number" step="0.1" className={inputClass} value={bay} onChange={(e) => setBay(e.target.value)} />
+                  <input
+                    type="number"
+                    step="0.1"
+                    className={inputClass}
+                    value={bay}
+                    onChange={(e) => setBay(e.target.value)}
+                  />
                 </label>
                 <label className="block">
                   <span className={labelClass}>Boards per bay</span>
-                  <input type="number" className={inputClass} value={boards} onChange={(e) => setBoards(e.target.value)} />
+                  <input
+                    type="number"
+                    className={inputClass}
+                    value={boards}
+                    onChange={(e) => setBoards(e.target.value)}
+                  />
                 </label>
                 <label className="block">
                   <span className={labelClass}>Tie spacing (m)</span>
-                  <input type="number" step="0.5" className={inputClass} value={ties} onChange={(e) => setTies(e.target.value)} />
+                  <input
+                    type="number"
+                    step="0.5"
+                    className={inputClass}
+                    value={ties}
+                    onChange={(e) => setTies(e.target.value)}
+                  />
                 </label>
                 <label className="block">
-                  <span className={labelClass}>Hire rate per m2 per week ({symbol})</span>
-                  <input type="number" step="0.01" className={inputClass} value={rate} onChange={(e) => setRate(e.target.value)} />
+                  <span className={labelClass}>
+                    Hire rate per m2 per week ({symbol})
+                  </span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    className={inputClass}
+                    value={rate}
+                    onChange={(e) => setRate(e.target.value)}
+                  />
                 </label>
                 <label className="block">
                   <span className={labelClass}>Hire period (weeks)</span>
-                  <input type="number" className={inputClass} value={weeks} onChange={(e) => setWeeks(e.target.value)} />
+                  <input
+                    type="number"
+                    className={inputClass}
+                    value={weeks}
+                    onChange={(e) => setWeeks(e.target.value)}
+                  />
                 </label>
               </div>
             </div>
@@ -148,30 +188,51 @@ export default function Scaffolding() {
             {r && (
               <>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Stat label="Face area" value={r.face_area_m2.toFixed(2)} unit="m2" />
-                  <Stat label="In square feet" value={r.face_area_ft2.toFixed(0)} unit="ft2" />
+                  <Stat
+                    label="Face area"
+                    value={r.face_area_m2.toFixed(2)}
+                    unit="m2"
+                  />
+                  <Stat
+                    label="In square feet"
+                    value={r.face_area_ft2.toFixed(0)}
+                    unit="ft2"
+                  />
                   <Stat label="Lifts" value={String(r.lifts)} unit="lifts" />
                   <Stat label="Bays" value={String(r.bays)} unit="bays" />
-                  <Stat label="Standards" value={String(r.standards)} unit="tubes" />
-                  <Stat label="Ledgers" value={String(r.ledgers)} unit="tubes" />
+                  <Stat
+                    label="Standards"
+                    value={String(r.standards)}
+                    unit="tubes"
+                  />
+                  <Stat
+                    label="Ledgers"
+                    value={String(r.ledgers)}
+                    unit="tubes"
+                  />
                   <Stat label="Boards" value={String(r.boards)} unit="boards" />
                   <Stat label="Ties" value={String(r.ties)} unit="ties" />
                   {r.hire_cost !== null && (
-                    <Stat label="Hire" value={`${symbol}${r.hire_cost.toLocaleString(undefined, { maximumFractionDigits: 2 })}`} unit="for the period" />
+                    <Stat
+                      label="Hire"
+                      value={`${symbol}${r.hire_cost.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
+                      unit="for the period"
+                    />
                   )}
                 </div>
                 <div className="rounded-xl border border-border/60 bg-muted/30 p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     The arithmetic
                   </p>
-                  <p className="mt-1 break-words font-mono text-xs text-foreground">{r.expression}</p>
+                  <p className="mt-1 break-words font-mono text-xs text-foreground">
+                    {r.expression}
+                  </p>
                 </div>
               </>
             )}
-            <EstimateDisclaimer />
           </section>
         </div>
       </Container>
-    </>
+    </ToolShell>
   );
 }

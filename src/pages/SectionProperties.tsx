@@ -1,9 +1,7 @@
 import { useMemo, useState } from "react";
 import AdSlot from "@/components/ui/AdSlot";
 import Container from "@/components/ui/Container";
-import PageHeader from "@/components/ui/PageHeader";
-import { EstimateDisclaimer } from "@/components/calculators";
-import { useBreadcrumbJsonLd, useSeo } from "@/lib/seo";
+import ToolShell from "@/components/tools/ToolShell";
 import {
   EFFECTIVE_LENGTH_FACTOR,
   columnBuckling,
@@ -90,17 +88,6 @@ export default function SectionProperties() {
   const [eGpa, setEGpa] = useState(String(DEFAULTS.e_gpa));
   const [fy, setFy] = useState(String(DEFAULTS.fy));
 
-  useSeo({
-    title: "Section Properties and Column Buckling Calculator",
-    description:
-      "Area, second moment of area, section modulus and radius of gyration for rectangular, circular, hollow and I sections, then the Euler buckling load and slenderness ratio for the column length and end condition.",
-  });
-  useBreadcrumbJsonLd([
-    { name: "Home", path: "/" },
-    { name: "Construction Tools", path: "/construction-tools" },
-    { name: "Section Properties", path: "/section-properties" },
-  ]);
-
   const computed = useMemo(() => {
     try {
       const section = sectionProperties({
@@ -133,17 +120,7 @@ export default function SectionProperties() {
   const k = EFFECTIVE_LENGTH_FACTOR[end];
 
   return (
-    <>
-      <PageHeader
-        title="Section properties and column buckling"
-        subtitle="Second moment of area and radius of gyration for the section, then the Euler load and slenderness for the length it has to carry. Every figure is shown with the expression behind it."
-        breadcrumbs={[
-          { label: "Home", path: "/" },
-          { label: "Construction Tools", path: "/construction-tools" },
-          { label: "Section Properties" },
-        ]}
-      />
-
+    <ToolShell route="/section-properties">
       <Container className="pb-12">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
           <section
@@ -387,10 +364,9 @@ export default function SectionProperties() {
             )}
 
             <AdSlot slotKey="calculator_native" className="mt-2" />
-            <EstimateDisclaimer />
           </div>
         </div>
       </Container>
-    </>
+    </ToolShell>
   );
 }

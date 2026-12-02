@@ -3142,6 +3142,358 @@ export const faqSchemaByPath = {
       "a": "Skip it when the building cannot be photographed square on, when a wall is obscured, or when the job needs a surveyed boundary. A four view takeoff measures the envelope above ground, not the site, and on a contract that depends on exact areas it supports a measured survey instead of replacing it."
     }
   ],
+  "/faq/beam-analysis": [
+    {
+      "q": "What beam support conditions can I model?",
+      "a": "You can model two primary boundary configurations: a simply supported span with pinned and roller bearings, or a cantilever beam fixed rigidly at the left end. Simply supported beams allow free rotation at both ends, generating vertical reactions without end moments. Cantilever beams resist vertical shear while developing a fixed restraining moment at the root support. The calculator adjusts boundary equilibrium and integration constants accordingly for your selection."
+    },
+    {
+      "q": "How does the tool combine uniform and point loads?",
+      "a": "The engine uses the classical principle of superposition across linear elastic equations. The effects of distributed area loads and discrete point loads are evaluated separately at each cross section along the beam and then summed together. Superposition is mathematically valid because stress and strain remain proportional within the linear elastic limits of the structural material, allowing complex combined load cases to be solved accurately."
+    },
+    {
+      "q": "Where is the maximum bending moment located?",
+      "a": "For symmetrical uniform loading on simply supported spans, the maximum bending moment always occurs exactly at midspan where the shear force passes through zero. When point loads are applied, the maximum moment shifts and will locate either directly under one of the concentrated point loads or at the specific span coordinate where cumulative shear switches from positive to negative. The tool scans one hundred stations to pinpoint this peak."
+    },
+    {
+      "q": "Does this tool design or size the beam automatically?",
+      "a": "No. This calculator is an analysis engine, not a member sizing tool. It computes external reactions, internal shear forces, bending moments and elastic deflections resulting from applied loads. Selecting appropriate steel sections or reinforced concrete dimensions to safely resist those moments while complying with allowable stresses, slenderness limits and safety factors is performed through our dedicated structural design tools."
+    },
+    {
+      "q": "How is deflection evaluated along the span?",
+      "a": "Vertical sag is determined using the governing Euler-Bernoulli beam deflection equation. Closed-form formulas calculate the elastic deflection curve across one hundred evenly spaced stations along the clear span. The tool identifies the maximum deflection value, reports its exact span location, and checks the sag against standard serviceability benchmarks including span over two hundred and fifty for normal occupancy and span over one hundred and eighty for roof structures."
+    }
+  ],
+  "/beam-analysis": [
+    {
+      "q": "What beam support conditions can I model?",
+      "a": "You can model two primary boundary configurations: a simply supported span with pinned and roller bearings, or a cantilever beam fixed rigidly at the left end. Simply supported beams allow free rotation at both ends, generating vertical reactions without end moments. Cantilever beams resist vertical shear while developing a fixed restraining moment at the root support. The calculator adjusts boundary equilibrium and integration constants accordingly for your selection."
+    },
+    {
+      "q": "How does the tool combine uniform and point loads?",
+      "a": "The engine uses the classical principle of superposition across linear elastic equations. The effects of distributed area loads and discrete point loads are evaluated separately at each cross section along the beam and then summed together. Superposition is mathematically valid because stress and strain remain proportional within the linear elastic limits of the structural material, allowing complex combined load cases to be solved accurately."
+    },
+    {
+      "q": "Where is the maximum bending moment located?",
+      "a": "For symmetrical uniform loading on simply supported spans, the maximum bending moment always occurs exactly at midspan where the shear force passes through zero. When point loads are applied, the maximum moment shifts and will locate either directly under one of the concentrated point loads or at the specific span coordinate where cumulative shear switches from positive to negative. The tool scans one hundred stations to pinpoint this peak."
+    },
+    {
+      "q": "Does this tool design or size the beam automatically?",
+      "a": "No. This calculator is an analysis engine, not a member sizing tool. It computes external reactions, internal shear forces, bending moments and elastic deflections resulting from applied loads. Selecting appropriate steel sections or reinforced concrete dimensions to safely resist those moments while complying with allowable stresses, slenderness limits and safety factors is performed through our dedicated structural design tools."
+    },
+    {
+      "q": "How is deflection evaluated along the span?",
+      "a": "Vertical sag is determined using the governing Euler-Bernoulli beam deflection equation. Closed-form formulas calculate the elastic deflection curve across one hundred evenly spaced stations along the clear span. The tool identifies the maximum deflection value, reports its exact span location, and checks the sag against standard serviceability benchmarks including span over two hundred and fifty for normal occupancy and span over one hundred and eighty for roof structures."
+    }
+  ],
+  "/faq/section-properties": [
+    {
+      "q": "Which cross-sectional shapes can be evaluated?",
+      "a": "The calculator supports four fundamental engineering shapes: solid rectangles, solid circular rods, hollow structural rectangular tubing and standard symmetrical I-beams. For each profile, you enter outer dimensions and wall or flange thicknesses. The engine derives exact geometric constants using analytical integration formulas without relying on supplier catalogue approximations."
+    },
+    {
+      "q": "What is the difference between elastic section modulus and radius of gyration?",
+      "a": "Elastic section modulus measures a profile resistance to bending stress at extreme outer fibres and is defined as the second moment of area divided by distance to the furthest edge. Radius of gyration reflects how cross-sectional area is distributed relative to the neutral axis, calculated as the square root of inertia divided by area. Section modulus governs bending strength while radius of gyration governs column buckling resistance."
+    },
+    {
+      "q": "How does end restraint affect column buckling capacity?",
+      "a": "End restraint conditions dictate how easily a column flexes under axial load, captured through effective length factor K. Perfectly pinned ends use K equal to one. Fixed ends that prevent both rotation and translation use K equal to zero point five. A column fixed at the base and pinned at the top uses K equal to zero point seven, while a free cantilever uses K equal to two."
+    },
+    {
+      "q": "What happens when Euler critical stress exceeds material yield strength?",
+      "a": "When the theoretical Euler critical buckling stress exceeds material compressive yield strength, the column is classified as stocky. Such members do not fail by elastic instability; they fail by material compressive yielding and plastic squashing. The calculator highlights this condition clearly so designers do not rely on theoretical elastic buckling loads that exceed the physical crush strength of the material."
+    },
+    {
+      "q": "Can I use these properties directly for structural steel design?",
+      "a": "Geometric section properties like area, inertia and modulus can be used directly in structural design. However, theoretical Euler buckling loads must be modified when applying national design codes like Eurocode 3 or AISC 360. Practical column design requires accounting for initial geometric imperfections, residual stresses from rolling, and code safety reduction factors."
+    }
+  ],
+  "/section-properties": [
+    {
+      "q": "Which cross-sectional shapes can be evaluated?",
+      "a": "The calculator supports four fundamental engineering shapes: solid rectangles, solid circular rods, hollow structural rectangular tubing and standard symmetrical I-beams. For each profile, you enter outer dimensions and wall or flange thicknesses. The engine derives exact geometric constants using analytical integration formulas without relying on supplier catalogue approximations."
+    },
+    {
+      "q": "What is the difference between elastic section modulus and radius of gyration?",
+      "a": "Elastic section modulus measures a profile resistance to bending stress at extreme outer fibres and is defined as the second moment of area divided by distance to the furthest edge. Radius of gyration reflects how cross-sectional area is distributed relative to the neutral axis, calculated as the square root of inertia divided by area. Section modulus governs bending strength while radius of gyration governs column buckling resistance."
+    },
+    {
+      "q": "How does end restraint affect column buckling capacity?",
+      "a": "End restraint conditions dictate how easily a column flexes under axial load, captured through effective length factor K. Perfectly pinned ends use K equal to one. Fixed ends that prevent both rotation and translation use K equal to zero point five. A column fixed at the base and pinned at the top uses K equal to zero point seven, while a free cantilever uses K equal to two."
+    },
+    {
+      "q": "What happens when Euler critical stress exceeds material yield strength?",
+      "a": "When the theoretical Euler critical buckling stress exceeds material compressive yield strength, the column is classified as stocky. Such members do not fail by elastic instability; they fail by material compressive yielding and plastic squashing. The calculator highlights this condition clearly so designers do not rely on theoretical elastic buckling loads that exceed the physical crush strength of the material."
+    },
+    {
+      "q": "Can I use these properties directly for structural steel design?",
+      "a": "Geometric section properties like area, inertia and modulus can be used directly in structural design. However, theoretical Euler buckling loads must be modified when applying national design codes like Eurocode 3 or AISC 360. Practical column design requires accounting for initial geometric imperfections, residual stresses from rolling, and code safety reduction factors."
+    }
+  ],
+  "/faq/steel-weight": [
+    {
+      "q": "What default density is used for structural steel?",
+      "a": "The default density is seven thousand eight hundred and fifty kilograms per cubic metre, which is the internationally accepted reference density for carbon structural steel under European standard EN 10025 and American ASTM specifications. This density represents mild structural steel grades including S275, S355 and A36, providing an accurate baseline for standard construction steelwork."
+    },
+    {
+      "q": "Can I adjust density for stainless steel or aluminium?",
+      "a": "Yes. The material density input is fully editable. You can adjust the density to eight thousand kilograms per cubic metre for austenitic stainless steel grades like 304 and 316, or reduce it to two thousand seven hundred kilograms per cubic metre for architectural aluminium alloys. All volume and mass outputs update immediately across metric and imperial readings."
+    },
+    {
+      "q": "Which steel product forms are supported?",
+      "a": "The tool calculates weights for six primary product forms: flat plates and sheet metal, flat rectangular bars, solid circular round bars, solid square bars, equal structural angles, and circular hollow pipes or tubes. Each profile calculates true cross-sectional area from the specific geometric dimensions you provide, avoiding simplified rough estimates."
+    },
+    {
+      "q": "How is weight per linear metre determined?",
+      "a": "Weight per linear metre is computed by multiplying the cross-sectional area of the profile by the material density. This gives estimators and quantity surveyors an immediate metric to price steelwork schedules and cut lists without having to recalculate mass for every single unique piece length on the project drawings, saving substantial clerical time."
+    },
+    {
+      "q": "Are unit conversions exact?",
+      "a": "Yes. Conversions between metric millimetres and imperial inches or feet use exact metrology standards, including twenty-five point four millimetres per inch and zero point four five three five nine two three seven kilograms per pound. Results are shown in both systems to assist international trade and cross-border steel procurement."
+    }
+  ],
+  "/steel-weight": [
+    {
+      "q": "What default density is used for structural steel?",
+      "a": "The default density is seven thousand eight hundred and fifty kilograms per cubic metre, which is the internationally accepted reference density for carbon structural steel under European standard EN 10025 and American ASTM specifications. This density represents mild structural steel grades including S275, S355 and A36, providing an accurate baseline for standard construction steelwork."
+    },
+    {
+      "q": "Can I adjust density for stainless steel or aluminium?",
+      "a": "Yes. The material density input is fully editable. You can adjust the density to eight thousand kilograms per cubic metre for austenitic stainless steel grades like 304 and 316, or reduce it to two thousand seven hundred kilograms per cubic metre for architectural aluminium alloys. All volume and mass outputs update immediately across metric and imperial readings."
+    },
+    {
+      "q": "Which steel product forms are supported?",
+      "a": "The tool calculates weights for six primary product forms: flat plates and sheet metal, flat rectangular bars, solid circular round bars, solid square bars, equal structural angles, and circular hollow pipes or tubes. Each profile calculates true cross-sectional area from the specific geometric dimensions you provide, avoiding simplified rough estimates."
+    },
+    {
+      "q": "How is weight per linear metre determined?",
+      "a": "Weight per linear metre is computed by multiplying the cross-sectional area of the profile by the material density. This gives estimators and quantity surveyors an immediate metric to price steelwork schedules and cut lists without having to recalculate mass for every single unique piece length on the project drawings, saving substantial clerical time."
+    },
+    {
+      "q": "Are unit conversions exact?",
+      "a": "Yes. Conversions between metric millimetres and imperial inches or feet use exact metrology standards, including twenty-five point four millimetres per inch and zero point four five three five nine two three seven kilograms per pound. Results are shown in both systems to assist international trade and cross-border steel procurement."
+    }
+  ],
+  "/faq/excavation": [
+    {
+      "q": "Why is dug volume greater than the concrete footing volume?",
+      "a": "The excavated volume exceeds the cast concrete footing volume because trenches require working space on both sides. Workers need room to install timber or steel formwork, position reinforcement cages, place foundation blockwork, and ensure safe access. The calculator adds this configurable working space allowance to both sides of the trench width, ensuring the true excavated bank volume is quantified accurately."
+    },
+    {
+      "q": "What is the bulking factor in soil excavation?",
+      "a": "Bulking represents the natural percentage expansion in volume when compact, undisturbed ground is excavated and broken up. The soil particles separate and entrain air voids, causing loose spoil in stockpiles or truck beds to occupy twenty to forty percent more volume than the original hole in the ground. The tool factors this expansion into disposal calculations so haulage contracts are correctly sized."
+    },
+    {
+      "q": "How does backfill volume affect disposal requirements?",
+      "a": "Backfill represents the portion of excavated earth returned to the trench and compacted around the completed foundation footing and stub walls. Only the net surplus spoil that cannot be reused on site must be hauled away. The calculator subtracts backfill volume from total excavated volume before computing disposal logistics, keeping muck-away waste allowances lean and cost effective."
+    },
+    {
+      "q": "How are tipper truck loads calculated?",
+      "a": "The total loose cart-away volume is divided by the nominal carrying capacity of the tipper truck, which typically defaults to eight cubic metres. The resulting fraction is always rounded up to the nearest whole integer, because hauling contractors bill by full loads and haulage capacity must be reserved in complete truck units to avoid leaving uncollected spoil on the job."
+    },
+    {
+      "q": "Can I enter custom working space allowances?",
+      "a": "Yes. Working space defaults to zero point three metres on each side, which is the standard allowance for residential and commercial strip footings. For mass concrete foundations poured directly against earth trench faces or machine bulk cuts, you can reduce this allowance to zero. For deep shored trenches, you can increase it to match site safety rules and local excavation standards."
+    }
+  ],
+  "/excavation": [
+    {
+      "q": "Why is dug volume greater than the concrete footing volume?",
+      "a": "The excavated volume exceeds the cast concrete footing volume because trenches require working space on both sides. Workers need room to install timber or steel formwork, position reinforcement cages, place foundation blockwork, and ensure safe access. The calculator adds this configurable working space allowance to both sides of the trench width, ensuring the true excavated bank volume is quantified accurately."
+    },
+    {
+      "q": "What is the bulking factor in soil excavation?",
+      "a": "Bulking represents the natural percentage expansion in volume when compact, undisturbed ground is excavated and broken up. The soil particles separate and entrain air voids, causing loose spoil in stockpiles or truck beds to occupy twenty to forty percent more volume than the original hole in the ground. The tool factors this expansion into disposal calculations so haulage contracts are correctly sized."
+    },
+    {
+      "q": "How does backfill volume affect disposal requirements?",
+      "a": "Backfill represents the portion of excavated earth returned to the trench and compacted around the completed foundation footing and stub walls. Only the net surplus spoil that cannot be reused on site must be hauled away. The calculator subtracts backfill volume from total excavated volume before computing disposal logistics, keeping muck-away waste allowances lean and cost effective."
+    },
+    {
+      "q": "How are tipper truck loads calculated?",
+      "a": "The total loose cart-away volume is divided by the nominal carrying capacity of the tipper truck, which typically defaults to eight cubic metres. The resulting fraction is always rounded up to the nearest whole integer, because hauling contractors bill by full loads and haulage capacity must be reserved in complete truck units to avoid leaving uncollected spoil on the job."
+    },
+    {
+      "q": "Can I enter custom working space allowances?",
+      "a": "Yes. Working space defaults to zero point three metres on each side, which is the standard allowance for residential and commercial strip footings. For mass concrete foundations poured directly against earth trench faces or machine bulk cuts, you can reduce this allowance to zero. For deep shored trenches, you can increase it to match site safety rules and local excavation standards."
+    }
+  ],
+  "/faq/site-clearance": [
+    {
+      "q": "How is topsoil strip volume computed?",
+      "a": "Topsoil strip volume is calculated by multiplying total site clearance area by the specified stripping depth. This gives undisturbed bank volume. Because organic topsoil is packed with roots and organic matter, it expands by approximately thirty percent when stripped and stockpiled, producing loose volume that governs haulage requirements and tipper booking schedules."
+    },
+    {
+      "q": "Why does topsoil have a high bulking allowance?",
+      "a": "Topsoil contains loose organic humus, moisture and fibrous root networks that trap air when cut and pushed by earthmoving machinery. This disturbance increases the void ratio significantly, leading to a standard thirty percent volume expansion between undisturbed ground and loose material loaded into hauling vehicles, which must be factored into off-site haulage contracts."
+    },
+    {
+      "q": "What factors influence clearing machine productivity?",
+      "a": "Vegetation density directly dictates how quickly machinery can clear the surface. Light grass allows high machine progress of two thousand square metres daily. Light shrubs average one thousand two hundred square metres, medium bush averages seven hundred and fifty square metres, and dense vegetation with mature trees averages three hundred square metres per day, requiring heavy winching and root grubbing."
+    },
+    {
+      "q": "How are required muck-away tipper loads estimated?",
+      "a": "The total bulked topsoil volume is divided by the carrying capacity of the tipper truck, typically eight cubic metres, and rounded up to the nearest whole integer. This ensures site managers book adequate transport capacity and avoid leaving unsightly organic spoil heaps that obstruct subsequent construction phases and survey work."
+    },
+    {
+      "q": "Can I adjust the strip depth to match project specifications?",
+      "a": "Yes. While one hundred and fifty millimetres is standard for building footprints to remove root systems, the depth input can be adjusted to match architectural specifications. For sites requiring only shrub clearance without soil removal, setting the depth to zero calculates machine clearing days while eliminating topsoil cart-away volumes, keeping estimates tailored to project scope."
+    }
+  ],
+  "/site-clearance": [
+    {
+      "q": "How is topsoil strip volume computed?",
+      "a": "Topsoil strip volume is calculated by multiplying total site clearance area by the specified stripping depth. This gives undisturbed bank volume. Because organic topsoil is packed with roots and organic matter, it expands by approximately thirty percent when stripped and stockpiled, producing loose volume that governs haulage requirements and tipper booking schedules."
+    },
+    {
+      "q": "Why does topsoil have a high bulking allowance?",
+      "a": "Topsoil contains loose organic humus, moisture and fibrous root networks that trap air when cut and pushed by earthmoving machinery. This disturbance increases the void ratio significantly, leading to a standard thirty percent volume expansion between undisturbed ground and loose material loaded into hauling vehicles, which must be factored into off-site haulage contracts."
+    },
+    {
+      "q": "What factors influence clearing machine productivity?",
+      "a": "Vegetation density directly dictates how quickly machinery can clear the surface. Light grass allows high machine progress of two thousand square metres daily. Light shrubs average one thousand two hundred square metres, medium bush averages seven hundred and fifty square metres, and dense vegetation with mature trees averages three hundred square metres per day, requiring heavy winching and root grubbing."
+    },
+    {
+      "q": "How are required muck-away tipper loads estimated?",
+      "a": "The total bulked topsoil volume is divided by the carrying capacity of the tipper truck, typically eight cubic metres, and rounded up to the nearest whole integer. This ensures site managers book adequate transport capacity and avoid leaving unsightly organic spoil heaps that obstruct subsequent construction phases and survey work."
+    },
+    {
+      "q": "Can I adjust the strip depth to match project specifications?",
+      "a": "Yes. While one hundred and fifty millimetres is standard for building footprints to remove root systems, the depth input can be adjusted to match architectural specifications. For sites requiring only shrub clearance without soil removal, setting the depth to zero calculates machine clearing days while eliminating topsoil cart-away volumes, keeping estimates tailored to project scope."
+    }
+  ],
+  "/faq/scaffolding": [
+    {
+      "q": "How is scaffolding face area determined?",
+      "a": "Scaffold face area is the total building perimeter covered multiplied by the working elevation height. This represents the primary commercial metric used by scaffolding hire and erection subcontractors to quote weekly hire rates and labour charges, providing a standard baseline for comparison across competing tenders and monthly valuations."
+    },
+    {
+      "q": "What defines the number of lifts and bays?",
+      "a": "Lifts are vertical working tiers calculated by dividing total scaffold height by lift height spacing, which typically defaults to two metres. Bays are horizontal modular divisions along the building perimeter, calculated by dividing perimeter by bay length, typically two point four metres. These dimensions define the structural grid and govern tube component counts."
+    },
+    {
+      "q": "How are standards, ledgers and boards counted?",
+      "a": "Standards are vertical load-bearing tubes providing inner and outer support at every bay junction. Ledgers are horizontal tubes running the length of the scaffold to connect standards at each lift level. Decking boards are calculated per bay across each specified boarded platform level to ensure complete walking decks and compliant toe-board installation."
+    },
+    {
+      "q": "Why are facade ties included in the calculation?",
+      "a": "Facade ties securely anchor the temporary scaffold framework to the permanent building structure. Ties prevent outward overturning from wind suction, worker movement and material loading. The calculator determines tie requirements based on one tie per sixteen square metres of facade area, following recognised safety guidance and international access codes."
+    },
+    {
+      "q": "Can I calculate rental costs over project duration?",
+      "a": "Yes. By supplying your quoted weekly hire rate per square metre and planned hire duration in weeks, the calculator computes complete equipment hire charges. The tool operates directly in your chosen currency without applying unverified foreign exchange conversions, keeping financial totals clean, transparent and directly defensible in client meetings."
+    }
+  ],
+  "/scaffolding": [
+    {
+      "q": "How is scaffolding face area determined?",
+      "a": "Scaffold face area is the total building perimeter covered multiplied by the working elevation height. This represents the primary commercial metric used by scaffolding hire and erection subcontractors to quote weekly hire rates and labour charges, providing a standard baseline for comparison across competing tenders and monthly valuations."
+    },
+    {
+      "q": "What defines the number of lifts and bays?",
+      "a": "Lifts are vertical working tiers calculated by dividing total scaffold height by lift height spacing, which typically defaults to two metres. Bays are horizontal modular divisions along the building perimeter, calculated by dividing perimeter by bay length, typically two point four metres. These dimensions define the structural grid and govern tube component counts."
+    },
+    {
+      "q": "How are standards, ledgers and boards counted?",
+      "a": "Standards are vertical load-bearing tubes providing inner and outer support at every bay junction. Ledgers are horizontal tubes running the length of the scaffold to connect standards at each lift level. Decking boards are calculated per bay across each specified boarded platform level to ensure complete walking decks and compliant toe-board installation."
+    },
+    {
+      "q": "Why are facade ties included in the calculation?",
+      "a": "Facade ties securely anchor the temporary scaffold framework to the permanent building structure. Ties prevent outward overturning from wind suction, worker movement and material loading. The calculator determines tie requirements based on one tie per sixteen square metres of facade area, following recognised safety guidance and international access codes."
+    },
+    {
+      "q": "Can I calculate rental costs over project duration?",
+      "a": "Yes. By supplying your quoted weekly hire rate per square metre and planned hire duration in weeks, the calculator computes complete equipment hire charges. The tool operates directly in your chosen currency without applying unverified foreign exchange conversions, keeping financial totals clean, transparent and directly defensible in client meetings."
+    }
+  ],
+  "/faq/mobilisation": [
+    {
+      "q": "What costs are included in mobilisation?",
+      "a": "Mobilisation encompasses two distinct cost centres: physical logistics and site establishment. Logistics covers transporting plant, earthmoving machinery, formwork and temporary cabins from storage yards to the project site. Establishment covers initial site possession, boundary security hoarding, temporary water and power connections, welfare cabins and setting out across early site operations."
+    },
+    {
+      "q": "How is the haulage transport cost calculated?",
+      "a": "Haulage transport cost is calculated by doubling one-way distance to account for round trips, multiplying by the total number of planned transport runs, and multiplying by the quoted transport freight rate per kilometre. This ensures both delivery and haulier return travel are fully covered in the mobilisation budget without unexpected carrier disputes."
+    },
+    {
+      "q": "What is the standard establishment percentage?",
+      "a": "Site establishment allowances typically range from one to three percent of overall contract value for building works, with civil engineering infrastructure projects occasionally reaching five percent. The calculator provides a default of two point five percent, which can be adjusted to reflect specific site complexities and logistics difficulties."
+    },
+    {
+      "q": "Why is a minimum establishment fee option provided?",
+      "a": "On small contracts or projects with modest overall sums, a flat percentage allowance yields an amount insufficient to cover basic fixed costs like security hoarding, site signage and temporary sanitation. The minimum fee floor ensures baseline site establishment expenses remain funded regardless of contract size, protecting early cash flow."
+    },
+    {
+      "q": "Are statutory permits and local tax included in the estimate?",
+      "a": "No. Statutory road usage permits, oversize haulage police escorts and municipal commercial taxes sit outside the mathematical model. These statutory fees vary widely across jurisdictions and local government areas and must be budgeted as separate administrative lines in your tender submission to ensure full legal compliance."
+    }
+  ],
+  "/mobilisation": [
+    {
+      "q": "What costs are included in mobilisation?",
+      "a": "Mobilisation encompasses two distinct cost centres: physical logistics and site establishment. Logistics covers transporting plant, earthmoving machinery, formwork and temporary cabins from storage yards to the project site. Establishment covers initial site possession, boundary security hoarding, temporary water and power connections, welfare cabins and setting out across early site operations."
+    },
+    {
+      "q": "How is the haulage transport cost calculated?",
+      "a": "Haulage transport cost is calculated by doubling one-way distance to account for round trips, multiplying by the total number of planned transport runs, and multiplying by the quoted transport freight rate per kilometre. This ensures both delivery and haulier return travel are fully covered in the mobilisation budget without unexpected carrier disputes."
+    },
+    {
+      "q": "What is the standard establishment percentage?",
+      "a": "Site establishment allowances typically range from one to three percent of overall contract value for building works, with civil engineering infrastructure projects occasionally reaching five percent. The calculator provides a default of two point five percent, which can be adjusted to reflect specific site complexities and logistics difficulties."
+    },
+    {
+      "q": "Why is a minimum establishment fee option provided?",
+      "a": "On small contracts or projects with modest overall sums, a flat percentage allowance yields an amount insufficient to cover basic fixed costs like security hoarding, site signage and temporary sanitation. The minimum fee floor ensures baseline site establishment expenses remain funded regardless of contract size, protecting early cash flow."
+    },
+    {
+      "q": "Are statutory permits and local tax included in the estimate?",
+      "a": "No. Statutory road usage permits, oversize haulage police escorts and municipal commercial taxes sit outside the mathematical model. These statutory fees vary widely across jurisdictions and local government areas and must be budgeted as separate administrative lines in your tender submission to ensure full legal compliance."
+    }
+  ],
+  "/faq/preliminaries": [
+    {
+      "q": "Why should preliminaries be built up instead of applying a lump percentage?",
+      "a": "Applying an arbitrary percentage obscures cost drivers and creates severe commercial risk. When a project suffers schedule delays, time-related costs like staff salaries, cabin hire and security escalate every single week. Building up preliminaries item by item ensures time-sensitive expenses are visible and can be defended during valuations and dispute reviews."
+    },
+    {
+      "q": "What are time-related preliminaries?",
+      "a": "Time-related preliminaries include all expenses that accrue on a weekly or monthly basis for as long as the contractor remains on site. This includes site managers, project engineers, security personnel, welfare cabin hire, chemical toilets, temporary electricity, water consumption, and small standing tools required for daily site maintenance."
+    },
+    {
+      "q": "How are fixed and percentage items calculated?",
+      "a": "Fixed and percentage items do not vary directly with project duration. Insurances like contractors all-risks and performance bonds are calculated as fixed percentages of the contract or measured works value. One-off fixed allowances cover non-recurring tasks like initial site setup and final professional cleaning before handover to the client."
+    },
+    {
+      "q": "Does this structure follow professional standard methods of measurement?",
+      "a": "Yes. Categorising preliminaries into time-related, fixed and percentage-based components directly follows standard international quantity surveying frameworks, including the Royal Institution of Chartered Surveyors New Rules of Measurement (NRM2) and the Building and Engineering Standard Method of Measurement (BESMM4). This standardized decomposition provides an objective basis for tender preparation, interim project valuations, and contractual delay claims."
+    },
+    {
+      "q": "How does contract duration affect total preliminary costs?",
+      "a": "Adjusting the programme duration in weeks automatically recalculates all time-related preliminary lines while leaving fixed and percentage lines unchanged. This allows project teams to model the exact financial cost of schedule extensions or evaluate acceleration measures during project planning and commercial risk assessments with immediate clarity."
+    }
+  ],
+  "/preliminaries": [
+    {
+      "q": "Why should preliminaries be built up instead of applying a lump percentage?",
+      "a": "Applying an arbitrary percentage obscures cost drivers and creates severe commercial risk. When a project suffers schedule delays, time-related costs like staff salaries, cabin hire and security escalate every single week. Building up preliminaries item by item ensures time-sensitive expenses are visible and can be defended during valuations and dispute reviews."
+    },
+    {
+      "q": "What are time-related preliminaries?",
+      "a": "Time-related preliminaries include all expenses that accrue on a weekly or monthly basis for as long as the contractor remains on site. This includes site managers, project engineers, security personnel, welfare cabin hire, chemical toilets, temporary electricity, water consumption, and small standing tools required for daily site maintenance."
+    },
+    {
+      "q": "How are fixed and percentage items calculated?",
+      "a": "Fixed and percentage items do not vary directly with project duration. Insurances like contractors all-risks and performance bonds are calculated as fixed percentages of the contract or measured works value. One-off fixed allowances cover non-recurring tasks like initial site setup and final professional cleaning before handover to the client."
+    },
+    {
+      "q": "Does this structure follow professional standard methods of measurement?",
+      "a": "Yes. Categorising preliminaries into time-related, fixed and percentage-based components directly follows standard international quantity surveying frameworks, including the Royal Institution of Chartered Surveyors New Rules of Measurement (NRM2) and the Building and Engineering Standard Method of Measurement (BESMM4). This standardized decomposition provides an objective basis for tender preparation, interim project valuations, and contractual delay claims."
+    },
+    {
+      "q": "How does contract duration affect total preliminary costs?",
+      "a": "Adjusting the programme duration in weeks automatically recalculates all time-related preliminary lines while leaving fixed and percentage lines unchanged. This allows project teams to model the exact financial cost of schedule extensions or evaluate acceleration measures during project planning and commercial risk assessments with immediate clarity."
+    }
+  ],
   "/faq/borehole-water-system": [
     {
       "q": "How is the overhead tank and its stand sized?",

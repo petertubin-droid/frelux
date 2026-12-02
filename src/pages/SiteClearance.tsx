@@ -1,8 +1,6 @@
 import { useMemo, useState } from "react";
 import Container from "@/components/ui/Container";
-import PageHeader from "@/components/ui/PageHeader";
-import { EstimateDisclaimer } from "@/components/calculators";
-import { useBreadcrumbJsonLd, useSeo } from "@/lib/seo";
+import ToolShell from "@/components/tools/ToolShell";
 import {
   DEFAULT_STRIP_DEPTH_M,
   DEFAULT_TRUCK_CAPACITY_M3,
@@ -23,13 +21,25 @@ const inputClass =
 const labelClass =
   "text-xs font-semibold uppercase tracking-wide text-muted-foreground";
 
-function Stat({ label, value, unit }: { label: string; value: string; unit: string }) {
+function Stat({
+  label,
+  value,
+  unit,
+}: {
+  label: string;
+  value: string;
+  unit: string;
+}) {
   return (
     <div className="rounded-xl border border-border/60 bg-card p-4">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs uppercase tracking-wide text-muted-foreground">
+        {label}
+      </p>
       <p className="mt-1 text-lg font-semibold text-foreground">
         <span>{value}</span>{" "}
-        <span className="text-sm font-normal text-muted-foreground">{unit}</span>
+        <span className="text-sm font-normal text-muted-foreground">
+          {unit}
+        </span>
       </p>
     </div>
   );
@@ -43,17 +53,6 @@ export default function SiteClearance() {
     String(VEGETATION_PRODUCTIVITY_M2_PER_DAY.light_shrub),
   );
   const [truck, setTruck] = useState(String(DEFAULT_TRUCK_CAPACITY_M3));
-
-  useSeo({
-    title: "Site Clearance Calculator: Topsoil Strip and Cart Away",
-    description:
-      "Site clearance quantities from the area and vegetation: machine days to clear, topsoil volume stripped at your depth, bulked spoil and tipper loads to cart away.",
-  });
-  useBreadcrumbJsonLd([
-    { name: "Home", path: "/" },
-    { name: "Construction Tools", path: "/construction-tools" },
-    { name: "Site Clearance", path: "/site-clearance" },
-  ]);
 
   const computed = useMemo(() => {
     try {
@@ -78,26 +77,25 @@ export default function SiteClearance() {
   const r = computed.result;
 
   return (
-    <>
-      <PageHeader
-        title="Site clearance"
-        subtitle="How long the clearing takes and how much soil leaves site. Vegetation sets the productivity, the strip depth sets the spoil."
-        breadcrumbs={[
-          { label: "Home", path: "/" },
-          { label: "Construction Tools", path: "/construction-tools" },
-          { label: "Site Clearance" },
-        ]}
-      />
+    <ToolShell route="/site-clearance">
       <Container className="pb-12">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-          <section aria-labelledby="inputs" className="rounded-2xl border border-border/60 bg-card p-5">
+          <section
+            aria-labelledby="inputs"
+            className="rounded-2xl border border-border/60 bg-card p-5"
+          >
             <h2 id="inputs" className="text-lg font-bold text-foreground">
               Site
             </h2>
             <div className="mt-4 space-y-4">
               <label className="block">
                 <span className={labelClass}>Area to clear (m2)</span>
-                <input type="number" className={inputClass} value={area} onChange={(e) => setArea(e.target.value)} />
+                <input
+                  type="number"
+                  className={inputClass}
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                />
               </label>
               <label className="block">
                 <span className={labelClass}>Vegetation</span>
@@ -107,29 +105,51 @@ export default function SiteClearance() {
                   onChange={(e) => {
                     const next = e.target.value as VegetationClass;
                     setVegetation(next);
-                    setProductivity(String(VEGETATION_PRODUCTIVITY_M2_PER_DAY[next]));
+                    setProductivity(
+                      String(VEGETATION_PRODUCTIVITY_M2_PER_DAY[next]),
+                    );
                   }}
                 >
-                  {(Object.keys(VEGETATION_LABELS) as VegetationClass[]).map((key) => (
-                    <option key={key} value={key}>
-                      {VEGETATION_LABELS[key]}
-                    </option>
-                  ))}
+                  {(Object.keys(VEGETATION_LABELS) as VegetationClass[]).map(
+                    (key) => (
+                      <option key={key} value={key}>
+                        {VEGETATION_LABELS[key]}
+                      </option>
+                    ),
+                  )}
                 </select>
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
                   <span className={labelClass}>Topsoil strip (m)</span>
-                  <input type="number" step="0.05" className={inputClass} value={strip} onChange={(e) => setStrip(e.target.value)} />
+                  <input
+                    type="number"
+                    step="0.05"
+                    className={inputClass}
+                    value={strip}
+                    onChange={(e) => setStrip(e.target.value)}
+                  />
                 </label>
                 <label className="block">
                   <span className={labelClass}>Truck capacity (m3)</span>
-                  <input type="number" className={inputClass} value={truck} onChange={(e) => setTruck(e.target.value)} />
+                  <input
+                    type="number"
+                    className={inputClass}
+                    value={truck}
+                    onChange={(e) => setTruck(e.target.value)}
+                  />
                 </label>
               </div>
               <label className="block">
-                <span className={labelClass}>Productivity (m2 per machine day)</span>
-                <input type="number" className={inputClass} value={productivity} onChange={(e) => setProductivity(e.target.value)} />
+                <span className={labelClass}>
+                  Productivity (m2 per machine day)
+                </span>
+                <input
+                  type="number"
+                  className={inputClass}
+                  value={productivity}
+                  onChange={(e) => setProductivity(e.target.value)}
+                />
               </label>
             </div>
           </section>
@@ -146,28 +166,54 @@ export default function SiteClearance() {
             {r && (
               <>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Stat label="Cleared area" value={r.area_m2.toFixed(0)} unit="m2" />
-                  <Stat label="In square feet" value={r.area_ft2.toFixed(0)} unit="ft2" />
-                  <Stat label="Topsoil stripped" value={r.topsoil_volume_m3.toFixed(2)} unit="m3 bank" />
-                  <Stat label="Bulked spoil" value={r.loose_volume_m3.toFixed(2)} unit="m3 loose" />
-                  <Stat label="Tipper loads" value={String(r.loads)} unit="loads" />
-                  <Stat label="Clearing time" value={r.machine_days.toFixed(1)} unit="machine days" />
+                  <Stat
+                    label="Cleared area"
+                    value={r.area_m2.toFixed(0)}
+                    unit="m2"
+                  />
+                  <Stat
+                    label="In square feet"
+                    value={r.area_ft2.toFixed(0)}
+                    unit="ft2"
+                  />
+                  <Stat
+                    label="Topsoil stripped"
+                    value={r.topsoil_volume_m3.toFixed(2)}
+                    unit="m3 bank"
+                  />
+                  <Stat
+                    label="Bulked spoil"
+                    value={r.loose_volume_m3.toFixed(2)}
+                    unit="m3 loose"
+                  />
+                  <Stat
+                    label="Tipper loads"
+                    value={String(r.loads)}
+                    unit="loads"
+                  />
+                  <Stat
+                    label="Clearing time"
+                    value={r.machine_days.toFixed(1)}
+                    unit="machine days"
+                  />
                 </div>
                 <div className="rounded-xl border border-border/60 bg-muted/30 p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     The arithmetic
                   </p>
-                  <p className="mt-1 break-words font-mono text-xs text-foreground">{r.expression}</p>
+                  <p className="mt-1 break-words font-mono text-xs text-foreground">
+                    {r.expression}
+                  </p>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Topsoil bulks {Math.round(TOPSOIL_BULKING * 100)}% because it is loose and organic; subsoil bulks less.
+                    Topsoil bulks {Math.round(TOPSOIL_BULKING * 100)}% because
+                    it is loose and organic; subsoil bulks less.
                   </p>
                 </div>
               </>
             )}
-            <EstimateDisclaimer />
           </section>
         </div>
       </Container>
-    </>
+    </ToolShell>
   );
 }
