@@ -15,6 +15,7 @@ import {
 } from "fs";
 import { join, dirname } from "path";
 import { seoContentMap } from "./seo-content-map.mjs";
+import { HOME_SEO_TITLE, HOME_SEO_DESCRIPTION } from "./lib/home-seo.mjs";
 import { marketLandingRoutes } from "./market-landing-data.mjs";
 import {
   FULL_BOOK_MIN_ROWS,
@@ -261,12 +262,9 @@ const routes = [
   },
   {
     path: "/",
-    title:
-      "FRELUX SMART CALC: Calculate Materials & Estimate Construction Costs",
-    description:
-      "Calculate construction materials, export tamper-proof QR-verified BOQs, and pay globally with local currencies or Bitcoin on FRELUXTOOLS.",
-    ogDescription:
-      "Precision construction calculators, multi-market templates, and Blockchain - verified quotes for builders, contractors, and engineers worldwide.",
+    title: HOME_SEO_TITLE,
+    description: HOME_SEO_DESCRIPTION,
+    ogDescription: HOME_SEO_DESCRIPTION,
     priority: "1.0",
     changefreq: "weekly",
     structuredData: [

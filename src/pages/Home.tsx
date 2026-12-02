@@ -115,6 +115,15 @@ function SectionSkeleton({ minHeight }: { minHeight: number }) {
  * weather scheduler, achievements) lives on its own pages, where it
  * is deeper and more useful than a homepage strip ever could be.
  */
+/**
+ * Kept identical to scripts/lib/home-seo.mjs, which the prerender writes into
+ * the static HTML. src/lib/__tests__/home-seo-parity.test.ts fails on any drift.
+ */
+export const HOME_SEO_TITLE =
+  "Construction Materials Calculator and BOQ Estimator | FRELUX";
+export const HOME_SEO_DESCRIPTION =
+  "Calculate construction materials and export QR verified BOQs. Get cost estimates from regional prices and pay in local currency or Bitcoin. Try one free.";
+
 export default function Home() {
   const { t } = useLanguage();
   const [featuredSlugs, setFeaturedSlugs] = useState<
@@ -228,10 +237,8 @@ export default function Home() {
   );
 
   useSeo({
-    title:
-      "FRELUX: Construction Calculators, Cost Estimators & AI Building Tools",
-    description:
-      "Calculate construction materials, export tamper-proof QR-verified BOQs, and pay globally with local currencies or Bitcoin on FRELUXTOOLS.",
+    title: HOME_SEO_TITLE,
+    description: HOME_SEO_DESCRIPTION,
     canonicalPath: "/",
     ogType: "website",
     keywords:
