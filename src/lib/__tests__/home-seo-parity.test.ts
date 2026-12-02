@@ -16,6 +16,7 @@ import {
   SAMPLE_BOQ_PDF_PATH,
   SAMPLE_BOQ_SUBTOTAL,
 } from "@/lib/sample-boq";
+import { HOME_SAMPLES } from "../../../scripts/lib/home-samples.mjs";
 
 /**
  * The homepage is the most visited URL and it used to carry two titles: the app
@@ -144,15 +145,30 @@ describe("sample bill of quantities", () => {
     expect(pdf.length).toBeGreaterThan(2000);
   });
 
-  it("describes the sample in the crawler body with the same figures", () => {
-    expect(home).toMatch(/<h2>See a Sample Bill of Quantities<\/h2>/);
-    for (const line of SAMPLE_BOQ_LINES) {
-      expect(home).toContain(line.material);
+  it("describes the samples in the crawler body with the engines' figures", () => {
+    // The homepage sample is no longer an illustrative table: it is the 2
+    // bedroom bungalow the engines cost, so the crawler body has to carry the
+    // same figures the page shows.
+    expect(home).toMatch(
+      /<h2>What a 2 bedroom bungalow costs: worked examples<\/h2>/,
+    );
+    expect(home).toMatch(/Sample 1: full building cost breakdown/);
+    expect(home).toMatch(/Sample 2: masonry and blockwork/);
+    expect(home).toMatch(/Sample 3: POP ceiling/);
+    expect(home).toMatch(/Sample 4: paint/);
+    expect(home).toContain(
+      HOME_SAMPLES.blockwork.blocks.toLocaleString("en-NG"),
+    );
+    for (const tier of HOME_SAMPLES.tiers) {
+      expect(home).toContain(
+        `${HOME_SAMPLES.currency === "NGN" ? "₦" : HOME_SAMPLES.currency}${Math.round(
+          tier.total,
+        ).toLocaleString("en-NG")}`,
+      );
     }
-    expect(home).toContain("NGN 359,400");
-    expect(home).toContain("tax_not_determined");
-    expect(home).toContain("unpriced");
-    expect(home).toContain(`href="${SAMPLE_BOQ_PDF_PATH}"`);
+    // And the invented rates the old section carried are gone.
+    expect(home).not.toContain("not current market prices");
+    expect(home).not.toContain("NGN 359,400");
   });
 });
 

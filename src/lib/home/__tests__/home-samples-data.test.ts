@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+
+import { buildHomeSamples } from "@/lib/home/bungalow-sample";
+// The generated module is plain JavaScript the build scripts read; it resolves
+// without type declarations, so no suppression is needed here.
+import {
+  HOME_SAMPLES,
+  HOME_SAMPLES_HTML,
+} from "../../../../scripts/lib/home-samples.mjs";
+
+/**
+ * The prerendered homepage and the React homepage must show the same numbers.
+ * The React side computes them; the prerenderer reads the generated module.
+ * This gate is what stops the committed copy drifting from the engines after a
+ * price-book or engine change.
+ */
+const sample = buildHomeSamples();
+const generated = HOME_SAMPLES as typeof HOME_SAMPLES;
+
+describe("homepage sample data matches the engines", () => {
+  it("carries the same building measurements", () => {
+    expect(generated.building.wallAreaM2).toBeCloseTo(
+      sample.building.wallAreaM2,
+      2,
+    );
+    expect(generated.building.floorAreaM2).toBeCloseTo(
+      sample.building.floorAreaM2,
+      2,
+    );
+    expect(generated.building.rooms).toBe(sample.building.rooms);
+  });
+
+  it("carries the same blockwork, ceiling and paint figures", () => {
+    expect(generated.blockwork.blocks).toBe(sample.blockwork.blocks);
+    expect(generated.blockwork.cementBags).toBe(sample.blockwork.cementBags);
+    expect(generated.ceiling.boards).toBe(sample.ceiling.boards);
+    expect(generated.paint.pails).toBe(sample.paint.pails);
+  });
+
+  it("carries the same three tier totals, in the same order", () => {
+    expect(generated.tiers.map((tier: { key: string }) => tier.key)).toEqual([
+      "economy",
+      "standard",
+      "luxury",
+    ]);
+    generated.tiers.forEach((tier: { total: number }, index: number) => {
+      expect(tier.total).toBeCloseTo(sample.tiers[index].total, 2);
+    });
+  });
+
+  it("renders the prerendered HTML from those same numbers", () => {
+    const html = HOME_SAMPLES_HTML as string;
+    expect(html).toContain("worked examples");
+    const money = (value: number) =>
+      `${sample.currencySymbol}${Math.round(value).toLocaleString("en-NG")}`;
+    for (const tier of sample.tiers) {
+      // Every tier total appears in the static HTML, so a crawler that never
+      // runs JavaScript still reads the figure a visitor reads.
+      expect(html).toContain(money(tier.total));
+    }
+    expect(html).toContain(sample.blockwork.blocks.toLocaleString("en-NG"));
+    // And the old illustrative table with invented rates is gone.
+    expect(html).not.toContain("illustrative");
+    expect(html).not.toContain("not current market prices");
+  });
+});

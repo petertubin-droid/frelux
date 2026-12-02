@@ -1,8 +1,7 @@
 import Hero from "@/components/home/Hero";
-import CommunityProof from "@/components/home/CommunityProof";
 import ChooseProject from "@/components/home/ChooseProject";
 import HowItWorks from "@/components/home/HowItWorks";
-const SampleBoq = lazy(() => import("@/components/home/SampleBoq"));
+const WorkedSamples = lazy(() => import("@/components/home/WorkedSamples"));
 const ToolsSection = lazy(() => import("@/components/home/ToolsSection"));
 const FeaturesSection = lazy(() => import("@/components/home/FeaturesSection"));
 const TestimonialsSection = lazy(
@@ -16,7 +15,6 @@ const FinalCTA = lazy(() => import("@/components/home/FinalCTA"));
 import AdSlot from "@/components/ui/AdSlot";
 import CrossPromoSlot from "@/components/houseAds/CrossPromoSlot";
 import { RecentlyUsed } from "@/components/ui/RecentlyUsed";
-import MapWeatherBand from "@/components/home/MapWeatherBand";
 import GoogleDataUse from "@/components/home/GoogleDataUse";
 import ProConnectHomeSection from "@/components/pro-connect/ProConnectHomeSection";
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
@@ -194,14 +192,10 @@ export default function Home() {
       {/* What FRELUX is: clear headline + primary CTA */}
       <Hero />
 
-      {/* Real community size. Renders nothing until 100 verified accounts. */}
-      <CommunityProof />
-
-      {/* Live, edge to edge: the globe and the measurement converter, both
-          working here rather than described. Two things visitors asked for and
-          then could not find, so they now sit one scroll below the hero. */}
-      <MapWeatherBand />
-
+      {/* The worked examples below carry the weight the globe and the
+          community band used to: a visitor sees what the site produces before
+          they see what it says about itself. Both bands are still mounted on
+          their own pages; they are not part of the homepage story. */}
       {/* Try it: 6 calculator cards immediately below hero */}
       <section
         id="calculators"
@@ -216,9 +210,6 @@ export default function Home() {
       <RecentlyUsed />
 
       {/* Proof, not promises: live demo with the real calc engine */}
-      <Suspense fallback={<SectionSkeleton minHeight={600} />}>
-        <InteractiveEstimatePreview />
-      </Suspense>
 
       {/* AI powered tools: photo counting, natural-language estimating */}
       <Suspense fallback={<SectionSkeleton minHeight={400} />}>
@@ -237,7 +228,13 @@ export default function Home() {
       {/* The document itself: a worked example with the same numbers as the
           downloadable PDF, so a buyer sees the output before entering anything. */}
       <Suspense fallback={<SectionSkeleton minHeight={520} />}>
-        <SampleBoq />
+        <WorkedSamples />
+      </Suspense>
+
+      {/* Sample 4, the paint calculator, last: it is the tool most visitors
+          arrive for, so it closes the run of examples rather than opening it. */}
+      <Suspense fallback={<SectionSkeleton minHeight={600} />}>
+        <InteractiveEstimatePreview />
       </Suspense>
 
       {/* Native banner slot, placement "home_native" */}
