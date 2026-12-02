@@ -411,6 +411,26 @@ export const HOW_MANY = {
     q: "How much concrete and steel does a tall building need?",
     a: "Height, wind and seismic base shear select the lateral system: enter them to get the system, drift, raft thickness, pile schedule, quantities and a programme, as a screening check rather than a design.",
   },
+  "/excavation": {
+    q: "How much spoil will this excavation produce?",
+    a: "Dug volume times one plus the bulking factor for the soil gives the spoil: enter the trench or pit, the working space each side and the share that goes back as backfill, and the loads that leave site follow.",
+  },
+  "/site-clearance": {
+    q: "How long does it take to clear a site?",
+    a: "Cleared area divided by the productivity of the vegetation class gives the machine days, and area times strip depth gives the topsoil that has to be carted away.",
+  },
+  "/scaffolding": {
+    q: "How much scaffolding does this face need?",
+    a: "Perimeter times height gives the face area the hire rate applies to, and the same two numbers give the lifts, bays, standards, ledgers, boards and ties.",
+  },
+  "/mobilisation": {
+    q: "How much does mobilisation cost?",
+    a: "Round trip distance times trips times cost per kilometre gives the haulage, and the establishment allowance follows the contract sum at the percentage you set, with a floor under it.",
+  },
+  "/preliminaries": {
+    q: "How much should preliminaries be?",
+    a: "Site staff and facilities multiplied by the programme weeks, plus insurance and bonds as a share of the works and a handover allowance: the answer is a build-up, not one percentage of the works.",
+  },
 };
 
 /**
