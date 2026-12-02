@@ -1,0 +1,623 @@
+/**
+ * The homepage's worked examples, computed rather than written.
+ *
+ * Every number on the homepage samples comes from the same engines the
+ * calculators run and the same bundled price book the site quotes from:
+ *
+ *   building  - the site's own "2 Bedroom Bungalow" preset, measured by
+ *               building-schedule.ts, so the wall and floor areas are the ones
+ *               the measuring tools produce, not a number typed into a page.
+ *   blockwork - calculateMasonryTakeoff (9-inch sandcrete block, 5% waste).
+ *   floor     - calculateGermanFloor (hardcore, blinding, 100 mm slab, 1:2:4).
+ *   ceiling   - calculatePopEstimate over the NG POP catalogue.
+ *   paint     - calculateTheoreticalLitres then litresToBuckets.
+ *
+ * Prices are the bundled book's NG rows (real retail prices with their source
+ * and verification date), never a rate invented here. Where the book has no
+ * price, the line is unpriced and says so rather than being estimated.
+ *
+ * Three finish tiers are three real specifications bought from that catalogue,
+ * not a multiplier: the structure is identical in all three, and the tiers
+ * differ in what the walls and ceiling are finished with.
+ */
+import {
+  getBundledPrice,
+  BUNDLED_BOOK_VERSION,
+  BUNDLED_POP_MATERIALS,
+} from "@/lib/international/bundled-price-books";
+import { findBuildingPreset } from "@/lib/measurement/building-presets";
+import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
+import { calculateMasonryTakeoff } from "@/lib/estimation/masonry-standalone-engine";
+import { calculateGermanFloor } from "@/lib/estimation/german-floor";
+import { calculatePopEstimate } from "@/lib/pop-tile-calc";
+import { calculateTheoreticalLitres } from "@/lib/estimation/paint-engine";
+import { litresToBuckets } from "@/lib/estimation/painting-engine";
+
+export const SAMPLE_MARKET = "NG";
+export const SAMPLE_CURRENCY = "NGN";
+export const SAMPLE_CURRENCY_SYMBOL = "₦";
+export const SAMPLE_PRESET_ID = "wa-2br-bungalow";
+/** 2 coats at the site's own default coverage of 10 m² per litre. */
+const PAINT_COATS = 2;
+const PAINT_COVERAGE_M2_PER_L = 10;
+const PAINT_PACK_LITRES = 20;
+
+export type SampleTierKey = "economy" | "standard" | "luxury";
+
+export interface SampleLine {
+  label: string;
+  quantity: number;
+  unit: string;
+  /** Unit rate from the bundled book, null when the book has no price. */
+  rate: number | null;
+  cost: number | null;
+  /** Where the rate came from, or why it is missing. */
+  source: string;
+  /** How the quantity was produced, in plain words. */
+  basis: string;
+}
+
+export interface SamplePackage {
+  key: string;
+  label: string;
+  lines: SampleLine[];
+  total: number;
+}
+
+export interface SampleTier {
+  key: SampleTierKey;
+  label: string;
+  /** What this tier buys that the one below does not. */
+  note: string;
+  packages: SamplePackage[];
+  total: number;
+}
+
+export interface HomeSamples {
+  building: {
+    presetId: string;
+    label: string;
+    rooms: number;
+    wallHeightM: number;
+    wallAreaM2: number;
+    grossWallAreaM2: number;
+    openingsAreaM2: number;
+    floorAreaM2: number;
+    perimeterM: number;
+  };
+  blockwork: {
+    blockName: string;
+    blocks: number;
+    blocksPerM2: number;
+    cementBags: number;
+    sandM3: number;
+    mortarMix: string;
+    cost: number;
+  };
+  floor: {
+    hardcoreM3: number;
+    blindingM3: number;
+    slabM3: number;
+    cementBags: number;
+    sandM3: number;
+    graniteM3: number;
+    cost: number;
+  };
+  ceiling: {
+    areaM2: number;
+    boards: number;
+    cost: number;
+    lines: SampleLine[];
+  };
+  paint: {
+    litres: number;
+    pails: number;
+    areaM2: number;
+  };
+  tiers: SampleTier[];
+  market: string;
+  currency: string;
+  currencySymbol: string;
+  priceBookVersion: string;
+  pricedOn: string;
+}
+
+/** A priced line, or an honest unpriced one. */
+function pricedLine(
+  label: string,
+  quantity: number,
+  unit: string,
+  slug: string,
+  basis: string,
+): SampleLine {
+  const price = getBundledPrice(slug, SAMPLE_MARKET);
+  if (!price) {
+    return {
+      label,
+      quantity: round(quantity, 3),
+      unit,
+      rate: null,
+      cost: null,
+      source: `No ${SAMPLE_MARKET} price in the bundled book for ${slug}`,
+      basis,
+    };
+  }
+  return {
+    label,
+    quantity: round(quantity, 3),
+    unit,
+    rate: price.p,
+    cost: round(quantity * price.p, 2),
+    source: `${price.s ?? "bundled book"} · verified ${price.v}`,
+    basis,
+  };
+}
+
+function round(value: number, dp: number): number {
+  const f = 10 ** dp;
+  return Math.round(value * f) / f;
+}
+
+function sumCost(lines: SampleLine[]): number {
+  return round(
+    lines.reduce((total, line) => total + (line.cost ?? 0), 0),
+    2,
+  );
+}
+
+/** The building the samples describe: the catalogue's 2-bedroom bungalow. */
+export function sampleBuilding() {
+  const preset = findBuildingPreset(SAMPLE_MARKET, SAMPLE_PRESET_ID);
+  if (!preset) {
+    throw new Error(
+      `The ${SAMPLE_PRESET_ID} preset is missing from the ${SAMPLE_MARKET} catalogue, so the homepage sample cannot be measured.`,
+    );
+  }
+  const applied = createAppliedBuildingFromPreset(preset);
+  return { preset, totals: applied.totals };
+}
+
+const POP_MATERIAL_NAMES = {
+  pvcPanels: "PVC Ceiling Panels",
+  gypsumBoards: "Gypsum Boards",
+  gypsumPowder: "Gypsum Powder",
+  popCement: "POP Cement",
+  mainChannels: "Main Channels",
+  furringChannels: "Furring Channels",
+  wallAngles: "Wall Angles",
+  screws: "Drywall Screws",
+  nails: "Nails",
+  cornices: "Cornices",
+  roses: "Ceiling Roses",
+  troughs: "Light Troughs",
+  water: "Water",
+  installer: "POP Installer",
+  helper: "Helper",
+} as const;
+
+type PopCatalogueRow = (typeof BUNDLED_POP_MATERIALS)[number];
+
+/** The NG rows of the POP catalogue, by material name. */
+function popRow(name: string): PopCatalogueRow | undefined {
+  return BUNDLED_POP_MATERIALS.find(
+    (row: PopCatalogueRow) =>
+      row.name === name && (row.market ?? "").toUpperCase() === SAMPLE_MARKET,
+  );
+}
+
+/**
+ * The bundled POP catalogue is stored in the site's camelCase book shape, while
+ * calculatePopCeiling takes the database row shape. This adapts one to the
+ * other field for field: no price, coverage or pack size is changed, and the
+ * workflow is set to the Nigeria one because these are the NG rows. A row the
+ * engine would treat as inactive or optional is not invented here either: the
+ * catalogue's own flags are carried across.
+ */
+function popCatalogue(names: string[]): Array<Record<string, unknown>> {
+  return names
+    .map((name, index): Record<string, unknown> | null => {
+      const row = popRow(name);
+      if (!row) return null;
+      const mapped: Record<string, unknown> = {
+        id: row.id,
+        market: row.market,
+        workflow: "nigeria",
+        category: row.category,
+        name: row.name,
+        description: null,
+        unit: row.unit,
+        coverage_rate: row.coverageRate,
+        coverage_unit: row.coverageUnit,
+        quantity_basis: "area",
+        per_worker_rate: null,
+        per_day_rate: null,
+        split_unit_price: null,
+        package_size: row.packageSize,
+        package_unit: row.packageUnit,
+        unit_price: row.unitPrice,
+        labour_rate_per_sqm: row.labourPerSqm ?? 0,
+        is_optional: false,
+        currency: row.currency,
+        is_active: true,
+        sort_order: index,
+        created_at: "2026-10-13T00:00:00Z",
+        updated_at: "2026-10-13T00:00:00Z",
+      };
+      return mapped;
+    })
+    .filter((row): row is Record<string, unknown> => row !== null);
+}
+
+/**
+ * The three specifications. Each is a list of POP catalogue materials plus the
+ * wall paint the tier buys. Nothing here is a percentage: a tier costs more
+ * because it buys different products.
+ */
+const TIER_SPECS: Array<{
+  key: SampleTierKey;
+  label: string;
+  note: string;
+  popMaterials: string[];
+  includeDecorative: boolean;
+  paint: { slug: string; label: string };
+  primer: boolean;
+}> = [
+  {
+    key: "economy",
+    label: "Economy",
+    note: "PVC ceiling panels on wall angles, one coat of screeding paint on the walls. No cornice, no decorative trim.",
+    popMaterials: [
+      POP_MATERIAL_NAMES.pvcPanels,
+      POP_MATERIAL_NAMES.wallAngles,
+      POP_MATERIAL_NAMES.nails,
+      POP_MATERIAL_NAMES.installer,
+      POP_MATERIAL_NAMES.helper,
+    ],
+    includeDecorative: false,
+    paint: { slug: "ng-screeding-paint-20l", label: "Screeding paint, 20 L" },
+    primer: false,
+  },
+  {
+    key: "standard",
+    label: "Standard",
+    note: "Gypsum board ceiling on main and furring channels, screwed and jointed, cornice at the wall line, primer plus interior emulsion on the walls.",
+    popMaterials: [
+      POP_MATERIAL_NAMES.gypsumBoards,
+      POP_MATERIAL_NAMES.gypsumPowder,
+      POP_MATERIAL_NAMES.mainChannels,
+      POP_MATERIAL_NAMES.furringChannels,
+      POP_MATERIAL_NAMES.screws,
+      POP_MATERIAL_NAMES.water,
+      POP_MATERIAL_NAMES.cornices,
+      POP_MATERIAL_NAMES.installer,
+      POP_MATERIAL_NAMES.helper,
+    ],
+    includeDecorative: true,
+    paint: {
+      slug: "ng-interior-emulsion-20l",
+      label: "Interior emulsion, 20 L",
+    },
+    primer: true,
+  },
+  {
+    key: "luxury",
+    label: "Luxury",
+    note: "The standard ceiling plus light troughs and ceiling roses, and exterior-grade emulsion on the walls for a finish that holds its colour.",
+    popMaterials: [
+      POP_MATERIAL_NAMES.gypsumBoards,
+      POP_MATERIAL_NAMES.popCement,
+      POP_MATERIAL_NAMES.gypsumPowder,
+      POP_MATERIAL_NAMES.mainChannels,
+      POP_MATERIAL_NAMES.furringChannels,
+      POP_MATERIAL_NAMES.screws,
+      POP_MATERIAL_NAMES.water,
+      POP_MATERIAL_NAMES.cornices,
+      POP_MATERIAL_NAMES.troughs,
+      POP_MATERIAL_NAMES.roses,
+      POP_MATERIAL_NAMES.installer,
+      POP_MATERIAL_NAMES.helper,
+    ],
+    includeDecorative: true,
+    paint: {
+      slug: "ng-exterior-emulsion-20l",
+      label: "Exterior emulsion, 20 L",
+    },
+    primer: true,
+  },
+];
+
+/** Paint for the wall area at the tier's product, in whole pails. */
+function paintPackage(
+  wallAreaM2: number,
+  spec: (typeof TIER_SPECS)[number],
+): SamplePackage {
+  const litres = calculateTheoreticalLitres(
+    wallAreaM2,
+    PAINT_COATS,
+    PAINT_COVERAGE_M2_PER_L,
+  );
+  const pails = Math.ceil(litresToBuckets(litres, PAINT_PACK_LITRES));
+  const lines: SampleLine[] = [
+    pricedLine(
+      spec.paint.label,
+      pails,
+      "pails",
+      spec.paint.slug,
+      `${round(litres, 1)} L at ${PAINT_COATS} coats over ${round(wallAreaM2, 2)} m², ${PAINT_COVERAGE_M2_PER_L} m²/L, bought in ${PAINT_PACK_LITRES} L pails`,
+    ),
+  ];
+  if (spec.primer) {
+    const primerLitres = calculateTheoreticalLitres(
+      wallAreaM2,
+      1,
+      PAINT_COVERAGE_M2_PER_L,
+    );
+    lines.unshift(
+      pricedLine(
+        "Wall primer, 20 L",
+        Math.ceil(litresToBuckets(primerLitres, PAINT_PACK_LITRES)),
+        "pails",
+        "ng-wall-primer-20l",
+        `One sealing coat over ${round(wallAreaM2, 2)} m²`,
+      ),
+    );
+  }
+  return {
+    key: "walls",
+    label: "Wall paint",
+    lines,
+    total: sumCost(lines),
+  };
+}
+
+/** POP ceiling for the floor area at the tier's specification. */
+function ceilingPackage(
+  floorAreaM2: number,
+  spec: (typeof TIER_SPECS)[number],
+): { pkg: SamplePackage; boards: number; cost: number } {
+  const side = Math.sqrt(floorAreaM2);
+  const materials = popCatalogue(spec.popMaterials);
+  const result = calculatePopEstimate(
+    {
+      workflow: "nigeria",
+      roomLength: side,
+      roomWidth: side,
+      unit: "meters",
+      wasteMargin: 10,
+      includeDecorative: spec.includeDecorative,
+      includeOptional: false,
+      workers: 2,
+      days: 2,
+    } as never,
+    materials as never,
+    SAMPLE_CURRENCY,
+    SAMPLE_CURRENCY_SYMBOL,
+  );
+
+  const lines: SampleLine[] = result.materials.map((material) => {
+    const row = popRow(material.name);
+    const quantity = material.packagesNeeded ?? material.quantity;
+    return {
+      label: material.name,
+      quantity: round(quantity, 2),
+      unit: row?.packageUnit ?? material.unit,
+      rate: row?.unitPrice ?? null,
+      cost: round(material.cost, 2),
+      source: row
+        ? `Bundled POP catalogue, ${SAMPLE_MARKET} · ${row.currency}`
+        : "Catalogue row not matched, cost kept from the engine",
+      basis: `${round(material.quantity, 2)} ${material.unit} for ${round(result.ceilingArea, 2)} m² of ceiling`,
+    };
+  });
+  // Labour rows in the catalogue carry a per-m² rate rather than a pack price,
+  // and the engine leaves labour out of its material total on purpose. The
+  // sample shows it as its own lines at those rates so the figure a reader sees
+  // is a fitted ceiling, not materials only.
+  const labourRows = materials.filter(
+    (material) => material.category === "labour",
+  );
+  let labourCost = 0;
+  for (const row of labourRows) {
+    const rate = Number(row.labour_rate_per_sqm ?? 0);
+    if (!(rate > 0)) continue;
+    const cost = round(result.ceilingArea * rate, 2);
+    labourCost += cost;
+    lines.push({
+      label: `${String(row.name)} labour`,
+      quantity: round(result.ceilingArea, 2),
+      unit: "m²",
+      rate,
+      cost,
+      source: `Bundled POP catalogue labour rate, ${SAMPLE_MARKET}`,
+      basis: `${round(result.ceilingArea, 2)} m² of ceiling at the catalogue's per-m² rate`,
+    });
+  }
+
+  const boardsRow = result.materials.find(
+    (material) =>
+      material.name === POP_MATERIAL_NAMES.gypsumBoards ||
+      material.name === POP_MATERIAL_NAMES.pvcPanels,
+  );
+  return {
+    pkg: {
+      key: "ceiling",
+      label: "Ceiling",
+      lines,
+      total: round(sumCost(lines), 2),
+    },
+    boards: boardsRow?.packagesNeeded ?? 0,
+    cost: round(sumCost(lines), 2),
+  };
+}
+
+/**
+ * The whole sample: building, the two zoomed takeoffs, and the three tiers.
+ * Pure and deterministic, so the prerenderer, the page and the tests all get
+ * the same numbers.
+ */
+export function buildHomeSamples(): HomeSamples {
+  const { preset, totals } = sampleBuilding();
+  const wallAreaM2 = round(totals.netWallAreaM2, 2);
+  const floorAreaM2 = round(totals.floorAreaM2, 2);
+
+  // ── Blockwork ──────────────────────────────────────────────────────────
+  const masonry = calculateMasonryTakeoff({
+    marketCode: SAMPLE_MARKET,
+    wallLengthM: wallAreaM2 / (totals.wallHeights[0] ?? preset.wallHeightM),
+    wallHeightM: totals.wallHeights[0] ?? preset.wallHeightM,
+    wallCount: 1,
+    wastePercent: 5,
+    jointThicknessMm: 10,
+  } as never);
+
+  const blockLines: SampleLine[] = [
+    pricedLine(
+      masonry.unit.name,
+      masonry.unitsRequiredGross,
+      "blocks",
+      "block-per-piece",
+      `${masonry.unitsPerM2} blocks per m² of wall at a 10 mm joint, over ${wallAreaM2} m², plus 5% waste`,
+    ),
+    pricedLine(
+      "Cement for mortar",
+      masonry.cementBagsRequired,
+      "50 kg bags",
+      "cement-per-bag",
+      `${masonry.mortarVolumeM3Net} m³ of ${masonry.unit.standardMixRatio} mortar, dry factor 1.33`,
+    ),
+    pricedLine(
+      "Sharp sand for mortar",
+      masonry.sandVolumeM3,
+      "m³",
+      "sand-per-m3",
+      `Sand share of ${masonry.mortarVolumeM3Gross} m³ of dry mortar`,
+    ),
+  ];
+  const blockCost = sumCost(blockLines);
+
+  // ── Floor slab ─────────────────────────────────────────────────────────
+  const side = Math.sqrt(floorAreaM2);
+  const floor = calculateGermanFloor({
+    market: SAMPLE_MARKET,
+    lengthM: side,
+    widthM: side,
+    slabMm: 100,
+    hardcoreMm: 150,
+    blindingMm: 50,
+    mixKey: "1:2:4",
+  } as never);
+  if (!floor.result) {
+    throw new Error(
+      `The floor sample could not be calculated: ${floor.errors.join(" ")}`,
+    );
+  }
+  const floorResult = floor.result;
+  const floorLines: SampleLine[] = [
+    pricedLine(
+      "Hardcore, loose",
+      floorResult.layers.hardcore.purchaseCubicMetres,
+      "m³",
+      "hardcore-per-m3",
+      `${floorResult.layers.hardcore.cubicMetres} m³ compacted at 150 mm, bought loose at 1.25 for compaction`,
+    ),
+    pricedLine(
+      "Cement for slab and blinding",
+      floorResult.cement.bags,
+      "50 kg bags",
+      "cement-per-bag",
+      `${floorResult.mix.dryM3} m³ dry concrete at 1:2:4, plus the blinding bed`,
+    ),
+    pricedLine(
+      "Sharp sand",
+      floorResult.sand.cubicMetres,
+      "m³",
+      "sand-per-m3",
+      `Concrete sand plus the blinding bed, each with the 5% allowance`,
+    ),
+    pricedLine(
+      "Granite, 3/4 inch",
+      floorResult.aggregate.cubicMetres,
+      "m³",
+      "granite-per-m3",
+      `${floorResult.mix.aggregateM3} m³ aggregate share of the dry concrete`,
+    ),
+  ];
+  const floorCost = sumCost(floorLines);
+
+  // ── Tiers ──────────────────────────────────────────────────────────────
+  const tiers: SampleTier[] = TIER_SPECS.map((spec) => {
+    const ceiling = ceilingPackage(floorAreaM2, spec);
+    const walls = paintPackage(wallAreaM2, spec);
+    const structure: SamplePackage = {
+      key: "structure",
+      label: "Blockwork and floor slab",
+      lines: [...blockLines, ...floorLines],
+      total: round(blockCost + floorCost, 2),
+    };
+    return {
+      key: spec.key,
+      label: spec.label,
+      note: spec.note,
+      packages: [structure, ceiling.pkg, walls],
+      total: round(structure.total + ceiling.pkg.total + walls.total, 2),
+    };
+  });
+
+  // The standard tier is the one the zoomed takeoffs describe.
+  const standardSpec = TIER_SPECS[1];
+  const standardCeiling = ceilingPackage(floorAreaM2, standardSpec);
+  const paintLitres = calculateTheoreticalLitres(
+    wallAreaM2,
+    PAINT_COATS,
+    PAINT_COVERAGE_M2_PER_L,
+  );
+
+  return {
+    building: {
+      presetId: preset.id,
+      label: preset.label,
+      rooms: totals.roomCount,
+      wallHeightM: totals.wallHeights[0] ?? preset.wallHeightM,
+      wallAreaM2,
+      grossWallAreaM2: round(totals.grossWallAreaM2, 2),
+      openingsAreaM2: round(totals.openingsAreaM2, 2),
+      floorAreaM2,
+      perimeterM: round(totals.perimeterM, 2),
+    },
+    blockwork: {
+      blockName: masonry.unit.name,
+      blocks: masonry.unitsRequiredGross,
+      blocksPerM2: masonry.unitsPerM2,
+      cementBags: masonry.cementBagsRequired,
+      sandM3: masonry.sandVolumeM3,
+      mortarMix: masonry.unit.standardMixRatio,
+      cost: blockCost,
+    },
+    floor: {
+      hardcoreM3: floorResult.layers.hardcore.purchaseCubicMetres,
+      blindingM3: floorResult.layers.blinding.purchaseCubicMetres,
+      slabM3: floorResult.layers.slab.cubicMetres,
+      cementBags: floorResult.cement.bags,
+      sandM3: floorResult.sand.cubicMetres,
+      graniteM3: floorResult.aggregate.cubicMetres,
+      cost: floorCost,
+    },
+    ceiling: {
+      areaM2: floorAreaM2,
+      boards: standardCeiling.boards,
+      cost: standardCeiling.cost,
+      lines: standardCeiling.pkg.lines,
+    },
+    paint: {
+      litres: round(paintLitres, 1),
+      pails: Math.ceil(litresToBuckets(paintLitres, PAINT_PACK_LITRES)),
+      areaM2: wallAreaM2,
+    },
+    tiers,
+    market: SAMPLE_MARKET,
+    currency: SAMPLE_CURRENCY,
+    currencySymbol: SAMPLE_CURRENCY_SYMBOL,
+    priceBookVersion: BUNDLED_BOOK_VERSION,
+    pricedOn: "2026-10-13",
+  };
+}

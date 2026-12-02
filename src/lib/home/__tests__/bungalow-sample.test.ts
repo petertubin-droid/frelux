@@ -1,0 +1,167 @@
+import { describe, expect, it } from "vitest";
+
+import { buildHomeSamples } from "@/lib/home/bungalow-sample";
+import { findBuildingPreset } from "@/lib/measurement/building-presets";
+import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
+import { calculateMasonryTakeoff } from "@/lib/estimation/masonry-standalone-engine";
+import { calculateGermanFloor } from "@/lib/estimation/german-floor";
+
+/**
+ * The homepage samples are claims about what the site's engines produce, so
+ * every assertion here checks the sample against the engine rather than
+ * against a number copied into the test. If an engine changes, the sample
+ * changes with it and this suite still passes; if the sample drifts from the
+ * engine, it fails.
+ */
+
+const sample = buildHomeSamples();
+
+describe("homepage sample: the building", () => {
+  it("measures the catalogue's 2 bedroom bungalow, not a number typed here", () => {
+    const preset = findBuildingPreset("NG", "wa-2br-bungalow");
+    expect(preset).toBeTruthy();
+    const totals = createAppliedBuildingFromPreset(preset!).totals;
+    expect(sample.building.label).toBe(preset!.label);
+    expect(sample.building.rooms).toBe(totals.roomCount);
+    expect(sample.building.wallAreaM2).toBeCloseTo(totals.netWallAreaM2, 2);
+    expect(sample.building.floorAreaM2).toBeCloseTo(totals.floorAreaM2, 2);
+  });
+
+  it("is a house with real proportions, not a placeholder box", () => {
+    expect(sample.building.rooms).toBeGreaterThanOrEqual(6);
+    expect(sample.building.wallAreaM2).toBeGreaterThan(100);
+    expect(sample.building.floorAreaM2).toBeGreaterThan(40);
+    // Wall area above floor area: an 8 room bungalow has internal partitions.
+    expect(sample.building.wallAreaM2).toBeGreaterThan(
+      sample.building.floorAreaM2,
+    );
+  });
+});
+
+describe("homepage sample: blockwork matches the masonry engine", () => {
+  it("reproduces the engine's own block, cement and sand figures", () => {
+    const engine = calculateMasonryTakeoff({
+      marketCode: "NG",
+      wallLengthM: sample.building.wallAreaM2 / sample.building.wallHeightM,
+      wallHeightM: sample.building.wallHeightM,
+      wallCount: 1,
+      wastePercent: 5,
+      jointThicknessMm: 10,
+    } as never);
+    expect(sample.blockwork.blocks).toBe(engine.unitsRequiredGross);
+    expect(sample.blockwork.blocksPerM2).toBeCloseTo(engine.unitsPerM2, 2);
+    expect(sample.blockwork.cementBags).toBe(engine.cementBagsRequired);
+    expect(sample.blockwork.sandM3).toBeCloseTo(engine.sandVolumeM3, 2);
+  });
+
+  it("costs the quantities at the bundled book's NG rates", () => {
+    // 9 inch block 800, cement 50 kg bag 12,500, sharp sand 21,000 per m3.
+    const expected =
+      sample.blockwork.blocks * 800 +
+      sample.blockwork.cementBags * 12500 +
+      sample.blockwork.sandM3 * 21000;
+    expect(sample.blockwork.cost).toBeCloseTo(expected, 0);
+  });
+});
+
+describe("homepage sample: floor slab matches the slab engine", () => {
+  it("reproduces the engine's layers and materials", () => {
+    const side = Math.sqrt(sample.building.floorAreaM2);
+    const engine = calculateGermanFloor({
+      market: "NG",
+      lengthM: side,
+      widthM: side,
+      slabMm: 100,
+      hardcoreMm: 150,
+      blindingMm: 50,
+      mixKey: "1:2:4",
+    } as never);
+    expect(engine.result).toBeTruthy();
+    expect(sample.floor.slabM3).toBeCloseTo(
+      engine.result!.layers.slab.cubicMetres,
+      2,
+    );
+    expect(sample.floor.cementBags).toBe(engine.result!.cement.bags);
+    expect(sample.floor.graniteM3).toBeCloseTo(
+      engine.result!.aggregate.cubicMetres,
+      2,
+    );
+  });
+});
+
+describe("homepage sample: three tiers are three specifications", () => {
+  it("prices economy below standard below luxury", () => {
+    const [economy, standard, luxury] = sample.tiers;
+    expect(economy.key).toBe("economy");
+    expect(standard.key).toBe("standard");
+    expect(luxury.key).toBe("luxury");
+    expect(economy.total).toBeLessThan(standard.total);
+    expect(standard.total).toBeLessThan(luxury.total);
+  });
+
+  it("keeps the structure identical, because a finish does not change a wall", () => {
+    const structures = sample.tiers.map(
+      (tier) => tier.packages.find((pkg) => pkg.key === "structure")!.total,
+    );
+    expect(new Set(structures).size).toBe(1);
+  });
+
+  it("makes the ceiling the difference the tiers buy", () => {
+    const ceilings = sample.tiers.map(
+      (tier) => tier.packages.find((pkg) => pkg.key === "ceiling")!.total,
+    );
+    expect(ceilings[0]).toBeLessThan(ceilings[1]);
+    expect(ceilings[1]).toBeLessThan(ceilings[2]);
+  });
+
+  it("gives every line a quantity, a unit and either a rate or a reason", () => {
+    for (const tier of sample.tiers) {
+      expect(tier.packages.length).toBe(3);
+      for (const pkg of tier.packages) {
+        expect(pkg.lines.length).toBeGreaterThan(0);
+        for (const line of pkg.lines) {
+          expect(line.label.length).toBeGreaterThan(2);
+          expect(line.unit.length).toBeGreaterThan(0);
+          expect(Number.isFinite(line.quantity)).toBe(true);
+          expect(line.quantity).toBeGreaterThan(0);
+          if (line.rate === null) {
+            expect(line.source).toMatch(/no .* price/i);
+          } else {
+            expect(line.rate).toBeGreaterThan(0);
+            expect(line.cost).toBeCloseTo(line.quantity * line.rate, 1);
+          }
+        }
+        const summed = pkg.lines.reduce(
+          (total, line) => total + (line.cost ?? 0),
+          0,
+        );
+        expect(pkg.total).toBeCloseTo(summed, 1);
+      }
+    }
+  });
+
+  it("adds up to the tier total, with no NaN anywhere", () => {
+    for (const tier of sample.tiers) {
+      const summed = tier.packages.reduce((t, pkg) => t + pkg.total, 0);
+      expect(tier.total).toBeCloseTo(summed, 1);
+      expect(Number.isFinite(tier.total)).toBe(true);
+    }
+  });
+});
+
+describe("homepage sample: paint and provenance", () => {
+  it("counts paint from the wall area at two coats and whole pails", () => {
+    // 255.57 m2 at 10 m2/L and two coats is 51.1 L, bought in 20 L pails.
+    expect(sample.paint.litres).toBeCloseTo(
+      (sample.building.wallAreaM2 * 2) / 10,
+      1,
+    );
+    expect(sample.paint.pails).toBe(Math.ceil(sample.paint.litres / 20));
+  });
+
+  it("says which price book and market the money came from", () => {
+    expect(sample.market).toBe("NG");
+    expect(sample.currency).toBe("NGN");
+    expect(sample.priceBookVersion).toContain("production catalog");
+  });
+});
