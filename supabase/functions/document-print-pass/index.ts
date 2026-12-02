@@ -140,6 +140,12 @@ serveWithCors(async (req: Request) => {
   if (userError || !user) return json({ error: "Unauthorized" }, 401);
 
   const body = await req.json().catch(() => ({}));
+  // One verified write path for both products: a print pass or a time-boxed
+  // Project Pass. The branch is by body.kind so the deployed function count
+  // stays inside the plan limit.
+  if (String((body as Record<string, unknown>)?.kind ?? "") === "project") {
+    return handleProjectPass(user, body as Record<string, unknown>);
+  }
   const documentId = String(body?.documentId ?? "").trim();
   const reference = String(body?.reference ?? "").trim();
   const gateway = String(body?.gateway ?? "") as Gateway;
