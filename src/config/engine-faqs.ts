@@ -2802,7 +2802,7 @@ const ENGINE_FAQ_ENTRIES: EngineFaqEntry[] = [
       },
       {
         q: "How are standards, ledgers and boards counted?",
-        a: "Standards are vertical tubes providing inner and outer support. Ledgers run horizontally per lift level. Decking boards are calculated per bay across all active working platforms.",
+        a: "Standards are vertical tubes providing inner and outer support, two rows at every bay boundary, so 2 x (bays + 1). Ledgers span between standards: one tube per bay, per row, per lift. Transoms span the width at every standard position, once per lift. Decking boards are calculated per bay across every working lift.",
       },
       {
         q: "Why are facade ties included in the calculation?",

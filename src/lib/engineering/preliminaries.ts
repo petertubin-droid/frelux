@@ -13,8 +13,8 @@
  *   site staff      = staff count x rate per week x weeks
  *   facilities      = weekly facilities cost x weeks
  *   plant standing  = weekly standing cost x weeks
- *   insurance       = contract sum x insurance percentage
- *   bond            = contract sum x bond percentage
+ *   insurance       = contract sum x insurance percentage / 100
+ *   bond            = contract sum x bond percentage / 100
  *   handover        = allowance
  *   total           = time-related + fixed + percentage items
  *
@@ -37,9 +37,9 @@ export interface PreliminariesInput {
   facilities_per_week?: number;
   /** Plant standing per week. */
   plant_standing_per_week?: number;
-  /** Insurance, as a fraction of the works. */
+  /** Insurance, as a percentage of the works: 0.5 means half a per cent. */
   insurance_pct?: number;
-  /** Performance bond, as a fraction of the works. */
+  /** Performance bond, as a percentage of the works. */
   bond_pct?: number;
   /** Cleaning and handover allowance, fixed. */
   handover_allowance?: number;
@@ -71,9 +71,7 @@ function nonNegative(value: number | undefined, label: string): number {
   return v;
 }
 
-export function preliminaries(
-  input: PreliminariesInput,
-): PreliminariesResult {
+export function preliminaries(input: PreliminariesInput): PreliminariesResult {
   if (
     !Number.isFinite(input.measured_works_total) ||
     input.measured_works_total <= 0
@@ -127,7 +125,7 @@ export function preliminaries(
   if (insurance > 0) {
     items.push({
       label: "Insurance",
-      basis: `${(insurancePct).toFixed(2)}% of works`,
+      basis: `${insurancePct.toFixed(2)}% of works`,
       amount: insurance,
       group: "percentage",
     });
@@ -151,7 +149,9 @@ export function preliminaries(
   }
 
   const sumOf = (group: PreliminariesItem["group"]) =>
-    items.filter((item) => item.group === group).reduce((t, i) => t + i.amount, 0);
+    items
+      .filter((item) => item.group === group)
+      .reduce((t, i) => t + i.amount, 0);
 
   const timeRelated = sumOf("time_related");
   const fixed = sumOf("fixed");

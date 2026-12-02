@@ -6,7 +6,8 @@ import Scaffolding from "@/pages/Scaffolding";
 /**
  * Defaults are a 48 m perimeter, 6 m high, 2.0 m lifts, 2.4 m bays, 4 boards
  * per bay, ties on a 4 m grid:
- *   288.00 m2 face, 3 lifts, 20 bays, 42 standards, 63 ledgers, 240 boards,
+ *   288.00 m2 face, 3 lifts, 20 bays, 42 standards, 120 ledgers, 63 transoms,
+ *   240 boards,
  *   24 ties.
  */
 

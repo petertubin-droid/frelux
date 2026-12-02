@@ -9,7 +9,8 @@ import { scaffold } from "./scaffolding";
  *   lifts     = ceil(6 / 2.0) = 3
  *   bays      = ceil(48 / 2.4) = 20
  *   standards = 2 x (20 + 1) = 42
- *   ledgers   = 3 x (20 + 1) = 63
+ *   ledgers   = 2 x 20 x 3 = 120   (one tube per bay, per row, per lift)
+ *   transoms  = (20 + 1) x 3 = 63  (a transom at every standard, per lift)
  *   boards    = 3 x 20 x 4 = 240
  *   ties      = ceil(48 / 4) x ceil(6 / 4) = 12 x 2 = 24
  */
@@ -20,7 +21,8 @@ describe("scaffolding", () => {
     expect(r.lifts).toBe(3);
     expect(r.bays).toBe(20);
     expect(r.standards).toBe(42);
-    expect(r.ledgers).toBe(63);
+    expect(r.ledgers).toBe(120);
+    expect(r.transoms).toBe(63);
     expect(r.boards).toBe(240);
     expect(r.ties).toBe(24);
   });

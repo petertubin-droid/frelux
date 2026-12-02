@@ -210,6 +210,11 @@ export default function Scaffolding() {
                     value={String(r.ledgers)}
                     unit="tubes"
                   />
+                  <Stat
+                    label="Transoms"
+                    value={String(r.transoms)}
+                    unit="transoms"
+                  />
                   <Stat label="Boards" value={String(r.boards)} unit="boards" />
                   <Stat label="Ties" value={String(r.ties)} unit="ties" />
                   {r.hire_cost !== null && (

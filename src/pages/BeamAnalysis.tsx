@@ -264,9 +264,9 @@ export default function BeamAnalysis() {
               </label>
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
-              I = {inertia.toLocaleString()} mm⁴ from the rectangle above. Enter
-              a section you intend to use; this tool analyses, it does not size
-              the beam.
+              I = {inertia.toLocaleString("en-US")} mm⁴ from the rectangle
+              above. Enter a section you intend to use; this tool analyses, it
+              does not size the beam.
             </p>
           </section>
 
