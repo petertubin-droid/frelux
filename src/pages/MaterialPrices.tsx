@@ -28,6 +28,11 @@ import {
 type Status = "loading" | "ready" | "error";
 
 interface PriceRow {
+  /** Row id, so an accuracy report can point at this exact price. */
+  id: string;
+  material_id: string;
+  /** Stored status: promoted rows are usable but never called verified. */
+  status: string | null;
   name: string;
   category: string | null;
   pack_size: string | null;
@@ -111,6 +116,44 @@ export default function MaterialPrices() {
   /** Prices held back because neither the row nor its market states a currency. */
   const [withoutCurrency, setWithoutCurrency] = useState(0);
   const [search, setSearch] = useState("");
+  /** Row currently being reported, by price id. */
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [verdict, setVerdict] = useState<"accurate" | "too_high" | "too_low">(
+    "accurate",
+  );
+  const [correctedPrice, setCorrectedPrice] = useState("");
+  const [reportNote, setReportNote] = useState("");
+  const [reportState, setReportState] = useState<
+    "idle" | "saving" | "done" | "error"
+  >("idle");
+
+  const submitReport = async (row: PriceRow) => {
+    setReportState("saving");
+    const corrected = correctedPrice.trim() ? Number(correctedPrice) : null;
+    const { error } = await supabase.from("price_accuracy_reports").insert({
+      price_id: row.id,
+      material_id: row.material_id,
+      material_name: row.name,
+      market: row.market || null,
+      currency: row.currency,
+      listed_price: row.price,
+      verdict,
+      corrected_price:
+        corrected !== null && Number.isFinite(corrected) && corrected > 0
+          ? corrected
+          : null,
+      note: reportNote.trim() || null,
+    });
+    if (error) {
+      setReportState("error");
+      return;
+    }
+    setReportState("done");
+    setReporting(null);
+    setCorrectedPrice("");
+    setReportNote("");
+    setVerdict("accurate");
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -120,13 +163,39 @@ export default function MaterialPrices() {
         // join is done client-side because the price book is small
         // (dozens of rows) and avoids fragile embedded-resource names.
         const [pricesRes, materialsRes, historyRes] = await Promise.all([
-          supabase
-            .from("estimation_prices")
-            .select(
-              "ref_id, price, currency, effective_date, price_source, is_active, market, verification_status, supplier_name",
-            )
-            .eq("price_type", "material")
-            .eq("is_active", true),
+          // PostgREST caps a response at 1000 rows, so the book is read in
+          // pages. Without this the index showed the first thousand prices and
+          // silently hid the rest of the market.
+          (async () => {
+            const pageSize = 1000;
+            const all: {
+              id: string;
+              ref_id: string;
+              price: number | string;
+              currency: string | null;
+              effective_date: string | null;
+              price_source: string | null;
+              is_active: boolean;
+              market: string | null;
+              verification_status: string | null;
+              supplier_name: string | null;
+            }[] = [];
+            for (let from = 0; ; from += pageSize) {
+              const { data, error } = await supabase
+                .from("estimation_prices")
+                .select(
+                  "id, ref_id, price, currency, effective_date, price_source, is_active, market, verification_status, supplier_name",
+                )
+                .eq("price_type", "material")
+                .eq("is_active", true)
+                .order("id")
+                .range(from, from + pageSize - 1);
+              if (error) return { data: null, error };
+              all.push(...((data ?? []) as typeof all));
+              if (!data || data.length < pageSize) break;
+            }
+            return { data: all, error: null };
+          })(),
           supabase
             .from("estimation_materials")
             .select("id, name, category, pack_size"),
@@ -162,6 +231,9 @@ export default function MaterialPrices() {
             continue;
           }
           built.push({
+            id: p.id,
+            material_id: p.ref_id,
+            status: p.verification_status ?? null,
             name: m.name,
             category: m.category ?? null,
             pack_size: m.pack_size ?? null,
@@ -323,6 +395,7 @@ export default function MaterialPrices() {
         <p className="mb-8 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground dark:text-muted-foreground">
           <span className="font-semibold">Labels:</span>
           <span>Verified: a supplier price we have checked</span>
+          <span>Promoted: in the book and usable, not verified</span>
           <span>Reported: collected, not independently verified</span>
           <span>
             FX reference: calculated from a macro rate, not a quotation
@@ -362,17 +435,20 @@ export default function MaterialPrices() {
                     <table className="w-full table-fixed text-sm">
                       <thead>
                         <tr className="border-b border-border/60 text-left text-xs uppercase tracking-wider text-muted-foreground dark:border-white/5">
-                          <th className="w-[34%] px-3 py-3 font-semibold sm:w-[38%] sm:px-5">
+                          <th className="w-[30%] px-3 py-3 font-semibold sm:w-[32%] sm:px-5">
                             {t("Material")}
                           </th>
-                          <th className="w-[23%] px-2 py-3 text-right font-semibold sm:w-[20%] sm:px-5">
+                          <th className="w-[18%] px-2 py-3 text-right font-semibold sm:w-[16%] sm:px-5">
                             {t("Price")}
                           </th>
-                          <th className="w-[25%] px-2 py-3 font-semibold sm:px-5">
+                          <th className="w-[22%] px-2 py-3 font-semibold sm:px-5">
                             {t("Source")}
                           </th>
-                          <th className="w-[18%] px-2 py-3 font-semibold sm:px-5">
+                          <th className="w-[16%] px-2 py-3 font-semibold sm:px-5">
                             {t("Effective")}
+                          </th>
+                          <th className="w-[16%] px-2 py-3 font-semibold sm:px-5">
+                            {t("Accurate?")}
                           </th>
                         </tr>
                       </thead>
@@ -443,7 +519,9 @@ export default function MaterialPrices() {
                                           : "border-amber-500/40 text-amber-600 dark:text-amber-400"
                                     }`}
                                   >
-                                    {EVIDENCE_LABEL[r.evidence]}
+                                    {r.status === "promoted"
+                                      ? t("Promoted")
+                                      : EVIDENCE_LABEL[r.evidence]}
                                   </span>
                                   <span className="text-xs uppercase tracking-wide text-muted-foreground">
                                     {r.market || "Market not stated"}
@@ -452,6 +530,100 @@ export default function MaterialPrices() {
                               </td>
                               <td className="break-words px-2 py-3.5 text-xs text-muted-foreground sm:px-5">
                                 {r.effective_date ?? "—"}
+                              </td>
+                              <td className="px-2 py-3.5 text-xs sm:px-5">
+                                {reporting === r.id ? (
+                                  <div className="space-y-2">
+                                    <div className="flex flex-wrap gap-1">
+                                      {(
+                                        [
+                                          ["accurate", t("Accurate")],
+                                          ["too_high", t("Too high")],
+                                          ["too_low", t("Too low")],
+                                        ] as const
+                                      ).map(([value, label]) => (
+                                        <button
+                                          key={value}
+                                          type="button"
+                                          onClick={() => setVerdict(value)}
+                                          aria-pressed={verdict === value}
+                                          className={`rounded-lg border px-2 py-1 text-xs font-medium transition-colors ${
+                                            verdict === value
+                                              ? "border-brand-purple bg-brand-purple/10 text-foreground"
+                                              : "border-border text-muted-foreground hover:bg-muted/50 dark:border-white/10"
+                                          }`}
+                                        >
+                                          {label}
+                                        </button>
+                                      ))}
+                                    </div>
+                                    {verdict !== "accurate" && (
+                                      <input
+                                        aria-label={t(
+                                          "Price you saw, in this currency",
+                                        )}
+                                        type="number"
+                                        min="0"
+                                        step="any"
+                                        inputMode="decimal"
+                                        value={correctedPrice}
+                                        onChange={(e) =>
+                                          setCorrectedPrice(e.target.value)
+                                        }
+                                        placeholder={`${t("Correct price")} (${r.currency})`}
+                                        className="w-full rounded-lg border border-border bg-background px-2 py-1 text-xs focus:border-brand-purple/50 focus:outline-none dark:border-white/10 dark:bg-card"
+                                      />
+                                    )}
+                                    <input
+                                      aria-label={t("Where did you see it?")}
+                                      type="text"
+                                      value={reportNote}
+                                      onChange={(e) =>
+                                        setReportNote(e.target.value)
+                                      }
+                                      placeholder={t("Shop or note, optional")}
+                                      className="w-full rounded-lg border border-border bg-background px-2 py-1 text-xs focus:border-brand-purple/50 focus:outline-none dark:border-white/10 dark:bg-card"
+                                    />
+                                    <div className="flex flex-wrap gap-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => submitReport(r)}
+                                        disabled={reportState === "saving"}
+                                        className="rounded-lg bg-brand-purple px-2 py-1 text-xs font-semibold text-white disabled:opacity-60"
+                                      >
+                                        {reportState === "saving"
+                                          ? t("Sending")
+                                          : t("Send")}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setReporting(null);
+                                          setReportState("idle");
+                                        }}
+                                        className="rounded-lg border border-border px-2 py-1 text-xs font-medium text-muted-foreground dark:border-white/10"
+                                      >
+                                        {t("Cancel")}
+                                      </button>
+                                    </div>
+                                    {reportState === "error" && (
+                                      <p className="text-xs text-red-500">
+                                        {t("Could not send. Try again.")}
+                                      </p>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setReporting(r.id);
+                                      setReportState("idle");
+                                    }}
+                                    className="text-xs font-medium text-brand-purple underline decoration-dotted underline-offset-2 hover:text-brand-purple/80"
+                                  >
+                                    {t("Is this accurate?")}
+                                  </button>
+                                )}
                               </td>
                             </tr>
                           );
