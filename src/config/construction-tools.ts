@@ -732,13 +732,32 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     category: "structure",
     icon: Ruler,
     does: "Weigh a steel plate, flat bar, round bar, square bar, equal angle or pipe from its dimensions, and convert lengths and masses on their exact definitions.",
-    enters: "Shape and dimensions, length, and the steel density, which defaults to 7,850 kg/m3 for carbon steel.",
+    enters:
+      "Shape and dimensions, length, and the steel density, which defaults to 7,850 kg/m3 for carbon steel.",
     gets: "Cross section, volume, mass and mass per metre, the expression behind each figure, and inch, foot and pound conversions.",
     heading: "Steel Weight",
     to: "/steel-weight",
     lede: "What the piece weighs, so it can be priced, lifted and shipped, with mass per metre for the whole schedule.",
     seoTitle: "Steel Weight Calculator: Plate, Bar, Angle and Pipe",
-    seoDescription: "Weight of a steel plate, bar, angle or pipe from its dimensions at 7,850 kg/m3, with mass per metre and exact inch, foot and pound conversions.",
+    seoDescription:
+      "Weight of a steel plate, bar, angle or pipe from its dimensions at 7,850 kg/m3, with mass per metre and exact inch, foot and pound conversions.",
+  },
+  {
+    slug: "us-framing-drywall",
+    title: "US Framing & Drywall Takeoff",
+    category: "structure",
+    icon: Ruler,
+    does: "Count the material a US wood-frame job needs: studs at 16 or 24 in on centre, plates, 4x8 board with tape, compound and screws, and asphalt shingles by the square, bundle and roll.",
+    enters:
+      "Wall length and height in feet, stud spacing, waste, extra studs for corners and openings, roof area on the slope, and ridge length.",
+    gets: "Studs, plates, sheets, tape, compound and screws, roof squares, bundles, underlayment rolls, nails and ridge cap, each with the expression behind it, plus a labour rate at the national baseline with an optional ZIP.",
+    heading: "US Framing and Drywall",
+    lede: "The American version of the question: how many studs, sheets and squares, in feet and inches, at US coverage rates.",
+    seoTitle: "US Framing, Drywall and Shingle Takeoff",
+    seoDescription:
+      "US wood-frame takeoff: studs at 16 or 24 in o.c., 4x8 drywall with tape and compound, and asphalt shingles by the square, bundle and roll, with every coverage rate printed.",
+    to: "/us-framing-drywall",
+    navVisible: true,
   },
   {
     slug: "section-properties",
@@ -746,13 +765,15 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     category: "structure",
     icon: Ruler,
     does: "Get area, second moment of area, section modulus and radius of gyration for a section, then the Euler buckling load and slenderness for the column length.",
-    enters: "Section type and dimensions, column length, end condition, elastic modulus and yield strength.",
+    enters:
+      "Section type and dimensions, column length, end condition, elastic modulus and yield strength.",
     gets: "Area, I, Z and r, then the effective length factor, KL, slenderness, Euler critical load and whether the column yields before it buckles.",
     heading: "Section Properties and Column Buckling",
     to: "/section-properties",
     lede: "Section properties and the buckling check belong together: the radius of gyration that comes out of the section is the one the column check needs.",
     seoTitle: "Section Properties & Column Buckling Calculator",
-    seoDescription: "Area, second moment of area, section modulus and radius of gyration, then the Euler buckling load and slenderness for the column length and end condition.",
+    seoDescription:
+      "Area, second moment of area, section modulus and radius of gyration, then the Euler buckling load and slenderness for the column length and end condition.",
   },
   {
     slug: "beam-analysis",
@@ -1706,7 +1727,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     category: "project",
     icon: Box,
     does: "Clear a site on paper before clearing it for real: the machine days the vegetation class implies, the topsoil stripped at your depth, the bulked spoil and the loads to move it.",
-    enters: "Area to clear, vegetation class, topsoil strip depth, productivity and tipper capacity.",
+    enters:
+      "Area to clear, vegetation class, topsoil strip depth, productivity and tipper capacity.",
     gets: "Cleared area in square metres and square feet, topsoil volume, bulked spoil, tipper loads and machine days.",
     heading: "Site Clearance",
     lede: "Vegetation sets the days, the strip depth sets the spoil. Both are inputs, because neither is the same on two sites.",
@@ -1723,7 +1745,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     category: "project",
     icon: Box,
     does: "Quantify a scaffold from the face it covers: the area the hire rate applies to, then lifts, bays, standards, ledgers, boards and ties on the lift and bay you actually use.",
-    enters: "Perimeter and height, lift height, bay length, boards per bay, tie spacing, and optionally the hire rate and period.",
+    enters:
+      "Perimeter and height, lift height, bay length, boards per bay, tie spacing, and optionally the hire rate and period.",
     gets: "Face area in square metres and square feet, lifts, bays, standards, ledgers, boards, ties and the hire cost for the period.",
     heading: "Scaffolding Quantities",
     lede: "Hire is charged on the face area; the erector is paid per piece. Both come out of the same two numbers, the perimeter and the height.",
@@ -1740,7 +1763,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     category: "project",
     icon: Box,
     does: "Price getting onto site: the haulage from distance and trips, plus a site establishment allowance as a share of the contract sum with a floor under it.",
-    enters: "Contract sum, distance one way, round trips, cost per kilometre, establishment percentage and minimum fee.",
+    enters:
+      "Contract sum, distance one way, round trips, cost per kilometre, establishment percentage and minimum fee.",
     gets: "Transport cost, establishment allowance, total mobilisation and what share of the contract it represents.",
     heading: "Mobilisation Cost",
     lede: "Transport is arithmetic; establishment is a judgement. The two are kept apart so the estimator can defend each.",
@@ -1757,18 +1781,19 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     category: "project",
     icon: Box,
     does: "Build preliminaries up from a programme instead of a lump percentage: site staff and facilities by the week, plant standing, insurance and bonds as a share of the works, and a handover allowance.",
-    enters: "Measured works total, programme weeks, staff and their weekly cost, weekly facilities and plant standing, insurance and bond percentages, handover allowance.",
+    enters:
+      "Measured works total, programme weeks, staff and their weekly cost, weekly facilities and plant standing, insurance and bond percentages, handover allowance.",
     gets: "Every item with the basis it was costed on, grouped into time-related, fixed and percentage, the total and its share of the measured works.",
     heading: "Preliminaries Build-Up",
     lede: "Only the time-related items move when the programme moves. Costing them separately is what makes a preliminaries figure defensible.",
     eyebrow: "Preliminaries",
-    seoTitle: "Preliminaries Calculator: Site Staff, Facilities, Insurance and Bonds",
+    seoTitle:
+      "Preliminaries Calculator: Site Staff, Facilities, Insurance and Bonds",
     seoDescription:
       "Build up preliminaries from a programme instead of a lump percentage: site staff and facilities by the week, plant standing, insurance and bond as a share of the works, and a handover allowance.",
     to: "/preliminaries",
     navVisible: true,
   },
-
 ];
 
 /**

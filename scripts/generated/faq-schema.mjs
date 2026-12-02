@@ -3274,6 +3274,50 @@ export const faqSchemaByPath = {
       "a": "Yes. Conversions between metric millimetres and imperial inches or feet use exact metrology standards, including twenty-five point four millimetres per inch and zero point four five three five nine two three seven kilograms per pound. Results are shown in both systems to assist international trade and cross-border steel procurement."
     }
   ],
+  "/faq/us-framing-drywall": [
+    {
+      "q": "How are studs counted for a wood-frame wall?",
+      "a": "Studs are counted from the wall length in inches divided by the spacing, rounded up to whole spaces, plus one closing stud. A twenty foot wall at sixteen inches on centre has fifteen spaces and sixteen studs. Corners, intersections and cripples around openings are added by the estimator, because how many a wall needs depends on the openings in it and on the framing details, which no formula can see from a length and a height alone."
+    },
+    {
+      "q": "Why three plates for one wall?",
+      "a": "The plate count is three times the wall length because a wall has a sole plate at the floor and a double top plate at the ceiling. The double top plate is not decoration: it is what ties intersecting partitions together and carries the ceiling or floor above across the joints, and omitting it from an order leaves the crew short of the longest pieces on the job."
+    },
+    {
+      "q": "How many 4x8 sheets does a wall need?",
+      "a": "Sheets come from the boarded area multiplied by one plus the waste allowance and divided by thirty-two square feet per four by eight sheet, rounded up. Boarding both faces doubles the area first and the ceiling applies once to that doubled figure, so a wall that needs six sheets on one face needs eleven on two, not twelve. That difference of one sheet is the kind of error that shows up as a credit at the end of a job."
+    },
+    {
+      "q": "What counts as a roofing square?",
+      "a": "A roofing square is one hundred square feet measured on the slope, and shingles are sold by the bundle at three bundles to a square for three-tab and architectural products. Underlayment comes in rolls covering about four hundred square feet, hand nailing takes roughly three hundred and twenty nails per square, and ridge cap covers about twenty linear feet per bundle, so hips and ridges are counted from their length rather than from the roof area."
+    },
+    {
+      "q": "Does the calculator adjust labour for a US ZIP code?",
+      "a": "Not yet. The page applies the rate the estimator enters at the national baseline and says plainly that no local adjustment was made. A defensible ZIP adjustment needs a crosswalk from ZIP code to metro area, wage indices against a stated base year, and a licence for the source, and none of that is seeded. Inventing a multiplier would put a fabricated local figure on a client-facing quote, which is worse than an honest national one."
+    }
+  ],
+  "/us-framing-drywall": [
+    {
+      "q": "How are studs counted for a wood-frame wall?",
+      "a": "Studs are counted from the wall length in inches divided by the spacing, rounded up to whole spaces, plus one closing stud. A twenty foot wall at sixteen inches on centre has fifteen spaces and sixteen studs. Corners, intersections and cripples around openings are added by the estimator, because how many a wall needs depends on the openings in it and on the framing details, which no formula can see from a length and a height alone."
+    },
+    {
+      "q": "Why three plates for one wall?",
+      "a": "The plate count is three times the wall length because a wall has a sole plate at the floor and a double top plate at the ceiling. The double top plate is not decoration: it is what ties intersecting partitions together and carries the ceiling or floor above across the joints, and omitting it from an order leaves the crew short of the longest pieces on the job."
+    },
+    {
+      "q": "How many 4x8 sheets does a wall need?",
+      "a": "Sheets come from the boarded area multiplied by one plus the waste allowance and divided by thirty-two square feet per four by eight sheet, rounded up. Boarding both faces doubles the area first and the ceiling applies once to that doubled figure, so a wall that needs six sheets on one face needs eleven on two, not twelve. That difference of one sheet is the kind of error that shows up as a credit at the end of a job."
+    },
+    {
+      "q": "What counts as a roofing square?",
+      "a": "A roofing square is one hundred square feet measured on the slope, and shingles are sold by the bundle at three bundles to a square for three-tab and architectural products. Underlayment comes in rolls covering about four hundred square feet, hand nailing takes roughly three hundred and twenty nails per square, and ridge cap covers about twenty linear feet per bundle, so hips and ridges are counted from their length rather than from the roof area."
+    },
+    {
+      "q": "Does the calculator adjust labour for a US ZIP code?",
+      "a": "Not yet. The page applies the rate the estimator enters at the national baseline and says plainly that no local adjustment was made. A defensible ZIP adjustment needs a crosswalk from ZIP code to metro area, wage indices against a stated base year, and a licence for the source, and none of that is seeded. Inventing a multiplier would put a fabricated local figure on a client-facing quote, which is worse than an honest national one."
+    }
+  ],
   "/faq/excavation": [
     {
       "q": "Why is dug volume greater than the concrete footing volume?",

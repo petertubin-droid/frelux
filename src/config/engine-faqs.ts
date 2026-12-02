@@ -2687,6 +2687,56 @@ const ENGINE_FAQ_ENTRIES: EngineFaqEntry[] = [
     },
   },
   {
+    slug: "us-framing-drywall",
+    route: "/us-framing-drywall",
+    name: "US Framing & Drywall Takeoff",
+    category: "structure",
+    questions: [
+      {
+        q: "How are studs counted for a wood-frame wall?",
+        a: "Studs are the wall length in inches divided by the stud spacing, rounded up, plus one for the closing stud, plus any extra studs you add for corners, intersections and cripples around openings. At 16 inches on centre a 20 foot wall needs 16 studs before extras.",
+      },
+      {
+        q: "Why three plates for one wall?",
+        a: "A wall has a sole plate at the floor and a double top plate at the ceiling, so the plate length is three times the wall length. The double top plate is what ties intersecting partitions together.",
+      },
+      {
+        q: "How many 4x8 sheets does a wall need?",
+        a: "Wall area multiplied by one plus the waste allowance, divided by 32 square feet per 4 by 8 sheet, rounded up. Boarding both faces doubles the area and the ceiling applies once to the doubled figure, so 160 square feet one face at 10 per cent waste is 6 sheets and both faces is 11, not 12.",
+      },
+      {
+        q: "What counts as a roofing square?",
+        a: "One square is 100 square feet of roof measured on the slope. Bundles are three per square for three-tab and architectural shingles, underlayment comes in 400 square foot rolls, and hand nailing takes about 320 nails per square.",
+      },
+      {
+        q: "Does the calculator adjust labour for a US ZIP code?",
+        a: "Not yet. It applies your own labour rate at the national baseline and states that no local adjustment was made. A reviewed city index dataset has not been seeded, and the page does not invent one.",
+      },
+    ],
+    article: {
+      summary:
+        "Counts studs, plates, 4x8 board, tape, compound, screws and asphalt shingles for US wood-frame work.",
+      description:
+        "The US version of the framing and roofing takeoff: studs at 16 or 24 inches on centre, plates, board with its tape, compound and screws, and asphalt shingles by the square, bundle, underlayment roll and nail count, each printed with the expression it came from.",
+      functions: [
+        "Counts studs, plates and 4x8 sheets for a wall measured in feet, on one or both faces.",
+        "Derives joint tape, joint compound and screws from the boarded area at stated coverage rates.",
+        "Converts roof area on the slope into squares, shingle bundles, underlayment rolls, nails and ridge cap.",
+        "Applies the estimator's own labour rate and reports whether the basis was national or local.",
+      ],
+      advantages: [
+        "Uses US assemblies and terminology instead of masonry-first methods: studs, drywall, shingles.",
+        "Every coverage constant is printed beside the quantity and can be overridden by the estimator.",
+        "Refuses to invent a city labour index, so a quote never carries a fabricated local adjustment.",
+      ],
+      limits: [
+        "Does not price material: quantities only, no retail or supplier rates.",
+        "Labour is the estimator's own rate at the national baseline until a reviewed ZIP dataset exists.",
+        "Framing counts exclude engineered lumber design, shear and hold-down requirements, and code checks.",
+      ],
+    },
+  },
+  {
     slug: "excavation",
     route: "/excavation",
     name: "Excavation Volumes",

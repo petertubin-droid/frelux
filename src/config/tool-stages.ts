@@ -17,7 +17,13 @@
 
 export type ToolPurpose = "calc" | "est" | "doc" | "mgmt" | "ref";
 
-export const PURPOSE_ORDER: ToolPurpose[] = ["calc", "est", "doc", "mgmt", "ref"];
+export const PURPOSE_ORDER: ToolPurpose[] = [
+  "calc",
+  "est",
+  "doc",
+  "mgmt",
+  "ref",
+];
 
 export const PURPOSE_LABELS: Record<ToolPurpose, string> = {
   calc: "Measure",
@@ -99,6 +105,7 @@ export const BUILD_STAGES: BuildStage[] = [
       { slug: "beam-analysis", purpose: "calc" },
       { slug: "section-properties", purpose: "calc" },
       { slug: "steel-weight", purpose: "calc" },
+      { slug: "us-framing-drywall", purpose: "calc" },
       { slug: "steel-beam-weight", purpose: "calc" },
       { slug: "masonry-calculator", purpose: "calc" },
       { slug: "icf-wall-estimator", purpose: "calc" },

@@ -92,6 +92,7 @@ export const TOOL_PATHS = [
   "/tile-calculator/",
   "/tv-console-calculator/",
   "/unit-converter/",
+  "/us-framing-drywall/",
   "/wall-finish-estimator/",
   "/wallpaper-calculator/",
   "/warranty-certificate/",

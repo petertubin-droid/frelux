@@ -52,7 +52,7 @@ export const TOOL_DOMAINS: Readonly<Record<string, EngineDomain>> = {
   "earthworks-cut-fill": "substructure",
   "demolition-calculator": "substructure",
   "site-clearance": "substructure",
-  "excavation": "substructure",
+  excavation: "substructure",
   // infrastructure
   "drainage-calculator": "infrastructure",
   "paving-calculator": "infrastructure",
@@ -63,7 +63,8 @@ export const TOOL_DOMAINS: Readonly<Record<string, EngineDomain>> = {
   "beam-analysis": "superstructure",
   "section-properties": "superstructure",
   "steel-weight": "superstructure",
-  "scaffolding": "superstructure",
+  "us-framing-drywall": "superstructure",
+  scaffolding: "superstructure",
   "steel-beam-weight": "superstructure",
   "masonry-calculator": "superstructure",
   "fence-block": "superstructure",
@@ -108,8 +109,8 @@ export const TOOL_DOMAINS: Readonly<Record<string, EngineDomain>> = {
   "heat-comfort": "mep",
   // qs-renovation: survey and takeoff from photographs
   "four-view-envelope": "qs-renovation",
-  "mobilisation": "qs-renovation",
-  "preliminaries": "qs-renovation",
+  mobilisation: "qs-renovation",
+  preliminaries: "qs-renovation",
   // qs-renovation
   "renovation-estimator": "qs-renovation",
   boq: "qs-renovation",

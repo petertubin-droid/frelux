@@ -661,6 +661,7 @@ const SteelBeamEstimator = lazy(() => import("@/pages/SteelBeamEstimator"));
 const BeamAnalysis = lazy(() => import("@/pages/BeamAnalysis"));
 const SectionProperties = lazy(() => import("@/pages/SectionProperties"));
 const SteelWeight = lazy(() => import("@/pages/SteelWeight"));
+const UsFramingTakeoff = lazy(() => import("@/pages/UsFramingTakeoff"));
 const Excavation = lazy(() => import("@/pages/Excavation"));
 const SiteClearance = lazy(() => import("@/pages/SiteClearance"));
 const Scaffolding = lazy(() => import("@/pages/Scaffolding"));
@@ -2449,22 +2450,17 @@ export default function App() {
                           path="/section-properties"
                           element={<SectionProperties />}
                         />
+                        <Route path="/steel-weight" element={<SteelWeight />} />
                         <Route
-                          path="/steel-weight"
-                          element={<SteelWeight />}
+                          path="/us-framing-drywall"
+                          element={<UsFramingTakeoff />}
                         />
-                        <Route
-                          path="/excavation"
-                          element={<Excavation />}
-                        />
+                        <Route path="/excavation" element={<Excavation />} />
                         <Route
                           path="/site-clearance"
                           element={<SiteClearance />}
                         />
-                        <Route
-                          path="/scaffolding"
-                          element={<Scaffolding />}
-                        />
+                        <Route path="/scaffolding" element={<Scaffolding />} />
                         <Route
                           path="/mobilisation"
                           element={<Mobilisation />}

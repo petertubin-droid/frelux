@@ -107,6 +107,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/tile-calculator",
   "/tv-console-calculator",
   "/unit-converter",
+  "/us-framing-drywall",
   "/wall-finish-estimator",
   "/wallpaper-calculator",
   "/warranty-certificate",
@@ -269,6 +270,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/masonry-calculator",
         label: "Masonry & Blockwork",
+        benefit: "",
+      },
+      {
+        to: "/us-framing-drywall",
+        label: "US Framing & Drywall Takeoff",
         benefit: "",
       },
       {
