@@ -490,6 +490,34 @@ export default function Pricing() {
     }
   }
 
+  // A pass checkout returns here. The pass is only granted once the server has
+  // verified the payment; this handler just reports the outcome.
+  //
+  // Declared above the loading and success returns on purpose: a hook after an
+  // early return changes the hook count between renders, which React rejects
+  // and which broke the success page the moment a pass checkout returned.
+  useEffect(() => {
+    const returned = readProjectPassReturn(window.location.search);
+    if (!returned) return;
+    void (async () => {
+      const result = await purchaseProjectPass(returned);
+      if (result.ok) {
+        toast({
+          title: "Project Pass active",
+          message: `Full document access until ${new Date(result.expiresAt).toLocaleDateString()}.`,
+          type: "success",
+        });
+      } else {
+        toast({
+          title: "Pass not activated",
+          message: result.error,
+          type: "error",
+        });
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (verifying) {
     return (
       <>
@@ -544,30 +572,6 @@ export default function Pricing() {
       </>
     );
   }
-
-  // A pass checkout returns here. The pass is only granted once the server has
-  // verified the payment; this handler just reports the outcome.
-  useEffect(() => {
-    const returned = readProjectPassReturn(window.location.search);
-    if (!returned) return;
-    void (async () => {
-      const result = await purchaseProjectPass(returned);
-      if (result.ok) {
-        toast({
-          title: "Project Pass active",
-          message: `Full document access until ${new Date(result.expiresAt).toLocaleDateString()}.`,
-          type: "success",
-        });
-      } else {
-        toast({
-          title: "Pass not activated",
-          message: result.error,
-          type: "error",
-        });
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const buyProjectPass = async (days: number) => {
     const result = await startProjectPassCheckout({
