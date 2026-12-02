@@ -152,17 +152,15 @@ describe("sample bill of quantities", () => {
     expect(home).toMatch(
       /<h2>What a 2 bedroom bungalow costs: worked examples<\/h2>/,
     );
-    expect(home).toMatch(/Sample 1: full building cost breakdown/);
+    expect(home).toMatch(/Sample 1: build to roof, full building cost/);
     expect(home).toMatch(/Sample 2: masonry and blockwork/);
-    expect(home).toMatch(/Sample 3: POP ceiling/);
-    expect(home).toMatch(/Sample 4: paint/);
     expect(home).toContain(
       HOME_SAMPLES.blockwork.blocks.toLocaleString("en-NG"),
     );
-    for (const tier of HOME_SAMPLES.tiers) {
+    for (const tier of HOME_SAMPLES.full.tiers) {
       expect(home).toContain(
         `${HOME_SAMPLES.currency === "NGN" ? "₦" : HOME_SAMPLES.currency}${Math.round(
-          tier.total,
+          tier.pricedTotal,
         ).toLocaleString("en-NG")}`,
       );
     }

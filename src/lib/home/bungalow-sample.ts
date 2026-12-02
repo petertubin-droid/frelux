@@ -31,6 +31,12 @@ import { calculateMasonryTakeoff } from "@/lib/estimation/masonry-standalone-eng
 import { calculateGermanFloor } from "@/lib/estimation/german-floor";
 import { calculatePopEstimate } from "@/lib/pop-tile-calc";
 import { calculateTheoreticalLitres } from "@/lib/estimation/paint-engine";
+import {
+  calculateBuildToRoof,
+  DEFAULT_PRICES,
+} from "@/lib/estimation/build-to-roof-engine";
+import { calculatePlasteringTakeoff } from "@/lib/estimation/plastering-standalone-engine";
+import { derivedBuildingEnvelope } from "@/lib/measurement/building-schedule";
 import { litresToBuckets } from "@/lib/estimation/painting-engine";
 
 export const SAMPLE_MARKET = "NG";
@@ -619,5 +625,347 @@ export function buildHomeSamples(): HomeSamples {
     currencySymbol: SAMPLE_CURRENCY_SYMBOL,
     priceBookVersion: BUNDLED_BOOK_VERSION,
     pricedOn: "2026-10-13",
+  };
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// The full building: ground floor to roof, then plastering, ceiling and paint.
+//
+// The build-to-roof engine stops at the roof by design and says so in its own
+// limitations: no plastering, no ceiling, no paint, and doors and windows are
+// wall deductions only. A "full building cost" therefore has to compose it with
+// the finishing engines, which is what this section does. The doors and windows
+// are counted from the preset and shown as unpriced, because this market has no
+// verified door or window rate and FRELUX does not invent one.
+// ───────────────────────────────────────────────────────────────────────────
+
+export interface FullBuildingStage {
+  key: string;
+  label: string;
+  lines: SampleLine[];
+  /** Priced subtotal for the stage, or null when nothing in it can be priced. */
+  total: number | null;
+  priced: boolean;
+  note?: string;
+}
+
+export interface FullBuildingTier {
+  key: SampleTierKey;
+  label: string;
+  note: string;
+  stages: FullBuildingStage[];
+  /** Everything the market's book can price. */
+  pricedTotal: number;
+  /** Stages shown with quantities but no rate. */
+  unpriced: Array<{ label: string; detail: string }>;
+}
+
+export interface FullBuildingSample {
+  building: HomeSamples["building"] & { lengthM: number; widthM: number };
+  structure: {
+    materialsTotal: number;
+    labourTotal: number;
+    contingency: number;
+    grandTotal: number;
+    stages: Array<{
+      label: string;
+      materials: number;
+      labour: number;
+      total: number;
+    }>;
+    priceDate: string;
+    priceSource: string;
+  };
+  plastering: {
+    areaM2: number;
+    cementBags: number;
+    sandM3: number;
+    cost: number;
+  };
+  openings: { doors: number; windows: number; areaM2: number };
+  tiers: FullBuildingTier[];
+  market: string;
+  currency: string;
+  currencySymbol: string;
+}
+
+/** The whole building, costed ground floor to roof, in the three tiers. */
+export function buildFullBuildingSample(): FullBuildingSample {
+  const { preset, totals } = sampleBuilding();
+  const applied = createAppliedBuildingFromPreset(preset);
+  const envelope = derivedBuildingEnvelope(applied);
+  if ("reason" in envelope) {
+    throw new Error(
+      `The building envelope could not be read: ${envelope.reason}`,
+    );
+  }
+  const lengthM = envelope.lengthM;
+  const widthM = envelope.widthM;
+  const wallAreaM2 = round(totals.netWallAreaM2, 2);
+  const floorAreaM2 = round(totals.floorAreaM2, 2);
+
+  // Openings, counted from the preset's own room defaults.
+  let doors = 0;
+  let windows = 0;
+  for (const room of preset.rooms) {
+    const qty = room.quantity ?? 1;
+    doors += (room.doors ?? 0) * qty;
+    windows += (room.windows ?? 0) * qty;
+  }
+
+  // ── Structure to roof ──────────────────────────────────────────────────
+  const structure = calculateBuildToRoof({
+    project_name: `${preset.label} (homepage sample)`,
+    location: "Lagos",
+    market_code: SAMPLE_MARKET,
+    building_type: "bungalow",
+    number_of_floors: 1,
+    measurement_unit: "m",
+    building_length: lengthM,
+    building_width: widthM,
+    floor_to_floor_height: totals.wallHeights[0] ?? preset.wallHeightM,
+    wall_thickness: 0.225,
+    internal_wall_length: Math.max(0, totals.wallRunM - envelope.perimeterM),
+    internal_wall_thickness: 0.225,
+    openings: [],
+    foundation_type: "strip_footing",
+    foundation_depth: 0.9,
+    foundation_width: 0.675,
+    footing_thickness: 0.225,
+    blinding_thickness: 0.05,
+    hardcore_thickness: 0.15,
+    dpc_length: envelope.perimeterM,
+    block_size: "9inch",
+    block_length: 18,
+    block_height: 9,
+    block_width: 9,
+    concrete_mix_cement: 1,
+    concrete_mix_sand: 2,
+    concrete_mix_granite: 4,
+    mortar_mix_cement: 1,
+    mortar_mix_sand: 5,
+    roof_type: "gable",
+    roof_pitch_degrees: 20,
+    roof_overhang: 0.6,
+    roofing_material: "long_span_aluminium",
+    structural_members: [],
+    has_engineer_schedule: false,
+    contingency_percent: 5,
+  } as never);
+
+  // ── Plastering, both faces of the measured wall area ────────────────────
+  const plasterAreaM2 = round(wallAreaM2 * 2, 2);
+  const plastering = calculatePlasteringTakeoff({
+    marketCode: SAMPLE_MARKET,
+    surfaceAreaM2: plasterAreaM2,
+    applicationType: "sand_cement",
+    thicknessMm: 12,
+    coats: 2,
+    mixRatio: "1:4",
+    wastePercent: 5,
+  } as never);
+  const plasterLines: SampleLine[] = [
+    pricedLine(
+      "Cement for plaster",
+      plastering.cementBagsRequired,
+      "50 kg bags",
+      "cement-per-bag",
+      `${plasterAreaM2} m² at 12 mm and two coats, 1:4 mortar, 5% waste`,
+    ),
+    pricedLine(
+      "Sharp sand for plaster",
+      plastering.sandVolumeM3,
+      "m³",
+      "sand-per-m3",
+      `Sand share of ${round(plastering.dryMortarVolumeM3, 2)} m³ of dry mortar`,
+    ),
+  ];
+  const plasterCost = sumCost(plasterLines);
+
+  // ── Stages common to every tier ────────────────────────────────────────
+  const structureStages: FullBuildingStage[] = structure.stages.map(
+    (stage) => ({
+      key: `btr-${stage.stage}`,
+      label: stage.stage_label,
+      lines: [
+        {
+          label: `${stage.stage_label} materials`,
+          quantity: 1,
+          unit: "package",
+          rate: round(stage.materials_total, 2),
+          cost: round(stage.materials_total, 2),
+          source:
+            `Build-to-Roof engine · ${structure.price_source ?? "engine prices"} · ${structure.price_date ?? ""}`.trim(),
+          basis: `${stage.materials.length} priced materials at the engine's ${SAMPLE_MARKET} reference rates`,
+        },
+        {
+          label: `${stage.stage_label} labour`,
+          quantity: 1,
+          unit: "package",
+          rate: round(stage.labour_total, 2),
+          cost: round(stage.labour_total, 2),
+          source: "Build-to-Roof labour rates, Nigerian market",
+          basis: `${stage.labour.length} labour tasks at the engine's task rates`,
+        },
+      ],
+      total: round(stage.stage_total, 2),
+      priced: true,
+    }),
+  );
+
+  // The engine's grand total carries role-based labour and the contingency on
+  // top of the per-stage figures. Reconciling them here keeps the sample's
+  // total equal to the calculator's, instead of quietly dropping the overhead.
+  const stageSum = structure.stages.reduce((t, s2) => t + s2.stage_total, 0);
+  const overhead = round(structure.grand_total - stageSum, 2);
+  if (overhead > 0) {
+    structureStages.push({
+      key: "btr-overhead",
+      label: "Preliminaries, supervision and contingency",
+      lines: [
+        {
+          label: "Role labour, supervision and contingency",
+          quantity: 1,
+          unit: "package",
+          rate: overhead,
+          cost: overhead,
+          source: "Build-to-Roof engine totals",
+          basis:
+            "The engine's grand total less its per-stage totals: role-based labour and the 5% contingency",
+        },
+      ],
+      total: overhead,
+      priced: true,
+    });
+  }
+
+  const plasterStage: FullBuildingStage = {
+    key: "plastering",
+    label: "Plastering",
+    lines: plasterLines,
+    total: plasterCost,
+    priced: true,
+    note: "Both faces of the measured wall area, materials only; plastering labour is quoted by the gang.",
+  };
+
+  const openingsStage: FullBuildingStage = {
+    key: "openings",
+    label: "Doors and windows",
+    lines: [
+      {
+        label: "Doors",
+        quantity: doors,
+        unit: "leaves",
+        rate: null,
+        cost: null,
+        source: `No ${SAMPLE_MARKET} price in the bundled book for door leaves`,
+        basis: "Counted from the preset's room defaults",
+      },
+      {
+        label: "Windows",
+        quantity: windows,
+        unit: "units",
+        rate: null,
+        cost: null,
+        source: `No ${SAMPLE_MARKET} price in the bundled book for window units`,
+        basis: "Counted from the preset's room defaults",
+      },
+    ],
+    total: null,
+    priced: false,
+    note: "Counted, not priced: this market has no verified door or window rate, and FRELUX does not invent one. Add your supplier's rate to complete the total.",
+  };
+
+  const tiers: FullBuildingTier[] = TIER_SPECS.map((spec) => {
+    const ceiling = ceilingPackage(floorAreaM2, spec);
+    const walls = paintPackage(wallAreaM2, spec);
+    const ceilingStage: FullBuildingStage = {
+      key: "ceiling",
+      label: "Ceiling",
+      lines: ceiling.pkg.lines,
+      total: ceiling.pkg.total,
+      priced: true,
+    };
+    const wallStage: FullBuildingStage = {
+      key: "walls",
+      label: "Wall paint",
+      lines: walls.lines,
+      total: walls.total,
+      priced: true,
+    };
+    const stages = [
+      ...structureStages,
+      plasterStage,
+      ceilingStage,
+      wallStage,
+      openingsStage,
+    ];
+    const pricedTotal = round(
+      stages.reduce((total, stage) => total + (stage.total ?? 0), 0),
+      2,
+    );
+    return {
+      key: spec.key,
+      label: spec.label,
+      note: spec.note,
+      stages,
+      pricedTotal,
+      unpriced: [
+        {
+          label: "Doors and windows",
+          detail: `${doors} doors and ${windows} windows counted, rate required`,
+        },
+      ],
+    };
+  });
+
+  return {
+    building: {
+      presetId: preset.id,
+      label: preset.label,
+      rooms: totals.roomCount,
+      wallHeightM: totals.wallHeights[0] ?? preset.wallHeightM,
+      wallAreaM2,
+      grossWallAreaM2: round(totals.grossWallAreaM2, 2),
+      openingsAreaM2: round(totals.openingsAreaM2, 2),
+      floorAreaM2,
+      perimeterM: round(totals.perimeterM, 2),
+      lengthM: round(lengthM, 2),
+      widthM: round(widthM, 2),
+    },
+    structure: {
+      materialsTotal: round(structure.materials_total, 2),
+      labourTotal: round(structure.labour_total, 2),
+      contingency: round(
+        structure.materials_total +
+          structure.labour_total -
+          (structure.materials_total + structure.labour_total),
+        2,
+      ),
+      grandTotal: round(structure.grand_total, 2),
+      stages: structure.stages.map((stage) => ({
+        label: stage.stage_label,
+        materials: round(stage.materials_total, 2),
+        labour: round(stage.labour_total, 2),
+        total: round(stage.stage_total, 2),
+      })),
+      priceDate: structure.price_date ?? DEFAULT_PRICES.price_date,
+      priceSource: structure.price_source ?? DEFAULT_PRICES.price_source,
+    },
+    plastering: {
+      areaM2: plasterAreaM2,
+      cementBags: plastering.cementBagsRequired,
+      sandM3: round(plastering.sandVolumeM3, 3),
+      cost: plasterCost,
+    },
+    openings: {
+      doors,
+      windows,
+      areaM2: round(totals.openingsAreaM2, 2),
+    },
+    tiers,
+    market: SAMPLE_MARKET,
+    currency: SAMPLE_CURRENCY,
+    currencySymbol: SAMPLE_CURRENCY_SYMBOL,
   };
 }

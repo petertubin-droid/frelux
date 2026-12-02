@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { buildHomeSamples } from "@/lib/home/bungalow-sample";
+import {
+  buildFullBuildingSample,
+  buildHomeSamples,
+} from "@/lib/home/bungalow-sample";
 // The generated module is plain JavaScript the build scripts read; it resolves
 // without type declarations, so no suppression is needed here.
 import {
@@ -15,6 +18,7 @@ import {
  * price-book or engine change.
  */
 const sample = buildHomeSamples();
+const full = buildFullBuildingSample();
 const generated = HOME_SAMPLES as typeof HOME_SAMPLES;
 
 describe("homepage sample data matches the engines", () => {
@@ -53,14 +57,38 @@ describe("homepage sample data matches the engines", () => {
     expect(html).toContain("worked examples");
     const money = (value: number) =>
       `${sample.currencySymbol}${Math.round(value).toLocaleString("en-NG")}`;
-    for (const tier of sample.tiers) {
-      // Every tier total appears in the static HTML, so a crawler that never
-      // runs JavaScript still reads the figure a visitor reads.
-      expect(html).toContain(money(tier.total));
+    // Every full-building tier total appears in the static HTML, so a crawler
+    // that never runs JavaScript still reads the figure a visitor reads.
+    for (const tier of full.tiers) {
+      expect(html).toContain(money(tier.pricedTotal));
     }
     expect(html).toContain(sample.blockwork.blocks.toLocaleString("en-NG"));
     // And the old illustrative table with invented rates is gone.
     expect(html).not.toContain("illustrative");
     expect(html).not.toContain("not current market prices");
+  });
+
+  it("carries the full building sample, ground floor to roof", () => {
+    const generatedFull = generated.full as {
+      structure: { grandTotal: number };
+      plastering: { cost: number };
+      openings: { doors: number; windows: number };
+      tiers: Array<{ pricedTotal: number; unpriced: unknown[] }>;
+    };
+    expect(generatedFull.structure.grandTotal).toBeCloseTo(
+      full.structure.grandTotal,
+      2,
+    );
+    expect(generatedFull.plastering.cost).toBeCloseTo(full.plastering.cost, 2);
+    expect(generatedFull.openings.doors).toBe(full.openings.doors);
+    generatedFull.tiers.forEach((tier, index) => {
+      expect(tier.pricedTotal).toBeCloseTo(full.tiers[index].pricedTotal, 2);
+    });
+    const html = HOME_SAMPLES_HTML as string;
+    expect(html).toContain("build to roof");
+    expect(html).toContain(
+      `${full.currencySymbol}${Math.round(full.tiers[0].pricedTotal).toLocaleString("en-NG")}`,
+    );
+    expect(html).toContain("rate required");
   });
 });

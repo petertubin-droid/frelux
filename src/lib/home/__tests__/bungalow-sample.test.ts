@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { buildHomeSamples } from "@/lib/home/bungalow-sample";
+import {
+  buildFullBuildingSample,
+  buildHomeSamples,
+} from "@/lib/home/bungalow-sample";
 import { findBuildingPreset } from "@/lib/measurement/building-presets";
 import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
 import { calculateMasonryTakeoff } from "@/lib/estimation/masonry-standalone-engine";
@@ -163,5 +166,63 @@ describe("homepage sample: paint and provenance", () => {
     expect(sample.market).toBe("NG");
     expect(sample.currency).toBe("NGN");
     expect(sample.priceBookVersion).toContain("production catalog");
+  });
+});
+
+describe("homepage sample: the full building, ground floor to roof", () => {
+  const full = buildFullBuildingSample();
+
+  it("runs the Build-to-Roof engine over the measured envelope", () => {
+    expect(full.building.lengthM).toBeGreaterThan(6);
+    expect(full.building.widthM).toBeGreaterThan(5);
+    expect(full.structure.stages.map((s) => s.label)).toEqual(
+      expect.arrayContaining([
+        "Site & Foundation",
+        "Ground Floor",
+        "Wall Construction",
+        "Roofing",
+      ]),
+    );
+    expect(full.structure.grandTotal).toBeGreaterThan(1_000_000);
+  });
+
+  it("adds plastering, ceiling and paint on top of the structure", () => {
+    for (const tier of full.tiers) {
+      const keys = tier.stages.map((stage) => stage.key);
+      expect(keys).toEqual(
+        expect.arrayContaining(["plastering", "ceiling", "walls"]),
+      );
+      expect(tier.pricedTotal).toBeGreaterThan(full.structure.grandTotal);
+    }
+  });
+
+  it("keeps the tiers in order and the structure identical", () => {
+    const totals = full.tiers.map((tier) => tier.pricedTotal);
+    expect(totals[0]).toBeLessThan(totals[1]);
+    expect(totals[1]).toBeLessThan(totals[2]);
+    const structures = full.tiers.map(
+      (tier) =>
+        tier.stages.find((stage) => stage.key === "btr-site_and_foundation")
+          ?.total ?? tier.stages[0].total,
+    );
+    expect(new Set(structures).size).toBe(1);
+  });
+
+  it("counts doors and windows and refuses to price them without a rate", () => {
+    expect(full.openings.doors).toBeGreaterThan(0);
+    expect(full.openings.windows).toBeGreaterThan(0);
+    for (const tier of full.tiers) {
+      const openings = tier.stages.find((stage) => stage.key === "openings")!;
+      expect(openings.priced).toBe(false);
+      expect(openings.total).toBeNull();
+      expect(tier.unpriced.length).toBe(1);
+    }
+  });
+
+  it("reconciles the stage totals with the engine's grand total", () => {
+    const stageSum = full.tiers[0].stages
+      .filter((stage) => stage.key.startsWith("btr-"))
+      .reduce((total, stage) => total + (stage.total ?? 0), 0);
+    expect(stageSum).toBeCloseTo(full.structure.grandTotal, 0);
   });
 });

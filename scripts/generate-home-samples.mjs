@@ -11,9 +11,13 @@
 // engines.
 import { writeFileSync } from "node:fs";
 
-import { buildHomeSamples } from "@/lib/home/bungalow-sample";
+import {
+  buildFullBuildingSample,
+  buildHomeSamples,
+} from "@/lib/home/bungalow-sample";
 
 const sample = buildHomeSamples();
+const full = buildFullBuildingSample();
 
 const escape = (value) =>
   String(value)
@@ -73,29 +77,51 @@ const ceilingLines = sample.ceiling.lines
   )
   .join("");
 
+const fullRows = full.tiers[0].stages
+  .map(
+    (stage, index) =>
+      `<tr><th scope="row">${escape(stage.label)}</th>${full.tiers
+        .map((tier) => {
+          const row = tier.stages[index];
+          return `<td>${row.priced && row.total !== null ? escape(money(row.total)) : "rate required"}</td>`;
+        })
+        .join("")}</tr>`,
+  )
+  .join("");
+
+const fullTierRows = full.tiers
+  .map(
+    (tier) =>
+      `<tr><th scope="row">${escape(tier.label)}</th><td>${escape(money(tier.pricedTotal))}</td><td>${escape(tier.unpriced.map((u) => `${u.label}: ${u.detail}`).join("; "))}</td></tr>`,
+  )
+  .join("");
+
 const html = `<h2>What a 2 bedroom bungalow costs: worked examples</h2>
 <p>These are worked examples, not illustrations. The building is FRELUX's ${escape(
   sample.building.label,
 )} preset (${sample.building.rooms} rooms, ${sample.building.wallAreaM2} m² of wall, ${sample.building.floorAreaM2} m² of floor). Quantities come from the engines the calculator pages run; money comes from the bundled price book for ${escape(
   sample.market,
 )} (${escape(sample.priceBookVersion)}), with the verification date on every rate.</p>
-<h3>Sample 1: full building cost breakdown, three finish tiers</h3>
-<p>The structure is identical in all three tiers: a finish does not change a wall. The ceiling and walls change: PVC and screeding paint, then gypsum board, cornice and interior emulsion, then troughs, roses and exterior-grade emulsion.</p>
-${tierBars}
-<table><caption>Cost by package and finish tier, ${escape(
-  sample.currency,
-)}</caption><thead><tr><th scope="col">Package</th>${sample.tiers
+<h3>Sample 1: build to roof, full building cost in three tiers</h3>
+<p>The whole building: foundation, ground floor, walls, frame and roof from the Build-to-Roof engine (${escape(
+  money(full.structure.grandTotal),
+)} with labour and contingency), then plastering (${escape(
+  money(full.plastering.cost),
+)} over ${full.plastering.areaM2} m²), ceiling and paint. ${full.openings.doors} doors and ${full.openings.windows} windows are counted but unpriced: this market has no verified rate.</p>
+<table><caption>Bill of quantities by stage, ${escape(
+  full.currency,
+)}, three finish tiers</caption><thead><tr><th scope="col">Stage</th>${full.tiers
   .map((tier) => `<th scope="col">${escape(tier.label)}</th>`)
-  .join("")}<th scope="col">Total</th></tr></thead><tbody>${tierRows}</tbody></table>
+  .join("")}</tr></thead><tbody>${fullRows}</tbody></table>
+<p>Priced totals: ${full.tiers.map((tier) => `${escape(tier.label)} ${escape(money(tier.pricedTotal))}`).join(", ")}.</p>
 <h3>Sample 2: masonry and blockwork for the same bungalow</h3>
-<p>${escape(sample.blockwork.blockName)}: ${sample.blockwork.blocks.toLocaleString()} blocks at ${sample.blockwork.blocksPerM2} per m² of wall (10 mm joint, 5% waste), ${sample.blockwork.cementBags} bags of cement and ${sample.blockwork.sandM3} m³ of sand, ${escape(
+<p>${escape(sample.blockwork.blockName)}: ${sample.blockwork.blocks.toLocaleString("en-NG")} blocks at ${sample.blockwork.blocksPerM2} per m² of wall (10 mm joint, 5% waste), ${sample.blockwork.cementBags} bags of cement and ${sample.blockwork.sandM3} m³ of sand, ${escape(
   money(sample.blockwork.cost),
 )}.</p>
 <h3>Sample 3: POP ceiling over ${sample.ceiling.areaM2} m²</h3>
 <p>${sample.ceiling.boards} gypsum boards with channels, screws, cornice and labour, ${escape(
   money(sample.ceiling.cost),
-)}.</p>
-
+)} for the standard ceiling.</p>
 <h3>Sample 4: paint for the same walls</h3>
 <p>${sample.paint.areaM2} m² of wall at two coats and 10 m² per litre is ${sample.paint.litres} litres, or ${sample.paint.pails} pails of 20 litres. The paint calculator on this page runs the same engine.</p>
 <p><small>Quantities are engine estimates, not a fixed-price quotation. Where a market has no verified price for a material, FRELUX shows the line as unpriced rather than estimating it. Confirm sizes and rates with your supplier before ordering.</small></p>`;
@@ -110,6 +136,24 @@ const data = {
   floor: sample.floor,
   ceiling: { areaM2: sample.ceiling.areaM2, boards: sample.ceiling.boards, cost: sample.ceiling.cost },
   paint: sample.paint,
+  full: {
+    building: full.building,
+    structure: full.structure,
+    plastering: full.plastering,
+    openings: full.openings,
+    tiers: full.tiers.map((tier) => ({
+      key: tier.key,
+      label: tier.label,
+      pricedTotal: tier.pricedTotal,
+      stages: tier.stages.map((stage) => ({
+        key: stage.key,
+        label: stage.label,
+        total: stage.total,
+        priced: stage.priced,
+      })),
+      unpriced: tier.unpriced,
+    })),
+  },
   tiers: sample.tiers.map((tier) => ({
     key: tier.key,
     label: tier.label,
