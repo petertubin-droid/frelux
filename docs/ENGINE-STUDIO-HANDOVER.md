@@ -282,6 +282,41 @@ These are tracked in conversation memory and are unrelated to the batches:
   filters or slices the market list. Sorting a copy for the schema block stays
   allowed. A future trim has to delete that gate on purpose and say why.
 
+## Page arrangement (2 December 2026)
+
+The owner compared `/construction-tools` with `/material-price-index` on a phone
+and named the price index as the arrangement every catalogue page should use:
+the hub led with a full-width search box and two rows of chips, so no tool
+appeared above the fold, while the price index read as one explained page.
+
+The arrangement now lives in `src/components/layout/PageBlocks.tsx` so it is one
+implementation rather than a copy per page:
+
+| Block         | What it is                                                                 |
+| ------------- | -------------------------------------------------------------------------- |
+| `PageBody`    | The page body: `max-w-6xl`, one horizontal rhythm, one bottom gap          |
+| `InfoCallout` | The explanation card under the header, with optional links beside the text |
+| `StatGrid`    | Three summary figures across, stacked on a phone                           |
+| `Stat`        | One figure: uppercase label, the value, and how it was arrived at          |
+| `FilterRow`   | The labelled control row: filters side by side on wide, stacked on mobile  |
+| `FilterField` | One labelled control                                                       |
+| `SectionCard` | The content card every block below the filters sits in                     |
+
+Pages that render these cannot drift from each other: the width, spacing, card
+border, label case and control height all come from the blocks. Labels are
+passed in already translated, because each page owns its own copy.
+
+Applied so far: `/material-price-index` (the source of the arrangement) and
+`/construction-tools`. The hub keeps its behaviour: category routes still
+navigate to `/tools/<id>`, domain and search stay in the URL, the numbered
+most-used band and the recently used band keep their contents. A test in
+`src/pages/ConstructionTools.test.tsx` fails if the callout, the three figures
+or the three labelled filters disappear.
+
+When migrating another page, delete its private header blocks rather than
+wrapping them, and keep the figures honest: a count that comes from a registry
+is fine, a number written into the page is not.
+
 ## Verification commands
 
 ```
