@@ -123,9 +123,13 @@ export function MathematicalElevationPanel({
       `plan area ${envelope.planAreaM2.toFixed(2)} m²`,
     ];
     if (envelope.heightM !== null) {
-      parts.push(`height ${envelope.heightM.toFixed(2)} m`);
+      parts.push(`storey height ${envelope.heightM.toFixed(2)} m`);
     }
-    const note = `Read from measured building (${building?.label}): ${parts.join(", ")}.`;
+    const baseNote = `Read from the measured building: ${parts.join(", ")}${building?.label ? ` (${building.label})` : ""}. Storeys are not read from the schedule, so confirm them.`;
+    const note =
+      envelope.heightM === null && envelope.heightReason
+        ? `${baseNote} ${envelope.heightReason}`
+        : baseNote;
     setEnvelopeNote(note);
   };
   const [unitSystem, setUnitSystem] = useState<ElevationUnitSystem>("metric");
