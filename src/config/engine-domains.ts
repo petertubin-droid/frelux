@@ -60,6 +60,7 @@ export const TOOL_DOMAINS: Readonly<Record<string, EngineDomain>> = {
   reinforcement: "superstructure",
   "beam-analysis": "superstructure",
   "section-properties": "superstructure",
+  "steel-weight": "superstructure",
   "steel-beam-weight": "superstructure",
   "masonry-calculator": "superstructure",
   "fence-block": "superstructure",

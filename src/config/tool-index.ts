@@ -93,6 +93,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/septic-sizing-calculator",
   "/smart-calculator",
   "/solar-pv-estimator",
+  "/steel-weight",
   "/structural-calculator",
   "/structural-steel-i-beam-calculator",
   "/surface-assessment",
