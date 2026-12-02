@@ -306,6 +306,71 @@ const handler = async (req: Request): Promise<Response> => {
     });
   }
 
+  // -- Free document summary by email ----------------------
+  // The visitor created the lead row with their own token; this branch looks it
+  // up, sends to the address stored on it and marks it sent. Nothing in the
+  // body can choose an address or write the email.
+  if (body?.type === "document_lead") {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const json = (payload: unknown, status = 200) =>
+      new Response(JSON.stringify(payload), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      });
+    if (!supabaseUrl || !serviceRoleKey) {
+      return json({ sent: false, reason: "no env" });
+    }
+    if (typeof body.id !== "string") return json({ error: "id required" }, 400);
+    const admin = createClient(supabaseUrl, serviceRoleKey);
+    const token = (req.headers.get("Authorization") ?? "").replace(
+      /^Bearer\s+/i,
+      "",
+    );
+    const { data: authData } = token
+      ? await admin.auth.getUser(token)
+      : { data: { user: null } };
+    const owner = authData?.user;
+    if (!owner) return json({ error: "Authentication required" }, 401);
+
+    const { data: lead } = await admin
+      .from("document_leads")
+      .select("id, user_id, email, document_title, summary, sent_at")
+      .eq("id", body.id)
+      .maybeSingle();
+    if (!lead || lead.user_id !== owner.id) {
+      return json({ sent: false, reason: "not owner" });
+    }
+    if (lead.sent_at) return json({ sent: false, reason: "already_sent" });
+
+    const summary = (lead.summary ?? {}) as { lines?: unknown };
+    const lines = Array.isArray(summary.lines)
+      ? summary.lines
+          .filter((l): l is string => typeof l === "string")
+          .slice(0, 40)
+      : [];
+    const title = escapeHtml(String(lead.document_title));
+    const items = lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("");
+    const html =
+      `<p>Here is the summary you asked for from FRELUX.</p>` +
+      `<h2>${title}</h2><ul>${items}</ul>` +
+      `<p>Branded QR-verified PDFs, BOQ exports and cloud saving come with a subscription or a Project Pass: ` +
+      `<a href="https://freluxtools.com/pricing">freluxtools.com/pricing</a></p>`;
+    const sent = await sendEmail(
+      apiKey,
+      lead.email as string,
+      `${String(lead.document_title)} - FRELUX summary`,
+      html,
+    );
+    if (sent.sent) {
+      await admin
+        .from("document_leads")
+        .update({ sent_at: new Date().toISOString() })
+        .eq("id", lead.id);
+    }
+    return json({ sent: sent.sent });
+  }
+
   if (body?.type !== "contact" || typeof body.id !== "string") {
     return new Response(JSON.stringify({ error: "Unsupported request" }), {
       status: 400,
