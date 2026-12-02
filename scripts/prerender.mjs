@@ -16,6 +16,11 @@ import {
 import { join, dirname } from "path";
 import { seoContentMap } from "./seo-content-map.mjs";
 import { HOME_SEO_TITLE, HOME_SEO_DESCRIPTION } from "./lib/home-seo.mjs";
+import {
+  PRICING_SEO_TITLE,
+  PRICING_SEO_DESCRIPTION,
+  PRICING_STRUCTURED_DATA,
+} from "./lib/pricing-seo.mjs";
 import { marketLandingRoutes } from "./market-landing-data.mjs";
 import {
   FULL_BOOK_MIN_ROWS,
@@ -2519,31 +2524,11 @@ const routes = [
   },
   {
     path: "/pricing",
-    title: "Pricing & Plans | FRELUX SMART CALC",
-    description:
-      "Compare FRELUX plans. Free calculators, Pro features for professionals, and enterprise options for construction firms.",
-    priority: "0.6",
+    title: PRICING_SEO_TITLE,
+    description: PRICING_SEO_DESCRIPTION,
+    priority: "0.8",
     changefreq: "monthly",
-    structuredData: [
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          {
-            "@type": "ListItem",
-            position: 1,
-            name: "Home",
-            item: `${SITE_URL}`,
-          },
-          {
-            "@type": "ListItem",
-            position: 2,
-            name: "Pricing",
-            item: `${SITE_URL}/pricing`,
-          },
-        ],
-      },
-    ],
+    structuredData: PRICING_STRUCTURED_DATA,
   },
   {
     path: "/marketplace",

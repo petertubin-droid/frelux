@@ -57,6 +57,16 @@ import { useLanguage } from "@/lib/i18n";
 type BillingCycle = "monthly" | "yearly";
 
 /** Largest annual saving across paid plans, for the toggle badge. */
+/**
+ * Pricing SEO title and description, kept identical to scripts/lib/pricing-seo.mjs,
+ * which the prerender writes into the static HTML. src/lib/__tests__/pricing-seo-parity.test.ts
+ * fails on any drift.
+ */
+export const PRICING_SEO_TITLE =
+  "Construction Calculator Pricing & Plans | FRELUX";
+export const PRICING_SEO_DESCRIPTION =
+  "Compare FRELUX plans for builders and engineers. Free calculators, Pro tools, and Premium engineering with multi-market pricing in USD, NGN, and crypto.";
+
 const MAX_YEARLY_SAVING = Math.max(
   ...PRICING_PLANS.map((p) => yearlySavingPercent(p)),
 );
@@ -65,9 +75,8 @@ export default function Pricing() {
   const { plans: pricingPlans } = usePricingPlans();
   const { t } = useLanguage();
   useSeo({
-    title: "Pricing, FRELUX Premium",
-    description:
-      "Choose the FRELUX plan that fits your construction needs. From free calculators to the full engineering toolkit with structural design, foundation analysis, and AI-powered estimation.",
+    title: PRICING_SEO_TITLE,
+    description: PRICING_SEO_DESCRIPTION,
     canonicalPath: "/pricing",
     structuredDataArray: [
       {
@@ -116,6 +125,14 @@ export default function Pricing() {
         "@context": "https://schema.org",
         "@type": "FAQPage",
         mainEntity: [
+          {
+            "@type": "Question",
+            name: "Do paid plans remove advertisements across FRELUX?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Yes. All paid subscriptions (Pro, Premium, and Enterprise) completely remove third-party and banner advertisements across every tool, calculator, and dashboard.",
+            },
+          },
           {
             "@type": "Question",
             name: "Can I upgrade or downgrade my FRELUX plan later?",
