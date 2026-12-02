@@ -119,4 +119,23 @@ describe("ConstructionTools", () => {
       expect(tool.gets.length).toBeGreaterThan(5);
     }
   });
+
+  it("uses the price index arrangement: callout, three figures, labelled filters", async () => {
+    renderPage();
+    // The explanation callout that opens the page.
+    expect(
+      await screen.findByText(/Every FRELUX calculator on one page/i),
+    ).toBeTruthy();
+    // Three summary figures, each labelled and explained.
+    // "Tools" also appears inside other copy, so presence is what matters.
+    for (const label of ["Tools", "Categories", "Markets"]) {
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    }
+    // Labelled filters, not a full-width search box above two chip rows.
+    expect(screen.getByLabelText(/Filter by category/i)).toBeTruthy();
+    expect(
+      screen.getByLabelText(/Filter by construction domain/i),
+    ).toBeTruthy();
+    expect(screen.getByLabelText(/Search construction tools/i)).toBeTruthy();
+  });
 });
