@@ -379,6 +379,10 @@ export const HOW_MANY = {
     q: "How will this colour look on my wall?",
     a: "Upload a photo of the room and the preview paints the wall in the colour you choose, so the decision is made on the actual light and furnishings rather than on a swatch.",
   },
+  "/section-properties": {
+    q: "How do I find the second moment of area and the buckling load?",
+    a: "Pick the section and its dimensions to get the area, second moment of area, section modulus and radius of gyration, then the column length and end condition give the effective length, slenderness and Euler critical load, with a note when the column yields before it buckles.",
+  },
   "/beam-analysis": {
     q: "How do I check a beam's reactions, shear, moment and deflection?",
     a: "Reactions, shear force, bending moment and deflection for a simply supported or cantilever span under a UDL and point loads, drawn as diagrams from the same closed-form figures, with the deflection limit ratio stated.",
