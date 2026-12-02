@@ -63,16 +63,16 @@ calculator is worse than no adapter.
 
 `docs/engine-adapter-batches.md` holds the per-module table. Summary:
 
-| Batch | Family                         | State                                                                                                                                               |
-| ----- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | Concrete and substructure      | closed: `concrete_takeoff`, `icf_wall`, `concrete_volume` done. `reinforcement` declined (id taken), `increte` declined (needs a product catalogue) |
-| 2     | Masonry and blockwork          | closed: `masonry` done. `createFenceDimension` deferred to batch 7 (it returns a dimension record)                                                  |
-| 3     | Roofing and envelope           | closed: `waterproofing`, `soffit_gutter` done. Roof geometry and roof material spec declined (geometry and spec records, not quantities)            |
-| 4     | Structural and temporary works | closed: retaining_wall, temporary_works done. Tall building and mathematical elevation declined (design checks, not quantities)                      |
+| Batch | Family                         | State                                                                                                                                                                                                    |
+| ----- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Concrete and substructure      | closed: `concrete_takeoff`, `icf_wall`, `concrete_volume` done. `reinforcement` declined (id taken), `increte` declined (needs a product catalogue)                                                      |
+| 2     | Masonry and blockwork          | closed: `masonry` done. `createFenceDimension` deferred to batch 7 (it returns a dimension record)                                                                                                       |
+| 3     | Roofing and envelope           | closed: `waterproofing`, `soffit_gutter` done. Roof geometry and roof material spec declined (geometry and spec records, not quantities)                                                                 |
+| 4     | Structural and temporary works | closed: retaining_wall, temporary_works done. Tall building and mathematical elevation declined (design checks, not quantities)                                                                          |
 | 5     | Finishing trades               | closed 23 November 2026: drywall, insulation, flooring, plaster_render, paint, exterior_finish, wall_areas done. mineral_stone and the wall-finishing cost engine declined (catalogue and price records) |
-| 6     | Building services              | closed 23 November 2026: drainage, septic_sizing, plumbing_drainage, nec_cable done. Six declined (rule parsers, lookups, sequences); solar_pv and heat_comfort left open with reasons |
-| 7     | Siteworks and external         | closed 23 November 2026: paving, demolition, site_safety done. circular-reuse declined (needs a factor table and rules); fence dimension declined (dimension record) |
-| 8     | Commercial, cost and carbon    | closed 23 November 2026: all ten declined. Each needs a database table (calc rules, carbon factors, labour rates, price book) or contract money values that a pure adapter cannot supply |
+| 6     | Building services              | closed 23 November 2026: drainage, septic_sizing, plumbing_drainage, nec_cable done. Six declined (rule parsers, lookups, sequences); solar_pv and heat_comfort left open with reasons                   |
+| 7     | Siteworks and external         | closed 23 November 2026: paving, demolition, site_safety done. circular-reuse declined (needs a factor table and rules); fence dimension declined (dimension record)                                     |
+| 8     | Commercial, cost and carbon    | closed 23 November 2026: all ten declined. Each needs a database table (calc rules, carbon factors, labour rates, price book) or contract money values that a pure adapter cannot supply                 |
 
 All eight batches are now decided. Batches 1 to 7 are closed with adapters where
 the engine's output is a quantity and a decline where it is not; batch 8 is
@@ -174,7 +174,7 @@ permission request with no gesture, and a refusal leaves the toggle off with a
 message saying why.
 
 Verified: 276 tests across src/pages/pro-connect, src/lib/notifications and
-src/lib/__tests__ in 40 files, tsc and eslint clean. The email RPC was exercised
+src/lib/**tests** in 40 files, tsc and eslint clean. The email RPC was exercised
 both ways in production with the write rolled back: no opt-in returns null, and a
 listed professional with the flag set returns their address.
 
@@ -267,11 +267,20 @@ These are tracked in conversation memory and are unrelated to the batches:
   supplier_bills, each `cmd = SELECT` with `qual = is_admin()`, and every one of
   those tables has `relrowsecurity = true`. Writes remain owner-only, as the
   migration intends.
-- **Market page decision pending, and now only a decision.** 1,472 of 3,351
-  prerendered pages are `/market/<country>/<material>`. They are indexable, not
-  duplicates. Prerender no longer fails, so the pressure that made this urgent is
-  gone; the open question is whether a thinner country set serves search better
-  than the full one. That is an SEO call for the owner, not a build fix.
+- **Market pages: full country coverage, decided 2 December 2026.** The owner
+  chose to keep every country rather than thin the set to about eight. The
+  pages are indexable and each carries its own title, canonical and hreflang
+  alternates, so they are distinct URLs rather than duplicates of one another.
+  The count today is 1,568 market URLs: 32 country hubs, 32 template hubs and
+  1,504 template pages (32 markets x 47 curated templates). The earlier 1,472
+  figure was 32 x 46 before the catalogue grew, and the 3,351 total has moved
+  with it.
+  Nothing in the build ever trimmed the list, and now nothing can do so
+  quietly: `src/lib/__tests__/market-full-country-coverage.test.ts` fails if a
+  market loses its landing page, if the markets x templates matrix loses a
+  page, if the sitemap or prerenderer stops emitting them, or if either script
+  filters or slices the market list. Sorting a copy for the schema block stays
+  allowed. A future trim has to delete that gate on purpose and say why.
 
 ## Verification commands
 
