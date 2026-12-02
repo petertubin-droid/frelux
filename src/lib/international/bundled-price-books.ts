@@ -3119,6 +3119,34 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
       },
     },
   },
+  "ng-frelux-matt-20l": {
+    name: "FRELUX Matt Emulsion Paint (20 L)",
+    category: "paint",
+    pack: 50000,
+    markets: {
+      NG: {
+        p: 50000,
+        c: "NGN",
+        v: "2026-12-02",
+        s: "User-provided FRELUX Matt 20 L price (₦50,000); not independently verified; local NG reference only",
+        f: "manual",
+      },
+    },
+  },
+  "ng-frelux-satin-20l": {
+    name: "FRELUX Satin Premium Paint (20 L)",
+    category: "paint",
+    pack: 100000,
+    markets: {
+      NG: {
+        p: 100000,
+        c: "NGN",
+        v: "2026-12-02",
+        s: "User-provided FRELUX Satin 20 L price (₦100,000); not independently verified; local NG reference only",
+        f: "manual",
+      },
+    },
+  },
   "ng-ignite-optima-emulsion-20l": {
     name: "Ignite Optima Emulsion (white, 20 L)",
     category: "paint",

@@ -20,7 +20,7 @@ export interface SampleBoqLine {
 }
 
 export const SAMPLE_BOQ_LINES: SampleBoqLine[] = [
-  { material: "Emulsion paint, 20 L pail", qty: 4, unit: "pail", rate: 48000 },
+  { material: "FRELUX Matt paint, 20 L pail", qty: 4, unit: "pail", rate: 50000 },
   { material: "Wall filler, 25 kg bag", qty: 6, unit: "bag", rate: 12500 },
   { material: "Sandpaper and abrasives", qty: 1, unit: "set", rate: null },
   { material: "Roller and paint tray", qty: 3, unit: "set", rate: 6000 },

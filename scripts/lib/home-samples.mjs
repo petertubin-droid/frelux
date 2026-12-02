@@ -183,6 +183,10 @@ export const HOME_SAMPLES = {
         ],
         "unpriced": [
           {
+            "label": "Reinforced-concrete frame and carpentry",
+            "detail": "Columns, beams, lintels, reinforcement, formwork and roof timber require a project-specific engineer/carpenter schedule; no quantities or prices are assumed here"
+          },
+          {
             "label": "Doors and windows",
             "detail": "7 doors and 9 windows counted, rate required"
           }
@@ -191,7 +195,7 @@ export const HOME_SAMPLES = {
       {
         "key": "standard",
         "label": "Standard",
-        "pricedTotal": 13784661.99,
+        "pricedTotal": 13810971.99,
         "stages": [
           {
             "key": "btr-site_preparation",
@@ -244,7 +248,7 @@ export const HOME_SAMPLES = {
           {
             "key": "walls",
             "label": "Wall paint",
-            "total": 208290,
+            "total": 234600,
             "priced": true
           },
           {
@@ -256,6 +260,10 @@ export const HOME_SAMPLES = {
         ],
         "unpriced": [
           {
+            "label": "Reinforced-concrete frame and carpentry",
+            "detail": "Columns, beams, lintels, reinforcement, formwork and roof timber require a project-specific engineer/carpenter schedule; no quantities or prices are assumed here"
+          },
+          {
             "label": "Doors and windows",
             "detail": "7 doors and 9 windows counted, rate required"
           }
@@ -264,7 +272,7 @@ export const HOME_SAMPLES = {
       {
         "key": "luxury",
         "label": "Luxury",
-        "pricedTotal": 14336299.99,
+        "pricedTotal": 14479471.99,
         "stages": [
           {
             "key": "btr-site_preparation",
@@ -317,7 +325,7 @@ export const HOME_SAMPLES = {
           {
             "key": "walls",
             "label": "Wall paint",
-            "total": 241428,
+            "total": 384600,
             "priced": true
           },
           {
@@ -328,6 +336,10 @@ export const HOME_SAMPLES = {
           }
         ],
         "unpriced": [
+          {
+            "label": "Reinforced-concrete frame and carpentry",
+            "detail": "Columns, beams, lintels, reinforcement, formwork and roof timber require a project-specific engineer/carpenter schedule; no quantities or prices are assumed here"
+          },
           {
             "label": "Doors and windows",
             "detail": "7 doors and 9 windows counted, rate required"
@@ -363,8 +375,8 @@ export const HOME_SAMPLES = {
     {
       "key": "standard",
       "label": "Standard",
-      "note": "Gypsum board ceiling on main and furring channels, screwed and jointed, cornice at the wall line, primer plus interior emulsion on the walls.",
-      "total": 4450610,
+      "note": "Gypsum board ceiling on main and furring channels, screwed and jointed, cornice at the wall line, alkali-resistant primer plus two coats of FRELUX Matt paint on the walls. Paint coverage is an estimate and must be confirmed with the product data sheet.",
+      "total": 4476920,
       "packages": [
         {
           "key": "structure",
@@ -379,15 +391,15 @@ export const HOME_SAMPLES = {
         {
           "key": "walls",
           "label": "Wall paint",
-          "total": 208290
+          "total": 234600
         }
       ]
     },
     {
       "key": "luxury",
       "label": "Luxury",
-      "note": "The standard ceiling plus light troughs and ceiling roses, and premium Vetra emulsion for interior and exterior walls.",
-      "total": 5002248,
+      "note": "The standard ceiling plus light troughs and ceiling roses, with two coats of FRELUX Satin paint on the walls. Paint coverage is an estimate and must be confirmed with the product data sheet.",
+      "total": 5145420,
       "packages": [
         {
           "key": "structure",
@@ -402,11 +414,11 @@ export const HOME_SAMPLES = {
         {
           "key": "walls",
           "label": "Wall paint",
-          "total": 241428
+          "total": 384600
         }
       ]
     }
   ]
 };
 
-export const HOME_SAMPLES_HTML = "<h2>What a 2 bedroom bungalow costs: worked examples</h2>\n<p>These are worked examples, not illustrations. The building is FRELUX's 2 Bedroom Bungalow preset (8 rooms, 255.57 m² of wall, 76.89 m² of floor). Quantities come from the engines the calculator pages run; money comes from the bundled price book for NG (production catalog 2026-10-13), with the verification date on every rate.</p>\n<h3>Sample 1: build to roof, full building cost in three tiers</h3>\n<p>The whole building: foundation, ground floor, walls, frame and roof from the Build-to-Roof engine (₦12,282,175 with labour and contingency), then plastering (₦801,200 over 511.14 m²), ceiling and paint. 7 doors and 9 windows are counted but unpriced: this market has no verified rate.</p>\n<table><caption>Bill of quantities by stage, NGN, three finish tiers</caption><thead><tr><th scope=\"col\">Stage</th><th scope=\"col\">Economy</th><th scope=\"col\">Standard</th><th scope=\"col\">Luxury</th></tr></thead><tbody><tr><th scope=\"row\">Site &amp; Foundation</th><td>₦4,125,641</td><td>₦4,125,641</td><td>₦4,125,641</td></tr><tr><th scope=\"row\">Ground Floor</th><td>₦1,158,828</td><td>₦1,158,828</td><td>₦1,158,828</td></tr><tr><th scope=\"row\">Wall Construction</th><td>₦3,103,098</td><td>₦3,103,098</td><td>₦3,103,098</td></tr><tr><th scope=\"row\">Structural Frame</th><td>₦0</td><td>₦0</td><td>₦0</td></tr><tr><th scope=\"row\">Roofing</th><td>₦1,604,743</td><td>₦1,604,743</td><td>₦1,604,743</td></tr><tr><th scope=\"row\">Preliminaries, supervision and contingency</th><td>₦2,289,865</td><td>₦2,289,865</td><td>₦2,289,865</td></tr><tr><th scope=\"row\">Plastering</th><td>₦801,200</td><td>₦801,200</td><td>₦801,200</td></tr><tr><th scope=\"row\">Ceiling</th><td>₦315,647</td><td>₦492,997</td><td>₦1,011,497</td></tr><tr><th scope=\"row\">Wall paint</th><td>₦187,100</td><td>₦208,290</td><td>₦241,428</td></tr><tr><th scope=\"row\">Doors and windows</th><td>rate required</td><td>rate required</td><td>rate required</td></tr></tbody></table>\n<p>Priced totals: Economy ₦13,586,122, Standard ₦13,784,662, Luxury ₦14,336,300.</p>\n<h3>Sample 2: masonry and blockwork for the same bungalow</h3>\n<p>9-inch Hollow Sandcrete Block (450x225x225mm): 2,483 blocks at 9.25 per m² of wall (10 mm joint, 5% waste), 29 bags of cement and 5.02 m³ of sand, ₦2,454,320.</p>\n<h3>Sample 3: POP ceiling over 76.89 m²</h3>\n<p>34 gypsum boards with channels, screws, cornice and labour, ₦492,997 for the standard ceiling.</p>\n<h3>Sample 4: paint for the same walls</h3>\n<p>Paint takeoff: 255.57 m², two coats, assumed coverage 10 m²/L: 51.1 L, or 3 × 20 L pails.</p>\n<p><small>Quantities are engine estimates, not a fixed-price quotation. Where a market has no verified price for a material, FRELUX shows the line as unpriced rather than estimating it. Confirm sizes and rates with your supplier before ordering.</small></p>";
+export const HOME_SAMPLES_HTML = "<h2>What a 2 bedroom bungalow costs: worked examples</h2>\n<p>2 Bedroom Bungalow (8 rooms, 255.57 m² walls, 76.89 m² floor). Engine takeoffs use NG reference prices and line-level source notes. Only Nigeria pricing is shown; the 43 typologies do not mean 43 verified price books, and no currency conversion is applied.</p>\n<h3>Sample 1: build-to-roof reference estimate (priced stages only)</h3>\n<p>Priced engine stages cover foundation, ground floor, walls and roof (₦12,282,175 with labour and contingency), plus plastering (₦801,200 over 511.14 m²), ceiling and paint. Engineer-designed frame, rebar, formwork, roof carpentry, and 7 doors/9 windows are excluded pending drawings and quotes.</p>\n<table><caption>Bill of quantities by stage, NGN, three finish tiers</caption><thead><tr><th scope=\"col\">Stage</th><th scope=\"col\">Economy</th><th scope=\"col\">Standard</th><th scope=\"col\">Luxury</th></tr></thead><tbody><tr><th scope=\"row\">Site &amp; Foundation</th><td>₦4,125,641</td><td>₦4,125,641</td><td>₦4,125,641</td></tr><tr><th scope=\"row\">Ground Floor</th><td>₦1,158,828</td><td>₦1,158,828</td><td>₦1,158,828</td></tr><tr><th scope=\"row\">Wall Construction</th><td>₦3,103,098</td><td>₦3,103,098</td><td>₦3,103,098</td></tr><tr><th scope=\"row\">Structural Frame</th><td>₦0</td><td>₦0</td><td>₦0</td></tr><tr><th scope=\"row\">Roofing</th><td>₦1,604,743</td><td>₦1,604,743</td><td>₦1,604,743</td></tr><tr><th scope=\"row\">Preliminaries, supervision and contingency</th><td>₦2,289,865</td><td>₦2,289,865</td><td>₦2,289,865</td></tr><tr><th scope=\"row\">Plastering</th><td>₦801,200</td><td>₦801,200</td><td>₦801,200</td></tr><tr><th scope=\"row\">Ceiling</th><td>₦315,647</td><td>₦492,997</td><td>₦1,011,497</td></tr><tr><th scope=\"row\">Wall paint</th><td>₦187,100</td><td>₦234,600</td><td>₦384,600</td></tr><tr><th scope=\"row\">Doors and windows</th><td>rate required</td><td>rate required</td><td>rate required</td></tr></tbody></table>\n<p>Priced-stage totals only: Economy ₦13,586,122, Standard ₦13,810,972, Luxury ₦14,479,472.</p>\n<h3>Sample 2: masonry and blockwork for the same bungalow</h3>\n<p>9-inch Hollow Sandcrete Block (450x225x225mm): 2,483 blocks at 9.25 per m² of wall (10 mm joint, 5% waste), 29 bags of cement and 5.02 m³ of sand, ₦2,454,320.</p>\n<h3>Sample 3: POP ceiling over 76.89 m²</h3>\n<p>34 gypsum boards with channels, screws, cornice and labour, ₦492,997 for the standard ceiling.</p>\n<h3>Sample 4: paint for the same walls</h3>\n<p>Paint takeoff: 255.57 m², two coats, assumed coverage 10 m²/L: 51.1 L, or 3 × 20 L pails.</p>\n<p><small>Quantities are engine estimates, not a fixed-price quotation. FRELUX Matt (20 L, ₦50,000) and Satin (20 L, ₦100,000) prices were supplied by the owner and are not independently verified; paint coverage is an assumption. Missing rates or engineering quantities are not estimated. Confirm sizes and rates with your supplier before ordering.</small></p>";

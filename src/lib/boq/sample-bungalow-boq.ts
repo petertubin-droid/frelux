@@ -3,9 +3,9 @@ import type { BoqStudioDocument } from "./types";
 /**
  * Worked sample Bill of Quantities for a 3-Bedroom Residential Bungalow.
  *
- * This is zero-user proof through engineering depth rather than invented user
- * counts: a complete schedule, priced line by line, that a quantity surveyor
- * can check by hand.
+ * Illustrative Nigeria-specific template. Legacy quantities and rates require
+ * independent project takeoff and current local quotations before use; rows
+ * added without verified design/rate data remain explicitly unpriced.
  *
  * The fingerprint is real and it is checked. `sha256Hash` is the SHA-256 of
  * `canonicalSampleJson()` below, and a test recomputes it from the document on
@@ -18,7 +18,7 @@ export const SAMPLE_BUNGALOW_VERIFICATION = {
   verificationId: "FLX-VRF-2026-3BR-NG",
   /** SHA-256 of canonicalSampleJson(). Recomputed by the test suite. */
   sha256Hash:
-    "0f78ea59a7e79207058597fdd0798360eeff0cd9368430cc654992c08180c74d",
+    "fe04a08caa90f406ee38897e623ad0f4e9b9a3f7a525a04273e9239aaec65ae2",
   fingerprintScope:
     "The BOQ document serialised with sorted keys and no whitespace",
   timestamp: "2026-11-20T10:15:00Z",
@@ -27,8 +27,8 @@ export const SAMPLE_BUNGALOW_VERIFICATION = {
   /** Named reviewer. Supplied by the owner; the sample is still a worked example. */
   reviewerName: "Engr. U. Okereke",
   reviewBasis:
-    "Prepared to the standards above and checked line by line against the FRELUX engine; a worked example, not a client commission.",
-  status: "SHA-256 fingerprinted (worked sample)",
+    "Owner-supplied reviewer attribution only; this sample has not been independently checked against drawings, current supplier quotes, or a governing authority.",
+  status: "Illustrative sample BOQ; SHA-256 fingerprinted, not independently verified",
 } as const;
 
 export const SAMPLE_VERIFIED_BUNGALOW_BOQ: BoqStudioDocument = {
@@ -36,7 +36,7 @@ export const SAMPLE_VERIFIED_BUNGALOW_BOQ: BoqStudioDocument = {
   reference: "BOQ-2026-SAMPLE-3BR",
   title: "3-Bedroom Residential Bungalow (Standard 180 m² Footprint)",
   description:
-    "Calibrated sample bill of quantities for a single-storey 3-bedroom detached residential bungalow (15m × 12m), featuring reinforced concrete ground slab, 225mm vibrated hollow sandcrete blockwork, stone-coated aluminium roof on treated timber trusses, full door/window schedule, and premium interior finishes.",
+    "Illustrative Nigeria-specific sample BOQ for a single-storey 3-bedroom bungalow. Quantities, design assumptions, and legacy rates are not independently verified; confirm against project drawings, engineering design, current supplier quotations, and local regulations before use.",
   market_code: "NG",
   currency: "NGN",
   measurement_system: "metric",
@@ -200,6 +200,36 @@ export const SAMPLE_VERIFIED_BUNGALOW_BOQ: BoqStudioDocument = {
           notes: "Includes stirrups, starter bars, and standard laps",
           rates_include_waste: true,
         },
+        {
+          id: "item-02-04",
+          item_number: "2.4",
+          description:
+            "Structural concrete to columns, beams, lintels and ring beams per approved drawings",
+          specification:
+            "Concrete grade, reinforcement, materials, placing, compaction and curing to the project engineer's approved design and local requirements",
+          unit: "m³",
+          quantity: 0,
+          material_rate: 0,
+          labour_rate: 0,
+          plant_rate: 0,
+          notes: "Quantity and all rates intentionally unpriced until project drawings and an engineer-issued reinforcement schedule are available",
+          rates_include_waste: false,
+        },
+        {
+          id: "item-02-05",
+          item_number: "2.5",
+          description:
+            "Formwork and temporary supports to structural concrete members per approved design",
+          specification:
+            "Material, support, stability, tolerances and striking sequence to approved project design and local safety requirements",
+          unit: "m²",
+          quantity: 0,
+          material_rate: 0,
+          labour_rate: 0,
+          plant_rate: 0,
+          notes: "Quantity and rates require the approved frame design and a project-specific formwork takeoff",
+          rates_include_waste: true,
+        },
       ],
     },
     {
@@ -305,6 +335,21 @@ export const SAMPLE_VERIFIED_BUNGALOW_BOQ: BoqStudioDocument = {
           notes: "Around roof fascia perimeter to discharge points",
           rates_include_waste: false,
         },
+        {
+          id: "item-04-04",
+          item_number: "4.4",
+          description:
+            "Roof fascia and barge boards to approved roof details",
+          specification:
+            "Material, size, treatment, fixing and finish to project drawings and supplier data",
+          unit: "m",
+          quantity: 0,
+          material_rate: 0,
+          labour_rate: 0,
+          plant_rate: 0,
+          notes: "Length, material specification and rates require project drawings and supplier quotations",
+          rates_include_waste: true,
+        },
       ],
     },
     {
@@ -312,26 +357,56 @@ export const SAMPLE_VERIFIED_BUNGALOW_BOQ: BoqStudioDocument = {
       code: "05",
       title: "Finishes (Walls, Floors & Ceilings)",
       notes:
-        "Internal screeding, premium emulsion, vitrified floor tiling and POP ceilings",
+        "Internal wall screeding, FRELUX Matt & Satin paint finishes, vitrified floor tiling and POP ceilings",
       items: [
         {
           id: "item-05-01",
           item_number: "5.1",
           description:
-            "Internal plaster screeding (pop cement and marble dust) and 2 coats emulsion paint",
+            "Internal wall screeding (pop cement and marble dust skim coat)",
           specification:
-            "Smooth jointless screeded finish primed with alkali-resistant undercoat",
+            "Smooth jointless screeded finish over rendered masonry, prepared for paint",
           unit: "m²",
-          quantity: 420.0,
-          material_rate: 3200,
-          labour_rate: 1400,
+          quantity: 0,
+          material_rate: 0,
+          labour_rate: 0,
           plant_rate: 0,
-          notes: "All internal walls and corridor partitions",
+          notes: "Area and rates require a verified wall-finish takeoff and local supplier/installer quotes",
           rates_include_waste: true,
         },
         {
           id: "item-05-02",
           item_number: "5.2",
+          description:
+            "Internal wall painting with sealing primer and two coats of FRELUX Matt architectural paint (₦50k/20L specification)",
+          specification:
+            "Primer and two coats of FRELUX Matt; product preparation and coverage to current manufacturer data sheet",
+          unit: "m²",
+          quantity: 0,
+          material_rate: 0,
+          labour_rate: 0,
+          plant_rate: 0,
+          notes: "Reference only: owner-provided FRELUX Matt 20 L pail price is ₦50,000; area quantity, coverage, primer and labour are unverified and excluded",
+          rates_include_waste: true,
+        },
+        {
+          id: "item-05-03",
+          item_number: "5.3",
+          description:
+            "External weather-shield wall painting with two coats of FRELUX Satin premium finish (₦100k/20L specification)",
+          specification:
+            "Two coats of FRELUX Satin; substrate preparation and coverage to current manufacturer data sheet",
+          unit: "m²",
+          quantity: 0,
+          material_rate: 0,
+          labour_rate: 0,
+          plant_rate: 0,
+          notes: "Reference only: owner-provided FRELUX Satin 20 L pail price is ₦100,000; area quantity, coverage, primer and labour are unverified and excluded",
+          rates_include_waste: true,
+        },
+        {
+          id: "item-05-04",
+          item_number: "5.4",
           description: "600mm × 600mm vitrified polished porcelain floor tiles",
           specification:
             "Non-slip in wet areas, high-gloss in living/rooms, laid with polymer-modified adhesive",
@@ -344,8 +419,8 @@ export const SAMPLE_VERIFIED_BUNGALOW_BOQ: BoqStudioDocument = {
           rates_include_waste: true,
         },
         {
-          id: "item-05-03",
-          item_number: "5.3",
+          id: "item-05-05",
+          item_number: "5.5",
           description:
             "Cast-in-situ POP decorative ceiling with recessed spotlight perimeter coves",
           specification:

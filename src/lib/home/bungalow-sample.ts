@@ -12,9 +12,11 @@
  *   ceiling   - calculatePopEstimate over the NG POP catalogue.
  *   paint     - calculateTheoreticalLitres then litresToBuckets.
  *
- * Prices are the bundled book's NG rows (real retail prices with their source
- * and verification date), never a rate invented here. Where the book has no
- * price, the line is unpriced and says so rather than being estimated.
+ * This displayed worked sample is Nigeria-only. Most rates come from the NG
+ * bundled book; FRELUX Matt/Satin rates were supplied by the owner and are not
+ * independently verified. The 43 market typologies do not imply 43 local
+ * price books. Unsupported rates and engineer-dependent frame quantities are
+ * disclosed as unpriced rather than converted or guessed.
  *
  * Three finish tiers are three real specifications bought from that catalogue,
  * not a multiplier: the structure is identical in all three, and the tiers
@@ -154,7 +156,7 @@ function pricedLine(
     unit,
     rate: price.p,
     cost: round(quantity * price.p, 2),
-    source: `${price.s ?? "bundled book"} · verified ${price.v}`,
+    source: `${price.s ?? "bundled book"} · recorded ${price.v}`,
     basis,
   };
 }
@@ -296,7 +298,7 @@ const TIER_SPECS: Array<{
   {
     key: "standard",
     label: "Standard",
-    note: "Gypsum board ceiling on main and furring channels, screwed and jointed, cornice at the wall line, primer plus interior emulsion on the walls.",
+    note: "Gypsum board ceiling on main and furring channels, screwed and jointed, cornice at the wall line, alkali-resistant primer plus two coats of FRELUX Matt paint on the walls. Paint coverage is an estimate and must be confirmed with the product data sheet.",
     popMaterials: [
       POP_MATERIAL_NAMES.gypsumBoards,
       POP_MATERIAL_NAMES.gypsumPowder,
@@ -310,8 +312,8 @@ const TIER_SPECS: Array<{
     ],
     includeDecorative: true,
     paint: {
-      slug: "ng-ignite-optima-emulsion-20l",
-      label: "Ignite Optima emulsion, 20 L",
+      slug: "ng-frelux-matt-20l",
+      label: "FRELUX Matt paint, 20 L",
       coverageM2PerL: 10,
     },
     primer: {
@@ -324,7 +326,7 @@ const TIER_SPECS: Array<{
   {
     key: "luxury",
     label: "Luxury",
-    note: "The standard ceiling plus light troughs and ceiling roses, and premium Vetra emulsion for interior and exterior walls.",
+    note: "The standard ceiling plus light troughs and ceiling roses, with two coats of FRELUX Satin paint on the walls. Paint coverage is an estimate and must be confirmed with the product data sheet.",
     popMaterials: [
       POP_MATERIAL_NAMES.gypsumBoards,
       POP_MATERIAL_NAMES.popCement,
@@ -341,8 +343,8 @@ const TIER_SPECS: Array<{
     ],
     includeDecorative: true,
     paint: {
-      slug: "ng-ignite-vetra-emulsion-20l",
-      label: "Ignite Vetra premium emulsion, 20 L",
+      slug: "ng-frelux-satin-20l",
+      label: "FRELUX Satin paint, 20 L",
       coverageM2PerL: 10,
     },
     primer: {
@@ -644,18 +646,19 @@ export function buildHomeSamples(): HomeSamples {
     currency: SAMPLE_CURRENCY,
     currencySymbol: SAMPLE_CURRENCY_SYMBOL,
     priceBookVersion: BUNDLED_BOOK_VERSION,
-    pricedOn: "2026-10-13",
+    pricedOn: "Mixed source dates; see line-level source notes",
   };
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// The full building: ground floor to roof, then plastering, ceiling and paint.
+// Building estimate: priced engine stages plus separately identified exclusions.
 //
 // The build-to-roof engine stops at the roof by design and says so in its own
 // limitations: no plastering, no ceiling, no paint, and doors and windows are
-// wall deductions only. A "full building cost" therefore has to compose it with
-// the finishing engines, which is what this section does. The doors and windows
-// are counted from the preset and shown as unpriced, because this market has no
+// wall deductions only. This estimate composes the priced structural stages
+// with finishing-engine quantities, while leaving design-dependent work,
+// openings and unsupported local rates explicitly unpriced. The doors and
+// windows are counted from the preset and shown as unpriced, because this market has no
 // verified door or window rate and FRELUX does not invent one.
 // ───────────────────────────────────────────────────────────────────────────
 
@@ -931,6 +934,10 @@ export function buildFullBuildingSample(): FullBuildingSample {
       stages,
       pricedTotal,
       unpriced: [
+        {
+          label: "Reinforced-concrete frame and carpentry",
+          detail: "Columns, beams, lintels, reinforcement, formwork and roof timber require a project-specific engineer/carpenter schedule; no quantities or prices are assumed here",
+        },
         {
           label: "Doors and windows",
           detail: `${doors} doors and ${windows} windows counted, rate required`,

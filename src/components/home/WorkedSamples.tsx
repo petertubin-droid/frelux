@@ -5,25 +5,19 @@ import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { formatByCode } from "@/lib/international/currency-format";
 import { useLanguage } from "@/lib/i18n";
+import { useMarket } from "@/lib/international/market-context";
 import {
   buildFullBuildingSample,
   buildHomeSamples,
 } from "@/lib/home/bungalow-sample";
 
 /**
- * The homepage's worked examples: a whole 2 bedroom bungalow, costed.
- *
- * Every figure is produced by the engines and the bundled price book at build
- * time (see src/lib/home/bungalow-sample.ts), so the numbers a visitor reads
- * here are the numbers the calculators return, and the same block is rendered
- * into the prerendered HTML. Nothing on this section is typed in by hand, and
- * there is no illustrative rate anywhere in it.
- *
- * The paint calculator sample that follows this section is the fourth example;
- * it stays interactive because paint is the tool most visitors arrive for.
+ * Nigeria-reference worked examples. Quantities use the listed takeoff engines;
+ * prices are not global, and design-dependent scope remains explicitly excluded.
  */
 export default function WorkedSamples() {
   const { t } = useLanguage();
+  const { market, marketCode } = useMarket();
   const sample = buildHomeSamples();
   const full = buildFullBuildingSample();
   const money = (value: number) => formatByCode(value, sample.currency);
@@ -55,15 +49,21 @@ export default function WorkedSamples() {
             </span>
           }
           subtitle={t(
-            "The same building measured three ways: a full cost breakdown in three finish tiers, the blockwork on its own, and the ceiling. Every quantity comes from the engine the calculator page runs, priced from the bundled price book for the market, with the verification date shown.",
+            "A Nigeria reference estimate in three finish tiers, with separate blockwork and ceiling takeoffs. Quantities come from the listed engines; local price coverage and exclusions are shown, and this is not a construction design or complete priced BOQ.",
           )}
         />
 
-        {/* ── Sample 1: the full building, ground floor to roof ─────────── */}
+        <p className="mx-auto mt-6 max-w-5xl rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-muted-foreground">
+          {marketCode === "NG"
+            ? t("This is a Nigeria reference sample, priced in NGN. It is an indicative estimate, not a construction design or a complete priced BOQ.")
+            : t("FRELUX supports 43 construction-market typologies, but this worked sample only contains Nigeria pricing. Your selected market is") + ` ${market.countryName} (${market.currencyCode})` + t("; the sample remains in NGN and is not converted. Local material, labour and code-specific rates are not available here.")}
+        </p>
+
+        {/* ── Sample 1: priced-stage estimate ─────────── */}
         <div className="mx-auto mt-12 max-w-5xl overflow-hidden rounded-2xl border border-border bg-card shadow-sm dark:border-white/10 dark:bg-background">
           <div className="border-b border-border px-5 py-4 dark:border-white/10">
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              {t("Sample 1 · Build to roof, full building cost")}
+              {t("Sample 1 · Build-to-roof reference estimate")}
             </p>
             <h3 className="mt-1 font-display text-xl font-bold text-foreground dark:text-primary-foreground">
               {full.building.label}
@@ -77,7 +77,7 @@ export default function WorkedSamples() {
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
               {t(
-                "From site and foundation through ground floor, walls, structural frame and roof, then plastering, ceiling and paint. Structure and quantities come from the Build-to-Roof engine and the finishing engines, priced from the engine's Nigerian reference rates and the bundled price book.",
+                "From site and foundation through ground floor, walls and roof, then plastering, ceiling and paint. Structural frame design, reinforcement, formwork, roof carpentry, and openings require project-specific schedules and are excluded from the priced total.",
               )}
             </p>
           </div>
@@ -101,7 +101,7 @@ export default function WorkedSamples() {
                     className="mt-2 flex h-6 w-full overflow-hidden rounded-md bg-muted"
                     role="img"
                     aria-label={t(
-                      `${tier.label} full building total ${money(tier.pricedTotal)}`,
+                      `${tier.label} priced-stage estimate ${money(tier.pricedTotal)}`,
                     )}
                   >
                     <div
@@ -176,7 +176,7 @@ export default function WorkedSamples() {
               <tfoot>
                 <tr className="border-t border-border font-semibold dark:border-white/10">
                   <th scope="row" className="py-2 text-left">
-                    {t("Total, priced stages")}
+                    {t("Total, priced stages only")}
                   </th>
                   {full.tiers.map((tier) => (
                     <td
@@ -332,7 +332,7 @@ export default function WorkedSamples() {
 
         <p className="mx-auto mt-6 max-w-5xl text-xs text-muted-foreground">
           {t(
-            "Prices are the bundled book's verified retail rows for this market, with the verification date on every rate. Where a market has no verified price, the line is shown as unpriced rather than estimated. Quantities are estimates from the engines, not a fixed-price quotation: confirm sizes and rates with your supplier before ordering.",
+            "This worked example is priced in NGN only. Rate provenance is shown per line; FRELUX Matt and Satin prices were owner-provided and are not independently verified. Frame design, roof carpentry, and openings remain excluded where no approved schedule or quote is available. Engine quantities and assumed paint coverage must be verified before use.",
           )}
         </p>
       </Container>

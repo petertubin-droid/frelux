@@ -97,23 +97,15 @@ const fullTierRows = full.tiers
   .join("");
 
 const html = `<h2>What a 2 bedroom bungalow costs: worked examples</h2>
-<p>These are worked examples, not illustrations. The building is FRELUX's ${escape(
-  sample.building.label,
-)} preset (${sample.building.rooms} rooms, ${sample.building.wallAreaM2} m² of wall, ${sample.building.floorAreaM2} m² of floor). Quantities come from the engines the calculator pages run; money comes from the bundled price book for ${escape(
-  sample.market,
-)} (${escape(sample.priceBookVersion)}), with the verification date on every rate.</p>
-<h3>Sample 1: build to roof, full building cost in three tiers</h3>
-<p>The whole building: foundation, ground floor, walls, frame and roof from the Build-to-Roof engine (${escape(
-  money(full.structure.grandTotal),
-)} with labour and contingency), then plastering (${escape(
-  money(full.plastering.cost),
-)} over ${full.plastering.areaM2} m²), ceiling and paint. ${full.openings.doors} doors and ${full.openings.windows} windows are counted but unpriced: this market has no verified rate.</p>
+<p>${escape(sample.building.label)} (${sample.building.rooms} rooms, ${sample.building.wallAreaM2} m² walls, ${sample.building.floorAreaM2} m² floor). Engine takeoffs use NG reference prices and line-level source notes. Only Nigeria pricing is shown; the 43 typologies do not mean 43 verified price books, and no currency conversion is applied.</p>
+<h3>Sample 1: build-to-roof reference estimate (priced stages only)</h3>
+<p>Priced engine stages cover foundation, ground floor, walls and roof (${escape(money(full.structure.grandTotal))} with labour and contingency), plus plastering (${escape(money(full.plastering.cost))} over ${full.plastering.areaM2} m²), ceiling and paint. Engineer-designed frame, rebar, formwork, roof carpentry, and ${full.openings.doors} doors/${full.openings.windows} windows are excluded pending drawings and quotes.</p>
 <table><caption>Bill of quantities by stage, ${escape(
   full.currency,
 )}, three finish tiers</caption><thead><tr><th scope="col">Stage</th>${full.tiers
   .map((tier) => `<th scope="col">${escape(tier.label)}</th>`)
   .join("")}</tr></thead><tbody>${fullRows}</tbody></table>
-<p>Priced totals: ${full.tiers.map((tier) => `${escape(tier.label)} ${escape(money(tier.pricedTotal))}`).join(", ")}.</p>
+<p>Priced-stage totals only: ${full.tiers.map((tier) => `${escape(tier.label)} ${escape(money(tier.pricedTotal))}`).join(", ")}.</p>
 <h3>Sample 2: masonry and blockwork for the same bungalow</h3>
 <p>${escape(sample.blockwork.blockName)}: ${sample.blockwork.blocks.toLocaleString("en-NG")} blocks at ${sample.blockwork.blocksPerM2} per m² of wall (10 mm joint, 5% waste), ${sample.blockwork.cementBags} bags of cement and ${sample.blockwork.sandM3} m³ of sand, ${escape(
   money(sample.blockwork.cost),
@@ -124,7 +116,7 @@ const html = `<h2>What a 2 bedroom bungalow costs: worked examples</h2>
 )} for the standard ceiling.</p>
 <h3>Sample 4: paint for the same walls</h3>
 <p>Paint takeoff: ${sample.paint.areaM2} m², two coats, assumed coverage 10 m²/L: ${sample.paint.litres} L, or ${sample.paint.pails} × 20 L pails.</p>
-<p><small>Quantities are engine estimates, not a fixed-price quotation. Where a market has no verified price for a material, FRELUX shows the line as unpriced rather than estimating it. Confirm sizes and rates with your supplier before ordering.</small></p>`;
+<p><small>Quantities are engine estimates, not a fixed-price quotation. FRELUX Matt (20 L, ₦50,000) and Satin (20 L, ₦100,000) prices were supplied by the owner and are not independently verified; paint coverage is an assumption. Missing rates or engineering quantities are not estimated. Confirm sizes and rates with your supplier before ordering.</small></p>`;
 
 const data = {
   generatedBy: "scripts/generate-home-samples.mjs",

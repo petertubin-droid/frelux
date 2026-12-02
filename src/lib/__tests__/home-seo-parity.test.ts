@@ -137,7 +137,7 @@ describe("sample bill of quantities", () => {
       (line) => line.rate !== null,
     ).reduce((sum, line) => sum + line.qty * (line.rate as number), 0);
     expect(SAMPLE_BOQ_SUBTOTAL).toBe(recomputed);
-    expect(SAMPLE_BOQ_SUBTOTAL).toBe(359400);
+    expect(SAMPLE_BOQ_SUBTOTAL).toBe(367400);
   });
 
   it("ships the PDF the page links to", () => {
@@ -154,7 +154,7 @@ describe("sample bill of quantities", () => {
     expect(home).toMatch(
       /<h2>What a 2 bedroom bungalow costs: worked examples<\/h2>/,
     );
-    expect(home).toMatch(/Sample 1: build to roof, full building cost/);
+    expect(home).toMatch(/Sample 1: build-to-roof reference estimate/);
     expect(home).toMatch(/Sample 2: masonry and blockwork/);
     expect(home).toContain(
       HOME_SAMPLES.blockwork.blocks.toLocaleString("en-NG"),

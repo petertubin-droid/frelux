@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildFullBuildingSample,
   buildHomeSamples,
+  getSampleMarkets,
 } from "@/lib/home/bungalow-sample";
 import { findBuildingPreset } from "@/lib/measurement/building-presets";
 import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
@@ -196,7 +197,7 @@ describe("homepage sample: the full building, ground floor to roof", () => {
     }
   });
 
-  it("prices researched paint products, measured coverage and primer for every tier", () => {
+  it("uses the requested FRELUX paint prices while labeling coverage assumptions", () => {
     const economy = full.tiers.find((tier) => tier.key === "economy")!;
     const standard = full.tiers.find((tier) => tier.key === "standard")!;
     const luxury = full.tiers.find((tier) => tier.key === "luxury")!;
@@ -223,24 +224,26 @@ describe("homepage sample: the full building, ground floor to roof", () => {
       standardPaint.lines.find((line) => line.label.includes("primer"))?.rate,
     ).toBe(42300);
     expect(
-      standardPaint.lines.find((line) => line.label.includes("Ignite Optima"))
+      standardPaint.lines.find((line) => line.label.includes("FRELUX Matt"))
         ?.rate,
-    ).toBe(41230);
+    ).toBe(50000);
     expect(
-      standardPaint.lines.find((line) => line.label.includes("Ignite Optima"))
+      standardPaint.lines.find((line) => line.label.includes("FRELUX Matt"))
         ?.source,
-    ).toContain("Ignite Paints");
-    expect(standardPaint.total).toBe(208290);
+    ).toContain("FRELUX");
+    expect(standardPaint.total).toBe(234600);
+    expect(standardPaint.lines.find((line) => line.label.includes("FRELUX Matt"))?.source).toContain("not independently verified");
 
     const luxuryPaint = paint(luxury);
     expect(
       luxuryPaint.lines.find((line) => line.label.includes("primer"))?.rate,
     ).toBe(42300);
     expect(
-      luxuryPaint.lines.find((line) => line.label.includes("Ignite Vetra"))
+      luxuryPaint.lines.find((line) => line.label.includes("FRELUX Satin"))
         ?.rate,
-    ).toBe(52276);
-    expect(luxuryPaint.total).toBe(241428);
+    ).toBe(100000);
+    expect(luxuryPaint.total).toBe(384600);
+    expect(luxuryPaint.lines.find((line) => line.label.includes("FRELUX Satin"))?.source).toContain("not independently verified");
   });
 
   it("keeps the tiers in order and the structure identical", () => {
@@ -262,8 +265,13 @@ describe("homepage sample: the full building, ground floor to roof", () => {
       const openings = tier.stages.find((stage) => stage.key === "openings")!;
       expect(openings.priced).toBe(false);
       expect(openings.total).toBeNull();
-      expect(tier.unpriced.length).toBe(1);
+      expect(tier.unpriced.length).toBe(2);
     }
+  });
+
+  it("does not invent structural-frame quantities or prices without a design schedule", () => {
+    const exclusions = full.tiers[0].unpriced.map((item) => item.label).join(" ");
+    expect(exclusions).toContain("Reinforced-concrete frame and carpentry");
   });
 
   it("reconciles the stage totals with the engine's grand total", () => {
