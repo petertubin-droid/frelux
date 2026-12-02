@@ -104,12 +104,12 @@ const KEYWORD_SECTIONS: Array<{ test: RegExp; code: string; title: string }> = [
     code: "06",
     title: "Reinforcement",
   },
+  { test: /block|brick|masonry|mortar/i, code: "07", title: "Blockwork" },
   {
     test: /cement|sand|granite|gravel|aggregate|hardcore|concrete|blinding/i,
     code: "05",
     title: "Concrete Works",
   },
-  { test: /block|brick|masonry|mortar/i, code: "07", title: "Blockwork" },
   {
     test: /excavat|earthwork|filling|backfill|soil/i,
     code: "03",
@@ -216,9 +216,19 @@ function resolveCalculator(
   return null;
 }
 
-function sectionFor(name: string, fallback: { code: string; title: string }) {
+export function sectionFor(
+  name: string,
+  fallback: { code: string; title: string },
+) {
   const hit = KEYWORD_SECTIONS.find((k) => k.test.test(name));
   return hit ? { code: hit.code, title: hit.title } : fallback;
+}
+
+export function inferSectionFromDescription(
+  name: string,
+  fallback = { code: "01", title: "Preliminaries" },
+) {
+  return sectionFor(name, fallback);
 }
 
 interface QuantityRow {

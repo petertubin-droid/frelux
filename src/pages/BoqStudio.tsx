@@ -88,7 +88,11 @@ import {
   resolveBranding,
   resolveBrandStudioAccess,
 } from "@/lib/brand-studio";
-import { ShieldCheck, ExternalLink } from "lucide-react";
+import { ShieldCheck, ExternalLink, FileSpreadsheet } from "lucide-react";
+import {
+  parseSpreadsheetBoq,
+  type SpreadsheetImportResult,
+} from "@/lib/boq/spreadsheet-import";
 import {
   SAMPLE_BUNGALOW_VERIFICATION,
   SAMPLE_VERIFIED_BUNGALOW_BOQ,
@@ -146,6 +150,9 @@ export default function BoqStudio() {
     null,
   );
   const [importPreviews, setImportPreviews] = useState<ImportPreview[]>([]);
+  const [spreadsheetResult, setSpreadsheetResult] =
+    useState<SpreadsheetImportResult | null>(null);
+  const [spreadsheetBusy, setSpreadsheetBusy] = useState(false);
   const [selectedImports, setSelectedImports] = useState<
     Record<string, boolean>
   >({});
@@ -355,6 +362,65 @@ export default function BoqStudio() {
       `Imported ${added} line${added === 1 ? "" : "s"}${skipped ? `, skipped ${skipped} duplicate(s)` : ""}.`,
     );
     setSelectedImports({});
+  };
+
+  const handleSpreadsheetUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSpreadsheetBusy(true);
+    try {
+      const isXlsx = file.name.toLowerCase().endsWith(".xlsx");
+      if (isXlsx) {
+        const buffer = await file.arrayBuffer();
+        const res = parseSpreadsheetBoq(new Uint8Array(buffer), file.name);
+        setSpreadsheetResult(res);
+        if (res.validLines.length === 0) {
+          toast.error(
+            t("No valid BOQ items could be extracted from this Excel file."),
+          );
+        } else {
+          toast.success(
+            `Parsed ${res.validLines.length} items from ${file.name}. Review and merge below.`,
+          );
+        }
+      } else {
+        const text = await file.text();
+        const res = parseSpreadsheetBoq(text, file.name);
+        setSpreadsheetResult(res);
+        if (res.validLines.length === 0) {
+          toast.error(
+            t("No valid BOQ items could be extracted from this CSV file."),
+          );
+        } else {
+          toast.success(
+            `Parsed ${res.validLines.length} items from ${file.name}. Review and merge below.`,
+          );
+        }
+      }
+    } catch (err) {
+      toast.error(
+        t("Could not parse spreadsheet: ") +
+          (err instanceof Error ? err.message : String(err)),
+      );
+    } finally {
+      setSpreadsheetBusy(false);
+      e.target.value = "";
+    }
+  };
+
+  const mergeSpreadsheetLines = () => {
+    if (!doc || !spreadsheetResult) return;
+    const { sections, added, skipped } = mergeImportedLines(
+      doc.sections,
+      spreadsheetResult.validLines,
+    );
+    patch({ sections });
+    toast.success(
+      `Imported ${added} item${added === 1 ? "" : "s"} from ${spreadsheetResult.fileName}${skipped ? ` (${skipped} skipped)` : ""}.`,
+    );
+    setSpreadsheetResult(null);
   };
 
   const handleSave = async () => {
@@ -1179,6 +1245,100 @@ export default function BoqStudio() {
                       </span>
                     </label>
                   ))}
+                </div>
+              )}
+            </section>
+
+            <section className={CARD}>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                    <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                    {t("Import spreadsheet (.xlsx / .csv)")}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {t(
+                      "Upload an external bill of quantities, takeoff sheet, or subcontractor rate schedule.",
+                    )}
+                  </p>
+                </div>
+                <label className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-sm hover:bg-slate-50">
+                  <input
+                    type="file"
+                    accept=".xlsx,.csv,.tsv"
+                    className="hidden"
+                    onChange={handleSpreadsheetUpload}
+                    disabled={spreadsheetBusy}
+                  />
+                  {spreadsheetBusy
+                    ? t("Reading file…")
+                    : t("Upload spreadsheet")}
+                </label>
+              </div>
+
+              {spreadsheetResult && (
+                <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-semibold text-emerald-950">
+                        {spreadsheetResult.fileName} (
+                        {spreadsheetResult.format.toUpperCase()})
+                      </div>
+                      <div className="text-xs text-emerald-800">
+                        {spreadsheetResult.validLines.length} item
+                        {spreadsheetResult.validLines.length === 1
+                          ? ""
+                          : "s"}{" "}
+                        parsed across standard trade divisions.
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSpreadsheetResult(null)}
+                        className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                      >
+                        {t("Dismiss")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={mergeSpreadsheetLines}
+                        className="rounded bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 shadow-sm"
+                      >
+                        {t("Merge into BOQ")}
+                      </button>
+                    </div>
+                  </div>
+
+                  {spreadsheetResult.warnings.length > 0 && (
+                    <div className="mt-2 space-y-0.5 text-xs text-amber-700">
+                      {spreadsheetResult.warnings.slice(0, 2).map((w, idx) => (
+                        <div key={idx}>⚠️ {w}</div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="mt-2 max-h-36 overflow-auto divide-y divide-emerald-100 rounded border border-emerald-200 bg-white text-xs">
+                    {spreadsheetResult.validLines.slice(0, 8).map((l, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-between p-1.5"
+                      >
+                        <span className="truncate pr-2 text-slate-800">
+                          {l.description}
+                        </span>
+                        <span className="shrink-0 font-medium text-slate-600">
+                          {l.quantity} {l.unit}{" "}
+                          {l.material_rate ? `@ ${money(l.material_rate)}` : ""}
+                        </span>
+                      </div>
+                    ))}
+                    {spreadsheetResult.validLines.length > 8 && (
+                      <div className="p-1.5 text-center text-slate-400 text-[11px]">
+                        + {spreadsheetResult.validLines.length - 8} more items
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </section>
