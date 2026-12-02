@@ -34,6 +34,8 @@ const SITE_URL = (
 // listed here: netlify.toml 301-redirects them to the consolidated calculator routes, and a
 // sitemap must only contain canonical 200 URLs. Listing them made Google flag 240 sitemap
 // URLs with 6 redirects.
+import { TOOL_PATHS } from "./tool-paths.mjs";
+
 const STATIC_PATHS = [
   "/",
   "/learn/build-in-nigeria-from-abroad/",
@@ -215,6 +217,15 @@ const STATIC_PATHS = [
   "/market/nz/",
   "/global-markets/",
 ];
+// Every catalogued tool, from the catalogue itself. The list above is hand-kept
+// and had drifted: tools shipped in the app (steel weight, section properties,
+// beam analysis and the whole site and preliminaries batch) were absent from the
+// sitemap a crawler actually fetched, because this function shadows the
+// generated static file. Merging the generated list makes a new tool appear
+// here without anyone remembering a second time.
+for (const path of TOOL_PATHS) {
+  if (!STATIC_PATHS.includes(path)) STATIC_PATHS.push(path);
+}
 
 function escapeXml(str) {
   return String(str)

@@ -92,3 +92,22 @@ writeFileSync("src/config/tool-index.ts", file);
 console.log(
   `wrote ${routes.length} routes and ${groups.reduce((n, g) => n + g.tools.length, 0)} menu entries`,
 );
+
+// ── Netlify sitemap function ───────────────────────────────────────────────
+// The live /sitemap.xml is served by netlify/functions/sitemap.js, which kept
+// its own hand-maintained path list and shadowed the generated static sitemap.
+// That is why tools shipped in the app were absent from the sitemap a crawler
+// actually fetched. The same catalogue now writes the function's list, so a new
+// tool is listed the moment it is catalogued and the two cannot drift.
+const functionFile = `/**
+ * GENERATED FILE. Regenerate with: npm run tools:index
+ *
+ * Canonical tool routes for the Netlify sitemap function. Read by
+ * netlify/functions/sitemap.js so the live sitemap lists every catalogued tool
+ * instead of a hand-kept subset.
+ */
+export const TOOL_PATHS = ${JSON.stringify(routes.map((r) => r + "/"), null, 2)};
+`;
+
+writeFileSync("netlify/functions/tool-paths.mjs", functionFile);
+console.log(`wrote ${routes.length} tool paths for the sitemap function`);
