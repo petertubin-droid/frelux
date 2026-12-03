@@ -1,0 +1,731 @@
+import { useState, useEffect } from "react";
+import {
+  X,
+  Plus,
+  Loader2,
+  Building2,
+  MapPin,
+  DollarSign,
+  Globe,
+  Package,
+} from "lucide-react";
+import {
+  adminCreateSupplierListing,
+  fetchProductCategories,
+} from "@/lib/marketplace-products";
+import type {
+  DbProductCategory,
+  ProductCondition,
+} from "@/types/marketplace-products";
+import { COUNTRY_OPTIONS } from "@/lib/international/countries";
+import { useToast } from "@/components/ui/Toast";
+
+interface AdminAddMarketplaceListingModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess?: () => void;
+}
+
+const DEFAULT_CATEGORIES = [
+  { slug: "cement-aggregates", name: "Cement, Sand & Aggregates" },
+  { slug: "iron-steel", name: "Structural Steel & Iron Rods" },
+  { slug: "building-materials", name: "Blocks, Bricks & Masonry" },
+  { slug: "roofing", name: "Roofing Sheets & Gutters" },
+  { slug: "painting-materials", name: "Paints, Primers & Wall Finishes" },
+  { slug: "flooring", name: "Tiles, Marble & Granite" },
+  { slug: "pop-ceiling", name: "POP & Suspended Ceilings" },
+  { slug: "plumbing", name: "Plumbing, Pipes & Sanitary Ware" },
+  { slug: "electrical", name: "Electrical, Cables & Solar" },
+  { slug: "doors-windows", name: "Doors, Windows & Security Glass" },
+  { slug: "tools-kits", name: "Construction Equipment & Power Tools" },
+  { slug: "services", name: "Specialist Site & Trade Services" },
+];
+
+const COMMON_CURRENCIES = [
+  { code: "NGN", label: "NGN (₦ - Nigerian Naira)" },
+  { code: "USD", label: "USD ($ - US Dollar)" },
+  { code: "GHS", label: "GHS (GH₵ - Ghanaian Cedi)" },
+  { code: "KES", label: "KES (KSh - Kenyan Shilling)" },
+  { code: "ZAR", label: "ZAR (R - South African Rand)" },
+  { code: "GBP", label: "GBP (£ - British Pound)" },
+  { code: "EUR", label: "EUR (€ - Euro)" },
+  { code: "CAD", label: "CAD ($ - Canadian Dollar)" },
+  { code: "AUD", label: "AUD ($ - Australian Dollar)" },
+];
+
+const UNIT_OPTIONS = [
+  "bag",
+  "tonne",
+  "piece",
+  "m²",
+  "trip",
+  "truckload",
+  "litre",
+  "bundle",
+  "drum",
+  "kg",
+  "unit",
+  "day",
+];
+
+export default function AdminAddMarketplaceListingModal({
+  isOpen,
+  onClose,
+  onSuccess,
+}: AdminAddMarketplaceListingModalProps) {
+  const { success: toastSuccess, error: toastError } = useToast();
+
+  const [categories, setCategories] = useState<DbProductCategory[]>([]);
+  const [, setLoadingCats] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Form states
+  const [categorySlug, setCategorySlug] = useState("cement-aggregates");
+  const [categoryId, setCategoryId] = useState("");
+
+  // Supplier info
+  const [supplierName, setSupplierName] = useState("");
+  const [contactPerson, setContactPerson] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactWhatsapp, setContactWhatsapp] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [supplierAddress, setSupplierAddress] = useState("");
+  const [supplierWebsite] = useState("");
+  const [verificationLevel, setVerificationLevel] =
+    useState("platform_verified");
+
+  // Product & pricing
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [brand, setBrand] = useState("");
+  const [price, setPrice] = useState("");
+  const [compareAtPrice, setCompareAtPrice] = useState("");
+  const [currency, setCurrency] = useState("NGN");
+  const [unit, setUnit] = useState("bag");
+  const [condition] = useState<ProductCondition>("new");
+  const [quantity, setQuantity] = useState("100");
+  const [minOrderQty, setMinOrderQty] = useState("");
+
+  // Location & Fulfillment
+  const [country, setCountry] = useState("NG");
+  const [state, setState] = useState("");
+  const [city, setCity] = useState("");
+  const [area, setArea] = useState("");
+  const [deliveryAvailable, setDeliveryAvailable] = useState(true);
+  const [deliveryFee] = useState("");
+  const [deliveryTerms] = useState("");
+  const [pickupAvailable, setPickupAvailable] = useState(true);
+  const [leadTime, setLeadTime] = useState("Immediate / Same-day");
+
+  // Media & SEO
+  const [imageUrl, setImageUrl] = useState("");
+  const [isFeatured, setIsFeatured] = useState(true);
+  const [seoIndexable, setSeoIndexable] = useState(true);
+  const [seoTitle] = useState("");
+  const [seoDescription] = useState("");
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setLoadingCats(true);
+    fetchProductCategories()
+      .then((cats) => {
+        setCategories(cats);
+        if (cats.length > 0) {
+          setCategoryId(cats[0].id);
+          setCategorySlug(cats[0].slug);
+        }
+      })
+      .catch(() => {
+        // Fallback to default categories
+      })
+      .finally(() => setLoadingCats(false));
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!supplierName.trim()) {
+      toastError("Supplier name is required");
+      return;
+    }
+    if (!contactPhone.trim()) {
+      toastError("Contact phone number is required");
+      return;
+    }
+    if (!title.trim()) {
+      toastError("Listing title is required");
+      return;
+    }
+    if (!price || isNaN(parseFloat(price)) || parseFloat(price) <= 0) {
+      toastError("Please enter a valid price");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await adminCreateSupplierListing({
+        title: title.trim(),
+        category_id: categoryId || undefined,
+        category_slug: categorySlug,
+        price: parseFloat(price),
+        compare_at_price: compareAtPrice
+          ? parseFloat(compareAtPrice)
+          : undefined,
+        currency,
+        unit,
+        condition,
+        quantity: parseInt(quantity, 10) || 100,
+        brand: brand.trim() || undefined,
+        description: description.trim() || undefined,
+        // Supplier Details
+        supplier_name: supplierName.trim(),
+        contact_phone: contactPhone.trim(),
+        contact_whatsapp: contactWhatsapp.trim() || contactPhone.trim(),
+        contact_email: contactEmail.trim() || undefined,
+        contact_person: contactPerson.trim() || undefined,
+        supplier_address: supplierAddress.trim() || undefined,
+        supplier_website: supplierWebsite.trim() || undefined,
+        verification_level: verificationLevel,
+        // Location & Fulfillment
+        location_country: country,
+        location_state: state.trim() || undefined,
+        location_city: city.trim() || undefined,
+        location_area: area.trim() || undefined,
+        delivery_available: deliveryAvailable,
+        delivery_fee: deliveryFee ? parseFloat(deliveryFee) : undefined,
+        delivery_terms: deliveryTerms.trim() || undefined,
+        pickup_available: pickupAvailable,
+        min_order_qty: minOrderQty.trim() || undefined,
+        lead_time: leadTime.trim() || undefined,
+        // Media & SEO
+        images: imageUrl.trim() ? [imageUrl.trim()] : undefined,
+        is_featured: isFeatured,
+        seo_indexable: seoIndexable,
+        seo_title: seoTitle.trim() || undefined,
+        seo_description: seoDescription.trim() || undefined,
+      });
+
+      toastSuccess("Supplier listing published successfully to marketplace!");
+      onSuccess?.();
+      onClose();
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to publish listing";
+      toastError(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="admin-add-listing-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-200"
+    >
+      <div className="relative my-8 w-full max-w-3xl rounded-2xl border border-border/80 bg-card p-6 shadow-2xl dark:border-white/10 dark:bg-card">
+        {/* Close Button */}
+        <button
+          onClick={onClose}
+          aria-label="Close dialog"
+          className="absolute right-4 top-4 rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <X className="h-5 w-5" />
+        </button>
+
+        {/* Modal Header */}
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-purple">
+          <Building2 className="h-4 w-4" />
+          <span>Admin Marketplace Management</span>
+        </div>
+        <h2
+          id="admin-add-listing-title"
+          className="mt-1 text-2xl font-bold text-foreground dark:text-primary-foreground"
+        >
+          Add Supplier Listing by Category
+        </h2>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Publish verified building material supplier listings with contact
+          info, depot locations, direct prices, and search engine prerendering.
+        </p>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+          {/* Section 1: Category & Material Category */}
+          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+              <Package className="h-4 w-4 text-brand-purple" />
+              <span>1. Material Category</span>
+            </h3>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  Select Category *
+                </label>
+                <select
+                  aria-label="Select Category"
+                  value={categorySlug}
+                  onChange={(e) => {
+                    const slug = e.target.value;
+                    setCategorySlug(slug);
+                    const match = categories.find((c) => c.slug === slug);
+                    if (match) setCategoryId(match.id);
+                  }}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                >
+                  {(categories.length > 0
+                    ? categories
+                    : DEFAULT_CATEGORIES
+                  ).map((cat) => (
+                    <option key={cat.slug} value={cat.slug}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  Brand / Manufacturer
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Dangote, BUA, Lafarge, Dulux"
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Section 2: Supplier & Contact Info */}
+          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+              <Building2 className="h-4 w-4 text-emerald-500" />
+              <span>2. Building Material Supplier & Contact Details</span>
+            </h3>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  Supplier / Company Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Dangote Direct Supply Depot"
+                  value={supplierName}
+                  onChange={(e) => setSupplierName(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  Contact Person / Sales Rep
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Alhaji Ibrahim"
+                  value={contactPerson}
+                  onChange={(e) => setContactPerson(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  Contact Phone Number *
+                </label>
+                <input
+                  type="tel"
+                  required
+                  placeholder="e.g. +234 803 123 4567"
+                  value={contactPhone}
+                  onChange={(e) => setContactPhone(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  WhatsApp Number (for instant quotes)
+                </label>
+                <input
+                  type="tel"
+                  placeholder="e.g. +234 803 123 4567"
+                  value={contactWhatsapp}
+                  onChange={(e) => setContactWhatsapp(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  Contact Email
+                </label>
+                <input
+                  type="email"
+                  placeholder="sales@supplier.com"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  Verification Badge
+                </label>
+                <select
+                  aria-label="Verification Badge"
+                  value={verificationLevel}
+                  onChange={(e) => setVerificationLevel(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                >
+                  <option value="platform_verified">
+                    Platform Verified Supplier
+                  </option>
+                  <option value="identity_checked">Direct Factory Depot</option>
+                  <option value="documents_reviewed">
+                    Documents Reviewed & Registered
+                  </option>
+                  <option value="unverified">Community Supplier</option>
+                </select>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="text-xs font-medium text-foreground">
+                  Depot / Yard Physical Address *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Plot 14 Idu Industrial Estate, Off Airport Road, Abuja"
+                  value={supplierAddress}
+                  onChange={(e) => setSupplierAddress(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Section 3: Product Listing Details & Pricing */}
+          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+              <DollarSign className="h-4 w-4 text-amber-500" />
+              <span>3. Listing Title, Specifications & Pricing</span>
+            </h3>
+
+            <div>
+              <label className="text-xs font-medium text-foreground">
+                Listing Title / Headline *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Dangote 3X 42.5R Portland Cement (50kg Bag) - Bulk & Site Delivery"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-medium text-foreground">
+                Description / Specifications
+              </label>
+              <textarea
+                rows={3}
+                placeholder="Provide detailed supply terms, grade specifications, minimum orders, test certificates, and site offloading notes..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  Price *
+                </label>
+                <input
+                  type="number"
+                  required
+                  step="any"
+                  min="0.01"
+                  placeholder="e.g. 10500"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  Currency
+                </label>
+                <select
+                  aria-label="Currency"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                >
+                  {COMMON_CURRENCIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  Pricing Unit
+                </label>
+                <select
+                  aria-label="Pricing Unit"
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                >
+                  {UNIT_OPTIONS.map((u) => (
+                    <option key={u} value={u}>
+                      per {u}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  Compare-At Price (Discount)
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  placeholder="e.g. 12000"
+                  value={compareAtPrice}
+                  onChange={(e) => setCompareAtPrice(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  Minimum Order (MOQ)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. 50 bags, 1 tonne"
+                  value={minOrderQty}
+                  onChange={(e) => setMinOrderQty(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  In-Stock Quantity
+                </label>
+                <input
+                  type="number"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Section 4: Location & Delivery Logistics */}
+          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+              <MapPin className="h-4 w-4 text-red-500" />
+              <span>4. Location & Fulfillment Coverage</span>
+            </h3>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  Country
+                </label>
+                <select
+                  aria-label="Country"
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                >
+                  {COUNTRY_OPTIONS.map((grp) => (
+                    <optgroup key={grp.group} label={grp.group}>
+                      {grp.countries.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  State / Region
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. FCT Abuja, Lagos, Rivers"
+                  value={state}
+                  onChange={(e) => setState(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  City
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Abuja, Ikeja, Port Harcourt"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="text-xs font-medium text-foreground">
+                  Area / Neighborhood
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Idu Industrial Layout, Jabi, Lekki Phase 1"
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-foreground">
+                  Fulfillment Lead Time
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Immediate / 24-48 hrs"
+                  value={leadTime}
+                  onChange={(e) => setLeadTime(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6 pt-2">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={deliveryAvailable}
+                  onChange={(e) => setDeliveryAvailable(e.target.checked)}
+                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
+                />
+                <span>Site Delivery Available</span>
+              </label>
+
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pickupAvailable}
+                  onChange={(e) => setPickupAvailable(e.target.checked)}
+                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
+                />
+                <span>Depot Yard Pickup Available</span>
+              </label>
+            </div>
+          </div>
+
+          {/* Section 5: Media & Search Engine Visibility */}
+          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+              <Globe className="h-4 w-4 text-blue-500" />
+              <span>5. Media & Search Engine Prerendering</span>
+            </h3>
+
+            <div>
+              <label className="text-xs font-medium text-foreground">
+                Image URL (Optional)
+              </label>
+              <input
+                type="url"
+                placeholder="https://... (Leave empty to use automatic high-fidelity category illustration)"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+              />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                If no image is provided, FRELUX will automatically render a
+                custom category illustration badge for this listing.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6 pt-2">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isFeatured}
+                  onChange={(e) => setIsFeatured(e.target.checked)}
+                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
+                />
+                <span>Featured on Marketplace Homepage</span>
+              </label>
+
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={seoIndexable}
+                  onChange={(e) => setSeoIndexable(e.target.checked)}
+                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
+                />
+                <span>Prerender & Index on Search Engines (Google/Bing)</span>
+              </label>
+            </div>
+          </div>
+
+          {/* Modal Actions */}
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={submitting}
+              className="rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-purple px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-brand-purple/90 disabled:opacity-50"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Publishing Listing...</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" />
+                  <span>Publish Listing to Marketplace</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

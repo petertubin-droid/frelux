@@ -2567,6 +2567,318 @@ const routes = [
     ],
   },
   {
+    path: "/marketplace/category/building-materials",
+    title: "Building Materials & Masonry Suppliers | FRELUX Marketplace",
+    description: "Source verified blocks, bricks, stone, and foundation masonry supplies from local depots and manufacturers on FRELUX Marketplace.",
+    priority: "0.8",
+    changefreq: "daily",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Building Materials & Masonry Suppliers",
+        description: "Verified building material suppliers, depots, and wholesale pricing on FRELUX.",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
+          { "@type": "ListItem", position: 3, name: "Building Materials", item: `${SITE_URL}/marketplace/category/building-materials` },
+        ],
+      },
+    ],
+  },
+  {
+    path: "/marketplace/category/cement-aggregates",
+    title: "Cement, Sand & Aggregates Suppliers | FRELUX Marketplace",
+    description: "Compare Portland cement, sharp sand, granite, and gravel rates with direct depot offloading and site haulage.",
+    priority: "0.8",
+    changefreq: "daily",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Cement, Sand & Aggregates Suppliers",
+        description: "Verified cement depots, quarry suppliers, and bulk haulage quotes on FRELUX.",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
+          { "@type": "ListItem", position: 3, name: "Cement & Aggregates", item: `${SITE_URL}/marketplace/category/cement-aggregates` },
+        ],
+      },
+    ],
+  },
+  {
+    path: "/marketplace/category/iron-steel",
+    title: "Structural Steel & Iron Rods Suppliers | FRELUX Marketplace",
+    description: "High-tensile rebar, BRC wire mesh, structural steel H-beams, and binding wire from certified mills and distributors.",
+    priority: "0.8",
+    changefreq: "daily",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Structural Steel & Iron Rods Suppliers",
+        description: "Certified rebar, steel beams, and wholesale iron rod depots on FRELUX.",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
+          { "@type": "ListItem", position: 3, name: "Structural Steel", item: `${SITE_URL}/marketplace/category/iron-steel` },
+        ],
+      },
+    ],
+  },
+  {
+    path: "/marketplace/category/sand-gravel",
+    title: "Sand, Gravel & Aggregates Suppliers | FRELUX Marketplace",
+    description: "Quarry-direct tipper trips of sharp sand, plaster sand, granite gravel, and hardcore filling.",
+    priority: "0.8",
+    changefreq: "daily",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Sand, Gravel & Aggregates Suppliers",
+        description: "Direct tipper haulage, sharp sand, granite, and filling supplies.",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
+          { "@type": "ListItem", position: 3, name: "Sand & Gravel", item: `${SITE_URL}/marketplace/category/sand-gravel` },
+        ],
+      },
+    ],
+  },
+  {
+    path: "/marketplace/category/painting-materials",
+    title: "Paints, Primers & Wall Finishes Suppliers | FRELUX Marketplace",
+    description: "Premium emulsion, satin, gloss, screeding putty, and exterior textured finishes from top paint brands.",
+    priority: "0.8",
+    changefreq: "daily",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Paints, Primers & Wall Finishes Suppliers",
+        description: "Direct paint distributor pricing and decorative finishes on FRELUX.",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
+          { "@type": "ListItem", position: 3, name: "Painting Materials", item: `${SITE_URL}/marketplace/category/painting-materials` },
+        ],
+      },
+    ],
+  },
+  {
+    path: "/marketplace/category/roofing",
+    title: "Roofing Sheets & Gutters Suppliers | FRELUX Marketplace",
+    description: "Stone-coated metal tiles, aluminium corrugated sheets, timber trusses, and rainwater guttering.",
+    priority: "0.8",
+    changefreq: "daily",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Roofing Sheets & Gutters Suppliers",
+        description: "Factory direct roofing sheets, aluminium gutters, and trusses.",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
+          { "@type": "ListItem", position: 3, name: "Roofing", item: `${SITE_URL}/marketplace/category/roofing` },
+        ],
+      },
+    ],
+  },
+  {
+    path: "/marketplace/category/flooring",
+    title: "Tiles, Marble & Flooring Suppliers | FRELUX Marketplace",
+    description: "Vitrified porcelain floor tiles, ceramic wall tiles, granite slabs, tile adhesive, and epoxy grouts.",
+    priority: "0.8",
+    changefreq: "daily",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Tiles, Marble & Flooring Suppliers",
+        description: "Porcelain tiles, marble slabs, and adhesives from certified distributors.",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
+          { "@type": "ListItem", position: 3, name: "Tiles & Flooring", item: `${SITE_URL}/marketplace/category/flooring` },
+        ],
+      },
+    ],
+  },
+  {
+    path: "/marketplace/category/pop-ceiling",
+    title: "POP & Suspended Ceilings Suppliers | FRELUX Marketplace",
+    description: "Plaster of Paris (POP) cement, gypsum plasterboards, suspended metal grid tees, and cornices.",
+    priority: "0.8",
+    changefreq: "daily",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "POP & Suspended Ceilings Suppliers",
+        description: "Gypsum plasterboards, POP cement, and metal framing accessories.",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
+          { "@type": "ListItem", position: 3, name: "POP & Ceiling", item: `${SITE_URL}/marketplace/category/pop-ceiling` },
+        ],
+      },
+    ],
+  },
+  {
+    path: "/marketplace/category/plumbing",
+    title: "Plumbing, Pipes & Sanitary Ware Suppliers | FRELUX Marketplace",
+    description: "PPR, PVC, and HDPE pressure pipes, brass fittings, borehole submersible pumps, and bathroom sanitary fixtures.",
+    priority: "0.8",
+    changefreq: "daily",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Plumbing & Sanitary Ware Suppliers",
+        description: "Pressure pipes, pumps, valves, and sanitary fixtures on FRELUX.",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
+          { "@type": "ListItem", position: 3, name: "Plumbing", item: `${SITE_URL}/marketplace/category/plumbing` },
+        ],
+      },
+    ],
+  },
+  {
+    path: "/marketplace/category/electrical",
+    title: "Electrical, Cables & Solar Suppliers | FRELUX Marketplace",
+    description: "Pure copper building wiring cables, conduit pipes, distribution boards, inverters, and solar panels.",
+    priority: "0.8",
+    changefreq: "daily",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Electrical & Solar Suppliers",
+        description: "Pure copper cables, switchgear, inverters, and solar systems.",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
+          { "@type": "ListItem", position: 3, name: "Electrical & Solar", item: `${SITE_URL}/marketplace/category/electrical` },
+        ],
+      },
+    ],
+  },
+  {
+    path: "/marketplace/category/doors-windows",
+    title: "Doors, Windows & Glass Suppliers | FRELUX Marketplace",
+    description: "Armoured security steel doors, hardwood interior doors, aluminium casement windows, and architectural glass.",
+    priority: "0.8",
+    changefreq: "daily",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Doors, Windows & Glass Suppliers",
+        description: "Security doors, aluminium frames, and glazing supplies.",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
+          { "@type": "ListItem", position: 3, name: "Doors & Windows", item: `${SITE_URL}/marketplace/category/doors-windows` },
+        ],
+      },
+    ],
+  },
+  {
+    path: "/marketplace/category/tools-kits",
+    title: "Construction Tools & Equipment Suppliers | FRELUX Marketplace",
+    description: "Concrete mixers, power tools, tile cutters, scaffoldings, and site safety protective equipment.",
+    priority: "0.8",
+    changefreq: "daily",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Construction Tools & Equipment Suppliers",
+        description: "Concrete mixers, power tools, scaffolding, and site equipment.",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
+          { "@type": "ListItem", position: 3, name: "Tools & Equipment", item: `${SITE_URL}/marketplace/category/tools-kits` },
+        ],
+      },
+    ],
+  },
+  {
+    path: "/marketplace/category/services",
+    title: "Specialist Construction Services | FRELUX Marketplace",
+    description: "Verified contractors, equipment leasing, site soil testing, and construction trade services.",
+    priority: "0.8",
+    changefreq: "daily",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Specialist Construction Services",
+        description: "Verified construction services and site trade specialists on FRELUX.",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
+          { "@type": "ListItem", position: 3, name: "Construction Services", item: `${SITE_URL}/marketplace/category/services` },
+        ],
+      },
+    ],
+  },
+  {
     path: "/pro-connect",
     title:
       "Pro Connect: Find Verified Construction Professionals | FRELUX SMART CALC",

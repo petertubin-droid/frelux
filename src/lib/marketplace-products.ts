@@ -314,3 +314,190 @@ export async function updateInquiryStatus(
     .eq("id", id);
   if (error) throw error;
 }
+
+// ============================================================
+// ADMIN SUPPLIER LISTING CREATION
+// ============================================================
+
+export interface AdminCreateSupplierListingParams {
+  title: string;
+  category_id?: string;
+  category_slug?: string;
+  price: number;
+  compare_at_price?: number;
+  currency?: string;
+  unit?: string;
+  condition?: ProductCondition;
+  quantity?: number;
+  brand?: string;
+  description?: string;
+  // Supplier & Contact Details
+  supplier_name: string;
+  contact_phone: string;
+  contact_whatsapp?: string;
+  contact_email?: string;
+  contact_person?: string;
+  supplier_address?: string;
+  supplier_website?: string;
+  verification_level?: string;
+  // Location & Fulfillment
+  location_country?: string;
+  location_state?: string;
+  location_city?: string;
+  location_area?: string;
+  delivery_available?: boolean;
+  delivery_fee?: number;
+  delivery_terms?: string;
+  pickup_available?: boolean;
+  min_order_qty?: string;
+  lead_time?: string;
+  // Media & SEO
+  images?: string[];
+  is_featured?: boolean;
+  seo_title?: string;
+  seo_description?: string;
+  seo_indexable?: boolean;
+  tags?: string[];
+  specs?: Record<string, string>;
+}
+
+export async function adminCreateSupplierListing(
+  params: AdminCreateSupplierListingParams,
+): Promise<DbMarketplaceProduct> {
+  // Determine seller identity: try current auth user, then fallback to an existing profile
+  let sellerId: string | null = null;
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user?.id) {
+      sellerId = user.id;
+    }
+  } catch {
+    // Auth client unavailable or unauthenticated
+  }
+
+  if (!sellerId) {
+    try {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id")
+        .limit(1)
+        .maybeSingle();
+      if (profile?.id) {
+        sellerId = profile.id;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  // Fallback UUID if no profile is in database
+  if (!sellerId) {
+    sellerId = "00000000-0000-0000-0000-000000000000";
+  }
+
+  // Resolve category ID if category_slug was provided
+  let categoryId = params.category_id || null;
+  if (!categoryId && params.category_slug) {
+    try {
+      const { data: cat } = await supabase
+        .from("marketplace_product_categories")
+        .select("id")
+        .eq("slug", params.category_slug)
+        .maybeSingle();
+      if (cat?.id) {
+        categoryId = cat.id;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  // Build supplier specs
+  const cleanPhone = params.contact_phone.trim();
+  const cleanWhatsapp = (
+    params.contact_whatsapp || params.contact_phone
+  ).trim();
+  const specs: Record<string, string> = {
+    supplier_name: params.supplier_name.trim(),
+    contact_phone: cleanPhone,
+    contact_whatsapp: cleanWhatsapp,
+    verified_supplier: "true",
+    verification_level: params.verification_level || "platform_verified",
+    ...(params.contact_email?.trim()
+      ? { contact_email: params.contact_email.trim() }
+      : {}),
+    ...(params.contact_person?.trim()
+      ? { contact_person: params.contact_person.trim() }
+      : {}),
+    ...(params.supplier_address?.trim()
+      ? { supplier_address: params.supplier_address.trim() }
+      : {}),
+    ...(params.supplier_website?.trim()
+      ? { supplier_website: params.supplier_website.trim() }
+      : {}),
+    ...(params.min_order_qty?.trim()
+      ? { min_order_qty: params.min_order_qty.trim() }
+      : {}),
+    ...(params.lead_time?.trim() ? { lead_time: params.lead_time.trim() } : {}),
+    ...(params.delivery_terms?.trim()
+      ? { delivery_terms: params.delivery_terms.trim() }
+      : {}),
+    ...(params.specs ?? {}),
+  };
+
+  const images = params.images && params.images.length > 0 ? params.images : [];
+
+  const locationCity = params.location_city?.trim() || null;
+  const locationState = params.location_state?.trim() || null;
+  const locationCountry = (params.location_country || "NG")
+    .trim()
+    .toUpperCase();
+
+  const seoTitle =
+    params.seo_title?.trim() ||
+    `${params.title} - ${params.supplier_name} | FRELUX Marketplace`;
+  const seoDescription =
+    params.seo_description?.trim() ||
+    `Buy ${params.title} from verified supplier ${params.supplier_name} in ${locationCity || locationState || "your region"}. Direct contact, prices & delivery terms on FRELUX Marketplace.`;
+
+  const { data, error } = await supabase
+    .from("marketplace_products")
+    .insert({
+      seller_id: sellerId,
+      title: params.title.trim(),
+      description: params.description?.trim() || null,
+      category_id: categoryId,
+      price: params.price,
+      compare_at_price: params.compare_at_price || null,
+      currency: (params.currency || "NGN").toUpperCase(),
+      negotiable: false,
+      condition: params.condition || "new",
+      quantity: params.quantity ?? 100,
+      unit: params.unit || "unit",
+      images,
+      primary_image_idx: 0,
+      location_country: locationCountry,
+      location_state: locationState,
+      location_city: locationCity,
+      location_area: params.location_area?.trim() || null,
+      delivery_available: params.delivery_available ?? true,
+      delivery_fee: params.delivery_fee || null,
+      pickup_available: params.pickup_available ?? true,
+      specs,
+      tags: params.tags || [],
+      brand: params.brand?.trim() || null,
+      status: "active",
+      is_featured: params.is_featured ?? true,
+      admin_removed: false,
+      seo_title: seoTitle,
+      seo_description: seoDescription,
+      seo_indexable: params.seo_indexable ?? true,
+    })
+    .select("*, category:marketplace_product_categories(id, name, slug)")
+    .single();
+
+  if (error) throw error;
+  return data as unknown as DbMarketplaceProduct;
+}

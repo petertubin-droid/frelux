@@ -1,3 +1,5 @@
+import PremiumListingCard from "@/components/marketplace/PremiumListingCard";
+import QuickContactModal from "@/components/marketplace/QuickContactModal";
 import { getRegions } from "@/lib/international/regions";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -6,11 +8,11 @@ import {
   Briefcase,
   Loader2,
   MapPin,
-  MessageCircle,
   Plus,
   Search,
   SlidersHorizontal,
   Store,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import { fetchListings } from "@/lib/marketplace";
@@ -45,7 +47,6 @@ import { buildTradeOptions } from "@/lib/pro-connect-trades";
 import { tx } from "@/lib/i18n";
 import Container from "@/components/ui/Container";
 import PageHeader from "@/components/ui/PageHeader";
-import { imageSrcSet, sizedImageUrl } from "@/lib/storage/image-variants";
 
 const PROJECT_TYPES = [
   { value: "painting", label: "Painting" },
@@ -80,10 +81,6 @@ function formatBudget(
   if (min) return `From ${formatByCode(min, currency)}`;
   if (max) return `Up to ${formatByCode(max, currency)}`;
   return "Budget negotiable";
-}
-
-function formatPrice(p: number, currency: string) {
-  return formatByCode(p, currency);
 }
 
 function timeAgo(dateStr: string) {
@@ -907,6 +904,8 @@ function ProductsTab(props: {
     [props.categories],
   );
   const [showAllCategories, setShowAllCategories] = useState(false);
+  const [selectedProductForContact, setSelectedProductForContact] =
+    useState<DbMarketplaceProduct | null>(null);
   const visibleCategories = showAllCategories
     ? categoryOptions
     : categoryOptions.slice(0, 8);
@@ -1132,124 +1131,50 @@ function ProductsTab(props: {
         </div>
       ) : (
         <>
+          {/* Verified supplier header banner */}
+          <div className="mb-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3.5 text-xs text-foreground flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="rounded-lg bg-emerald-500/20 p-2 text-emerald-600 dark:text-emerald-400">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="font-bold text-foreground">
+                  Verified Building Material Suppliers & Direct Depots
+                </p>
+                <p className="text-muted-foreground text-[11px]">
+                  Factory-direct wholesale & retail prices, instant WhatsApp
+                  quotes, and verified site delivery.
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/suppliers"
+              className="shrink-0 text-xs font-semibold text-brand-purple hover:underline"
+            >
+              View Supplier Directory &rsaquo;
+            </Link>
+          </div>
+
           <p className="mb-3 text-sm text-muted-foreground">
             {props.total} products found
           </p>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {props.products.map((product) => {
-              const discount =
-                product.compare_at_price &&
-                product.compare_at_price > product.price
-                  ? Math.round(
-                      ((product.compare_at_price - product.price) /
-                        product.compare_at_price) *
-                        100,
-                    )
-                  : null;
-              return (
-                <div
-                  key={product.id}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-border transition-all hover:border-brand-purple/30 hover:shadow-md dark:border-white/10"
-                >
-                  <Link
-                    to={`/marketplace/products/${product.id}/`}
-                    className="block"
-                  >
-                    {/* Image */}
-                    <div className="aspect-square overflow-hidden bg-muted dark:bg-white/5 relative">
-                      {product.images.length > 0 ? (
-                        <img
-                          src={sizedImageUrl(
-                            product.images[product.primary_image_idx] ||
-                              product.images[0],
-                            { width: 640 },
-                          )}
-                          srcSet={imageSrcSet(
-                            product.images[product.primary_image_idx] ||
-                              product.images[0],
-                            [320, 640, 960],
-                          )}
-                          sizes="(max-width: 640px) 45vw, 320px"
-                          loading="lazy"
-                          decoding="async"
-                          alt={product.title}
-                          className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center text-muted-foreground/80">
-                          <Store className="h-8 w-8" />
-                        </div>
-                      )}
-                      {discount && (
-                        <span className="absolute left-2 top-2 rounded bg-red-500 px-1.5 py-0.5 text-xs font-bold text-primary-foreground">
-                          -{discount}%
-                        </span>
-                      )}
-                    </div>
-                    {/* Info */}
-                    <div className="p-3">
-                      <p className="truncate text-sm font-medium text-foreground dark:text-primary-foreground group-hover:text-brand-purple">
-                        {product.title}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {product.category?.name || "Other"}
-                      </p>
-                      <div className="mt-2 flex items-baseline gap-1">
-                        <span className="text-sm font-bold text-brand-purple">
-                          {formatPrice(product.price, product.currency)}
-                        </span>
-                        {product.compare_at_price &&
-                          product.compare_at_price > product.price && (
-                            <span className="text-xs text-muted-foreground line-through">
-                              {formatPrice(
-                                product.compare_at_price,
-                                product.currency,
-                              )}
-                            </span>
-                          )}
-                      </div>
-                      {product.description && (
-                        // Two lines of the real description: a grid of bare
-                        // titles tells a buyer nothing about the goods.
-                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                          {product.description}
-                        </p>
-                      )}
-                      <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
-                        <span>
-                          {PRODUCT_CONDITION_LABELS[product.condition]}
-                        </span>
-                        {product.location_city && (
-                          <span className="inline-flex items-center gap-0.5">
-                            <MapPin
-                              aria-hidden="true"
-                              className="h-2.5 w-2.5"
-                            />
-                            {product.location_city}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </Link>
-                  {/* Seller contact stays outside the card link: a button
-                      nested inside an anchor is invalid HTML and a mis-tap
-                      opened the product instead of the message box. */}
-                  <div className="border-t border-border px-3 py-2 dark:border-white/10">
-                    <Link
-                      to={`/marketplace/products/${product.id}/?contact=1`}
-                      className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-border text-xs font-semibold text-foreground transition-colors hover:border-brand-purple hover:text-brand-purple dark:border-white/10 dark:text-primary-foreground"
-                    >
-                      <MessageCircle
-                        aria-hidden="true"
-                        className="h-3.5 w-3.5"
-                      />
-                      {tx("Message seller")}
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {props.products.map((product) => (
+              <PremiumListingCard
+                key={product.id}
+                product={product}
+                onQuickContact={(p) => setSelectedProductForContact(p)}
+              />
+            ))}
           </div>
+
+          {selectedProductForContact && (
+            <QuickContactModal
+              isOpen={!!selectedProductForContact}
+              onClose={() => setSelectedProductForContact(null)}
+              product={selectedProductForContact}
+            />
+          )}
           {props.hasMore && (
             <div className="mt-6 text-center">
               <Button

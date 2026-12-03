@@ -647,6 +647,30 @@ for (const path of [
   }
 }
 
+// Marketplace category routes
+const MARKETPLACE_CATEGORY_SLUGS = [
+  "building-materials",
+  "cement-aggregates",
+  "iron-steel",
+  "sand-gravel",
+  "painting-materials",
+  "roofing",
+  "flooring",
+  "pop-ceiling",
+  "plumbing",
+  "electrical",
+  "doors-windows",
+  "tools-kits",
+  "services",
+];
+
+for (const catSlug of MARKETPLACE_CATEGORY_SLUGS) {
+  const catPath = `/marketplace/category/${catSlug}`;
+  if (!routes.some((route) => route.path === catPath)) {
+    routes.push({ path: catPath, priority: "0.8", changefreq: "daily" });
+  }
+}
+
 
 function fallbackLearnRoutesFromSitemap() {
   const sitemapUrl = new URL("../public/sitemap.xml", import.meta.url);
@@ -660,7 +684,7 @@ function fallbackLearnRoutesFromSitemap() {
       const locMatch = /<loc>https:\/\/freluxtools\.com([^<]+)<\/loc>/.exec(u);
       if (!locMatch) continue;
       const path = locMatch[1].replace(/\/$/, "");
-      if (!path.startsWith("/learn/") && !path.startsWith("/suppliers/")) continue;
+      if (!path.startsWith("/learn/") && !path.startsWith("/suppliers/") && !path.startsWith("/marketplace/")) continue;
       if (isLocalePrefixed(path)) continue;
       if (seen.has(path)) continue;
       seen.add(path);
@@ -704,6 +728,29 @@ async function fetchLearnRoutes() {
           changefreq: "weekly",
         });
       }
+    }
+
+    // Active marketplace products & supplier listings
+    try {
+      const prodRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/marketplace_products?select=id,updated_at,seo_indexable&status=eq.active&admin_removed=eq.false&limit=1000`,
+        { headers },
+      );
+      if (prodRes.ok) {
+        const prods = await prodRes.json();
+        for (const p of prods) {
+          if (p.seo_indexable !== false) {
+            routes.push({
+              path: `/marketplace/products/${p.id}`,
+              priority: "0.8",
+              changefreq: "daily",
+              lastmod: p.updated_at,
+            });
+          }
+        }
+      }
+    } catch {
+      // ignore
     }
 
     // Active supplier profiles (RLS: public read) — the directory's leaf pages

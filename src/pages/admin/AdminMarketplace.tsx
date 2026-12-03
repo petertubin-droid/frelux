@@ -1,3 +1,4 @@
+import AdminAddMarketplaceListingModal from "@/components/admin/AdminAddMarketplaceListingModal";
 import { useEffect, useState, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -16,6 +17,7 @@ import {
   Store,
   BadgeCheck,
   Crown,
+  Plus,
 } from "lucide-react";
 import {
   adminFetchAllListings,
@@ -97,9 +99,21 @@ export default function AdminMarketplace() {
     [searchParams, setSearchParams],
   );
 
+  const [showAddModal, setShowAddModal] = useState(false);
+
   return (
     <div>
-      <AdminPageHeader title={t("Marketplace Management")} />
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+        <AdminPageHeader title={t("Marketplace Management")} />
+        <AdminButton
+          variant="primary"
+          onClick={() => setShowAddModal(true)}
+          className="inline-flex items-center gap-1.5"
+        >
+          <Plus className="h-4 w-4" />
+          <span>{t("Add Supplier Listing")}</span>
+        </AdminButton>
+      </div>
 
       <div className="mb-6 flex flex-wrap gap-1 border-b border-border dark:border-white/10">
         {MARKETPLACE_TABS.map(([key, label]) => (
@@ -114,12 +128,22 @@ export default function AdminMarketplace() {
       </div>
 
       {tab === "listings" && <ListingsTab />}
-      {tab === "products" && <ProductsTab />}
+      {tab === "products" && (
+        <ProductsTab onAddListing={() => setShowAddModal(true)} />
+      )}
       {tab === "orders" && <OrdersTab />}
       {tab === "disputes" && <DisputesTab />}
       {tab === "reports" && <ReportsTab />}
       {tab === "reviews" && <ReviewsTab />}
       {tab === "sellers" && <SellersTab />}
+
+      <AdminAddMarketplaceListingModal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        onSuccess={() => {
+          setTab("products");
+        }}
+      />
     </div>
   );
 }
@@ -302,7 +326,7 @@ function ListingsTab() {
 // ============================================================
 // PRODUCTS TAB
 // ============================================================
-function ProductsTab() {
+function ProductsTab({ onAddListing }: { onAddListing?: () => void } = {}) {
   const { error: notifyError } = useToast();
   const { t } = useLanguage();
   const [products, setProducts] = useState<DbMarketplaceProduct[]>([]);
@@ -389,26 +413,38 @@ function ProductsTab() {
 
   return (
     <div>
-      <div className="mb-4 flex gap-2">
-        <AdminInput
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("Search products...")}
-          className="flex-1 rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
-        />
-        <AdminSelect
-          aria-label="Filter marketplace products by status"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
-        >
-          <option value="">{t("All statuses")}</option>
-          {Object.entries(PRODUCT_STATUS_LABELS).map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </AdminSelect>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-1 min-w-[260px] gap-2">
+          <AdminInput
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t("Search products...")}
+            className="flex-1 rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
+          />
+          <AdminSelect
+            aria-label="Filter marketplace products by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
+          >
+            <option value="">{t("All statuses")}</option>
+            {Object.entries(PRODUCT_STATUS_LABELS).map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </AdminSelect>
+        </div>
+        {onAddListing && (
+          <AdminButton
+            variant="primary"
+            onClick={onAddListing}
+            className="inline-flex items-center gap-1.5"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{t("Add Supplier Listing")}</span>
+          </AdminButton>
+        )}
       </div>
 
       {loading ? (

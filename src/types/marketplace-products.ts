@@ -94,3 +94,42 @@ export const PRODUCT_STATUS_LABELS: Record<ProductStatus, string> = {
   paused: "Paused",
   removed: "Removed",
 };
+
+export interface SupplierContactSpecs {
+  supplier_name?: string;
+  contact_phone?: string;
+  contact_whatsapp?: string;
+  contact_email?: string;
+  contact_person?: string;
+  supplier_address?: string;
+  supplier_website?: string;
+  verified_supplier?: string;
+  verification_level?: string;
+  min_order_qty?: string;
+  lead_time?: string;
+  delivery_terms?: string;
+  payment_terms?: string;
+  [key: string]: string | undefined;
+}
+
+export function extractSupplierSpecs(
+  specs: Record<string, string> | null | undefined,
+): SupplierContactSpecs {
+  if (!specs) return {};
+  return {
+    supplier_name: specs.supplier_name,
+    contact_phone: specs.contact_phone,
+    contact_whatsapp: specs.contact_whatsapp,
+    contact_email: specs.contact_email,
+    contact_person: specs.contact_person,
+    supplier_address: specs.supplier_address,
+    supplier_website: specs.supplier_website,
+    verified_supplier: specs.verified_supplier,
+    verification_level: specs.verification_level,
+    min_order_qty: specs.min_order_qty,
+    lead_time: specs.lead_time,
+    delivery_terms: specs.delivery_terms,
+    payment_terms: specs.payment_terms,
+    ...specs,
+  };
+}

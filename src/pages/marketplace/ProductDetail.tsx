@@ -12,6 +12,8 @@ import {
   Truck,
   Store,
   Send,
+  Phone,
+  ShieldCheck,
 } from "lucide-react";
 import {
   fetchProduct,
@@ -28,6 +30,8 @@ import type {
   DbMarketplaceProduct,
   DbProductCategory,
 } from "@/types/marketplace-products";
+import { extractSupplierSpecs } from "@/types/marketplace-products";
+import { getCategoryFallbackIllustration } from "@/lib/marketplace-images";
 import { PRODUCT_CONDITION_LABELS } from "@/types/marketplace-products";
 import { useSeo } from "@/lib/seo";
 import { classNames } from "@/lib/utils";
@@ -142,16 +146,41 @@ export default function ProductDetail() {
             "@type": "Offer",
             price: product.price,
             priceCurrency: product.currency,
-            // Stock, not just status: a product with nothing left is OutOfStock
-            // even while its listing is active, and telling Google otherwise
-            // earns a Merchant Center mismatch rather than a sale.
             availability:
               product.status === "active" && product.quantity > 0
                 ? "https://schema.org/InStock"
                 : "https://schema.org/OutOfStock",
+            seller: {
+              "@type": "Organization",
+              name:
+                extractSupplierSpecs(product.specs).supplier_name ||
+                product.seller?.full_name ||
+                "Verified Supplier",
+              ...(extractSupplierSpecs(product.specs).contact_phone
+                ? {
+                    telephone: extractSupplierSpecs(product.specs)
+                      .contact_phone,
+                  }
+                : {}),
+              ...(extractSupplierSpecs(product.specs).supplier_address
+                ? {
+                    address: extractSupplierSpecs(product.specs)
+                      .supplier_address,
+                  }
+                : {}),
+            },
           },
           ...(product.brand ? { brand: product.brand } : {}),
-          ...(product.images.length > 0 ? { image: product.images } : {}),
+          ...(product.images.length > 0
+            ? { image: product.images }
+            : {
+                image: [
+                  getCategoryFallbackIllustration(
+                    product.category?.slug,
+                    product.brand || undefined,
+                  ),
+                ],
+              }),
         }
       : undefined,
   });
@@ -323,9 +352,14 @@ export default function ProductDetail() {
             <div className="overflow-hidden rounded-xl border border-border dark:border-white/10">
               <img
                 src={
-                  product.images[product.primary_image_idx] ||
-                  product.images[selectedImage] ||
-                  ""
+                  product.images && product.images.length > 0
+                    ? product.images[product.primary_image_idx] ||
+                      product.images[selectedImage] ||
+                      product.images[0]
+                    : getCategoryFallbackIllustration(
+                        category?.slug || product.category?.slug,
+                        product.brand || undefined,
+                      )
                 }
                 alt={product.title}
                 className="aspect-square w-full object-cover"
@@ -419,6 +453,119 @@ export default function ProductDetail() {
                 </p>
               </div>
             </div>
+
+            {/* Verified Supplier & Direct Contact Card */}
+            {(() => {
+              const specs = extractSupplierSpecs(product.specs);
+              const supplierName =
+                specs.supplier_name ||
+                product.seller?.full_name ||
+                "Verified Material Supplier";
+              const phone = specs.contact_phone;
+              const whatsapp = specs.contact_whatsapp || specs.contact_phone;
+              const cleanPhone = (whatsapp || phone || "").replace(
+                /[^0-9]/g,
+                "",
+              );
+              const address =
+                specs.supplier_address ||
+                [
+                  product.location_area,
+                  product.location_city,
+                  product.location_state,
+                ]
+                  .filter(Boolean)
+                  .join(", ");
+              const inquiryText = encodeURIComponent(
+                `Hello ${supplierName}, I am contacting you from FRELUX Marketplace regarding "${product.title}" (${formatByCode(product.price, product.currency)}). Is this available for delivery to my site?`,
+              );
+              const whatsappUrl = cleanPhone
+                ? `https://wa.me/${cleanPhone}?text=${inquiryText}`
+                : "";
+
+              return (
+                <div className="mt-5 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="rounded-lg bg-emerald-500/20 p-2 text-emerald-600 dark:text-emerald-400">
+                        <Store className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-sm font-bold text-foreground dark:text-primary-foreground">
+                            {supplierName}
+                          </p>
+                          <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                        </div>
+                        {specs.contact_person && (
+                          <p className="text-xs text-muted-foreground">
+                            Rep:{" "}
+                            <span className="font-medium text-foreground">
+                              {specs.contact_person}
+                            </span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <span className="rounded-md bg-emerald-600/10 px-2 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                      VERIFIED DEPOT
+                    </span>
+                  </div>
+
+                  {/* Supplier Logistics Notes */}
+                  <div className="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-emerald-500/10">
+                    {specs.min_order_qty && (
+                      <p className="text-muted-foreground">
+                        <span className="font-semibold text-foreground">
+                          MOQ:
+                        </span>{" "}
+                        {specs.min_order_qty}
+                      </p>
+                    )}
+                    {specs.lead_time && (
+                      <p className="text-muted-foreground">
+                        <span className="font-semibold text-foreground">
+                          Lead:
+                        </span>{" "}
+                        {specs.lead_time}
+                      </p>
+                    )}
+                    {address && (
+                      <p className="col-span-2 text-muted-foreground truncate">
+                        <span className="font-semibold text-foreground">
+                          Yard:
+                        </span>{" "}
+                        {address}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Direct Contact Buttons */}
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    {phone && (
+                      <a
+                        href={`tel:${phone.replace(/\s+/g, "")}`}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-purple px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-purple/90"
+                      >
+                        <Phone className="h-4 w-4" />
+                        <span>Call Supplier</span>
+                      </a>
+                    )}
+                    {whatsappUrl && (
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                        <span>WhatsApp Quote</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Delivery / Pickup */}
             <div className="mt-3 flex flex-wrap gap-2">

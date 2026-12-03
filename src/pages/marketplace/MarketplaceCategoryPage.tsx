@@ -1,11 +1,24 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { MapPin, ArrowRight, Loader2, Package } from "lucide-react";
+import {
+  MapPin,
+  ArrowRight,
+  Loader2,
+  Package,
+  ShieldCheck,
+  Store,
+  Briefcase,
+  Plus,
+} from "lucide-react";
 import { fetchCategories } from "@/lib/pro-connect";
 import { fetchListings } from "@/lib/marketplace";
+import {
+  searchProducts,
+  fetchProductCategories,
+} from "@/lib/marketplace-products";
 import { useSeo } from "@/lib/seo";
 import { breadcrumbSchema } from "@/lib/structured-data";
-import type { DbProCategory } from "@/types/pro-connect";
+import type { DbMarketplaceProduct } from "@/types/marketplace-products";
 import type { DbMarketplaceListing } from "@/types/marketplace";
 import { PROJECT_TYPE_LABELS } from "@/types/marketplace";
 import LocationPicker from "@/components/ui/LocationPicker";
@@ -13,19 +26,103 @@ import AdSlot from "@/components/ui/AdSlot";
 import { formatByCode } from "@/lib/international/currency-format";
 import { useLanguage } from "@/lib/i18n";
 import PageHeader from "@/components/ui/PageHeader";
+import PremiumListingCard from "@/components/marketplace/PremiumListingCard";
+import QuickContactModal from "@/components/marketplace/QuickContactModal";
 
-// ============================================================
-// SEO Page: /marketplace/category/:categorySlug
-// Shows all listings in a category, indexable by search engines
-// ============================================================
+interface CategoryMeta {
+  id?: string;
+  slug: string;
+  name: string;
+  description?: string;
+  seo_description?: string;
+}
+
+const STATIC_CATEGORY_REGISTRY: Record<string, CategoryMeta> = {
+  "building-materials": {
+    slug: "building-materials",
+    name: "Building Materials & Masonry",
+    description:
+      "Source verified blocks, bricks, stone, and foundation masonry supplies from local depots and manufacturers.",
+  },
+  "cement-aggregates": {
+    slug: "cement-aggregates",
+    name: "Cement, Sand & Aggregates",
+    description:
+      "Compare Portland cement, sharp sand, granite, and gravel rates with direct depot offloading and site haulage.",
+  },
+  "iron-steel": {
+    slug: "iron-steel",
+    name: "Structural Steel & Iron Rods",
+    description:
+      "High-tensile rebar, BRC wire mesh, structural steel H-beams, and binding wire from certified mills and distributors.",
+  },
+  "sand-gravel": {
+    slug: "sand-gravel",
+    name: "Sand, Gravel & Aggregates",
+    description:
+      "Quarry-direct tipper trips of sharp sand, plaster sand, granite gravel, and hardcore filling.",
+  },
+  "painting-materials": {
+    slug: "painting-materials",
+    name: "Paints, Primers & Wall Finishes",
+    description:
+      "Premium emulsion, satin, gloss, screeding putty, and exterior textured finishes from top paint brands.",
+  },
+  roofing: {
+    slug: "roofing",
+    name: "Roofing Sheets & Gutters",
+    description:
+      "Stone-coated metal tiles, aluminium corrugated sheets, timber trusses, and rainwater guttering.",
+  },
+  flooring: {
+    slug: "flooring",
+    name: "Tiles, Marble & Flooring",
+    description:
+      "Vitrified porcelain floor tiles, ceramic wall tiles, granite slabs, tile adhesive, and epoxy grouts.",
+  },
+  "pop-ceiling": {
+    slug: "pop-ceiling",
+    name: "POP & Suspended Ceilings",
+    description:
+      "Plaster of Paris (POP) cement, gypsum plasterboards, suspended metal grid tees, and cornices.",
+  },
+  plumbing: {
+    slug: "plumbing",
+    name: "Plumbing, Pipes & Sanitary",
+    description:
+      "PPR, PVC, and HDPE pressure pipes, brass fittings, borehole submersible pumps, and bathroom sanitary fixtures.",
+  },
+  electrical: {
+    slug: "electrical",
+    name: "Electrical, Cables & Solar",
+    description:
+      "Pure copper building wiring cables, conduit pipes, distribution boards, inverters, and solar panels.",
+  },
+  "doors-windows": {
+    slug: "doors-windows",
+    name: "Doors, Windows & Glass",
+    description:
+      "Armoured security steel doors, hardwood interior doors, aluminium casement windows, and architectural glass.",
+  },
+  "tools-kits": {
+    slug: "tools-kits",
+    name: "Construction Tools & Equipment",
+    description:
+      "Concrete mixers, power tools, tile cutters, scaffoldings, and site safety protective equipment.",
+  },
+  services: {
+    slug: "services",
+    name: "Specialist Construction Services",
+    description:
+      "Verified contractors, equipment leasing, site soil testing, and construction trade services.",
+  },
+};
 
 function formatBudget(
   min: number | null,
   max: number | null,
   currency: string,
 ) {
-  // Per-item currency from the listing row: format through the
-  // central currency layer so non-NGN budgets render their real symbol.
   if (min && max)
     return `${formatByCode(min, currency)} – ${formatByCode(max, currency)}`;
   if (min) return `From ${formatByCode(min, currency)}`;
@@ -36,54 +133,155 @@ function formatBudget(
 export default function MarketplaceCategoryPage() {
   const { t } = useLanguage();
   const { categorySlug } = useParams<{ categorySlug: string }>();
-  const [category, setCategory] = useState<DbProCategory | null>(null);
-  const [listings, setListings] = useState<DbMarketplaceListing[]>([]);
+
+  const [category, setCategory] = useState<CategoryMeta | null>(null);
+  const [products, setProducts] = useState<DbMarketplaceProduct[]>([]);
+  const [jobListings, setJobListings] = useState<DbMarketplaceListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [selectedProductForContact, setSelectedProductForContact] =
+    useState<DbMarketplaceProduct | null>(null);
+  const [activeTab, setActiveTab] = useState<"products" | "jobs">("products");
 
   useEffect(() => {
     if (!categorySlug) return;
     setLoading(true);
-    (async () => {
-      // Find category by slug
-      const cats = await fetchCategories();
-      const cat = cats.find((c) => c.slug === categorySlug);
-      if (!cat) {
-        setNotFound(true);
-        setLoading(false);
-        return;
-      }
-      setCategory(cat);
+    setNotFound(false);
 
-      // Fetch listings in this category
-      const { listings: data } = await fetchListings({
-        category_id: cat.id,
-        limit: 50,
-      });
-      setListings(data);
-      setLoading(false);
+    (async () => {
+      try {
+        let matchedCat: CategoryMeta | null = null;
+
+        // 1. Check product categories
+        try {
+          const productCats = await fetchProductCategories();
+          const pMatch = productCats.find(
+            (c) =>
+              c.slug === categorySlug ||
+              c.slug === categorySlug.replace(/-/g, ""),
+          );
+          if (pMatch) {
+            matchedCat = {
+              id: pMatch.id,
+              slug: pMatch.slug,
+              name: pMatch.name,
+              seo_description: pMatch.seo_description || undefined,
+            };
+          }
+        } catch {
+          // ignore
+        }
+
+        // 2. Check pro categories if not found
+        if (!matchedCat) {
+          try {
+            const proCats = await fetchCategories();
+            const proMatch = proCats.find((c) => c.slug === categorySlug);
+            if (proMatch) {
+              matchedCat = {
+                id: proMatch.id,
+                slug: proMatch.slug,
+                name: proMatch.name,
+                description: proMatch.description || undefined,
+                seo_description: proMatch.seo_description || undefined,
+              };
+            }
+          } catch {
+            // ignore
+          }
+        }
+
+        // 3. Fallback to static category registry
+        if (!matchedCat && STATIC_CATEGORY_REGISTRY[categorySlug]) {
+          matchedCat = STATIC_CATEGORY_REGISTRY[categorySlug];
+        }
+
+        if (!matchedCat) {
+          setNotFound(true);
+          setLoading(false);
+          return;
+        }
+
+        setCategory(matchedCat);
+
+        // Fetch both products and jobs in parallel
+        const [productsResult, jobsResult] = await Promise.allSettled([
+          searchProducts({
+            category_id: matchedCat.id,
+            limit: 50,
+          }),
+          matchedCat.id
+            ? fetchListings({ category_id: matchedCat.id, limit: 50 })
+            : Promise.resolve({ listings: [] }),
+        ]);
+
+        if (productsResult.status === "fulfilled") {
+          setProducts(productsResult.value.products || []);
+        }
+
+        if (jobsResult.status === "fulfilled") {
+          setJobListings(jobsResult.value.listings || []);
+        }
+
+        // If there are no products but there are job listings, show jobs tab by default
+        if (
+          productsResult.status === "fulfilled" &&
+          productsResult.value.products.length === 0 &&
+          jobsResult.status === "fulfilled" &&
+          jobsResult.value.listings.length > 0
+        ) {
+          setActiveTab("jobs");
+        }
+      } catch (err) {
+        console.error("Failed to load category:", err);
+      } finally {
+        setLoading(false);
+      }
     })();
   }, [categorySlug]);
 
-  // SEO
+  // SEO & Structured Data
+  const seoTitle = category
+    ? `${category.name} - Building Materials & Verified Suppliers | FRELUX Marketplace`
+    : "Marketplace Category | FRELUX";
+
+  const seoDesc =
+    category?.seo_description ||
+    category?.description ||
+    `Browse ${category?.name || "construction"} building materials and supplies on FRELUX Marketplace. Direct wholesale prices, verified supplier contacts, and site delivery quotes.`;
+
   useSeo({
-    title: category
-      ? `${category.name} Services & Jobs, FRELUX Marketplace`
-      : "Marketplace Category, FRELUX",
-    description:
-      category?.seo_description ||
-      category?.description ||
-      `Browse ${category?.name || "construction"} jobs and services on the FRELUX Marketplace. Post a job and get bids from verified professionals.`,
+    title: seoTitle,
+    description: seoDesc,
     canonicalPath: `/marketplace/category/${categorySlug}`,
     noIndex: false,
-    structuredData: breadcrumbSchema([
-      { name: "Home", path: "/" },
-      { name: "Marketplace", path: "/marketplace" },
+    structuredData: [
+      breadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: "Marketplace", path: "/marketplace" },
+        {
+          name: category?.name || "Category",
+          path: `/marketplace/category/${categorySlug}`,
+        },
+      ]),
       {
-        name: category?.name || "Category",
-        path: `/marketplace/category/${categorySlug}`,
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: seoTitle,
+        description: seoDesc,
+        url: `https://freluxtools.com/marketplace/category/${categorySlug}`,
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: products.length,
+          itemListElement: products.slice(0, 10).map((p, idx) => ({
+            "@type": "ListItem",
+            position: idx + 1,
+            url: `https://freluxtools.com/marketplace/products/${p.id}`,
+            name: p.title,
+          })),
+        },
       },
-    ]),
+    ],
   });
 
   if (notFound) {
@@ -119,113 +317,213 @@ export default function MarketplaceCategoryPage() {
           { label: t("Marketplace"), path: "/marketplace/" },
           { label: category?.name || "Loading..." },
         ]}
-        eyebrow={t("Marketplace")}
+        eyebrow={t("Marketplace Category")}
         title={category?.name || "Loading..."}
         subtitle={
           category?.description ||
-          `Find ${category?.name || "construction"} professionals and job listings on FRELUX.`
+          `Source verified building materials and supplies for ${category?.name || "construction"} from registered depots on FRELUX.`
         }
       >
         <div className="mt-4">
           <LocationPicker compact />
         </div>
       </PageHeader>
-      {/* Listings */}
+
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        {/* Trust Header Banner */}
+        <div className="mb-6 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-emerald-500/20 p-2.5 text-emerald-600 dark:text-emerald-400">
+              <ShieldCheck className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-foreground dark:text-primary-foreground">
+                Verified Building Material Suppliers & Direct Depots
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Factory direct prices, physical yard addresses, instant WhatsApp
+                quotes, and guaranteed site delivery.
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/suppliers"
+            className="text-xs font-semibold text-brand-purple hover:underline"
+          >
+            Browse All Registered Suppliers &rsaquo;
+          </Link>
+        </div>
+
+        {/* Category Tabs (Products vs Jobs) */}
+        <div className="mb-6 flex items-center gap-2 border-b border-border dark:border-white/10 pb-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab("products")}
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+              activeTab === "products"
+                ? "bg-primary text-primary-foreground shadow"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            <Store className="h-4 w-4" />
+            <span>Building Materials & Supplies</span>
+            <span className="ml-1 rounded-full bg-black/20 px-2 py-0.5 text-xs">
+              {products.length}
+            </span>
+          </button>
+
+          {jobListings.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("jobs")}
+              className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                activeTab === "jobs"
+                  ? "bg-primary text-primary-foreground shadow"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              <Briefcase className="h-4 w-4" />
+              <span>Project Jobs & Bids</span>
+              <span className="ml-1 rounded-full bg-black/20 px-2 py-0.5 text-xs">
+                {jobListings.length}
+              </span>
+            </button>
+          )}
+        </div>
+
+        {/* Content Area */}
         {loading ? (
-          <div className="flex items-center justify-center py-20">
+          <div className="flex items-center justify-center py-24">
             <Loader2
               aria-hidden="true"
-              className="h-6 w-6 animate-spin text-brand-purple"
+              className="h-8 w-8 animate-spin text-brand-purple"
             />
           </div>
-        ) : listings.length === 0 ? (
+        ) : activeTab === "products" ? (
+          products.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border py-20 text-center dark:border-white/10">
+              <Store
+                aria-hidden="true"
+                className="mx-auto h-12 w-12 text-muted-foreground/60"
+              />
+              <h2 className="mt-4 text-lg font-semibold text-foreground dark:text-primary-foreground">
+                No active material supplier listings in this category yet
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground max-w-md mx-auto">
+                Verified suppliers and depots are currently updating their
+                inventory for {category?.name}.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  to="/marketplace/products/post/"
+                  className="inline-flex items-center gap-2 rounded-xl bg-brand-purple px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-brand-purple/90"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>List Materials as a Supplier</span>
+                </Link>
+                <Link
+                  to="/prices/"
+                  className="rounded-xl border border-border px-5 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+                >
+                  View Material Price Index
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <div className="mb-4 flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  Showing {products.length} verified{" "}
+                  {products.length === 1 ? "listing" : "listings"} in{" "}
+                  {category?.name}
+                </span>
+                <span>Wholesale & retail depot pricing</span>
+              </div>
+
+              {/* Premium Product Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {products.map((product) => (
+                  <PremiumListingCard
+                    key={product.id}
+                    product={product}
+                    onQuickContact={(p) => setSelectedProductForContact(p)}
+                  />
+                ))}
+              </div>
+            </div>
+          )
+        ) : /* Jobs Tab */
+        jobListings.length === 0 ? (
           <div className="py-20 text-center">
             <Package
               aria-hidden="true"
               className="mx-auto h-12 w-12 text-muted-foreground/80"
             />
-            <h2 className="mt-4 text-lg font-semibold text-card-foreground dark:text-muted-foreground/60">
-              {t("No Active Listings")}
+            <h2 className="mt-4 text-lg font-semibold text-card-foreground">
+              No Active Job Listings
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground">
-              There are currently no active job listings in this category.
-              Listings are arriving as pros join.
+            <p className="mt-1 text-sm text-muted-foreground">
+              There are currently no active open bidding jobs in this category.
             </p>
-            <p className="mt-3">
-              <Link
-                to="/learn/"
-                className="text-sm font-semibold text-brand-purple underline-offset-4 hover:underline"
-              >
-                Planning a project? Read the step-by-step guides instead.
-              </Link>
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Be the first to post a job in {category?.name}.
-            </p>
-            <Link
-              to="/marketplace/post/"
-              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
-            >
-              {t("Post a Job")}
-            </Link>
           </div>
         ) : (
-          <>
-            <p className="mb-4 text-sm text-muted-foreground dark:text-muted-foreground">
-              {listings.length} active{" "}
-              {listings.length === 1 ? "listing" : "listings"} in{" "}
-              {category?.name}
-            </p>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {listings.map((listing) => (
-                <Link
-                  key={listing.id}
-                  to={`/marketplace/${listing.id}/`}
-                  className="group rounded-xl border border-border/60 bg-card p-4 transition-all hover:border-brand-purple/30 hover:shadow-md dark:border-white/5 dark:bg-card"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-brand-purple">
-                      {PROJECT_TYPE_LABELS[listing.project_type] ||
-                        listing.project_type}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {jobListings.map((listing) => (
+              <Link
+                key={listing.id}
+                to={`/marketplace/${listing.id}/`}
+                className="group rounded-xl border border-border/60 bg-card p-4 transition-all hover:border-brand-purple/30 hover:shadow-md dark:border-white/5 dark:bg-card"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-brand-purple">
+                    {PROJECT_TYPE_LABELS[listing.project_type] ||
+                      listing.project_type}
+                  </span>
+                  {listing.urgency === "urgent" && (
+                    <span className="rounded-md bg-red-50 px-2 py-1 text-xs font-semibold text-red-600 dark:bg-red-500/10 dark:text-red-400">
+                      {t("Urgent")}
                     </span>
-                    {listing.urgency === "urgent" && (
-                      <span className="rounded-md bg-red-50 px-2 py-1 text-xs font-semibold text-red-600 dark:bg-red-500/10 dark:text-red-400">
-                        {t("Urgent")}
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="mt-3 text-sm font-bold text-foreground dark:text-primary-foreground group-hover:text-brand-purple">
-                    {listing.title}
-                  </h3>
-                  {listing.description && (
-                    <p className="mt-1 line-clamp-2 text-xs text-muted-foreground dark:text-muted-foreground">
-                      {listing.description}
-                    </p>
                   )}
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-card-foreground dark:text-muted-foreground/60">
-                      {formatBudget(
-                        listing.budget_min,
-                        listing.budget_max,
-                        listing.currency,
-                      )}
-                    </span>
-                    {listing.location_city && (
-                      <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
-                        <MapPin aria-hidden="true" className="h-3 w-3" />
-                        {listing.location_city}
-                      </span>
+                </div>
+                <h3 className="mt-3 text-sm font-bold text-foreground dark:text-primary-foreground group-hover:text-brand-purple">
+                  {listing.title}
+                </h3>
+                {listing.description && (
+                  <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                    {listing.description}
+                  </p>
+                )}
+                <div className="mt-3 flex items-center justify-between">
+                  <span className="text-xs font-semibold text-card-foreground">
+                    {formatBudget(
+                      listing.budget_min,
+                      listing.budget_max,
+                      listing.currency,
                     )}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </>
+                  </span>
+                  {listing.location_city && (
+                    <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
+                      <MapPin aria-hidden="true" className="h-3 w-3" />
+                      {listing.location_city}
+                    </span>
+                  )}
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {/* Quick Contact Modal */}
+        {selectedProductForContact && (
+          <QuickContactModal
+            isOpen={!!selectedProductForContact}
+            onClose={() => setSelectedProductForContact(null)}
+            product={selectedProductForContact}
+          />
         )}
       </div>
+
       <AdSlot slotKey="marketplace_sidebar" className="mt-8" />
-      {/* Native banner slot, placement "marketplace_native" */}
       <AdSlot slotKey="marketplace_native" className="mt-8" />
     </div>
   );
