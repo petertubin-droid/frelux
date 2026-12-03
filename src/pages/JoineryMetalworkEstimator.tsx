@@ -95,7 +95,7 @@ export default function JoineryMetalworkEstimator() {
   const [result, setResult] = useState<JoineryResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const isImperial = unit === "feet" || unit === "imperial";
+  const isImperial = unit === "feet" || unit === "inches";
 
   const set = (key: keyof Fields) => (value: string) =>
     setFields((current) => ({ ...current, [key]: value }));

@@ -14,7 +14,6 @@ import {
   calculateCarpentryFrame,
   priceFrameRoles,
   type CarpentryFrameInput,
-  type FrameRole,
 } from "@/lib/estimation/carpentry-frame-engine";
 import {
   calculateRoofFraming,
@@ -43,7 +42,7 @@ export function registerTakeoffEngines(): void {
     async run(rawInput) {
       try {
         const input = (rawInput ?? {}) as Partial<CarpentryFrameInput> & {
-          rates?: Partial<Record<FrameRole, number>>;
+          rates?: Record<string, number | null | undefined>;
           currency?: string;
         };
         const outcome = calculateCarpentryFrame({
