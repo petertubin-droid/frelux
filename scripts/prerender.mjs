@@ -2641,7 +2641,7 @@ const routes = [
   {
     path: "/marketplace/category/sand-gravel",
     title: "Sand, Gravel & Aggregates Suppliers | FRELUX Marketplace",
-    description: "Quarry-direct tipper trips of sharp sand, plaster sand, granite gravel, and hardcore filling.",
+    description: "Quarry-direct tipper trips of sharp sand, plaster sand, granite gravel and hardcore filling. Compare supplier listings and request delivery.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2689,7 +2689,7 @@ const routes = [
   {
     path: "/marketplace/category/roofing",
     title: "Roofing Sheets & Gutters Suppliers | FRELUX Marketplace",
-    description: "Stone-coated metal tiles, aluminium corrugated sheets, timber trusses, and rainwater guttering.",
+    description: "Stone-coated metal tiles, aluminium corrugated sheets, timber trusses and rainwater guttering. Compare roofing suppliers in your city.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2737,7 +2737,7 @@ const routes = [
   {
     path: "/marketplace/category/pop-ceiling",
     title: "POP & Suspended Ceilings Suppliers | FRELUX Marketplace",
-    description: "Plaster of Paris (POP) cement, gypsum plasterboards, suspended metal grid tees, and cornices.",
+    description: "Plaster of Paris (POP) cement, gypsum plasterboards, suspended metal grid tees and cornices. Compare ceiling suppliers near your site.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2833,7 +2833,7 @@ const routes = [
   {
     path: "/marketplace/category/tools-kits",
     title: "Construction Tools & Equipment Suppliers | FRELUX Marketplace",
-    description: "Concrete mixers, power tools, tile cutters, scaffoldings, and site safety protective equipment.",
+    description: "Concrete mixers, power tools, tile cutters, scaffolding and site safety equipment to buy or hire. Compare tool and equipment suppliers.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2857,7 +2857,7 @@ const routes = [
   {
     path: "/marketplace/category/services",
     title: "Specialist Construction Services | FRELUX Marketplace",
-    description: "Contractors, equipment leasing, site soil testing, and construction trade services.",
+    description: "Contractors, equipment leasing, site soil testing and construction trade services. Compare providers and request quotes for your project.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [

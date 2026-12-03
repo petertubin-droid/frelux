@@ -46,14 +46,14 @@ describe("homepage order", () => {
     ).toBeTruthy();
   });
 
-  it("leads with the flagship shelf, then the build stages, then the ecosystem, before the samples", async () => {
+  it("leads with the flagship shelf, then the building samples, then the build stages and the ecosystem", async () => {
     render(
       <MemoryRouter>
         <Home />
       </MemoryRouter>,
     );
     const order = await Promise.all(
-      ["flagship", "stages", "ecosystem", "samples"].map((id) =>
+      ["flagship", "samples", "stages", "ecosystem"].map((id) =>
         screen.findByTestId(id),
       ),
     );

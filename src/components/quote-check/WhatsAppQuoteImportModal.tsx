@@ -142,7 +142,9 @@ export default function WhatsAppQuoteImportModal({
     // An empty choice clears the suggestion rather than storing a blank role.
     const role = (newRole || null) as MaterialRole | null;
     setParsedItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, suggestedRole: role } : item)),
+      prev.map((item) =>
+        item.id === id ? { ...item, suggestedRole: role } : item,
+      ),
     );
   };
 
@@ -217,7 +219,10 @@ export default function WhatsAppQuoteImportModal({
           {activeTab === "text" ? (
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold text-foreground">
+                <label
+                  htmlFor="whatsapp-quote-text"
+                  className="text-xs font-semibold text-foreground"
+                >
                   Paste WhatsApp message or contractor email text:
                 </label>
                 <button
@@ -230,6 +235,7 @@ export default function WhatsAppQuoteImportModal({
                 </button>
               </div>
               <textarea
+                id="whatsapp-quote-text"
                 rows={5}
                 value={rawText}
                 onChange={(e) => handleParseText(e.target.value)}
@@ -248,8 +254,17 @@ export default function WhatsAppQuoteImportModal({
               />
               {!photoPreview ? (
                 <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Upload a contractor quote photo"
                   onClick={() => fileInputRef.current?.click()}
-                  className="cursor-pointer rounded-xl border-2 border-dashed border-border p-8 text-center hover:bg-muted/30 transition"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                  className="cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary border-2 border-dashed border-border p-8 text-center hover:bg-muted/30 transition"
                 >
                   <Upload className="mx-auto h-8 w-8 text-primary/70" />
                   <p className="mt-2 text-sm font-semibold text-foreground">

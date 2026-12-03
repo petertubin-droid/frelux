@@ -541,6 +541,7 @@ export default function JoineryMetalworkEstimator() {
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <ShareEstimateButton
+                    showPdf
                     estimate={{
                       kind: "Joinery and metalwork quantities",
                       summaryLines: [
@@ -633,7 +634,7 @@ export default function JoineryMetalworkEstimator() {
           </section>
         </div>
         <div className="mt-8">
-          <AdSlot slotKey="calculator_short" />
+          <AdSlot slotKey="calculator_mid" />
         </div>
       </Container>
     </ToolShell>

@@ -56,9 +56,9 @@ function SectionSkeleton({ minHeight }: { minHeight: number }) {
  * Professional homepage: one story, told in order.
  *
  * What FRELUX is (Hero) → the flagship whole-building, AI and price tools →
- * every tool in build order, ground to handover → what happens after the
- * estimate (bids, Pro Connect) → worked samples and prices → how it works →
- * why to trust it → act (final CTA). The running order of the top three
+ * worked building samples → every tool in build order, ground to handover → what happens after the
+ * estimate (bids, Pro Connect) → converter, map and prices → how it works →
+ * why to trust it → act (final CTA). The running order of the top
  * bands lives in src/config/home-showcase.ts.
  *
  * Discovery content (templates, colors, commercial readiness, PWA,
@@ -212,6 +212,13 @@ export default function Home() {
         <FlagshipToolsSection />
       </section>
 
+      {/* The building samples, right after the flagship tools: a visitor sees
+          what the estimator produces, priced in their own market, before the
+          full directory. */}
+      <Suspense fallback={<SectionSkeleton minHeight={520} />}>
+        <WorkedSamples />
+      </Suspense>
+
       {/* The directory, in the order a building is built: ground to handover. */}
       <Suspense fallback={<SectionSkeleton minHeight={700} />}>
         <BuildStageDirectory />
@@ -224,12 +231,6 @@ export default function Home() {
 
       {/* Who it connects: trade categories in the Pro Connect directory */}
       <ProConnectHomeSection />
-
-      {/* The samples lead: a visitor sees what the site produces, priced in
-          their own market, before anything about the site itself. */}
-      <Suspense fallback={<SectionSkeleton minHeight={520} />}>
-        <WorkedSamples />
-      </Suspense>
 
       {/* Then the two things a reader reaches for next: a converter for the
           units their drawings use, and the map that sets their market. */}

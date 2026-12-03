@@ -547,7 +547,7 @@ export default function TimberFrameEstimator() {
               </>
             )}
 
-            <AdSlot slotKey="calculator_short" />
+            <AdSlot slotKey="calculator_mid" />
             <StandaloneEstimateAccuracyFeedback />
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useId } from "react";
 import {
   DollarSign,
   Receipt,
@@ -49,6 +49,7 @@ export default function BuildExpenseTrackerComponent({
 }: {
   className?: string;
 }) {
+  const fieldId = useId();
   const { marketCode, market } = useMarket();
   const countryName = market.countryName;
   const currencyCode = market.currencyCode;
@@ -714,10 +715,14 @@ export default function BuildExpenseTrackerComponent({
 
             <form onSubmit={handleAddDisbursement} className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-foreground">
+                <label
+                  htmlFor={`${fieldId}-description`}
+                  className="block text-xs font-semibold text-foreground"
+                >
                   Description / Milestone Purpose *
                 </label>
                 <input
+                  id={`${fieldId}-description`}
                   type="text"
                   required
                   placeholder="e.g. 500 bags Dangote cement & 16mm rebar delivery"
@@ -729,10 +734,14 @@ export default function BuildExpenseTrackerComponent({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">
+                  <label
+                    htmlFor={`${fieldId}-date`}
+                    className="block text-xs font-semibold text-foreground"
+                  >
                     Date
                   </label>
                   <input
+                    id={`${fieldId}-date`}
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
@@ -740,10 +749,14 @@ export default function BuildExpenseTrackerComponent({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">
+                  <label
+                    htmlFor={`${fieldId}-category`}
+                    className="block text-xs font-semibold text-foreground"
+                  >
                     BOQ Milestone Category
                   </label>
                   <select
+                    id={`${fieldId}-category`}
                     value={boqCategory}
                     onChange={(e) =>
                       setBoqCategory(e.target.value as BoqCategory)
@@ -761,10 +774,14 @@ export default function BuildExpenseTrackerComponent({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">
+                  <label
+                    htmlFor={`${fieldId}-vendor`}
+                    className="block text-xs font-semibold text-foreground"
+                  >
                     Vendor / Recipient Name
                   </label>
                   <input
+                    id={`${fieldId}-vendor`}
                     type="text"
                     placeholder="e.g. Lekki Depot or Site Engineer"
                     value={vendorName}
@@ -773,10 +790,14 @@ export default function BuildExpenseTrackerComponent({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">
+                  <label
+                    htmlFor={`${fieldId}-rail`}
+                    className="block text-xs font-semibold text-foreground"
+                  >
                     Payment Rail
                   </label>
                   <select
+                    id={`${fieldId}-rail`}
                     value={paymentRail}
                     onChange={(e) =>
                       setPaymentRail(e.target.value as PaymentRail)
@@ -800,10 +821,14 @@ export default function BuildExpenseTrackerComponent({
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">
+                  <label
+                    htmlFor={`${fieldId}-amount`}
+                    className="block text-xs font-semibold text-foreground"
+                  >
                     Sponsor Amount ({sponsorCurrency})
                   </label>
                   <input
+                    id={`${fieldId}-amount`}
                     type="number"
                     min="1"
                     step="any"
@@ -815,10 +840,14 @@ export default function BuildExpenseTrackerComponent({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">
+                  <label
+                    htmlFor={`${fieldId}-rate`}
+                    className="block text-xs font-semibold text-foreground"
+                  >
                     Entered Exchange Rate ({localCurrency}/{sponsorCurrency})
                   </label>
                   <input
+                    id={`${fieldId}-rate`}
                     type="number"
                     min="1"
                     step="any"
@@ -828,9 +857,9 @@ export default function BuildExpenseTrackerComponent({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">
+                  <p className="block text-xs font-semibold text-foreground">
                     Site Equivalent
-                  </label>
+                  </p>
                   <div className="mt-1 flex h-10 w-full items-center rounded-md border border-border bg-muted/30 px-3 text-xs font-bold text-foreground">
                     {formatByCode(sponsorAmount * fxRate, localCurrency)}
                   </div>
@@ -901,10 +930,14 @@ export default function BuildExpenseTrackerComponent({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-foreground">
+                <label
+                  htmlFor={`${fieldId}-notes`}
+                  className="block text-xs font-semibold text-foreground"
+                >
                   Audit Notes
                 </label>
                 <textarea
+                  id={`${fieldId}-notes`}
                   rows={2}
                   placeholder="e.g. Delivery confirmed by structural engineer. 12 tons weighed at weighbridge."
                   value={notes}

@@ -60,7 +60,7 @@ const STATIC_CATEGORY_REGISTRY: Record<string, CategoryMeta> = {
     slug: "sand-gravel",
     name: "Sand, Gravel & Aggregates",
     description:
-      "Quarry-direct tipper trips of sharp sand, plaster sand, granite gravel, and hardcore filling.",
+      "Quarry-direct tipper trips of sharp sand, plaster sand, granite gravel and hardcore filling. Compare supplier listings and request delivery.",
   },
   "painting-materials": {
     slug: "painting-materials",
@@ -72,7 +72,7 @@ const STATIC_CATEGORY_REGISTRY: Record<string, CategoryMeta> = {
     slug: "roofing",
     name: "Roofing Sheets & Gutters",
     description:
-      "Stone-coated metal tiles, aluminium corrugated sheets, timber trusses, and rainwater guttering.",
+      "Stone-coated metal tiles, aluminium corrugated sheets, timber trusses and rainwater guttering. Compare roofing suppliers in your city.",
   },
   flooring: {
     slug: "flooring",
@@ -84,7 +84,7 @@ const STATIC_CATEGORY_REGISTRY: Record<string, CategoryMeta> = {
     slug: "pop-ceiling",
     name: "POP & Suspended Ceilings",
     description:
-      "Plaster of Paris (POP) cement, gypsum plasterboards, suspended metal grid tees, and cornices.",
+      "Plaster of Paris (POP) cement, gypsum plasterboards, suspended metal grid tees and cornices. Compare ceiling suppliers near your site.",
   },
   plumbing: {
     slug: "plumbing",
@@ -108,13 +108,13 @@ const STATIC_CATEGORY_REGISTRY: Record<string, CategoryMeta> = {
     slug: "tools-kits",
     name: "Construction Tools & Equipment",
     description:
-      "Concrete mixers, power tools, tile cutters, scaffoldings, and site safety protective equipment.",
+      "Concrete mixers, power tools, tile cutters, scaffolding and site safety equipment to buy or hire. Compare tool and equipment suppliers.",
   },
   services: {
     slug: "services",
     name: "Specialist Construction Services",
     description:
-      "Contractors, equipment leasing, site soil testing, and construction trade services.",
+      "Contractors, equipment leasing, site soil testing and construction trade services. Compare providers and request quotes for your project.",
   },
 };
 
