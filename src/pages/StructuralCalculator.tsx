@@ -95,6 +95,16 @@ import {
 } from "@/lib/engineering/bbs-schedule";
 import { useMarket } from "@/lib/international/market-context";
 import { DimensionalInput } from "@/components/measurement/DimensionalInput";
+import {
+  FieldHelper,
+  GuidedField,
+  MixRatioField,
+} from "@/components/calculators/InputHelper";
+import {
+  DEFAULT_MIX_PRESET,
+  MIX_PRESETS,
+  mixProblem,
+} from "@/config/input-guidance";
 import { parseDimensionalInput } from "@/lib/globalization/dimensional-parser";
 import MeasurementTip from "@/components/ui/MeasurementTip";
 import MissingFieldsNotice from "@/components/ui/MissingFieldsNotice";
@@ -305,9 +315,14 @@ export function ConcreteTakeoffCalculator() {
   const [length, setLength] = useState("");
   const [width, setWidth] = useState("");
   const [depth, setDepth] = useState("");
-  const [cement, setCement] = useState("");
-  const [sand, setSand] = useState("");
-  const [aggregate, setAggregate] = useState("");
+  // The mix starts at the ratio a drawing usually names, so a visitor who only
+  // knows the size of the pour is never stopped by three blank "parts" boxes.
+  const defaultMix = MIX_PRESETS.find(
+    (preset) => preset.key === DEFAULT_MIX_PRESET,
+  )!;
+  const [cement, setCement] = useState(defaultMix.parts[0]);
+  const [sand, setSand] = useState(defaultMix.parts[1]);
+  const [aggregate, setAggregate] = useState(defaultMix.parts[2]);
   const [waste, setWaste] = useState("0");
   const [bagMass, setBagMass] = useState("50");
   const [bars, setBars] = useState<
@@ -494,20 +509,26 @@ export function ConcreteTakeoffCalculator() {
     set: (value: string) => void,
     placeholder: string,
     min = "0",
+    help?: Parameters<typeof FieldHelper>[0]["guidance"],
   ) => (
-    <label className="grid gap-1 text-sm font-medium">
-      {label}
-      <input
-        aria-label={label}
-        className="input-field"
-        type="number"
-        min={min}
-        step="any"
-        value={value}
-        onChange={(e) => set(e.target.value)}
-        placeholder={placeholder}
-      />
-    </label>
+    <div className="grid gap-1 text-sm font-medium">
+      <label className="grid gap-1">
+        {label}
+        <input
+          aria-label={label}
+          className="input-field"
+          type="number"
+          min={min}
+          step="any"
+          value={value}
+          onChange={(e) => set(e.target.value)}
+          placeholder={placeholder}
+        />
+      </label>
+      {help ? (
+        <FieldHelper guidance={help} currentValue={value} onUseTypical={set} />
+      ) : null}
+    </div>
   );
   const dimensionField = (
     label: string,
@@ -573,26 +594,39 @@ export function ConcreteTakeoffCalculator() {
             setDepth,
             "takeoff-depth",
           )}
-          {field("Mix cement parts", cement, setCement, "Specified mix")}
-          {field("Mix sand parts", sand, setSand, "Specified mix")}
-          {field(
-            "Mix coarse aggregate parts",
-            aggregate,
-            setAggregate,
-            "Specified mix",
-          )}
+          <MixRatioField
+            cement={cement}
+            sand={sand}
+            aggregate={aggregate}
+            onChangeParts={(parts) => {
+              setCement(parts.cement);
+              setSand(parts.sand);
+              setAggregate(parts.aggregate);
+            }}
+          />
+          {mixProblem(cement, sand, aggregate) ? (
+            <p
+              role="status"
+              className="self-end text-xs font-normal text-amber-700 dark:text-amber-300"
+            >
+              {mixProblem(cement, sand, aggregate)}
+            </p>
+          ) : null}
           {field(
             "Additional concrete allowance (%)",
             waste,
             setWaste,
-            "Enter allowance",
+            "5",
+            "0",
+            "concrete-waste-allowance",
           )}
           {field(
             "Cement bag size (kg)",
             bagMass,
             setBagMass,
-            "Enter local bag size",
+            "50",
             "0.1",
+            "cement-bag-size",
           )}
         </div>
         <div className="mt-6 flex flex-wrap items-end justify-between gap-3">

@@ -270,6 +270,7 @@ export default function ParapetFasciaCalculator() {
               onChange={setThicknessMm}
               unit="mm"
               placeholder={String(profile.defaultThicknessMm)}
+              help="stem-thickness"
               hint={`Leave blank to use the usual ${profile.defaultThicknessMm} mm for this typology.`}
             />
           </FieldGroup>
@@ -291,6 +292,7 @@ export default function ParapetFasciaCalculator() {
                   DEFAULT_PARAPET_FASCIA_RULES.steel_kg_per_m3,
                 )}
                 hint="Replace this with the engineer's schedule where one exists. The default is an assumption, not a design."
+                help="steel-content"
               />
             </FieldGroup>
           ) : null}
@@ -321,6 +323,7 @@ export default function ParapetFasciaCalculator() {
                 value={copingProjection}
                 onChange={setCopingProjection}
                 unit="mm"
+                help="coping-projection"
               />
             ) : null}
             <SelectField
@@ -347,6 +350,7 @@ export default function ParapetFasciaCalculator() {
               onChange={setJointSpacing}
               unit="m centres"
               hint="Leave blank for none. Sealant and backing rod are not priced."
+              help="movement-joints"
             />
             <NumberField
               label="Waste allowance"
@@ -354,6 +358,7 @@ export default function ParapetFasciaCalculator() {
               onChange={setWastagePct}
               unit="%"
               hint="Breakage, cutting and site loss. Five percent is the usual allowance."
+              help="waste-allowance"
             />
           </FieldGroup>
 

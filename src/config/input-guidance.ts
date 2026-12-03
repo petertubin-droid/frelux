@@ -1,0 +1,282 @@
+/**
+ * Plain-language guidance for calculator inputs.
+ *
+ * Why this exists: the concrete takeoff asked for "Mix cement parts", "Mix
+ * sand parts" and "Mix coarse aggregate parts" with the placeholder "Specified
+ * mix". A visitor who is not a tradesperson has no idea what a "part" is, and
+ * three blank boxes that look like a test they are about to fail is where a
+ * calculator loses them. The same is true of a wastage percentage, a cement bag
+ * size or a steel content: the field is obvious to the person who wrote it and
+ * opaque to the person who needs it.
+ *
+ * So the guidance lives here as data, keyed by a stable field key. The same key
+ * renders the same words on every calculator, which is the point: a reader who
+ * learns what "parts" means on the concrete page recognises it on the parapet
+ * page, and no page invents its own explanation of the same quantity.
+ *
+ * Rules for the copy:
+ *  - Say what the field is in ordinary words, then give one worked example.
+ *  - Give a typical value where one honestly exists, so the field can be
+ *    answered in one click instead of guessed.
+ *  - Never quote a price or a tax rate. Those belong to the market book.
+ *  - Never promise a design. A typical value is a starting point, not advice.
+ */
+
+export type GuidanceKey =
+  // Concrete mix
+  | "mix-cement-parts"
+  | "mix-sand-parts"
+  | "mix-coarse-aggregate-parts"
+  | "cement-bag-size"
+  | "concrete-waste-allowance"
+  // Measured dimensions
+  | "element-length"
+  | "element-width"
+  | "element-thickness"
+  | "parapet-run"
+  | "parapet-height"
+  | "stem-thickness"
+  | "steel-content"
+  | "coping-projection"
+  | "movement-joints"
+  // Shared allowances
+  | "waste-allowance"
+  | "render-thickness";
+
+export interface FieldGuidance {
+  key: GuidanceKey;
+  /** The field name as the page labels it, for the helper's own heading. */
+  label: string;
+  /** What the field is, in ordinary language. One or two sentences. */
+  what: string;
+  /** A concrete example with a unit, so the shape of the answer is obvious. */
+  example: string;
+  /** A defensible starting value, offered as a one-click fill. */
+  typical?: string;
+  /** What goes wrong if the field is left empty or set badly. */
+  why?: string;
+  /** Unit label shown next to the typical chip. */
+  unit?: string;
+}
+
+export const INPUT_GUIDANCE: Record<GuidanceKey, FieldGuidance> = {
+  "mix-cement-parts": {
+    key: "mix-cement-parts",
+    label: "Cement parts",
+    what: "The number of cement parts in the concrete mix. A mix is written as cement : sand : aggregate, so 1:2:4 means one part cement, two parts sand and four parts aggregate. The parts are scoops or buckets of the same size, not bags.",
+    example: "For 1:2:4, enter 1 here, 2 for sand and 4 for aggregate.",
+    typical: "1",
+    why: "Left blank, the takeoff cannot work out how much cement the pour needs and refuses to calculate.",
+  },
+  "mix-sand-parts": {
+    key: "mix-sand-parts",
+    label: "Sand parts",
+    what: "The number of sand parts in the mix ratio. Sand is the fine aggregate that fills the gaps between the coarse stones.",
+    example: "For 1:2:4, enter 2.",
+    typical: "2",
+    why: "Left blank, the sand quantity cannot be derived from the concrete volume.",
+  },
+  "mix-coarse-aggregate-parts": {
+    key: "mix-coarse-aggregate-parts",
+    label: "Coarse aggregate parts",
+    what: "The number of coarse aggregate parts in the mix ratio: the crushed stone or granite that gives concrete its strength.",
+    example: "For 1:2:4, enter 4.",
+    typical: "4",
+    why: "Left blank, the aggregate quantity cannot be derived from the concrete volume.",
+  },
+  "cement-bag-size": {
+    key: "cement-bag-size",
+    label: "Cement bag size",
+    what: "The weight of one bag of cement where you are buying it. Bags are sold as 50 kg, 25 kg or 40 kg depending on the country and the brand.",
+    example:
+      "A Nigerian merchant usually sells 50 kg bags; a German merchant usually sells 25 kg bags.",
+    typical: "50",
+    unit: "kg",
+    why: "A bag count taken from the wrong pack size sends you to the merchant for the wrong number of bags.",
+  },
+  "concrete-waste-allowance": {
+    key: "concrete-waste-allowance",
+    label: "Additional allowance",
+    what: "Extra concrete allowed for spillage, uneven ground and the bit left in the mixer. It is a percentage of the measured volume.",
+    example:
+      "Enter 5 for five percent extra, which is the usual allowance on a slab.",
+    typical: "5",
+    unit: "%",
+    why: "Zero allowance usually means a short pour and a cold joint while somebody runs for more cement.",
+  },
+  "element-length": {
+    key: "element-length",
+    label: "Length",
+    what: "The overall length of the element you are pouring, measured along its longest side.",
+    example: "A slab 6 m long: enter 6 with metres selected.",
+    why: "This is one of the three dimensions the whole takeoff is multiplied from.",
+  },
+  "element-width": {
+    key: "element-width",
+    label: "Width",
+    what: "The width of the element, measured across the shorter side of the same face as the length.",
+    example: "A slab 4.5 m wide: enter 4.5 with metres selected.",
+  },
+  "element-thickness": {
+    key: "element-thickness",
+    label: "Thickness",
+    what: "The depth of the concrete itself: slab thickness, beam depth or column side. This is the dimension that most often decides how much concrete you buy.",
+    example:
+      "A 150 mm slab: enter 150 with millimetres selected, or 0.15 with metres.",
+    why: "A thickness entered in the wrong unit is the single largest source of a wrong concrete order.",
+  },
+  "parapet-run": {
+    key: "parapet-run",
+    label: "Parapet run",
+    what: "The length of parapet you are building, measured along the edge of the roof, terrace or balcony, corner to corner.",
+    example: "A roof edge 12 m long: enter 12 with metres selected.",
+    why: "Every quantity on the page is derived from this run multiplied by the height.",
+  },
+  "parapet-height": {
+    key: "parapet-height",
+    label: "Parapet height",
+    what: "How far the parapet stands above the finished roof or deck surface. Do not include any upstand hidden below the waterproofing.",
+    example:
+      "A guard-height parapet: about 1.0 m. A waterproofing upstand: about 0.15 m.",
+    why: "Height drives the wall area, and on a masonry parapet it is also what makes the section a structural question.",
+  },
+  "stem-thickness": {
+    key: "stem-thickness",
+    label: "Stem thickness",
+    what: "The thickness of the parapet wall itself. Leave it blank to use the usual thickness for the typology you chose.",
+    example: "A 9-inch block wall is 225 mm; a cast parapet is usually 150 mm.",
+    typical: "225",
+    unit: "mm",
+  },
+  "steel-content": {
+    key: "steel-content",
+    label: "Steel content",
+    what: "Kilograms of reinforcement per cubic metre of concrete. Use the figure on the engineer's drawing or bar schedule where you have one; the default is a stated assumption, not a design.",
+    example:
+      "Ordinary parapet and edge beam detailing lands around 90 to 110 kg per cubic metre.",
+    typical: "90",
+    unit: "kg/m³",
+    why: "This drives the bar count, so an engineer's schedule should always replace the assumption.",
+  },
+  "coping-projection": {
+    key: "coping-projection",
+    label: "Coping projection",
+    what: "How far the coping overhangs the wall on each side. The overhang is what makes water drip clear of the face instead of running back into the joint.",
+    example: "A 25 mm projection each side is a common detail.",
+    typical: "25",
+    unit: "mm",
+  },
+  "movement-joints": {
+    key: "movement-joints",
+    label: "Movement joints",
+    what: "The distance between movement joints along the run. A long wall needs somewhere to move, or it cracks where it wants to.",
+    example:
+      "Joints at 6 m centres on a 12 m run means one joint inside the run.",
+    typical: "6",
+    unit: "m",
+  },
+  "waste-allowance": {
+    key: "waste-allowance",
+    label: "Waste allowance",
+    what: "Extra material allowed for cutting, breakage and site loss, as a percentage of the measured quantity.",
+    example:
+      "Enter 5 for five percent, the usual allowance on blockwork and boards.",
+    typical: "5",
+    unit: "%",
+  },
+  "render-thickness": {
+    key: "render-thickness",
+    label: "Render thickness",
+    what: "The thickness of the render coat. Two coats are usually about 15 mm in total, not 15 mm each.",
+    example: "A 15 mm finish coat: enter 15 with millimetres selected.",
+    typical: "15",
+    unit: "mm",
+  },
+};
+
+export function guidanceFor(key: GuidanceKey): FieldGuidance {
+  return INPUT_GUIDANCE[key];
+}
+
+/**
+ * The mix ratios a specification actually names, so a reader can pick one
+ * instead of being asked to translate a drawing into three numbers.
+ */
+export interface MixPreset {
+  key: string;
+  /** The ratio as it is written on a drawing. */
+  ratio: string;
+  /** Cement, sand, aggregate parts in that order. */
+  parts: [string, string, string];
+  use: string;
+}
+
+export const MIX_PRESETS: MixPreset[] = [
+  {
+    key: "1:1.5:3",
+    ratio: "1 : 1.5 : 3",
+    parts: ["1", "1.5", "3"],
+    use: "Strong concrete, about C25: suspended slabs, columns and beams.",
+  },
+  {
+    key: "1:2:4",
+    ratio: "1 : 2 : 4",
+    parts: ["1", "2", "4"],
+    use: "The usual structural mix, about C20: footings, slabs on grade, general work.",
+  },
+  {
+    key: "1:3:6",
+    ratio: "1 : 3 : 6",
+    parts: ["1", "3", "6"],
+    use: "Lean concrete, about C10: blinding under a slab, mass fill.",
+  },
+  {
+    key: "1:4:8",
+    ratio: "1 : 4 : 8",
+    parts: ["1", "4", "8"],
+    use: "Very lean concrete for oversite fill where strength is not the driver.",
+  },
+];
+
+export const DEFAULT_MIX_PRESET = "1:2:4";
+
+/** The preset matching a set of parts, so a typed mix still selects its ratio. */
+export function mixPresetForParts(
+  cement: string,
+  sand: string,
+  aggregate: string,
+): MixPreset | undefined {
+  const asNumber = (value: string) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  };
+  const c = asNumber(cement);
+  const s = asNumber(sand);
+  const a = asNumber(aggregate);
+  if (c === null || s === null || a === null) return undefined;
+  if (c <= 0) return undefined;
+  return MIX_PRESETS.find((preset) => {
+    const [pc, ps, pa] = preset.parts.map(Number);
+    // Ratios are compared as proportions, so 2:4:8 matches 1:2:4.
+    return Math.abs(s / c - ps / pc) < 0.01 && Math.abs(a / c - pa / pc) < 0.01;
+  });
+}
+
+/**
+ * Whether a stated mix is sane enough to calculate from. A mix with no cement,
+ * or with parts outside 1 to 12, is a typo rather than a specification.
+ */
+export function mixProblem(
+  cement: string,
+  sand: string,
+  aggregate: string,
+): string | null {
+  const values = [cement, sand, aggregate].map((value) => Number(value));
+  if (values.some((n) => !Number.isFinite(n) || n <= 0)) {
+    return "Enter the mix as three positive parts, for example 1 : 2 : 4.";
+  }
+  if (values.some((n) => n > 12)) {
+    return "A mix part above 12 is almost certainly a typo. Check the ratio on the drawing.";
+  }
+  return null;
+}

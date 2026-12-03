@@ -1,5 +1,8 @@
 import { useId, type ReactNode } from "react";
 
+import { FieldHelper } from "@/components/calculators/InputHelper";
+import type { GuidanceKey } from "@/config/input-guidance";
+
 /**
  * Marks a field as one the calculation cannot run without.
  *
@@ -27,12 +30,15 @@ export function NumberField({
   step = "any",
   placeholder,
   required,
+  help,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   unit?: string;
   hint?: string;
+  /** Registry key for the shared input helper shown under the field. */
+  help?: GuidanceKey;
   min?: number;
   step?: number | "any";
   placeholder?: string;
@@ -69,6 +75,13 @@ export function NumberField({
           {hint}
         </p>
       ) : null}
+      {help ? (
+        <FieldHelper
+          guidance={help}
+          currentValue={value}
+          onUseTypical={onChange}
+        />
+      ) : null}
     </div>
   );
 }
@@ -80,12 +93,15 @@ export function SelectField<T extends string>({
   options,
   hint,
   required,
+  help,
 }: {
   label: string;
   value: T;
   onChange: (v: T) => void;
   options: { value: T; label: string }[];
   hint?: string;
+  /** Registry key for the shared input helper shown under the field. */
+  help?: GuidanceKey;
   required?: boolean;
 }) {
   const id = useId();
@@ -114,6 +130,7 @@ export function SelectField<T extends string>({
           {hint}
         </p>
       ) : null}
+      {help ? <FieldHelper guidance={help} /> : null}
     </div>
   );
 }

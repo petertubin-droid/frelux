@@ -373,6 +373,51 @@ was run. `src/lib/sitemap-inventory.test.ts` reads `dist/`, so it only passes
 after a real `npm run build`; a stale `dist/` fails it for reasons that have
 nothing to do with the change under test.
 
+## Shared input helper on calculator fields (4 December 2026)
+
+A visitor opened the concrete takeoff, met three boxes labelled "Mix cement
+parts", "Mix sand parts" and "Mix coarse aggregate parts", each placeholder
+reading "Specified mix", left them blank and was answered with "3 fields still
+need a figure". That is a dead end for anyone who is not already a builder, and
+it was repeated across the catalogue in different words.
+
+The helper is now shared rather than per page.
+
+- `src/config/input-guidance.ts` holds the copy as data: `what`, `example`,
+  `typical`, `why` and a unit for each keyed field, plus `MIX_PRESETS` and
+  `mixPresetForParts`. A field is explained once and every calculator that asks
+  the same question shows the same answer.
+- `src/components/calculators/InputHelper.tsx` renders it: `FieldHelper` (a
+  `<details>` disclosure, so it opens without script), `TypicalValueButton`,
+  `GuidedField` for pages with hand-written inputs, and `MixRatioField`, which
+  replaces the three blank mix boxes with one ratio choice (1:1.5:3, 1:2:4,
+  1:3:6, or custom) that fills all three parts.
+- `NumberField` and `SelectField` in `SpecialtyFields.tsx` take a `help` prop, so
+  every specialty calculator inherits the helper by naming a key.
+- The concrete takeoff now starts on 1:2:4 and shows the ratio control, so
+  entering only the dimensions produces a takeoff. `mixProblem` explains an
+  invalid custom mix inline instead of letting the page reach its error wall.
+
+Rules for whoever adds the next field:
+
+1. Add the key to `INPUT_GUIDANCE` before wiring it, and give it a real example
+   with units. `input-guidance.test.ts` fails an entry with no example, a
+   typical value that is not a number where one is promised, or copy that names
+   a currency or a tax rate.
+2. Pass `help="your-key"` on `NumberField`/`SelectField`. Do not write hint copy
+   into a page: the point of the registry is that the explanation cannot drift
+   between tools.
+3. Leave `typical` unset where the right answer depends on a drawing or a
+   supplier. A wrong typical value is worse than none, which is why the mix
+   presets are labelled as the common site mixes rather than as a design.
+
+Still to do: the 25 pages that render raw `<input className="input-field">`
+rather than the shared primitives. Each needs `GuidedField` (or `help` on the
+specialty fields) on the fields a newcomer cannot answer, and the fields that
+block a calculation should carry a typical value. The registry already covers
+the common ones (mix parts, stem thickness, steel content, coping projection,
+movement joints, waste allowance); add keys as the remaining pages are visited.
+
 ## Verification commands
 
 ```
