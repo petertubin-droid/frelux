@@ -89,6 +89,13 @@ describe("homepage sample data matches the engines", () => {
     expect(html).toContain(
       `${full.currencySymbol}${Math.round(full.tiers[0].pricedTotal).toLocaleString("en-NG")}`,
     );
-    expect(html).toContain("rate required");
+    // Every stage is priced now, so the prerendered body carries each tier
+    // total and no line that reads as a gap.
+    for (const tier of full.tiers) {
+      expect(html).toContain(
+        `${full.currencySymbol}${Math.round(tier.pricedTotal).toLocaleString("en-NG")}`,
+      );
+    }
+    expect(html).not.toContain("rate required");
   });
 });

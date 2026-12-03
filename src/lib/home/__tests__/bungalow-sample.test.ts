@@ -270,10 +270,10 @@ describe("homepage sample: the full building, ground floor to roof", () => {
       const openings = tier.stages.find((stage) => stage.key === "openings")!;
       expect(openings.priced).toBe(true);
       expect(openings.total).toBeGreaterThan(0);
-      // Still unpriced because this market has no verified rate: the
-      // engineer-designed frame and reinforcement, plumbing and electrical.
-      // Doors, windows and tiles now price from the rate book.
-      expect(tier.unpriced.length).toBe(3);
+      // Doors, windows, tiles, plumbing and electrical all price from the
+      // dated rate books. The one thing still out is the engineer-designed
+      // frame, which needs a project schedule rather than a market rate.
+      expect(tier.unpriced.length).toBe(1);
     }
   });
 

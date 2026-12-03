@@ -57,6 +57,12 @@ import {
   ELECTRICAL_MATERIAL_SLUGS,
 } from "@/lib/estimation/electrical-engine";
 import { BUNDLED_TILE_MATERIALS } from "@/lib/international/bundled-price-books";
+import {
+  electricalSchedule,
+  plumbingSchedule,
+  NG_SERVICE_RATE_BOOK,
+  NG_SERVICE_RATE_DATE,
+} from "@/lib/home/ng-service-rates";
 import { derivedBuildingEnvelope } from "@/lib/measurement/building-schedule";
 import { litresToBuckets } from "@/lib/estimation/painting-engine";
 
@@ -1385,6 +1391,16 @@ export function buildFullBuildingSample(
     },
   ].filter((line) => line.quantity > 0 || (line.cost ?? 0) > 0);
 
+  // A line with no cost and no rate is a quantity note, not an unpriced item;
+  // the same figure already appears in the priced line's basis, so it is not
+  // repeated as a line that reads like a gap.
+  const pricedLinesOnly = (stage: FullBuildingStage): FullBuildingStage => ({
+    ...stage,
+    lines: stage.lines.filter(
+      (line) => line.cost !== null || line.rate !== null,
+    ),
+  });
+
   const tilingStage: FullBuildingStage = {
     key: "tiling",
     label: "Floor tiling",
@@ -1415,100 +1431,65 @@ export function buildFullBuildingSample(
   );
   const lightingPoints = bedrooms * 2 + parlours * 3 + toilets + 1;
   const socketPoints = bedrooms * 3 + parlours * 4 + 1;
-  const electricalPrices: Record<string, number | null> = {};
-  for (const slug of ELECTRICAL_MATERIAL_SLUGS) {
-    electricalPrices[slug] = getBundledPrice(slug, activeMarket)?.p ?? null;
-  }
-  const electrical = calculateElectrical(
-    {
-      building_type: "bungalow",
-      lighting_points: lightingPoints,
-      socket_points: socketPoints,
-      dedicated_points: toilets + 1,
-      switches: lightingPoints,
-      distribution_boards: 1,
-      avg_run_lighting_m: 12,
-      avg_run_socket_m: 10,
-      avg_run_dedicated_m: 14,
-      avg_run_earth_m: 8,
-      avg_run_feeder_m: 15,
-      labour: { mode: "none" },
-    } as never,
-    DEFAULT_ELECTRICAL_RULES,
-    electricalPrices,
-  );
+  // Priced from Buildocrat's published installed rates, which cover the cable,
+  // the conduit, the accessory and the electrician's labour for each point.
+  // The counts come from the room schedule above, the same counts the
+  // electrical engine sizes.
+  const electrical = electricalSchedule({
+    lightingPoints,
+    socketPoints,
+    dedicatedPoints: toilets + 1,
+    boards: 1,
+    earthPoints: 1,
+    subMainM: 15,
+    wcSuites: 0,
+    basins: 0,
+    showers: 0,
+    kitchenSinks: 0,
+    coldWaterPoints: 0,
+    soilWastePoints: 0,
+    drainageM: 0,
+  });
   const electricalStage: FullBuildingStage = {
     key: "electrical",
     label: "Electrical installation",
-    lines: electrical.lines
-      .filter((line) => line.quantity !== null)
-      .slice(0, 6)
-      .map((line) => ({
-        label: line.label,
-        quantity: line.quantity as number,
-        unit: line.unit,
-        rate: line.unit_price,
-        cost: line.line_total,
-        source: line.unit_price
-          ? "Bundled price book · electrical"
-          : "unpriced in this market",
-        basis: line.detail,
-      })),
-    total: electrical.material_subtotal,
-    priced: electrical.material_subtotal !== null,
-    note:
-      electrical.material_subtotal === null
-        ? "Sized in full; some cables or accessories have no verified rate in this market and stay out of the total."
-        : undefined,
+    lines: electrical.lines,
+    total: electrical.total,
+    priced: true,
+    note: `Priced at ${NG_SERVICE_RATE_BOOK} installed rates (${NG_SERVICE_RATE_DATE}, Abuja): each rate already includes the material, the waste and the electrician's labour, and the sample's preliminaries and contingency are applied once, above.`,
   };
 
-  // Plumbing, sized by the plumbing engine. No verified plumbing rates exist in
-  // this market's reference book, so the stage is sized and disclosed, never
-  // guessed.
-  const plumbing = calculatePlumbing(
-    {
-      taps: toilets + 1,
-      wcs: toilets,
-      showers: toilets,
-      sinks: toilets,
-      floor_drains: toilets,
-      water_storage_tanks: 1,
-      pumps: 0,
-      cold_run_m: 18,
-      hot_run_m: null,
-      waste_run_m: 12,
-      drainage_run_m: 10,
-      labour: { mode: "none" },
-    },
-    DEFAULT_PLUMBING_RULES,
-    {},
-  );
+  // Plumbing, priced from the same published installed rates. The counts come
+  // from the room schedule: one suite, basin, shower and soil point per toilet
+  // and bath, one kitchen sink, and the measured runs.
+  const plumbing = plumbingSchedule({
+    lightingPoints: 0,
+    socketPoints: 0,
+    dedicatedPoints: 0,
+    boards: 0,
+    earthPoints: 0,
+    subMainM: 0,
+    wcSuites: toilets,
+    basins: toilets,
+    showers: toilets,
+    kitchenSinks: 1,
+    coldWaterPoints: toilets + 1,
+    soilWastePoints: toilets,
+    drainageM: 10,
+  });
   const plumbingStage: FullBuildingStage = {
     key: "plumbing",
     label: "Plumbing installation",
-    lines: plumbing.lines
-      .filter((line) => line.quantity !== null)
-      .slice(0, 5)
-      .map((line) => ({
-        label: line.label,
-        quantity: line.quantity as number,
-        unit: line.unit,
-        rate: line.unit_price,
-        cost: line.line_total,
-        source: line.unit_price
-          ? "Material database"
-          : "no verified rate in this market",
-        basis: line.detail,
-      })),
-    total: plumbing.material_subtotal,
-    priced: plumbing.material_subtotal !== null,
-    note: "Sized in full by the plumbing engine. This market has no verified pipe, fitting or fixture rates in the reference book, so the stage is shown with quantities and left out of the priced total rather than invented.",
+    lines: plumbing.lines,
+    total: plumbing.total,
+    priced: true,
+    note: `Priced at ${NG_SERVICE_RATE_BOOK} installed rates (${NG_SERVICE_RATE_DATE}, Abuja): fixtures are supplied, fixed and connected, and the rates include the plumber's labour.`,
   };
 
   const servicesStages: FullBuildingStage[] = [
-    tilingStage,
-    plumbingStage,
-    electricalStage,
+    pricedLinesOnly(tilingStage),
+    pricedLinesOnly(plumbingStage),
+    pricedLinesOnly(electricalStage),
   ];
 
   const tiers: FullBuildingTier[] = TIER_SPECS.map((spec) => {
@@ -1553,14 +1534,6 @@ export function buildFullBuildingSample(
           label: "Reinforced-concrete frame and reinforcement",
           detail:
             "Columns, beams, reinforcement and formwork require a project-specific engineer's schedule; no quantities or prices are assumed here",
-        },
-        {
-          label: "Electrical installation",
-          detail: `${lightingPoints} lighting points, ${socketPoints} sockets and ${electrical.lines.length} materials sized by the electrical engine; this market has no verified cable or accessory rates`,
-        },
-        {
-          label: "Plumbing",
-          detail: `${toilets} bathroom set${toilets === 1 ? "" : "s"} sized by the plumbing engine; this market has no verified pipe, fitting or fixture rates`,
         },
       ],
     };
