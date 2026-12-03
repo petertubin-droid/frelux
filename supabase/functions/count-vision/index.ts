@@ -15,6 +15,15 @@
 //     is "error", not a fabricated number.
 //   * The PHOTO IS NEVER STORED — only the request metadata and
 //     the verdict are logged.
+//
+// Two vision jobs share this endpoint. The second one, task
+// "quote_transcription", is the verbatim OCR behind Quote Check: a
+// contractor's quote, invoice or WhatsApp screenshot comes back as
+// plain transcribed text, with no counting, no arithmetic and no
+// correction. It lives here rather than in its own function because the
+// project is at its function entitlement (100) and a new function cannot
+// be deployed; both jobs need the same model, the same image shape, the
+// same admin gate and the same rate limit, so one endpoint serves both.
 // =========================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -41,7 +50,14 @@ const MIN_CONFIDENCE = 0.6;
 interface CountRequest {
   imageDataUrl?: string;
   itemHint?: string;
+  /**
+   * Which vision job this request is. Absent means counting, so every
+   * existing caller keeps its behaviour without being touched.
+   */
+  task?: "count" | "quote_transcription";
 }
+
+const QUOTE_MAX_CHARS = 20_000;
 
 interface CountAnswer {
   verdict: "counted" | "unclear" | "not_found";
@@ -98,6 +114,30 @@ function extractBase64FromDataUrl(dataUrl: string): {
   const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
   if (!match) return { data: dataUrl, mimeType: "image/jpeg" };
   return { data: match[2], mimeType: match[1] };
+}
+
+/**
+ * Strict data URL check for the quote task.
+ *
+ * The counting path tolerates a bare base64 string, and it keeps that
+ * behaviour. A quote transcription must not: the old endpoint rejected
+ * anything that was not a real image data URL before spending a model call,
+ * and that contract is preserved here so a bad upload still returns 400 rather
+ * than a provider failure.
+ */
+function quoteImageParts(
+  dataUrl: string,
+): { data: string; mimeType: string; bytes: number } | null {
+  const match = dataUrl.match(
+    /^data:(image\/(?:jpeg|png|webp|heic|heif));base64,([A-Za-z0-9+/=]+)$/i,
+  );
+  if (!match) return null;
+  const data = match[2];
+  return {
+    mimeType: match[1].toLowerCase(),
+    data,
+    bytes: Math.floor((data.length * 3) / 4),
+  };
 }
 
 async function logCountRequest(
@@ -290,6 +330,66 @@ function validateAnswer(raw: Record<string, unknown>): CountAnswer {
   };
 }
 
+/**
+ * Verbatim transcription of a contractor quote image.
+ *
+ * The contract is the same one the counting path keeps: the model reads and
+ * reports, it never calculates. Spelling, line breaks, quantities, units,
+ * currency and totals are preserved exactly as they appear, illegible regions
+ * are marked, and nothing is inferred. Parsing and price comparison stay
+ * deterministic on the client, and the user reviews the text before importing.
+ */
+async function transcribeQuote(
+  apiKey: string,
+  image: { data: string; mimeType: string },
+): Promise<string> {
+  const prompt = `Transcribe the visible text in this contractor quote, invoice, or WhatsApp screenshot as faithfully as possible. Preserve line breaks, item descriptions, quantities, units, currency symbols/codes, prices, totals, spelling, and punctuation. Do not calculate, correct, infer missing values, or add explanatory text. If a region is illegible, write [illegible] at that position. If the image contains no readable quote text, return an empty string. Return JSON only: {"transcription":"..."}.`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(20_000),
+    body: JSON.stringify({
+      contents: [
+        {
+          parts: [
+            { text: prompt },
+            { inlineData: { mimeType: image.mimeType, data: image.data } },
+          ],
+        },
+      ],
+      generationConfig: {
+        temperature: 0,
+        maxOutputTokens: 2500,
+        responseMimeType: "application/json",
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`OCR provider returned ${res.status}`);
+  const payload = await res.json();
+  const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (typeof text !== "string") {
+    throw new Error("OCR provider returned no transcription");
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error("OCR response was not valid JSON");
+  }
+  if (
+    !parsed ||
+    typeof parsed !== "object" ||
+    typeof (parsed as Record<string, unknown>).transcription !== "string"
+  ) {
+    throw new Error("OCR response did not match the expected format");
+  }
+  return (parsed as { transcription: string }).transcription.slice(
+    0,
+    QUOTE_MAX_CHARS,
+  );
+}
+
 serveWithCors(async (req: Request) => {
   if (req.method !== "POST") {
     return jsonResponse({ error: "POST required" }, 405);
@@ -362,6 +462,35 @@ serveWithCors(async (req: Request) => {
   }
 
   const userId = await getAuthenticatedUserId(req, supabaseUrl, anonKey);
+
+  if (body.task === "quote_transcription") {
+    const quote = quoteImageParts(imageDataUrl);
+    if (!quote) {
+      return jsonResponse(
+        { error: "Upload a JPEG, PNG, WebP, or HEIC image" },
+        400,
+      );
+    }
+    if (quote.bytes > MAX_IMAGE_BYTES) {
+      return jsonResponse(
+        { error: `Image exceeds the ${MAX_IMAGE_MB} MB limit` },
+        413,
+      );
+    }
+    try {
+      const transcription = await transcribeQuote(config.gemini_api_key, quote);
+      return jsonResponse({ transcription, review_required: true });
+    } catch (err) {
+      console.error("[count-vision] quote transcription failed", err);
+      return jsonResponse(
+        {
+          error:
+            "Could not read this image. Try a clearer crop or paste the quote text instead.",
+        },
+        502,
+      );
+    }
+  }
 
   try {
     const answer = await callGeminiCount(

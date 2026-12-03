@@ -98,3 +98,71 @@ describe("count-vision edge function", () => {
     expect(data.result.confidence).toBe(0.95);
   });
 });
+
+describe("count-vision quote transcription task", () => {
+  const image = { imageDataUrl: "data:image/jpeg;base64,AQIDBA==" };
+
+  it("transcribes quote text verbatim and asks for review", async () => {
+    const fetchMock = stubGeminiCount({
+      transcription: "Cement 50 bags @ NGN 10,000\nSharp sand 2 trips",
+    });
+    const res = await handler(
+      req("POST", "", { ...image, task: "quote_transcription" }, OWNER_AUTH),
+    );
+    expect(res.status).toBe(200);
+    const data = await json(res);
+    expect(data.transcription).toContain("Cement 50 bags");
+    expect(data.review_required).toBe(true);
+    // No count answer leaks into a transcription response.
+    expect(data.result).toBeUndefined();
+    expect(
+      fetchMock.mock.calls.filter(([url]) =>
+        String(url).includes("generativelanguage.googleapis.com"),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("still counts when no task is given", async () => {
+    stubGeminiCount({
+      verdict: "counted",
+      count: 12,
+      unitLabel: "bags",
+      confidence: 0.9,
+      reason: "clear stack",
+    });
+    const res = await handler(req("POST", "", image, OWNER_AUTH));
+    const data = await json(res);
+    expect(data.result.verdict).toBe("counted");
+    expect(data.transcription).toBeUndefined();
+  });
+
+  it("honours the site AI setting for transcription too", async () => {
+    givenRows("site_settings", [{ ai_enabled: false }]);
+    const res = await handler(
+      req("POST", "", { ...image, task: "quote_transcription" }, OWNER_AUTH),
+    );
+    expect(res.status).toBe(503);
+  });
+
+  it("rejects an image that is not a data URL", async () => {
+    const res = await handler(
+      req(
+        "POST",
+        "",
+        { imageDataUrl: "not-an-image", task: "quote_transcription" },
+        OWNER_AUTH,
+      ),
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("reports a clean failure when the provider answers badly", async () => {
+    stubGeminiCount({ nonsense: true });
+    const res = await handler(
+      req("POST", "", { ...image, task: "quote_transcription" }, OWNER_AUTH),
+    );
+    expect(res.status).toBe(502);
+    const data = await json(res);
+    expect(String(data.error)).toMatch(/Could not read this image/);
+  });
+});

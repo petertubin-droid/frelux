@@ -242,7 +242,8 @@ export function parseWhatsAppQuoteText(
 }
 
 /**
- * Sends a quote photo to the server-side OCR function. The image is not stored;
+ * Sends a quote photo to the shared vision function, which runs its
+ * quote transcription task rather than its counting task. The image is not stored;
  * users must review the transcription before importing parsed lines.
  */
 export async function transcribeQuoteImage(
@@ -253,7 +254,9 @@ export async function transcribeQuoteImage(
     transcription?: string;
     review_required?: boolean;
     error?: string;
-  }>("quote-image-extract", { body: { imageDataUrl } });
+  }>("count-vision", {
+    body: { imageDataUrl, task: "quote_transcription" },
+  });
   if (error || !data || typeof data.transcription !== "string") {
     throw new Error(
       data?.error ||
