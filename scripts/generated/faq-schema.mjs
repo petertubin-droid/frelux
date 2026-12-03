@@ -3406,6 +3406,182 @@ export const faqSchemaByPath = {
       "a": "Once the storm is over the soakaway must shed half its stored water within 24 hours, so it has room for the next storm. The page divides half the stored volume by the outflow through the sides at half depth. Clay and other slow ground fail this check, and the answer there is usually an attenuation tank that releases water to a sewer or watercourse at a controlled rate."
     }
   ],
+  "/faq/roof-covering": [
+    {
+      "q": "How many long-span aluminium sheets do I need for my roof?",
+      "a": "Long-span aluminium is laid side by side along the eave, so the count is the number of cover widths that fit along each slope. The page divides the eave length, overhang included, by the 0.9 metre cover width and rounds up, doubles it for a gable, and cuts every sheet to the slope length. A 12 by 10 metre gable with a 0.6 metre overhang at 25 degrees takes 30 sheets cut to 6.18 metres, and 32 once five per cent waste is added."
+    },
+    {
+      "q": "How are stone-coated tiles, GI sheets and shingles counted?",
+      "a": "Stone-coated tiles, GI sheets and shingles come in fixed sizes, so the area method is right for them. The page takes the sloped roof area, adds the waste first and divides by the cover area of one piece, then rounds up once. A 163 square metre roof in stone-coated tiles, each covering 0.46 square metres, needs 373 tiles. Rounding the net count and then adding waste would round twice and over-order."
+    },
+    {
+      "q": "How long are the ridge and the hips?",
+      "a": "On a gable the ridge runs the whole eave length, the building length plus both overhangs, because the gable ends are open. On a hip roof the ends slope too, so the ridge is only the difference between length and width, and four hips run from each eave corner up to the ends of the ridge along the pitch. Both lengths get a five per cent trim allowance for laps and cuts at the ends."
+    },
+    {
+      "q": "How many roofing screws should I buy?",
+      "a": "The usual rule is ten fixings for a 1.52 square metre GI panel. That is really a density, about 6.6 screws per square metre, so the page applies it to the area of covering actually ordered rather than counting ten per piece. That matters for long-span, where one sheet can cover more than five square metres. A long-span roof with 178 square metres of sheet ordered needs about 1,230 screws once five per cent is added for drops."
+    },
+    {
+      "q": "Does it match the full Build-to-Roof estimate?",
+      "a": "Yes. The page calls the same functions Build-to-Roof's roofing stage calls: the same plane split, the same cover width for long-span, the same coverage per piece, the same trim allowance and the same screw density. The tests run both on the same roofs, gable, hip and mono-pitch in several materials, and check that the sheet, ridge and hip counts are identical."
+    }
+  ],
+  "/roof-covering-calculator": [
+    {
+      "q": "How many long-span aluminium sheets do I need for my roof?",
+      "a": "Long-span aluminium is laid side by side along the eave, so the count is the number of cover widths that fit along each slope. The page divides the eave length, overhang included, by the 0.9 metre cover width and rounds up, doubles it for a gable, and cuts every sheet to the slope length. A 12 by 10 metre gable with a 0.6 metre overhang at 25 degrees takes 30 sheets cut to 6.18 metres, and 32 once five per cent waste is added."
+    },
+    {
+      "q": "How are stone-coated tiles, GI sheets and shingles counted?",
+      "a": "Stone-coated tiles, GI sheets and shingles come in fixed sizes, so the area method is right for them. The page takes the sloped roof area, adds the waste first and divides by the cover area of one piece, then rounds up once. A 163 square metre roof in stone-coated tiles, each covering 0.46 square metres, needs 373 tiles. Rounding the net count and then adding waste would round twice and over-order."
+    },
+    {
+      "q": "How long are the ridge and the hips?",
+      "a": "On a gable the ridge runs the whole eave length, the building length plus both overhangs, because the gable ends are open. On a hip roof the ends slope too, so the ridge is only the difference between length and width, and four hips run from each eave corner up to the ends of the ridge along the pitch. Both lengths get a five per cent trim allowance for laps and cuts at the ends."
+    },
+    {
+      "q": "How many roofing screws should I buy?",
+      "a": "The usual rule is ten fixings for a 1.52 square metre GI panel. That is really a density, about 6.6 screws per square metre, so the page applies it to the area of covering actually ordered rather than counting ten per piece. That matters for long-span, where one sheet can cover more than five square metres. A long-span roof with 178 square metres of sheet ordered needs about 1,230 screws once five per cent is added for drops."
+    },
+    {
+      "q": "Does it match the full Build-to-Roof estimate?",
+      "a": "Yes. The page calls the same functions Build-to-Roof's roofing stage calls: the same plane split, the same cover width for long-span, the same coverage per piece, the same trim allowance and the same screw density. The tests run both on the same roofs, gable, hip and mono-pitch in several materials, and check that the sheet, ridge and hip counts are identical."
+    }
+  ],
+  "/faq/roof-geometry-editor": [
+    {
+      "q": "What does the 3D roof editor measure?",
+      "a": "For the model roof it measures every plane on the slope and in plan, the eaves, verges, ridge, hips and fascia, the rise from eave to ridge and the length of a common rafter. A 12 by 10 metre hip roof with a 0.6 metre overhang at 25 degrees has 163.12 square metres of sloped roof on 147.84 square metres of plan, rises about 2.61 metres and has 33.36 metres of hips. For traced sections it gives plan area, perimeter and sloped area."
+    },
+    {
+      "q": "How do I measure a roof that is not a simple rectangle?",
+      "a": "Use the tracing canvas. Draw each part of the roof as its own section, for example the main roof, a wing and a porch, and name them. Set how many metres the full width of the canvas represents, taken from a dimension on your drawing, and give each section its own pitch. The page measures every outline separately and adds the sloped areas into one traced total that sits beside the model."
+    },
+    {
+      "q": "How is the sloped area of a traced section worked out?",
+      "a": "The traced outline gives a plan area in pixels by the shoelace formula, which works for any polygon whose sides do not cross. The scale you set turns pixels into metres. A sloped roof is larger than its plan, by one over the cosine of the pitch, so the page divides the plan area by the cosine of that section's pitch. A 10 by 5 metre porch at 30 degrees is 50 square metres in plan and 57.74 on the slope."
+    },
+    {
+      "q": "Why does the 3D model show a different area from my traced sections?",
+      "a": "Because they are two different descriptions of the roof. The model is the rectangle you typed in, with one pitch. The traced sections are the outlines you drew, each with its own pitch. On a simple rectangular roof they should agree closely. A large gap usually means the canvas scale is wrong, a pitch has been left at the default, or the tracing includes or misses a part of the roof."
+    },
+    {
+      "q": "Can I rotate the roof and see it from any side?",
+      "a": "Yes. Drag on the model to orbit round it, scroll or pinch to zoom in and out, and change any dimension, the roof type or the pitch to see it redraw at once. The roof, the walls and the ridge and hip lines are drawn separately so the shape is easy to read. On devices that cannot run WebGL the page says so and keeps all the measurements working."
+    }
+  ],
+  "/roof-geometry-editor": [
+    {
+      "q": "What does the 3D roof editor measure?",
+      "a": "For the model roof it measures every plane on the slope and in plan, the eaves, verges, ridge, hips and fascia, the rise from eave to ridge and the length of a common rafter. A 12 by 10 metre hip roof with a 0.6 metre overhang at 25 degrees has 163.12 square metres of sloped roof on 147.84 square metres of plan, rises about 2.61 metres and has 33.36 metres of hips. For traced sections it gives plan area, perimeter and sloped area."
+    },
+    {
+      "q": "How do I measure a roof that is not a simple rectangle?",
+      "a": "Use the tracing canvas. Draw each part of the roof as its own section, for example the main roof, a wing and a porch, and name them. Set how many metres the full width of the canvas represents, taken from a dimension on your drawing, and give each section its own pitch. The page measures every outline separately and adds the sloped areas into one traced total that sits beside the model."
+    },
+    {
+      "q": "How is the sloped area of a traced section worked out?",
+      "a": "The traced outline gives a plan area in pixels by the shoelace formula, which works for any polygon whose sides do not cross. The scale you set turns pixels into metres. A sloped roof is larger than its plan, by one over the cosine of the pitch, so the page divides the plan area by the cosine of that section's pitch. A 10 by 5 metre porch at 30 degrees is 50 square metres in plan and 57.74 on the slope."
+    },
+    {
+      "q": "Why does the 3D model show a different area from my traced sections?",
+      "a": "Because they are two different descriptions of the roof. The model is the rectangle you typed in, with one pitch. The traced sections are the outlines you drew, each with its own pitch. On a simple rectangular roof they should agree closely. A large gap usually means the canvas scale is wrong, a pitch has been left at the default, or the tracing includes or misses a part of the roof."
+    },
+    {
+      "q": "Can I rotate the roof and see it from any side?",
+      "a": "Yes. Drag on the model to orbit round it, scroll or pinch to zoom in and out, and change any dimension, the roof type or the pitch to see it redraw at once. The roof, the walls and the ridge and hip lines are drawn separately so the shape is easy to read. On devices that cannot run WebGL the page says so and keeps all the measurements working."
+    }
+  ],
+  "/faq/suspended-slab-stair": [
+    {
+      "q": "How thick should a suspended floor slab be?",
+      "a": "The slab has to be thick enough that it will not deflect too far under load, which the codes check as a ratio of span to effective depth. The page splits the floor into equal panels no larger than the beam grid allows, 4.5 metres by default, works out the governing span and finds the thickness that passes. A 12 by 10 metre floor on panels of 4 by 3.33 metres comes out at 150 millimetres to Eurocode 2 and BS 8110."
+    },
+    {
+      "q": "How many steps does a stair need for a 3 m floor height?",
+      "a": "The floor-to-floor height is divided into equal risers, and the page chooses the number that keeps each riser and going inside the market's rules, with the 2R plus G step rule and the pitch limit checked too. With the Approved Document K rules followed in Nigeria and the UK, 3 metres divides into 15 risers of 200 millimetres with 225 millimetre goings, a 625 millimetre step rule and a 41.6 degree pitch, in two flights with a half landing."
+    },
+    {
+      "q": "How much concrete and cement does an upper floor take?",
+      "a": "The slab is the net floor area, less the stair opening, times the thickness. The stair adds its two inclined waists, the triangular steps and the half landing. A 12 by 10 metre floor and its stair place 18.64 cubic metres of concrete. With five per cent waste, 19.57 cubic metres are ordered, and batched at 1:1.5:3 that needs 158 bags of cement, 8.22 cubic metres of sand and 16.44 of granite."
+    },
+    {
+      "q": "How is the reinforcement counted?",
+      "a": "The slab and stair designs give the bar diameter and spacing in each direction. The page measures every bar with the anchorage at its ends and the laps where one length joins the next, then converts the length to mass by diameter. A waste and offcut allowance is added, and the total length of each diameter is divided into the stock lengths your market sells, usually 12 metres, so the order is in whole bars. Binding wire is two per cent of the bar mass."
+    },
+    {
+      "q": "How many props and how much formwork do I need?",
+      "a": "Formwork covers the slab soffit and its edges, including round the stair opening, and the stair soffit, risers, strings and landing edges. Props are spaced on a 1.2 metre grid under every soffit, and because one set is struck and re-used on the next floor up, the count does not multiply with the number of floors. The 12 by 10 metre example needs 135.23 square metres of formwork and 86 props."
+    }
+  ],
+  "/suspended-slab-stair-takeoff": [
+    {
+      "q": "How thick should a suspended floor slab be?",
+      "a": "The slab has to be thick enough that it will not deflect too far under load, which the codes check as a ratio of span to effective depth. The page splits the floor into equal panels no larger than the beam grid allows, 4.5 metres by default, works out the governing span and finds the thickness that passes. A 12 by 10 metre floor on panels of 4 by 3.33 metres comes out at 150 millimetres to Eurocode 2 and BS 8110."
+    },
+    {
+      "q": "How many steps does a stair need for a 3 m floor height?",
+      "a": "The floor-to-floor height is divided into equal risers, and the page chooses the number that keeps each riser and going inside the market's rules, with the 2R plus G step rule and the pitch limit checked too. With the Approved Document K rules followed in Nigeria and the UK, 3 metres divides into 15 risers of 200 millimetres with 225 millimetre goings, a 625 millimetre step rule and a 41.6 degree pitch, in two flights with a half landing."
+    },
+    {
+      "q": "How much concrete and cement does an upper floor take?",
+      "a": "The slab is the net floor area, less the stair opening, times the thickness. The stair adds its two inclined waists, the triangular steps and the half landing. A 12 by 10 metre floor and its stair place 18.64 cubic metres of concrete. With five per cent waste, 19.57 cubic metres are ordered, and batched at 1:1.5:3 that needs 158 bags of cement, 8.22 cubic metres of sand and 16.44 of granite."
+    },
+    {
+      "q": "How is the reinforcement counted?",
+      "a": "The slab and stair designs give the bar diameter and spacing in each direction. The page measures every bar with the anchorage at its ends and the laps where one length joins the next, then converts the length to mass by diameter. A waste and offcut allowance is added, and the total length of each diameter is divided into the stock lengths your market sells, usually 12 metres, so the order is in whole bars. Binding wire is two per cent of the bar mass."
+    },
+    {
+      "q": "How many props and how much formwork do I need?",
+      "a": "Formwork covers the slab soffit and its edges, including round the stair opening, and the stair soffit, risers, strings and landing edges. Props are spaced on a 1.2 metre grid under every soffit, and because one set is struck and re-used on the next floor up, the count does not multiply with the number of floors. The 12 by 10 metre example needs 135.23 square metres of formwork and 86 props."
+    }
+  ],
+  "/faq/building-typology-comparison": [
+    {
+      "q": "Which wall system is thinnest: block, timber frame, steel frame or cavity wall?",
+      "a": "Of the four systems compared, light-gauge steel is the thinnest at about 114 millimetres with fibre-cement outside and fire-rated board inside. Light timber frame with 2 by 6 studs is about 164 millimetres. A 9-inch block wall in a concrete frame, with 15 millimetres of render and plaster each side, is 255 millimetres. An insulated cavity wall of facing brick, a 100 millimetre insulated cavity and a 100 millimetre block inner leaf is about 316 millimetres."
+    },
+    {
+      "q": "How much floor area do thick walls take?",
+      "a": "Every millimetre of wall thickness along the outside of the house is floor you cannot use. The page multiplies the external wall length by each system's finished thickness. On a 12 by 10 metre house, 44 metres of external wall takes 11.2 square metres as 9-inch block, 7.2 square metres as timber frame, 5.0 square metres as steel frame and 13.9 square metres as an insulated cavity wall, close to the size of a small bedroom between the extremes."
+    },
+    {
+      "q": "What materials does each system need?",
+      "a": "Each system is a different list. The RC frame needs concrete, cement, sand, granite, main bars, links and formwork for the columns and band, then blocks, mortar and plaster. Timber and steel frames need studs, plates or tracks, sheathing, a weather barrier or board, insulation, internal boards and fixings. The cavity wall needs facing bricks, inner leaf blocks, cavity insulation, wall ties, DPC, mortar, lintels and weep vents. All are measured on the same walls."
+    },
+    {
+      "q": "Is the RC frame in the comparison an engineered design?",
+      "a": "No. To compare materials it needs a frame, so it assumes 225 millimetre square columns at every corner and at bays of up to 3.6 metres, a 225 millimetre band beam over every wall that also spans the openings, four Y12 bars per member with R8 links at 200 millimetres, and 1:2:4 concrete. Every one of those assumptions is printed on the page. A structural engineer's frame design, with its own column layout and bar schedule, replaces it."
+    },
+    {
+      "q": "Why are some systems marked insulated, combustible or wet trades?",
+      "a": "The flags summarise three things that change how a building goes up and how it behaves. Insulated means the wall carries insulation in its build-up. Combustible frame means the structure itself burns, which affects fire separation and spacing. Wet trades means concrete, mortar or plaster that must cure, which adds drying time to the programme. They help choose a system, but they are not a fire rating, an energy rating or a code approval."
+    }
+  ],
+  "/building-typology-comparison": [
+    {
+      "q": "Which wall system is thinnest: block, timber frame, steel frame or cavity wall?",
+      "a": "Of the four systems compared, light-gauge steel is the thinnest at about 114 millimetres with fibre-cement outside and fire-rated board inside. Light timber frame with 2 by 6 studs is about 164 millimetres. A 9-inch block wall in a concrete frame, with 15 millimetres of render and plaster each side, is 255 millimetres. An insulated cavity wall of facing brick, a 100 millimetre insulated cavity and a 100 millimetre block inner leaf is about 316 millimetres."
+    },
+    {
+      "q": "How much floor area do thick walls take?",
+      "a": "Every millimetre of wall thickness along the outside of the house is floor you cannot use. The page multiplies the external wall length by each system's finished thickness. On a 12 by 10 metre house, 44 metres of external wall takes 11.2 square metres as 9-inch block, 7.2 square metres as timber frame, 5.0 square metres as steel frame and 13.9 square metres as an insulated cavity wall, close to the size of a small bedroom between the extremes."
+    },
+    {
+      "q": "What materials does each system need?",
+      "a": "Each system is a different list. The RC frame needs concrete, cement, sand, granite, main bars, links and formwork for the columns and band, then blocks, mortar and plaster. Timber and steel frames need studs, plates or tracks, sheathing, a weather barrier or board, insulation, internal boards and fixings. The cavity wall needs facing bricks, inner leaf blocks, cavity insulation, wall ties, DPC, mortar, lintels and weep vents. All are measured on the same walls."
+    },
+    {
+      "q": "Is the RC frame in the comparison an engineered design?",
+      "a": "No. To compare materials it needs a frame, so it assumes 225 millimetre square columns at every corner and at bays of up to 3.6 metres, a 225 millimetre band beam over every wall that also spans the openings, four Y12 bars per member with R8 links at 200 millimetres, and 1:2:4 concrete. Every one of those assumptions is printed on the page. A structural engineer's frame design, with its own column layout and bar schedule, replaces it."
+    },
+    {
+      "q": "Why are some systems marked insulated, combustible or wet trades?",
+      "a": "The flags summarise three things that change how a building goes up and how it behaves. Insulated means the wall carries insulation in its build-up. Combustible frame means the structure itself burns, which affects fire separation and spacing. Wet trades means concrete, mortar or plaster that must cure, which adds drying time to the programme. They help choose a system, but they are not a fire rating, an energy rating or a code approval."
+    }
+  ],
   "/faq/us-framing-drywall": [
     {
       "q": "How are studs counted for a wood-frame wall?",

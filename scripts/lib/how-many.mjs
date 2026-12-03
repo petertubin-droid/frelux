@@ -391,6 +391,22 @@ export const HOW_MANY = {
     q: "What size pipe and soakaway do I need for my roof and yard?",
     a: "Enter each surface with its area and runoff coefficient and the design rainfall intensity from your local data to get the peak flow, the smallest pipe bore that carries it full bore, gullies, chambers and trench volumes, and a soakaway sized from your measured infiltration rate.",
   },
+  "/roof-covering-calculator": {
+    q: "How many roofing sheets do I need?",
+    a: "Enter the building length and width, overhang, roof type, pitch and material to get the sloped roof area, long-span sheets cut to the slope or tiles and GI sheets by cover area, ridge and hip caps, roofing screws and fascia, counted by the same rules as the whole-building estimate.",
+  },
+  "/roof-geometry-editor": {
+    q: "How do I measure the area of an irregular roof?",
+    a: "Model the main roof in 3D from its plan size, overhang and pitch to get every plane, edge, rise and rafter, then trace each wing or porch on the scaled canvas with its own pitch to get its plan area, perimeter and sloped area.",
+  },
+  "/suspended-slab-stair-takeoff": {
+    q: "How much concrete and steel does an upper floor and staircase need?",
+    a: "Enter the floor size, number of suspended floors and floor-to-floor height to get the slab thickness and stair layout checked against your market's codes, then concrete and mix materials, bars by diameter in stock lengths, formwork and props.",
+  },
+  "/building-typology-comparison": {
+    q: "How do blocks, timber frame, steel frame and cavity walls compare for my house?",
+    a: "Enter the house size, floor height and openings to see every wall material each system needs on the same walls, with the wall thickness, the floor area it takes, and whether it is insulated, combustible or needs wet trades.",
+  },
   "/us-framing-drywall": {
     q: "How many studs, drywall sheets and shingles do I need?",
     a: "Enter the wall length and height in feet, the stud spacing and the roof area on the slope to get studs, plates, 4 by 8 sheets, joint tape, compound and screws, then roofing squares, bundles, underlayment rolls, nails and ridge cap, each with the expression printed beside it.",

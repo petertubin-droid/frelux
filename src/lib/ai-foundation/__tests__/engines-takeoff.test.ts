@@ -118,4 +118,87 @@ describe("takeoff and specialist engine registry integration", () => {
     expect(result.ok).toBe(false);
     expect(result.error).toMatch(/Add at least one surface/);
   });
+
+  describe("Build-to-Roof gap engines", () => {
+    it("registers all four as authoritative", () => {
+      for (const id of [
+        "suspended_slab_stair",
+        "roof_covering",
+        "roof_geometry_takeoff",
+        "typology_comparison",
+      ]) {
+        expect(getEngineDescriptor(id)?.authoritative).toBe(true);
+      }
+    });
+
+    it("runs suspended_slab_stair", async () => {
+      const r = await executeEngine("suspended_slab_stair", {
+        marketCode: "NG",
+        floorLengthM: 12,
+        floorWidthM: 10,
+        suspendedFloors: 1,
+        floorToFloorM: 3,
+      });
+      expect(r.ok).toBe(true);
+      const concrete = r.quantities.find((q) => q.label === "Concrete to order");
+      expect(concrete?.quantity).toBeCloseTo(19.57, 2);
+    });
+
+    it("runs roof_covering", async () => {
+      const r = await executeEngine("roof_covering", {
+        lengthM: 12,
+        widthM: 10,
+        overhangM: 0.6,
+        pitchDeg: 25,
+        roofType: "gable",
+        material: "long_span_aluminium",
+      });
+      expect(r.ok).toBe(true);
+      expect(
+        r.quantities.find((q) => q.label === "Sheets / pieces to order")?.quantity,
+      ).toBe(32);
+    });
+
+    it("runs roof_geometry_takeoff", async () => {
+      const r = await executeEngine("roof_geometry_takeoff", {
+        lengthM: 12,
+        widthM: 10,
+        overhangM: 0.6,
+        pitchDeg: 25,
+        roofType: "hip",
+      });
+      expect(r.ok).toBe(true);
+      expect(
+        r.quantities.find((q) => q.label === "Model roof area (sloped)")?.quantity,
+      ).toBeCloseTo(163.12, 2);
+    });
+
+    it("runs typology_comparison", async () => {
+      const r = await executeEngine("typology_comparison", {
+        marketCode: "NG",
+        lengthM: 12,
+        widthM: 10,
+        floorToFloorM: 3,
+        floors: 1,
+        openingsAreaM2: 20,
+      });
+      expect(r.ok).toBe(true);
+      expect(
+        r.quantities.find((q) => q.label === "Net external wall area")?.quantity,
+      ).toBe(112);
+    });
+
+    it("fails cleanly without dimensions", async () => {
+      for (const id of [
+        "suspended_slab_stair",
+        "roof_covering",
+        "roof_geometry_takeoff",
+        "typology_comparison",
+      ]) {
+        const r = await executeEngine(id, {});
+        expect(r.ok, id).toBe(false);
+        expect(r.error, id).toBeTruthy();
+      }
+    });
+  });
 });

@@ -74,6 +74,10 @@ export const UNRESOLVED_ENGINE_IDS = [
   "roof_framing",
   "stormwater_soakaway",
   "joinery_metalwork",
+  "suspended_slab_stair",
+  "roof_covering",
+  "roof_geometry_takeoff",
+  "typology_comparison",
 ] as const;
 
 export const CANONICAL_ENGINE_MANIFEST: readonly CanonicalEngineLink[] = [
@@ -393,6 +397,30 @@ export const CANONICAL_ENGINE_MANIFEST: readonly CanonicalEngineLink[] = [
     canonicalId: null,
     confidence: "unresolved",
     note: "Fabricated cabinetry, wardrobes, railings, and metalwork takeoff across custom trades. Not yet cataloged as an independent international capability.",
+  },
+  {
+    aiEngineId: "suspended_slab_stair",
+    canonicalId: null,
+    confidence: "unresolved",
+    note: "Upper-floor slab and dog-leg stair design and takeoff, the same engine as Build-to-Roof's suspended floors stage. Not cataloged as an independent international capability.",
+  },
+  {
+    aiEngineId: "roof_covering",
+    canonicalId: null,
+    confidence: "unresolved",
+    note: "Roof covering takeoff built from Build-to-Roof's roofing helpers: sheets, long-span metres, ridge, hips, screws and fascia. The international inventory's roofing capability is not mapped to it without review.",
+  },
+  {
+    aiEngineId: "roof_geometry_takeoff",
+    canonicalId: null,
+    confidence: "unresolved",
+    note: "Roof plane, edge and traced-section measurement behind the 3D roof editor. The registry's roof_geometry engine returns the total roof area only and keeps the verified roof_geometry mapping; this one adds planes, edges and traced sections, so no mapping is claimed.",
+  },
+  {
+    aiEngineId: "typology_comparison",
+    canonicalId: null,
+    confidence: "unresolved",
+    note: "Side-by-side wall assemblies for RC frame, light timber, light-gauge steel and cavity wall. Not cataloged as an independent international capability.",
   },
 ];
 

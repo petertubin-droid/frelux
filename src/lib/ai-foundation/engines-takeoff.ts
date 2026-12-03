@@ -6,6 +6,10 @@
  * - roof_framing: Rafter, hip, valley, ridge and board-foot schedule
  * - stormwater_soakaway: Rational method runoff, Manning pipe, BRE 365 soakaway
  * - joinery_metalwork: Fabricated cabinetry, wardrobes, railings, burglary proof
+ * - suspended_slab_stair: Upper-floor slab and dog-leg stair design and takeoff
+ * - roof_covering: Sheets, long-span metres, ridge, hips, screws and fascia
+ * - roof_geometry_takeoff: Roof planes, edges and traced section areas
+ * - typology_comparison: Wall assemblies compared across building systems
  */
 
 import { registerEngine, quantityLine } from "./engines-registry";
@@ -23,6 +27,24 @@ import {
 } from "@/lib/estimation/advanced-takeoff-engine";
 import { calculateStormwater } from "@/lib/estimation/specialist/stormwater-engine";
 import { calculateJoineryMetalwork } from "@/lib/estimation/joinery-metalwork-engine";
+import { calculateSuspendedSlabStair } from "@/lib/estimation/specialist/suspended-slab-stair-engine";
+import { calculateRoofCovering } from "@/lib/estimation/specialist/roof-covering-engine";
+import { calculateRoofGeometryTakeoff } from "@/lib/estimation/specialist/roof-geometry-engine";
+import {
+  compareTypologies,
+  TYPOLOGY_ORDER,
+} from "@/lib/estimation/specialist/typology-comparison-engine";
+import type { SpecialistResult } from "@/lib/estimation/specialist/types";
+
+/** Every specialist line as a quantity, the summary first. */
+function specialistQuantities(result: SpecialistResult) {
+  return [
+    ...result.summary.map((s) => quantityLine(s.label, s.value, s.unit)),
+    ...result.lines.map((line) =>
+      quantityLine(line.label, line.quantity, line.unit),
+    ),
+  ];
+}
 
 const DEFAULT_SECTIONS: RoofFramingInput["sections"] = {
   common: { widthIn: 1.5, depthIn: 3.5 },
@@ -275,6 +297,164 @@ export function registerTakeoffEngines(): void {
           err instanceof Error
             ? err.message
             : "Failed to calculate joinery and metalwork",
+        );
+      }
+    },
+  });
+
+  // ── Suspended Slab & Stair Takeoff
+  registerEngine({
+    id: "suspended_slab_stair",
+    domain: "structure",
+    title: "Suspended Slab & Stair Takeoff",
+    authoritative: true,
+    creditedAs:
+      "Calculated by the authoritative FRELUX suspended floor and stair engine",
+    async run(rawInput) {
+      try {
+        const input = (rawInput ?? {}) as Partial<
+          Parameters<typeof calculateSuspendedSlabStair>[0]
+        >;
+        const result = calculateSuspendedSlabStair({
+          marketCode: input.marketCode ?? "NG",
+          floorLengthM: input.floorLengthM ?? Number.NaN,
+          floorWidthM: input.floorWidthM ?? Number.NaN,
+          suspendedFloors: input.suspendedFloors ?? 1,
+          floorToFloorM: input.floorToFloorM ?? 3,
+          stairWidthM: input.stairWidthM,
+          maxPanelSpanM: input.maxPanelSpanM,
+          concreteGrade: input.concreteGrade,
+          concreteWastePercent: input.concreteWastePercent,
+          rebarWastePercent: input.rebarWastePercent,
+          coverMm: input.coverMm,
+        });
+        return engineOk(
+          "suspended_slab_stair",
+          specialistQuantities(result),
+          null,
+          result,
+        );
+      } catch (err) {
+        return engineFail(
+          "suspended_slab_stair",
+          err instanceof Error
+            ? err.message
+            : "Failed to calculate the suspended slab and stair",
+        );
+      }
+    },
+  });
+
+  // ── Roof Covering Calculator
+  registerEngine({
+    id: "roof_covering",
+    domain: "roofing",
+    title: "Roof Covering Takeoff",
+    authoritative: true,
+    creditedAs: "Calculated by the authoritative FRELUX roof covering engine",
+    async run(rawInput) {
+      try {
+        const input = (rawInput ?? {}) as Partial<
+          Parameters<typeof calculateRoofCovering>[0]
+        >;
+        const result = calculateRoofCovering({
+          lengthM: input.lengthM ?? Number.NaN,
+          widthM: input.widthM ?? Number.NaN,
+          overhangM: input.overhangM ?? 0.6,
+          pitchDeg: input.pitchDeg ?? 25,
+          roofType: input.roofType ?? "gable",
+          material: input.material ?? "long_span_aluminium",
+          customCoverM2: input.customCoverM2,
+          sheetWastePercent: input.sheetWastePercent,
+        });
+        return engineOk(
+          "roof_covering",
+          specialistQuantities(result),
+          null,
+          result,
+        );
+      } catch (err) {
+        return engineFail(
+          "roof_covering",
+          err instanceof Error ? err.message : "Failed to calculate the roof covering",
+        );
+      }
+    },
+  });
+
+  // ── 3D Roof Geometry Editor
+  registerEngine({
+    id: "roof_geometry_takeoff",
+    domain: "roofing",
+    title: "Roof Geometry: Planes, Edges and Traced Sections",
+    authoritative: true,
+    creditedAs: "Calculated by the authoritative FRELUX roof geometry engine",
+    async run(rawInput) {
+      try {
+        const input = (rawInput ?? {}) as Partial<
+          Parameters<typeof calculateRoofGeometryTakeoff>[0]
+        > & { traced?: Parameters<typeof calculateRoofGeometryTakeoff>[1] };
+        const result = calculateRoofGeometryTakeoff(
+          {
+            lengthM: input.lengthM ?? Number.NaN,
+            widthM: input.widthM ?? Number.NaN,
+            overhangM: input.overhangM ?? 0.6,
+            pitchDeg: input.pitchDeg ?? 25,
+            roofType: input.roofType ?? "gable",
+          },
+          input.traced,
+        );
+        return engineOk(
+          "roof_geometry_takeoff",
+          specialistQuantities(result),
+          null,
+          result,
+        );
+      } catch (err) {
+        return engineFail(
+          "roof_geometry_takeoff",
+          err instanceof Error ? err.message : "Failed to measure the roof geometry",
+        );
+      }
+    },
+  });
+
+  // ── Building Typology Assembly Comparison
+  registerEngine({
+    id: "typology_comparison",
+    domain: "structure",
+    title: "Building Typology Assembly Comparison",
+    authoritative: true,
+    creditedAs:
+      "Calculated by the authoritative FRELUX typology assembly engines",
+    async run(rawInput) {
+      try {
+        const input = (rawInput ?? {}) as Partial<
+          Parameters<typeof compareTypologies>[0]
+        >;
+        const result = compareTypologies({
+          marketCode: input.marketCode ?? "NG",
+          lengthM: input.lengthM ?? Number.NaN,
+          widthM: input.widthM ?? Number.NaN,
+          floorToFloorM: input.floorToFloorM ?? 3,
+          floors: input.floors ?? 1,
+          internalWallM: input.internalWallM,
+          openingsAreaM2: input.openingsAreaM2,
+          openingsCount: input.openingsCount,
+          roofPitchDeg: input.roofPitchDeg,
+          timberStud: input.timberStud,
+          typologies: input.typologies ?? [...TYPOLOGY_ORDER],
+        });
+        return engineOk(
+          "typology_comparison",
+          specialistQuantities(result),
+          null,
+          result,
+        );
+      } catch (err) {
+        return engineFail(
+          "typology_comparison",
+          err instanceof Error ? err.message : "Failed to compare the typologies",
         );
       }
     },

@@ -5,6 +5,18 @@ import type { ComponentType } from "react";
 import StormwaterSoakaway, {
   STORMWATER_CONFIG,
 } from "@/pages/StormwaterSoakaway";
+import SuspendedSlabStairCalculator, {
+  SUSPENDED_SLAB_STAIR_CONFIG,
+} from "@/pages/SuspendedSlabStairCalculator";
+import RoofCoveringCalculator, {
+  ROOF_COVERING_CONFIG,
+} from "@/pages/RoofCoveringCalculator";
+import RoofGeometryEditor3D, {
+  ROOF_GEOMETRY_CONFIG,
+} from "@/pages/RoofGeometryEditor3D";
+import TypologyAssemblyComparison, {
+  TYPOLOGY_COMPARISON_CONFIG,
+} from "@/pages/TypologyAssemblyComparison";
 import { specialistBoqCsv } from "@/components/tools/specialist/boq-csv";
 import { formatNumber } from "@/components/tools/specialist/units";
 import { parseSpreadsheetBoq } from "@/lib/boq/spreadsheet-import";
@@ -32,14 +44,35 @@ type AnyConfig = {
   route: string;
   toolName: string;
   defaults: unknown;
-  compute: (v: never) => SpecialistResult;
+  compute: (v: never, context: { marketCode: string }) => SpecialistResult;
 };
 
 export const SPECIALIST_PAGES: [string, ComponentType, AnyConfig][] = [
   ["stormwater", StormwaterSoakaway, STORMWATER_CONFIG as unknown as AnyConfig],
+  [
+    "suspended slab and stair",
+    SuspendedSlabStairCalculator,
+    SUSPENDED_SLAB_STAIR_CONFIG as unknown as AnyConfig,
+  ],
+  [
+    "roof covering",
+    RoofCoveringCalculator,
+    ROOF_COVERING_CONFIG as unknown as AnyConfig,
+  ],
+  [
+    "3D roof geometry",
+    RoofGeometryEditor3D,
+    ROOF_GEOMETRY_CONFIG as unknown as AnyConfig,
+  ],
+  [
+    "typology comparison",
+    TypologyAssemblyComparison,
+    TYPOLOGY_COMPARISON_CONFIG as unknown as AnyConfig,
+  ],
 ];
 
-const resultOf = (c: AnyConfig) => c.compute(c.defaults as never);
+const resultOf = (c: AnyConfig) =>
+  c.compute(c.defaults as never, { marketCode: "NG" });
 
 export function renderPage(Page: ComponentType) {
   return render(

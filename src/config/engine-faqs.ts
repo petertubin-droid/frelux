@@ -2843,6 +2843,209 @@ const ENGINE_FAQ_ENTRIES: EngineFaqEntry[] = [
     },
   },
   {
+    slug: "roof-covering",
+    route: "/roof-covering-calculator",
+    name: "Roof Covering Calculator",
+    category: "structure",
+    questions: [
+      {
+        q: "How many long-span aluminium sheets do I need for my roof?",
+        a: "Long-span is counted by cover width, not by area. Each slope takes the eave length divided by the 0.9 m cover width, rounded up, and every sheet is cut to the slope length. A 12 by 10 m gable with a 0.6 m overhang at 25° takes 30 sheets cut to 6.18 m, 32 with 5% waste.",
+      },
+      {
+        q: "How are stone-coated tiles, GI sheets and shingles counted?",
+        a: "They are fixed-size pieces, so the sloped roof area plus waste is divided by the cover area of one piece and rounded up once. A 163 m² roof in stone-coated tiles at 0.46 m² cover each needs 373 tiles with 5% waste.",
+      },
+      {
+        q: "How long are the ridge and the hips?",
+        a: "A gable ridge runs the full eave length, the building length plus both overhangs. A hip ridge is the difference between length and width, and each of the four hips rises from the eave corner to the ridge end along the pitch. Both get a 5% trim allowance.",
+      },
+      {
+        q: "How many roofing screws should I buy?",
+        a: "Ten fixings per 1.52 m² panel, applied as a density to the area of covering actually ordered, plus 5% for drops. A long-span roof with 178 m² of sheet ordered needs about 1,230 screws with washers.",
+      },
+      {
+        q: "Does it match the full Build-to-Roof estimate?",
+        a: "Yes. The page uses the same plane decomposition, cover widths, sheet coverages, trim allowance and screw density as Build-to-Roof's roofing stage, so the same roof gives the same sheet, ridge and hip counts on both.",
+      },
+    ],
+    article: {
+      summary:
+        "Counts the sheets or tiles, ridge and hip caps, screws and fascia for a rectangular gable, hip, mono-pitch or flat roof.",
+      description:
+        "A roof covering takeoff for a rectangular building: the sloped area plane by plane, long-span sheets cut to the slope or fixed pieces by cover area, ridge and hip trims, roofing screws and fascia, with a 3D view of the roof being counted.",
+      functions: [
+        "Splits the roof into its planes and adds their sloped areas.",
+        "Counts long-span aluminium by 0.9 m cover widths per slope and cuts each sheet to the slope length.",
+        "Counts stone-coated tiles, GI sheets, shingles or a custom piece by cover area with one rounding.",
+        "Measures the ridge and hips with a trim allowance, and the fascia round the eaves.",
+        "Applies the screw density to the area actually ordered.",
+      ],
+      advantages: [
+        "Same rules as the whole-building estimate, so the two never disagree.",
+        "Long-span is ordered the way suppliers sell it: lengths cut to the slope.",
+        "Exports a CSV that BOQ Studio imports beside the rest of the project.",
+      ],
+      limits: [
+        "Rectangular footprints with one pitch only; valleys and dormers need the 3D Roof Geometry Editor or a drawing.",
+        "Timber rafters and purlins are counted in the Roof Framing calculator.",
+        "Minimum pitches are manufacturer rules: the warnings are a prompt to check, not an approval.",
+      ],
+    },
+  },
+  {
+    slug: "roof-geometry-editor",
+    route: "/roof-geometry-editor",
+    name: "3D Roof Geometry Editor",
+    category: "structure",
+    questions: [
+      {
+        q: "What does the 3D roof editor measure?",
+        a: "The sloped and plan area of every roof plane, the eaves, verges, ridge, hips and fascia, the rise from eave to ridge and the common rafter length. A 12 by 10 m hip roof with a 0.6 m overhang at 25° has 163.12 m² of sloped roof, a 2.61 m rise and 33.36 m of hips.",
+      },
+      {
+        q: "How do I measure a roof that is not a simple rectangle?",
+        a: "Trace each part on the canvas as its own section, a main roof, a wing or a porch, set how many metres the canvas width represents, and give each section its own pitch. The page returns the plan area, perimeter and sloped area of every section.",
+      },
+      {
+        q: "How is the sloped area of a traced section worked out?",
+        a: "The plan area comes from the traced outline by the shoelace formula, scaled to metres. Dividing by the cosine of the section's pitch gives the sloped area, so a 10 by 5 m porch at 30° covers 57.74 m² of roof.",
+      },
+      {
+        q: "Why does the 3D model show a different area from my traced sections?",
+        a: "The model is the rectangle you typed in; the traced sections are what you drew. The page shows both side by side, and a large gap usually means the tracing scale or a pitch needs checking.",
+      },
+      {
+        q: "Can I rotate the roof and see it from any side?",
+        a: "Yes. Drag to orbit the model, scroll or pinch to zoom, and it redraws as soon as a dimension, the roof type or the pitch changes. Devices without WebGL get the measurements without the 3D view.",
+      },
+    ],
+    article: {
+      summary:
+        "Models a gable, hip, mono-pitch or flat roof in 3D, measures its planes and edges, and traces irregular sections with their own pitch.",
+      description:
+        "A roof geometry tool: a rotatable 3D model of a rectangular roof with its planes, edges, rise and rafter measured, and a tracing canvas for irregular wings and porches, each with its own pitch, scaled to metres.",
+      functions: [
+        "Draws the roof in 3D from the plan size, overhang, eave height, roof type and pitch.",
+        "Measures the sloped and plan area of every plane.",
+        "Measures eaves, verges, ridge, hips, fascia, rise and common rafter.",
+        "Traces any number of sections on a scaled canvas, each with its own pitch.",
+        "Returns plan area, perimeter and sloped area for every traced section.",
+      ],
+      advantages: [
+        "See the roof before measuring it, so a wrong pitch or overhang shows at once.",
+        "Measures the parts a single rectangle cannot describe.",
+        "Exports the measurements as a CSV for BOQ Studio.",
+      ],
+      limits: [
+        "The 3D model is a single rectangular roof; traced sections are measured in plan, not drawn in 3D.",
+        "Tracing accuracy depends on the scale you set and on how carefully the outline follows the drawing.",
+        "Geometry only: covering, framing and structure are counted by the roofing and framing tools.",
+      ],
+    },
+  },
+  {
+    slug: "suspended-slab-stair",
+    route: "/suspended-slab-stair-takeoff",
+    name: "Suspended Slab & Stair Takeoff",
+    category: "structure",
+    questions: [
+      {
+        q: "How thick should a suspended floor slab be?",
+        a: "Thick enough to pass the span to effective depth check for the panel size. The page splits the floor into panels no larger than the beam grid allows, 4.5 m by default, and a 12 by 10 m floor on 4 by 3.33 m panels comes out at 150 mm to Eurocode 2 and BS 8110.",
+      },
+      {
+        q: "How many steps does a stair need for a 3 m floor height?",
+        a: "Enough risers to keep each one inside the code range. To the Approved Document K rules used in Nigeria and the UK, 3 m divides into 15 risers of 200 mm with 225 mm goings, a 2R + G of 625 mm and a 41.6° pitch, in two flights with a half landing.",
+      },
+      {
+        q: "How much concrete and cement does an upper floor take?",
+        a: "The net slab area less the stair opening times the slab thickness, plus the stair waist, steps and landing, plus waste. A 12 by 10 m floor and its stair place 18.64 m³; with 5% waste, 19.57 m³ batched at 1:1.5:3 needs 158 bags of cement.",
+      },
+      {
+        q: "How is the reinforcement counted?",
+        a: "The bar diameter and spacing come from the slab and stair design. Every bar is measured with its anchorage and laps, converted to mass by diameter, given a waste allowance and divided into the 12 m stock lengths your market sells.",
+      },
+      {
+        q: "How many props and how much formwork do I need?",
+        a: "Formwork covers the slab soffit and edges, the stair soffit, risers, strings and landing. Props sit on a 1.2 m grid under every soffit and one set is re-used floor to floor, so the 12 by 10 m example needs 86 props and 135 m² of formwork.",
+      },
+    ],
+    article: {
+      summary:
+        "Designs and measures an upper-floor slab and its dog-leg stair to your market's codes: concrete, mix materials, bars, formwork and props.",
+      description:
+        "The suspended floor and stair takeoff from the Build-to-Roof estimate on its own page: slab thickness and stair geometry checked against the market's codes, then concrete, cement, sand and aggregate, bars by diameter in stock lengths, binding wire, formwork, props and labour measures.",
+      functions: [
+        "Splits the floor into panels no larger than the beam grid allows and sizes the slab by deflection.",
+        "Lays out a dog-leg stair to the market's riser, going, 2R + G, pitch and width rules.",
+        "Measures slab and stair concrete and batches it by the market's nominal mix.",
+        "Counts bars by diameter with anchorage and laps, in the market's stock lengths.",
+        "Measures formwork, props, binding wire and labour quantities.",
+      ],
+      advantages: [
+        "The same engine as Build-to-Roof's suspended floors stage, so the figures agree.",
+        "Market-aware: concrete grades, stair rules, bag weights and bar lengths follow the selected country.",
+        "Every line prints its arithmetic and exports to BOQ Studio.",
+      ],
+      limits: [
+        "A preliminary design on an assumed beam grid: a structural engineer's drawings replace it.",
+        "Beams, columns and punching shear at columns are not designed here.",
+        "One dog-leg stair per floor with a half landing.",
+      ],
+    },
+  },
+  {
+    slug: "building-typology-comparison",
+    route: "/building-typology-comparison",
+    name: "Building Typology Comparison",
+    category: "structure",
+    questions: [
+      {
+        q: "Which wall system is thinnest: block, timber frame, steel frame or cavity wall?",
+        a: "Light-gauge steel at about 114 mm finished, then light timber frame at about 164 mm, 9-inch block in an RC frame at 255 mm with render and plaster, and an insulated brick and block cavity wall at about 316 mm.",
+      },
+      {
+        q: "How much floor area do thick walls take?",
+        a: "The external wall length times the wall thickness. On a 12 by 10 m house, 44 m of wall takes 11.2 m² as 9-inch block, 7.2 m² as timber frame, 5.0 m² as steel frame and 13.9 m² as a cavity wall.",
+      },
+      {
+        q: "What materials does each system need?",
+        a: "The RC frame needs concrete, bars, formwork, blocks, mortar and plaster. Timber and steel frames need studs, plates or tracks, sheathing, insulation and boards. The cavity wall needs facing bricks, blocks, insulation boards, wall ties, DPC, mortar and lintels. Each is measured on the same house.",
+      },
+      {
+        q: "Is the RC frame in the comparison an engineered design?",
+        a: "No. It assumes 225 mm columns at the corners and at bays up to 3.6 m, a 225 mm band over every wall, four Y12 bars with R8 links and 1:2:4 concrete, so the materials can be compared. A structural engineer's frame design replaces it.",
+      },
+      {
+        q: "Why are some systems marked insulated, combustible or wet trades?",
+        a: "Those three flags summarise what changes on site and in use: whether the wall carries insulation, whether its frame burns, and whether it needs concrete, mortar or plaster that has to cure. They help choose a system; they are not a fire or energy rating.",
+      },
+    ],
+    article: {
+      summary:
+        "Compares the walls of one house in RC frame with block infill, light timber, light-gauge steel and insulated cavity wall, side by side.",
+      description:
+        "A side-by-side wall comparison for one building: each selected system measured on the same walls, with its build-up, finished thickness, floor area taken, materials and the standards it follows.",
+      functions: [
+        "Measures gross and net wall areas once and applies them to every system.",
+        "Counts each system's wall materials with waste and the arithmetic behind them.",
+        "Reports the finished wall thickness and the floor area it takes.",
+        "Flags insulation, combustible frames and wet trades for each system.",
+      ],
+      advantages: [
+        "One house, four systems, the same assumptions: differences come from the system, not the inputs.",
+        "Shows the floor area a thick wall costs before the plan is fixed.",
+        "Exports every system's wall materials to BOQ Studio.",
+      ],
+      limits: [
+        "Walls only: foundations, floors and roofs are outside the comparison.",
+        "The RC frame baseline is assumption-based, not an engineered frame.",
+        "Quantities only: compare prices in your market's price book.",
+      ],
+    },
+  },
+  {
     slug: "us-framing-drywall",
     route: "/us-framing-drywall",
     name: "US Framing & Drywall Takeoff",

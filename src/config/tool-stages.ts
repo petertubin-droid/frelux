@@ -55,6 +55,7 @@ export const BUILD_STAGES: BuildStage[] = [
       { slug: "photo-estimator", purpose: "calc" },
       { slug: "count-vision", purpose: "calc" },
       { slug: "smart-calculator", purpose: "calc" },
+      { slug: "building-typology-comparison", purpose: "calc" },
       { slug: "conversational", purpose: "est" },
       { slug: "build-to-roof", purpose: "est" },
       { slug: "renovation-estimator", purpose: "est" },
@@ -102,6 +103,7 @@ export const BUILD_STAGES: BuildStage[] = [
       "Columns, beams, slabs and walls. The section is checked before the concrete is ordered, and the slab takeoff follows the frame it sits on.",
     tools: [
       { slug: "concrete-slab-takeoff", purpose: "calc" },
+      { slug: "suspended-slab-stair", purpose: "calc" },
       { slug: "beam-analysis", purpose: "calc" },
       { slug: "section-properties", purpose: "calc" },
       { slug: "steel-weight", purpose: "calc" },
@@ -118,7 +120,9 @@ export const BUILD_STAGES: BuildStage[] = [
     blurb:
       "Close the building: roof, external render and insulation, then the doors and windows that go into the openings.",
     tools: [
+      { slug: "roof-geometry-editor", purpose: "calc" },
       { slug: "roof-framing", purpose: "calc" },
+      { slug: "roof-covering", purpose: "calc" },
       { slug: "timber-frame", purpose: "calc" },
       { slug: "joinery-metalwork", purpose: "calc" },
       { slug: "soffit-gutter", purpose: "calc" },

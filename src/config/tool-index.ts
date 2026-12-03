@@ -28,6 +28,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/boq-generator",
   "/borehole-water-system-estimator",
   "/build-to-roof-estimator",
+  "/building-typology-comparison",
   "/carbon-footprint",
   "/cash-flow-timeline",
   "/circular-reuse",
@@ -91,7 +92,9 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/reinforcement",
   "/renovation-estimator",
   "/retaining-wall-calculator",
+  "/roof-covering-calculator",
   "/roof-framing-calculator",
+  "/roof-geometry-editor",
   "/scaffolding",
   "/screeding-calculator",
   "/section-properties",
@@ -104,6 +107,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/structural-calculator",
   "/structural-steel-i-beam-calculator",
   "/surface-assessment",
+  "/suspended-slab-stair-takeoff",
   "/tall-building-structure",
   "/temporary-works-calculator",
   "/tile-calculator",
@@ -222,6 +226,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/roof-framing-calculator",
         label: "Roof Framing & Board Feet",
+        benefit: "",
+      },
+      {
+        to: "/roof-covering-calculator",
+        label: "Roof Covering Calculator",
         benefit: "",
       },
       {
@@ -351,6 +360,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
     label: "Home Owners",
     tools: [
       {
+        to: "/building-typology-comparison",
+        label: "Building Typology Comparison",
+        benefit: "",
+      },
+      {
         to: "/image-estimator",
         label: "AI Photo Estimator",
         benefit: "AI-powered · Premium",
@@ -418,8 +432,7 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/tv-console-calculator",
         label: "TV Console & Media Unit Calculator",
-        benefit:
-          "10 editable concepts · panel-by-panel schedule · Pro image parsing",
+        benefit: "10 editable concepts · panel-by-panel schedule · Pro image parsing",
       },
       {
         to: "/wallpaper-calculator",
@@ -543,6 +556,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/suspended-slab-stair-takeoff",
+        label: "Suspended Slab & Stair Takeoff",
+        benefit: "",
+      },
+      {
         to: "/structural-steel-i-beam-calculator",
         label: "Steel I-Beam Weight",
         benefit: "",
@@ -551,6 +569,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         to: "/tall-building-structure",
         label: "Tall Building Structure",
         benefit: "Wind , Seismic , Piles",
+      },
+      {
+        to: "/roof-geometry-editor",
+        label: "3D Roof Geometry Editor",
+        benefit: "",
       },
       {
         to: "/drainage-calculator",

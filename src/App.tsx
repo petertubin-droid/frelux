@@ -668,6 +668,16 @@ const SectionProperties = lazy(() => import("@/pages/SectionProperties"));
 const SteelWeight = lazy(() => import("@/pages/SteelWeight"));
 const UsFramingTakeoff = lazy(() => import("@/pages/UsFramingTakeoff"));
 const StormwaterSoakaway = lazy(() => import("@/pages/StormwaterSoakaway"));
+const SuspendedSlabStairCalculator = lazy(
+  () => import("@/pages/SuspendedSlabStairCalculator"),
+);
+const RoofCoveringCalculator = lazy(
+  () => import("@/pages/RoofCoveringCalculator"),
+);
+const RoofGeometryEditor3D = lazy(() => import("@/pages/RoofGeometryEditor3D"));
+const TypologyAssemblyComparison = lazy(
+  () => import("@/pages/TypologyAssemblyComparison"),
+);
 const Excavation = lazy(() => import("@/pages/Excavation"));
 const SiteClearance = lazy(() => import("@/pages/SiteClearance"));
 const Scaffolding = lazy(() => import("@/pages/Scaffolding"));
@@ -2482,6 +2492,22 @@ export default function App() {
                         <Route
                           path="/stormwater-soakaway"
                           element={<StormwaterSoakaway />}
+                        />
+                        <Route
+                          path="/suspended-slab-stair-takeoff"
+                          element={<SuspendedSlabStairCalculator />}
+                        />
+                        <Route
+                          path="/roof-covering-calculator"
+                          element={<RoofCoveringCalculator />}
+                        />
+                        <Route
+                          path="/roof-geometry-editor"
+                          element={<RoofGeometryEditor3D />}
+                        />
+                        <Route
+                          path="/building-typology-comparison"
+                          element={<TypologyAssemblyComparison />}
                         />
                         <Route path="/excavation" element={<Excavation />} />
                         <Route

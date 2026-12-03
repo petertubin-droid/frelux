@@ -736,6 +736,62 @@ export const ENGINE_SURFACES: EngineSurface[] = [
     },
     note: "JoineryMetalworkEstimator calls calculateJoineryMetalwork for trade-module cabinet and railing counts, which this AI adapter wraps for deterministic orchestration.",
   },
+  {
+    engineId: "suspended_slab_stair",
+    status: "shared",
+    route: "/suspended-slab-stair-takeoff",
+    label: "Suspended Slab and Stair Takeoff",
+    icon: Layers,
+    evidence: {
+      module: "@/lib/estimation/specialist/suspended-slab-stair-engine",
+      fn: "calculateSuspendedSlabStair",
+      page: "src/pages/SuspendedSlabStairCalculator.tsx",
+      calledBy: "called directly by SuspendedSlabStairCalculator",
+    },
+    note: "SuspendedSlabStairCalculator calls calculateSuspendedSlabStair, which wraps the same calculateSuspendedFloorAndStair engine Build-to-Roof's suspended floors stage uses.",
+  },
+  {
+    engineId: "roof_covering",
+    status: "shared",
+    route: "/roof-covering-calculator",
+    label: "Roof Covering Takeoff",
+    icon: Home,
+    evidence: {
+      module: "@/lib/estimation/specialist/roof-covering-engine",
+      fn: "calculateRoofCovering",
+      page: "src/pages/RoofCoveringCalculator.tsx",
+      calledBy: "called directly by RoofCoveringCalculator",
+    },
+    note: "RoofCoveringCalculator calls calculateRoofCovering, built from the roofing helpers Build-to-Roof's roofing stage uses, so the sheet, ridge, hip, screw and fascia counts agree.",
+  },
+  {
+    engineId: "roof_geometry_takeoff",
+    status: "shared",
+    route: "/roof-geometry-editor",
+    label: "3D Roof Geometry Editor",
+    icon: Home,
+    evidence: {
+      module: "@/lib/estimation/specialist/roof-geometry-engine",
+      fn: "calculateRoofGeometryTakeoff",
+      page: "src/pages/RoofGeometryEditor3D.tsx",
+      calledBy: "called directly by RoofGeometryEditor3D",
+    },
+    note: "RoofGeometryEditor3D calls calculateRoofGeometryTakeoff for the roof planes, edges and traced section areas behind the 3D model.",
+  },
+  {
+    engineId: "typology_comparison",
+    status: "shared",
+    route: "/building-typology-comparison",
+    label: "Building Typology Assembly Comparison",
+    icon: Building2,
+    evidence: {
+      module: "@/lib/estimation/specialist/typology-comparison-engine",
+      fn: "compareTypologies",
+      page: "src/pages/TypologyAssemblyComparison.tsx",
+      calledBy: "called directly by TypologyAssemblyComparison",
+    },
+    note: "TypologyAssemblyComparison calls compareTypologies, which runs the typology assemblies Build-to-Roof attaches to every estimate and measures the RC frame baseline the way the wall stage does.",
+  },
 ];
 
 export function surfaceFor(engineId: string): EngineSurface | null {

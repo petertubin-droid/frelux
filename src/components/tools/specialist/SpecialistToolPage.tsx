@@ -34,7 +34,7 @@ import { formatNumber, imperialOf } from "./units";
  * tools all come from the catalogue entry for the config's route.
  */
 
-export type FieldKind = "number" | "text" | "select" | "checkbox";
+export type FieldKind = "number" | "text" | "select" | "checkbox" | "custom";
 
 export interface FormValues {
   scalars: Record<string, string>;
@@ -49,6 +49,25 @@ export interface FieldDef {
   help?: string;
   options?: { value: string; label: string }[];
   when?: (values: FormValues) => boolean;
+  /**
+   * Renders a "custom" field: a control the plain inputs cannot express (a
+   * market-dependent select, a drawing surface). The value is still a string
+   * in the form state, so reset, share and compute treat it like any field.
+   */
+  render?: (props: CustomFieldProps) => ReactNode;
+}
+
+export interface CustomFieldProps {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  values: FormValues;
+}
+
+/** Context the page passes to compute: the visitor's market. */
+export interface ComputeContext {
+  marketCode: string;
 }
 
 export interface GroupDef {
@@ -73,12 +92,23 @@ export interface SpecialistToolConfig<
   fileSlug: string;
   defaults: FormValues;
   groups: GroupDef[];
-  compute: (values: FormValues) => R;
+  compute: (values: FormValues, context: ComputeContext) => R;
   disclaimer: string;
   scopeNote: string;
   /** How the numbers are worked out, shown in the method section. */
   method?: string;
-  renderDetail?: (result: R) => ReactNode;
+  renderDetail?: (result: R, values: FormValues) => ReactNode;
+  /**
+   * A visual shown above the results (a 3D model, a comparison chart). It
+   * receives the current values, the result when the inputs compute, and a
+   * setter for scalar values, so a visual can also be an editor (the roof
+   * tracing surface) that needs more width than the input column offers.
+   */
+  renderVisual?: (
+    values: FormValues,
+    result: R | null,
+    setScalar: (key: string, value: string) => void,
+  ) => ReactNode;
 }
 
 /** Optional number: blank or unreadable gives undefined. */
@@ -106,15 +136,29 @@ function Field({
   value,
   onChange,
   idPrefix,
+  values,
 }: {
   field: FieldDef;
   value: string;
   onChange: (v: string) => void;
   idPrefix: string;
+  values: FormValues;
 }) {
   const { t } = useLanguage();
   const id = `${idPrefix}-${field.key}`;
   const label = `${t(field.label)}${field.unit ? ` (${field.unit})` : ""}`;
+  if (field.kind === "custom" && field.render) {
+    return (
+      <div className="block">
+        {field.render({ id, label, value, onChange, values })}
+        {field.help && (
+          <span className="mt-1 block text-xs text-muted-foreground">
+            {t(field.help)}
+          </span>
+        )}
+      </div>
+    );
+  }
   if (field.kind === "checkbox") {
     return (
       <label
@@ -180,7 +224,10 @@ export default function SpecialistToolPage<R extends SpecialistResult>({
 
   const outcome = useMemo(() => {
     try {
-      return { result: config.compute(values), error: null as string | null };
+      return {
+        result: config.compute(values, { marketCode: marketCode || "NG" }),
+        error: null as string | null,
+      };
     } catch (error) {
       return {
         result: null,
@@ -190,7 +237,7 @@ export default function SpecialistToolPage<R extends SpecialistResult>({
             : "Check the figures entered: one of them could not be read.",
       };
     }
-  }, [config, values]);
+  }, [config, values, marketCode]);
 
   const setScalar = (key: string, v: string) =>
     setValues((prev) => ({ ...prev, scalars: { ...prev.scalars, [key]: v } }));
@@ -335,12 +382,15 @@ export default function SpecialistToolPage<R extends SpecialistResult>({
                               <div
                                 key={f.key}
                                 className={
-                                  f.kind === "text" || f.kind === "select"
+                                  f.kind === "text" ||
+                                  f.kind === "select" ||
+                                  f.kind === "custom"
                                     ? "col-span-2"
                                     : ""
                                 }
                               >
                                 <Field
+                                  values={values}
                                   field={f}
                                   idPrefix={`${group.key}-${index}`}
                                   value={row[f.key] ?? ""}
@@ -383,12 +433,14 @@ export default function SpecialistToolPage<R extends SpecialistResult>({
                           className={
                             f.kind === "select" ||
                             f.kind === "text" ||
-                            f.kind === "checkbox"
+                            f.kind === "checkbox" ||
+                            f.kind === "custom"
                               ? "col-span-2"
                               : ""
                           }
                         >
                           <Field
+                            values={values}
                             field={f}
                             idPrefix={group.key}
                             value={values.scalars[f.key] ?? ""}
@@ -407,6 +459,7 @@ export default function SpecialistToolPage<R extends SpecialistResult>({
             className="space-y-4"
             aria-live="polite"
           >
+            {config.renderVisual?.(values, result, setScalar)}
             {outcome.error && (
               <div
                 role="alert"
@@ -488,7 +541,7 @@ export default function SpecialistToolPage<R extends SpecialistResult>({
                   </div>
                 )}
 
-                {config.renderDetail?.(result)}
+                {config.renderDetail?.(result, values)}
 
                 <div className="rounded-2xl border border-border/60 bg-card p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
