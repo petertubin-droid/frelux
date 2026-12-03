@@ -98,8 +98,8 @@ const fullTierRows = full.tiers
 
 const html = `<h2>What a 2 bedroom bungalow costs: worked examples</h2>
 <p>${escape(sample.building.label)} (${sample.building.rooms} rooms, ${sample.building.wallAreaM2} m² walls, ${sample.building.floorAreaM2} m² floor). Engine takeoffs use NG reference prices and line-level source notes. Only Nigeria pricing is shown; the 43 typologies do not mean 43 verified price books, and no currency conversion is applied.</p>
-<h3>Sample 1: build-to-roof reference estimate (priced stages only)</h3>
-<p>Priced engine stages cover foundation, ground floor, walls and roof (${escape(money(full.structure.grandTotal))} with labour and contingency), plus plastering (${escape(money(full.plastering.cost))} over ${full.plastering.areaM2} m²), ceiling and paint. Engineer-designed frame, rebar, formwork, roof carpentry, and ${full.openings.doors} doors/${full.openings.windows} windows are excluded pending drawings and quotes.</p>
+<h3>Sample 1: whole-building reference estimate (priced stages only)</h3>
+<p>It prices the whole building: foundation, ground floor, walls and roof (${escape(money(full.structure.grandTotal))}), plastering (${escape(money(full.plastering.cost))}), ceiling, tiling, plumbing, wiring, paint. Plumbing and electrical are sized by their engines and stay out of the priced total: this market has no verified pipe or cable rates.</p>
 <table><caption>Bill of quantities by stage, ${escape(
   full.currency,
 )}, three finish tiers</caption><thead><tr><th scope="col">Stage</th>${full.tiers

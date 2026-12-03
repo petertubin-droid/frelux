@@ -38,6 +38,17 @@ import {
   DEFAULT_PRICES,
 } from "@/lib/estimation/build-to-roof-engine";
 import { calculatePlasteringTakeoff } from "@/lib/estimation/plastering-standalone-engine";
+import { calculateTile } from "@/lib/pop-tile-calc";
+import {
+  calculatePlumbing,
+  DEFAULT_PLUMBING_RULES,
+} from "@/lib/estimation/plumbing-engine";
+import {
+  calculateElectrical,
+  DEFAULT_ELECTRICAL_RULES,
+  ELECTRICAL_MATERIAL_SLUGS,
+} from "@/lib/estimation/electrical-engine";
+import { BUNDLED_TILE_MATERIALS } from "@/lib/international/bundled-price-books";
 import { derivedBuildingEnvelope } from "@/lib/measurement/building-schedule";
 import { litresToBuckets } from "@/lib/estimation/painting-engine";
 
@@ -899,6 +910,211 @@ export function buildFullBuildingSample(): FullBuildingSample {
     note: "Counted, not priced: this market has no verified door or window rate, and FRELUX does not invent one. Add your supplier's rate to complete the total.",
   };
 
+  // ── Tiling, plumbing and electrical ──────────────────────────
+  // These three finish and service stages are what turn a structure into a
+  // building, and FRELUX calculates all of them. Each is sized by the same
+  // engine its calculator runs, in the same market, with the same rules.
+  // Where this market has no verified rate the stage says so and stays out of
+  // the priced total rather than borrowing a number from somewhere else.
+  const toilets = preset.rooms.reduce(
+    (count, room) =>
+      room.spaceType === "toilet" ? count + (room.quantity ?? 1) : count,
+    0,
+  );
+
+  // Floor tiling across the whole floor area, 600 x 600 porcelain laid on
+  // adhesive. Tiles themselves carry no verified rate in this market, so the
+  // box price is left at zero and disclosed; adhesive, grout and spacers are
+  // priced from the bundled tile catalogue.
+  const tileMaterial = (category: string) =>
+    BUNDLED_TILE_MATERIALS.find(
+      (material) =>
+        material.market === SAMPLE_MARKET && material.category === category,
+    );
+  const adhesive = tileMaterial("adhesive");
+  const grout = tileMaterial("grout");
+  const spacer = tileMaterial("spacer");
+  const cementTile = tileMaterial("cement");
+  const sandTile = tileMaterial("sand");
+  const sideM = Math.sqrt(floorAreaM2);
+  const tiling = calculateTile(
+    {
+      surfaceType: "floor",
+      method: "adhesive",
+      unit: "meters",
+      length: sideM,
+      width: sideM,
+      quantity: 1,
+      tileWidthMm: 600,
+      tileHeightMm: 600,
+      tileThicknessMm: 9,
+      jointWidthMm: 3,
+      wasteMargin: 10,
+      tilesPerBox: 4,
+      tilePricePerBox: 0,
+      adhesiveCoverageRate: adhesive?.coverageRate ?? 0,
+      adhesivePricePerBag: adhesive?.unitPrice ?? 0,
+      cementCoverageRate: cementTile?.coverageRate ?? 0,
+      cementPricePerBag: cementTile?.unitPrice ?? 0,
+      cementPackageSize: cementTile?.packageSize ?? 50,
+      sandCoverageRate: sandTile?.coverageRate ?? 0,
+      sandPricePerBag: sandTile?.unitPrice ?? 0,
+      sandPackageSize: sandTile?.packageSize ?? 1,
+      groutCoverageRate: grout?.coverageRate ?? 0,
+      groutPricePerKg: grout?.unitPrice ?? 0,
+      spacerPricePerPack: spacer?.unitPrice ?? 0,
+      spacerCoverageRate: spacer?.coverageRate ?? 0,
+      marketCode: SAMPLE_MARKET,
+    } as never,
+    BUNDLED_TILE_MATERIALS as never,
+    SAMPLE_CURRENCY,
+    SAMPLE_CURRENCY_SYMBOL,
+  );
+  const tilingStage: FullBuildingStage = {
+    key: "tiling",
+    label: "Floor tiling",
+    lines: [
+      {
+        label: "Floor tiles, 600 x 600 porcelain",
+        quantity: tiling.boxesNeeded,
+        unit: "boxes",
+        rate: null,
+        cost: null,
+        source: "Tile engine quantity",
+        basis: `${floorAreaM2} m² at 4 tiles per box plus ${tiling.wasteAmount} waste`,
+      },
+      {
+        label: "Tile adhesive",
+        quantity: tiling.adhesiveNeeded,
+        unit: "bags",
+        rate: adhesive?.unitPrice ?? null,
+        cost: tiling.adhesiveCost,
+        source: adhesive ? `Bundled tile catalogue · ${adhesive.name}` : "unpriced",
+        basis: `${adhesive?.coverageRate ?? 0} m² per bag`,
+      },
+      {
+        label: "Grout",
+        quantity: tiling.groutNeeded,
+        unit: "kg",
+        rate: grout?.unitPrice ?? null,
+        cost: tiling.groutCost,
+        source: grout ? `Bundled tile catalogue · ${grout.name}` : "unpriced",
+        basis: `${grout?.coverageRate ?? 0} m² per kg`,
+      },
+    ],
+    total: round(tiling.adhesiveCost + tiling.groutCost + tiling.spacerCost, 2),
+    priced: true,
+    note: "Adhesive, grout and spacers are priced from the bundled catalogue. The tiles themselves carry no verified rate in this market, so their box price stays open and is entered in the tile calculator.",
+  };
+
+  // Electrical installation, sized by the electrical engine from the room
+  // schedule and priced from the bundled book.
+  const bedrooms = preset.rooms.reduce(
+    (n, r) => (r.spaceType === "bedroom" ? n + (r.quantity ?? 1) : n),
+    0,
+  );
+  const parlours = preset.rooms.reduce(
+    (n, r) => (r.spaceType === "parlour" ? n + (r.quantity ?? 1) : n),
+    0,
+  );
+  const lightingPoints = bedrooms * 2 + parlours * 3 + toilets + 1;
+  const socketPoints = bedrooms * 3 + parlours * 4 + 1;
+  const electricalPrices: Record<string, number | null> = {};
+  for (const slug of ELECTRICAL_MATERIAL_SLUGS) {
+    electricalPrices[slug] = getBundledPrice(slug, SAMPLE_MARKET)?.p ?? null;
+  }
+  const electrical = calculateElectrical(
+    {
+      building_type: "bungalow",
+      lighting_points: lightingPoints,
+      socket_points: socketPoints,
+      dedicated_points: toilets + 1,
+      switches: lightingPoints,
+      distribution_boards: 1,
+      avg_run_lighting_m: 12,
+      avg_run_socket_m: 10,
+      avg_run_dedicated_m: 14,
+      avg_run_earth_m: 8,
+      avg_run_feeder_m: 15,
+      labour: { mode: "none" },
+    } as never,
+    DEFAULT_ELECTRICAL_RULES,
+    electricalPrices,
+  );
+  const electricalStage: FullBuildingStage = {
+    key: "electrical",
+    label: "Electrical installation",
+    lines: electrical.lines
+      .filter((line) => line.quantity !== null)
+      .slice(0, 6)
+      .map((line) => ({
+      label: line.label,
+        quantity: line.quantity as number,
+        unit: line.unit,
+        rate: line.unit_price,
+        cost: line.line_total,
+        source: line.unit_price
+          ? "Bundled price book · electrical"
+          : "unpriced in this market",
+        basis: line.detail,
+      })),
+    total: electrical.material_subtotal,
+    priced: electrical.material_subtotal !== null,
+    note:
+      electrical.material_subtotal === null
+        ? "Sized in full; some cables or accessories have no verified rate in this market and stay out of the total."
+        : undefined,
+  };
+
+  // Plumbing, sized by the plumbing engine. No verified plumbing rates exist in
+  // this market's reference book, so the stage is sized and disclosed, never
+  // guessed.
+  const plumbing = calculatePlumbing(
+    {
+      taps: toilets + 1,
+      wcs: toilets,
+      showers: toilets,
+      sinks: toilets,
+      floor_drains: toilets,
+      water_storage_tanks: 1,
+      pumps: 0,
+      cold_run_m: 18,
+      hot_run_m: null,
+      waste_run_m: 12,
+      drainage_run_m: 10,
+      labour: { mode: "none" },
+    },
+    DEFAULT_PLUMBING_RULES,
+    {},
+  );
+  const plumbingStage: FullBuildingStage = {
+    key: "plumbing",
+    label: "Plumbing installation",
+    lines: plumbing.lines
+      .filter((line) => line.quantity !== null)
+      .slice(0, 5)
+      .map((line) => ({
+      label: line.label,
+        quantity: line.quantity as number,
+        unit: line.unit,
+        rate: line.unit_price,
+        cost: line.line_total,
+        source: line.unit_price
+          ? "Material database"
+          : "no verified rate in this market",
+        basis: line.detail,
+      })),
+    total: plumbing.material_subtotal,
+    priced: plumbing.material_subtotal !== null,
+    note: "Sized in full by the plumbing engine. This market has no verified pipe, fitting or fixture rates in the reference book, so the stage is shown with quantities and left out of the priced total rather than invented.",
+  };
+
+  const servicesStages: FullBuildingStage[] = [
+    tilingStage,
+    plumbingStage,
+    electricalStage,
+  ];
+
   const tiers: FullBuildingTier[] = TIER_SPECS.map((spec) => {
     const ceiling = ceilingPackage(floorAreaM2, spec);
     const walls = paintPackage(wallAreaM2, spec);
@@ -920,6 +1136,8 @@ export function buildFullBuildingSample(): FullBuildingSample {
       ...structureStages,
       plasterStage,
       ceilingStage,
+      tilingStage,
+      ...servicesStages.filter((stage) => stage.key !== "tiling"),
       wallStage,
       openingsStage,
     ];
@@ -941,6 +1159,18 @@ export function buildFullBuildingSample(): FullBuildingSample {
         {
           label: "Doors and windows",
           detail: `${doors} doors and ${windows} windows counted, rate required`,
+        },
+        {
+          label: "Electrical installation",
+          detail: `${lightingPoints} lighting points, ${socketPoints} sockets and ${electrical.lines.length} materials sized by the electrical engine; this market has no verified cable or accessory rates`,
+        },
+        {
+          label: "Plumbing",
+          detail: `${toilets} bathroom set${toilets === 1 ? "" : "s"} sized by the plumbing engine; this market has no verified pipe, fitting or fixture rates`,
+        },
+        {
+          label: "Floor tiles",
+          detail: `${tiling.boxesNeeded} boxes of 600 x 600 counted; the tile price is the buyer's choice and is entered in the tile calculator`,
         },
       ],
     };

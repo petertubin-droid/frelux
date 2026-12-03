@@ -85,7 +85,7 @@ describe("homepage sample data matches the engines", () => {
       expect(tier.pricedTotal).toBeCloseTo(full.tiers[index].pricedTotal, 2);
     });
     const html = HOME_SAMPLES_HTML as string;
-    expect(html).toContain("build to roof");
+    expect(html).toContain("whole-building reference estimate");
     expect(html).toContain(
       `${full.currencySymbol}${Math.round(full.tiers[0].pricedTotal).toLocaleString("en-NG")}`,
     );

@@ -264,7 +264,10 @@ describe("homepage sample: the full building, ground floor to roof", () => {
       const openings = tier.stages.find((stage) => stage.key === "openings")!;
       expect(openings.priced).toBe(false);
       expect(openings.total).toBeNull();
-      expect(tier.unpriced.length).toBe(2);
+      // Openings, the engineer-designed frame, plumbing, electrical and the
+      // tiles themselves: everything the engines size but this market cannot
+      // price from a verified rate.
+      expect(tier.unpriced.length).toBe(5);
     }
   });
 

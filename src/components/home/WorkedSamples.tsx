@@ -77,7 +77,7 @@ export default function WorkedSamples() {
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
               {t(
-                "From site and foundation through ground floor, walls and roof, then plastering, ceiling and paint. Structural frame design, reinforcement, formwork, roof carpentry, and openings require project-specific schedules and are excluded from the priced total.",
+                "The whole building, not just the shell: site and foundation, ground floor, walls and roof, then plastering, ceiling, floor tiling, plumbing, electrical and paint. Every one of those stages is sized by the same FRELUX calculator the tools run. Stages this market has no verified rate for are counted, shown with their quantities, and kept out of the priced total rather than guessed. Structural frame design, reinforcement, formwork, roof carpentry and openings need project-specific schedules.",
               )}
             </p>
           </div>
