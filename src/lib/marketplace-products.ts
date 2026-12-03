@@ -364,37 +364,27 @@ export interface AdminCreateSupplierListingParams {
 export async function adminCreateSupplierListing(
   params: AdminCreateSupplierListingParams,
 ): Promise<DbMarketplaceProduct> {
-  // Determine seller identity: try current auth user, then fallback to an existing profile
-  let sellerId: string | null = null;
-  try {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user?.id) {
-      sellerId = user.id;
-    }
-  } catch {
-    // Auth client unavailable or unauthenticated
+  // The listing is owned by the signed-in admin. The database only accepts an
+  // insert for another seller_id when is_admin() is true (products_admin_all),
+  // so a non-admin session is rejected server-side, not just in this form.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.id) {
+    throw new Error("Sign in with an admin account to publish a listing.");
   }
+  const sellerId = user.id;
 
-  if (!sellerId) {
-    try {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("id")
-        .limit(1)
-        .maybeSingle();
-      if (profile?.id) {
-        sellerId = profile.id;
-      }
-    } catch {
-      // ignore
-    }
+  const locationCountryInput = params.location_country?.trim().toUpperCase();
+  if (!locationCountryInput || !/^[A-Z]{2}$/.test(locationCountryInput)) {
+    throw new Error("Choose the country the supplier sells from.");
   }
-
-  // Fallback UUID if no profile is in database
-  if (!sellerId) {
-    sellerId = "00000000-0000-0000-0000-000000000000";
+  const currencyInput = params.currency?.trim().toUpperCase();
+  if (!currencyInput || !/^[A-Z]{3}$/.test(currencyInput)) {
+    throw new Error("Choose the currency the price is quoted in.");
+  }
+  if (!Number.isFinite(params.price) || params.price <= 0) {
+    throw new Error("Enter a price above zero.");
   }
 
   // Resolve category ID if category_slug was provided
@@ -423,8 +413,11 @@ export async function adminCreateSupplierListing(
     supplier_name: params.supplier_name.trim(),
     contact_phone: cleanPhone,
     contact_whatsapp: cleanWhatsapp,
-    verified_supplier: "true",
-    verification_level: params.verification_level || "platform_verified",
+    // Only an explicit admin document review is recorded as verification.
+    verification_level:
+      params.verification_level === "documents_reviewed"
+        ? "documents_reviewed"
+        : "unverified",
     ...(params.contact_email?.trim()
       ? { contact_email: params.contact_email.trim() }
       : {}),
@@ -446,21 +439,20 @@ export async function adminCreateSupplierListing(
       : {}),
     ...(params.specs ?? {}),
   };
+  delete specs.verified_supplier;
 
   const images = params.images && params.images.length > 0 ? params.images : [];
 
   const locationCity = params.location_city?.trim() || null;
   const locationState = params.location_state?.trim() || null;
-  const locationCountry = (params.location_country || "NG")
-    .trim()
-    .toUpperCase();
+  const locationCountry = locationCountryInput;
 
   const seoTitle =
     params.seo_title?.trim() ||
     `${params.title} - ${params.supplier_name} | FRELUX Marketplace`;
   const seoDescription =
     params.seo_description?.trim() ||
-    `Buy ${params.title} from verified supplier ${params.supplier_name} in ${locationCity || locationState || "your region"}. Direct contact, prices & delivery terms on FRELUX Marketplace.`;
+    `${params.title} from ${params.supplier_name}${locationCity || locationState ? ` in ${locationCity || locationState}` : ""}. Listed price, supplier contact and delivery terms on FRELUX Marketplace.`;
 
   const { data, error } = await supabase
     .from("marketplace_products")
@@ -471,10 +463,10 @@ export async function adminCreateSupplierListing(
       category_id: categoryId,
       price: params.price,
       compare_at_price: params.compare_at_price || null,
-      currency: (params.currency || "NGN").toUpperCase(),
+      currency: currencyInput,
       negotiable: false,
       condition: params.condition || "new",
-      quantity: params.quantity ?? 100,
+      quantity: params.quantity ?? 1,
       unit: params.unit || "unit",
       images,
       primary_image_idx: 0,
@@ -482,14 +474,14 @@ export async function adminCreateSupplierListing(
       location_state: locationState,
       location_city: locationCity,
       location_area: params.location_area?.trim() || null,
-      delivery_available: params.delivery_available ?? true,
+      delivery_available: params.delivery_available ?? false,
       delivery_fee: params.delivery_fee || null,
       pickup_available: params.pickup_available ?? true,
       specs,
       tags: params.tags || [],
       brand: params.brand?.trim() || null,
       status: "active",
-      is_featured: params.is_featured ?? true,
+      is_featured: params.is_featured ?? false,
       admin_removed: false,
       seo_title: seoTitle,
       seo_description: seoDescription,

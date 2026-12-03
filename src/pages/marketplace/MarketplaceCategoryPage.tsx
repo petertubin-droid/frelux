@@ -42,7 +42,7 @@ const STATIC_CATEGORY_REGISTRY: Record<string, CategoryMeta> = {
     slug: "building-materials",
     name: "Building Materials & Masonry",
     description:
-      "Source verified blocks, bricks, stone, and foundation masonry supplies from local depots and manufacturers.",
+      "Find blocks, bricks, stone, and foundation masonry supplies from local depots and manufacturers.",
   },
   "cement-aggregates": {
     slug: "cement-aggregates",
@@ -54,7 +54,7 @@ const STATIC_CATEGORY_REGISTRY: Record<string, CategoryMeta> = {
     slug: "iron-steel",
     name: "Structural Steel & Iron Rods",
     description:
-      "High-tensile rebar, BRC wire mesh, structural steel H-beams, and binding wire from certified mills and distributors.",
+      "High-tensile rebar, BRC wire mesh, structural steel H-beams, and binding wire from mills and distributors.",
   },
   "sand-gravel": {
     slug: "sand-gravel",
@@ -114,7 +114,7 @@ const STATIC_CATEGORY_REGISTRY: Record<string, CategoryMeta> = {
     slug: "services",
     name: "Specialist Construction Services",
     description:
-      "Verified contractors, equipment leasing, site soil testing, and construction trade services.",
+      "Contractors, equipment leasing, site soil testing, and construction trade services.",
   },
 };
 
@@ -151,6 +151,9 @@ export default function MarketplaceCategoryPage() {
     (async () => {
       try {
         let matchedCat: CategoryMeta | null = null;
+        // Product categories and Pro Connect trade categories are separate
+        // tables. An id from one must never be used to query the other.
+        let kind: "product" | "pro" | "static" = "static";
 
         // 1. Check product categories
         try {
@@ -167,6 +170,7 @@ export default function MarketplaceCategoryPage() {
               name: pMatch.name,
               seo_description: pMatch.seo_description || undefined,
             };
+            kind = "product";
           }
         } catch {
           // ignore
@@ -185,6 +189,7 @@ export default function MarketplaceCategoryPage() {
                 description: proMatch.description || undefined,
                 seo_description: proMatch.seo_description || undefined,
               };
+              kind = "pro";
             }
           } catch {
             // ignore
@@ -205,12 +210,16 @@ export default function MarketplaceCategoryPage() {
         setCategory(matchedCat);
 
         // Fetch both products and jobs in parallel
+        // Without a real category id there is nothing to filter by, and an
+        // unfiltered query would show every listing under the wrong heading.
         const [productsResult, jobsResult] = await Promise.allSettled([
-          searchProducts({
-            category_id: matchedCat.id,
-            limit: 50,
-          }),
-          matchedCat.id
+          kind === "product" && matchedCat.id
+            ? searchProducts({ category_id: matchedCat.id, limit: 50 })
+            : Promise.resolve({
+                products: [] as DbMarketplaceProduct[],
+                total: 0,
+              }),
+          kind === "pro" && matchedCat.id
             ? fetchListings({ category_id: matchedCat.id, limit: 50 })
             : Promise.resolve({ listings: [] }),
         ]);
@@ -242,13 +251,13 @@ export default function MarketplaceCategoryPage() {
 
   // SEO & Structured Data
   const seoTitle = category
-    ? `${category.name} - Building Materials & Verified Suppliers | FRELUX Marketplace`
+    ? `${category.name} - Suppliers & Prices | FRELUX Marketplace`
     : "Marketplace Category | FRELUX";
 
   const seoDesc =
     category?.seo_description ||
     category?.description ||
-    `Browse ${category?.name || "construction"} building materials and supplies on FRELUX Marketplace. Direct wholesale prices, verified supplier contacts, and site delivery quotes.`;
+    `Browse ${category?.name || "construction"} building materials and supplies on FRELUX Marketplace. Listed prices, supplier locations and published contact details.`;
 
   useSeo({
     title: seoTitle,
@@ -321,7 +330,7 @@ export default function MarketplaceCategoryPage() {
         title={category?.name || "Loading..."}
         subtitle={
           category?.description ||
-          `Source verified building materials and supplies for ${category?.name || "construction"} from registered depots on FRELUX.`
+          `Building materials and supplies for ${category?.name || "construction"} listed on FRELUX Marketplace.`
         }
       >
         <div className="mt-4">
@@ -338,11 +347,11 @@ export default function MarketplaceCategoryPage() {
             </div>
             <div>
               <h2 className="text-sm font-bold text-foreground dark:text-primary-foreground">
-                Verified Building Material Suppliers & Direct Depots
+                Building material suppliers in this category
               </h2>
               <p className="text-xs text-muted-foreground">
-                Factory direct prices, physical yard addresses, instant WhatsApp
-                quotes, and guaranteed site delivery.
+                Listed prices, supplier locations and published contact details.
+                Confirm stock, price and delivery with the supplier.
               </p>
             </div>
           </div>
@@ -410,8 +419,8 @@ export default function MarketplaceCategoryPage() {
                 No active material supplier listings in this category yet
               </h2>
               <p className="mt-1 text-sm text-muted-foreground max-w-md mx-auto">
-                Verified suppliers and depots are currently updating their
-                inventory for {category?.name}.
+                No supplier has listed {category?.name} yet. Check back, or post
+                what you need.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <Link
@@ -433,11 +442,11 @@ export default function MarketplaceCategoryPage() {
             <div>
               <div className="mb-4 flex items-center justify-between text-xs text-muted-foreground">
                 <span>
-                  Showing {products.length} verified{" "}
+                  Showing {products.length}{" "}
                   {products.length === 1 ? "listing" : "listings"} in{" "}
                   {category?.name}
                 </span>
-                <span>Wholesale & retail depot pricing</span>
+                <span>Prices as listed by each supplier</span>
               </div>
 
               {/* Premium Product Grid */}

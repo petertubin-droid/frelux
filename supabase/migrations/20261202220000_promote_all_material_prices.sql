@@ -11,13 +11,12 @@
 --
 -- Rollback: rollback/20261202220000_promote_all_material_prices_rollback.sql
 
-CREATE TABLE IF NOT EXISTS public.estimation_prices_pre_promotion AS
-SELECT id, is_active, verification_status
-FROM public.estimation_prices
-WHERE false;
-
-ALTER TABLE public.estimation_prices_pre_promotion
-  ADD COLUMN IF NOT EXISTS snapshot_at timestamptz DEFAULT now();
+CREATE TABLE IF NOT EXISTS public.estimation_prices_pre_promotion (
+  id uuid,
+  is_active boolean,
+  verification_status text,
+  snapshot_at timestamptz DEFAULT now()
+);
 
 INSERT INTO public.estimation_prices_pre_promotion
   (id, is_active, verification_status, snapshot_at)

@@ -14,7 +14,11 @@ import {
   Clock,
 } from "lucide-react";
 import type { DbMarketplaceProduct } from "@/types/marketplace-products";
-import { extractSupplierSpecs } from "@/types/marketplace-products";
+import {
+  extractSupplierSpecs,
+  isSupplierDocumentsReviewed,
+  supplierDialDigits,
+} from "@/types/marketplace-products";
 import { formatByCode } from "@/lib/international/currency-format";
 import { getCategoryFallbackIllustration } from "@/lib/marketplace-images";
 
@@ -35,11 +39,9 @@ export default function QuickContactModal({
 
   const specs = extractSupplierSpecs(product.specs);
   const supplierName =
-    specs.supplier_name ||
-    product.seller?.full_name ||
-    "Verified Material Supplier";
-  const phone = specs.contact_phone || "+234 800 000 0000";
-  const whatsapp = specs.contact_whatsapp || specs.contact_phone;
+    specs.supplier_name || product.seller?.full_name || "Marketplace supplier";
+  const phone = specs.contact_phone?.trim() || "";
+  const reviewed = isSupplierDocumentsReviewed(specs);
   const email = specs.contact_email;
   const contactPerson = specs.contact_person;
   const address =
@@ -48,12 +50,14 @@ export default function QuickContactModal({
       .filter(Boolean)
       .join(", ");
 
-  const cleanPhone = (whatsapp || phone).replace(/[^0-9]/g, "");
+  const cleanPhone = supplierDialDigits(specs);
 
   const inquiryText = encodeURIComponent(
     `Hello ${supplierName}, I am contacting you from FRELUX Marketplace regarding "${product.title}" (${formatByCode(product.price, product.currency)} / ${product.unit || "unit"}). Is this available for immediate order/delivery to my site?`,
   );
-  const whatsappUrl = `https://wa.me/${cleanPhone}?text=${inquiryText}`;
+  const whatsappUrl = cleanPhone
+    ? `https://wa.me/${cleanPhone}?text=${inquiryText}`
+    : null;
 
   const imageSrc =
     product.images?.[0] ||
@@ -92,7 +96,11 @@ export default function QuickContactModal({
         {/* Modal Header */}
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-purple">
           <ShieldCheck className="h-4 w-4 text-emerald-500" />
-          <span>Verified Supplier Contact</span>
+          <span>
+            {reviewed
+              ? "Supplier contact · documents reviewed"
+              : "Supplier contact"}
+          </span>
         </div>
         <h2
           id="quick-contact-title"
@@ -128,55 +136,72 @@ export default function QuickContactModal({
           </div>
         </div>
 
-        {/* Direct Action Buttons */}
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          {/* Call Phone */}
-          <a
-            href={`tel:${phone.replace(/\s+/g, "")}`}
-            className="flex items-center justify-center gap-2 rounded-xl bg-brand-purple px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-brand-purple/90"
-          >
-            <Phone className="h-4 w-4" />
-            <span>Call Supplier</span>
-          </a>
-
-          {/* WhatsApp Quote */}
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-emerald-700"
-          >
-            <MessageSquare className="h-4 w-4" />
-            <span>WhatsApp</span>
-          </a>
-        </div>
-
-        {/* Contact Numbers with Copy */}
-        <div className="mt-4 rounded-xl border border-border/60 bg-muted/20 p-3.5 space-y-2 text-sm dark:border-white/5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-foreground font-mono font-medium">
-              <Phone className="h-4 w-4 text-muted-foreground" />
-              <span>{phone}</span>
-            </div>
-            <button
-              onClick={handleCopyPhone}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-brand-purple hover:bg-brand-purple/10"
+        {!phone || !whatsappUrl ? (
+          <p className="mt-5 rounded-xl border border-border/60 bg-muted/20 p-3.5 text-sm text-muted-foreground dark:border-white/5">
+            This supplier has not published a phone number.{" "}
+            <a
+              href={`/marketplace/products/${product.id}`}
+              className="font-semibold text-brand-purple hover:underline"
             >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-500" />
-                  <span className="text-emerald-500">Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>Copy</span>
-                </>
-              )}
-            </button>
-          </div>
+              Send an inquiry from the listing page
+            </a>
+            {email ? " or use the email below." : "."}
+          </p>
+        ) : (
+          <>
+            {/* Direct Action Buttons */}
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              {/* Call Phone */}
+              <a
+                href={`tel:${phone.replace(/\s+/g, "")}`}
+                className="flex items-center justify-center gap-2 rounded-xl bg-brand-purple px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-brand-purple/90"
+              >
+                <Phone className="h-4 w-4" />
+                <span>Call Supplier</span>
+              </a>
 
-          {email && (
+              {/* WhatsApp Quote */}
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-emerald-700"
+              >
+                <MessageSquare className="h-4 w-4" />
+                <span>WhatsApp</span>
+              </a>
+            </div>
+
+            {/* Contact Numbers with Copy */}
+            <div className="mt-4 rounded-xl border border-border/60 bg-muted/20 p-3.5 space-y-2 text-sm dark:border-white/5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-foreground font-mono font-medium">
+                  <Phone className="h-4 w-4 text-muted-foreground" />
+                  <span>{phone}</span>
+                </div>
+                <button
+                  onClick={handleCopyPhone}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-brand-purple hover:bg-brand-purple/10"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-500" />
+                      <span className="text-emerald-500">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+
+        {email && (
+          <div className="mt-4 rounded-xl border border-border/60 bg-muted/20 p-3.5 text-sm dark:border-white/5">
             <div className="flex items-center justify-between pt-1 border-t border-border/40">
               <div className="flex items-center gap-2 text-xs text-foreground truncate">
                 <Mail className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -189,8 +214,8 @@ export default function QuickContactModal({
                 Send Email
               </a>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Location & Logistics */}
         <div className="mt-4 space-y-2 text-xs text-muted-foreground">
@@ -246,18 +271,19 @@ export default function QuickContactModal({
                 <span className="font-semibold text-foreground">
                   Site Delivery:{" "}
                 </span>
-                {specs.delivery_terms || "Available across state/region"}
+                {specs.delivery_terms ||
+                  "Offered; confirm area and fee with the supplier"}
               </span>
             </div>
           )}
         </div>
 
-        {/* Guarantee Banner */}
-        <div className="mt-5 rounded-lg bg-emerald-500/10 p-2.5 border border-emerald-500/20 text-[11px] text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
+        {/* Honest buyer note: FRELUX does not hold payment for these deals */}
+        <div className="mt-5 rounded-lg bg-muted/40 p-2.5 border border-border/60 text-[11px] text-muted-foreground flex items-center gap-2 dark:border-white/5">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-muted-foreground" />
           <span>
-            Verified platform listing. Quote directly or pay upon site delivery
-            verification.
+            You deal with the supplier directly. Confirm price, quantity and
+            delivery in writing, and inspect goods before paying.
           </span>
         </div>
       </div>

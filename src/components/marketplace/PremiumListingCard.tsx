@@ -10,7 +10,11 @@ import {
   Tag,
 } from "lucide-react";
 import type { DbMarketplaceProduct } from "@/types/marketplace-products";
-import { extractSupplierSpecs } from "@/types/marketplace-products";
+import {
+  extractSupplierSpecs,
+  isSupplierDocumentsReviewed,
+  supplierDialDigits,
+} from "@/types/marketplace-products";
 import { formatByCode } from "@/lib/international/currency-format";
 import { getCategoryFallbackIllustration } from "@/lib/marketplace-images";
 
@@ -27,12 +31,9 @@ export default function PremiumListingCard({
 }: PremiumListingCardProps) {
   const specs = extractSupplierSpecs(product.specs);
   const supplierName =
-    specs.supplier_name ||
-    product.seller?.full_name ||
-    "Verified Material Supplier";
-  const phone = specs.contact_phone || "+234 800 000 0000";
-  const whatsapp = specs.contact_whatsapp || specs.contact_phone;
-  const cleanPhone = (whatsapp || phone).replace(/[^0-9]/g, "");
+    specs.supplier_name || product.seller?.full_name || "Marketplace supplier";
+  const reviewed = isSupplierDocumentsReviewed(specs);
+  const cleanPhone = supplierDialDigits(specs);
 
   const locationText = [
     product.location_area,
@@ -63,7 +64,9 @@ export default function PremiumListingCard({
   const inquiryText = encodeURIComponent(
     `Hello ${supplierName}, I am contacting you from FRELUX Marketplace regarding your listing: "${product.title}" (${formatByCode(product.price, product.currency)} / ${product.unit || "unit"}). Is this available for delivery to my site?`,
   );
-  const whatsappUrl = `https://wa.me/${cleanPhone}?text=${inquiryText}`;
+  const whatsappUrl = cleanPhone
+    ? `https://wa.me/${cleanPhone}?text=${inquiryText}`
+    : null;
 
   return (
     <div
@@ -100,13 +103,15 @@ export default function PremiumListingCard({
           )}
         </div>
 
-        {/* Verified Supplier Chip on Top Right */}
-        <div className="absolute right-3 top-3 pointer-events-none">
-          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/90 backdrop-blur-md px-2 py-0.5 text-[11px] font-bold text-white shadow">
-            <ShieldCheck className="h-3 w-3" />
-            <span>Verified Depot</span>
-          </span>
-        </div>
+        {/* Shown only when an admin recorded a document review */}
+        {reviewed && (
+          <div className="absolute right-3 top-3 pointer-events-none">
+            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/90 backdrop-blur-md px-2 py-0.5 text-[11px] font-bold text-white shadow">
+              <ShieldCheck className="h-3 w-3" />
+              <span>Documents reviewed</span>
+            </span>
+          </div>
+        )}
 
         {/* Fulfillment banner overlay at bottom of image */}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-2.5 pt-6 flex items-center justify-between text-[11px] text-white">
@@ -212,32 +217,42 @@ export default function PremiumListingCard({
         </div>
 
         {/* Interactive Action Buttons */}
-        <div className="mt-4 grid grid-cols-2 gap-2 pt-1">
-          {/* Quick Contact / Call */}
-          <button
-            type="button"
-            onClick={() =>
-              onQuickContact
-                ? onQuickContact(product)
-                : window.open(`tel:${cleanPhone}`)
-            }
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground transition hover:border-brand-purple/50 hover:bg-muted/40 hover:text-brand-purple dark:border-white/10 dark:bg-card"
-          >
-            <Phone className="h-3.5 w-3.5 text-brand-purple" />
-            <span>Call Depot</span>
-          </button>
+        {cleanPhone && whatsappUrl ? (
+          <div className="mt-4 grid grid-cols-2 gap-2 pt-1">
+            {/* Quick Contact / Call */}
+            <button
+              type="button"
+              onClick={() =>
+                onQuickContact
+                  ? onQuickContact(product)
+                  : window.open(`tel:${cleanPhone}`)
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground transition hover:border-brand-purple/50 hover:bg-muted/40 hover:text-brand-purple dark:border-white/10 dark:bg-card"
+            >
+              <Phone className="h-3.5 w-3.5 text-brand-purple" />
+              <span>Call Depot</span>
+            </button>
 
-          {/* WhatsApp Quote */}
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+            {/* WhatsApp Quote */}
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
+              <span>WhatsApp</span>
+            </a>
+          </div>
+        ) : (
+          <Link
+            to={`/marketplace/products/${product.id}`}
+            className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground transition hover:border-brand-purple/50 hover:text-brand-purple dark:border-white/10 dark:bg-card"
           >
-            <MessageSquare className="h-3.5 w-3.5" />
-            <span>WhatsApp</span>
-          </a>
-        </div>
+            <MessageSquare className="h-3.5 w-3.5 text-brand-purple" />
+            <span>Send an inquiry</span>
+          </Link>
+        )}
       </div>
     </div>
   );

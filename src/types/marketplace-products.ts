@@ -112,6 +112,26 @@ export interface SupplierContactSpecs {
   [key: string]: string | undefined;
 }
 
+/**
+ * A supplier counts as reviewed only when an admin recorded that they checked
+ * the supplier's documents. Nothing else (an admin-created listing, a featured
+ * flag) is evidence of verification, so nothing else earns a badge.
+ */
+export function isSupplierDocumentsReviewed(
+  specs: SupplierContactSpecs | null | undefined,
+): boolean {
+  return specs?.verification_level === "documents_reviewed";
+}
+
+/** Digits-only phone for tel:/wa.me links, or null when none was published. */
+export function supplierDialDigits(
+  specs: SupplierContactSpecs | null | undefined,
+): string | null {
+  const raw = (specs?.contact_whatsapp || specs?.contact_phone || "").trim();
+  const digits = raw.replace(/[^0-9]/g, "");
+  return digits.length >= 7 ? digits : null;
+}
+
 export function extractSupplierSpecs(
   specs: Record<string, string> | null | undefined,
 ): SupplierContactSpecs {

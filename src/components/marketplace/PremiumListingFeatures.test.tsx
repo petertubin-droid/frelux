@@ -77,7 +77,7 @@ describe("Marketplace Premium Listing Features", () => {
     expect(specs.supplier_address).toContain("Ikeja Industrial Estate");
   });
 
-  it("renders PremiumListingCard with verified badge, wholesale price, unit, and MOQ", () => {
+  it("renders PremiumListingCard with price, unit and MOQ, and no badge without a document review", () => {
     const handleQuickContact = vi.fn();
     render(
       <MemoryRouter>
@@ -94,7 +94,8 @@ describe("Marketplace Premium Listing Features", () => {
     expect(
       screen.getByText("Apex Cement & Steel Direct Depot"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Verified Depot")).toBeInTheDocument();
+    expect(screen.queryByText("Documents reviewed")).not.toBeInTheDocument();
+    expect(screen.queryByText(/verified/i)).not.toBeInTheDocument();
     expect(screen.getAllByText(/bag/i).length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getAllByText((c) => c.includes("MOQ: 50")).length,
@@ -121,7 +122,7 @@ describe("Marketplace Premium Listing Features", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("Verified Supplier Contact")).toBeInTheDocument();
+    expect(screen.getByText("Supplier contact")).toBeInTheDocument();
     expect(
       screen.getByText("Apex Cement & Steel Direct Depot"),
     ).toBeInTheDocument();
@@ -139,5 +140,45 @@ describe("Marketplace Premium Listing Features", () => {
 
     const callLink = screen.getByRole("link", { name: /Call Supplier/i });
     expect(callLink).toHaveAttribute("href", "tel:+2348012345678");
+  });
+
+  it("shows the document-review badge only when an admin recorded one", () => {
+    const reviewed = {
+      ...mockProduct,
+      specs: { ...mockProduct.specs, verification_level: "documents_reviewed" },
+    };
+    render(
+      <MemoryRouter>
+        <PremiumListingCard product={reviewed} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Documents reviewed")).toBeInTheDocument();
+  });
+
+  it("never invents a phone number when the supplier published none", () => {
+    const noPhone = {
+      ...mockProduct,
+      specs: { supplier_name: "Quiet Supplier" },
+    };
+    const { unmount } = render(
+      <MemoryRouter>
+        <PremiumListingCard product={noPhone} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link", { name: /WhatsApp/i })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: /Send an inquiry/i }),
+    ).toHaveAttribute("href", "/marketplace/products/prod-12345");
+    unmount();
+
+    render(
+      <MemoryRouter>
+        <QuickContactModal isOpen onClose={vi.fn()} product={noPhone} />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByText(/has not published a phone number/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/\+234 800/)).toBeNull();
   });
 });

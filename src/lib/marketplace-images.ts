@@ -22,7 +22,7 @@ export function getCategoryFallbackIllustration(
       accentColor: "#10b981",
       iconType: "cement",
       title: brand || "Cement & Aggregates",
-      subtitle: "Factory Direct & Certified Depot",
+      subtitle: "Cement, blocks & aggregates",
     });
   }
 
@@ -37,7 +37,7 @@ export function getCategoryFallbackIllustration(
       accentColor: "#6366f1",
       iconType: "steel",
       title: brand || "Structural Steel & Iron",
-      subtitle: "High-Tensile Certified Rebar",
+      subtitle: "Rebar, mesh & structural steel",
     });
   }
 
@@ -158,7 +158,7 @@ export function getCategoryFallbackIllustration(
     accentColor: "#8b5cf6",
     iconType: "building",
     title: brand || "Building Materials",
-    subtitle: "Verified Supplier Stock",
+    subtitle: "Supplier listing",
   });
 }
 
@@ -221,7 +221,7 @@ function createSvgDataUri(opts: {
   <text x="240" y="325" fill="#f8fafc" font-size="18" font-family="system-ui, -apple-system, sans-serif" font-weight="700" text-anchor="middle">${escapeXml(opts.title)}</text>
   <text x="240" y="350" fill="${opts.accentColor}" font-size="12" font-family="system-ui, -apple-system, sans-serif" font-weight="600" text-anchor="middle" letter-spacing="0.5">${escapeXml(opts.subtitle)}</text>
   <rect x="20" y="20" width="90" height="24" rx="6" fill="${opts.accentColor}" fill-opacity="0.2"/>
-  <text x="65" y="36" fill="${opts.accentColor}" font-size="10" font-family="system-ui, -apple-system, sans-serif" font-weight="700" text-anchor="middle">VERIFIED</text>
+  <text x="65" y="36" fill="${opts.accentColor}" font-size="10" font-family="system-ui, -apple-system, sans-serif" font-weight="700" text-anchor="middle">NO PHOTO</text>
 </svg>`;
 
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;

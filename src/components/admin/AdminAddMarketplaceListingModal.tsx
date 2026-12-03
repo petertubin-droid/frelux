@@ -17,7 +17,10 @@ import type {
   DbProductCategory,
   ProductCondition,
 } from "@/types/marketplace-products";
-import { COUNTRY_OPTIONS } from "@/lib/international/countries";
+import {
+  COUNTRY_OPTIONS,
+  getCountryCurrency,
+} from "@/lib/international/countries";
 import { useToast } from "@/components/ui/Toast";
 
 interface AdminAddMarketplaceListingModalProps {
@@ -41,17 +44,15 @@ const DEFAULT_CATEGORIES = [
   { slug: "services", name: "Specialist Site & Trade Services" },
 ];
 
-const COMMON_CURRENCIES = [
-  { code: "NGN", label: "NGN (₦ - Nigerian Naira)" },
-  { code: "USD", label: "USD ($ - US Dollar)" },
-  { code: "GHS", label: "GHS (GH₵ - Ghanaian Cedi)" },
-  { code: "KES", label: "KES (KSh - Kenyan Shilling)" },
-  { code: "ZAR", label: "ZAR (R - South African Rand)" },
-  { code: "GBP", label: "GBP (£ - British Pound)" },
-  { code: "EUR", label: "EUR (€ - Euro)" },
-  { code: "CAD", label: "CAD ($ - Canadian Dollar)" },
-  { code: "AUD", label: "AUD ($ - Australian Dollar)" },
-];
+/**
+ * Currencies offered for a listing: the selected country's own currency first,
+ * then the two most common cross-border quoting currencies. The price is
+ * stored exactly as entered; nothing is converted.
+ */
+function currencyOptionsFor(countryCode: string): string[] {
+  const local = countryCode ? getCountryCurrency(countryCode) : "";
+  return Array.from(new Set([local, "USD", "EUR"].filter(Boolean)));
+}
 
 const UNIT_OPTIONS = [
   "bag",
@@ -91,8 +92,9 @@ export default function AdminAddMarketplaceListingModal({
   const [contactEmail, setContactEmail] = useState("");
   const [supplierAddress, setSupplierAddress] = useState("");
   const [supplierWebsite] = useState("");
-  const [verificationLevel, setVerificationLevel] =
-    useState("platform_verified");
+  const [verificationLevel, setVerificationLevel] = useState<
+    "unverified" | "documents_reviewed"
+  >("unverified");
 
   // Product & pricing
   const [title, setTitle] = useState("");
@@ -100,26 +102,26 @@ export default function AdminAddMarketplaceListingModal({
   const [brand, setBrand] = useState("");
   const [price, setPrice] = useState("");
   const [compareAtPrice, setCompareAtPrice] = useState("");
-  const [currency, setCurrency] = useState("NGN");
+  const [currency, setCurrency] = useState("");
   const [unit, setUnit] = useState("bag");
   const [condition] = useState<ProductCondition>("new");
-  const [quantity, setQuantity] = useState("100");
+  const [quantity, setQuantity] = useState("");
   const [minOrderQty, setMinOrderQty] = useState("");
 
   // Location & Fulfillment
-  const [country, setCountry] = useState("NG");
+  const [country, setCountry] = useState("");
   const [state, setState] = useState("");
   const [city, setCity] = useState("");
   const [area, setArea] = useState("");
-  const [deliveryAvailable, setDeliveryAvailable] = useState(true);
+  const [deliveryAvailable, setDeliveryAvailable] = useState(false);
   const [deliveryFee] = useState("");
   const [deliveryTerms] = useState("");
   const [pickupAvailable, setPickupAvailable] = useState(true);
-  const [leadTime, setLeadTime] = useState("Immediate / Same-day");
+  const [leadTime, setLeadTime] = useState("");
 
   // Media & SEO
   const [imageUrl, setImageUrl] = useState("");
-  const [isFeatured, setIsFeatured] = useState(true);
+  const [isFeatured, setIsFeatured] = useState(false);
   const [seoIndexable, setSeoIndexable] = useState(true);
   const [seoTitle] = useState("");
   const [seoDescription] = useState("");
@@ -161,6 +163,14 @@ export default function AdminAddMarketplaceListingModal({
       toastError("Please enter a valid price");
       return;
     }
+    if (!country) {
+      toastError("Choose the country the supplier sells from");
+      return;
+    }
+    if (!currency) {
+      toastError("Choose the currency the price is quoted in");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -175,7 +185,8 @@ export default function AdminAddMarketplaceListingModal({
         currency,
         unit,
         condition,
-        quantity: parseInt(quantity, 10) || 100,
+        quantity:
+          parseInt(quantity, 10) > 0 ? parseInt(quantity, 10) : undefined,
         brand: brand.trim() || undefined,
         description: description.trim() || undefined,
         // Supplier Details
@@ -206,7 +217,7 @@ export default function AdminAddMarketplaceListingModal({
         seo_description: seoDescription.trim() || undefined,
       });
 
-      toastSuccess("Supplier listing published successfully to marketplace!");
+      toastSuccess("Supplier listing published to the marketplace");
       onSuccess?.();
       onClose();
     } catch (err: unknown) {
@@ -247,8 +258,9 @@ export default function AdminAddMarketplaceListingModal({
           Add Supplier Listing by Category
         </h2>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Publish verified building material supplier listings with contact
-          info, depot locations, direct prices, and search engine prerendering.
+          Publish a building material supplier listing with contact details,
+          location and price. Listings are public and indexable unless you turn
+          indexing off.
         </p>
 
         {/* Form */}
@@ -379,22 +391,24 @@ export default function AdminAddMarketplaceListingModal({
 
               <div>
                 <label className="text-xs font-medium text-foreground">
-                  Verification Badge
+                  Verification status
                 </label>
                 <select
-                  aria-label="Verification Badge"
+                  aria-label="Verification status"
                   value={verificationLevel}
-                  onChange={(e) => setVerificationLevel(e.target.value)}
+                  onChange={(e) =>
+                    setVerificationLevel(
+                      e.target.value === "documents_reviewed"
+                        ? "documents_reviewed"
+                        : "unverified",
+                    )
+                  }
                   className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
                 >
-                  <option value="platform_verified">
-                    Platform Verified Supplier
-                  </option>
-                  <option value="identity_checked">Direct Factory Depot</option>
+                  <option value="unverified">Not verified (no badge)</option>
                   <option value="documents_reviewed">
-                    Documents Reviewed & Registered
+                    I reviewed this supplier's documents (shows badge)
                   </option>
-                  <option value="unverified">Community Supplier</option>
                 </select>
               </div>
 
@@ -472,12 +486,16 @@ export default function AdminAddMarketplaceListingModal({
                 <select
                   aria-label="Currency"
                   value={currency}
+                  disabled={!country}
                   onChange={(e) => setCurrency(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
                 >
-                  {COMMON_CURRENCIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.label}
+                  <option value="" disabled>
+                    {country ? "Select currency" : "Choose a country first"}
+                  </option>
+                  {currencyOptionsFor(country).map((code) => (
+                    <option key={code} value={code}>
+                      {code}
                     </option>
                   ))}
                 </select>
@@ -557,9 +575,18 @@ export default function AdminAddMarketplaceListingModal({
                 <select
                   aria-label="Country"
                   value={country}
-                  onChange={(e) => setCountry(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setCountry(next);
+                    // Default to the country's own currency; the admin can
+                    // still pick USD or EUR if the supplier quotes in those.
+                    setCurrency(next ? getCountryCurrency(next) : "");
+                  }}
                   className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
                 >
+                  <option value="" disabled>
+                    Select country
+                  </option>
                   {COUNTRY_OPTIONS.map((grp) => (
                     <optgroup key={grp.group} label={grp.group}>
                       {grp.countries.map((c) => (

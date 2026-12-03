@@ -1131,7 +1131,7 @@ function ProductsTab(props: {
         </div>
       ) : (
         <>
-          {/* Verified supplier header banner */}
+          {/* Supplier listings header banner */}
           <div className="mb-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3.5 text-xs text-foreground flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="rounded-lg bg-emerald-500/20 p-2 text-emerald-600 dark:text-emerald-400">
@@ -1139,11 +1139,11 @@ function ProductsTab(props: {
               </div>
               <div>
                 <p className="font-bold text-foreground">
-                  Verified Building Material Suppliers & Direct Depots
+                  Building material suppliers by category
                 </p>
                 <p className="text-muted-foreground text-[11px]">
-                  Factory-direct wholesale & retail prices, instant WhatsApp
-                  quotes, and verified site delivery.
+                  Listed prices, supplier locations and published contact
+                  details. Confirm stock, price and delivery with the supplier.
                 </p>
               </div>
             </div>

@@ -30,7 +30,10 @@ import type {
   DbMarketplaceProduct,
   DbProductCategory,
 } from "@/types/marketplace-products";
-import { extractSupplierSpecs } from "@/types/marketplace-products";
+import {
+  extractSupplierSpecs,
+  isSupplierDocumentsReviewed,
+} from "@/types/marketplace-products";
 import { getCategoryFallbackIllustration } from "@/lib/marketplace-images";
 import { PRODUCT_CONDITION_LABELS } from "@/types/marketplace-products";
 import { useSeo } from "@/lib/seo";
@@ -155,7 +158,7 @@ export default function ProductDetail() {
               name:
                 extractSupplierSpecs(product.specs).supplier_name ||
                 product.seller?.full_name ||
-                "Verified Supplier",
+                "FRELUX Marketplace seller",
               ...(extractSupplierSpecs(product.specs).contact_phone
                 ? {
                     telephone: extractSupplierSpecs(product.specs)
@@ -454,13 +457,14 @@ export default function ProductDetail() {
               </div>
             </div>
 
-            {/* Verified Supplier & Direct Contact Card */}
+            {/* Supplier & Direct Contact Card */}
             {(() => {
               const specs = extractSupplierSpecs(product.specs);
               const supplierName =
                 specs.supplier_name ||
                 product.seller?.full_name ||
-                "Verified Material Supplier";
+                "Marketplace supplier";
+              const reviewed = isSupplierDocumentsReviewed(specs);
               const phone = specs.contact_phone;
               const whatsapp = specs.contact_whatsapp || specs.contact_phone;
               const cleanPhone = (whatsapp || phone || "").replace(
@@ -495,7 +499,12 @@ export default function ProductDetail() {
                           <p className="text-sm font-bold text-foreground dark:text-primary-foreground">
                             {supplierName}
                           </p>
-                          <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                          {reviewed && (
+                            <ShieldCheck
+                              className="h-4 w-4 text-emerald-500"
+                              aria-label="Documents reviewed by FRELUX"
+                            />
+                          )}
                         </div>
                         {specs.contact_person && (
                           <p className="text-xs text-muted-foreground">
@@ -507,9 +516,11 @@ export default function ProductDetail() {
                         )}
                       </div>
                     </div>
-                    <span className="rounded-md bg-emerald-600/10 px-2 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                      VERIFIED DEPOT
-                    </span>
+                    {reviewed && (
+                      <span className="rounded-md bg-emerald-600/10 px-2 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                        DOCUMENTS REVIEWED
+                      </span>
+                    )}
                   </div>
 
                   {/* Supplier Logistics Notes */}

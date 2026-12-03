@@ -2569,7 +2569,7 @@ const routes = [
   {
     path: "/marketplace/category/building-materials",
     title: "Building Materials & Masonry Suppliers | FRELUX Marketplace",
-    description: "Source verified blocks, bricks, stone, and foundation masonry supplies from local depots and manufacturers on FRELUX Marketplace.",
+    description: "Find blocks, bricks, stone, and foundation masonry supplies from local depots and manufacturers on FRELUX Marketplace.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2577,7 +2577,7 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Building Materials & Masonry Suppliers",
-        description: "Verified building material suppliers, depots, and wholesale pricing on FRELUX.",
+        description: "Building material supplier listings and prices on FRELUX.",
       },
       {
         "@context": "https://schema.org",
@@ -2601,7 +2601,7 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Cement, Sand & Aggregates Suppliers",
-        description: "Verified cement depots, quarry suppliers, and bulk haulage quotes on FRELUX.",
+        description: "Cement, sand and aggregate supplier listings on FRELUX.",
       },
       {
         "@context": "https://schema.org",
@@ -2617,7 +2617,7 @@ const routes = [
   {
     path: "/marketplace/category/iron-steel",
     title: "Structural Steel & Iron Rods Suppliers | FRELUX Marketplace",
-    description: "High-tensile rebar, BRC wire mesh, structural steel H-beams, and binding wire from certified mills and distributors.",
+    description: "High-tensile rebar, BRC wire mesh, structural steel H-beams, and binding wire from mills and distributors.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2625,7 +2625,7 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Structural Steel & Iron Rods Suppliers",
-        description: "Certified rebar, steel beams, and wholesale iron rod depots on FRELUX.",
+        description: "Rebar, steel beam and iron rod supplier listings on FRELUX.",
       },
       {
         "@context": "https://schema.org",
@@ -2697,7 +2697,7 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Roofing Sheets & Gutters Suppliers",
-        description: "Factory direct roofing sheets, aluminium gutters, and trusses.",
+        description: "Roofing sheets, aluminium gutters and trusses from listed suppliers.",
       },
       {
         "@context": "https://schema.org",
@@ -2721,7 +2721,7 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Tiles, Marble & Flooring Suppliers",
-        description: "Porcelain tiles, marble slabs, and adhesives from certified distributors.",
+        description: "Porcelain tiles, marble slabs, and adhesives from listed distributors.",
       },
       {
         "@context": "https://schema.org",
@@ -2857,7 +2857,7 @@ const routes = [
   {
     path: "/marketplace/category/services",
     title: "Specialist Construction Services | FRELUX Marketplace",
-    description: "Verified contractors, equipment leasing, site soil testing, and construction trade services.",
+    description: "Contractors, equipment leasing, site soil testing, and construction trade services.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2865,7 +2865,7 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Specialist Construction Services",
-        description: "Verified construction services and site trade specialists on FRELUX.",
+        description: "Construction service and site trade listings on FRELUX.",
       },
       {
         "@context": "https://schema.org",
@@ -5105,6 +5105,122 @@ if (priceMaterials.length && !contentMap["/prices"]) {
     `<p>A price enters only from a configured source for that market and is dated. Where a verified local supplier price exists it is used directly; where it does not, the line is shown as a reference rate rather than presented as a quote. Nothing on this page is an average of unrelated markets.</p>` +
     `<h2>Using it in an estimate</h2><p>Pick your market in any calculator and the quantities are priced from this book, not from a generic table. Change the market and both the units and the prices change with it.</p>` +
     `<ul><li><a href="/construction-tools/">All construction tools</a></li><li><a href="/market/">Markets and currencies</a></li><li><a href="/construction-tools/">Calculator library</a></li><li><a href="/glossary/">Glossary of terms</a></li></ul></main>`;
+}
+
+// ── Marketplace product listings (2026-12-03) ─────────────────────────
+// Every active, indexable listing gets its own static page built from the
+// same public row the React page reads (products_public_read RLS: active and
+// not admin-removed). The sitemap already advertised these URLs; without a
+// prerendered file a crawler received the SPA shell. Only stored fields are
+// published: no badge is printed unless an admin recorded a document review,
+// and no phone number is printed into static HTML.
+const marketplaceProducts = await dbRows(
+  "marketplace_products",
+  "select=id,title,description,price,currency,unit,condition,quantity,brand,images,location_country,location_state,location_city,delivery_available,pickup_available,specs,seo_title,seo_description,seo_indexable,updated_at,category:marketplace_product_categories(name,slug)&status=eq.active&admin_removed=eq.false&seo_indexable=eq.true&order=updated_at.desc&limit=1000",
+);
+
+const formatListedPrice = (amount, currency) => {
+  const n = Number(amount);
+  if (!Number.isFinite(n) || !currency) return null;
+  try {
+    return new Intl.NumberFormat("en", {
+      style: "currency",
+      currency: String(currency).toUpperCase(),
+      maximumFractionDigits: 2,
+    }).format(n);
+  } catch {
+    return `${String(currency).toUpperCase()} ${n.toLocaleString("en")}`;
+  }
+};
+
+for (const prod of marketplaceProducts) {
+  if (!prod?.id || !prod.title) continue;
+  const path = `/marketplace/products/${prod.id}`;
+  if (routes.some((r) => r.path === path)) continue;
+  const specs = prod.specs && typeof prod.specs === "object" ? prod.specs : {};
+  const supplier = specs.supplier_name ? String(specs.supplier_name) : null;
+  const reviewed = specs.verification_level === "documents_reviewed";
+  const place = [prod.location_city, prod.location_state, prod.location_country]
+    .filter(Boolean)
+    .join(", ");
+  const priceText = formatListedPrice(prod.price, prod.currency);
+  const unit = prod.unit ? String(prod.unit) : null;
+  const category = prod.category && prod.category.name ? prod.category : null;
+  const title =
+    prod.seo_title ||
+    `${prod.title}${supplier ? ` from ${supplier}` : ""} | FRELUX Marketplace`;
+  const description = (
+    prod.seo_description ||
+    [
+      prod.title,
+      priceText ? `listed at ${priceText}${unit ? ` per ${unit}` : ""}` : null,
+      place ? `in ${place}` : null,
+    ]
+      .filter(Boolean)
+      .join(" ")
+  ).slice(0, 300);
+  const image = Array.isArray(prod.images) && prod.images[0] ? String(prod.images[0]) : null;
+
+  const offer = {
+    "@type": "Offer",
+    url: `${SITE_URL}${path}/`,
+    availability:
+      Number(prod.quantity) > 0
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+    ...(priceText ? { price: Number(prod.price), priceCurrency: String(prod.currency).toUpperCase() } : {}),
+    ...(supplier ? { seller: { "@type": "Organization", name: supplier } } : {}),
+  };
+
+  dynamicFamilyRoutes.push({
+    path,
+    title,
+    description,
+    priority: "0.7",
+    changefreq: "weekly",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: prod.title,
+        ...(prod.description ? { description: String(prod.description).slice(0, 5000) } : {}),
+        ...(prod.brand ? { brand: { "@type": "Brand", name: prod.brand } } : {}),
+        ...(image ? { image: [image] } : {}),
+        ...(category ? { category: category.name } : {}),
+        offers: offer,
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace/` },
+          { "@type": "ListItem", position: 3, name: prod.title, item: `${SITE_URL}${path}/` },
+        ],
+      },
+    ],
+  });
+
+  const facts = [
+    priceText ? `<li><strong>Listed price</strong>: ${escapeHtml(priceText)}${unit ? ` per ${escapeHtml(unit)}` : ""}</li>` : "",
+    supplier ? `<li><strong>Supplier</strong>: ${escapeHtml(supplier)}${reviewed ? " (documents reviewed by FRELUX)" : ""}</li>` : "",
+    place ? `<li><strong>Location</strong>: ${escapeHtml(place)}</li>` : "",
+    category ? `<li><strong>Category</strong>: ${escapeHtml(category.name)}</li>` : "",
+    prod.brand ? `<li><strong>Brand</strong>: ${escapeHtml(prod.brand)}</li>` : "",
+    specs.min_order_qty ? `<li><strong>Minimum order</strong>: ${escapeHtml(String(specs.min_order_qty))}</li>` : "",
+    specs.lead_time ? `<li><strong>Lead time</strong>: ${escapeHtml(String(specs.lead_time))}</li>` : "",
+    `<li><strong>Delivery</strong>: ${prod.delivery_available ? "offered by the supplier" : "not offered"}${prod.pickup_available ? "; pickup available" : ""}</li>`,
+  ].join("");
+
+  dynamicFamilyContent[path] =
+    `<main><h1>${escapeHtml(prod.title)}</h1>` +
+    `<nav aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/marketplace/">Marketplace</a>` +
+    (category?.slug ? ` &rsaquo; <a href="/marketplace/category/${escapeHtml(category.slug)}/">${escapeHtml(category.name)}</a>` : "") +
+    ` &rsaquo; ${escapeHtml(prod.title)}</nav>` +
+    (prod.description ? `<p>${escapeHtml(String(prod.description))}</p>` : "") +
+    `<h2>Listing details</h2><ul>${facts}</ul>` +
+    `<h2>Before you buy</h2><p>The price is as listed by the supplier${prod.updated_at ? ` and was last updated on ${escapeHtml(String(prod.updated_at).slice(0, 10))}` : ""}. Confirm stock, the current price and delivery terms with the supplier in writing, and inspect the goods before paying.</p>` +
+    `<p><a href="/marketplace/">Browse the marketplace</a></p></main>`;
 }
 
 routes.push(...dynamicFamilyRoutes);
