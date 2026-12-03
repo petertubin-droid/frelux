@@ -33,6 +33,7 @@ const TITLE_OVERRIDES: Record<string, string> = {
   foundation: "Foundation concrete: footing and blockwork",
   reinforcement: "Rebar calculator: bar length and weight",
   "retaining-wall": "Retaining wall calculator: concrete and block",
+  "parapet-fascia": "Parapet calculator: blocks, concrete and steel",
   "soffit-gutter": "Gutter and soffit calculator: fascia and pipe",
   "conduit-wiring": "Conduit and wiring calculator: pipes and cable",
   "steel-beam": "Steel beam weight calculator: kilograms",

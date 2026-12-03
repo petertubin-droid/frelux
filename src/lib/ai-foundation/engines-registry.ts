@@ -1293,6 +1293,73 @@ registerEngine({
   },
 });
 
+// ── Parapet and fascia: roof edge wall and slab edge beam ──
+interface ParapetFasciaInputLike {
+  length_m?: number;
+  height_m?: number;
+  typology?: "masonry" | "reinforced_concrete" | "precast_panel";
+  marketCode?: string;
+  thickness_mm?: number | null;
+  coping_included?: boolean;
+  fascia_typology?: "none" | "in_situ" | "precast";
+  fascia_depth_mm?: number | null;
+}
+
+registerEngine({
+  id: "parapet_fascia",
+  domain: "structure",
+  title: "FRELUX Parapet & Fascia Engine",
+  authoritative: true,
+  creditedAs:
+    "Calculated by the authoritative FRELUX parapet and fascia engine",
+  async run(rawInput) {
+    const { calculateParapetFascia, DEFAULT_PARAPET_FASCIA_RULES } =
+      await import("@/lib/estimation/parapet-fascia-engine");
+    const supplied = (rawInput ?? {}) as ParapetFasciaInputLike;
+
+    // A 10 m parapet at 1 m in blockwork, the estimator's own starting point.
+    // Prices stay empty because this answers quantities, not costs.
+    const input = {
+      length_m: supplied.length_m ?? 10,
+      height_m: supplied.height_m ?? 1,
+      typology: supplied.typology ?? "masonry",
+      marketCode: supplied.marketCode ?? "NG",
+      thickness_mm: supplied.thickness_mm ?? null,
+      coping_included: supplied.coping_included ?? true,
+      fascia_typology: supplied.fascia_typology ?? "none",
+      fascia_depth_mm: supplied.fascia_depth_mm ?? null,
+    } as never;
+
+    const result = calculateParapetFascia(
+      input,
+      DEFAULT_PARAPET_FASCIA_RULES,
+      {},
+    );
+
+    const quantities: EngineQuantityLine[] = result.lines
+      .filter((line) => line.quantity !== null)
+      .map((line) =>
+        quantityLine(line.label, Number(line.quantity), line.unit),
+      );
+
+    return {
+      ok: result.ok,
+      engine: "parapet_fascia",
+      calculatedAt: new Date().toISOString(),
+      quantities,
+      costs: null,
+      raw: result,
+      ...(result.ok
+        ? {}
+        : {
+            error:
+              result.errors.join(" ") ||
+              "The parapet and fascia engine rejected the input.",
+          }),
+    };
+  },
+});
+
 // ── Temporary works: formwork sheets and scaffold members ──
 interface TemporaryWorksInputLike {
   marketCode?: string;

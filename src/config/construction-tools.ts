@@ -969,7 +969,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Roof Covering",
     lede: "The sheets, trims and fixings for the roof you are covering, counted by the same rules as the whole-building estimate.",
     eyebrow: "Roof covering takeoff",
-    seoTitle: "Roofing Sheet Calculator: Long-Span, Stone-Coated, GI and Shingles",
+    seoTitle:
+      "Roofing Sheet Calculator: Long-Span, Stone-Coated, GI and Shingles",
     seoDescription:
       "Calculate roofing sheets, long-span aluminium linear metres, ridge caps, hip caps, roofing screws and fascia for gable, hip and mono-pitch roofs from the plan size and pitch.",
     to: "/roof-covering-calculator",
@@ -1007,7 +1008,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Suspended Slab and Stair",
     lede: "The upper floor and the stair that reaches it, designed to your market's codes and measured for the bill.",
     eyebrow: "Upper-floor concrete takeoff",
-    seoTitle: "Suspended Slab and Staircase Calculator: Concrete, Rebar, Formwork",
+    seoTitle:
+      "Suspended Slab and Staircase Calculator: Concrete, Rebar, Formwork",
     seoDescription:
       "Calculate suspended slab thickness, stair risers, goings and waist, then concrete, cement, reinforcement by bar size, formwork and props for upper floors and dog-leg stairs.",
     to: "/suspended-slab-stair-takeoff",
@@ -1026,7 +1028,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Building Typology Comparison",
     lede: "Block, timber, steel or brick cavity: the same house, measured in each, before you choose.",
     eyebrow: "Building system comparison",
-    seoTitle: "Building System Comparison: Block vs Timber Frame vs Steel Frame vs Cavity Wall",
+    seoTitle:
+      "Building System Comparison: Block vs Timber Frame vs Steel Frame vs Cavity Wall",
     seoDescription:
       "Compare wall materials for an RC frame with block infill, light timber frame, light-gauge steel and insulated cavity wall on the same house, with wall thickness and floor area for each.",
     to: "/building-typology-comparison",
@@ -1103,6 +1106,25 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     seoDescription:
       "Work out footing concrete, blocks, reinforcement and weep holes for a retaining wall from wall length, height and soil type. Soil type widens the recommended footing, and every quantity shows the rule behind it.",
     to: "/retaining-wall-calculator",
+    navVisible: true,
+  },
+  {
+    slug: "parapet-fascia",
+    title: "Parapet & Concrete Fascia",
+    category: "structure",
+    audience: "builders",
+    icon: BrickWall,
+    does: "Take off blocks, concrete, steel, formwork and coping for a roof or balcony parapet, with the fascia at the slab edge.",
+    enters:
+      "The parapet run and height, how it is built (blockwork, cast in place or precast), the coping and render, and the fascia depth.",
+    gets: "Blocks or concrete volume, cement in your market's bag size, sand, aggregate, 12 mm bar lengths, formwork, damp proof course and the standard cited for your market.",
+    heading: "Parapet & Concrete Fascia Calculator",
+    lede: "Measure a parapet run and the fascia below it, then buy the blocks, concrete, steel and formwork it needs, priced at your own supplier rates.",
+    seoTitle:
+      "Parapet & Concrete Fascia Calculator: Blocks, Concrete and Steel | FRELUX",
+    seoDescription:
+      "Work out blocks, concrete, cement, sand, aggregate, reinforcement, formwork and coping for a parapet, plus the concrete fascia at the slab edge. Choose blockwork, cast in place or precast and see every quantity with its rule.",
+    to: "/parapet-fascia-calculator",
     navVisible: true,
   },
   {

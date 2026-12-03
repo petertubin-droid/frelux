@@ -3290,6 +3290,12 @@ const routes = [
     ],
   },
   {
+    path: "/parapet-fascia-calculator",
+    title: "Parapet & Concrete Fascia Calculator | FRELUX",
+    description:
+      "Enter the parapet run and height to get blocks, concrete, cement, sand, aggregate, reinforcement, formwork and coping, plus the concrete fascia at the slab edge, priced at your rates.",
+  },
+  {
     path: "/retaining-wall-calculator",
     title: "Retaining Wall Calculator: Material & Cost | FRELUX",
     description:

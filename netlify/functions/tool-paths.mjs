@@ -64,6 +64,7 @@ export const TOOL_PATHS = [
   "/mobilisation/",
   "/paint-calculator/",
   "/paint-comparison/",
+  "/parapet-fascia-calculator/",
   "/paving-calculator/",
   "/plaster-render-calculator/",
   "/plastering-calculator/",

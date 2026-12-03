@@ -203,6 +203,10 @@ export const HOW_MANY = {
     q: "How much concrete and blockwork does a retaining wall need?",
     a: "Wall length, height and stem thickness give the volumes: enter them to get footing concrete, blocks, rebar and weep holes, with the rule behind each quantity stated.",
   },
+  "/parapet-fascia-calculator": {
+    q: "How many blocks and how much concrete does a parapet need?",
+    a: "The run and height give the face area: enter them with the typology to get blocks and mortar or concrete, cement in your market's bag size, steel, formwork, coping and damp proof course, each with its rule stated.",
+  },
   "/structural-steel-i-beam-calculator": {
     q: "How much does a steel I-beam weigh?",
     a: "Section mass per metre times the length gives the weight: pick the section and span to get kilograms, tonnes, priming area and the cost at your own rate.",

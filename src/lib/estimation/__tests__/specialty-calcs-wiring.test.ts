@@ -19,6 +19,13 @@ const TOOLS = [
     calcType: "retaining_wall",
   },
   {
+    route: "/parapet-fascia-calculator",
+    component: "ParapetFasciaCalculator",
+    registryTitle: "Parapet & Concrete Fascia",
+    engine: "parapet-fascia-engine",
+    calcType: "parapet_fascia",
+  },
+  {
     route: "/rainwater-gutter-soffit-cost-estimator",
     component: "SoffitGutterEstimator",
     registryTitle: "Soffit, Fascia & Gutter",
@@ -61,7 +68,6 @@ describe("specialty calculator wiring", () => {
     for (const t of TOOLS) {
       expect(registry).toContain(`to: "${t.route}"`);
       expect(registry).toContain(`title: "${t.registryTitle}"`);
-      expect(registry).toContain(`navVisible: false`);
     }
   });
 
@@ -83,6 +89,7 @@ describe("specialty calculator wiring", () => {
     expect(images).toContain(
       "retaining-wall-calculator|structural-steel-i-beam-calculator",
     );
+    expect(images).toContain("parapet-fascia-calculator");
     expect(images).toContain("rainwater-gutter-soffit-cost-estimator");
     expect(images).toContain("electrical-conduit-wiring-estimator");
   });

@@ -79,6 +79,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/mobilisation",
   "/paint-calculator",
   "/paint-comparison",
+  "/parapet-fascia-calculator",
   "/paving-calculator",
   "/plaster-render-calculator",
   "/plastering-calculator",
@@ -353,6 +354,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         label: "Project Timeline",
         benefit: "",
       },
+      {
+        to: "/parapet-fascia-calculator",
+        label: "Parapet & Concrete Fascia",
+        benefit: "",
+      },
     ],
   },
   {
@@ -432,7 +438,8 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/tv-console-calculator",
         label: "TV Console & Media Unit Calculator",
-        benefit: "10 editable concepts · panel-by-panel schedule · Pro image parsing",
+        benefit:
+          "10 editable concepts · panel-by-panel schedule · Pro image parsing",
       },
       {
         to: "/wallpaper-calculator",

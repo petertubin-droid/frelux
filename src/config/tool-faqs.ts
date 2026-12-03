@@ -261,6 +261,34 @@ const BASE_TOOL_FAQS: ToolFaqGroup[] = [
     ],
   },
   {
+    slug: "parapet-fascia-calculator",
+    route: "/parapet-fascia-calculator",
+    name: "Parapet & Concrete Fascia Calculator",
+    category: "structure",
+    questions: [
+      {
+        q: "How tall can a parapet be before it needs a structural design?",
+        a: "A masonry parapet above about 1.4 m, and any parapet carrying a railing, screen or sign, needs a structural check for wind and overturning. The calculator still takes off the materials for the height you enter and warns that the section itself is an engineering decision.",
+      },
+      {
+        q: "Why does the cement bag count change with the country?",
+        a: "Cement is sold in different pack sizes: a 50 kg bag in Nigeria, a 25 kg bag in much of Europe, a 40 kg bag in the Philippines. The same concrete volume needs the same mass of cement, so the number of bags differs, and the calculator uses the pack size of the market you are pricing in.",
+      },
+      {
+        q: "What is the difference between a parapet and a fascia?",
+        a: "The parapet is the low wall standing on the roof or balcony edge, and the fascia is the beam closing the edge of the slab below it. They are taken off together because they are built in the same lift, but they are separate quantities: the parapet buys blocks or a stem, and the fascia buys an edge beam with its own concrete and formwork.",
+      },
+      {
+        q: "Does the calculator include a coping and a damp proof course?",
+        a: "Yes, where you ask for them. The coping is counted as concrete on top of the wall, with the projection you set past each face, and the damp proof course is counted along the run for blockwork. Turn either off and the estimate says the parapet is uncapped, because that is where water gets in.",
+      },
+      {
+        q: "Why is a precast panel line unpriced?",
+        a: "Because no supplier rate for precast panels or precast fascia is configured in the shared material database. The panel count is still calculated and shown, and the line reports no money instead of a guess. Enter your supplier rate and it prices immediately.",
+      },
+    ],
+  },
+  {
     slug: "retaining-wall-calculator",
     route: "/retaining-wall-calculator",
     name: "Retaining Wall Calculator",

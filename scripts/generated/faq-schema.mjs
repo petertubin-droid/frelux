@@ -386,6 +386,50 @@ export const faqSchemaByPath = {
       "a": "Because cement content is a property of the mix, not of the concrete volume. A one to two to four mix and a one to one and a half to three mix produce visibly different cement quantities from the same cubic metres, while sand and aggregate move in the other direction. Change the mix on the page and the bag count moves with it, which is what lets you compare a specification change against its material cost before you commit to it."
     }
   ],
+  "/faq/parapet-fascia-calculator": [
+    {
+      "q": "How tall can a parapet be before it needs a structural design?",
+      "a": "There is no single height in the calculator, because the limit belongs to the code and the exposure rather than to the quantity. What the page does is warn you: a masonry parapet above about 1.4 metres, and any parapet carrying a railing, screen or sign, needs a structural check for wind and overturning. A cast in place stem is the usual answer where the height or the fixing demands more than a slender unreinforced wall can give, but the section itself is still the engineer's decision, and the takeoff follows whichever section they specify."
+    },
+    {
+      "q": "Why does the cement bag count change with the country?",
+      "a": "Because cement is sold in different pack sizes around the world, and the bag count is downstream of the pack rather than of the volume. The same cubic metre of concrete needs the same mass of cement everywhere, but a fifty kilogram bag in Nigeria, a twenty five kilogram bag in much of Europe and a forty kilogram bag in the Philippines mean very different numbers of bags. The calculator resolves the pack size from the market you are pricing in, so the count you take to a merchant matches what that merchant actually sells."
+    },
+    {
+      "q": "What is the difference between a parapet and a fascia?",
+      "a": "The parapet is the wall standing up on the edge, and the fascia is the beam that closes the edge of the slab below it. The parapet is what a person leans on and what the waterproofing turns up into. The fascia is what the gutter, the cladding and the slab edge detail hang from. They are taken off together because they are poured or built in the same lift, and because a fascia that is undersized shows up as a crack in the parapet above it. In the shopping list they stay separate lines, since one is bought as blocks or a stem and the other as an edge beam with its own concrete and formwork."
+    },
+    {
+      "q": "Does the calculator include a coping and a damp proof course?",
+      "a": "Yes, both are counted where you ask for them, and both can be switched off. The coping is measured as concrete on top of the wall, wider than the stem by the projection you set on each side, so the water drips clear of the face instead of running back into the joint. The damp proof course is counted along the run for blockwork, cut at the joints and lapped at every stop. If you turn the coping off the estimate warns you that the parapet is uncapped, because the top joint is where most parapet failures begin."
+    },
+    {
+      "q": "Why is a precast panel line unpriced?",
+      "a": "Because no supplier rate for precast panels or a precast fascia is configured in the shared material database. The quantity is still calculated and shown: the run divided by the panel length, rounded up to whole panels, with the joints that follow. What the page refuses to do is invent a panel price, so the line reports no money and the subtotal becomes unavailable rather than quietly under-reporting. Enter your supplier's rate on the page and that line prices immediately, with the rest of the takeoff unchanged."
+    }
+  ],
+  "/parapet-fascia-calculator": [
+    {
+      "q": "How tall can a parapet be before it needs a structural design?",
+      "a": "There is no single height in the calculator, because the limit belongs to the code and the exposure rather than to the quantity. What the page does is warn you: a masonry parapet above about 1.4 metres, and any parapet carrying a railing, screen or sign, needs a structural check for wind and overturning. A cast in place stem is the usual answer where the height or the fixing demands more than a slender unreinforced wall can give, but the section itself is still the engineer's decision, and the takeoff follows whichever section they specify."
+    },
+    {
+      "q": "Why does the cement bag count change with the country?",
+      "a": "Because cement is sold in different pack sizes around the world, and the bag count is downstream of the pack rather than of the volume. The same cubic metre of concrete needs the same mass of cement everywhere, but a fifty kilogram bag in Nigeria, a twenty five kilogram bag in much of Europe and a forty kilogram bag in the Philippines mean very different numbers of bags. The calculator resolves the pack size from the market you are pricing in, so the count you take to a merchant matches what that merchant actually sells."
+    },
+    {
+      "q": "What is the difference between a parapet and a fascia?",
+      "a": "The parapet is the wall standing up on the edge, and the fascia is the beam that closes the edge of the slab below it. The parapet is what a person leans on and what the waterproofing turns up into. The fascia is what the gutter, the cladding and the slab edge detail hang from. They are taken off together because they are poured or built in the same lift, and because a fascia that is undersized shows up as a crack in the parapet above it. In the shopping list they stay separate lines, since one is bought as blocks or a stem and the other as an edge beam with its own concrete and formwork."
+    },
+    {
+      "q": "Does the calculator include a coping and a damp proof course?",
+      "a": "Yes, both are counted where you ask for them, and both can be switched off. The coping is measured as concrete on top of the wall, wider than the stem by the projection you set on each side, so the water drips clear of the face instead of running back into the joint. The damp proof course is counted along the run for blockwork, cut at the joints and lapped at every stop. If you turn the coping off the estimate warns you that the parapet is uncapped, because the top joint is where most parapet failures begin."
+    },
+    {
+      "q": "Why is a precast panel line unpriced?",
+      "a": "Because no supplier rate for precast panels or a precast fascia is configured in the shared material database. The quantity is still calculated and shown: the run divided by the panel length, rounded up to whole panels, with the joints that follow. What the page refuses to do is invent a panel price, so the line reports no money and the subtotal becomes unavailable rather than quietly under-reporting. Enter your supplier's rate on the page and that line prices immediately, with the rest of the takeoff unchanged."
+    }
+  ],
   "/faq/retaining-wall-calculator": [
     {
       "q": "How wide should a retaining wall footing be?",

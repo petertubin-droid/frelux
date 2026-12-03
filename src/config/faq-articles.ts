@@ -304,6 +304,30 @@ export const FAQ_ARTICLES: Record<string, FaqArticle> = {
       "Wall finishes, copings and labour are outside the quantity.",
     ],
   },
+  "parapet-fascia-calculator": {
+    summary:
+      "The roof edge wall and the beam under it, bought as blocks, concrete, steel and formwork.",
+    description:
+      "A parapet and fascia estimator. The parapet is the low wall on a roof or balcony edge, and the fascia is the beam that closes the slab below it. The tool takes the run, the height and how the parapet is built, then returns blocks and mortar or concrete, steel, formwork, coping, damp proof course and render, with the standard cited for your market.",
+    functions: [
+      "Measures the parapet run as a face area, and both faces as the area render and formwork are counted on.",
+      "Counts blockwork from the face area of the unit chosen, joint included, plus a stated waste allowance.",
+      "Converts a cast stem, coping and fascia into concrete, then into cement, sand and aggregate through the mix.",
+      "Turns steel content into 12 mm bar lengths, using your kg per cubic metre or the printed assumption.",
+      "Counts movement joints from the spacing you set, and names the standard a designer in your market works to.",
+    ],
+    advantages: [
+      "Three typologies are three different bills of quantities, not three skins on the same one.",
+      "The market's cement pack size is used, so a 25 kg bag and a 50 kg bag give honest bag counts.",
+      "A material with no configured price keeps its quantity and loses its money instead of being guessed.",
+      "The standard cited is printed on the page, so the section can be checked against the right document.",
+    ],
+    limits: [
+      "It is a takeoff, not a design. Wind uplift, overturning and anchorage need an engineer.",
+      "Scaffold, edge protection, sealant, waterproofing and any railing are outside the list.",
+      "Precast panels and precast fascia stay unpriced until a supplier rate is entered.",
+    ],
+  },
   "soffit-gutter-cost-estimator": {
     summary:
       "The roof to wall band: fascia, gutter run, soffit area and the downpipes that drain it.",

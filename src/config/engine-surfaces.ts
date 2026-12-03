@@ -19,6 +19,7 @@ import {
   LayoutList,
   Boxes,
   ShieldCheck,
+  BrickWall,
 } from "lucide-react";
 
 /**
@@ -372,6 +373,21 @@ export const ENGINE_SURFACES: EngineSurface[] = [
       calledBy: "the insulation tab calls the same function",
     },
     note: "Area, installed volume and packs for a wall, floor or ceiling.",
+  },
+  {
+    engineId: "parapet_fascia",
+    status: "live",
+    route: "/parapet-fascia-calculator",
+    label: "Parapet & Concrete Fascia",
+    icon: BrickWall,
+    evidence: {
+      module: "@/lib/estimation/parapet-fascia-engine",
+      fn: "calculateParapetFascia",
+      page: "src/pages/ParapetFasciaCalculator.tsx",
+      calledBy:
+        "the calculator calls the same function with the same default rules",
+    },
+    note: "Blocks, concrete, steel, formwork and coping for a parapet, plus the fascia at the slab edge, with the market's standard cited.",
   },
   {
     engineId: "retaining_wall",

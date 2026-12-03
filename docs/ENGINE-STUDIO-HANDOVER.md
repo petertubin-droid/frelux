@@ -317,6 +317,62 @@ When migrating another page, delete its private header blocks rather than
 wrapping them, and keep the figures honest: a count that comes from a registry
 is fine, a number written into the page is not.
 
+## Parapet & Concrete Fascia calculator (3 December 2026)
+
+The first calculator added since the catalogue grew its consistency guards, so
+this section doubles as the onboarding checklist for the next one. Every guard
+that failed did so for a real reason, and the list below is the whole set:
+
+| Registry                                                 | What it needed                                                             |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `src/config/construction-tools.ts`                       | catalogue entry: slug `parapet-fascia`, route `/parapet-fascia-calculator` |
+| `src/config/tool-index.ts`                               | regenerated, never hand-edited: `npm run tools:index`                      |
+| `src/App.tsx`                                            | lazy import plus a `<Route>` inside the existing `Suspense`                |
+| `src/config/tool-faqs.ts`                                | a group of at least three questions                                        |
+| `src/config/faq-articles.ts`                             | article body: summary, description, functions, advantages, limits          |
+| `src/config/faq-longform/structure.ts`                   | long form article, 800 to 1500 words, every answer over 40 words           |
+| `src/config/faq-seo.ts`                                  | search-leading title override                                              |
+| `src/config/faq-spotlights.ts`                           | both placements, or the structure category test fails                      |
+| `src/config/tool-stages.ts`                              | `{ slug, purpose: "calc" }` in the envelope stage                          |
+| `src/config/engine-domains.ts`                           | one of the six domains; `superstructure` here                              |
+| `src/config/engine-surfaces.ts`                          | surface row with module, fn, page and note                                 |
+| `src/lib/ai-foundation/engines-registry.ts`              | adapter so the console can run it                                          |
+| `src/lib/ai-foundation/engine-canonical.ts`              | unresolved row plus `UNRESOLVED_ENGINE_IDS` entry                          |
+| `scripts/generate-sitemap.mjs` + `scripts/prerender.mjs` | route in both lists                                                        |
+| `src/config/page-header-images.ts`                       | route in the structural image rule                                         |
+| `scripts/lib/how-many.mjs`                               | the "how many" answer a search asks for                                    |
+| `supabase/seed/tool-faq-articles.json` + migration       | `npm run faqs:sql` then `npm run faqs:apply`                               |
+
+Three counts are written into tests on purpose and must move with the
+catalogue: `catalogueSlugs.length` in
+`src/config/__tests__/engine-domains.test.ts`, and both
+`CONSTRUCTION_TOOLS.length` and the market product in
+`src/config/__tests__/catalogue-integrity.test.ts`.
+
+The engine (`src/lib/estimation/parapet-fascia-engine.ts`) is pure geometry:
+no prices, no tax, no AI. Three typologies (blockwork, cast in place, precast
+panel), an optional in situ or precast fascia, coping, damp proof course,
+render and movement joints. The market changes three things: the cement pack
+size, the standard cited, and nothing else about the arithmetic. Prices arrive
+as a slug map through `priceLines`, so an unconfigured material keeps its
+quantity and loses its money.
+
+Two bugs were caught by writing the test expectations by hand from the printed
+rules rather than reading them back from the engine:
+
+1. `money()` was used for geometry, rounding a 0.16875 m³ coping to 0.17 m³ and
+   moving every figure derived from it. Geometry now rounds to six decimals;
+   only priced line totals round to currency.
+2. A masonry coping was picking up the 90 kg/m³ steel assumption, inventing a
+   rebar line for a bedded coping. Steel is now counted only for poured stems
+   and beams.
+
+Local environment notes: `fontkit` is a real dependency that was missing from
+the sandbox's `node_modules`, which failed six BOQ PDF suites until `npm ci`
+was run. `src/lib/sitemap-inventory.test.ts` reads `dist/`, so it only passes
+after a real `npm run build`; a stale `dist/` fails it for reasons that have
+nothing to do with the change under test.
+
 ## Verification commands
 
 ```

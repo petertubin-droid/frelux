@@ -42,6 +42,7 @@ export const FAQ_SPOTLIGHT_PLACEMENTS: FaqSpotlightPlacementConfig[] = [
     ads: [
       { slug: "foundation-calculator", questionIndexes: [0, 3] },
       { slug: "retaining-wall-calculator", questionIndexes: [0, 4] },
+      { slug: "parapet-fascia-calculator", questionIndexes: [0, 3] },
       { slug: "steel-beam-calculator", questionIndexes: [1, 4] },
       { slug: "us-framing-drywall", questionIndexes: [0, 4] },
       { slug: "stormwater-soakaway", questionIndexes: [0, 1] },
@@ -100,6 +101,7 @@ export const FAQ_SPOTLIGHT_PLACEMENTS: FaqSpotlightPlacementConfig[] = [
       { slug: "foundation-calculator", questionIndexes: [0, 1] },
       { slug: "build-to-roof-estimator", questionIndexes: [0, 2] },
       { slug: "retaining-wall-calculator", questionIndexes: [0, 1] },
+      { slug: "parapet-fascia-calculator", questionIndexes: [1, 2] },
     ],
   },
 ];

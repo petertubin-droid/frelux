@@ -639,6 +639,9 @@ const RenovationEstimator = lazy(() => import("@/pages/RenovationEstimator"));
 const RetainingWallEstimator = lazy(
   () => import("@/pages/RetainingWallEstimator"),
 );
+const ParapetFasciaCalculator = lazy(
+  () => import("@/pages/ParapetFasciaCalculator"),
+);
 const SoffitGutterEstimator = lazy(
   () => import("@/pages/SoffitGutterEstimator"),
 );
@@ -2388,6 +2391,14 @@ export default function App() {
                           element={
                             <Suspense fallback={<PageLoader />}>
                               <RenovationEstimator />
+                            </Suspense>
+                          }
+                        />
+                        <Route
+                          path="/parapet-fascia-calculator"
+                          element={
+                            <Suspense fallback={<PageLoader />}>
+                              <ParapetFasciaCalculator />
                             </Suspense>
                           }
                         />

@@ -64,6 +64,7 @@ export const UNRESOLVED_ENGINE_IDS = [
   "waterproofing",
   "soffit_gutter",
   "retaining_wall",
+  "parapet_fascia",
   "temporary_works",
   "drywall",
   "insulation",
@@ -295,6 +296,12 @@ export const CANONICAL_ENGINE_MANIFEST: readonly CanonicalEngineLink[] = [
     canonicalId: null,
     confidence: "unresolved",
     note: "Retaining structures appear in the inventory under substructure and earth retention. Neither id distinguishes a block stem from a concrete stem, which is what changes this engine's output.",
+  },
+  {
+    aiEngineId: "parapet_fascia",
+    canonicalId: null,
+    confidence: "unresolved",
+    note: "A parapet is masonry in one typology and reinforced concrete in another, and the inventory separates masonry from concrete volume without a parapet or fascia id. Mapping it to either would misdescribe half of what the engine returns.",
   },
   {
     aiEngineId: "temporary_works",

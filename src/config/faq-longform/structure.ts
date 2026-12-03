@@ -145,6 +145,42 @@ It works in the order the work happens. Footings, then blockwork with its openin
       `Because cement content is a property of the mix, not of the concrete volume. A one to two to four mix and a one to one and a half to three mix produce visibly different cement quantities from the same cubic metres, while sand and aggregate move in the other direction. Change the mix on the page and the bag count moves with it, which is what lets you compare a specification change against its material cost before you commit to it.`,
     ],
   },
+  "parapet-fascia-calculator": {
+    description: `A parapet is the low wall that stands on the edge of a roof, a terrace or a balcony. It is three things at once: the guard that stops a person walking off the edge, the upstand that turns the waterproofing up and away from the weather, and the line that finishes the building. The fascia is the beam that closes the edge of the slab underneath, carrying whatever sits above it. They are taken off together because they are built together, in the same lift, with the same concrete and the same formwork gang.
+
+The calculator measures rather than designs. It turns a run and a height into wall area, then turns that area into what has to be bought: blocks and mortar, or concrete and steel and formwork, plus the coping on top, the damp proof course at the base, the render and the movement joints along the length. Three typologies are offered because blockwork, cast in place concrete and precast panels are three different bills of quantities, not three skins on the same one. The standard a designer in your market would work to is printed on the page, so the section can be checked against the right document rather than a remembered one.`,
+    functions: [
+      "Measures the parapet run as a face area, and counts both faces as the area that render and formwork are taken on.",
+      "Counts blocks from the face area of the unit chosen, joint included, then adds a stated allowance for breakage and cutting.",
+      "Converts a cast stem, a coping and a fascia into concrete volume, then into cement, sand and coarse aggregate through the mix you choose.",
+      "Uses the cement pack size of the market being priced in, so a 50 kg bag in Lagos and a 25 kg bag in Berlin both produce honest bag counts.",
+      "Turns steel content into 12 mm bar lengths, using the engineer's kg per cubic metre where one is given and a printed assumption where none is.",
+      "Counts movement joints from the spacing you set and names the standard cited for the market and the typology.",
+    ],
+    worked:
+      "Take a ten metre parapet run one metre high in 225 mm hollow blocks, with a 75 mm concrete coping cast on top and a damp proof course at the base. The face is ten square metres, and one block with its ten millimetre joint covers 0.1081 square metres, so the run needs ninety three blocks laid. Five percent for breakage and cutting takes that to ninety eight to buy. The joints of those blocks hold 0.143 cubic metres of wet mortar, which is 0.191 cubic metres dry at one to four, and that is 0.038 cubic metres of cement, or two bags of fifty kilos. The coping is ten metres by 0.225 wide by 0.075 thick, 0.169 cubic metres of concrete, which at one to two to four is another two bags, plus 0.074 cubic metres of sand and 0.149 of coarse aggregate. The whole takeoff comes to four bags of cement, 0.227 cubic metres of sand, 0.149 of aggregate, ten metres of damp proof course and 1.5 square metres of coping formwork. Change the typology to cast in place and the same run stops buying blocks and starts buying 2.16 cubic metres of concrete, twenty bar lengths and thirty square metres of formwork, because the bill of quantities changed, not the rate.",
+    advantages: [
+      "The geometry that produced every quantity stays on screen while you type, so the estimate can be checked against the drawing.",
+      "Each typology carries its own method, so a precast parapet does not quietly inherit blockwork quantities.",
+      "A material with no configured price keeps its quantity and loses its money, instead of being estimated into a figure nobody quoted.",
+      "The cement pack size follows the market, which is the single most common source of wrong bag counts in international takeoffs.",
+      "The standard cited for the market is printed next to the numbers, so an engineer can check the section against the document they are bound by.",
+    ],
+    limits: [
+      "It does not design the parapet, and it does not check wind uplift, overturning or anchorage to the slab.",
+      "It does not size reinforcement: the steel content is your figure or a stated assumption, never a design output.",
+      "Scaffold, edge protection, lifting plant, sealant, backing rod and the waterproofing upstand are outside the list.",
+      "Railings, screens and signs fixed to the parapet change the structural question and are not included.",
+      "Labour, plant and tax are outside it, and tax is reported as undetermined rather than assumed.",
+    ],
+    answers: [
+      `There is no single height in the calculator, because the limit belongs to the code and the exposure rather than to the quantity. What the page does is warn you: a masonry parapet above about 1.4 metres, and any parapet carrying a railing, screen or sign, needs a structural check for wind and overturning. A cast in place stem is the usual answer where the height or the fixing demands more than a slender unreinforced wall can give, but the section itself is still the engineer's decision, and the takeoff follows whichever section they specify.`,
+      `Because cement is sold in different pack sizes around the world, and the bag count is downstream of the pack rather than of the volume. The same cubic metre of concrete needs the same mass of cement everywhere, but a fifty kilogram bag in Nigeria, a twenty five kilogram bag in much of Europe and a forty kilogram bag in the Philippines mean very different numbers of bags. The calculator resolves the pack size from the market you are pricing in, so the count you take to a merchant matches what that merchant actually sells.`,
+      `The parapet is the wall standing up on the edge, and the fascia is the beam that closes the edge of the slab below it. The parapet is what a person leans on and what the waterproofing turns up into. The fascia is what the gutter, the cladding and the slab edge detail hang from. They are taken off together because they are poured or built in the same lift, and because a fascia that is undersized shows up as a crack in the parapet above it. In the shopping list they stay separate lines, since one is bought as blocks or a stem and the other as an edge beam with its own concrete and formwork.`,
+      `Yes, both are counted where you ask for them, and both can be switched off. The coping is measured as concrete on top of the wall, wider than the stem by the projection you set on each side, so the water drips clear of the face instead of running back into the joint. The damp proof course is counted along the run for blockwork, cut at the joints and lapped at every stop. If you turn the coping off the estimate warns you that the parapet is uncapped, because the top joint is where most parapet failures begin.`,
+      `Because no supplier rate for precast panels or a precast fascia is configured in the shared material database. The quantity is still calculated and shown: the run divided by the panel length, rounded up to whole panels, with the joints that follow. What the page refuses to do is invent a panel price, so the line reports no money and the subtotal becomes unavailable rather than quietly under-reporting. Enter your supplier's rate on the page and that line prices immediately, with the rest of the takeoff unchanged.`,
+    ],
+  },
   "retaining-wall-calculator": {
     description: `A retaining wall holds back soil, and the forces on it come from the ground rather than from the wall. That is why this calculator asks for the soil type before it will size a footing, and why it shows the width it derived and lets you overrule it. The material quantities are the easy part. The assumption behind them is the part worth reading.
 

@@ -58,6 +58,7 @@ export const METHOD_BY_SLUG: Partial<Record<string, MethodologyKey>> = {
   "doors-windows": "doors-windows",
   electrical: "electrical",
   "fence-block": "fence-block",
+  "parapet-fascia": "parapet-fascia",
   flooring: "flooring",
   "foundation-designer": "foundation",
   "foundation-estimate": "foundation-estimator",
@@ -104,6 +105,38 @@ export const VERIFIED_STANDARDS: Record<
       name: "Nigerian bill of quantities standard method of measurement",
       geography: "Nigeria",
       use: "Line items and measurement rules the bill is compiled against.",
+    },
+  ],
+  "parapet-fascia": [
+    {
+      code: "BS 5628-3",
+      name: "Code of practice for the use of masonry, materials and components",
+      geography: "Nigeria and Commonwealth practice",
+      use: "Blockwork parapet thickness, mortar and movement joints.",
+    },
+    {
+      code: "EN 1996-1-1",
+      name: "Eurocode 6: Design of masonry structures",
+      geography: "United Kingdom and European Union",
+      use: "Masonry parapet design and detailing.",
+    },
+    {
+      code: "EN 1992-1-1",
+      name: "Eurocode 2: Design of concrete structures",
+      geography: "United Kingdom, European Union and international reference",
+      use: "Cast parapet stem thickness, cover and steel content.",
+    },
+    {
+      code: "ACI 318",
+      name: "Building code requirements for structural concrete",
+      geography: "United States and Canada",
+      use: "Stem thickness, cover and reinforcement practice.",
+    },
+    {
+      code: "EN 13369",
+      name: "Common rules for precast concrete products",
+      geography: "International reference",
+      use: "Precast panel tolerances, lifting and joint sealing.",
     },
   ],
   "borehole-water-system-estimator": [

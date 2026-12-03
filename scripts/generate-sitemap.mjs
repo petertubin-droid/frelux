@@ -494,6 +494,11 @@ const routes = [
     changefreq: "monthly",
   },
   {
+    path: "/parapet-fascia-calculator",
+    priority: "0.9",
+    changefreq: "monthly",
+  },
+  {
     path: "/retaining-wall-calculator",
     priority: "0.9",
     changefreq: "monthly",

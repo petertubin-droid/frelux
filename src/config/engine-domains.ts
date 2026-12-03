@@ -49,6 +49,7 @@ export const TOOL_DOMAINS: Readonly<Record<string, EngineDomain>> = {
   "foundation-designer": "substructure",
   "foundation-estimate": "substructure",
   "retaining-wall": "substructure",
+  "parapet-fascia": "superstructure",
   "earthworks-cut-fill": "substructure",
   "demolition-calculator": "substructure",
   "site-clearance": "substructure",

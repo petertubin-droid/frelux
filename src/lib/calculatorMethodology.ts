@@ -37,6 +37,7 @@ export type MethodologyKey =
   | "reinforcement"
   | "soffit-gutter"
   | "retaining-wall"
+  | "parapet-fascia"
   | "cost"
   | "count-vision"
   | "roof-framing"
@@ -202,6 +203,9 @@ Any perimeter you type overrides the derived one, and the page shows which of th
   "retaining-wall": `The wall is priced from length and height. Footing width starts from the rule for your market and is scaled by a printed factor for the soil you select, because loose sand and wet clay carry more lateral thrust than stable ground, and the trench volume follows from that width and the footing thickness.
 Stem area is the face you see, taken as length times height, and it becomes either hollow blocks at the printed blocks per square metre or poured concrete at the stem thickness. Vertical bars follow the spacing you set, weep holes follow the weep spacing, and waste is added on top.
 The stability figures on the page, the active pressure coefficient and the bearing pressure at the toe, are shown so the geometry can be traced, not as a design. Excavation labour, backfill, drainage aggregate, mortar, plaster and any engineer's design are outside the figure.`,
+
+  "parapet-fascia": `A parapet is measured as a run: length times height gives the face area, and the same area on both faces is what render and formwork are counted on. The typology decides what the area turns into. Blockwork divides the face by the face area of the chosen unit, joint included, and mortar follows from the joint volume of the blocks actually laid. A cast parapet multiplies length, height and stem thickness into concrete, and the concrete becomes cement, sand and aggregate through the selected mix and the market's cement pack size.
+Coping and fascia are added as their own volumes: a coping is the stem thickness plus the projection on each side, and a fascia is the run times its depth times the slab edge width. Steel is the concrete volume times the kg per cubic metre you state, converted into 12 m bar lengths. Movement joints follow the spacing you set, and the standard cited for the market is printed so the section can be checked against the document a designer there would use.`,
 
   reinforcement: `Bar weights come from the nominal mass per metre of the bar diameter, so the total is a length multiplied by a published weight rather than an estimate per element.
 
