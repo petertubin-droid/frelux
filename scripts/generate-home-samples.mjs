@@ -106,6 +106,8 @@ const fullTierRows = full.tiers
 // HTML is one document; the page swaps to the visitor's own market on load.
 // ─────────────────────────────────────────────────────────────
 
+const CURRENCY_SYMBOLS = { NGN: "₦", USD: "$", GBP: "£", EUR: "€", INR: "₹" };
+
 const strip = buildPriceStrip("NG");
 const priceStripHtml = `<h2>Current building material prices in ${escape(
   strip.countryName,
@@ -150,16 +152,13 @@ const costTableHtml = `<h2>How much does building cost in ${escape(
   .join("")}</tbody></table>
 <p>Range: trades only at the low end, full project cost with supervision and contingency at the high end.</p>`;
 
+// The same symbol the page prints (₦, £, $), so a crawler and a visitor read
+// the same price. An unknown currency keeps its ISO code rather than borrowing
+// a symbol it does not have.
 function formatStripMoney(value, currency) {
-  try {
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 0,
-    }).format(value);
-  } catch {
-    return `${currency} ${Math.round(value).toLocaleString("en")}`;
-  }
+  const symbol = CURRENCY_SYMBOLS[currency];
+  const amount = Math.round(value).toLocaleString("en");
+  return symbol ? `${symbol}${amount}` : `${currency} ${amount}`;
 }
 
 const html = `<h2>What a 2 bedroom bungalow costs: worked examples</h2>

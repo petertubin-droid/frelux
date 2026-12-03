@@ -50,8 +50,10 @@ export interface PriceStrip {
 }
 
 interface StripSpec {
-  /** Catalogue slug used first, where the market carries that exact row. */
-  slug: string;
+  /** Catalogue slugs to try in order; the first that this market prices wins. */
+  slugs: string[];
+  /** Sale basis to print per slug, when the catalogue row's own name is generic. */
+  units?: Record<string, string>;
   /** Catalogue category to search when the slug is not in this market's book. */
   category: string;
   /** Name pattern that identifies the role inside the category. */
@@ -77,21 +79,21 @@ interface StripSpec {
  */
 const HEADLINE: StripSpec[] = [
   {
-    slug: "cement-per-bag",
+    slugs: ["cement-per-bag", "cement"],
     category: "cement",
     match: /cement/i,
     label: "Cement",
     unit: "per bag",
   },
   {
-    slug: "block-per-piece",
+    slugs: ["block-per-piece"],
     category: "masonry",
     match: /block|brick|masonry/i,
     label: "Block",
     unit: "per unit",
   },
   {
-    slug: "rebar-12mm-per-length",
+    slugs: ["rebar-12mm-per-length"],
     category: "steel",
     match: /12\s?mm|\b12mm\b/i,
     skip: /wire/i,
@@ -99,7 +101,7 @@ const HEADLINE: StripSpec[] = [
     unit: "per length",
   },
   {
-    slug: "roofing-sheet-per-piece",
+    slugs: ["roofing-sheet-per-piece"],
     category: "roofing",
     match: /sheet|tile|slate/i,
     skip: /ridge|screw|fascia|gutter/i,
@@ -107,14 +109,27 @@ const HEADLINE: StripSpec[] = [
     unit: "per sheet",
   },
   {
-    slug: "sand-per-t",
+    // A tonne, a cubic metre and a tipper are all "sand" and they are not the
+    // same price. The market's freshest priced basis is shown, with the basis
+    // printed on the card, rather than whichever row the catalogue lists first.
+    slugs: ["sand-per-t", "sand-per-m3", "sand-per-trip", "sand"],
+    units: {
+      "sand-per-t": "per tonne",
+      "sand-per-m3": "per m³",
+      "sand-per-trip": "per 5-tonne trip",
+      sand: "per unit",
+    },
     category: "aggregate",
     match: /sand/i,
     label: "Sharp sand",
     unit: "per load",
   },
   {
-    slug: "granite-per-m3",
+    slugs: ["granite-per-m3", "granite-per-trip"],
+    units: {
+      "granite-per-m3": "per m³",
+      "granite-per-trip": "per 5-tonne trip",
+    },
     category: "aggregate",
     match: /granite|gravel|ballast|chippings|aggregate/i,
     skip: /sand|hardcore|laterite/i,
@@ -125,6 +140,20 @@ const HEADLINE: StripSpec[] = [
 
 /** Six cards is the grid; a market with fewer priced materials shows fewer. */
 const MAX_CARDS = 6;
+
+/**
+ * The pack basis printed on a catalogue row's own name, e.g. "Building Sand
+ * (25kg bag)" is sold per 25 kg bag, not "per load". A row without a pack in
+ * its name is sold per unit.
+ */
+function basisFromName(name: string): string | null {
+  const match =
+    /\(([^)]*(?:kg|lb|litre|liter|gal|m²|m2|m³|m3|bag|tin|pail)[^)]*)\)/i.exec(
+      name,
+    );
+  if (!match) return null;
+  return `per ${match[1].trim()}`;
+}
 
 /**
  * The market's own row for a role, when the book does not use the reference
@@ -179,17 +208,32 @@ export function buildPriceStrip(marketCode: string): PriceStrip {
     // per-m³ entry); the first that prices wins and is not repeated.
     if (seen.has(spec.label)) continue;
 
-    const direct = getBundledPrice(spec.slug, market);
-    const row = direct
-      ? {
-          slug: spec.slug,
-          name: BUNDLED_PRICE_BOOK[spec.slug].name,
-          price: direct.p,
-          currency: direct.c,
-          verifiedAt: direct.v,
-          source: direct.s ?? null,
-        }
-      : findInCategory(spec, market);
+    let row: {
+      slug: string;
+      name: string;
+      price: number;
+      currency: string;
+      verifiedAt: string;
+      source: string | null;
+    } | null = null;
+    for (const slug of spec.slugs) {
+      const direct = getBundledPrice(slug, market);
+      if (!direct) continue;
+      row = {
+        slug,
+        name: BUNDLED_PRICE_BOOK[slug].name,
+        price: direct.p,
+        currency: direct.c,
+        verifiedAt: direct.v,
+        source: direct.s ?? null,
+      };
+      break;
+    }
+    let unit = spec.units?.[spec.slugs[0]] ?? spec.unit;
+    if (!row) {
+      row = findInCategory(spec, market);
+      if (row) unit = basisFromName(row.name) ?? "per unit";
+    }
 
     if (!row) {
       missing.push(spec.label);
@@ -199,7 +243,7 @@ export function buildPriceStrip(marketCode: string): PriceStrip {
     materials.push({
       slug: row.slug,
       label: spec.label,
-      unit: spec.unit,
+      unit: spec.units?.[row.slug] ?? unit,
       price: row.price,
       currency: row.currency,
       verifiedAt: row.verifiedAt,
