@@ -126,6 +126,9 @@ describe("calculateJoineryMetalwork", () => {
       /cannot be negative/,
     );
     expect(() =>
+      calculateJoineryMetalwork({ kitchenBaseRunM: Infinity }),
+    ).toThrow(/cannot be negative or invalid/);
+    expect(() =>
       calculateJoineryMetalwork({
         burglaryOpenings: [{ widthM: -1, heightM: 1, count: 1 }],
       }),

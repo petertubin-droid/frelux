@@ -82,6 +82,8 @@ export default function TimberFrameEstimator() {
   const [waste, setWaste] = useState("10");
 
   const currency = market?.currencyCode ?? "NGN";
+  const currencySymbol = market?.currencySymbol ?? "₦";
+  const isFeet = unit === "feet";
   const chosenSection =
     SECTION_OPTIONS.find((option) => option.value === section) ??
     SECTION_OPTIONS[0];
@@ -185,7 +187,9 @@ export default function TimberFrameEstimator() {
               description: `${line.role} (${line.quantity} ${line.unit})`,
               quantity: `${line.quantity} ${line.unit}`,
               amount:
-                line.amount === null ? undefined : formatCurrency(line.amount),
+                line.amount === null
+                  ? undefined
+                  : formatCurrency(line.amount, currencySymbol),
             }))
           : data.roles.map((line) => ({
               description: `${line.role} (${line.quantity} ${line.unit})`,
@@ -195,7 +199,7 @@ export default function TimberFrameEstimator() {
           ? [
               {
                 label: "Priced total",
-                value: formatCurrency(priced.total),
+                value: formatCurrency(priced.total, currencySymbol),
                 emphasized: true,
               },
             ]
@@ -414,15 +418,45 @@ export default function TimberFrameEstimator() {
                   </div>
                   <dl className="grid grid-cols-2 gap-3 text-sm">
                     {[
-                      ["Net wall face", `${data.totals.netFaceM2} m2`],
+                      [
+                        "Net wall face",
+                        isFeet
+                          ? `${(data.totals.netFaceM2 * 10.7639104).toFixed(1)} sq ft (${data.totals.netFaceM2} m²)`
+                          : `${data.totals.netFaceM2} m²`,
+                      ],
                       ["Studs", `${data.totals.studs}`],
-                      ["Stud length", `${data.totals.studLengthM} m`],
-                      ["Plates", `${data.totals.plateLengthM} m`],
-                      ["Noggings", `${data.totals.noggingLengthM} m`],
+                      [
+                        "Stud length",
+                        isFeet
+                          ? `${(data.totals.studLengthM / 0.3048).toFixed(1)} ft (${data.totals.studLengthM} m)`
+                          : `${data.totals.studLengthM} m`,
+                      ],
+                      [
+                        "Plates",
+                        isFeet
+                          ? `${(data.totals.plateLengthM / 0.3048).toFixed(1)} ft (${data.totals.plateLengthM} m)`
+                          : `${data.totals.plateLengthM} m`,
+                      ],
+                      [
+                        "Noggings",
+                        isFeet
+                          ? `${(data.totals.noggingLengthM / 0.3048).toFixed(1)} ft (${data.totals.noggingLengthM} m)`
+                          : `${data.totals.noggingLengthM} m`,
+                      ],
                       ["Lintels", `${data.totals.lintels}`],
-                      ["Sheathing", `${data.totals.sheathingM2} m2`],
+                      [
+                        "Sheathing",
+                        isFeet
+                          ? `${(data.totals.sheathingM2 * 10.7639104).toFixed(1)} sq ft (${data.totals.sheathingM2} m²)`
+                          : `${data.totals.sheathingM2} m²`,
+                      ],
                       ["Sheets", `${data.totals.sheathingSheets}`],
-                      ["Fixings", `${data.totals.fixingsKg} kg`],
+                      [
+                        "Fixings",
+                        isFeet
+                          ? `${(data.totals.fixingsKg * 2.20462).toFixed(1)} lb (${data.totals.fixingsKg} kg)`
+                          : `${data.totals.fixingsKg} kg`,
+                      ],
                     ].map(([label, value]) => (
                       <div key={label}>
                         <dt className="text-xs text-muted-foreground">
@@ -450,20 +484,26 @@ export default function TimberFrameEstimator() {
                           <span className="text-muted-foreground">
                             {line.role}{" "}
                             <span className="text-xs">
-                              ({line.quantity} {line.unit})
+                              (
+                              {isFeet && line.unit === "m"
+                                ? `${(line.quantity / 0.3048).toFixed(1)} ft (${line.quantity} m)`
+                                : `${line.quantity} ${line.unit}`}
+                              )
                             </span>
                           </span>
                           <span className="font-medium text-foreground">
                             {line.amount === null
                               ? "No market rate"
-                              : formatCurrency(line.amount)}
+                              : formatCurrency(line.amount, currencySymbol)}
                           </span>
                         </li>
                       ))}
                     </ul>
                     <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-sm font-bold text-foreground dark:border-white/10">
                       <span>Total</span>
-                      <span>{formatCurrency(priced.total)}</span>
+                      <span>
+                        {formatCurrency(priced.total, currencySymbol)}
+                      </span>
                     </div>
                     {priced.unpriced.length > 0 && (
                       <p className="mt-2 text-xs text-muted-foreground">

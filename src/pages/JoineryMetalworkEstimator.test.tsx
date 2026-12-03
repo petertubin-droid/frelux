@@ -87,7 +87,8 @@ describe("JoineryMetalworkEstimator page", () => {
     expect(screen.getByText("Burglary proof")).toBeInTheDocument();
     expect(screen.getByText("Aluminium windows")).toBeInTheDocument();
     // 4 ft x 4 ft on two openings is 2.97 m2 of burglary proof.
-    expect(screen.getByText(/^2\.97 m²/)).toBeInTheDocument();
+    expect(screen.getByText(/2\.97 m²/)).toBeInTheDocument();
+    expect(screen.getByText(/31\.97 sq ft/)).toBeInTheDocument();
   });
 
   it("resets the form", () => {
@@ -97,5 +98,16 @@ describe("JoineryMetalworkEstimator page", () => {
     expect(
       screen.getByText(/Enter a run, an opening or a count to begin/i),
     ).toBeInTheDocument();
+  });
+  it("calculates imperial rates correctly when in feet mode", () => {
+    renderPage();
+    // 10 ft of worktop @ 50 / ft = 500
+    typeInto(/^Worktop run/i, "10");
+    typeInto(/Per ft of worktop/i, "50");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Calculate quantities/i }),
+    );
+    expect(screen.getByText("Worktop")).toBeInTheDocument();
+    expect(screen.getAllByText(/500/).length).toBeGreaterThan(0);
   });
 });

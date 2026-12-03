@@ -70,6 +70,10 @@ export const UNRESOLVED_ENGINE_IDS = [
   "paint",
   "plaster_render",
   "flooring",
+  "carpentry_frame",
+  "roof_framing",
+  "stormwater_soakaway",
+  "joinery_metalwork",
 ] as const;
 
 export const CANONICAL_ENGINE_MANIFEST: readonly CanonicalEngineLink[] = [
@@ -365,6 +369,30 @@ export const CANONICAL_ENGINE_MANIFEST: readonly CanonicalEngineLink[] = [
     canonicalId: null,
     confidence: "unresolved",
     note: "The registry judges a third party quote against the price book. The international capability lists have no matching id, so no mapping is claimed.",
+  },
+  {
+    aiEngineId: "carpentry_frame",
+    canonicalId: null,
+    confidence: "unresolved",
+    note: "Timber frame stud, plate, nogging and sheathing takeoff engine. Not yet cataloged as an independent capability in the international engine inventory.",
+  },
+  {
+    aiEngineId: "roof_framing",
+    canonicalId: null,
+    confidence: "unresolved",
+    note: "Detailed structural timber schedule calculating rafters, hips, valleys and board feet. Distinct from the sheet-based roofing engine in the international capability inventory.",
+  },
+  {
+    aiEngineId: "stormwater_soakaway",
+    canonicalId: null,
+    confidence: "unresolved",
+    note: "Specialist stormwater runoff and BRE 365 soakaway sizing engine. Sits between siteworks and drainage and is not yet cataloged as a standalone international capability.",
+  },
+  {
+    aiEngineId: "joinery_metalwork",
+    canonicalId: null,
+    confidence: "unresolved",
+    note: "Fabricated cabinetry, wardrobes, railings, and metalwork takeoff across custom trades. Not yet cataloged as an independent international capability.",
   },
 ];
 

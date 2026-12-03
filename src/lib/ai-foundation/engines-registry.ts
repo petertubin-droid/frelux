@@ -1721,7 +1721,10 @@ registerEngine({
       marketCode: supplied.marketCode ?? "NG",
     } as never;
 
-    const result = calculateExteriorFinish({ systemType: "DEFS", input } as never);
+    const result = calculateExteriorFinish({
+      systemType: "DEFS",
+      input,
+    } as never);
 
     if (!result.ok) {
       return {
@@ -1731,7 +1734,9 @@ registerEngine({
         quantities: [],
         costs: null,
         raw: result,
-        error: result.errors.join(" ") || "The exterior finish engine rejected the wall.",
+        error:
+          result.errors.join(" ") ||
+          "The exterior finish engine rejected the wall.",
       };
     }
 
@@ -1752,7 +1757,11 @@ registerEngine({
     // absent rather than zero when the base coat goes straight onto blockwork.
     if (result.defs && !result.defs.boardsOmitted) {
       quantities.push(
-        quantityLine("Board purchase area", result.defs.boardPurchaseAreaM2, "m²"),
+        quantityLine(
+          "Board purchase area",
+          result.defs.boardPurchaseAreaM2,
+          "m²",
+        ),
         quantityLine("Boards", result.defs.boardsCount, "boards"),
         quantityLine("Screw boxes", result.defs.screwBoxes, "boxes"),
         quantityLine("Joint tape", result.defs.jointTapeM, "m"),
@@ -1804,7 +1813,8 @@ registerEngine({
   authoritative: true,
   creditedAs: "Calculated by the authoritative FRELUX wall finishing engine",
   async run(rawInput) {
-    const { calculateWallAreas } = await import("@/lib/wallfinishing/quantity-engine");
+    const { calculateWallAreas } =
+      await import("@/lib/wallfinishing/quantity-engine");
     const supplied = (rawInput ?? {}) as WallAreaInputLike;
 
     // One 10 m by 3 m wall with a single 1.2 m by 1.5 m door deducted, which is
@@ -1843,7 +1853,9 @@ registerEngine({
         quantities: [],
         costs: null,
         raw: result,
-        error: result.errors.join(" ") || "The wall finishing engine rejected the wall.",
+        error:
+          result.errors.join(" ") ||
+          "The wall finishing engine rejected the wall.",
       };
     }
 
@@ -2043,11 +2055,7 @@ registerEngine({
       quantities: [
         quantityLine("Total fixture units", result.total_dfu, "DFU"),
         quantityLine("Drain capacity", result.max_capacity_dfu, "DFU"),
-        quantityLine(
-          "Minimum slope",
-          result.minimum_slope_percent,
-          "%",
-        ),
+        quantityLine("Minimum slope", result.minimum_slope_percent, "%"),
       ],
       costs: null,
       raw: result,
@@ -2161,7 +2169,11 @@ registerEngine({
       quantityLine("Bedding sand", result.beddingSandVolumeM3, "m³"),
       quantityLine("Bedding sand mass", result.beddingSandTonnes, "t"),
       quantityLine("Jointing sand", result.jointingSandKg, "kg"),
-      quantityLine("Subbase (compacted)", result.compactedSubbaseVolumeM3, "m³"),
+      quantityLine(
+        "Subbase (compacted)",
+        result.compactedSubbaseVolumeM3,
+        "m³",
+      ),
       quantityLine("Subbase (loose)", result.looseSubbaseVolumeM3, "m³"),
       quantityLine("Subbase mass", result.subbaseTonnes, "t"),
     ];
@@ -2305,7 +2317,11 @@ registerEngine({
         quantityLine("Hard hats", result.hardHats, "no."),
         quantityLine("Hi-vis vests", result.highVisibilityVests, "no."),
         quantityLine("Safety boot pairs", result.safetyBootPairs, "pairs"),
-        quantityLine("Fall protection users", result.fallProtectionUsers, "no."),
+        quantityLine(
+          "Fall protection users",
+          result.fallProtectionUsers,
+          "no.",
+        ),
         quantityLine("Excavation tape", result.excavationTapeMeters, "m"),
         quantityLine("Excavation signs", result.excavationSigns, "signs"),
         quantityLine("First aid kits", result.firstAidKits, "kits"),
@@ -2435,3 +2451,6 @@ registerExpandedEngines();
 
 import { registerStructuralEngines } from "./engines-structural";
 registerStructuralEngines();
+
+import { registerTakeoffEngines } from "./engines-takeoff";
+registerTakeoffEngines();

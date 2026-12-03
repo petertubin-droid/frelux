@@ -8,6 +8,7 @@ import HowCalculatedSection from "@/components/calculators/HowCalculatedSection"
 import EstimateDisclaimer from "@/components/calculators/EstimateDisclaimer";
 import StandaloneEstimateAccuracyFeedback from "@/components/calculators/StandaloneEstimateAccuracyFeedback";
 import { ShareEstimateButton } from "@/components/ShareEstimateButton";
+import { useMarket } from "@/lib/international/market-context";
 import { formatCurrency, unitLongLabel, unitToMeters } from "@/lib/utils";
 import type { Unit } from "@/types";
 import {
@@ -86,11 +87,15 @@ const number = (value: string) => {
 };
 
 export default function JoineryMetalworkEstimator() {
+  const { market } = useMarket();
+  const currencySymbol = market?.currencySymbol ?? "₦";
   const [unit, setUnit] = useState<Unit>("feet");
   const [fields, setFields] = useState<Fields>(initialFields);
   const [rates, setRates] = useState<RateFields>(initialRates);
   const [result, setResult] = useState<JoineryResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const isImperial = unit === "feet" || unit === "imperial";
 
   const set = (key: keyof Fields) => (value: string) =>
     setFields((current) => ({ ...current, [key]: value }));
@@ -143,13 +148,28 @@ export default function JoineryMetalworkEstimator() {
           rates: {
             baseCabinet: number(rates.baseCabinet) || undefined,
             wallUnit: number(rates.wallUnit) || undefined,
-            worktopPerM: number(rates.worktopPerM) || undefined,
+            worktopPerM: number(rates.worktopPerM)
+              ? isImperial
+                ? number(rates.worktopPerM) / 0.3048
+                : number(rates.worktopPerM)
+              : undefined,
             wardrobeDoor: number(rates.wardrobeDoor) || undefined,
-            railingPerM: number(rates.railingPerM) || undefined,
-            burglaryPerM2: number(rates.burglaryPerM2) || undefined,
+            railingPerM: number(rates.railingPerM)
+              ? isImperial
+                ? number(rates.railingPerM) / 0.3048
+                : number(rates.railingPerM)
+              : undefined,
+            burglaryPerM2: number(rates.burglaryPerM2)
+              ? isImperial
+                ? number(rates.burglaryPerM2) / (0.3048 * 0.3048)
+                : number(rates.burglaryPerM2)
+              : undefined,
             securityDoor: number(rates.securityDoor) || undefined,
-            aluminiumWindowPerM2:
-              number(rates.aluminiumWindowPerM2) || undefined,
+            aluminiumWindowPerM2: number(rates.aluminiumWindowPerM2)
+              ? isImperial
+                ? number(rates.aluminiumWindowPerM2) / (0.3048 * 0.3048)
+                : number(rates.aluminiumWindowPerM2)
+              : undefined,
           },
         }),
       );
@@ -172,6 +192,18 @@ export default function JoineryMetalworkEstimator() {
     () => result?.lines.filter((line) => line.amount !== null) ?? [],
     [result],
   );
+
+  const formatLineQuantity = (quantity: number, lineUnit: string) => {
+    if (isImperial) {
+      if (lineUnit === "m") {
+        return `${(quantity / 0.3048).toFixed(1)} ft (${quantity} m)`;
+      }
+      if (lineUnit === "m²") {
+        return `${(quantity * 10.7639104).toFixed(2)} sq ft (${quantity} m²)`;
+      }
+    }
+    return `${quantity} ${lineUnit}`;
+  };
 
   const inputClass =
     "mt-1 h-11 w-full rounded-lg border border-border/70 bg-card px-3 text-sm";
@@ -404,7 +436,7 @@ export default function JoineryMetalworkEstimator() {
                   />
                 </label>
                 <label className={labelClass}>
-                  Per m of worktop
+                  Per {isImperial ? "ft" : "m"} of worktop
                   <input
                     className={inputClass}
                     inputMode="decimal"
@@ -426,7 +458,7 @@ export default function JoineryMetalworkEstimator() {
                   />
                 </label>
                 <label className={labelClass}>
-                  Per m of railing
+                  Per {isImperial ? "ft" : "m"} of railing
                   <input
                     className={inputClass}
                     inputMode="decimal"
@@ -437,7 +469,7 @@ export default function JoineryMetalworkEstimator() {
                   />
                 </label>
                 <label className={labelClass}>
-                  Per m² burglary proof
+                  Per {isImperial ? "sq ft" : "m²"} burglary proof
                   <input
                     className={inputClass}
                     inputMode="decimal"
@@ -459,7 +491,7 @@ export default function JoineryMetalworkEstimator() {
                   />
                 </label>
                 <label className={labelClass}>
-                  Per m² window
+                  Per {isImperial ? "sq ft" : "m²"} window
                   <input
                     className={inputClass}
                     inputMode="decimal"
@@ -527,7 +559,7 @@ export default function JoineryMetalworkEstimator() {
                         amount:
                           line.amount === null
                             ? undefined
-                            : formatCurrency(line.amount),
+                            : formatCurrency(line.amount, currencySymbol),
                       })),
                       totals: [
                         {
@@ -535,7 +567,7 @@ export default function JoineryMetalworkEstimator() {
                           value:
                             result.total === null
                               ? "No rates entered"
-                              : formatCurrency(result.total),
+                              : formatCurrency(result.total, currencySymbol),
                           emphasized: true,
                         },
                       ],
@@ -555,9 +587,9 @@ export default function JoineryMetalworkEstimator() {
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <b className="text-sm">{line.label}</b>
                         <span className="text-sm font-semibold">
-                          {line.quantity} {line.unit}
+                          {formatLineQuantity(line.quantity, line.unit)}
                           {line.amount !== null
-                            ? ` · ${formatCurrency(line.amount)}`
+                            ? ` · ${formatCurrency(line.amount, currencySymbol)}`
                             : ""}
                         </span>
                       </div>
@@ -573,7 +605,7 @@ export default function JoineryMetalworkEstimator() {
                     <span className="text-xl font-bold">
                       {result.total === null
                         ? "No rates entered"
-                        : formatCurrency(result.total)}
+                        : formatCurrency(result.total, currencySymbol)}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">

@@ -18,6 +18,7 @@
 import { registerExpandedEngines } from "./engines-expanded";
 import { registerPhase2Engines } from "./engines-phase2";
 import { registerStructuralEngines } from "./engines-structural";
+import { registerTakeoffEngines } from "./engines-takeoff";
 
 let activated = false;
 
@@ -26,5 +27,6 @@ export function registerAllEngines(): void {
   registerExpandedEngines();
   registerPhase2Engines();
   registerStructuralEngines();
+  registerTakeoffEngines();
   activated = true;
 }

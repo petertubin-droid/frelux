@@ -81,7 +81,9 @@ const round = (value: number, places = 2) => {
 
 function positive(value: number | undefined, label: string): number {
   if (value === undefined || Number.isNaN(value)) return 0;
-  if (value < 0) throw new Error(`${label} cannot be negative.`);
+  if (!Number.isFinite(value) || value < 0) {
+    throw new Error(`${label} cannot be negative or invalid.`);
+  }
   return value;
 }
 

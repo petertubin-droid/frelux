@@ -42,6 +42,9 @@ import {
 } from "@/lib/estimation/advanced-takeoff-engine";
 import { useAreaUnit, useMarketAreaUnit } from "@/lib/use-length-unit";
 import { useMarket } from "@/lib/international/market-context";
+import { usePriceBook } from "@/lib/pricing/price-book-context";
+import { formatCurrency } from "@/lib/utils";
+import { priceRoofFraming } from "@/lib/estimation/advanced-takeoff-engine";
 import {
   defaultTimberSection,
   timberScheduleForMarket,
@@ -139,7 +142,11 @@ export default function RoofFramingEstimator() {
   const { t } = useLanguage();
   // The tributary area is typed in the market's unit and looked up in square metres.
   const areaUnit = useAreaUnit(useMarketAreaUnit());
-  const { marketCode } = useMarket();
+  const { marketCode, market } = useMarket();
+  const { resolve } = usePriceBook();
+  const currency = market?.currencyCode ?? "NGN";
+  const currencySymbol = market?.currencySymbol ?? "₦";
+  const timberRate = resolve(currency).rates["timber-per-m"];
   const timber = timberScheduleForMarket(marketCode);
   const timberSection = defaultTimberSection(marketCode);
   const engineAccess = useEngineAccess("/roof-framing-calculator");
@@ -328,6 +335,20 @@ export default function RoofFramingEstimator() {
     ]);
   const { fieldsRef, resultsRef, missing, handleCalculate } =
     useCalculatorFeedback<HTMLDivElement>();
+
+  /**
+   * The market prices a two by four per metre, so the schedule's volume is
+   * converted to that section before the rate is applied. The basis line says
+   * so, and a market with no timber rate returns no amount instead of a guess.
+   */
+  const pricedTimber = result
+    ? priceRoofFraming(
+        result,
+        timberRate,
+        { widthMm: 38, depthMm: 89 },
+        currency,
+      )
+    : null;
 
   return (
     <ToolShell route="/roof-framing-calculator">
@@ -627,7 +648,7 @@ export default function RoofFramingEstimator() {
                                 value: `${format(result.roofRiseM)} m`,
                               },
                             ],
-                            note: "Timber quantities only. Prices and fixings are not included in this schedule.",
+                            note: "Timber quantities, priced where the market has a timber rate. Fixings are not included in this schedule.",
                             sourceUrl:
                               typeof window === "undefined"
                                 ? undefined
@@ -687,7 +708,7 @@ export default function RoofFramingEstimator() {
                               },
                             ],
                             notes: [
-                              "Timber quantities only. Prices and fixings are not included in this schedule.",
+                              "Timber quantities, priced where the market has a timber rate. Fixings are not included in this schedule.",
                             ],
                             link: "/roof-framing-calculator",
                           }}
@@ -728,6 +749,26 @@ export default function RoofFramingEstimator() {
                           </p>
                         </div>
                       </div>
+                      {pricedTimber && (
+                        <div className="mt-4 rounded-xl border border-border p-4">
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <p className="text-sm font-semibold">
+                              {t("Timber at your market rate")}
+                            </p>
+                            <p className="text-lg font-bold">
+                              {pricedTimber.amount === null
+                                ? t("No timber rate in this market")
+                                : formatCurrency(
+                                    pricedTimber.amount,
+                                    currencySymbol,
+                                  )}
+                            </p>
+                          </div>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {pricedTimber.basis}
+                          </p>
+                        </div>
+                      )}
                       <div className="mt-5 space-y-2">
                         <h3 className="text-sm font-semibold">
                           {t("Member layout")}

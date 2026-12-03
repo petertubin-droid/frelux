@@ -680,6 +680,62 @@ export const ENGINE_SURFACES: EngineSurface[] = [
     },
     note: "ConstructionSequence runs generateSequencePlan with active market code, which this AI adapter wraps for the engine registry.",
   },
+  {
+    engineId: "carpentry_frame",
+    status: "shared",
+    route: "/timber-frame",
+    label: "Timber Frame and Carpentry Takeoff",
+    icon: Home,
+    evidence: {
+      module: "@/lib/estimation/carpentry-frame-engine",
+      fn: "calculateCarpentryFrame",
+      page: "src/pages/TimberFrameEstimator.tsx",
+      calledBy: "called directly by TimberFrameEstimator",
+    },
+    note: "TimberFrameEstimator calls calculateCarpentryFrame for wall stud, plate and nogging takeoff, which this AI adapter wraps for deterministic orchestration.",
+  },
+  {
+    engineId: "roof_framing",
+    status: "shared",
+    route: "/roof-framing-calculator",
+    label: "Roof Framing Timber Schedule",
+    icon: Home,
+    evidence: {
+      module: "@/lib/estimation/advanced-takeoff-engine",
+      fn: "calculateRoofFraming",
+      page: "src/pages/RoofFramingEstimator.tsx",
+      calledBy: "called directly by RoofFramingEstimator",
+    },
+    note: "RoofFramingEstimator calls calculateRoofFraming for rafter and ridge board-foot schedules, which this AI adapter wraps for deterministic orchestration.",
+  },
+  {
+    engineId: "stormwater_soakaway",
+    status: "shared",
+    route: "/stormwater-soakaway",
+    label: "Stormwater Drainage and Soakaway",
+    icon: Droplets,
+    evidence: {
+      module: "@/lib/estimation/specialist/stormwater-engine",
+      fn: "calculateStormwater",
+      page: "src/pages/StormwaterSoakaway.tsx",
+      calledBy: "called directly by StormwaterSoakaway",
+    },
+    note: "StormwaterSoakaway calls calculateStormwater for rational method runoff and BRE 365 soakaway sizing, which this AI adapter wraps for deterministic orchestration.",
+  },
+  {
+    engineId: "joinery_metalwork",
+    status: "shared",
+    route: "/joinery-metalwork",
+    label: "Joinery and Fabricated Metalwork",
+    icon: Boxes,
+    evidence: {
+      module: "@/lib/estimation/joinery-metalwork-engine",
+      fn: "calculateJoineryMetalwork",
+      page: "src/pages/JoineryMetalworkEstimator.tsx",
+      calledBy: "called directly by JoineryMetalworkEstimator",
+    },
+    note: "JoineryMetalworkEstimator calls calculateJoineryMetalwork for trade-module cabinet and railing counts, which this AI adapter wraps for deterministic orchestration.",
+  },
 ];
 
 export function surfaceFor(engineId: string): EngineSurface | null {

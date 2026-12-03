@@ -70,6 +70,8 @@ describe("TimberFrameEstimator page", () => {
     expect(screen.getByText("26")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Prices" })).toBeInTheDocument();
     expect(screen.getByText("Total")).toBeInTheDocument();
+    // Dual unit display in feet mode:
+    expect(screen.getAllByText(/sq ft/i).length).toBeGreaterThan(0);
   });
 
   it("flags a wall whose height to depth ratio needs an engineer", () => {

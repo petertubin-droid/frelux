@@ -63,6 +63,12 @@ describe("RoofFramingEstimator page", () => {
     expect(
       screen.getAllByText(/Valleys are not auto-calculated/).length,
     ).toBeGreaterThanOrEqual(1);
+    // The schedule now carries a price line. With no price book in this
+    // render the page says so rather than showing a zero.
+    expect(screen.getByText("Timber at your market rate")).toBeInTheDocument();
+    expect(
+      screen.getByText("No timber rate in this market"),
+    ).toBeInTheDocument();
   });
 });
 
