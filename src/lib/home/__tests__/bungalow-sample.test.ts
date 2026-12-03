@@ -263,17 +263,17 @@ describe("homepage sample: the full building, ground floor to roof", () => {
     expect(new Set(structures).size).toBe(1);
   });
 
-  it("counts doors and windows and refuses to price them without a rate", () => {
+  it("prices the openings and leaves only the real gaps out of the total", () => {
     expect(full.openings.doors).toBeGreaterThan(0);
     expect(full.openings.windows).toBeGreaterThan(0);
     for (const tier of full.tiers) {
       const openings = tier.stages.find((stage) => stage.key === "openings")!;
-      expect(openings.priced).toBe(false);
-      expect(openings.total).toBeNull();
-      // Openings, the engineer-designed frame, plumbing, electrical and the
-      // tiles themselves: everything the engines size but this market cannot
-      // price from a verified rate.
-      expect(tier.unpriced.length).toBe(5);
+      expect(openings.priced).toBe(true);
+      expect(openings.total).toBeGreaterThan(0);
+      // Still unpriced because this market has no verified rate: the
+      // engineer-designed frame and reinforcement, plumbing and electrical.
+      // Doors, windows and tiles now price from the rate book.
+      expect(tier.unpriced.length).toBe(3);
     }
   });
 
@@ -281,7 +281,7 @@ describe("homepage sample: the full building, ground floor to roof", () => {
     const exclusions = full.tiers[0].unpriced
       .map((item) => item.label)
       .join(" ");
-    expect(exclusions).toContain("Reinforced-concrete frame and carpentry");
+    expect(exclusions).toContain("Reinforced-concrete frame and reinforcement");
   });
 
   it("reconciles the stage totals with the engine's grand total", () => {
@@ -368,12 +368,28 @@ describe("homepage sample: whole-building completeness", () => {
     expect(wall.lines.some((line) => line.unit === "package")).toBe(false);
   });
 
-  it("counts the carpentry and keeps it out of the priced total", () => {
-    const carpentry = stage("openings")!;
-    expect(carpentry.priced).toBe(false);
-    const frames = carpentry.lines.filter((line) => /frames/i.test(line.label));
-    expect(frames).toHaveLength(2);
-    expect(frames[0].quantity).toBe(full.openings.doors);
+  it("prices the doors and windows, with the frame counted once", () => {
+    const openings = stage("openings")!;
+    expect(openings.priced).toBe(true);
+    const doors = openings.lines.find((line) =>
+      /flush doors/i.test(line.label),
+    )!;
+    expect(doors.quantity).toBe(full.openings.doors);
+    expect(doors.rate).toBe(140000);
+    expect(doors.cost).toBe(full.openings.doors * 140000);
+    const windows = openings.lines.find((line) =>
+      /casement windows/i.test(line.label),
+    )!;
+    expect(windows.rate).toBe(95000);
+    expect(windows.quantity).toBeCloseTo(full.openings.windows * 1.44, 2);
+  });
+
+  it("prices the porcelain from the book, converted to the box", () => {
+    const tiling = stage("tiling")!;
+    const tiles = tiling.lines.find((line) => /porcelain/i.test(line.label))!;
+    // 22,500 per m² x 1.44 m² per box of four 600 x 600 tiles.
+    expect(tiles.rate).toBeCloseTo(22500 * 1.44, 2);
+    expect(tiles.cost).toBeGreaterThan(0);
   });
 
   it("renders no empty stage and no doubled labour label", () => {

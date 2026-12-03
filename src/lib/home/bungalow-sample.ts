@@ -1058,54 +1058,44 @@ export function buildFullBuildingSample(): FullBuildingSample {
   };
 
   // ── Doors, windows and carpentry ───────────────────────────────────────
-  // Counted from the preset's own room defaults. Frames and leaves carry no
-  // verified rate in this market, so they are counted and disclosed rather than
-  // priced at a guess. Roof timber is carpentry too, and it is priced in the
-  // Roofing stage from the engine's timber schedule.
+  // Counted from the preset's own room defaults, then priced from the
+  // Buildocrat rate book (25 November 2026). A flush door is supplied as a set
+  // with its hardwood frame and ironmongery, so the frame is not counted twice;
+  // a casement window is priced by the square metre of its opening.
+  const WINDOW_AREA_M2 = 1.2 * 1.2;
+  const windowAreaM2 = round(windows * WINDOW_AREA_M2, 2);
+  const openingLines: SampleLine[] = [
+    pricedLine(
+      "Flush doors with hardwood frames and ironmongery",
+      doors,
+      "sets",
+      "flush-door-900x2100",
+      `${doors} doors at 900 x 2100 mm, counted from the room defaults`,
+    ),
+    {
+      label: "Window openings",
+      quantity: windowAreaM2,
+      unit: "m²",
+      rate: null,
+      cost: null,
+      source: "Computed from the opening count",
+      basis: `${windows} windows at an assumed 1.2 x 1.2 m opening`,
+    },
+    pricedLine(
+      "Aluminium casement windows, glass and net, supply and fix",
+      windowAreaM2,
+      "m²",
+      "aluminium-casement-window-m2",
+      `${windows} windows at ${WINDOW_AREA_M2} m² each`,
+    ),
+  ];
   const openingsStage: FullBuildingStage = {
     key: "openings",
     label: "Doors, windows and carpentry",
-    lines: [
-      {
-        label: "Doors",
-        quantity: doors,
-        unit: "leaves",
-        rate: null,
-        cost: null,
-        source: `No ${SAMPLE_MARKET} price in the bundled book for door leaves`,
-        basis: "Counted from the preset's room defaults",
-      },
-      {
-        label: "Door frames",
-        quantity: doors,
-        unit: "frames",
-        rate: null,
-        cost: null,
-        source: `No ${SAMPLE_MARKET} price in the bundled book for door frames`,
-        basis: "One frame per door leaf, counted from the room defaults",
-      },
-      {
-        label: "Windows",
-        quantity: windows,
-        unit: "units",
-        rate: null,
-        cost: null,
-        source: `No ${SAMPLE_MARKET} price in the bundled book for window units`,
-        basis: "Counted from the preset's room defaults",
-      },
-      {
-        label: "Window frames",
-        quantity: windows,
-        unit: "frames",
-        rate: null,
-        cost: null,
-        source: `No ${SAMPLE_MARKET} price in the bundled book for window frames`,
-        basis: "One frame per window unit, counted from the room defaults",
-      },
-    ],
-    total: null,
-    priced: false,
-    note: "Counted, not priced: this market has no verified door, window or frame rate, and FRELUX does not invent one. Roof timber is priced in the Roofing stage. Add your supplier's rates to complete the total.",
+    lines: openingLines,
+    total: sumCost(openingLines),
+    priced: sumCost(openingLines) > 0,
+    note: "Priced from the Buildocrat rate book, 25 November 2026: flush door sets at 140,000 each including hardwood frame and ironmongery, aluminium casement windows at 95,000 per m². Window sizes are the standard 1.2 x 1.2 m assumed here; enter your own schedule in the door and window calculator for other sizes. Roof timber is priced in the Roofing stage.",
   };
 
   // ── Tiling, plumbing and electrical ──────────────────────────
@@ -1137,6 +1127,12 @@ export function buildFullBuildingSample(): FullBuildingSample {
   // Tiling is measured room by room from the catalogue's own room schedule,
   // not from a square of the total floor area: a 5.2 x 3.8 m parlour and a
   // 3.0 x 3.0 m bedroom do not tile the same way, and neither does their waste.
+  // The book prices porcelain by the square metre; the engine buys it by the
+  // box. A 600 x 600 box of four covers 1.44 m², and that conversion is shown
+  // in the line's basis rather than hidden inside the rate.
+  const tileBook = getBundledPrice("porcelain-tile-600x600-m2", SAMPLE_MARKET);
+  const TILE_M2_PER_BOX = 4 * 0.6 * 0.6;
+  const tilePricePerBox = tileBook ? round(tileBook.p * TILE_M2_PER_BOX, 2) : 0;
   const tileInput = {
     surfaceType: "floor" as const,
     method: "adhesive" as const,
@@ -1147,7 +1143,7 @@ export function buildFullBuildingSample(): FullBuildingSample {
     jointWidthMm: 3,
     wasteMargin: 10,
     tilesPerBox: 4,
-    tilePricePerBox: 0,
+    tilePricePerBox,
     adhesiveCoverageRate: adhesive?.coverageRate ?? 0,
     adhesivePricePerBag: adhesive?.unitPrice ?? 0,
     cementCoverageRate: cementTile?.coverageRate ?? 0,
@@ -1178,6 +1174,7 @@ export function buildFullBuildingSample(): FullBuildingSample {
       return {
         boxesNeeded: acc.boxesNeeded + result.boxesNeeded,
         tilesNeeded: acc.tilesNeeded + result.tilesNeeded,
+        tileCost: acc.tileCost + (result.tileCost ?? 0),
         adhesiveNeeded: acc.adhesiveNeeded + result.adhesiveNeeded,
         adhesiveCost: acc.adhesiveCost + result.adhesiveCost,
         cementNeeded: acc.cementNeeded + (result.cementNeeded ?? 0),
@@ -1198,6 +1195,7 @@ export function buildFullBuildingSample(): FullBuildingSample {
     {
       boxesNeeded: 0,
       tilesNeeded: 0,
+      tileCost: 0,
       adhesiveNeeded: 0,
       adhesiveCost: 0,
       cementNeeded: 0,
@@ -1244,10 +1242,12 @@ export function buildFullBuildingSample(): FullBuildingSample {
       label: "Floor tiles, 600 x 600 porcelain",
       quantity: tiling.boxesNeeded,
       unit: "boxes",
-      rate: null,
-      cost: null,
-      source: "Tile engine quantity",
-      basis: `${round(tiling.surfaceArea, 2)} m² over ${tiling.tilesNeeded} tiles at 4 per box plus ${round(tiling.wasteAmount, 2)} m² waste`,
+      rate: tileBook ? tilePricePerBox : null,
+      cost: tileBook ? round(tiling.tileCost, 2) : null,
+      source: tileBook
+        ? `${tileBook.s ?? "bundled book"} · recorded ${tileBook.v}`
+        : `No ${SAMPLE_MARKET} price in the bundled book for porcelain tiles`,
+      basis: `${round(tiling.surfaceArea, 2)} m² over ${tiling.tilesNeeded} tiles at 4 per box plus ${round(tiling.wasteAmount, 2)} m² waste; ${round(tileBook?.p ?? 0, 2)} per m² x ${TILE_M2_PER_BOX} m² per box`,
     },
     {
       label: "Tile adhesive",
@@ -1319,7 +1319,8 @@ export function buildFullBuildingSample(): FullBuildingSample {
     label: "Floor tiling",
     lines: tileLines,
     total: round(
-      tiling.adhesiveCost +
+      tiling.tileCost +
+        tiling.adhesiveCost +
         tiling.cementCost +
         tiling.sandCost +
         tiling.groutCost +
@@ -1328,7 +1329,7 @@ export function buildFullBuildingSample(): FullBuildingSample {
       2,
     ),
     priced: true,
-    note: "Measured room by room from the catalogue's room schedule. Adhesive, cement, sand, grout, spacers and laying labour are priced. The tiles themselves carry no verified rate in this market, so their box price stays open and is entered in the tile calculator.",
+    note: "Measured room by room from the catalogue's room schedule. Tiles are priced from the Buildocrat rate book (25 November 2026) at 22,500 per m2 of Spanish premium porcelain, converted to the 1.44 m2 box the engine buys; adhesive, grout, spacers and laying labour are priced from the tile catalogue. Change the tile in the tile calculator if you are specifying a different grade.",
   };
 
   // Electrical installation, sized by the electrical engine from the room
@@ -1478,13 +1479,9 @@ export function buildFullBuildingSample(): FullBuildingSample {
       totals: stageTotals(stages),
       unpriced: [
         {
-          label: "Reinforced-concrete frame and carpentry",
+          label: "Reinforced-concrete frame and reinforcement",
           detail:
-            "Columns, beams, lintels, reinforcement, formwork and roof timber require a project-specific engineer/carpenter schedule; no quantities or prices are assumed here",
-        },
-        {
-          label: "Doors and windows",
-          detail: `${doors} doors and ${windows} windows counted, rate required`,
+            "Columns, beams, reinforcement and formwork require a project-specific engineer's schedule; no quantities or prices are assumed here",
         },
         {
           label: "Electrical installation",
@@ -1493,10 +1490,6 @@ export function buildFullBuildingSample(): FullBuildingSample {
         {
           label: "Plumbing",
           detail: `${toilets} bathroom set${toilets === 1 ? "" : "s"} sized by the plumbing engine; this market has no verified pipe, fitting or fixture rates`,
-        },
-        {
-          label: "Floor tiles",
-          detail: `${tiling.boxesNeeded} boxes of 600 x 600 counted; the tile price is the buyer's choice and is entered in the tile calculator`,
         },
       ],
     };

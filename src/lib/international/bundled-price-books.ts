@@ -3371,6 +3371,48 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
       },
     },
   },
+  "porcelain-tile-600x600-m2": {
+    name: "Porcelain floor tile, 600 x 600 mm (material, per m²)",
+    category: "tiles",
+    pack: null,
+    markets: {
+      NG: {
+        p: 22500,
+        c: "NGN",
+        v: "2026-11-25",
+        s: "Buildocrat Nigeria Construction Rate Book, E05 rate build-up (600x600 polished porcelain, Spanish, premium), prices as at 2026-11-25, Abuja. https://rates.buildocrat.store/rates/e05-600x600-polished-porcelain-floor-tiles-premium-on-adhesi/",
+        f: "manual",
+      },
+    },
+  },
+  "flush-door-900x2100": {
+    name: "Flush door 900 x 2100 with hardwood frame and ironmongery (supply, per unit)",
+    category: "doors",
+    pack: null,
+    markets: {
+      NG: {
+        p: 140000,
+        c: "NGN",
+        v: "2026-11-25",
+        s: "Buildocrat Nigeria Construction Rate Book, J01 (medium confidence, market range 112,000 to 168,000), prices as at 2026-11-25, Abuja. https://rates.buildocrat.store/prices/doors-windows/",
+        f: "manual",
+      },
+    },
+  },
+  "aluminium-casement-window-m2": {
+    name: "Aluminium casement window, 5 mm glass and net, supply and fix (per m²)",
+    category: "windows",
+    pack: null,
+    markets: {
+      NG: {
+        p: 95000,
+        c: "NGN",
+        v: "2026-11-25",
+        s: "Buildocrat Nigeria Construction Rate Book, M-DW-04 (medium confidence, market range 75,000 to 120,000), prices as at 2026-11-25, Abuja. https://rates.buildocrat.store/prices/doors-windows/",
+        f: "manual",
+      },
+    },
+  },
   "waterproofing-cementitious-coating": {
     name: "Cementitious waterproofing coating (bag)",
     category: "waterproofing",
