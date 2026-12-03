@@ -1,5 +1,5 @@
 import Hero from "@/components/home/Hero";
-import ChooseProject from "@/components/home/ChooseProject";
+import FlagshipToolsSection from "@/components/home/FlagshipToolsSection";
 import HowItWorks from "@/components/home/HowItWorks";
 const WorkedSamples = lazy(() => import("@/components/home/WorkedSamples"));
 const PriceIndexStrip = lazy(() => import("@/components/home/PriceIndexStrip"));
@@ -8,7 +8,12 @@ const BuildingCostTable = lazy(
 );
 const HomeConverter = lazy(() => import("@/components/home/HomeConverter"));
 const MapWeatherBand = lazy(() => import("@/components/home/MapWeatherBand"));
-const ToolsSection = lazy(() => import("@/components/home/ToolsSection"));
+const BuildStageDirectory = lazy(
+  () => import("@/components/home/BuildStageDirectory"),
+);
+const EcosystemSection = lazy(
+  () => import("@/components/home/EcosystemSection"),
+);
 const FeaturesSection = lazy(() => import("@/components/home/FeaturesSection"));
 const TestimonialsSection = lazy(
   () => import("@/components/home/TestimonialsSection"),
@@ -16,7 +21,6 @@ const TestimonialsSection = lazy(
 const InteractiveEstimatePreview = lazy(
   () => import("@/components/home/InteractiveEstimatePreview"),
 );
-const AiToolsSection = lazy(() => import("@/components/home/AiToolsSection"));
 const FinalCTA = lazy(() => import("@/components/home/FinalCTA"));
 import AdSlot from "@/components/ui/AdSlot";
 import CrossPromoSlot from "@/components/houseAds/CrossPromoSlot";
@@ -31,8 +35,6 @@ import { faqSchema } from "@/lib/structured-data";
 import { HOME_FAQS } from "@/config/home-faqs";
 
 import { getPublicTemplates } from "@/lib/templates";
-import { Link } from "react-router-dom";
-import { ShoppingBag, Plus } from "lucide-react";
 import { SITE_URL } from "@/lib/seo";
 import { fetchSiteSettings } from "@/lib/queries";
 import { useLanguage } from "@/lib/i18n";
@@ -53,10 +55,11 @@ function SectionSkeleton({ minHeight }: { minHeight: number }) {
 /**
  * Professional homepage: one story, told in order.
  *
- * What FRELUX is (Hero) → try it immediately (project chooser, live
- * estimate preview) → how it works → everything inside (tools grid) →
- * who it connects (Pro Connect, Marketplace) → why to trust it
- * (features/trust signals) → act (final CTA).
+ * What FRELUX is (Hero) → the flagship whole-building, AI and price tools →
+ * every tool in build order, ground to handover → what happens after the
+ * estimate (bids, Pro Connect) → worked samples and prices → how it works →
+ * why to trust it → act (final CTA). The running order of the top three
+ * bands lives in src/config/home-showcase.ts.
  *
  * Discovery content (templates, colors, commercial readiness, PWA,
  * weather scheduler, achievements) lives on its own pages, where it
@@ -189,7 +192,7 @@ export default function Home() {
     canonicalPath: "/",
     ogType: "website",
     keywords:
-      "paint calculator, construction cost estimator, screeding calculator, POP ceiling calculator, tile calculator, building materials calculator, construction estimating, paint cost estimator, build to roof estimator, saved calculation templates, construction site map, 3D map, construction weather forecast, Pro Connect",
+      "construction cost estimator, BOQ generator, build to roof estimator, AI photo estimator, material price index, quote checker, building materials calculator, formwork calculator, paint calculator, tile calculator, construction estimating, paint cost estimator, build to roof estimator, saved calculation templates, construction site map, 3D map, construction weather forecast, Pro Connect",
     structuredDataArray: structuredData,
   });
 
@@ -197,6 +200,30 @@ export default function Home() {
     <>
       {/* What FRELUX is: clear headline + primary CTA */}
       <Hero />
+
+      {/* Flagship shelf: the whole-building, AI and price tools lead, so the
+          first thing a visitor sees is what sets FRELUX apart from a
+          single-trade calculator. */}
+      <section
+        id="calculators"
+        aria-label={t("Flagship tools")}
+        className="bg-card dark:bg-background"
+      >
+        <FlagshipToolsSection />
+      </section>
+
+      {/* The directory, in the order a building is built: ground to handover. */}
+      <Suspense fallback={<SectionSkeleton minHeight={700} />}>
+        <BuildStageDirectory />
+      </Suspense>
+
+      {/* After the estimate: put it out for bids, or hire for it. */}
+      <Suspense fallback={<SectionSkeleton minHeight={320} />}>
+        <EcosystemSection />
+      </Suspense>
+
+      {/* Who it connects: trade categories in the Pro Connect directory */}
+      <ProConnectHomeSection />
 
       {/* The samples lead: a visitor sees what the site produces, priced in
           their own market, before anything about the site itself. */}
@@ -224,25 +251,9 @@ export default function Home() {
         <PriceIndexStrip />
       </Suspense>
 
-      {/* Try it: 6 calculator cards immediately below hero */}
-      <section
-        id="calculators"
-        aria-label={t("Calculators")}
-        className="bg-card dark:bg-background"
-      >
-        <ChooseProject />
-      </section>
-
       {/* Recently used tools, personalized quick access. Owns its own
           container so a first-time visitor gets no empty band here. */}
       <RecentlyUsed />
-
-      {/* Proof, not promises: live demo with the real calc engine */}
-
-      {/* AI powered tools: photo counting, natural-language estimating */}
-      <Suspense fallback={<SectionSkeleton minHeight={400} />}>
-        <AiToolsSection />
-      </Suspense>
 
       {/* Ad slot, placement "home_top" */}
       <AdSlot
@@ -271,53 +282,6 @@ export default function Home() {
         slotKey="home_native"
         className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
       />
-
-      {/* Everything inside: all calculators organized by trade */}
-      <Suspense fallback={<SectionSkeleton minHeight={700} />}>
-        <ToolsSection />
-      </Suspense>
-
-      {/* Who it connects: hire a verified professional */}
-      <ProConnectHomeSection />
-
-      {/* Marketplace CTA, post a job and get bids */}
-      <section
-        aria-label={t("FRELUX Marketplace")}
-        className="bg-muted/50 py-16 dark:bg-card sm:py-20"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-brand-purple dark:text-brand-purple-lighter">
-              <ShoppingBag aria-hidden="true" className="h-3.5 w-3.5" />
-              {t("FRELUX Marketplace · Global Trade Directory")}
-            </div>
-            <h2 className="text-2xl font-bold text-foreground dark:text-primary-foreground sm:text-3xl">
-              {t("Post a Job & Get Bids from Verified Pros")}
-            </h2>
-            <p className="mt-3 text-sm text-muted-foreground dark:text-muted-foreground sm:text-base">
-              {t(
-                "Run a calculation, post it as a job, and receive competitive bids from verified contractors and material suppliers across supported markets.",
-              )}
-            </p>
-            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
-                to="/marketplace/"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto"
-              >
-                <ShoppingBag aria-hidden="true" className="h-4 w-4" /> Browse
-                Jobs
-              </Link>
-              <Link
-                to="/marketplace/post/"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border px-6 py-3 text-sm font-semibold text-card-foreground transition-colors hover:border-brand-purple hover:text-brand-purple dark:border-white/10 dark:text-muted-foreground/60 dark:hover:border-brand-purple-lighter dark:hover:text-brand-purple-lighter sm:w-auto"
-              >
-                <Plus aria-hidden="true" className="h-4 w-4" />{" "}
-                {t("Post a Job")}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* Why trust FRELUX: trust signals */}
       <Suspense fallback={<SectionSkeleton minHeight={420} />}>

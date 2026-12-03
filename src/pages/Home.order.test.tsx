@@ -17,6 +17,15 @@ vi.mock("@/components/home/HomeConverter", () => ({
 vi.mock("@/components/home/MapWeatherBand", () => ({
   default: () => <div data-testid="map">map</div>,
 }));
+vi.mock("@/components/home/FlagshipToolsSection", () => ({
+  default: () => <div data-testid="flagship">flagship</div>,
+}));
+vi.mock("@/components/home/BuildStageDirectory", () => ({
+  default: () => <div data-testid="stages">stages</div>,
+}));
+vi.mock("@/components/home/EcosystemSection", () => ({
+  default: () => <div data-testid="ecosystem">ecosystem</div>,
+}));
 
 describe("homepage order", () => {
   it("leads with the samples, then the converter, then the map", async () => {
@@ -35,5 +44,24 @@ describe("homepage order", () => {
     expect(
       converter.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("leads with the flagship shelf, then the build stages, then the ecosystem, before the samples", async () => {
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+    const order = await Promise.all(
+      ["flagship", "stages", "ecosystem", "samples"].map((id) =>
+        screen.findByTestId(id),
+      ),
+    );
+    for (let i = 0; i < order.length - 1; i++) {
+      expect(
+        order[i].compareDocumentPosition(order[i + 1]) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
   });
 });
