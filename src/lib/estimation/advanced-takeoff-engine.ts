@@ -335,6 +335,10 @@ export interface RoofFramingResult {
   groups: RoofFramingGroup[];
   totalLinearM: number;
   totalBoardFeet: number;
+  /** Timber volume, from board feet at 0.002359737 m3 each. */
+  totalVolumeM3: number;
+  /** What the market can price, as a role rather than money. */
+  roles: { role: string; quantity: number; unit: string; basis: string }[];
   valleyStatus: string;
   assumptions: string[];
 }
@@ -573,6 +577,26 @@ export function calculateRoofFraming(
     groups,
     totalLinearM: groups.reduce((sum, group) => sum + group.totalLengthM, 0),
     totalBoardFeet: groups.reduce((sum, group) => sum + group.boardFeet, 0),
+    totalVolumeM3: Number(
+      (
+        groups.reduce((sum, group) => sum + group.boardFeet, 0) * 0.002359737
+      ).toFixed(4),
+    ),
+    roles: [
+      {
+        role: "roof-timber",
+        quantity: Number(
+          (
+            groups.reduce((sum, group) => sum + group.boardFeet, 0) *
+            0.002359737
+          ).toFixed(4),
+        ),
+        unit: "m3",
+        basis: `${Math.round(
+          groups.reduce((sum, group) => sum + group.boardFeet, 0),
+        )} board feet of rafters, hips, jacks and ridge at the sections you entered`,
+      },
+    ],
     valleyStatus:
       "Valleys are not auto-calculated. This model is limited to a regular rectangular gable or equal-pitch hip roof; add valley members only from a verified drawing/engineer schedule in Additional members.",
     assumptions: [
@@ -635,4 +659,49 @@ export function calculateProjectCost(
     overheadCost,
     directAndOverheadCost,
   });
+}
+
+/** Board foot in cubic metres: one foot squared by one inch thick. */
+export const BOARD_FOOT_M3 = 0.002359737;
+
+/**
+ * Prices roof carpentry from a market's timber rate.
+ *
+ * Markets price a two by four per metre, not a board foot and not a section, so
+ * a rafter schedule cannot be multiplied by that rate directly. The conversion
+ * here is explicit: the takeoff's volume is divided by the volume of one metre
+ * of the priced section, which gives the equivalent length of that section the
+ * job would consume, and the rate is applied to that length. A roof framed in
+ * two by six therefore costs more than the same length in two by four, and the
+ * basis line states the section the rate assumes so the reader can see it.
+ */
+export function priceRoofFraming(
+  result: RoofFramingResult,
+  ratePerMetre: number | null | undefined,
+  pricedSection: { widthMm: number; depthMm: number },
+  currency: string,
+): {
+  equivalentLengthM: number;
+  amount: number | null;
+  currency: string;
+  basis: string;
+} {
+  const sectionAreaM2 =
+    (pricedSection.widthMm / 1000) * (pricedSection.depthMm / 1000);
+  const equivalentLengthM =
+    sectionAreaM2 > 0
+      ? Number((result.totalVolumeM3 / sectionAreaM2).toFixed(2))
+      : 0;
+  const priced =
+    typeof ratePerMetre === "number" &&
+    Number.isFinite(ratePerMetre) &&
+    ratePerMetre >= 0;
+  return {
+    equivalentLengthM,
+    amount: priced
+      ? Number((equivalentLengthM * ratePerMetre).toFixed(2))
+      : null,
+    currency,
+    basis: `${result.totalVolumeM3} m3 of timber priced as ${equivalentLengthM} m of ${pricedSection.widthMm} x ${pricedSection.depthMm} mm at the market rate`,
+  };
 }

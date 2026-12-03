@@ -1534,6 +1534,50 @@ export const faqSchemaByPath = {
       "a": "No. The covering is measured by the roofing tool, which converts the sloped area into sheets or tiles at their cover width and lap. The framing takeoff covers the structure that carries the covering. Keeping them apart matters because a change of covering changes the battens and the spacing but not the rafters, and a single blended estimate would obscure that."
     }
   ],
+  "/faq/timber-frame": [
+    {
+      "q": "What does the timber frame takeoff count?",
+      "a": "The tool counts studs at the centres you choose, with one at each end of every run, then adds plates the full length of the wall, noggings between the studs at your vertical spacing, a lintel over every opening cut at the opening width plus 150 mm of bearing at each end, sheathing to the net face after openings, and the fixings that hold the frame together. Each line is reported as a quantity with its basis, so the number can be checked by hand instead of being taken on trust."
+    },
+    {
+      "q": "Why does an opening not reduce the stud count?",
+      "a": "Because a trimmed opening still needs a stud on each side and a lintel above it. The opening reduces the sheathing area and the net wall face, and it adds a lintel, but the frame around the opening is still built, so subtracting the opening from the stud count would undercount the work. The page therefore deducts openings from the face and adds a lintel for each one, which is the way the wall is actually assembled on site."
+    },
+    {
+      "q": "How are lintels measured?",
+      "a": "The ratio is the wall height divided by the stud depth, and it is reported with the number that produced it. Above fifty the page says an engineer must confirm the member, the grade and the restraint before the frame is built. That is a deliberate limit: the tool does the arithmetic and shows its working, but it does not size a member for load, and a flag with a visible number is more useful than a silent assumption that the section is fine."
+    },
+    {
+      "q": "What does the height to depth flag mean?",
+      "a": "Each role is priced from your market's own timber rate where the book has one. A role with no rate keeps its quantity and is named as unpriced, so nothing is filled with a neighbour market's figure and no currency is converted to close the gap. A market with no timber price at all still gets the complete takeoff, which is useful for ordering, tendering and comparing quotes even before pricing is available."
+    },
+    {
+      "q": "How is the price arrived at?",
+      "a": "The page is a quantity takeoff with prices attached, not a design. It does not choose the grade, size the lintel, specify the fixings, or check bracing and racking. It also does not cover cladding, insulation, plasterboard or the roof carpentry above the wall plate. Those are separate takeoffs, and the frame quantities here are the input to them, not a substitute for them."
+    }
+  ],
+  "/timber-frame": [
+    {
+      "q": "What does the timber frame takeoff count?",
+      "a": "The tool counts studs at the centres you choose, with one at each end of every run, then adds plates the full length of the wall, noggings between the studs at your vertical spacing, a lintel over every opening cut at the opening width plus 150 mm of bearing at each end, sheathing to the net face after openings, and the fixings that hold the frame together. Each line is reported as a quantity with its basis, so the number can be checked by hand instead of being taken on trust."
+    },
+    {
+      "q": "Why does an opening not reduce the stud count?",
+      "a": "Because a trimmed opening still needs a stud on each side and a lintel above it. The opening reduces the sheathing area and the net wall face, and it adds a lintel, but the frame around the opening is still built, so subtracting the opening from the stud count would undercount the work. The page therefore deducts openings from the face and adds a lintel for each one, which is the way the wall is actually assembled on site."
+    },
+    {
+      "q": "How are lintels measured?",
+      "a": "The ratio is the wall height divided by the stud depth, and it is reported with the number that produced it. Above fifty the page says an engineer must confirm the member, the grade and the restraint before the frame is built. That is a deliberate limit: the tool does the arithmetic and shows its working, but it does not size a member for load, and a flag with a visible number is more useful than a silent assumption that the section is fine."
+    },
+    {
+      "q": "What does the height to depth flag mean?",
+      "a": "Each role is priced from your market's own timber rate where the book has one. A role with no rate keeps its quantity and is named as unpriced, so nothing is filled with a neighbour market's figure and no currency is converted to close the gap. A market with no timber price at all still gets the complete takeoff, which is useful for ordering, tendering and comparing quotes even before pricing is available."
+    },
+    {
+      "q": "How is the price arrived at?",
+      "a": "The page is a quantity takeoff with prices attached, not a design. It does not choose the grade, size the lintel, specify the fixings, or check bracing and racking. It also does not cover cladding, insulation, plasterboard or the roof carpentry above the wall plate. Those are separate takeoffs, and the frame quantities here are the input to them, not a substitute for them."
+    }
+  ],
   "/faq/temporary-works-calculator": [
     {
       "q": "What does the temporary works tool take off?",

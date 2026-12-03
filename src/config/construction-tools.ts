@@ -847,6 +847,24 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     navVisible: true,
   },
   {
+    slug: "timber-frame",
+    title: "Timber Frame & Carpentry Takeoff",
+    category: "structure",
+    icon: Hammer,
+    does: "Count studs, plates, noggings, lintels, sheathing and fixings from measured wall runs, priced from your market's own timber rate.",
+    enters:
+      "Wall run lengths and heights, openings, stud section, centres, plates, noggings, sheathing and waste.",
+    gets: "Stud, plate, nogging and lintel lengths, sheathing area and sheets, fixing weight, and a priced total where the market has a timber rate.",
+    heading: "Timber Frame & Carpentry Takeoff",
+    lede: "Type each wall run, set the section and centres, and the takeoff follows: studs at your spacing with one at each end, plates the full length, noggings between them, lintels cut at opening width plus bearing, sheathing to the net face. Heights and spans that need an engineer are flagged with the ratio that raised them, never assumed.",
+    eyebrow: "Carpentry and framing",
+    seoTitle: "Timber Frame & Carpentry Takeoff Calculator | FRELUX",
+    seoDescription:
+      "Count studs, plates, noggings, lintels, sheathing and fixings from your wall runs, with the quantity behind every line and a price from your market's own timber rate.",
+    to: "/timber-frame",
+    navVisible: true,
+  },
+  {
     slug: "foundation-designer",
     title: "Foundation Designer",
     category: "structure",

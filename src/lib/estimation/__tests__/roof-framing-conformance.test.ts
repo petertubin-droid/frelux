@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateRoofFraming,
+  priceRoofFraming,
   type RoofFramingInput,
 } from "@/lib/estimation/advanced-takeoff-engine";
 
@@ -185,5 +186,39 @@ describe("Roof Framing: refuses what it cannot model", () => {
   it("states that valleys are not calculated instead of guessing them", () => {
     const data = roof();
     expect(data.valleyStatus).toContain("not auto-calculated");
+  });
+
+  it("reports the timber as a role and prices it at the market's section", () => {
+    const data = roof();
+    expect(data.roles[0].role).toBe("roof-timber");
+    expect(data.roles[0].unit).toBe("m3");
+    expect(data.totalVolumeM3).toBeGreaterThan(0);
+
+    // 38 x 89 mm is 0.003382 m2, so the equivalent length is volume / 0.003382.
+    const priced = priceRoofFraming(
+      data,
+      1550,
+      { widthMm: 38, depthMm: 89 },
+      "NGN",
+    );
+    expect(priced.equivalentLengthM).toBe(
+      Number((data.totalVolumeM3 / (0.038 * 0.089)).toFixed(2)),
+    );
+    expect(priced.amount).toBe(
+      Number((priced.equivalentLengthM * 1550).toFixed(2)),
+    );
+    expect(priced.currency).toBe("NGN");
+    expect(priced.basis).toContain("38 x 89");
+  });
+
+  it("returns no amount when the market has no timber rate", () => {
+    const priced = priceRoofFraming(
+      roof(),
+      null,
+      { widthMm: 38, depthMm: 89 },
+      "NGN",
+    );
+    expect(priced.amount).toBeNull();
+    expect(priced.equivalentLengthM).toBeGreaterThan(0);
   });
 });

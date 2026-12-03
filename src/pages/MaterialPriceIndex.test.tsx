@@ -66,7 +66,7 @@ const listing = (over: Record<string, unknown> = {}) => {
     price_kind: "retail",
     market: "NG",
     city_slug: "lagos",
-    supplier_name: "Iyana Ipaja depot",
+    supplier_name: `Depot ${seq}`,
     source_url: null,
     price_source: "supplier price list",
     effective_date: "2026-10-28",
@@ -113,7 +113,7 @@ describe("MaterialPriceIndex page", () => {
     expect(screen.getAllByText(/3 prices/).length).toBeGreaterThan(0);
   });
 
-  it("withholds a figure when only one price exists", async () => {
+  it("publishes one price only as a labelled estimate, never as verified", async () => {
     queries.fetchListings.mockResolvedValue({
       listings: [listing({ price: 50000 })],
       error: null,
@@ -121,10 +121,10 @@ describe("MaterialPriceIndex page", () => {
 
     renderPage();
 
-    expect(
-      await screen.findByText(/No qualifying price for this selection/),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("₦50,000")).not.toBeInTheDocument();
+    // One observation is shown, because a promoted price is usable, but it
+    // carries the estimated badge and never the three-source one.
+    expect(await screen.findByText("Estimated Range")).toBeInTheDocument();
+    expect(screen.queryByText("3-Source Verified")).not.toBeInTheDocument();
   });
 
   it("labels a national figure as a national median", async () => {
@@ -145,7 +145,12 @@ describe("MaterialPriceIndex page", () => {
 
   it("shows the source and verification state beside a figure", async () => {
     queries.fetchListings.mockResolvedValue({
-      listings: [listing(), listing(), listing()],
+      // One named depot, so the source column has one answer to show.
+      listings: [
+        listing({ supplier_name: "Iyana Ipaja depot" }),
+        listing({ supplier_name: "Iyana Ipaja depot" }),
+        listing({ supplier_name: "Iyana Ipaja depot" }),
+      ],
       error: null,
     });
 
@@ -215,19 +220,19 @@ describe("MaterialPriceIndex page", () => {
   });
 });
 
-  it("formats non-NGN rows with their actual currency", async () => {
-    queries.fetchListings.mockResolvedValue({
-      listings: [
-        listing({ currency: "USD", price: 120 }),
-        listing({ currency: "USD", price: 125 }),
-        listing({ currency: "USD", price: 130 }),
-      ],
-      error: null,
-    });
-
-    renderPage();
-
-    const rows = await screen.findAllByText(/Dangote 3X cement/);
-    expect(rows.length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/\$125/).length).toBeGreaterThan(0);
+it("formats non-NGN rows with their actual currency", async () => {
+  queries.fetchListings.mockResolvedValue({
+    listings: [
+      listing({ currency: "USD", price: 120 }),
+      listing({ currency: "USD", price: 125 }),
+      listing({ currency: "USD", price: 130 }),
+    ],
+    error: null,
   });
+
+  renderPage();
+
+  const rows = await screen.findAllByText(/Dangote 3X cement/);
+  expect(rows.length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/\$125/).length).toBeGreaterThan(0);
+});

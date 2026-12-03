@@ -174,6 +174,7 @@ const GermanFloorCalculator = lazy(
 );
 const EarthworksEstimator = lazy(() => import("@/pages/EarthworksEstimator"));
 const RoofFramingEstimator = lazy(() => import("@/pages/RoofFramingEstimator"));
+const TimberFrameEstimator = lazy(() => import("@/pages/TimberFrameEstimator"));
 const SmartCalculator = lazy(() => import("@/pages/SmartCalculator"));
 const FoundationCalculator = lazy(() => import("@/pages/FoundationCalculator"));
 const ProjectTimeline = lazy(() => import("@/pages/ProjectTimeline"));
@@ -2231,6 +2232,10 @@ export default function App() {
                           }
                         />
                         <Route
+                          path="/timber-frame"
+                          element={<TimberFrameEstimator />}
+                        />
+                        <Route
                           path="/four-view-envelope"
                           element={<FourViewEnvelope />}
                         />
@@ -2445,7 +2450,9 @@ export default function App() {
                         />
                         <Route
                           path="/diaspora-expense-tracker"
-                          element={<BuildExpenseTracker />}
+                          element={
+                            <Navigate to="/build-expense-tracker" replace />
+                          }
                         />
                         <Route
                           path="/structural-steel-i-beam-calculator"

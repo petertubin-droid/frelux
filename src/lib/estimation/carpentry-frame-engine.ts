@@ -13,6 +13,12 @@
  * the flag can be checked.
  */
 
+import {
+  priceRoles,
+  type PricedRoleLine,
+  type PricedRoles,
+} from "@/lib/estimation/role-pricing";
+
 export interface FrameOpening {
   widthM: number;
   heightM: number;
@@ -343,22 +349,8 @@ function noggingspacingOrZero(value: number): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
-export interface PricedFrameLine {
-  role: string;
-  quantity: number;
-  unit: string;
-  unitPrice: number | null;
-  amount: number | null;
-  basis: string;
-}
-
-export interface PricedFrame {
-  lines: PricedFrameLine[];
-  total: number;
-  currency: string;
-  /** Roles the market could not price, named so the gap is visible. */
-  unpriced: string[];
-}
+export type PricedFrameLine = PricedRoleLine;
+export type PricedFrame = PricedRoles;
 
 /**
  * Prices the frame roles against a market's rate map.
@@ -372,31 +364,5 @@ export function priceFrameRoles(
   rates: Record<string, number | null | undefined>,
   currency: string,
 ): PricedFrame {
-  const lines: PricedFrameLine[] = result.roles.map((role) => {
-    const rate = rates[role.role];
-    const unitPrice =
-      typeof rate === "number" && Number.isFinite(rate) && rate >= 0
-        ? rate
-        : null;
-    return {
-      role: role.role,
-      quantity: role.quantity,
-      unit: role.unit,
-      unitPrice,
-      amount: unitPrice === null ? null : round(unitPrice * role.quantity, 2),
-      basis: role.basis,
-    };
-  });
-  const total = round(
-    lines.reduce((sum, line) => sum + (line.amount ?? 0), 0),
-    2,
-  );
-  return {
-    lines,
-    total,
-    currency,
-    unpriced: lines
-      .filter((line) => line.amount === null)
-      .map((line) => line.role),
-  };
+  return priceRoles(result.roles, rates, currency);
 }

@@ -1,3 +1,9 @@
+import {
+  priceRoles,
+  type PricedRoles,
+  type RoleQuantity,
+} from "@/lib/estimation/role-pricing";
+
 /** Preliminary quantity takeoff for formwork and access scaffold components. Never a structural safety design. */
 export interface FormworkElement {
   type: "slab" | "beam" | "column" | "wall";
@@ -35,6 +41,8 @@ export interface TemporaryWorksResult {
   scaffoldGuardrailLengthM: number;
   safetyNotice: string;
   assumptions: string[];
+  /** What the market can price: formwork area and the scaffold members. */
+  roles: RoleQuantity[];
 }
 export function calculateTemporaryWorksTakeoff(
   input: TemporaryWorksInput,
@@ -77,8 +85,14 @@ export function calculateTemporaryWorksTakeoff(
   const ledgers = hasScaffold ? bays * (lifts + 1) * 2 : 0;
   const transoms = hasScaffold ? bays * lifts * 2 : 0;
   // Sheets are what a merchant sells; the area alone leaves the user to divide.
-  const sheetLengthM = Math.max(0.1, (input.formworkSheetLengthMm ?? 2440) / 1000);
-  const sheetWidthM = Math.max(0.1, (input.formworkSheetWidthMm ?? 1220) / 1000);
+  const sheetLengthM = Math.max(
+    0.1,
+    (input.formworkSheetLengthMm ?? 2440) / 1000,
+  );
+  const sheetWidthM = Math.max(
+    0.1,
+    (input.formworkSheetWidthMm ?? 1220) / 1000,
+  );
   const sheetAreaM2 = sheetLengthM * sheetWidthM;
   const formworkSheets = Math.ceil(
     reusableFormworkSheetEquivalentM2 / sheetAreaM2,
@@ -103,5 +117,92 @@ export function calculateTemporaryWorksTakeoff(
       "Scaffold member counts are a simplified bay/lift grid on two rows of standards, and are not a safe scaffold design or a complete bill of materials.",
       `Formwork sheets are ${input.formworkSheetLengthMm ?? 2440} x ${input.formworkSheetWidthMm ?? 1220} mm (${sheetAreaM2.toFixed(2)} m2 each), ordered after the reuse cycles are applied.`,
     ],
+    roles: buildTemporaryWorksRoles({
+      grossFormworkSheetAreaM2,
+      standards,
+      ledgers,
+      transoms,
+      deckArea: Number((bays * bay * deck * lifts).toFixed(2)),
+      guardrailLengthM: Number((bays * bay * lifts * 2).toFixed(2)),
+      sheetLengthMm: input.formworkSheetLengthMm ?? 2440,
+      sheetWidthMm: input.formworkSheetWidthMm ?? 1220,
+      waste,
+      cycles,
+    }),
   };
+}
+
+/** Roles are only listed when the quantity is real, so a market is never asked
+ * to price a scaffold that the input did not describe. */
+function buildTemporaryWorksRoles(input: {
+  grossFormworkSheetAreaM2: number;
+  standards: number;
+  ledgers: number;
+  transoms: number;
+  deckArea: number;
+  guardrailLengthM: number;
+  sheetLengthMm: number;
+  sheetWidthMm: number;
+  waste: number;
+  cycles: number;
+}): RoleQuantity[] {
+  const roles: RoleQuantity[] = [];
+  if (input.grossFormworkSheetAreaM2 > 0) {
+    roles.push({
+      role: "formwork-area",
+      quantity: Number(input.grossFormworkSheetAreaM2.toFixed(2)),
+      unit: "m2",
+      basis: `Form contact area plus ${input.waste}% waste, ${input.sheetLengthMm} x ${input.sheetWidthMm} mm sheets, ${input.cycles} reuse cycle(s)`,
+    });
+  }
+  if (input.standards > 0) {
+    roles.push({
+      role: "scaffold-standard",
+      quantity: input.standards,
+      unit: "each",
+      basis: "Two rows of standards at every bay position and lift",
+    });
+  }
+  if (input.ledgers > 0) {
+    roles.push({
+      role: "scaffold-ledger",
+      quantity: input.ledgers,
+      unit: "each",
+      basis: "Two ledgers per bay per lift",
+    });
+  }
+  if (input.transoms > 0) {
+    roles.push({
+      role: "scaffold-transom",
+      quantity: input.transoms,
+      unit: "each",
+      basis: "Two transoms per bay per lift",
+    });
+  }
+  if (input.deckArea > 0) {
+    roles.push({
+      role: "scaffold-deck",
+      quantity: input.deckArea,
+      unit: "m2",
+      basis: "Bay length by deck width by lift",
+    });
+  }
+  if (input.guardrailLengthM > 0) {
+    roles.push({
+      role: "scaffold-guardrail",
+      quantity: input.guardrailLengthM,
+      unit: "m",
+      basis: "Two rails per bay per lift",
+    });
+  }
+  return roles;
+}
+
+/** Prices the formwork and scaffold roles against a market rate map. */
+export function priceTemporaryWorksRoles(
+  result: TemporaryWorksResult,
+  rates: Record<string, number | null | undefined>,
+  currency: string,
+): PricedRoles {
+  return priceRoles(result.roles, rates, currency);
 }

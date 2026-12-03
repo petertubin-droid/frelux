@@ -11,7 +11,10 @@
 // Findings are recorded in docs/CALCULATOR_AUDIT.md.
 
 import { describe, expect, it } from "vitest";
-import { calculateTemporaryWorksTakeoff } from "../temporary-works-standalone-engine";
+import {
+  calculateTemporaryWorksTakeoff,
+  priceTemporaryWorksRoles,
+} from "../temporary-works-standalone-engine";
 
 const SHEET_AREA = 2.44 * 1.22; // 2.9768 m2
 
@@ -19,9 +22,7 @@ describe("formwork: contact area by element", () => {
   it("measures a slab soffit as length x width", () => {
     const r = calculateTemporaryWorksTakeoff({
       marketCode: "GB",
-      elements: [
-        { type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 },
-      ],
+      elements: [{ type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 }],
     });
     expect(r.formContactAreaM2).toBe(80);
   });
@@ -81,9 +82,7 @@ describe("formwork: waste, reuse and sheets", () => {
   it("adds the cutting allowance to the contact area", () => {
     const r = calculateTemporaryWorksTakeoff({
       marketCode: "GB",
-      elements: [
-        { type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 },
-      ],
+      elements: [{ type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 }],
       formworkWastePercent: 10,
     });
     expect(r.grossFormworkSheetAreaM2).toBeCloseTo(88, 2);
@@ -92,9 +91,7 @@ describe("formwork: waste, reuse and sheets", () => {
   it("divides the gross area by the reuse cycles", () => {
     const r = calculateTemporaryWorksTakeoff({
       marketCode: "GB",
-      elements: [
-        { type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 },
-      ],
+      elements: [{ type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 }],
       formworkWastePercent: 10,
       formworkReuseCycles: 4,
     });
@@ -104,9 +101,7 @@ describe("formwork: waste, reuse and sheets", () => {
   it("never divides by a reuse count below one", () => {
     const r = calculateTemporaryWorksTakeoff({
       marketCode: "GB",
-      elements: [
-        { type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 },
-      ],
+      elements: [{ type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 }],
       formworkWastePercent: 0,
       formworkReuseCycles: 0,
     });
@@ -118,9 +113,7 @@ describe("formwork: waste, reuse and sheets", () => {
     // 80 m2 contact, no waste, no reuse: 80 / 2.9768 = 26.9, so 27 sheets.
     const r = calculateTemporaryWorksTakeoff({
       marketCode: "GB",
-      elements: [
-        { type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 },
-      ],
+      elements: [{ type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 }],
       formworkWastePercent: 0,
     });
     expect(r.formworkSheets).toBe(Math.ceil(80 / SHEET_AREA));
@@ -130,17 +123,13 @@ describe("formwork: waste, reuse and sheets", () => {
   it("orders fewer sheets when the formwork is reused", () => {
     const once = calculateTemporaryWorksTakeoff({
       marketCode: "GB",
-      elements: [
-        { type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 },
-      ],
+      elements: [{ type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 }],
       formworkWastePercent: 0,
       formworkReuseCycles: 1,
     });
     const thrice = calculateTemporaryWorksTakeoff({
       marketCode: "GB",
-      elements: [
-        { type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 },
-      ],
+      elements: [{ type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 }],
       formworkWastePercent: 0,
       formworkReuseCycles: 3,
     });
@@ -151,9 +140,7 @@ describe("formwork: waste, reuse and sheets", () => {
   it("accepts a different sheet size for a market that sells one", () => {
     const r = calculateTemporaryWorksTakeoff({
       marketCode: "US",
-      elements: [
-        { type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 },
-      ],
+      elements: [{ type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 }],
       formworkWastePercent: 0,
       formworkSheetLengthMm: 2438,
       formworkSheetWidthMm: 1219,
@@ -238,13 +225,62 @@ describe("temporary works: honesty", () => {
   it("discloses what the formwork area leaves out", () => {
     const r = calculateTemporaryWorksTakeoff({
       marketCode: "GB",
-      elements: [
-        { type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 },
-      ],
+      elements: [{ type: "slab", lengthM: 10, widthM: 8, depthOrHeightM: 0.2 }],
     });
     const text = r.assumptions.join(" ");
     expect(text).toMatch(/no allowance for propping/i);
     expect(text).toMatch(/two rows of standards/i);
     expect(text).toMatch(/2440 x 1220 mm/);
+  });
+});
+
+describe("temporary works roles", () => {
+  it("lists a formwork role and the scaffold members it counted", () => {
+    const out = calculateTemporaryWorksTakeoff({
+      marketCode: "NG",
+      elements: [{ type: "slab", lengthM: 6, widthM: 4, depthOrHeightM: 0.15 }],
+      formworkWastePercent: 10,
+      scaffoldRunLengthM: 12,
+      scaffoldWorkingHeightM: 4,
+      scaffoldBayLengthM: 2,
+      scaffoldLiftHeightM: 2,
+    });
+    const roles = out.roles.map((r) => r.role);
+    expect(roles).toContain("formwork-area");
+    expect(roles).toContain("scaffold-standard");
+    expect(roles).toContain("scaffold-ledger");
+    expect(roles).toContain("scaffold-transom");
+    const formwork = out.roles.find((r) => r.role === "formwork-area")!;
+    // 6 x 4 = 24 m2 of contact area plus 10% waste.
+    expect(formwork.quantity).toBe(26.4);
+    expect(formwork.unit).toBe("m2");
+  });
+
+  it("prices what the market knows and names the rest", () => {
+    const out = calculateTemporaryWorksTakeoff({
+      marketCode: "GB",
+      elements: [{ type: "slab", lengthM: 5, widthM: 3, depthOrHeightM: 0.2 }],
+      scaffoldRunLengthM: 10,
+      scaffoldWorkingHeightM: 4,
+    });
+    const priced = priceTemporaryWorksRoles(
+      out,
+      { "formwork-area": 12.5 },
+      "GBP",
+    );
+    const line = priced.lines.find((l) => l.role === "formwork-area")!;
+    expect(line.amount).toBe(Number((line.quantity * 12.5).toFixed(2)));
+    expect(priced.total).toBe(line.amount);
+    expect(priced.unpriced).toContain("scaffold-standard");
+  });
+
+  it("asks for no scaffold when no run is entered", () => {
+    const out = calculateTemporaryWorksTakeoff({
+      marketCode: "NG",
+      elements: [
+        { type: "wall", lengthM: 4, widthM: 0.2, depthOrHeightM: 2.4 },
+      ],
+    });
+    expect(out.roles.map((r) => r.role)).not.toContain("scaffold-standard");
   });
 });

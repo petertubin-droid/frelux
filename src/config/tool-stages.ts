@@ -119,6 +119,7 @@ export const BUILD_STAGES: BuildStage[] = [
       "Close the building: roof, external render and insulation, then the doors and windows that go into the openings.",
     tools: [
       { slug: "roof-framing", purpose: "calc" },
+      { slug: "timber-frame", purpose: "calc" },
       { slug: "soffit-gutter", purpose: "calc" },
       { slug: "insulation-calculator", purpose: "calc" },
       { slug: "eifs-wall-estimator", purpose: "calc" },

@@ -5,6 +5,8 @@ import ToolShell from "@/components/tools/ToolShell";
 import { printQuote } from "@/lib/estimation/quote-export";
 import { drywall, shingleRoof, studWall } from "@/lib/us-market/assemblies";
 import { zipLaborRate } from "@/lib/us-market/zip-labor";
+import { ShareEstimateButton } from "@/components/ShareEstimateButton";
+import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
 
 /**
  * US framing and roofing takeoff.
@@ -128,6 +130,61 @@ export default function UsFramingTakeoff() {
       return null;
     }
   }, [length, height]);
+
+  /** The same takeoff the PDF prints, offered as a WhatsApp message too. */
+  const shareableEstimate = useMemo(() => {
+    if (!wall.result || !roof.result) return null;
+    return {
+      kind: "US Framing and Drywall Takeoff",
+      title: `${length} ft x ${height} ft wall at ${spacing} in o.c.`,
+      summaryLines: [
+        {
+          label: "Wall face",
+          value: `${wall.result.face_area_sqft.toFixed(2)} sqft`,
+        },
+        { label: "Roof area", value: `${roofArea} sqft on the slope` },
+        { label: "Board", value: sides === "2" ? "Both faces" : "One face" },
+        { label: "Waste allowance", value: `${waste}%` },
+      ],
+      lineItems: [
+        {
+          description: "Studs",
+          quantity: `${wall.result.studs} pieces`,
+          amount: undefined,
+        },
+        {
+          description: "Plates",
+          quantity: `${wall.result.plate_lf.toFixed(1)} lf`,
+          amount: undefined,
+        },
+        {
+          description: "Roof squares",
+          quantity: `${roof.result.squares} squares`,
+          amount: undefined,
+        },
+        ...(ceiling
+          ? [
+              {
+                description: "Drywall sheets",
+                quantity: `${ceiling.sheets} of 4x8`,
+                amount: undefined,
+              },
+            ]
+          : []),
+      ],
+      totals: [
+        {
+          label: "Studs",
+          value: `${wall.result.studs} pieces`,
+          emphasized: true,
+        },
+      ],
+      notes: [
+        "Quantities only. Labour is your own rate and no ZIP adjustment is applied.",
+      ],
+      link: "/us-framing-drywall",
+    };
+  }, [wall, roof, ceiling, length, height, spacing, roofArea, sides, waste]);
 
   /**
    * One export control, and it prints through the shared quote layout: the same
@@ -366,14 +423,17 @@ export default function UsFramingTakeoff() {
                 <h2 id="results" className="text-lg font-bold text-foreground">
                   Framing and board
                 </h2>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={exportPdf}
-                  disabled={!wall.result || !roof.result}
-                >
-                  Export PDF
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ShareEstimateButton estimate={shareableEstimate} />
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={exportPdf}
+                    disabled={!wall.result || !roof.result}
+                  >
+                    Export PDF
+                  </Button>
+                </div>
               </div>
               {wall.error && (
                 <p className="mt-2 text-sm text-destructive">{wall.error}</p>
@@ -538,6 +598,21 @@ export default function UsFramingTakeoff() {
                 </p>
               </div>
             )}
+
+            <HowCalculatedSection
+              methodologyText="Studs are counted as the wall length in inches divided by the spacing, rounded up, plus one for the end and any extra studs you add. Plates run the wall length once per plate. Roof boards follow the slope area you enter at the board coverage the assembly uses. Drywall follows the same face at US sheet coverage. Every constant is printed beside the figure it produced, and labour is your own hourly rate."
+              assumptions={[
+                {
+                  label: "Stud count",
+                  value: "ceil(length x 12 / spacing) + 1, plus extras",
+                },
+                { label: "Labour basis", value: "your own hourly rate" },
+                {
+                  label: "Local adjustment",
+                  value: "none: FRELUX has no reviewed ZIP-code index yet",
+                },
+              ]}
+            />
 
             <p className="text-xs text-muted-foreground">
               Quantities follow US coverage conventions and every constant is

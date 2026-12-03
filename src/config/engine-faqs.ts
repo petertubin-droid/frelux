@@ -719,6 +719,60 @@ const ENGINE_FAQ_ENTRIES: EngineFaqEntry[] = [
     },
   },
   {
+    slug: "timber-frame",
+    route: "/timber-frame",
+    name: "Timber Frame and Carpentry",
+    category: "structure",
+    questions: [
+      {
+        q: "What does the timber frame takeoff count?",
+        a: "Studs at your centres with one at each end of every run, top and bottom plates the full length, noggings between studs at your vertical spacing, lintels over every opening, sheathing to the net face, and the fixings that hold it together.",
+      },
+      {
+        q: "Why does an opening not reduce the stud count?",
+        a: "Because a trimmed opening still needs a stud on each side and a lintel above. The opening reduces the sheathing area and the net wall face, and it adds a lintel, but the frame around it is still framed.",
+      },
+      {
+        q: "How are lintels measured?",
+        a: "Each lintel is counted as the opening width plus 150 mm of bearing at each end, which is the length a carpenter actually cuts. The section and grade remain an engineer's decision, and spans over three metres are flagged for one.",
+      },
+      {
+        q: "What does the height to depth flag mean?",
+        a: "It is the wall height divided by the stud depth, reported with the number that raised it. Above fifty the tool says an engineer must confirm the member, the grade and the restraint. It is arithmetic, not a structural design.",
+      },
+      {
+        q: "How is the price arrived at?",
+        a: "Each role is priced from your market's own timber rate where one exists, and a role with no rate is named as quantity only instead of being guessed. A market with no timber price still gets the full takeoff.",
+      },
+    ],
+    article: {
+      summary:
+        "Studs, plates, noggings, lintels, sheathing and fixings from your wall runs, with a price where your market has one.",
+      description:
+        "A carpentry takeoff for a stud framed wall. You enter the wall runs, their heights and any openings, then choose the section, the centres, the number of plates, the nogging spacing and whether the wall is sheathed. The tool frames each run the way a carpenter does, with a stud at each end, plates the full length, noggings between the studs and a lintel over every opening, then reports the quantities as roles and prices them from your market's own timber rate. Anything that needs an engineer, such as a slender stud or a wide opening, is flagged with the ratio or the span that raised it, so the flag can be checked instead of trusted.",
+      functions: [
+        "Counts studs at your centres with one at each end of every run, and reports the stud length including waste.",
+        "Runs plates the full length of each wall for the number of plates you specify.",
+        "Places noggings between studs at your vertical spacing and reports their length.",
+        "Cuts each lintel at the opening width plus 150 mm of bearing at each end.",
+        "Covers sheathing to the net face after openings, converted into whole sheets.",
+        "Converts fixings from a stated count per stud, nogging and sheet into a weight.",
+        "Prices each role from the market timber rate and names any role it could not price.",
+      ],
+      advantages: [
+        "The frame is counted the way it is built, so an opening adds a lintel and keeps the studs either side of it.",
+        "Every quantity carries its basis, which makes the number checkable by hand.",
+        "Flags are arithmetic with the number that raised them, so a height or a span can be reviewed instead of argued about.",
+        "A market without a timber rate still receives the full takeoff, with the unpriced lines named.",
+      ],
+      limits: [
+        "It is not a structural design: member sizing, grade, restraint, bracing and lintel design are engineering decisions.",
+        "It covers the frame and its sheathing, not cladding, insulation, plasterboard or roof carpentry.",
+        "Labour, access, erection and fixings specification are outside it.",
+      ],
+    },
+  },
+  {
     slug: "temporary-works-calculator",
     route: "/temporary-works-calculator",
     name: "Formwork and Temporary Works",

@@ -139,6 +139,10 @@ export const HOW_MANY = {
     q: "How many roof members and board feet do I need?",
     a: "Roof geometry decides the members: enter the span, pitch and spacing to get common, jack, hip and ridge counts, their lengths, linear metres and board feet, with the section sold in your market.",
   },
+  "/timber-frame": {
+    q: "How many studs and how much timber do I need for a stud wall?",
+    a: "The wall run and the stud spacing decide the studs, so enter each run's length and height at your centres to get studs with one at each end, plates the full length, noggings, lintels cut at opening width plus bearing, sheathing to the net face and the fixings that hold it.",
+  },
   "/rainwater-gutter-soffit-cost-estimator": {
     q: "How many metres of gutter and soffit do I need?",
     a: "Eaves length gives the gutter and fascia runs, and eaves depth gives the soffit area: enter the building's eaves to get gutter, fascia, soffit boards, downpipes, brackets and fixings.",

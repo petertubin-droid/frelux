@@ -90,6 +90,7 @@ export const TOOL_PATHS = [
   "/tall-building-structure/",
   "/temporary-works-calculator/",
   "/tile-calculator/",
+  "/timber-frame/",
   "/tv-console-calculator/",
   "/unit-converter/",
   "/us-framing-drywall/",
