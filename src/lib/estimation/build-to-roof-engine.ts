@@ -2312,6 +2312,38 @@ function calcSuspendedFloors(input: BuildToRoofInput): {
     ),
   );
 
+  // Props were quantified and then left out of the money, because the stage had
+  // no rate to apply. A market that hires is charged by the week; one that buys
+  // (Nigeria) is charged per piece. Hire wins when both exist, since the
+  // quantity is a hire count. With neither, the quantity still shows and the
+  // line is simply absent rather than priced at an invented rate.
+  const propsHireWeekly = input.prices.props_hire_per_piece_week ?? 0;
+  const propsPurchase = input.prices.props_per_piece ?? 0;
+  if (propsHireWeekly > 0) {
+    const weeks = Math.max(1, input.props_hire_weeks ?? 4);
+    materials.push({
+      label: `Props hire (slab and stair soffits, ${weeks} weeks)`,
+      unit: "piece-weeks",
+      base_quantity: totals.props,
+      wastage_percent: 0,
+      final_quantity: totals.props * weeks,
+      unit_price: round(propsHireWeekly),
+      total_cost: round(totals.props * weeks * propsHireWeekly),
+      price_source: source,
+    });
+  } else if (propsPurchase > 0) {
+    materials.push({
+      label: "Props, adjustable steel (slab and stair soffits, bought)",
+      unit: "pieces",
+      base_quantity: totals.props,
+      wastage_percent: 0,
+      final_quantity: totals.props,
+      unit_price: round(propsPurchase),
+      total_cost: round(totals.props * propsPurchase),
+      price_source: source,
+    });
+  }
+
   labour.push(
     labLine(
       "Concrete labour (slab and stair)",
@@ -3291,6 +3323,11 @@ export const DEFAULT_PRICES = {
   dpc_per_meter: 500, // DPC roll
   dpm_per_m2: 1500, // DPM membrane
   formwork_per_m2: 8000, // plywood formwork + nails
+  // Adjustable steel prop, bought outright. Jiji.ng Orile listings, November
+  // 2026: new 3 m prop ₦24,000 (ABSAAD Steel), used ₦20,000-20,500, heavy-duty
+  // 3 m ₦32,000. The new price is used because a homeowner buying for one job
+  // expects new stock; edit it in Step 8 if you are buying used.
+  props_per_piece: 24000,
   price_date: new Date().toISOString().split("T")[0],
   price_source:
     "FRELUX reference prices, Nigerian market (edit in Step 8; verify before ordering)",

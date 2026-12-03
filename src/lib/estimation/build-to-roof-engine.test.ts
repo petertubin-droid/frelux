@@ -1075,3 +1075,91 @@ describe("suspended floors and stairs", () => {
     );
   });
 });
+
+describe("suspended floors: props are priced, not just counted", () => {
+  const twoStorey = (prices: Record<string, number>, extra = {}) =>
+    calculateBuildToRoof({
+      ...makeValidInput({ market_code: "NG" }),
+      building_type: "duplex",
+      number_of_floors: 2,
+      prices: {
+        ...DEFAULT_PRICES,
+        props_per_piece: 0,
+        props_hire_per_piece_week: 0,
+        ...prices,
+      },
+      ...extra,
+    });
+
+  const propsLine = (result: ReturnType<typeof calculateBuildToRoof>) =>
+    result.stages
+      .find((s) => s.stage === "suspended_floors")!
+      .materials.find((m) => /props/i.test(m.label));
+
+  it("buys the props per piece where the market buys them", () => {
+    const result = twoStorey({ props_per_piece: 24000 });
+    const line = propsLine(result);
+    expect(line).toBeDefined();
+    expect(line!.label).toMatch(/bought/);
+    expect(line!.unit).toBe("pieces");
+    // The count is the takeoff's own, not a restatement.
+    expect(line!.final_quantity).toBe(
+      result.suspended_floor_takeoff!.totals.props,
+    );
+    expect(line!.unit_price).toBe(24000);
+    expect(line!.total_cost).toBe(
+      result.suspended_floor_takeoff!.totals.props * 24000,
+    );
+  });
+
+  it("hires by the week where the market hires, and hire wins", () => {
+    const result = twoStorey({
+      props_per_piece: 24000,
+      props_hire_per_piece_week: 5000,
+    });
+    const line = propsLine(result)!;
+    expect(line.label).toMatch(/hire/);
+    expect(line.unit).toBe("piece-weeks");
+    // 4 weeks is the default stand period.
+    expect(line.final_quantity).toBe(
+      result.suspended_floor_takeoff!.totals.props * 4,
+    );
+    expect(line.total_cost).toBe(
+      result.suspended_floor_takeoff!.totals.props * 4 * 5000,
+    );
+  });
+
+  it("honours a stated hire period", () => {
+    const result = twoStorey(
+      { props_hire_per_piece_week: 5000 },
+      { props_hire_weeks: 6 },
+    );
+    const line = propsLine(result)!;
+    expect(line.label).toMatch(/6 weeks/);
+    expect(line.final_quantity).toBe(
+      result.suspended_floor_takeoff!.totals.props * 6,
+    );
+  });
+
+  it("puts the prop cost into the stage total", () => {
+    const without = twoStorey({});
+    const withProps = twoStorey({ props_per_piece: 24000 });
+    const stageOf = (r: ReturnType<typeof calculateBuildToRoof>) =>
+      r.stages.find((s) => s.stage === "suspended_floors")!.stage_total;
+    expect(stageOf(withProps) - stageOf(without)).toBeCloseTo(
+      withProps.suspended_floor_takeoff!.totals.props * 24000,
+      0,
+    );
+  });
+
+  it("leaves the quantity and invents nothing when there is no rate", () => {
+    const result = twoStorey({});
+    expect(propsLine(result)).toBeUndefined();
+    const quantity = result.stages
+      .find((s) => s.stage === "suspended_floors")!
+      .quantities.find((q) => /props/i.test(q.label));
+    // The count is still disclosed even though it carries no money.
+    expect(quantity).toBeDefined();
+    expect(quantity!.final_quantity).toBeGreaterThan(0);
+  });
+});

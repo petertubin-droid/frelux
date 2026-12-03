@@ -210,6 +210,13 @@ export interface BuildToRoofInput {
    */
   include_internal_footings?: boolean; // default true
 
+  /**
+   * Weeks the props stand under the slab and stair. A suspended floor is struck
+   * after about 7 days but props usually stay longer for the floor above, so 4
+   * weeks is the default; it is an input because it is a programme decision.
+   */
+  props_hire_weeks?: number;
+
   // Contingency
   contingency_percent: number; // e.g. 5 means 5%
 }
@@ -254,6 +261,20 @@ export interface PriceConfig {
   dpc_per_meter: number; // ₦ per linear meter (DPC roll)
   dpm_per_m2: number; // ₦ per m² (DPM membrane, different from DPC roll)
   formwork_per_m2: number; // ₦ per m² of formwork (plywood + nails)
+  /**
+   * Adjustable steel props (acrow props) bought outright, per piece. Nigerian
+   * sites buy them and resell after the job, so a purchase price is the honest
+   * figure there: new 3 m props list at about ₦24,000 (Jiji Orile, ABSAAD Steel,
+   * November 2026; used ones run ₦20,000-20,500).
+   */
+  props_per_piece?: number;
+  /**
+   * Where the market hires instead of buying: the weekly hire rate per prop.
+   * UK merchant listings run £5.00-7.32 per prop per week ex VAT (SAB Supply
+   * £5.00, Speedy from £7.32, 2026). When both this and props_per_piece are
+   * given, hire wins, because the quantity line says hire.
+   */
+  props_hire_per_piece_week?: number;
   price_date: string; // ISO date
   price_source: string; // e.g. "User-supplied" or "Verified"
 }
