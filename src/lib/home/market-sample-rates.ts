@@ -17,15 +17,28 @@ const inflight = new Map<string, Promise<Record<string, SampleRate>>>();
 interface Row {
   material_slug: string | null;
   currency: string | null;
-  current_price: number | null;
-  median_price: number | null;
-  supplier_price: number | null;
-  local_estimate: number | null;
+  // Postgres numeric arrives as a string over PostgREST, so both are accepted.
+  current_price: number | string | null;
+  median_price: number | string | null;
+  supplier_price: number | string | null;
+  local_estimate: number | string | null;
   verification_status: string | null;
   last_verified_at: string | null;
   brand: string | null;
   specification: string | null;
   unit: string | null;
+}
+
+/** A usable positive price, or null. Numeric strings are read as numbers. */
+function asPrice(value: number | string | null): number | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value > 0 ? value : null;
+  }
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }
+  return null;
 }
 
 function priceOf(row: Row): number | null {
@@ -36,9 +49,8 @@ function priceOf(row: Row): number | null {
     row.local_estimate,
   ];
   for (const value of candidates) {
-    if (typeof value === "number" && Number.isFinite(value) && value > 0) {
-      return value;
-    }
+    const price = asPrice(value);
+    if (price !== null) return price;
   }
   return null;
 }
@@ -75,7 +87,11 @@ export async function fetchMarketSampleRates(
         const existing = rates[row.material_slug];
         // A verified row outranks an unverified one for the same material.
         const verified = row.verification_status === "verified";
-        if (existing && verified === false && existing.s?.includes("verified")) {
+        if (
+          existing &&
+          verified === false &&
+          existing.s?.includes("verified")
+        ) {
           continue;
         }
         rates[row.material_slug] = {
