@@ -103,11 +103,11 @@ describe("homepage building cost table", () => {
     }
   });
 
-  it("flags the duplex's unpriced upper slab and stair beside its row", () => {
+  it("prices the duplex over two storeys with its slab and stair included", () => {
     const duplex = table.rows.find((entry) => entry.key === "4br-duplex")!;
-    expect(duplex.storeys).toBe(2);
-    expect(duplex.excludes.join(" ")).toMatch(/suspended floor slab/i);
     const bungalow = table.rows.find((entry) => entry.key === "4br-bungalow")!;
-    expect(bungalow.excludes).toEqual([]);
+    expect(duplex.storeys).toBe(2);
+    expect(duplex.excludes).toEqual([]);
+    expect(duplex.economy!).toBeGreaterThan(bungalow.economy!);
   });
 });

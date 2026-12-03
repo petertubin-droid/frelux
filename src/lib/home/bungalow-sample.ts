@@ -1068,12 +1068,18 @@ export function buildFullBuildingSample(
         source: "Build-to-Roof labour rates, Nigerian market",
         basis: `${round(l.quantity, 3)} ${l.unit} at the engine's task rate`,
       }));
+      const takeoff = structure.suspended_floor_takeoff;
       return {
         key: `btr-${stage.stage}`,
         label: stage.stage_label,
         lines: [...materialLines, ...labourLines],
         total: round(stage.stage_total, 2),
         priced: true,
+        ...(stage.stage === "suspended_floors" && takeoff
+          ? {
+              note: `A ${takeoff.slab.thicknessMm} mm slab over ${takeoff.slab.netAreaM2} m² and a dog-leg stair of ${takeoff.stair.layout.risers} risers at ${takeoff.stair.layout.riserMm} mm (${takeoff.stair.layout.rules.code}), designed by FRELUX's slab designer. Preliminary: a structural engineer must design the slab, stair and supporting beams before anything is ordered.`,
+            }
+          : {}),
       };
     });
 
@@ -1681,7 +1687,7 @@ export function buildFullBuildingSample(
           detail:
             "Columns, beams, reinforcement and formwork require a project-specific engineer's schedule; no quantities or prices are assumed here",
         },
-        ...(storeys > 1
+        ...(storeys > 1 && !structure.suspended_floor_takeoff
           ? [
               {
                 label: "Suspended floor slab and staircase",

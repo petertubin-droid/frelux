@@ -59,6 +59,10 @@ import type {
 import { rebarMassPerM } from "./shared/rebar-mass";
 import { resolveCementBag } from "@/config/cement-bag";
 import { resolveRebarStockLength } from "@/config/steel-stock";
+import {
+  calculateSuspendedFloorAndStair,
+  type SuspendedFloorStairResult,
+} from "@/lib/engineering/suspended-floor-stair";
 
 /** Bag mass for the run; a market with no configured bag falls back to 50 kg. */
 function bagKgForMarket(market: string | undefined): number {
@@ -2152,6 +2156,200 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
   };
 }
 
+// ── Stage D2: Suspended floors and stairs ──
+
+/**
+ * Whether the run gets an RC suspended slab and stair, and why not if not.
+ * Only an RC-frame building is costed with them by default: a timber, light
+ * steel or cavity-wall house normally has joisted upper floors, which its
+ * typology assembly covers.
+ */
+function suspendedFloorPlan(
+  input: BuildToRoofInput,
+  typology: StructuralTypologyType,
+): { apply: boolean; note: string | null } {
+  const floors = Math.floor(input.number_of_floors ?? 1);
+  if (floors < 2) return { apply: false, note: null };
+  const system = input.suspended_floors?.system;
+  if (system === "exclude") {
+    return {
+      apply: false,
+      note: `Suspended floors and stairs excluded by request: ${floors - 1} upper floor${floors > 2 ? "s" : ""} and stair${floors > 2 ? "s" : ""} are not costed.`,
+    };
+  }
+  if (system === "rc_slab" || typology === "rc_frame_block_infill") {
+    return { apply: true, note: null };
+  }
+  return {
+    apply: false,
+    note: `Upper floors and stairs follow the ${typology.replace(/_/g, " ")} typology (joisted floors), so no RC suspended slab or concrete stair is costed in the core stages. Set suspended_floors.system to "rc_slab" for a concrete upper floor.`,
+  };
+}
+
+function calcSuspendedFloors(input: BuildToRoofInput): {
+  stage: StageResult;
+  takeoff: SuspendedFloorStairResult;
+} {
+  const quantities: QuantityLine[] = [];
+  const materials: MaterialLine[] = [];
+  const labour: LabourLine[] = [];
+  const market = input.market_code ?? "NG";
+  const takeoff = calculateSuspendedFloorAndStair({
+    marketCode: market,
+    floorLengthM: input.building_length,
+    floorWidthM: input.building_width,
+    suspendedFloors: Math.floor(input.number_of_floors) - 1,
+    floorToFloorM: input.floor_to_floor_height,
+    stairWidthM: input.suspended_floors?.stair_width_m,
+    maxPanelSpanM: input.suspended_floors?.max_panel_span_m,
+    concreteGrade: input.suspended_floors?.concrete_grade,
+    concreteWastePercent: input.wastage.concrete,
+    rebarWastePercent: input.wastage.reinforcement,
+  });
+  const { totals, slab, stair, floors } = takeoff;
+  const source = input.prices.price_source;
+
+  quantities.push(
+    qtyLine(
+      "Suspended slab concrete",
+      `${floors} floor(s) × ${slab.netAreaM2} m² net × ${slab.thicknessMm / 1000} m`,
+      { floors, net_area: slab.netAreaM2, thickness: slab.thicknessMm / 1000 },
+      floors * slab.perFloor.concreteM3,
+      "m³",
+      0,
+    ),
+    qtyLine(
+      "Stair concrete (waist, steps, half landing)",
+      `${floors} stair(s) × ${stair.layout.risers} risers of ${stair.layout.riserMm} mm, ${stair.layout.goingMm} mm going, ${stair.layout.waistMm} mm waist`,
+      { stairs: floors, risers: stair.layout.risers },
+      floors * stair.perStair.concreteM3,
+      "m³",
+      0,
+    ),
+    qtyLine(
+      "Props under the slab and stair soffits (hire)",
+      "one prop per 1.2 × 1.2 m of soffit, reused floor to floor",
+      { props: totals.props },
+      totals.props,
+      "pcs",
+      0,
+    ),
+  );
+
+  if (totals.cementBags !== null) {
+    materials.push(
+      matLine(
+        `Cement, ${totals.cementBagKg} kg bags (slab and stair)`,
+        "bags",
+        totals.cementBags,
+        0,
+        input.prices.cement_per_bag,
+        source,
+      ),
+      matLineTrips(
+        "Sand (slab and stair)",
+        totals.sandM3 ?? 0,
+        0,
+        input.prices.sand_per_trip,
+        input.prices.sand_per_m3,
+        source,
+      ),
+      matLineTrips(
+        "Granite (slab and stair)",
+        totals.aggregateM3 ?? 0,
+        0,
+        input.prices.granite_per_trip,
+        input.prices.granite_per_m3,
+        source,
+      ),
+    );
+  } else {
+    materials.push(
+      matLine(
+        `Ready-mixed concrete ${takeoff.concrete.gradeLabel} (slab and stair)`,
+        "m³",
+        totals.concreteOrderM3,
+        0,
+        0,
+        "No ready-mixed concrete price in this book; enter your supplier's rate",
+      ),
+    );
+  }
+  const stockM = totals.rebar[0]?.stockLengthM ?? 12;
+  for (const bar of totals.rebar) {
+    const unitPrice = getRebarPriceForDiameter(
+      bar.diameterMm,
+      input.prices,
+      stockM,
+    );
+    materials.push({
+      label: `${bar.diameterMm}mm bars (slab and stair)`,
+      unit: "lengths",
+      base_quantity: round(bar.lengthM / bar.stockLengthM),
+      wastage_percent: input.wastage.reinforcement,
+      final_quantity: bar.stockLengths,
+      unit_price: unitPrice,
+      total_cost: round(bar.stockLengths * unitPrice),
+      price_source: source,
+    });
+  }
+  materials.push(
+    matLine(
+      "Binding wire (slab and stair)",
+      "kg",
+      totals.bindingWireKg,
+      0,
+      input.prices.binding_wire_per_kg,
+      source,
+    ),
+    matLine(
+      "Formwork (slab soffit and edges, stair soffit, risers and sides)",
+      "m²",
+      totals.formworkM2,
+      10,
+      input.prices.formwork_per_m2,
+      source,
+    ),
+  );
+
+  labour.push(
+    labLine(
+      "Concrete labour (slab and stair)",
+      "m³",
+      totals.concreteM3,
+      input.labour.concrete_per_m3,
+    ),
+    labLine(
+      "Reinforcement labour (slab and stair)",
+      "tonnes",
+      totals.rebarMassKg / 1000,
+      input.labour.reinforcement_per_tonne,
+    ),
+    labLine(
+      "Formwork labour (slab and stair)",
+      "m²",
+      totals.formworkM2,
+      input.labour.formwork_per_m2,
+    ),
+  );
+
+  const materialsTotal = materials.reduce((s, m) => s + m.total_cost, 0);
+  const labourTotal = labour.reduce((s, l) => s + l.total_cost, 0);
+  return {
+    stage: {
+      stage: "suspended_floors",
+      stage_label: "Suspended Floors & Stairs",
+      quantities,
+      materials,
+      labour,
+      materials_total: round(materialsTotal),
+      labour_total: round(labourTotal),
+      stage_total: round(materialsTotal + labourTotal),
+    },
+    takeoff,
+  };
+}
+
 // ── Stage E: Roofing ──
 
 function calcRoofing(input: BuildToRoofInput): StageResult {
@@ -2849,9 +3047,18 @@ export function calculateBuildToRoof(
     stages.push(calcSiteAndFoundation(normalized));
     stages.push(calcGroundFloor(normalized));
   }
+  const floorTypology: StructuralTypologyType =
+    normalized.structural_typology ?? resolveDefaultTypology(marketCode);
+  const floorPlan = suspendedFloorPlan(normalized, floorTypology);
+  let suspendedTakeoff: SuspendedFloorStairResult | null = null;
   if (includeWalls) {
     stages.push(calcWalls(normalized));
     stages.push(calcStructuralFrame(normalized));
+    if (floorPlan.apply) {
+      const suspended = calcSuspendedFloors(normalized);
+      stages.push(suspended.stage);
+      suspendedTakeoff = suspended.takeoff;
+    }
   }
   if (includeRoof) {
     stages.push(calcRoofing(normalized));
@@ -2937,6 +3144,10 @@ export function calculateBuildToRoof(
 
   // Assumptions & limitations
   const assumptions: string[] = [
+    ...(floorPlan.note ? [floorPlan.note] : []),
+    ...(suspendedTakeoff
+      ? [...suspendedTakeoff.assumptions, ...suspendedTakeoff.warnings]
+      : []),
     `Structural typology assembly: ${typologyAssembly.assembly_name} (${typologyAssembly.applicable_standards})`,
     ...typologyAssembly.assumptions,
 
@@ -3020,6 +3231,7 @@ export function calculateBuildToRoof(
       ?.reinforcement_breakdown,
     structural_typology: resolvedTypology,
     typology_assembly: typologyAssembly,
+    suspended_floor_takeoff: suspendedTakeoff,
     materials_total: round(materialsTotal),
     labour_total: round(labourTotal),
     wastage_allowance: round(wastageAllowance),

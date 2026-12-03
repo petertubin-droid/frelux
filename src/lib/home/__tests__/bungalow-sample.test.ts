@@ -532,13 +532,28 @@ describe("homepage sample: a duplex is two storeys", () => {
     expect(walls(duplex)).toBeGreaterThan(walls(bungalow));
   });
 
-  it("names the upper slab and stair as unpriced rather than leaving them out silently", () => {
-    const unpriced = duplex.tiers[0].unpriced.map((item) => item.label);
-    expect(unpriced.some((label) => /suspended floor slab/i.test(label))).toBe(
-      true,
-    );
+  it("prices the upper slab and stair instead of leaving them out", () => {
+    const stage = duplex.tiers[0].stages.find(
+      (entry) => entry.key === "btr-suspended_floors",
+    )!;
+    expect(stage).toBeDefined();
+    expect(stage.total).toBeGreaterThan(0);
+    expect(stage.note).toMatch(/structural engineer/i);
     expect(
-      bungalow.tiers[0].unpriced.some((item) => /suspended/i.test(item.label)),
+      duplex.tiers[0].unpriced.some((item) => /suspended/i.test(item.label)),
     ).toBe(false);
+    expect(
+      bungalow.tiers[0].stages.some(
+        (entry) => entry.key === "btr-suspended_floors",
+      ),
+    ).toBe(false);
+  });
+
+  it("costs more than the bungalow with the same bedrooms", () => {
+    for (const key of ["economy", "standard", "luxury"]) {
+      const d = duplex.tiers.find((entry) => entry.key === key)!.pricedTotal;
+      const b = bungalow.tiers.find((entry) => entry.key === key)!.pricedTotal;
+      expect(d).toBeGreaterThan(b);
+    }
   });
 });

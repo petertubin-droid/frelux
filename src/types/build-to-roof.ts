@@ -16,6 +16,17 @@ export type StructuralTypologyType =
   | "light_gauge_steel"
   | "european_cavity_wall";
 
+export interface SuspendedFloorsInput {
+  /** "rc_slab" forces the RC slab and stair; "exclude" leaves them out. */
+  system?: "rc_slab" | "exclude";
+  /** Stair clear width, metres; defaults to the market code's minimum. */
+  stair_width_m?: number;
+  /** Largest slab panel span of the assumed beam grid, metres (default 4.5). */
+  max_panel_span_m?: number;
+  /** Concrete grade id; defaults to the market standard's default. */
+  concrete_grade?: string;
+}
+
 export type BuildingType =
   | "bungalow"
   | "duplex"
@@ -49,6 +60,7 @@ export type ConstructionStage =
   | "ground_floor"
   | "walls"
   | "structural_frame"
+  | "suspended_floors"
   | "roofing";
 
 // ── Input types ──
@@ -161,6 +173,13 @@ export interface BuildToRoofInput {
 
   // Structural members (optional, from engineer's schedule)
   structural_members: StructuralMemberInput[];
+  /**
+   * Suspended floors and stairs for a building of more than one storey.
+   * Omitted, an RC-frame building gets a designed RC slab and dog-leg stair
+   * per upper floor; a timber, steel or cavity-wall typology gets a note that
+   * its upper floors follow that typology instead.
+   */
+  suspended_floors?: SuspendedFloorsInput;
   has_engineer_schedule: boolean;
 
   // Wastage percentages
@@ -417,6 +436,10 @@ export interface BuildToRoofResult {
   reinforcement_breakdown?: ReinforcementBreakdown;
   structural_typology?: StructuralTypologyType;
   typology_assembly?: import("@/lib/estimation/typology-assemblies").TypologyAssemblyResult;
+  /** Designed suspended slab and stair takeoff, when the run includes them. */
+  suspended_floor_takeoff?:
+    | import("@/lib/engineering/suspended-floor-stair").SuspendedFloorStairResult
+    | null;
 
   // Totals
   materials_total: number;

@@ -1019,3 +1019,59 @@ describe("roofing lines reproduce themselves", () => {
     expect(roofingSheetsCount(93.11, 1.52)).toBe(62);
   });
 });
+
+describe("suspended floors and stairs", () => {
+  const base = makeValidInput({ market_code: "NG" });
+  it("adds a designed slab and stair stage for a two-storey RC building", () => {
+    const result = calculateBuildToRoof({
+      ...base,
+      building_type: "duplex",
+      number_of_floors: 2,
+    });
+    const stage = result.stages.find((s) => s.stage === "suspended_floors");
+    expect(stage).toBeDefined();
+    expect(stage!.stage_total).toBeGreaterThan(0);
+    expect(result.suspended_floor_takeoff).toBeTruthy();
+    const labels = stage!.materials.map((m) => m.label).join(" | ");
+    expect(labels).toMatch(/Cement/);
+    expect(labels).toMatch(/bars \(slab and stair\)/);
+    expect(labels).toMatch(/Formwork/);
+  });
+
+  it("adds nothing to a bungalow and honours an explicit exclusion", () => {
+    const bungalow = calculateBuildToRoof({ ...base, number_of_floors: 1 });
+    expect(bungalow.stages.some((s) => s.stage === "suspended_floors")).toBe(
+      false,
+    );
+    const excluded = calculateBuildToRoof({
+      ...base,
+      number_of_floors: 2,
+      suspended_floors: { system: "exclude" },
+    });
+    expect(excluded.stages.some((s) => s.stage === "suspended_floors")).toBe(
+      false,
+    );
+    expect(excluded.assumptions.join(" ")).toMatch(/excluded by request/);
+  });
+
+  it("leaves a joisted typology's upper floor to its typology unless asked", () => {
+    const timber = calculateBuildToRoof({
+      ...base,
+      number_of_floors: 2,
+      structural_typology: "north_american_timber",
+    });
+    expect(timber.stages.some((s) => s.stage === "suspended_floors")).toBe(
+      false,
+    );
+    expect(timber.assumptions.join(" ")).toMatch(/joisted floors/);
+    const forced = calculateBuildToRoof({
+      ...base,
+      number_of_floors: 2,
+      structural_typology: "north_american_timber",
+      suspended_floors: { system: "rc_slab" },
+    });
+    expect(forced.stages.some((s) => s.stage === "suspended_floors")).toBe(
+      true,
+    );
+  });
+});
