@@ -186,7 +186,9 @@ export function plasteringTakeoffFromSchedule(
   config: Omit<PlasteringCalculationInput, "surfaceAreaM2" | "wallLengthM" | "wallHeightM" | "wallCount">,
   faces: 1 | 2 = 2,
 ): PlasteringBuildingResult {
-  const totals = scheduleTotals(schedule);
+  // Plaster and render is a finishing trade, so it deducts openings with the
+  // shared policy (85% between 0.5 and 3 m2) rather than the structural void.
+  const totals = scheduleTotals(schedule, { policy: "trade" });
   const measuredAreaM2 = totals.netWallAreaM2 * faces;
 
   const result = calculatePlasteringTakeoff({

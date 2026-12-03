@@ -16,6 +16,12 @@
 
 import { presetToRoomDrafts, type RoomUnitChoice, type RoomDraft, type BuildingPreset } from "./building-presets";
 import { LENGTH_TO_M } from "@/lib/convert/units";
+import {
+  openingDefaultsForMarket,
+  structuralDeduction,
+  tradeDeduction,
+  type OpeningGroup,
+} from "@/lib/estimation/openings";
 import type {
   LengthUnit,
   Opening,
@@ -24,9 +30,13 @@ import type {
 } from "@/lib/takeoff/types";
 
 /**
- * Standard opening sizes used when a template only says how many doors and
- * windows a room has. Both are the sizes the takeoff engine's own opening reader
- * assumes, so a hand-typed schedule and a template schedule agree.
+ * Fallback opening sizes for a schedule built without a market.
+ *
+ * When a market is known the sizes come from `openingDefaultsForMarket`, so a
+ * template in Texas opens 30 x 80 in doors and one in Lagos opens 750 mm doors.
+ * This constant is only the no-market default, kept equal to the takeoff
+ * engine's own opening reader so a hand-typed schedule and a template schedule
+ * still agree.
  */
 export const STANDARD_OPENING_M = {
   door: { width: 0.9, height: 2.1 },
@@ -69,10 +79,29 @@ const clean = (value: number, fallback = 1): number =>
 export function draftsToSchedule(
   drafts: RoomDraft[],
   unit: RoomUnitChoice,
-  options: { id?: string; label?: string } = {},
+  options: { id?: string; label?: string; marketCode?: string } = {},
 ): ScheduleInput {
   const rooms: RoomInput[] = [];
   const unplaced: Opening[] = [];
+
+  // The template says how many doors and windows a room has, not how big they
+  // are, so the size is an assumption. It is the market's standard size when the
+  // caller knows the market, never a single global default.
+  const defaults = options.marketCode
+    ? openingDefaultsForMarket(options.marketCode)
+    : null;
+  const doorSize = defaults
+    ? {
+        width: defaults.internal_door.widthMm / 1000,
+        height: defaults.internal_door.heightMm / 1000,
+      }
+    : STANDARD_OPENING_M.door;
+  const windowSize = defaults
+    ? {
+        width: defaults.window.widthMm / 1000,
+        height: defaults.window.heightMm / 1000,
+      }
+    : STANDARD_OPENING_M.window;
 
   drafts.forEach((draft, draftIndex) => {
     const length = toMetres(draft.length, unit);
@@ -92,8 +121,8 @@ export function draftsToSchedule(
           id: `${id}-door-${door}`,
           label: "Door",
           kind: "door",
-          width: STANDARD_OPENING_M.door.width,
-          height: STANDARD_OPENING_M.door.height,
+          width: doorSize.width,
+          height: doorSize.height,
           unit: "m",
         });
       }
@@ -102,8 +131,8 @@ export function draftsToSchedule(
           id: `${id}-window-${window}`,
           label: "Window",
           kind: "window",
-          width: STANDARD_OPENING_M.window.width,
-          height: STANDARD_OPENING_M.window.height,
+          width: windowSize.width,
+          height: windowSize.height,
           unit: "m",
         });
       }
@@ -209,11 +238,66 @@ export function draftsToSchedule(
 }
 
 /**
+ * Which deduction policy a caller wants.
+ *
+ * `structural` takes the whole opening out of the wall, because a block wall is
+ * not built where a window goes. `trade` is the shared finishing policy from
+ * `openings.ts`: nothing for an opening of 0.5 m2 or less, 85% between 0.5 and
+ * 3 m2, and the full area above that. Both live here so a template-fed
+ * calculator states its choice instead of quietly disagreeing with the others.
+ */
+export type ScheduleDeductionPolicy = "trade" | "structural";
+
+/** One wall's openings, in the shape the shared policy reads. */
+function wallOpeningGroups(openings: Opening[]): OpeningGroup[] {
+  const groups: OpeningGroup[] = [];
+  for (const opening of openings) {
+    const widthMm = Math.max(0, (Number(opening.width) || 0) * 1000);
+    const heightMm = Math.max(0, (Number(opening.height) || 0) * 1000);
+    if (widthMm <= 0 || heightMm <= 0) continue;
+    groups.push({
+      category: opening.kind === "window" ? "window" : "internal_door",
+      widthMm,
+      heightMm,
+      count: 1,
+    });
+  }
+  return groups;
+}
+
+/**
+ * Openings deducted from one wall face, using the shared policy rather than a
+ * private rule. The deduction can never exceed the wall it sits in.
+ */
+function wallDeductionM2(
+  openings: Opening[],
+  faceAreaM2: number,
+  policy: ScheduleDeductionPolicy,
+): number {
+  if (openings.length === 0) return 0;
+  const groups = wallOpeningGroups(openings);
+  if (groups.length === 0) return 0;
+  const deduction =
+    policy === "trade"
+      ? tradeDeduction(groups).deductionM2
+      : structuralDeduction(groups).deductionM2;
+  return Math.min(deduction, Math.max(0, faceAreaM2));
+}
+
+/**
  * Totals for the calculators that take an area or a run. Openings are counted
  * once per room copy, which is what makes an identical-room template exact
  * rather than approximate.
+ *
+ * The policy defaults to `structural`, the full-area deduction this function has
+ * always applied, so existing callers keep their numbers. A finishing trade
+ * passes `{ policy: "trade" }` and gets the shared 85% rule instead.
  */
-export function scheduleTotals(schedule: ScheduleInput): ScheduleTotals {
+export function scheduleTotals(
+  schedule: ScheduleInput,
+  options: { policy?: ScheduleDeductionPolicy } = {},
+): ScheduleTotals {
+  const policy = options.policy ?? "structural";
   let wallRunM = 0;
   let grossWallAreaM2 = 0;
   let openingsAreaM2 = 0;
@@ -232,14 +316,11 @@ export function scheduleTotals(schedule: ScheduleInput): ScheduleTotals {
       grossWallAreaM2 += length * height;
       if (height > 0) heights.add(Number(height.toFixed(3)));
 
-      const deduction = (wall.openings ?? []).reduce((total, opening) => {
-        // Every opening this module creates is a standard size, not a measured
-        // one, so it is reported as an assumption to the caller.
-        assumedOpeningCount += 1;
-        return total + (Number(opening.width) || 0) * (Number(opening.height) || 0);
-      }, 0);
-      // Never deduct more than the wall it sits in.
-      openingsAreaM2 += Math.min(deduction, length * height);
+      const openings = wall.openings ?? [];
+      // Every opening this module creates is a standard size, not a measured
+      // one, so it is reported as an assumption to the caller.
+      assumedOpeningCount += openings.length;
+      openingsAreaM2 += wallDeductionM2(openings, length * height, policy);
     }
 
     if (room.floor) {
@@ -276,7 +357,11 @@ export interface HeightGroup {
   grossWallAreaM2: number;
 }
 
-export function groupWallsByHeight(schedule: ScheduleInput): HeightGroup[] {
+export function groupWallsByHeight(
+  schedule: ScheduleInput,
+  options: { policy?: ScheduleDeductionPolicy } = {},
+): HeightGroup[] {
+  const policy = options.policy ?? "structural";
   const groups = new Map<number, HeightGroup>();
 
   for (const room of schedule.rooms) {
@@ -289,12 +374,11 @@ export function groupWallsByHeight(schedule: ScheduleInput): HeightGroup[] {
         groups.get(key) ?? { heightM: key, wallRunM: 0, openingsAreaM2: 0, grossWallAreaM2: 0 };
       group.wallRunM += length;
       group.grossWallAreaM2 += length * height;
-      const deduction = (wall.openings ?? []).reduce(
-        (total, opening) =>
-          total + (Number(opening.width) || 0) * (Number(opening.height) || 0),
-        0,
+      group.openingsAreaM2 += wallDeductionM2(
+        wall.openings ?? [],
+        length * height,
+        policy,
       );
-      group.openingsAreaM2 += Math.min(deduction, length * height);
       groups.set(key, group);
     }
   }

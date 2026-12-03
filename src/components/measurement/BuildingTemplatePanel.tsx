@@ -73,7 +73,7 @@ export function BuildingTemplatePanel({
 
   const makeMetrics = useCallback(
     (drafts: RoomDraft[]) => {
-      const schedule = draftsToSchedule(drafts, unit);
+      const schedule = draftsToSchedule(drafts, unit, { marketCode });
       const totals = scheduleTotals(schedule);
       return {
         schedule,

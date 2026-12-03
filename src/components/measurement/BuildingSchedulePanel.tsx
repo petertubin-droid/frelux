@@ -51,7 +51,10 @@ export function BuildingSchedulePanel({
   const unitLabel = unit === "feet" ? "ft" : "m";
 
   const emit = (drafts: RoomDraft[], nextLabel: string) => {
-    const schedule = draftsToSchedule(drafts, unit, { label: nextLabel });
+    const schedule = draftsToSchedule(drafts, unit, {
+      label: nextLabel,
+      marketCode,
+    });
     setLabel(nextLabel);
     onChange({
       schedule,
@@ -127,7 +130,9 @@ export function BuildingSchedulePanel({
     : undefined;
   const currentLabel = currentPreset?.label ?? "Custom building";
   const totals = rooms.length
-    ? scheduleTotals(draftsToSchedule(rooms, unit, { label: currentLabel }))
+    ? scheduleTotals(
+        draftsToSchedule(rooms, unit, { label: currentLabel, marketCode }),
+      )
     : null;
 
   return (

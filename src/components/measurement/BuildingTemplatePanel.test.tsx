@@ -33,7 +33,7 @@ describe("BuildingTemplatePanel", () => {
     });
     const drafts = presetToRoomDrafts(preset!, defaultPresetUnit("NG"));
     const expected = scheduleTotals(
-      draftsToSchedule(drafts, "feet"),
+      draftsToSchedule(drafts, "feet", { marketCode: "NG" }),
     ).netWallAreaM2;
     expect(
       onChange.mock.calls[onChange.mock.calls.length - 1]?.[0],

@@ -17,6 +17,7 @@ import {} from "@/lib/seo";
 import { track } from "@/lib/analytics";
 import { getSafeError } from "@/lib/safeError";
 import { useAuth } from "@/lib/auth";
+import { openWarrantyCertificatePrint } from "@/lib/estimation/warranty-certificate-document";
 import Container from "@/components/ui/Container";
 import ToolShell from "@/components/tools/ToolShell";
 import {
@@ -233,6 +234,19 @@ export default function WarrantyCertificate() {
                     <p className="mt-1 font-mono text-lg font-semibold">
                       {result.certificate_ref}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openWarrantyCertificatePrint({
+                          result,
+                          estimateRef: selected?.estimate_ref ?? null,
+                          currency: selected?.currency ?? null,
+                        })
+                      }
+                      className="mt-2 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted/50"
+                    >
+                      {t("Download certificate PDF")}
+                    </button>
                   </div>
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${

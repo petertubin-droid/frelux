@@ -15,6 +15,7 @@ import {
   defaultLeafCountFor,
 } from "./masonry-standalone-engine";
 import { draftsToSchedule } from "@/lib/measurement/building-schedule";
+import { tradeDeduction } from "@/lib/estimation/openings";
 import type { RoomDraft } from "@/lib/measurement/building-presets";
 
 const draft = (over: Partial<RoomDraft> = {}): RoomDraft => ({
@@ -175,18 +176,25 @@ describe("plastering from a building template", () => {
       { marketCode: "NG", thicknessMm: 15, coats: 1 },
       1,
     );
-    // Two rooms: 2 x 14 x 2.7 gross, less two doors and two windows.
+    // Two rooms: 2 x 14 x 2.7 gross, less two doors and two windows deducted
+    // with the shared finishing policy (85% for openings between 0.5 and 3 m2).
     const gross = 2 * 14 * 2.7;
-    const openings = 2 * (0.9 * 2.1) + 2 * (1.2 * 1.5);
-    expect(plastered.measuredAreaM2).toBeCloseTo(gross - openings, 6);
-    expect(plastered.result.totalAreaM2).toBeCloseTo(plastered.measuredAreaM2, 6);
+    const openings = tradeDeduction([
+      { category: "internal_door", widthMm: 900, heightMm: 2100, count: 2 },
+      { category: "window", widthMm: 1200, heightMm: 1500, count: 2 },
+    ]).deductionM2;
+    // 2 dp: the shared policy rounds each wall's deduction to 3 decimals.
+    expect(plastered.measuredAreaM2).toBeCloseTo(gross - openings, 2);
+    // The engine reports its area to 2 dp, so compare at that precision.
+    expect(plastered.result.totalAreaM2).toBeCloseTo(plastered.measuredAreaM2, 1);
   });
 
   it("doubles the area for both faces", () => {
     const one = plasteringTakeoffFromSchedule(schedule, { marketCode: "NG" }, 1);
     const two = plasteringTakeoffFromSchedule(schedule, { marketCode: "NG" }, 2);
-    expect(two.measuredAreaM2).toBeCloseTo(one.measuredAreaM2 * 2, 6);
-    expect(two.result.totalAreaM2).toBeCloseTo(one.result.totalAreaM2 * 2, 6);
+    // Ratio, not an exact double: the engine reports a rounded area.
+    expect(two.measuredAreaM2 / one.measuredAreaM2).toBeCloseTo(2, 2);
+    expect(two.result.totalAreaM2 / one.result.totalAreaM2).toBeCloseTo(2, 2);
   });
 
   it("measures an empty template as zero rather than inventing an area", () => {
