@@ -16,7 +16,10 @@ import {
   transcribeQuoteImage,
   type ParsedQuoteItem,
 } from "@/lib/estimation/whatsapp-quote-parser";
-import type { MarketRoleMapping } from "@/lib/estimation/market-materials";
+import type {
+  MarketRoleMapping,
+  MaterialRole,
+} from "@/lib/estimation/market-materials";
 import { formatByCode } from "@/lib/international/currency-format";
 
 interface WhatsAppQuoteImportModalProps {
@@ -136,10 +139,10 @@ export default function WhatsAppQuoteImportModal({
   };
 
   const handleRoleChange = (id: string, newRole: string) => {
+    // An empty choice clears the suggestion rather than storing a blank role.
+    const role = (newRole || null) as MaterialRole | null;
     setParsedItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, suggestedRole: newRole as any } : item,
-      ),
+      prev.map((item) => (item.id === id ? { ...item, suggestedRole: role } : item)),
     );
   };
 

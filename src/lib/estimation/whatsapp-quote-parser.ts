@@ -68,7 +68,7 @@ export function inferMaterialRole(text: string): {
  */
 export function parseQuotedNumber(val: string): number | null {
   if (!val) return null;
-  let clean = val
+  const clean = val
     .trim()
     .replace(
       /^(?:NGN|USD|GBP|EUR|CAD|AUD|ZAR|KES|GHS|INR|JPY|CNY|AED|SAR|XOF|[₦$£€N])\s*/i,
@@ -103,7 +103,7 @@ function cleanWhatsAppPrefix(line: string): string {
   // Strip 10/12/2026, 2:15 PM - Sender:
   cleaned = cleaned.replace(/^[\d/,\s:]+(?:am|pm)?\s*-\s*[^:]+:\s*/i, "");
   // Strip leading list numbers like "1.", "1)", "- "
-  cleaned = cleaned.replace(/^(\d+[\.\)]|\-|\*)\s*/, "");
+  cleaned = cleaned.replace(/^(\d+[.)]|-|\*)\s*/, "");
   return cleaned.trim();
 }
 
@@ -186,7 +186,7 @@ export function parseWhatsAppQuoteText(
     // Pattern 2: Multi-column delimiter (tab, colon, or dashes)
     // e.g. "Cement 500 bags - 4,750,000" or "Iron rod 16mm (2 tons): 3,500,000"
     const colonDashMatch = cleaned.match(
-      /^(.*?)\s*[:\-\—]\s*([₦$£€]?[0-9.,]+[kKmM]?)\s*$/i,
+      /^(.*?)\s*[:\-—]\s*([₦$£€]?[0-9.,]+[kKmM]?)\s*$/i,
     );
     if (colonDashMatch) {
       const descPart = colonDashMatch[1].trim();
