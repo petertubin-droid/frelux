@@ -25,6 +25,11 @@ import {
   type PlasteringCalculationInput,
   type PlasteringCalculationResult,
 } from "./plastering-standalone-engine";
+import {
+  calculateDrywallTakeoff,
+  type DrywallCalculationInput,
+  type DrywallCalculationResult,
+} from "./drywall-standalone-engine";
 import { groupWallsByHeight, scheduleTotals } from "@/lib/measurement/building-schedule";
 import type { ScheduleInput } from "@/lib/takeoff/types";
 
@@ -197,4 +202,114 @@ export function plasteringTakeoffFromSchedule(
   });
 
   return { result, measuredAreaM2, faces };
+}
+
+/** Everything the caller chooses about the partition itself. */
+export type DrywallBuildingConfig = Omit<
+  DrywallCalculationInput,
+  "wallLengthM" | "wallHeightM" | "wallCount" | "openings"
+>;
+
+export interface DrywallBuildingResult {
+  result: DrywallCalculationResult;
+  heightRuns: number;
+  singleRun: boolean;
+  notes: string[];
+}
+
+const DRYWALL_SUM_FIELDS = [
+  "grossWallAreaM2",
+  "openingsAreaM2",
+  "netWallAreaM2",
+  "boardAreaM2",
+  "boardSheets",
+  "studCount",
+  "openingStudCount",
+  "trackLinearMeters",
+  "trackStockPieces",
+  "drywallScrews",
+  "jointTapeLinearMeters",
+  "jointCompoundKg",
+  "insulationAreaM2",
+] as const;
+
+/**
+ * The building template as partition runs.
+ *
+ * A partition is a length at one height, exactly like a masonry wall, so the
+ * building is measured once per height and the results added. Openings come from
+ * the same schedule the other trades read, which is why a door deducted here is
+ * the same door plastering deducts.
+ */
+export function drywallTakeoffFromSchedule(
+  schedule: ScheduleInput,
+  config: DrywallBuildingConfig,
+): DrywallBuildingResult {
+  const groups = groupWallsByHeight(schedule, { policy: "structural" });
+
+  if (groups.length === 0) {
+    const empty = calculateDrywallTakeoff({
+      ...config,
+      wallLengthM: 0,
+      wallHeightM: 0,
+      wallCount: 1,
+    });
+    return {
+      result: empty,
+      heightRuns: 0,
+      singleRun: false,
+      notes: [
+        "No wall with both a length and a height was found, so nothing was measured.",
+      ],
+    };
+  }
+
+  const results = groups.map((group) =>
+    calculateDrywallTakeoff({
+      ...config,
+      wallLengthM: group.wallRunM,
+      wallHeightM: group.heightM,
+      wallCount: 1,
+      openings: openingsForGroup(schedule, group.heightM).map((opening) => ({
+        id: opening.id,
+        widthM: opening.widthM,
+        heightM: opening.heightM,
+        quantity: opening.quantity,
+      })),
+    }),
+  );
+
+  const totals = results.reduce(
+    (acc, result) => {
+      for (const field of DRYWALL_SUM_FIELDS) acc[field] += Number(result[field]) || 0;
+      return acc;
+    },
+    Object.fromEntries(
+      DRYWALL_SUM_FIELDS.map((field) => [field, 0]),
+    ) as Record<(typeof DRYWALL_SUM_FIELDS)[number], number>,
+  );
+
+  const first = results[0];
+  const notes: string[] = [];
+  if (groups.length > 1) {
+    notes.push(
+      `Measured as ${groups.length} height runs (${groups
+        .map((group) => `${group.heightM} m`)
+        .join(", ")}). Sheets and track pieces are rounded up per run.`,
+    );
+  }
+
+  return {
+    result: {
+      ...first,
+      ...totals,
+      boardWastePercent: first.boardWastePercent,
+      studSpacingMm: first.studSpacingMm,
+      boardSizeMm: first.boardSizeMm,
+      trackStockLengthM: first.trackStockLengthM,
+    },
+    heightRuns: groups.length,
+    singleRun: groups.length === 1,
+    notes,
+  };
 }

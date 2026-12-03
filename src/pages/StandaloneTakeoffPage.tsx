@@ -55,6 +55,7 @@ import {
   type MasonryCalculationResult,
 } from "@/lib/estimation/masonry-standalone-engine";
 import {
+  drywallTakeoffFromSchedule,
   masonryTakeoffFromSchedule,
   plasteringTakeoffFromSchedule,
 } from "@/lib/estimation/building-schedule-takeoff";
@@ -247,6 +248,9 @@ export default function StandaloneTakeoffPage({
    * never passed them, so a wall with a door was measured solid.
    */
   const [manualOpenings, setManualOpenings] = useState<OpeningRow[]>([]);
+  /** Drywall: a one-sided lining is a real job, not a mistake. */
+  const [boardSides, setBoardSides] = useState<1 | 2>(2);
+  const [boardLayers, setBoardLayers] = useState<1 | 2>(1);
   const [buildingNotes, setBuildingNotes] = useState<string[]>([]);
   const [values, setValues] = useState<Record<string, string>>({
     length: "10",
@@ -854,16 +858,46 @@ export default function StandaloneTakeoffPage({
               plasterFaces === 1 ? "external_render" : "internal_plaster",
           });
         }
-      } else if (engine === "drywall")
-        next = calculateDrywallTakeoff({
-          marketCode,
-          wallLengthM: lengthM("length"),
-          wallHeightM: lengthM("height"),
-          wallCount: number("count", 1),
-          studSpacingMm: number("spacing", 600),
-          wastePercent: number("waste", 10),
-          boardSides: 2,
-        });
+      } else if (engine === "drywall") {
+        if (building) {
+          const measured = drywallTakeoffFromSchedule(building.schedule, {
+            marketCode,
+            studSpacingMm: number("spacing", 600),
+            wastePercent: number("waste", 10),
+            boardSides,
+            boardLayers,
+          });
+          next = measured.result;
+          setBuildingNotes([
+            `Measured from ${building.label}: ${building.schedule.rooms.length} room${
+              building.schedule.rooms.length === 1 ? "" : "s"
+            }, ${building.totals.wallRunM.toFixed(2)} m of partition run, ${measured.result.openingsAreaM2.toFixed(2)} m² of openings deducted, ${measured.result.openingStudCount} jamb and header studs added.`,
+            ...measured.notes,
+          ]);
+        } else {
+          next = calculateDrywallTakeoff({
+            marketCode,
+            wallLengthM: lengthM("length"),
+            wallHeightM: lengthM("height"),
+            wallCount: number("count", 1),
+            studSpacingMm: number("spacing", 600),
+            wastePercent: number("waste", 10),
+            boardSides,
+            boardLayers,
+            // A door or window in a partition takes board off the face and adds
+            // jamb and header studs. Both are the user's input, not a default.
+            openings:
+              manualOpenings.length > 0
+                ? manualOpenings.map((row) => ({
+                    id: row.id,
+                    widthM: row.widthM,
+                    heightM: row.heightM,
+                    quantity: row.count,
+                  }))
+                : undefined,
+          });
+        }
+      }
       else if (engine === "paving")
         next = calculatePavingTakeoff({
           marketCode,
@@ -1122,7 +1156,9 @@ export default function StandaloneTakeoffPage({
               <p className="mt-1 text-muted-foreground">{bridgeProvenance}</p>
             </div>
           )}
-          {(engine === "masonry" || engine === "plastering") && (
+          {(engine === "masonry" ||
+            engine === "plastering" ||
+            engine === "drywall") && (
             <div className="mb-6 space-y-3">
               <BuildingSchedulePanel
                 marketCode={marketCode}
@@ -1331,6 +1367,43 @@ export default function StandaloneTakeoffPage({
                     {field("count", "Number of similar runs", "walls", 1)}{" "}
                     {field("spacing", "Stud spacing", "mm", 100)}{" "}
                     {field("waste", "Board allowance", "%")}
+                    <label className="mt-3 block max-w-xs text-sm font-medium text-foreground">
+                      {t("Board sides")}
+                      <select
+                        className={INPUT_CLASS}
+                        value={String(boardSides)}
+                        onChange={(event) =>
+                          setBoardSides(event.target.value === "1" ? 1 : 2)
+                        }
+                      >
+                        <option value="2">{t("Both sides boarded")}</option>
+                        <option value="1">{t("One side only")}</option>
+                      </select>
+                    </label>
+                    <label className="mt-3 block max-w-xs text-sm font-medium text-foreground">
+                      {t("Board layers")}
+                      <select
+                        className={INPUT_CLASS}
+                        value={String(boardLayers)}
+                        onChange={(event) =>
+                          setBoardLayers(event.target.value === "2" ? 2 : 1)
+                        }
+                      >
+                        <option value="1">{t("Single layer")}</option>
+                        <option value="2">{t("Two layers")}</option>
+                      </select>
+                    </label>
+                    <div className="mt-4">
+                      <OpeningsEditor
+                        openings={manualOpenings}
+                        onChange={setManualOpenings}
+                        unitSystem="metric"
+                        title="Doors and windows"
+                        description="Each opening takes board off the face and adds two jamb studs and a header to the framing."
+                        deductionPolicy="structural"
+                        variant="bare"
+                      />
+                    </div>
                   </>
                 )}
                 {engine === "paving" && (

@@ -15,6 +15,7 @@ import {
   defaultLeafCountFor,
 } from "./masonry-standalone-engine";
 import { draftsToSchedule } from "@/lib/measurement/building-schedule";
+import { drywallTakeoffFromSchedule } from "./building-schedule-takeoff";
 import { tradeDeduction } from "@/lib/estimation/openings";
 import type { RoomDraft } from "@/lib/measurement/building-presets";
 
@@ -205,5 +206,51 @@ describe("plastering from a building template", () => {
     );
     expect(empty.measuredAreaM2).toBe(0);
     expect(empty.result.totalAreaM2).toBe(0);
+  });
+});
+
+describe("drywall from a building template", () => {
+  it("measures the template's partition runs and deducts its openings", () => {
+    const schedule = draftsToSchedule(
+      [
+        {
+          id: "r1",
+          spaceType: "bedroom",
+          label: "Bedroom",
+          length: 5,
+          width: 4,
+          height: 3,
+          quantity: 1,
+          doors: 1,
+          windows: 1,
+        },
+      ],
+      "meters",
+    );
+    const measured = drywallTakeoffFromSchedule(schedule, {
+      marketCode: "NG",
+      studSpacingMm: 600,
+      wastePercent: 10,
+      boardSides: 2,
+    });
+
+    // One door and one window, at the engine's standard sizes, deducted.
+    expect(measured.result.openingsAreaM2).toBeGreaterThan(0);
+    // Two openings, each adding two jambs and a header.
+    expect(measured.result.openingStudCount).toBe(6);
+    expect(measured.result.netWallAreaM2).toBeLessThan(
+      measured.result.grossWallAreaM2,
+    );
+    expect(measured.heightRuns).toBe(1);
+    expect(measured.singleRun).toBe(true);
+  });
+
+  it("measures nothing, and says so, for a template with no walls", () => {
+    const measured = drywallTakeoffFromSchedule(
+      draftsToSchedule([], "meters"),
+      { marketCode: "NG" },
+    );
+    expect(measured.heightRuns).toBe(0);
+    expect(measured.notes.join(" ")).toContain("nothing was measured");
   });
 });

@@ -48,6 +48,13 @@ describe("Drywall: board quantities", () => {
     expect(withDoor.netWallAreaM2).toBeCloseTo(24 - 1.89, 2);
   });
 
+  it("boards one face when the user says one side only", () => {
+    const one = run({ boardSides: 1 });
+    const two = run({ boardSides: 2 });
+    expect(one.boardAreaM2).toBeCloseTo(two.boardAreaM2 / 2, 2);
+    expect(one.boardSheets).toBeLessThan(two.boardSheets);
+  });
+
   it("uses the market's own board size and framing centres", () => {
     const us = run({ marketCode: "US" });
     // 1219 x 2438 mm is a 4 x 8 ft sheet = 2.972 m2.
@@ -67,6 +74,24 @@ describe("Drywall: framing", () => {
   it("stands studs at the specified centres plus the closing stud", () => {
     // 10 m at 600 centres = 16.67 bays, 17 bays, so 18 studs.
     expect(run().studCount).toBe(18);
+  });
+
+  it("adds two jamb studs and a header for every opening", () => {
+    const bare = run();
+    const withDoor = run({
+      openings: [{ widthM: 0.9, heightM: 2.1, quantity: 1 }],
+    });
+    const withTwoDoors = run({
+      openings: [{ widthM: 0.9, heightM: 2.1, quantity: 2 }],
+    });
+    expect(withDoor.openingStudCount).toBe(3);
+    expect(withDoor.studCount).toBe(bare.studCount + 3);
+    expect(withTwoDoors.openingStudCount).toBe(6);
+    expect(bare.openingStudCount).toBe(0);
+  });
+
+  it("says the framing now includes the opening trimmer", () => {
+    expect(run().marketNotes).toContain("two jamb studs and one header per opening");
   });
 
   it("adds a stud run for every wall in the room", () => {

@@ -40,6 +40,12 @@ export interface DrywallCalculationResult {
   boardWastePercent: number;
   studSpacingMm: number;
   studCount: number;
+  /**
+   * Studs the openings need: two jambs each and one header over the widest
+   * opening on a run. Counted separately so a caller can show why the framing
+   * rose when a door was added.
+   */
+  openingStudCount: number;
   trackLinearMeters: number;
   trackStockLengthM: number;
   trackStockPieces: number;
@@ -421,7 +427,19 @@ export function calculateDrywallTakeoff(
     const runStuds = Math.ceil(wallLengthM / studSpacingM) + 1;
     studCount += runStuds;
   }
-  // Tracks top + bottom for each wall; opening headers and jamb studs not included in base count.
+  // Opening framing. A door or window in a stud wall is not just a hole: it
+  // takes a trimmer (jack) stud on each side and a header across the top, and
+  // the base run count above cannot know they are there. Two jamb studs per
+  // opening plus one header is the usual minimum; engineered lintels, cripples
+  // and deflection heads remain outside this count and are stated as such.
+  const openingCount = (input.openings ?? []).reduce(
+    (total, opening) => total + Math.max(0, Math.round(Number(opening.quantity) || 0)),
+    0,
+  );
+  const openingStudCount = openingCount * 3;
+  studCount += openingStudCount;
+
+  // Tracks top + bottom for each wall.
   const trackLinearMeters =
     wallCount * wallLengthM * 2 * (1 + boardWastePercent / 100);
   const trackStockLengthM = Math.max(
@@ -462,6 +480,7 @@ export function calculateDrywallTakeoff(
     boardWastePercent,
     studSpacingMm,
     studCount,
+    openingStudCount,
     trackLinearMeters: Number(trackLinearMeters.toFixed(2)),
     trackStockLengthM,
     trackStockPieces,
@@ -469,6 +488,6 @@ export function calculateDrywallTakeoff(
     jointTapeLinearMeters,
     jointCompoundKg,
     insulationAreaM2,
-    marketNotes: `${DRYWALL_MARKET_PROFILES[marketCode] ? `Illustrative starting profile for ${marketCode}` : `No maintained profile for ${marketCode}; using generic editable dimensions`}. Not a verified national standard. Confirm product datasheets and local framing specification before procurement. Stud counts exclude engineered jamb, lintel, bracing, services and deflection-head details. Tape and joint compound are counted once per finished face, not once per layer of board.`,
+    marketNotes: `${DRYWALL_MARKET_PROFILES[marketCode] ? `Illustrative starting profile for ${marketCode}` : `No maintained profile for ${marketCode}; using generic editable dimensions`}. Not a verified national standard. Confirm product datasheets and local framing specification before procurement. Stud counts include two jamb studs and one header per opening, and exclude engineered lintels, cripple studs, bracing, services and deflection-head details. Tape and joint compound are counted once per finished face, not once per layer of board.`,
   };
 }
