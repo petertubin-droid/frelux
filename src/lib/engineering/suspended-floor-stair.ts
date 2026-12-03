@@ -843,7 +843,13 @@ export function calculateSuspendedFloorAndStair(
       rebarMassKg: round(rebarMassKg, 1),
       bindingWireKg: round(rebarMassKg * BINDING_WIRE_SHARE, 1),
       formworkM2: round(floors * (slabFormwork + stairFormwork), 2),
-      props: Math.max(slabProps, stairProps),
+      // The slab and the stair need their props at the same time, and the stair
+      // soffit sits in the opening already deducted from the slab net area, so
+      // the two sets do not overlap: they add. Taking the larger of the two
+      // (the previous behaviour) dropped the stair's props entirely and
+      // understated the hire count by about 10%. Props are reused floor to
+      // floor, which is why this is not multiplied by floors, unlike formwork.
+      props: slabProps + stairProps,
     },
     assumptions,
     warnings,
