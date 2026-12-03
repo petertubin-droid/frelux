@@ -23,10 +23,12 @@ describe("SampleBoq", () => {
   it("shows every line with its quantity, unit and rate", () => {
     renderSection();
     const table = screen.getByRole("table");
-    expect(within(table).getByText("Emulsion paint, 20 L pail")).toBeTruthy();
+    expect(
+      within(table).getByText("FRELUX Matt paint, 20 L pail"),
+    ).toBeTruthy();
     expect(within(table).getByText("Painter labour")).toBeTruthy();
-    expect(within(table).getByText("NGN 192,000")).toBeTruthy();
-    expect(within(table).getByText("NGN 359,400")).toBeTruthy();
+    expect(within(table).getByText("NGN 200,000")).toBeTruthy();
+    expect(within(table).getByText("NGN 367,400")).toBeTruthy();
   });
 
   it("marks the line with no verified price as unpriced and keeps it out of the subtotal", () => {

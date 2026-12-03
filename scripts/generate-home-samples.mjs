@@ -116,7 +116,7 @@ const html = `<h2>What a 2 bedroom bungalow costs: worked examples</h2>
 )} for the standard ceiling.</p>
 <h3>Sample 4: paint for the same walls</h3>
 <p>Paint takeoff: ${sample.paint.areaM2} m², two coats, assumed coverage 10 m²/L: ${sample.paint.litres} L, or ${sample.paint.pails} × 20 L pails.</p>
-<p><small>Quantities are engine estimates, not a fixed-price quotation. FRELUX Matt (20 L, ₦50,000) and Satin (20 L, ₦100,000) prices were supplied by the owner and are not independently verified; paint coverage is an assumption. Missing rates or engineering quantities are not estimated. Confirm sizes and rates with your supplier before ordering.</small></p>`;
+<p><small>Quantities are engine estimates, not a quotation. FRELUX Matt (20 L, ₦50,000) and Satin (20 L, ₦100,000) prices were supplied by the owner and are not independently verified; paint coverage is an assumption. Missing rates or engineering quantities are not estimated. Confirm sizes and rates with your supplier before ordering.</small></p>`;
 
 const data = {
   generatedBy: "scripts/generate-home-samples.mjs",
