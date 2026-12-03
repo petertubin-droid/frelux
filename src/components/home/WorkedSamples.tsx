@@ -10,6 +10,7 @@ import { useMarket } from "@/lib/international/market-context";
 import {
   buildFullBuildingSample,
   buildHomeSamples,
+  type FullBuildingTier,
   type SampleRateResolver,
 } from "@/lib/home/bungalow-sample";
 import { marketSampleResolver } from "@/lib/home/market-sample-rates";
@@ -25,6 +26,27 @@ import {
  * Nigeria-reference worked examples. Quantities use the listed takeoff engines;
  * prices are not global, and design-dependent scope remains explicitly excluded.
  */
+/**
+ * What each stage contains, in the reader's terms. A BOQ row that says
+ * "Site & Foundation" leaves a first-time builder guessing, and the caption is
+ * where the sample earns its trust.
+ */
+const STAGE_CAPTIONS: Record<string, string> = {
+  "btr-site_preparation": "Excavation, footing, hardcore and DPC",
+  "btr-ground_floor": "Blinding, sand filling and the ground slab",
+  "btr-walls": "Blocks, mortar, columns and beams",
+  lintels: "Cast over every counted opening",
+  "btr-roofing": "Timber, sheets, ridge caps and fascia",
+  "btr-overhead": "Role labour, supervision and 5% contingency",
+  plastering: "Both faces, 12 mm, 1:4 mix",
+  ceiling: "Boards, channels, cornice and skim",
+  tiling: "600 × 600 porcelain on adhesive",
+  plumbing: "Suites, pipe runs and drainage",
+  electrical: "Points, board, sub-main and earthing",
+  walls: "Primer and two coats of emulsion",
+  openings: "Doors, windows and ironmongery",
+};
+
 export default function WorkedSamples() {
   const { t } = useLanguage();
   const { market, marketCode } = useMarket();
@@ -58,6 +80,14 @@ export default function WorkedSamples() {
       return null;
     }
   }, [marketCode, rates]);
+  // The quantity band reads the middle tier, the specification most buyers
+  // actually build.
+  const standard = full
+    ? (full.tiers.find((tier) => tier.key === "standard") ?? full.tiers[0])
+    : null;
+  // The priced branch only renders when `full` exists, and every sample carries
+  // an economy, standard and luxury tier, so this is never null where it is read.
+  const standardTier = standard as FullBuildingTier;
   const money = (value: number) => formatByCode(value, sample.currency);
   const units = sampleUnitSystem(marketCode);
   const length = (metres: number) => sampleLength(metres, units);
@@ -108,235 +138,308 @@ export default function WorkedSamples() {
 
         {full ? (
           <>
-            {/* ── Sample 1: priced-stage estimate ─────────── */}
-            <div className="mx-auto mt-12 max-w-5xl overflow-hidden rounded-2xl border border-border bg-card shadow-sm dark:border-white/10 dark:bg-background">
-              <div className="border-b border-border px-5 py-4 dark:border-white/10">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  {t("Sample 1 · Build-to-roof reference estimate")}
-                </p>
-                <h3 className="mt-1 font-display text-xl font-bold text-foreground dark:text-primary-foreground">
-                  {full.building.label}
-                </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {full.building.rooms} {t("rooms")} ·{" "}
-                  {length(full.building.lengthM).value} ×{" "}
-                  {length(full.building.widthM).value} {length(1).unit} ·{" "}
-                  {area(full.building.floorAreaM2).value} {area(1).unit}{" "}
-                  {t("floor")} · {area(full.building.wallAreaM2).value}{" "}
-                  {area(1).unit} {t("walls")} · {full.openings.doors}{" "}
-                  {t("doors")} · {full.openings.windows} {t("windows")}
-                </p>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {t(
-                    "The whole building, not just the shell: site and foundation, ground floor, walls and roof, then plastering, ceiling, floor tiling, plumbing, electrical and paint. Every one of those stages is sized by the same FRELUX calculator the tools run. Stages this market has no verified rate for are counted, shown with their quantities, and kept out of the priced total rather than guessed. Room sizes drive the tiling and ceiling takeoffs, lintels are cast over every counted opening, and roof timber is priced from the engine's schedule. Structural frame design, reinforcement, formwork and opening schedules still need project documents.",
-                  )}
-                </p>
+            {/* ── Sample 1: the whole building, priced ─────────── */}
+            <div className="mx-auto mt-12 max-w-5xl overflow-hidden rounded-3xl border border-border/80 bg-card shadow-[0_1px_2px_rgba(15,23,42,0.05),0_24px_60px_-24px_rgba(15,23,42,0.25)] dark:border-white/10 dark:bg-background">
+              <div className="border-b border-border/70 bg-muted/30 px-6 py-6 sm:px-8 dark:border-white/10 dark:bg-white/[0.03]">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-purple">
+                      {t("Sample 1 · Full building, ground floor to roof")}
+                    </p>
+                    <h3 className="mt-2 font-display text-2xl font-bold tracking-tight text-foreground dark:text-primary-foreground">
+                      {full.building.label}
+                    </h3>
+                    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+                      <span>
+                        {full.building.rooms} {t("rooms")}
+                      </span>
+                      <span aria-hidden className="text-border">
+                        ·
+                      </span>
+                      <span>
+                        {length(full.building.lengthM).value} ×{" "}
+                        {length(full.building.widthM).value} {length(1).unit}
+                      </span>
+                      <span aria-hidden className="text-border">
+                        ·
+                      </span>
+                      <span>
+                        {area(full.building.floorAreaM2).value} {area(1).unit}{" "}
+                        {t("floor")}
+                      </span>
+                      <span aria-hidden className="text-border">
+                        ·
+                      </span>
+                      <span>
+                        {area(full.building.wallAreaM2).value} {area(1).unit}{" "}
+                        {t("walls")}
+                      </span>
+                      <span aria-hidden className="text-border">
+                        ·
+                      </span>
+                      <span>
+                        {full.openings.doors} {t("doors")} ·{" "}
+                        {full.openings.windows} {t("windows")}
+                      </span>
+                    </p>
+                  </div>
+                  <span className="rounded-full border border-border/80 bg-background px-3 py-1 text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                    {t("13 stages priced")}
+                  </span>
+                </div>
               </div>
 
-              <div className="space-y-5 px-5 py-6">
-                {full.tiers.map((tier) => {
-                  const maxTotal = Math.max(
-                    ...full.tiers.map((entry) => entry.pricedTotal),
-                  );
-                  return (
-                    <div key={tier.key}>
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <p className="text-sm font-semibold text-foreground dark:text-primary-foreground">
-                          {t(tier.label)}
-                        </p>
-                        <p className="text-sm font-bold text-brand-purple">
-                          {money(tier.pricedTotal)}
-                        </p>
-                      </div>
+              <div className="px-6 py-6 sm:px-8">
+                {/* Tier summary */}
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {full.tiers.map((tier) => {
+                    const maxTotal = Math.max(
+                      ...full.tiers.map((entry) => entry.pricedTotal),
+                    );
+                    const perM2 =
+                      full.building.floorAreaM2 > 0
+                        ? tier.pricedTotal / full.building.floorAreaM2
+                        : null;
+                    return (
                       <div
-                        className="mt-2 flex h-6 w-full overflow-hidden rounded-md bg-muted"
-                        role="img"
-                        aria-label={t(
-                          `${tier.label} priced-stage estimate ${money(tier.pricedTotal)}`,
-                        )}
+                        key={tier.key}
+                        className="rounded-2xl border border-border/80 bg-gradient-to-b from-background to-muted/40 p-5 dark:border-white/10 dark:from-background dark:to-white/[0.04]"
                       >
-                        <div
-                          className="bg-brand-purple"
-                          style={{
-                            width: `${(tier.pricedTotal / maxTotal) * 100}%`,
-                          }}
-                        />
-                      </div>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {tier.stages
-                          .filter((stage) => stage.priced)
-                          .map(
-                            (stage) =>
-                              `${t(stage.label)} ${money(stage.total ?? 0)}`,
-                          )
-                          .join(" · ")}
-                      </p>
-                      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
-                        {[
-                          {
-                            label: t("Cement"),
-                            value: `${tier.totals.cementBags} ${t("bags")}`,
-                          },
-                          {
-                            label: t("Sharp sand"),
-                            value: `${volume(tier.totals.sandM3).value} ${volume(1).unit}`,
-                          },
-                          {
-                            label: t("Granite"),
-                            value: `${volume(tier.totals.graniteM3).value} ${volume(1).unit}`,
-                          },
-                          {
-                            label: t("Blocks"),
-                            value: `${tier.totals.blocks} ${t("pcs")}`,
-                          },
-                          {
-                            label: t("Roofing sheets"),
-                            value: `${tier.totals.roofingSheets} ${t("pcs")}`,
-                          },
-                          {
-                            label: t("Floor tiles"),
-                            value: `${tier.totals.tileBoxes} ${t("boxes")}`,
-                          },
-                          {
-                            label: t("Materials"),
-                            value: money(tier.totals.materialsCost),
-                          },
-                          {
-                            label: t("Labour"),
-                            value: money(tier.totals.labourCost),
-                          },
-                        ].map((item) => (
-                          <div
-                            key={item.label}
-                            className="flex justify-between gap-2 border-b border-border/50 pb-0.5"
-                          >
-                            <dt className="text-muted-foreground">
-                              {item.label}
-                            </dt>
-                            <dd className="font-semibold text-foreground">
-                              {item.value}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-                      <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                        {t("Not in the total")}:{" "}
-                        {tier.unpriced
-                          .map((item) => `${item.label} (${item.detail})`)
-                          .join("; ")}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {t(tier.note)}
-                      </p>
-                    </div>
-                  );
-                })}
-
-                <table className="w-full text-sm">
-                  <caption className="sr-only">
-                    {t(
-                      "Bill of quantities by stage for the 2 bedroom bungalow, in the three finish tiers",
-                    )}
-                  </caption>
-                  <thead>
-                    <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                      <th scope="col" className="py-1">
-                        {t("Stage")}
-                      </th>
-                      {full.tiers.map((tier) => (
-                        <th
-                          scope="col"
-                          key={tier.key}
-                          className="py-1 text-right"
-                        >
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                           {t(tier.label)}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {full.tiers[0].stages.map((stage, index) => (
-                      <tr
-                        key={stage.key}
-                        className="border-t border-border/60 dark:border-white/10"
-                      >
-                        <th
-                          scope="row"
-                          className="py-1.5 text-left font-medium"
-                        >
-                          {t(stage.label)}
-                        </th>
-                        {full.tiers.map((tier) => {
-                          const row = tier.stages[index];
-                          return (
-                            <td key={tier.key} className="py-1.5 text-right">
-                              {row.priced && row.total !== null
-                                ? money(row.total)
-                                : t("rate required")}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="border-t border-border font-semibold dark:border-white/10">
-                      <th scope="row" className="py-2 text-left">
-                        {t("Total, priced stages only")}
-                      </th>
-                      {full.tiers.map((tier) => (
-                        <td
-                          key={tier.key}
-                          className="py-2 text-right text-brand-purple"
-                        >
+                        </p>
+                        <p className="mt-3 font-display text-[26px] font-bold leading-none tracking-tight tabular-nums text-foreground dark:text-primary-foreground">
                           {money(tier.pricedTotal)}
-                        </td>
-                      ))}
-                    </tr>
-                  </tfoot>
-                </table>
-
-                <p className="text-xs text-muted-foreground">
-                  {t("Structure to roof")}: {money(full.structure.grandTotal)}{" "}
-                  {t("from the Build-to-Roof engine")} · {t("plastering")}{" "}
-                  {money(full.plastering.cost)} (
-                  {area(full.plastering.areaM2).value} {area(1).unit},{" "}
-                  {full.plastering.cementBags} {t("bags")},{" "}
-                  {volume(full.plastering.sandM3).value} {volume(1).unit}{" "}
-                  {t("sand")}) · {t("structure rates")}:{" "}
-                  {full.structure.priceSource} · {full.structure.priceDate}
-                </p>
-                <details className="rounded-lg border border-border/70 px-3 py-2 text-xs dark:border-white/10">
-                  <summary className="cursor-pointer font-medium text-foreground">
-                    {t("Paint quantities, unit prices and sources")}
-                  </summary>
-                  <div className="mt-3 space-y-3">
-                    {full.tiers.map((tier) => {
-                      const stage = tier.stages.find(
-                        (entry) => entry.key === "walls",
-                      );
-                      return (
-                        <div key={tier.key}>
-                          <p className="font-semibold">{t(tier.label)}</p>
-                          {stage?.lines.map((line) => (
-                            <p
-                              key={`${tier.key}-${line.label}`}
-                              className="mt-1 text-muted-foreground"
-                            >
-                              {line.label}: {line.quantity} {line.unit} ×{" "}
-                              {line.rate === null
-                                ? t("unpriced")
-                                : `${money(line.rate)} each`}{" "}
-                              ={" "}
-                              {line.cost === null
-                                ? t("unpriced")
-                                : money(line.cost)}{" "}
-                              · {line.basis} · {line.source}
-                            </p>
-                          ))}
+                        </p>
+                        <p className="mt-2 text-[12px] text-muted-foreground">
+                          {perM2 ? (
+                            <>
+                              {money(perM2)} {t("per m²")} ·{" "}
+                            </>
+                          ) : null}
+                          {tier.stages.filter((stage) => stage.priced).length}{" "}
+                          {t("stages")}
+                        </p>
+                        <div
+                          className="mt-4 h-[3px] w-full overflow-hidden rounded-full bg-border/70"
+                          role="img"
+                          aria-label={t(
+                            `${tier.label} full building estimate ${money(tier.pricedTotal)}`,
+                          )}
+                        >
+                          <div
+                            className="h-full rounded-full bg-brand-purple"
+                            style={{
+                              width: `${(tier.pricedTotal / maxTotal) * 100}%`,
+                            }}
+                          />
                         </div>
-                      );
-                    })}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Bill of quantities */}
+                <div className="mt-8 overflow-hidden rounded-2xl border border-border/80 dark:border-white/10">
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[620px] border-collapse text-sm">
+                      <caption className="sr-only">
+                        {t(
+                          "Bill of quantities by stage for the 2 bedroom bungalow, in the three finish tiers",
+                        )}
+                      </caption>
+                      <thead>
+                        <tr className="bg-foreground text-background dark:bg-white/[0.08] dark:text-primary-foreground">
+                          <th
+                            scope="col"
+                            className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.14em]"
+                          >
+                            {t("Stage")}
+                          </th>
+                          {full.tiers.map((tier) => (
+                            <th
+                              scope="col"
+                              key={tier.key}
+                              className="px-5 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.14em]"
+                            >
+                              {t(tier.label)}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border/60 dark:divide-white/10">
+                        {full.tiers[0].stages.map((stage, index) => (
+                          <tr
+                            key={stage.key}
+                            className="transition-colors hover:bg-muted/40 dark:hover:bg-white/[0.03]"
+                          >
+                            <th scope="row" className="px-5 py-3 text-left">
+                              <span className="block text-[13px] font-semibold text-foreground dark:text-primary-foreground">
+                                {t(stage.label)}
+                              </span>
+                              {STAGE_CAPTIONS[stage.key] ? (
+                                <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
+                                  {t(STAGE_CAPTIONS[stage.key])}
+                                </span>
+                              ) : null}
+                            </th>
+                            {full.tiers.map((tier) => {
+                              const row = tier.stages[index];
+                              return (
+                                <td
+                                  key={tier.key}
+                                  className="px-5 py-3 text-right align-middle text-[13px] tabular-nums text-foreground dark:text-primary-foreground"
+                                >
+                                  {row.priced && row.total !== null
+                                    ? money(row.total)
+                                    : t("rate required")}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className="border-t-2 border-border bg-muted/50 dark:border-white/15 dark:bg-white/[0.05]">
+                          <th
+                            scope="row"
+                            className="px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+                          >
+                            {t("Total, every stage")}
+                          </th>
+                          {full.tiers.map((tier) => (
+                            <td
+                              key={tier.key}
+                              className="px-5 py-4 text-right font-display text-[15px] font-bold tabular-nums text-brand-purple"
+                            >
+                              {money(tier.pricedTotal)}
+                            </td>
+                          ))}
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Quantities the buyer shops for */}
+                <div className="mt-8">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    {t("What you buy, standard tier")}
+                  </p>
+                  <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/80 bg-border/60 sm:grid-cols-3 lg:grid-cols-6 dark:border-white/10 dark:bg-white/10">
+                    {[
+                      {
+                        label: t("Cement"),
+                        value: `${standardTier.totals.cementBags}`,
+                        unit: t("bags"),
+                      },
+                      {
+                        label: t("Blocks"),
+                        value: `${standardTier.totals.blocks}`,
+                        unit: t("pcs"),
+                      },
+                      {
+                        label: t("Sharp sand"),
+                        value: volume(standardTier.totals.sandM3).value,
+                        unit: volume(1).unit,
+                      },
+                      {
+                        label: t("Granite"),
+                        value: volume(standardTier.totals.graniteM3).value,
+                        unit: volume(1).unit,
+                      },
+                      {
+                        label: t("Roofing sheets"),
+                        value: `${standardTier.totals.roofingSheets}`,
+                        unit: t("pcs"),
+                      },
+                      {
+                        label: t("Floor tiles"),
+                        value: `${standardTier.totals.tileBoxes}`,
+                        unit: t("boxes"),
+                      },
+                    ].map((item) => (
+                      <div
+                        key={item.label}
+                        className="bg-card px-4 py-3.5 dark:bg-background"
+                      >
+                        <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                          {item.label}
+                        </dt>
+                        <dd className="mt-1.5 font-display text-lg font-bold leading-none tabular-nums text-foreground dark:text-primary-foreground">
+                          {item.value}
+                          <span className="ml-1 text-[11px] font-medium text-muted-foreground">
+                            {item.unit}
+                          </span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+
+                {/* Provenance and the one remaining gap */}
+                <div className="mt-6 flex flex-col gap-3 border-t border-border/70 pt-5 text-[12px] text-muted-foreground sm:flex-row sm:items-start sm:justify-between dark:border-white/10">
+                  <p className="max-w-2xl">
+                    {t("Structure to roof")}:{" "}
+                    <span className="font-semibold text-foreground dark:text-primary-foreground">
+                      {money(full.structure.grandTotal)}
+                    </span>{" "}
+                    {t("from the Build-to-Roof engine")} · {t("plastering")}{" "}
+                    {money(full.plastering.cost)} · {t("rates")}:{" "}
+                    {full.structure.priceSource} · {full.structure.priceDate}
+                  </p>
+                  <p className="max-w-sm sm:text-right">
+                    {t("Not in the total")}:{" "}
+                    {standardTier.unpriced.map((item) => item.label).join(", ")}{" "}
+                    ({t("needs a project design schedule")})
+                  </p>
+                </div>
+
+                <details className="mt-4 rounded-xl border border-border/70 px-4 py-3 text-xs dark:border-white/10">
+                  <summary className="cursor-pointer text-[12px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    {t("How this estimate is built")}
+                  </summary>
+                  <div className="mt-4 space-y-4 text-[12px] leading-relaxed text-muted-foreground">
+                    <p>
+                      {t(
+                        "The whole building, not just the shell: site and foundation, ground floor, walls and roof, then plastering, ceiling, floor tiling, plumbing, electrical and paint. Every stage is sized by the same FRELUX calculator the tools run, and plumbing and electrical are priced from the Buildocrat Nigeria rate book, dated 25 November 2026, whose installed rates already include material, waste and the tradesman's labour. Room sizes drive the tiling and ceiling takeoffs, lintels are cast over every counted opening, and roof timber is priced from the engine's schedule. Preliminaries and contingency are applied once, above the stages, so nothing is counted twice.",
+                      )}
+                    </p>
+                    <p>
+                      {t(
+                        "Structural frame design, reinforcement and formwork still need a project engineer's schedule, which is why that one package is named below the total instead of being guessed.",
+                      )}
+                    </p>
+                    <div className="space-y-3">
+                      {full.tiers.map((tier) => {
+                        const stage = tier.stages.find(
+                          (entry) => entry.key === "walls",
+                        );
+                        return (
+                          <div key={tier.key}>
+                            <p className="font-semibold text-foreground dark:text-primary-foreground">
+                              {t(tier.label)} · {t("paint")}
+                            </p>
+                            {stage?.lines.map((line) => (
+                              <p
+                                key={`${tier.key}-${line.label}`}
+                                className="mt-1"
+                              >
+                                {line.label}: {line.quantity} {line.unit} ×{" "}
+                                {line.rate === null
+                                  ? t("unpriced")
+                                  : `${money(line.rate)} each`}{" "}
+                                ={" "}
+                                {line.cost === null
+                                  ? t("unpriced")
+                                  : money(line.cost)}{" "}
+                                · {line.basis} · {line.source}
+                              </p>
+                            ))}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </details>
               </div>
@@ -387,13 +490,12 @@ export default function WorkedSamples() {
               </div>
               {sample.walls.system === "timber_frame" ? (
                 <div>
-                  <dt className="text-muted-foreground">{t("Sheathing and board")}</dt>
+                  <dt className="text-muted-foreground">
+                    {t("Sheathing and board")}
+                  </dt>
                   <dd className="font-bold">
                     {sample.walls.lines
-                      .filter(
-                        (line) =>
-                          line.unit === "sheets",
-                      )
+                      .filter((line) => line.unit === "sheets")
                       .map((line) => `${line.quantity} × ${line.label}`)
                       .join(" · ")}
                   </dd>

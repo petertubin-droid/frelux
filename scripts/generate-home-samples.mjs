@@ -163,14 +163,30 @@ function formatStripMoney(value, currency) {
 
 const html = `<h2>What a 2 bedroom bungalow costs: worked examples</h2>
 <p>${escape(sample.building.label)} (${sample.building.rooms} rooms, ${sample.building.wallAreaM2} m² walls, ${sample.building.floorAreaM2} m² floor), costed stage by stage by the same engines.</p>
-<h3>Sample 1: whole-building reference estimate (priced stages only)</h3>
-<p>It prices the whole building: foundation, ground floor, walls and roof (${escape(money(full.structure.grandTotal))}), plastering (${escape(money(full.plastering.cost))}), ceiling, tiling, plumbing, wiring, paint. Plumbing and electrical are sized by their engines and stay out of the priced total: this market has no verified pipe or cable rates.</p>
+<h3>Sample 1: full building, ground floor to roof</h3>
+<p>Every stage of the same bungalow, priced: site and foundation, ground floor, walls, lintels, roof, preliminaries and contingency, plastering, ceiling, floor tiling, plumbing, electrical, paint, doors and windows. Structure to roof ${escape(
+  money(full.structure.grandTotal),
+)}, plastering ${escape(
+  money(full.plastering.cost),
+)}, and the services from the Buildocrat Nigeria rate book dated 25 November 2026, whose installed rates already include material, waste and the tradesman's labour.</p>
+<table><caption>Full building cost, ${escape(
+  full.currency,
+)}, three finish tiers</caption><thead><tr><th scope="col">Finish</th><th scope="col">Total</th><th scope="col">Per m²</th></tr></thead><tbody>${full.tiers
+  .map(
+    (tier) =>
+      `<tr><th scope="row">${escape(tier.label)}</th><td>${escape(
+        money(tier.pricedTotal),
+      )}</td><td>${escape(
+        money(tier.pricedTotal / full.building.floorAreaM2),
+      )}</td></tr>`,
+  )
+  .join("")}</tbody></table>
 <table><caption>Bill of quantities by stage, ${escape(
   full.currency,
 )}, three finish tiers</caption><thead><tr><th scope="col">Stage</th>${full.tiers
   .map((tier) => `<th scope="col">${escape(tier.label)}</th>`)
   .join("")}</tr></thead><tbody>${fullRows}</tbody></table>
-<p>Priced-stage totals only: ${full.tiers.map((tier) => `${escape(tier.label)} ${escape(money(tier.pricedTotal))}`).join(", ")}.</p>
+<p>Every stage is priced. The one package still out is the engineer-designed structural frame and reinforcement, which needs a project schedule rather than a market rate.</p>
 <h3>Sample 2: masonry and blockwork for the same bungalow</h3>
 <p>${escape(sample.blockwork.blockName)}: ${sample.blockwork.blocks.toLocaleString("en-NG")} blocks at ${sample.blockwork.blocksPerM2} per m² of wall (10 mm joint, 5% waste), ${sample.blockwork.cementBags} bags of cement and ${sample.blockwork.sandM3} m³ of sand, ${escape(
   money(sample.blockwork.cost),

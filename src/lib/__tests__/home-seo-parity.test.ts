@@ -154,7 +154,7 @@ describe("sample bill of quantities", () => {
     expect(home).toMatch(
       /<h2>What a 2 bedroom bungalow costs: worked examples<\/h2>/,
     );
-    expect(home).toMatch(/Sample 1: whole-building reference estimate/);
+    expect(home).toMatch(/Sample 1: full building, ground floor to roof/);
     expect(home).toMatch(/Sample 2: masonry and blockwork/);
     expect(home).toContain(
       HOME_SAMPLES.blockwork.blocks.toLocaleString("en-NG"),
