@@ -2,6 +2,8 @@ import Hero from "@/components/home/Hero";
 import ChooseProject from "@/components/home/ChooseProject";
 import HowItWorks from "@/components/home/HowItWorks";
 const WorkedSamples = lazy(() => import("@/components/home/WorkedSamples"));
+const HomeConverter = lazy(() => import("@/components/home/HomeConverter"));
+const MapWeatherBand = lazy(() => import("@/components/home/MapWeatherBand"));
 const ToolsSection = lazy(() => import("@/components/home/ToolsSection"));
 const FeaturesSection = lazy(() => import("@/components/home/FeaturesSection"));
 const TestimonialsSection = lazy(
@@ -192,6 +194,22 @@ export default function Home() {
       {/* What FRELUX is: clear headline + primary CTA */}
       <Hero />
 
+      {/* The samples lead: a visitor sees what the site produces, priced in
+          their own market, before anything about the site itself. */}
+      <Suspense fallback={<SectionSkeleton minHeight={520} />}>
+        <WorkedSamples />
+      </Suspense>
+
+      {/* Then the two things a reader reaches for next: a converter for the
+          units their drawings use, and the map that sets their market. */}
+      <Suspense fallback={<SectionSkeleton minHeight={320} />}>
+        <HomeConverter />
+      </Suspense>
+
+      <Suspense fallback={<SectionSkeleton minHeight={420} />}>
+        <MapWeatherBand />
+      </Suspense>
+
       {/* The worked examples below carry the weight the globe and the
           community band used to: a visitor sees what the site produces before
           they see what it says about itself. Both bands are still mounted on
@@ -224,12 +242,6 @@ export default function Home() {
 
       {/* How FRELUX Works, 4-step process */}
       <HowItWorks />
-
-      {/* The document itself: a worked example with the same numbers as the
-          downloadable PDF, so a buyer sees the output before entering anything. */}
-      <Suspense fallback={<SectionSkeleton minHeight={520} />}>
-        <WorkedSamples />
-      </Suspense>
 
       {/* Sample 4, the paint calculator, last: it is the tool most visitors
           arrive for, so it closes the run of examples rather than opening it. */}

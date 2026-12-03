@@ -27,7 +27,13 @@ import {
   BUNDLED_BOOK_VERSION,
   BUNDLED_POP_MATERIALS,
 } from "@/lib/international/bundled-price-books";
-import { findBuildingPreset } from "@/lib/measurement/building-presets";
+import {
+  findBuildingPreset,
+  getBuildingPresets,
+  type BuildingPreset,
+} from "@/lib/measurement/building-presets";
+import { currencySymbolOrCode } from "@/lib/international/currency-format";
+import { getCountryCurrency } from "@/lib/international/countries";
 import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
 import { calculateMasonryTakeoff } from "@/lib/estimation/masonry-standalone-engine";
 import { calculateGermanFloor } from "@/lib/estimation/german-floor";
@@ -56,6 +62,41 @@ import { litresToBuckets } from "@/lib/estimation/painting-engine";
 export const SAMPLE_MARKET = "NG";
 export const SAMPLE_CURRENCY = "NGN";
 export const SAMPLE_CURRENCY_SYMBOL = "₦";
+
+/**
+ * The market the sample is built for.
+ *
+ * The builders are synchronous and set this at entry, so a page asking for the
+ * United States is priced from the United States book rather than Nigerian
+ * rates relabelled. Every exported builder sets it, so a stale value cannot
+ * leak from one call into the next.
+ */
+let activeMarket: string = SAMPLE_MARKET;
+
+/** One market rate, in the shape the bundled book uses. */
+export interface SampleRate {
+  p: number;
+  c: string;
+  v: string;
+  s: string | null;
+}
+
+/** Looks a material up in the visitor's own market book. */
+export type SampleRateResolver = (
+  slug: string,
+) => SampleRate | null | undefined;
+
+/** Set per build, so one market's rates cannot leak into another's sample. */
+let activeRates: SampleRateResolver | null = null;
+
+/** Currency and symbol for a market, falling back to the reference market. */
+export function sampleCurrencyFor(marketCode: string): {
+  code: string;
+  symbol: string;
+} {
+  const code = getCountryCurrency(marketCode) ?? SAMPLE_CURRENCY;
+  return { code, symbol: currencySymbolOrCode(code) };
+}
 export const SAMPLE_PRESET_ID = "wa-2br-bungalow";
 /** 2 coats at the site's own default coverage of 10 m² per litre. */
 const PAINT_COATS = 2;
@@ -150,7 +191,7 @@ function pricedLine(
   slug: string,
   basis: string,
 ): SampleLine {
-  const price = getBundledPrice(slug, SAMPLE_MARKET);
+  const price = activeRates?.(slug) ?? getBundledPrice(slug, activeMarket);
   if (!price) {
     return {
       label,
@@ -158,7 +199,7 @@ function pricedLine(
       unit,
       rate: null,
       cost: null,
-      source: `No ${SAMPLE_MARKET} price in the bundled book for ${slug}`,
+      source: `No ${activeMarket} price in the bundled book for ${slug}`,
       basis,
     };
   }
@@ -185,14 +226,31 @@ function sumCost(lines: SampleLine[]): number {
   );
 }
 
-/** The building the samples describe: the catalogue's 2-bedroom bungalow. */
-export function sampleBuilding() {
-  const preset = findBuildingPreset(SAMPLE_MARKET, SAMPLE_PRESET_ID);
-  if (!preset) {
+/**
+ * The building the samples describe.
+ *
+ * Each market has its own housing profile, so a United States visitor is
+ * measured on the two bedroom type that market builds, not on a West African
+ * bungalow relabelled. The reference preset is preferred where a market carries
+ * it; otherwise the market's own two bedroom type is used, and only when the
+ * profile has no two bedroom type does the reference preset stand in.
+ */
+export function resolveSamplePreset(marketCode: string): BuildingPreset {
+  const presets = getBuildingPresets(marketCode);
+  const preferred =
+    presets.find((preset) => preset.id === SAMPLE_PRESET_ID) ??
+    presets.find((preset) => /2br/.test(preset.id)) ??
+    presets[0];
+  if (!preferred) {
     throw new Error(
-      `The ${SAMPLE_PRESET_ID} preset is missing from the ${SAMPLE_MARKET} catalogue, so the homepage sample cannot be measured.`,
+      `No building preset is available for ${marketCode}, so the homepage sample cannot be measured.`,
     );
   }
+  return preferred;
+}
+
+export function sampleBuilding() {
+  const preset = resolveSamplePreset(activeMarket);
   const applied = createAppliedBuildingFromPreset(preset);
   return { preset, totals: applied.totals };
 }
@@ -221,7 +279,7 @@ type PopCatalogueRow = (typeof BUNDLED_POP_MATERIALS)[number];
 function popRow(name: string): PopCatalogueRow | undefined {
   return BUNDLED_POP_MATERIALS.find(
     (row: PopCatalogueRow) =>
-      row.name === name && (row.market ?? "").toUpperCase() === SAMPLE_MARKET,
+      row.name === name && (row.market ?? "").toUpperCase() === activeMarket,
   );
 }
 
@@ -440,8 +498,8 @@ function ceilingPackage(
         days: 2,
       } as never,
       materials as never,
-      SAMPLE_CURRENCY,
-      SAMPLE_CURRENCY_SYMBOL,
+      sampleCurrencyFor(activeMarket).code,
+      sampleCurrencyFor(activeMarket).symbol,
     );
     totalArea += result.ceilingArea * qty;
     for (const material of result.materials) {
@@ -489,7 +547,7 @@ function ceilingPackage(
       rate,
       cost,
       source: row
-        ? `Bundled POP catalogue, ${SAMPLE_MARKET} · ${row.currency}`
+        ? `Bundled POP catalogue, ${activeMarket} · ${row.currency}`
         : "Catalogue row not matched",
       basis: isLabour
         ? `${round(totalArea, 2)} m² of ceiling across ${rooms.length} room types`
@@ -511,7 +569,7 @@ function ceilingPackage(
       unit: "m²",
       rate,
       cost: round(totalArea * rate, 2),
-      source: `Bundled POP catalogue labour rate, ${SAMPLE_MARKET}`,
+      source: `Bundled POP catalogue labour rate, ${activeMarket}`,
       basis: `${round(totalArea, 2)} m² of ceiling at the catalogue's per-m² rate`,
     });
   }
@@ -536,14 +594,19 @@ function ceilingPackage(
  * Pure and deterministic, so the prerenderer, the page and the tests all get
  * the same numbers.
  */
-export function buildHomeSamples(): HomeSamples {
+export function buildHomeSamples(
+  marketCode: string = SAMPLE_MARKET,
+  rates: SampleRateResolver | null = null,
+): HomeSamples {
+  activeMarket = marketCode.toUpperCase();
+  activeRates = rates;
   const { preset, totals } = sampleBuilding();
   const wallAreaM2 = round(totals.netWallAreaM2, 2);
   const floorAreaM2 = round(totals.floorAreaM2, 2);
 
   // ── Blockwork ──────────────────────────────────────────────────────────
   const masonry = calculateMasonryTakeoff({
-    marketCode: SAMPLE_MARKET,
+    marketCode: activeMarket,
     wallLengthM: wallAreaM2 / (totals.wallHeights[0] ?? preset.wallHeightM),
     wallHeightM: totals.wallHeights[0] ?? preset.wallHeightM,
     wallCount: 1,
@@ -579,7 +642,7 @@ export function buildHomeSamples(): HomeSamples {
   // ── Floor slab ─────────────────────────────────────────────────────────
   const side = Math.sqrt(floorAreaM2);
   const floor = calculateGermanFloor({
-    market: SAMPLE_MARKET,
+    market: activeMarket,
     lengthM: side,
     widthM: side,
     slabMm: 100,
@@ -695,9 +758,9 @@ export function buildHomeSamples(): HomeSamples {
       areaM2: wallAreaM2,
     },
     tiers,
-    market: SAMPLE_MARKET,
-    currency: SAMPLE_CURRENCY,
-    currencySymbol: SAMPLE_CURRENCY_SYMBOL,
+    market: activeMarket,
+    currency: sampleCurrencyFor(activeMarket).code,
+    currencySymbol: sampleCurrencyFor(activeMarket).symbol,
     priceBookVersion: BUNDLED_BOOK_VERSION,
     pricedOn: "Mixed source dates; see line-level source notes",
   };
@@ -824,7 +887,12 @@ function stageTotals(stages: FullBuildingStage[]): FullBuildingTier["totals"] {
 }
 
 /** The whole building, costed ground floor to roof, in the three tiers. */
-export function buildFullBuildingSample(): FullBuildingSample {
+export function buildFullBuildingSample(
+  marketCode: string = SAMPLE_MARKET,
+  rates: SampleRateResolver | null = null,
+): FullBuildingSample {
+  activeMarket = marketCode.toUpperCase();
+  activeRates = rates;
   const { preset, totals } = sampleBuilding();
   const applied = createAppliedBuildingFromPreset(preset);
   const envelope = derivedBuildingEnvelope(applied);
@@ -851,7 +919,7 @@ export function buildFullBuildingSample(): FullBuildingSample {
   const structure = calculateBuildToRoof({
     project_name: `${preset.label} (homepage sample)`,
     location: "Lagos",
-    market_code: SAMPLE_MARKET,
+    market_code: activeMarket,
     building_type: "bungalow",
     number_of_floors: 1,
     measurement_unit: "m",
@@ -890,7 +958,7 @@ export function buildFullBuildingSample(): FullBuildingSample {
   // ── Plastering, both faces of the measured wall area ────────────────────
   const plasterAreaM2 = round(wallAreaM2 * 2, 2);
   const plastering = calculatePlasteringTakeoff({
-    marketCode: SAMPLE_MARKET,
+    marketCode: activeMarket,
     surfaceAreaM2: plasterAreaM2,
     applicationType: "sand_cement",
     thicknessMm: 12,
@@ -1117,7 +1185,7 @@ export function buildFullBuildingSample(): FullBuildingSample {
   const tileMaterial = (category: string) =>
     BUNDLED_TILE_MATERIALS.find(
       (material) =>
-        material.market === SAMPLE_MARKET && material.category === category,
+        material.market === activeMarket && material.category === category,
     );
   const adhesive = tileMaterial("adhesive");
   const grout = tileMaterial("grout");
@@ -1130,7 +1198,7 @@ export function buildFullBuildingSample(): FullBuildingSample {
   // The book prices porcelain by the square metre; the engine buys it by the
   // box. A 600 x 600 box of four covers 1.44 m², and that conversion is shown
   // in the line's basis rather than hidden inside the rate.
-  const tileBook = getBundledPrice("porcelain-tile-600x600-m2", SAMPLE_MARKET);
+  const tileBook = getBundledPrice("porcelain-tile-600x600-m2", activeMarket);
   const TILE_M2_PER_BOX = 4 * 0.6 * 0.6;
   const tilePricePerBox = tileBook ? round(tileBook.p * TILE_M2_PER_BOX, 2) : 0;
   const tileInput = {
@@ -1156,7 +1224,7 @@ export function buildFullBuildingSample(): FullBuildingSample {
     groutPricePerKg: grout?.unitPrice ?? 0,
     spacerPricePerPack: spacer?.unitPrice ?? 0,
     spacerCoverageRate: spacer?.coverageRate ?? 0,
-    marketCode: SAMPLE_MARKET,
+    marketCode: activeMarket,
   };
   const tiling = preset.rooms.reduce(
     (acc, room) => {
@@ -1168,8 +1236,8 @@ export function buildFullBuildingSample(): FullBuildingSample {
           quantity: room.quantity ?? 1,
         } as never,
         BUNDLED_TILE_MATERIALS as never,
-        SAMPLE_CURRENCY,
-        SAMPLE_CURRENCY_SYMBOL,
+        sampleCurrencyFor(activeMarket).code,
+        sampleCurrencyFor(activeMarket).symbol,
       );
       return {
         boxesNeeded: acc.boxesNeeded + result.boxesNeeded,
@@ -1224,7 +1292,7 @@ export function buildFullBuildingSample(): FullBuildingSample {
   // way the POP stage prices its installer, rather than being left at zero.
   const tileLabourRate = BUNDLED_TILE_MATERIALS.filter(
     (material) =>
-      material.market === SAMPLE_MARKET && material.category === "labour",
+      material.market === activeMarket && material.category === "labour",
   ).reduce((sum, material) => sum + Number(material.labourPerSqm ?? 0), 0);
   const tileLabourCost = round(tiling.surfaceArea * tileLabourRate, 2);
 
@@ -1246,7 +1314,7 @@ export function buildFullBuildingSample(): FullBuildingSample {
       cost: tileBook ? round(tiling.tileCost, 2) : null,
       source: tileBook
         ? `${tileBook.s ?? "bundled book"} · recorded ${tileBook.v}`
-        : `No ${SAMPLE_MARKET} price in the bundled book for porcelain tiles`,
+        : `No ${activeMarket} price in the bundled book for porcelain tiles`,
       basis: `${round(tiling.surfaceArea, 2)} m² over ${tiling.tilesNeeded} tiles at 4 per box plus ${round(tiling.wasteAmount, 2)} m² waste; ${round(tileBook?.p ?? 0, 2)} per m² x ${TILE_M2_PER_BOX} m² per box`,
     },
     {
@@ -1346,7 +1414,7 @@ export function buildFullBuildingSample(): FullBuildingSample {
   const socketPoints = bedrooms * 3 + parlours * 4 + 1;
   const electricalPrices: Record<string, number | null> = {};
   for (const slug of ELECTRICAL_MATERIAL_SLUGS) {
-    electricalPrices[slug] = getBundledPrice(slug, SAMPLE_MARKET)?.p ?? null;
+    electricalPrices[slug] = getBundledPrice(slug, activeMarket)?.p ?? null;
   }
   const electrical = calculateElectrical(
     {
@@ -1540,8 +1608,8 @@ export function buildFullBuildingSample(): FullBuildingSample {
       areaM2: round(totals.openingsAreaM2, 2),
     },
     tiers,
-    market: SAMPLE_MARKET,
-    currency: SAMPLE_CURRENCY,
-    currencySymbol: SAMPLE_CURRENCY_SYMBOL,
+    market: activeMarket,
+    currency: sampleCurrencyFor(activeMarket).code,
+    currencySymbol: sampleCurrencyFor(activeMarket).symbol,
   };
 }

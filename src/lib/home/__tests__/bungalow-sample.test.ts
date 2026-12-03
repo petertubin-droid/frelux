@@ -414,3 +414,40 @@ describe("homepage sample: ceiling from the room schedule", () => {
     expect(ceiling.lines.every((line) => line.quantity > 0)).toBe(true);
   });
 });
+
+describe("the sample in a visitor's own market", () => {
+  it("uses the market's own two bedroom type and currency", () => {
+    const us = buildHomeSamples("US");
+    expect(us.currency).toBe("USD");
+    expect(us.building.presetId).toMatch(/2br/);
+    expect(us.building.presetId).not.toBe("wa-2br-bungalow");
+
+    const ng = buildHomeSamples("NG");
+    expect(ng.currency).toBe("NGN");
+    expect(ng.building.presetId).toBe("wa-2br-bungalow");
+  });
+
+  it("prices from the market's recorded rates when they are supplied", () => {
+    const rate = {
+      p: 12.5,
+      c: "USD",
+      v: "2026-12-01",
+      s: "US verified market price",
+    };
+    const resolver = () => rate;
+    const withRates = buildHomeSamples("US", resolver);
+    const without = buildHomeSamples("US");
+    expect(withRates.tiers[0].total).toBeGreaterThan(0);
+    expect(withRates.tiers[0].total).toBeGreaterThan(without.tiers[0].total);
+    expect(withRates.currency).toBe("USD");
+  });
+
+  it("never mixes one market's rates into another's sample", () => {
+    const naira = { p: 9000, c: "NGN", v: "2026-12-01", s: "NG recorded" };
+    const priced = buildHomeSamples("NG", () => naira);
+    const after = buildHomeSamples("US");
+    expect(priced.tiers[0].total).toBeGreaterThan(0);
+    // The US build runs after a priced NG build and must not inherit its rates.
+    expect(after.tiers[0].total).toBe(0);
+  });
+});
