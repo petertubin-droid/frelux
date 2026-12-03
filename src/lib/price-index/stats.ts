@@ -11,8 +11,10 @@
  *     enough observations for the rule to mean anything.
  *   - Movements require comparable evidence at both ends of the period.
  *
- * Thin evidence can only be shown as an explicitly labelled range; a verified
- * market figure requires three distinct, verified source identities.
+ * Thin evidence can only be shown as an explicitly labelled range. A market
+ * figure requires three distinct source identities. Verification is a label on
+ * top of that, not a gate: a promoted price is usable, and the badge says
+ * whether the three sources behind it were verified or only reported.
  */
 
 export const MIN_SAMPLES = 3;
@@ -30,8 +32,10 @@ export type Sample = {
   source_id?: string | null;
 };
 
-export type VerificationTier = "three_source_verified" | "estimated_range";
-export type VerificationBadge = "3-Source Verified" | "Estimated Range";
+export type VerificationTier =
+  "three_source_verified" | "three_source_reported" | "estimated_range";
+export type VerificationBadge =
+  "3-Source Verified" | "3-Source" | "Estimated Range";
 
 export interface ComputeStatsOptions {
   /** When true, publishes an Estimated Range for 1 or 2 samples instead of returning insufficient */
@@ -55,6 +59,7 @@ export type IndexStats =
       verification_tier?: VerificationTier;
       badge?: VerificationBadge;
       independent_sources: number;
+      verified_sources: number;
     }
   | {
       status: "insufficient";
@@ -152,6 +157,14 @@ export function computeStats(
   );
 
   const requiredSources = options?.minSamples ?? MIN_SAMPLES;
+  // Independence is what makes a market figure: three shops agreeing is
+  // evidence, whether or not any of them has been verified. Verification
+  // decides the badge, never whether a promoted price can be used.
+  const independentSourceIds = new Set(
+    usable
+      .filter((sample) => sample.source_id?.trim())
+      .map((sample) => sample.source_id!.trim().toLowerCase()),
+  );
   const verifiedSourceIds = new Set(
     usable
       .filter(
@@ -163,7 +176,7 @@ export function computeStats(
 
   if (
     (!options?.allowEstimatedRange &&
-      verifiedSourceIds.size < requiredSources) ||
+      independentSourceIds.size < requiredSources) ||
     (options?.allowEstimatedRange && usable.length === 0)
   ) {
     const required = options?.allowEstimatedRange ? 1 : requiredSources;
@@ -176,7 +189,7 @@ export function computeStats(
           ? "No collected price for this material in this market."
           : options?.allowEstimatedRange
             ? "No usable price observation is available."
-            : `${verifiedSourceIds.size} of the ${requiredSources} independent verified sources needed before a market figure is published.`,
+            : `${independentSourceIds.size} of the ${requiredSources} independent sources needed before a market figure is published.`,
     };
   }
 
@@ -200,13 +213,20 @@ export function computeStats(
   const min = Math.min(...values);
   const max = Math.max(...values);
 
-  const isEstimatedRange = verifiedSourceIds.size < MIN_SAMPLES;
+  const isEstimatedRange = independentSourceIds.size < MIN_SAMPLES;
+  const allSourcesVerified =
+    independentSourceIds.size > 0 &&
+    [...independentSourceIds].every((id) => verifiedSourceIds.has(id));
   const verification_tier: VerificationTier = isEstimatedRange
     ? "estimated_range"
-    : "three_source_verified";
+    : allSourcesVerified
+      ? "three_source_verified"
+      : "three_source_reported";
   const badge: VerificationBadge = isEstimatedRange
     ? "Estimated Range"
-    : "3-Source Verified";
+    : allSourcesVerified
+      ? "3-Source Verified"
+      : "3-Source";
 
   const verified = values.length
     ? evidenceSamples.filter((s) => s.verification_status === "verified").length
@@ -231,7 +251,8 @@ export function computeStats(
     confidence,
     verification_tier,
     badge,
-    independent_sources: verifiedSourceIds.size,
+    independent_sources: independentSourceIds.size,
+    verified_sources: verifiedSourceIds.size,
   };
 }
 

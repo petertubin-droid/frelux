@@ -41,7 +41,9 @@ const cementListing = (price: number, id: string) => ({
   price_kind: "retail" as const,
   market: "NG",
   city_slug: "lagos",
-  supplier_name: "Depot",
+  // One depot per listing: three prices from one shop are one source, and the
+  // index counts independent sources rather than rows.
+  supplier_name: `Depot ${id}`,
   source_url: null,
   price_source: null,
   effective_date: "2026-10-28",
@@ -53,7 +55,10 @@ const cementListing = (price: number, id: string) => ({
 describe("computeQuantities", () => {
   it("refuses to run without a bearing capacity", () => {
     expect(() =>
-      computeQuantities("strip", { ...baseAssumptions, bearing_capacity_kpa: 0 }),
+      computeQuantities("strip", {
+        ...baseAssumptions,
+        bearing_capacity_kpa: 0,
+      }),
     ).toThrow(ScenarioInputError);
   });
 
@@ -76,9 +81,17 @@ describe("computeQuantities", () => {
   });
 
   it("costs less concrete as the bearing capacity rises", () => {
-    const weak = computeQuantities("strip", { ...baseAssumptions, bearing_capacity_kpa: 100 });
-    const strong = computeQuantities("strip", { ...baseAssumptions, bearing_capacity_kpa: 300 });
-    expect(strong.quantities.concrete_m3).toBeLessThan(weak.quantities.concrete_m3);
+    const weak = computeQuantities("strip", {
+      ...baseAssumptions,
+      bearing_capacity_kpa: 100,
+    });
+    const strong = computeQuantities("strip", {
+      ...baseAssumptions,
+      bearing_capacity_kpa: 300,
+    });
+    expect(strong.quantities.concrete_m3).toBeLessThan(
+      weak.quantities.concrete_m3,
+    );
   });
 
   it("states the reinforcement intensity it assumed", () => {
@@ -87,7 +100,9 @@ describe("computeQuantities", () => {
   });
 
   it("requires pile count and depth rather than guessing them", () => {
-    expect(() => computeQuantities("pile", baseAssumptions)).toThrow(ScenarioInputError);
+    expect(() => computeQuantities("pile", baseAssumptions)).toThrow(
+      ScenarioInputError,
+    );
     const result = computeQuantities("pile", {
       ...baseAssumptions,
       pile_count: 8,
@@ -109,7 +124,9 @@ describe("costScenario", () => {
   });
 
   it("leaves material lines unpriced when there is no market price", async () => {
-    const cost = await costScenario({ quantities: { ...emptyQuantities(), concrete_m3: 10 } });
+    const cost = await costScenario({
+      quantities: { ...emptyQuantities(), concrete_m3: 10 },
+    });
     expect(cost.subtotal).toBeNull();
     expect(cost.unpriced.length).toBeGreaterThan(0);
     expect(cost.lines.every((l) => l.amount === null)).toBe(true);

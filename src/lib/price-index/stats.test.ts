@@ -51,9 +51,7 @@ describe("computeStats", () => {
     if (stats.status === "insufficient") {
       expect(stats.count).toBe(1);
       expect(stats.required).toBe(MIN_SAMPLES);
-      expect(stats.reason).toMatch(
-        /of the 3 independent verified sources needed/,
-      );
+      expect(stats.reason).toMatch(/of the 3 independent sources needed/);
     }
   });
 

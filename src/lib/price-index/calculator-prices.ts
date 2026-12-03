@@ -36,7 +36,7 @@ export interface CityAwarePrice extends ResolvedMaterialPrice {
   /** True when the figure is a city median from reported (unverified) prices. */
   indicative: boolean;
   /** Verification tier badge */
-  verification_badge?: "3-Source Verified" | "Estimated Range";
+  verification_badge?: "3-Source Verified" | "3-Source" | "Estimated Range";
 }
 
 /**

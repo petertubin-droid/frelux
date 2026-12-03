@@ -32,9 +32,9 @@ const listing = (over: Partial<IndexListing>): IndexListing => ({
 });
 
 const three = (over: Partial<IndexListing>): IndexListing[] => [
-  listing({ price_id: "a", price: 48000, ...over }),
-  listing({ price_id: "b", price: 50000, ...over }),
-  listing({ price_id: "c", price: 52000, ...over }),
+  listing({ price_id: "a", price: 48000, supplier_name: "Depot A", ...over }),
+  listing({ price_id: "b", price: 50000, supplier_name: "Depot B", ...over }),
+  listing({ price_id: "c", price: 52000, supplier_name: "Depot C", ...over }),
 ];
 
 describe("evidence ladder", () => {

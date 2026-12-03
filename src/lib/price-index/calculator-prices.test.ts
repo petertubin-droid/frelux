@@ -8,7 +8,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const marketMaterials = vi.hoisted(() => ({ resolveMaterialPriceByRole: vi.fn() }));
+const marketMaterials = vi.hoisted(() => ({
+  resolveMaterialPriceByRole: vi.fn(),
+}));
 vi.mock("@/lib/estimation/market-materials", () => marketMaterials);
 
 const queries = vi.hoisted(() => ({ fetchListings: vi.fn() }));
@@ -42,7 +44,9 @@ const listing = (price: number, over: Record<string, unknown> = {}) => ({
   price_kind: "retail" as const,
   market: "NG",
   city_slug: "lagos",
-  supplier_name: "Depot",
+  // A distinct depot per listing: three prices from one shop are one source,
+  // and the gate counts independent sources, not rows.
+  supplier_name: `Depot ${Math.random().toString(36).slice(2)}`,
   source_url: null,
   price_source: null,
   effective_date: "2026-10-20",
@@ -55,7 +59,9 @@ const listing = (price: number, over: Record<string, unknown> = {}) => ({
 describe("resolveCityAwarePriceByRole", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    marketMaterials.resolveMaterialPriceByRole.mockResolvedValue(basePrice(4000));
+    marketMaterials.resolveMaterialPriceByRole.mockResolvedValue(
+      basePrice(4000),
+    );
   });
 
   it("uses the city median when three verified prices exist there", async () => {
@@ -64,13 +70,19 @@ describe("resolveCityAwarePriceByRole", () => {
       error: null,
     });
 
-    const result = await resolveCityAwarePriceByRole("interior-paint", "NG", "lagos");
+    const result = await resolveCityAwarePriceByRole(
+      "interior-paint",
+      "NG",
+      "lagos",
+    );
 
     expect(result?.basis).toBe("city");
     expect(result?.price.price).toBe(5100);
     expect(result?.city_samples).toBe(3);
     expect(result?.city_slug).toBe("lagos");
-    expect(describePriceBasis(result!)).toMatch(/3 independent prices in lagos/);
+    expect(describePriceBasis(result!)).toMatch(
+      /3 independent prices in lagos/,
+    );
   });
 
   it("keeps the market price when the city has only one observation", async () => {
@@ -79,7 +91,11 @@ describe("resolveCityAwarePriceByRole", () => {
       error: null,
     });
 
-    const result = await resolveCityAwarePriceByRole("interior-paint", "NG", "lagos");
+    const result = await resolveCityAwarePriceByRole(
+      "interior-paint",
+      "NG",
+      "lagos",
+    );
 
     expect(result?.basis).toBe("market");
     expect(result?.price.price).toBe(4000);
@@ -92,7 +108,11 @@ describe("resolveCityAwarePriceByRole", () => {
       error: null,
     });
 
-    const result = await resolveCityAwarePriceByRole("interior-paint", "NG", "lagos");
+    const result = await resolveCityAwarePriceByRole(
+      "interior-paint",
+      "NG",
+      "lagos",
+    );
     expect(result?.basis).toBe("market");
     expect(result?.price.price).toBe(4000);
   });
@@ -107,26 +127,41 @@ describe("resolveCityAwarePriceByRole", () => {
       error: null,
     });
 
-    const result = await resolveCityAwarePriceByRole("interior-paint", "NG", "lagos");
+    const result = await resolveCityAwarePriceByRole(
+      "interior-paint",
+      "NG",
+      "lagos",
+    );
     expect(result?.basis).toBe("market");
   });
 
-  it("does not query the index for a non-Nigerian market", async () => {
+  it("reads the index for a market outside Nigeria too", async () => {
     marketMaterials.resolveMaterialPriceByRole.mockResolvedValue({
       ...basePrice(900),
       resolved_market: "GB",
     });
+    queries.fetchListings.mockResolvedValue({ listings: [], error: null });
 
-    const result = await resolveCityAwarePriceByRole("interior-paint", "GB", "lagos");
+    const result = await resolveCityAwarePriceByRole(
+      "interior-paint",
+      "GB",
+      "london",
+    );
 
-    expect(queries.fetchListings).not.toHaveBeenCalled();
+    // The book now carries 42 markets, so a British role is refined from
+    // British observations instead of being refused.
+    expect(queries.fetchListings).toHaveBeenCalled();
     expect(result?.basis).toBe("market");
   });
 
   it("keeps the market price when the index read fails", async () => {
     queries.fetchListings.mockRejectedValue(new Error("network down"));
 
-    const result = await resolveCityAwarePriceByRole("interior-paint", "NG", "lagos");
+    const result = await resolveCityAwarePriceByRole(
+      "interior-paint",
+      "NG",
+      "lagos",
+    );
 
     expect(result?.basis).toBe("market");
     expect(result?.price.price).toBe(4000);
@@ -134,7 +169,11 @@ describe("resolveCityAwarePriceByRole", () => {
 
   it("returns null when the market has no price for the role at all", async () => {
     marketMaterials.resolveMaterialPriceByRole.mockResolvedValue(null);
-    const result = await resolveCityAwarePriceByRole("interior-paint", "NG", "lagos");
+    const result = await resolveCityAwarePriceByRole(
+      "interior-paint",
+      "NG",
+      "lagos",
+    );
     expect(result).toBeNull();
   });
 });

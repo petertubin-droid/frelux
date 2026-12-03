@@ -72,7 +72,7 @@ export type ResolvedIndexPrice =
       /** Set when the figure is not what was asked for, e.g. national instead of city. */
       fallback_reason: string | null;
       /** Badge indicating verification tier */
-      verification_badge?: "3-Source Verified" | "Estimated Range";
+      verification_badge?: "3-Source Verified" | "3-Source" | "Estimated Range";
       /** Price range for this material/city */
       range?: { min: number; max: number };
       /** Everything the calculator must surface alongside the number. */
@@ -204,7 +204,7 @@ function buildOk(params: {
   citySlug: string | null;
   note: string;
   fallbackReason: string | null;
-  badge?: "3-Source Verified" | "Estimated Range";
+  badge?: "3-Source Verified" | "3-Source" | "Estimated Range";
   range?: { min: number; max: number };
 }): ResolvedIndexPrice {
   const { listings } = params;
@@ -226,8 +226,7 @@ function buildOk(params: {
   if (params.fallbackReason) warnings.push(params.fallbackReason);
 
   const badge =
-    params.badge ??
-    (params.sampleSize >= 3 ? "3-Source Verified" : "Estimated Range");
+    params.badge ?? (params.sampleSize >= 3 ? "3-Source" : "Estimated Range");
 
   const indicative =
     badge === "Estimated Range" ||
