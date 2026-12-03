@@ -109,6 +109,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/tv-console-calculator",
   "/unit-converter",
   "/us-framing-drywall",
+  "/stormwater-soakaway",
   "/wall-finish-estimator",
   "/wallpaper-calculator",
   "/warranty-certificate",
@@ -339,6 +340,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
     id: "services",
     label: "Building Services",
     tools: [
+      {
+        to: "/stormwater-soakaway",
+        label: "Stormwater & Soakaway Calculator",
+        benefit: "",
+      },
       {
         to: "/material-advisor",
         label: "Climate Material Advisor",

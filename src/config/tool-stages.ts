@@ -177,6 +177,7 @@ export const BUILD_STAGES: BuildStage[] = [
     blurb:
       "Paving, boundary walls and what is recovered rather than dumped. The last work before the site is handed back.",
     tools: [
+      { slug: "stormwater-soakaway", purpose: "calc" },
       { slug: "paving-calculator", purpose: "calc" },
       { slug: "fence-block", purpose: "calc" },
       { slug: "circular-reuse", purpose: "calc" },

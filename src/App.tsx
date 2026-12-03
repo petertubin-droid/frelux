@@ -664,6 +664,7 @@ const BeamAnalysis = lazy(() => import("@/pages/BeamAnalysis"));
 const SectionProperties = lazy(() => import("@/pages/SectionProperties"));
 const SteelWeight = lazy(() => import("@/pages/SteelWeight"));
 const UsFramingTakeoff = lazy(() => import("@/pages/UsFramingTakeoff"));
+const StormwaterSoakaway = lazy(() => import("@/pages/StormwaterSoakaway"));
 const Excavation = lazy(() => import("@/pages/Excavation"));
 const SiteClearance = lazy(() => import("@/pages/SiteClearance"));
 const Scaffolding = lazy(() => import("@/pages/Scaffolding"));
@@ -2470,6 +2471,10 @@ export default function App() {
                         <Route
                           path="/us-framing-drywall"
                           element={<UsFramingTakeoff />}
+                        />
+                        <Route
+                          path="/stormwater-soakaway"
+                          element={<StormwaterSoakaway />}
                         />
                         <Route path="/excavation" element={<Excavation />} />
                         <Route

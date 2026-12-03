@@ -383,6 +383,10 @@ export const HOW_MANY = {
     q: "How will this colour look on my wall?",
     a: "Upload a photo of the room and the preview paints the wall in the colour you choose, so the decision is made on the actual light and furnishings rather than on a swatch.",
   },
+  "/stormwater-soakaway": {
+    q: "What size pipe and soakaway do I need for my roof and yard?",
+    a: "Enter each surface with its area and runoff coefficient and the design rainfall intensity from your local data to get the peak flow, the smallest pipe bore that carries it full bore, gullies, chambers and trench volumes, and a soakaway sized from your measured infiltration rate.",
+  },
   "/us-framing-drywall": {
     q: "How many studs, drywall sheets and shingles do I need?",
     a: "Enter the wall length and height in feet, the stud spacing and the roof area on the slope to get studs, plates, 4 by 8 sheets, joint tape, compound and screws, then roofing squares, bundles, underlayment rolls, nails and ridge cap, each with the expression printed beside it.",

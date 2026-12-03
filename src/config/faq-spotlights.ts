@@ -44,6 +44,7 @@ export const FAQ_SPOTLIGHT_PLACEMENTS: FaqSpotlightPlacementConfig[] = [
       { slug: "retaining-wall-calculator", questionIndexes: [0, 4] },
       { slug: "steel-beam-calculator", questionIndexes: [1, 4] },
       { slug: "us-framing-drywall", questionIndexes: [0, 4] },
+      { slug: "stormwater-soakaway", questionIndexes: [0, 1] },
       { slug: "fence-block-calculator", questionIndexes: [0, 4] },
       { slug: "german-floor-calculator", questionIndexes: [1, 4] },
       { slug: "water-tower-staging-estimator", questionIndexes: [1, 4] },

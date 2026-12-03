@@ -2741,6 +2741,57 @@ const ENGINE_FAQ_ENTRIES: EngineFaqEntry[] = [
     },
   },
   {
+    slug: "stormwater-soakaway",
+    route: "/stormwater-soakaway",
+    name: "Stormwater & Soakaway Calculator",
+    category: "sitework",
+    questions: [
+      {
+        q: "How is the peak runoff from a roof calculated?",
+        a: "By the rational method: runoff coefficient times rainfall intensity times area. A 200 m² roof at 0.95 and a 100 m² yard at 0.8 act like 270 m² of fully sealed surface, so 75 mm/h of rain gives about 5.6 litres a second.",
+      },
+      {
+        q: "Why does the calculator not supply a rainfall intensity?",
+        a: "Design rainfall changes from town to town and with the return period your authority sets. A global figure would be wrong almost everywhere, so the page asks for the intensity from your local rainfall data and refuses to size a pipe without it.",
+      },
+      {
+        q: "How is the pipe bore chosen?",
+        a: "Manning's equation gives each bore's full bore capacity at your gradient and roughness. The page picks the smallest bore in your list that carries the design flow and checks the velocity stays between 0.75 and 3 m/s.",
+      },
+      {
+        q: "How big should a soakaway be?",
+        a: "Big enough to store the storm that falls on the surfaces less what soaks away through its sides during the storm. The page grows a square pit until the void holds that volume, using the infiltration rate measured on your site.",
+      },
+      {
+        q: "What does half emptying in 24 hours mean?",
+        a: "After the storm the soakaway must drain half its stored water within a day, so it is ready for the next one. Slow ground fails this check, and an attenuation tank with a controlled outfall is the usual answer.",
+      },
+    ],
+    article: {
+      summary:
+        "Sizes a surface water drain and a soakaway from your own rainfall and infiltration data, and counts the drainage quantities.",
+      description:
+        "A preliminary stormwater design for small sites: rational method runoff from the surfaces you list, the smallest pipe bore that carries it at your gradient, the gullies, chambers and trench work that come with the pipe, and a soakaway balanced against the infiltration rate measured on site.",
+      functions: [
+        "Adds each surface's area times its runoff coefficient into an effective sealed area.",
+        "Converts the local design rainfall intensity into a peak flow in litres per second.",
+        "Sizes the pipe full bore with Manning's equation and checks self-cleansing and scour velocities.",
+        "Counts gullies, inspection chambers, pipe lengths, excavation, bedding and backfill.",
+        "Balances a square soakaway against a measured infiltration rate and checks it half empties within a day.",
+      ],
+      advantages: [
+        "Never invents a rainfall figure: the design storm comes from local data the user enters.",
+        "Every quantity prints the arithmetic behind it, so a drainage engineer can check it line by line.",
+        "Exports a CSV that BOQ Studio imports beside the rest of the project.",
+      ],
+      limits: [
+        "Full bore sizing only: part full flow, surcharge and hydraulic grade lines are not modelled.",
+        "Not a substitute for the drainage authority's method, climate allowance or approval.",
+        "The soakaway result is only as good as the infiltration test behind it.",
+      ],
+    },
+  },
+  {
     slug: "us-framing-drywall",
     route: "/us-framing-drywall",
     name: "US Framing & Drywall Takeoff",

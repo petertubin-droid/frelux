@@ -49,6 +49,7 @@ import {
   Leaf,
   Recycle,
   Stethoscope,
+  CloudRain,
 } from "lucide-react";
 
 /**
@@ -757,6 +758,23 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     seoDescription:
       "US wood-frame takeoff: studs at 16 or 24 in o.c., 4x8 drywall with tape and compound, and asphalt shingles by the square, bundle and roll, with every coverage rate printed.",
     to: "/us-framing-drywall",
+    navVisible: true,
+  },
+  {
+    slug: "stormwater-soakaway",
+    title: "Stormwater & Soakaway Calculator",
+    category: "services",
+    icon: CloudRain,
+    does: "Size the surface water drain for a roof and yard from your local design rainfall, count gullies, chambers, pipe and trench volumes, and balance a soakaway against a measured infiltration rate.",
+    enters:
+      "Each surface with its plan area and runoff coefficient, the design rainfall intensity from local data, pipe gradient and roughness, run length, trench sizes, and for a soakaway the infiltration rate, storm depth and pit depth.",
+    gets: "Peak runoff by the rational method, the smallest pipe bore that carries it full bore with its velocity checked, gullies, chambers, pipe lengths, excavation, bedding and backfill, and a square soakaway with its half emptying time.",
+    heading: "Stormwater and Soakaway",
+    lede: "Where the rain off a roof and a yard goes: the pipe that carries it, the pit that takes it into the ground, and the quantities for both.",
+    seoTitle: "Stormwater Drain and Soakaway Calculator",
+    seoDescription:
+      "Rational method runoff from your own local rainfall, Manning pipe sizing with a self-cleansing check, and a BRE 365 soakaway balance, with gullies, chambers and trench volumes for the bill.",
+    to: "/stormwater-soakaway",
     navVisible: true,
   },
   {

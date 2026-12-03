@@ -1,0 +1,149 @@
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import type { ComponentType } from "react";
+import StormwaterSoakaway, {
+  STORMWATER_CONFIG,
+} from "@/pages/StormwaterSoakaway";
+import { specialistBoqCsv } from "@/components/tools/specialist/boq-csv";
+import { formatNumber } from "@/components/tools/specialist/units";
+import { parseSpreadsheetBoq } from "@/lib/boq/spreadsheet-import";
+import { CONSTRUCTION_TOOLS } from "@/config/construction-tools";
+import { BUILD_STAGES } from "@/config/tool-stages";
+import { TOOL_DOMAINS } from "@/config/engine-domains";
+import { NAV_TOOL_GROUPS } from "@/config/tool-index";
+import { getToolFaqGroup } from "@/config/tool-faqs";
+import { LONG_FORM_ARTICLES } from "@/config/faq-longform";
+import type { SpecialistResult } from "@/lib/estimation/specialist/types";
+
+/**
+ * End-to-end checks for the specialist tools: each page sits in the site's
+ * shared organisation (catalogue category, build stage, construction domain,
+ * nav group, FAQ group and long form article), renders inside the shared tool
+ * shell with the figures its engine produces, reports bad input instead of a
+ * wrong number, and its bill survives the trip into BOQ Studio's importer.
+ */
+
+vi.mock("@/lib/auth", () => ({
+  useAuth: vi.fn(() => ({ user: null, loading: false })),
+}));
+
+type AnyConfig = {
+  route: string;
+  toolName: string;
+  defaults: unknown;
+  compute: (v: never) => SpecialistResult;
+};
+
+export const SPECIALIST_PAGES: [string, ComponentType, AnyConfig][] = [
+  ["stormwater", StormwaterSoakaway, STORMWATER_CONFIG as unknown as AnyConfig],
+];
+
+const resultOf = (c: AnyConfig) => c.compute(c.defaults as never);
+
+export function renderPage(Page: ComponentType) {
+  return render(
+    <MemoryRouter>
+      <Page />
+    </MemoryRouter>,
+  );
+}
+
+describe.each(SPECIALIST_PAGES)("%s page", (_name, Page, config) => {
+  const tool = CONSTRUCTION_TOOLS.find((t) => t.to === config.route);
+
+  it("sits in the shared organisation: category, stage, domain, nav, FAQs", () => {
+    expect(tool, config.route).toBeDefined();
+    expect(tool!.navVisible).toBe(true);
+    expect(
+      BUILD_STAGES.filter((s) => s.tools.some((t) => t.slug === tool!.slug))
+        .length,
+    ).toBe(1);
+    expect(TOOL_DOMAINS[tool!.slug], `${tool!.slug} domain`).toBeDefined();
+    expect(
+      NAV_TOOL_GROUPS.filter((g) => g.tools.some((t) => t.to === config.route))
+        .length,
+    ).toBe(1);
+    expect(getToolFaqGroup(tool!.slug)?.route).toBe(config.route);
+    expect(LONG_FORM_ARTICLES[tool!.slug]).toBeDefined();
+  });
+
+  it("renders the default result inside the tool shell", () => {
+    renderPage(Page);
+    const result = resultOf(config);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      tool!.heading ?? tool!.title,
+    );
+    result.summary.forEach((s, i) => {
+      expect(screen.getByTestId(`summary-${i}`)).toHaveTextContent(
+        formatNumber(s.value),
+      );
+    });
+    expect(
+      screen.getByRole("heading", { name: "Bill of quantities" }),
+    ).toBeInTheDocument();
+    for (const line of result.lines) {
+      expect(screen.getAllByText(line.label).length).toBeGreaterThanOrEqual(1);
+    }
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("exports a CSV that BOQ Studio imports line for line", () => {
+    const result = resultOf(config);
+    const parsed = parseSpreadsheetBoq(
+      specialistBoqCsv(config.toolName, result),
+      "specialist.csv",
+    );
+    const expected = result.lines.filter((l) => l.quantity > 0);
+    expect(parsed.warnings).toEqual([]);
+    expect(parsed.validLines.length).toBe(expected.length);
+    parsed.validLines.forEach((line, i) => {
+      expect(line.description).toContain(expected[i].label);
+      expect(line.quantity).toBeCloseTo(expected[i].quantity, 6);
+    });
+  });
+});
+
+describe("stormwater page", () => {
+  it("refuses to size a pipe without a local rainfall intensity", () => {
+    renderPage(StormwaterSoakaway);
+    fireEvent.change(screen.getByLabelText(/Design rainfall intensity/), {
+      target: { value: "" },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(/rainfall intensity/i);
+    expect(
+      screen.queryByRole("heading", { name: "Bill of quantities" }),
+    ).toBeNull();
+  });
+
+  it("picks a bigger bore when the rain gets heavier", () => {
+    renderPage(StormwaterSoakaway);
+    expect(screen.getByTestId("summary-3")).toHaveTextContent("100");
+    fireEvent.change(screen.getByLabelText(/Design rainfall intensity/), {
+      target: { value: "200" },
+    });
+    expect(screen.getByTestId("summary-2")).toHaveTextContent("15");
+    expect(screen.getByTestId("summary-3")).toHaveTextContent("150");
+  });
+
+  it("drops the soakaway lines when the soakaway is switched off", () => {
+    renderPage(StormwaterSoakaway);
+    expect(screen.getByText("Soakaway excavation")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(/Discharge to a soakaway/));
+    expect(screen.queryByText("Soakaway excavation")).toBeNull();
+    expect(screen.queryByLabelText(/Infiltration rate/)).toBeNull();
+  });
+
+  it("downloads the bill as CSV", () => {
+    const create = vi.fn(() => "blob:frelux");
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() });
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+    renderPage(StormwaterSoakaway);
+    fireEvent.click(screen.getByRole("button", { name: /CSV for BOQ Studio/ }));
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(click).toHaveBeenCalledTimes(1);
+    click.mockRestore();
+  });
+});

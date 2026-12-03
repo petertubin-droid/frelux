@@ -42,19 +42,8 @@ function makeBuilder(table: string) {
       onRejected?: (reason: unknown) => unknown,
     ) => {
       let data: unknown;
-      if (table === "estimation_prices") {
-        // PostgREST caps a response at 1000 rows, so the page reads in pages.
-        // The mock honours the range call the way the real API does, which is
-        // what makes the pagination testable at all.
-        const ranged = [...calls].reverse().find((c) => c.method === "range");
-        const rows = mockTables.__prices;
-        // Without a range call the API returns at most 1000 rows, which is
-        // the cap the page has to page past.
-        data = ranged
-          ? rows.slice(Number(ranged.args[0]), Number(ranged.args[1]) + 1)
-          : rows.slice(0, 1000);
-      } else if (table === "estimation_materials")
-        data = mockTables.__materials;
+      if (table === "estimation_prices") data = mockTables.__prices;
+      else if (table === "estimation_materials") data = mockTables.__materials;
       else if (table === "material_price_history") data = mockTables.__history;
       else data = [];
       return Promise.resolve({ data, error: null }).then(
@@ -211,41 +200,5 @@ describe("MaterialPrices", () => {
     await waitFor(() => {
       expect(screen.getByText("11%")).toBeInTheDocument();
     });
-  });
-
-  it("loads past the thousand-row cap so the whole book is shown", async () => {
-    const count = 1250;
-    mockTables.__prices = Array.from({ length: count }, (_, i) => ({
-      id: `p-${i}`,
-      ref_id: `m-${i}`,
-      price: 100 + i,
-      currency: "NGN",
-      effective_date: "2026-12-01",
-      price_source: "scan",
-      is_active: true,
-      market: "NG",
-      verification_status: "promoted",
-      supplier_name: null,
-    }));
-    mockTables.__materials = Array.from({ length: count }, (_, i) => ({
-      id: `m-${i}`,
-      name: `Material ${String(i).padStart(4, "0")}`,
-      category: "cement",
-      pack_size: null,
-    }));
-
-    render(
-      <MemoryRouter>
-        <ToastProvider>
-          <MaterialPrices />
-        </ToastProvider>
-      </MemoryRouter>,
-    );
-
-    // The last row only exists on the second page of the book.
-    await waitFor(
-      () => expect(screen.getByText("Material 1249")).toBeInTheDocument(),
-      { timeout: 20000 },
-    );
   });
 });

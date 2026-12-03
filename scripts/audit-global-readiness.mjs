@@ -43,7 +43,9 @@ for (const block of toolBlocks) {
 /** FAQ groups: slug plus the tool route they answer for. */
 const faqGroups = [];
 for (const source of faqSources) {
-  for (const match of source.matchAll(/slug: "([a-z0-9-]+)",\s*\n\s*route: "([^"]+)"/g)) {
+  for (const match of source.matchAll(
+    /slug: "([a-z0-9-]+)",\s*\n\s*route: "([^"]+)"/g,
+  )) {
     faqGroups.push({ slug: match[1], route: match[2] });
   }
 }
@@ -77,22 +79,27 @@ for (const match of appSource.matchAll(/path="([^"]+)"/g)) {
     }
   }
 }
-const appRoutePaths = new Set([...appSource.matchAll(/path="([^"]+)"/g)].map((m) => m[1]));
+const appRoutePaths = new Set(
+  [...appSource.matchAll(/path="([^"]+)"/g)].map((m) => m[1]),
+);
 
 /** Page module for a component, found by its export. */
-const pageFiles = readdirSync(join(root, "src/pages")).filter((f) => f.endsWith(".tsx") && !f.includes(".test."));
+const pageFiles = readdirSync(join(root, "src/pages")).filter(
+  (f) => f.endsWith(".tsx") && !f.includes(".test."),
+);
 const pageSource = new Map();
 for (const file of pageFiles) pageSource.set(file, read(`src/pages/${file}`));
 function fileFor(component) {
   for (const [file, source] of pageSource) {
-    if (new RegExp(`export default function ${component}\\b`).test(source)) return file;
+    if (new RegExp(`export default function ${component}\\b`).test(source))
+      return file;
   }
   return null;
 }
 
 const sitemapPaths = new Set(
-  [...sitemapSource.matchAll(/<loc>https:\/\/[^/]+([^<]*)<\/loc>/g)].map((m) =>
-    m[1].replace(/\/$/, "") || "/",
+  [...sitemapSource.matchAll(/<loc>https:\/\/[^/]+([^<]*)<\/loc>/g)].map(
+    (m) => m[1].replace(/\/$/, "") || "/",
   ),
 );
 const EXCLUDED_SITEMAP_ROUTES = new Set([
@@ -116,7 +123,28 @@ const specialtySource = existsSync(join(root, specialtyChrome))
   ? read(specialtyChrome)
   : "";
 const specialtyCarriesShell =
-  /<ToolShell\b/.test(specialtySource) && /route=\{routePath\}/.test(specialtySource);
+  /<ToolShell\b/.test(specialtySource) &&
+  /route=\{routePath\}/.test(specialtySource);
+
+/**
+ * The specialist tools (stormwater, metalwork, joinery, HVAC, pools, lifts,
+ * ground capacity, formwork) render through SpecialistToolPage, which mounts the
+ * tool shell with the route from the page's config. The page counts as rendering
+ * its questions and the universal layout when that page component really does
+ * mount the shell and the config states the catalogue route.
+ */
+const specialistChrome =
+  "src/components/tools/specialist/SpecialistToolPage.tsx";
+const specialistSource = existsSync(join(root, specialistChrome))
+  ? read(specialistChrome)
+  : "";
+const specialistCarriesShell =
+  /<ToolShell\b/.test(specialistSource) &&
+  /route=\{config\.route\}/.test(specialistSource);
+const viaSpecialistShell = (source, route) =>
+  specialistCarriesShell &&
+  /<SpecialistToolPage\b/.test(source) &&
+  source.includes(`route: "${route}"`);
 
 const rows = tools.map((tool) => {
   const component = appRoutes.get(tool.route) ?? null;
@@ -144,11 +172,15 @@ const rows = tools.map((tool) => {
       groups.some((slug) => source.includes(`"${slug}"`)) ||
       (specialtyCarriesShell &&
         /<SpecialtyCalculatorShell\b/.test(source) &&
-        source.includes(`routePath="${tool.route}"`)),
+        source.includes(`routePath="${tool.route}"`)) ||
+      viaSpecialistShell(source, tool.route),
     universalLayout:
-      /<Container|<PageHeader|<ToolShell\b|SpecialtyCalculatorShell|CalculatorShell/.test(source),
-    sharedPrimitives:
-      /NumericInput|MarketSelector|ResultCard|EmptyState/.test(source),
+      /<Container|<PageHeader|<ToolShell\b|SpecialtyCalculatorShell|CalculatorShell/.test(
+        source,
+      ) || viaSpecialistShell(source, tool.route),
+    sharedPrimitives: /NumericInput|MarketSelector|ResultCard|EmptyState/.test(
+      source,
+    ),
   };
 });
 
@@ -157,7 +189,8 @@ const counts = {
   routeMissing: rows.filter((r) => !r.routeRegistered).length,
   sitemapMissing: rows.filter((r) => !r.sitemap).length,
   noFaqGroup: rows.filter((r) => r.faqGroups.length === 0).length,
-  faqNotRendered: rows.filter((r) => r.faqGroups.length > 0 && !r.rendersFaqs).length,
+  faqNotRendered: rows.filter((r) => r.faqGroups.length > 0 && !r.rendersFaqs)
+    .length,
   noUniversalLayout: rows.filter((r) => !r.universalLayout).length,
   noSharedPrimitive: rows.filter((r) => !r.sharedPrimitives).length,
   pageMissing: rows.filter((r) => !r.file).length,

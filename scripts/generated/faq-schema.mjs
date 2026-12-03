@@ -3318,6 +3318,50 @@ export const faqSchemaByPath = {
       "a": "Yes. Conversions between metric millimetres and imperial inches or feet use exact metrology standards, including twenty-five point four millimetres per inch and zero point four five three five nine two three seven kilograms per pound. Results are shown in both systems to assist international trade and cross-border steel procurement."
     }
   ],
+  "/faq/stormwater-soakaway": [
+    {
+      "q": "How is the peak runoff from a roof calculated?",
+      "a": "Peak runoff comes from the rational method: the runoff coefficient times the rainfall intensity times the area. The coefficient says what share of the rain runs off, about 0.95 for a roof and 0.8 for concrete. A 200 square metre roof and a 100 square metre yard act like 270 square metres of sealed surface, so 75 millimetres an hour gives about 5.6 litres a second at the outfall."
+    },
+    {
+      "q": "Why does the calculator not supply a rainfall intensity?",
+      "a": "Design rainfall changes from one town to the next and with the return period the drainage authority sets, from one storm in two years for a yard gully to one in a hundred for flood routing. A single global figure would be wrong almost everywhere, so the page asks for the intensity from your local intensity, duration and frequency data and will not size a pipe until it has one."
+    },
+    {
+      "q": "How is the pipe bore chosen?",
+      "a": "Manning's equation gives the full bore capacity of each pipe from its diameter, its gradient and the roughness of its wall. The page tries the bores in order, smallest first, and keeps the first one that carries the design flow. It then checks the full bore velocity: below 0.75 metres a second silt settles, above 3 metres a second the flow starts to scour joints and fittings."
+    },
+    {
+      "q": "How big should a soakaway be?",
+      "a": "A soakaway has to hold the storm that falls on the surfaces draining to it, less whatever soaks away through its sides while the storm lasts. The page follows the BRE 365 balance, counting the side area up to half the effective depth, and grows a square pit until its void holds the difference. The infiltration rate must come from a test pit on your site at the soakaway depth."
+    },
+    {
+      "q": "What does half emptying in 24 hours mean?",
+      "a": "Once the storm is over the soakaway must shed half its stored water within 24 hours, so it has room for the next storm. The page divides half the stored volume by the outflow through the sides at half depth. Clay and other slow ground fail this check, and the answer there is usually an attenuation tank that releases water to a sewer or watercourse at a controlled rate."
+    }
+  ],
+  "/stormwater-soakaway": [
+    {
+      "q": "How is the peak runoff from a roof calculated?",
+      "a": "Peak runoff comes from the rational method: the runoff coefficient times the rainfall intensity times the area. The coefficient says what share of the rain runs off, about 0.95 for a roof and 0.8 for concrete. A 200 square metre roof and a 100 square metre yard act like 270 square metres of sealed surface, so 75 millimetres an hour gives about 5.6 litres a second at the outfall."
+    },
+    {
+      "q": "Why does the calculator not supply a rainfall intensity?",
+      "a": "Design rainfall changes from one town to the next and with the return period the drainage authority sets, from one storm in two years for a yard gully to one in a hundred for flood routing. A single global figure would be wrong almost everywhere, so the page asks for the intensity from your local intensity, duration and frequency data and will not size a pipe until it has one."
+    },
+    {
+      "q": "How is the pipe bore chosen?",
+      "a": "Manning's equation gives the full bore capacity of each pipe from its diameter, its gradient and the roughness of its wall. The page tries the bores in order, smallest first, and keeps the first one that carries the design flow. It then checks the full bore velocity: below 0.75 metres a second silt settles, above 3 metres a second the flow starts to scour joints and fittings."
+    },
+    {
+      "q": "How big should a soakaway be?",
+      "a": "A soakaway has to hold the storm that falls on the surfaces draining to it, less whatever soaks away through its sides while the storm lasts. The page follows the BRE 365 balance, counting the side area up to half the effective depth, and grows a square pit until its void holds the difference. The infiltration rate must come from a test pit on your site at the soakaway depth."
+    },
+    {
+      "q": "What does half emptying in 24 hours mean?",
+      "a": "Once the storm is over the soakaway must shed half its stored water within 24 hours, so it has room for the next storm. The page divides half the stored volume by the outflow through the sides at half depth. Clay and other slow ground fail this check, and the answer there is usually an attenuation tank that releases water to a sewer or watercourse at a controlled rate."
+    }
+  ],
   "/faq/us-framing-drywall": [
     {
       "q": "How are studs counted for a wood-frame wall?",
