@@ -1534,6 +1534,50 @@ export const faqSchemaByPath = {
       "a": "No. The covering is measured by the roofing tool, which converts the sloped area into sheets or tiles at their cover width and lap. The framing takeoff covers the structure that carries the covering. Keeping them apart matters because a change of covering changes the battens and the spacing but not the rafters, and a single blended estimate would obscure that."
     }
   ],
+  "/faq/joinery-metalwork": [
+    {
+      "q": "Why does this tool ask for my own rates?",
+      "a": "Fabricated work is quoted, not listed. A kitchen, wardrobe, balustrade, set of burglary bars and aluminium window are all made to the opening they fill, so a market price book cannot hold a rate that stays true. The tool counts the quantities a fabricator prices against, and you enter the rate from your own quote. A line with no rate stays a quantity rather than becoming a guess."
+    },
+    {
+      "q": "How are kitchen cabinets counted?",
+      "a": "Cabinets are counted at the 600 mm module: the base run divided by 600 mm and rounded up, so a 3.6 m run is six cabinets and a 3.7 m run is seven. Wall units are counted as entered, and the worktop follows the base run unless you give it its own length. Plinth runs the full base run and each exposed end takes a finished panel."
+    },
+    {
+      "q": "How many balustrade posts and bars do I need?",
+      "a": "Posts are counted at the 1.8 m maximum spacing with one at the end of the run, so a 3.6 m run takes three. Infill bars are counted at 110 mm centres, the gap limit for a balustrade, and the bar length is that count multiplied by the height you enter. The top rail runs the full length."
+    },
+    {
+      "q": "How is burglary proof counted?",
+      "a": "Per opening: vertical bars at 100 mm centres, horizontals at 300 mm, with the bar length being the vertical bars at the height plus the horizontals at the width. The protected area is width times height times the number of openings, which is the area a fabricator prices in square metres."
+    },
+    {
+      "q": "Does this size the glass, the bars or the fixings?",
+      "a": "No. Glass thickness, bar diameter, balustrade fixing and door ratings are engineering and product decisions that depend on loads and certification. The tool counts what you describe and leaves those decisions with the fabricator or engineer, which is the only honest place for them."
+    }
+  ],
+  "/joinery-metalwork": [
+    {
+      "q": "Why does this tool ask for my own rates?",
+      "a": "Fabricated work is quoted, not listed. A kitchen, wardrobe, balustrade, set of burglary bars and aluminium window are all made to the opening they fill, so a market price book cannot hold a rate that stays true. The tool counts the quantities a fabricator prices against, and you enter the rate from your own quote. A line with no rate stays a quantity rather than becoming a guess."
+    },
+    {
+      "q": "How are kitchen cabinets counted?",
+      "a": "Cabinets are counted at the 600 mm module: the base run divided by 600 mm and rounded up, so a 3.6 m run is six cabinets and a 3.7 m run is seven. Wall units are counted as entered, and the worktop follows the base run unless you give it its own length. Plinth runs the full base run and each exposed end takes a finished panel."
+    },
+    {
+      "q": "How many balustrade posts and bars do I need?",
+      "a": "Posts are counted at the 1.8 m maximum spacing with one at the end of the run, so a 3.6 m run takes three. Infill bars are counted at 110 mm centres, the gap limit for a balustrade, and the bar length is that count multiplied by the height you enter. The top rail runs the full length."
+    },
+    {
+      "q": "How is burglary proof counted?",
+      "a": "Per opening: vertical bars at 100 mm centres, horizontals at 300 mm, with the bar length being the vertical bars at the height plus the horizontals at the width. The protected area is width times height times the number of openings, which is the area a fabricator prices in square metres."
+    },
+    {
+      "q": "Does this size the glass, the bars or the fixings?",
+      "a": "No. Glass thickness, bar diameter, balustrade fixing and door ratings are engineering and product decisions that depend on loads and certification. The tool counts what you describe and leaves those decisions with the fabricator or engineer, which is the only honest place for them."
+    }
+  ],
   "/faq/timber-frame": [
     {
       "q": "What does the timber frame takeoff count?",

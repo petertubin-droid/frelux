@@ -120,6 +120,7 @@ export const BUILD_STAGES: BuildStage[] = [
     tools: [
       { slug: "roof-framing", purpose: "calc" },
       { slug: "timber-frame", purpose: "calc" },
+      { slug: "joinery-metalwork", purpose: "calc" },
       { slug: "soffit-gutter", purpose: "calc" },
       { slug: "insulation-calculator", purpose: "calc" },
       { slug: "eifs-wall-estimator", purpose: "calc" },

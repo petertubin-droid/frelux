@@ -139,6 +139,10 @@ export const HOW_MANY = {
     q: "How many roof members and board feet do I need?",
     a: "Roof geometry decides the members: enter the span, pitch and spacing to get common, jack, hip and ridge counts, their lengths, linear metres and board feet, with the section sold in your market.",
   },
+  "/joinery-metalwork": {
+    q: "How many cabinets, wardrobe doors and balustrade posts do I need?",
+    a: "Cabinets and wardrobe doors are counted at the 600 mm trade module, so divide each run by 600 mm and round up; balustrade posts go at the 1.8 m maximum spacing with one at the end, and burglary bars at 100 mm vertical and 300 mm horizontal centres.",
+  },
   "/timber-frame": {
     q: "How many studs and how much timber do I need for a stud wall?",
     a: "The wall run and the stud spacing decide the studs, so enter each run's length and height at your centres to get studs with one at each end, plates the full length, noggings, lintels cut at opening width plus bearing, sheathing to the net face and the fixings that hold it.",

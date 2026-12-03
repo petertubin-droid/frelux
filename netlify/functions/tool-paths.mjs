@@ -51,6 +51,7 @@ export const TOOL_PATHS = [
   "/image-estimator/",
   "/increte-flooring-calculator/",
   "/insulation-calculator/",
+  "/joinery-metalwork/",
   "/labour-estimator/",
   "/maintenance-planner/",
   "/margin-calculator/",
@@ -84,6 +85,7 @@ export const TOOL_PATHS = [
   "/smart-calculator/",
   "/solar-pv-estimator/",
   "/steel-weight/",
+  "/stormwater-soakaway/",
   "/structural-calculator/",
   "/structural-steel-i-beam-calculator/",
   "/surface-assessment/",
@@ -94,11 +96,10 @@ export const TOOL_PATHS = [
   "/tv-console-calculator/",
   "/unit-converter/",
   "/us-framing-drywall/",
-  "/stormwater-soakaway/",
   "/wall-finish-estimator/",
   "/wallpaper-calculator/",
   "/warranty-certificate/",
   "/water-tower-staging-estimator/",
   "/waterproofing/",
-  "/window-blind-calculator/",
+  "/window-blind-calculator/"
 ];

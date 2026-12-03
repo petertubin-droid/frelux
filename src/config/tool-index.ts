@@ -66,6 +66,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/image-estimator",
   "/increte-flooring-calculator",
   "/insulation-calculator",
+  "/joinery-metalwork",
   "/labour-estimator",
   "/maintenance-planner",
   "/margin-calculator",
@@ -99,6 +100,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/smart-calculator",
   "/solar-pv-estimator",
   "/steel-weight",
+  "/stormwater-soakaway",
   "/structural-calculator",
   "/structural-steel-i-beam-calculator",
   "/surface-assessment",
@@ -109,7 +111,6 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/tv-console-calculator",
   "/unit-converter",
   "/us-framing-drywall",
-  "/stormwater-soakaway",
   "/wall-finish-estimator",
   "/wallpaper-calculator",
   "/warranty-certificate",
@@ -136,6 +137,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/insulation-calculator",
         label: "Insulation Takeoff",
+        benefit: "",
+      },
+      {
+        to: "/joinery-metalwork",
+        label: "Joinery, Glass & Metalwork Estimator",
         benefit: "",
       },
       {
@@ -341,11 +347,6 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
     label: "Building Services",
     tools: [
       {
-        to: "/stormwater-soakaway",
-        label: "Stormwater & Soakaway Calculator",
-        benefit: "",
-      },
-      {
         to: "/material-advisor",
         label: "Climate Material Advisor",
         benefit: "",
@@ -393,6 +394,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/heat-comfort",
         label: "Heat & Comfort",
+        benefit: "",
+      },
+      {
+        to: "/stormwater-soakaway",
+        label: "Stormwater & Soakaway Calculator",
         benefit: "",
       },
       {

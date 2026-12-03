@@ -719,6 +719,57 @@ const ENGINE_FAQ_ENTRIES: EngineFaqEntry[] = [
     },
   },
   {
+    slug: "joinery-metalwork",
+    route: "/joinery-metalwork",
+    name: "Joinery, Glass and Metalwork",
+    category: "finishes",
+    questions: [
+      {
+        q: "Why does this tool ask for my own rates?",
+        a: "Because fabricated work is quoted, not listed. A kitchen, a wardrobe, a balustrade, burglary proof and an aluminium window are all made to order, so no market price book can carry a rate that holds. The tool counts the quantities a fabricator prices against, and you enter the rate from your own quote. A line with no rate stays a quantity instead of becoming a guess.",
+      },
+      {
+        q: "How are kitchen cabinets counted?",
+        a: "At the 600 mm module the trade uses: the base run is divided by 600 mm and rounded up, so a 3.6 m run is six cabinets and a 3.7 m run is seven. Wall units are counted as you enter them, and the worktop follows the base run unless you give it a separate length. Plinth runs the full base run and each exposed end takes a finished panel.",
+      },
+      {
+        q: "How many balustrade posts and bars do I need?",
+        a: "Posts are counted at the 1.8 m maximum spacing with one at the end of the run, so a 3.6 m run takes three. Infill bars are counted at 110 mm centres, which is the gap limit for a balustrade, and the bar length is that count multiplied by the height you enter. The top rail runs the full length.",
+      },
+      {
+        q: "How is burglary proof counted?",
+        a: "Per opening: vertical bars at 100 mm centres, horizontals at 300 mm, and the bar length is the vertical bars at the height plus the horizontals at the width. The protected area is width times height times the number of openings, which is the area your fabricator prices in square metres.",
+      },
+      {
+        q: "Does this size the glass, the bars or the fixings?",
+        a: "No. Glass thickness, bar diameter, balustrade fixing and door ratings are engineering and product decisions, and they depend on the loads and the certification you need. The tool counts what you describe and leaves those decisions with the fabricator or engineer, which is the only honest place for them.",
+      },
+    ],
+    article: {
+      summary:
+        "Counts fabricated joinery, glass and metalwork the way a fabricator quotes it, then prices the lines you rate.",
+      description:
+        "Cabinets, wardrobes, balustrades, burglary proof, security doors and aluminium windows are made to order, so there is no list price to look up. This tool turns your runs and openings into the counts and lengths a fabricator works from, and lets you price them with your own quoted rates.",
+      functions: [
+        "Counts base cabinets and wardrobe doors at the 600 mm trade module, rounding up so the last unit is a cut.",
+        "Splits wardrobe runs into bays with one hanging rail per bay and carcass board for both faces.",
+        "Counts balustrade posts at the 1.8 m maximum spacing and infill bars at 110 mm centres.",
+        "Counts burglary bars at 100 mm vertical and 300 mm horizontal centres per opening, repeated by the count.",
+        "Measures aluminium windows and burglary proof as width times height times the number of openings.",
+      ],
+      advantages: [
+        "The quantities are the ones a fabricator asks for, so a quote can be checked line by line.",
+        "Every rule is a trade module printed on the page, not a hidden allowance.",
+        "A line with no rate stays a quantity, so the total never contains an invented price.",
+      ],
+      limits: [
+        "It does not size glass, bars, fixings or door ratings; those need a fabricator or engineer.",
+        "It does not know your fabricator's rates, so a priced total is only as good as the rates you enter.",
+        "It counts what you describe: curved runs, raked rails and specialist systems need a direct quote.",
+      ],
+    },
+  },
+  {
     slug: "timber-frame",
     route: "/timber-frame",
     name: "Timber Frame and Carpentry",

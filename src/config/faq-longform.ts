@@ -37,6 +37,7 @@ import { STRUCTURE3_LONGFORM } from "@/config/faq-longform/structure3";
 import { STRUCTURE4_LONGFORM } from "@/config/faq-longform/structure4";
 import { DEFS_FOURVIEW_LONGFORM } from "@/config/faq-longform/defs-four-view";
 import { TIMBER_FRAME_LONGFORM } from "@/config/faq-longform/timber-frame";
+import { JOINERY_METALWORK_LONGFORM } from "@/config/faq-longform/joinery-metalwork";
 import { STRUCTURE_ICF_LONGFORM } from "@/config/faq-longform/structure-icf";
 import { FINISHES_EIFS_LONGFORM } from "@/config/faq-longform/finishes-eifs";
 import { PLAN_ELEVATION_LONGFORM } from "@/config/faq-longform/plan-elevation";
@@ -76,6 +77,7 @@ export const LONG_FORM_ARTICLES: Record<string, LongFormArticle> = {
   ...STRUCTURE4_LONGFORM,
   ...DEFS_FOURVIEW_LONGFORM,
   ...TIMBER_FRAME_LONGFORM,
+  ...JOINERY_METALWORK_LONGFORM,
   ...STRUCTURE_ICF_LONGFORM,
   ...FINISHES_EIFS_LONGFORM,
   ...PLAN_ELEVATION_LONGFORM,

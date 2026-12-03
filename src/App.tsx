@@ -175,6 +175,9 @@ const GermanFloorCalculator = lazy(
 const EarthworksEstimator = lazy(() => import("@/pages/EarthworksEstimator"));
 const RoofFramingEstimator = lazy(() => import("@/pages/RoofFramingEstimator"));
 const TimberFrameEstimator = lazy(() => import("@/pages/TimberFrameEstimator"));
+const JoineryMetalworkEstimator = lazy(
+  () => import("@/pages/JoineryMetalworkEstimator"),
+);
 const SmartCalculator = lazy(() => import("@/pages/SmartCalculator"));
 const FoundationCalculator = lazy(() => import("@/pages/FoundationCalculator"));
 const ProjectTimeline = lazy(() => import("@/pages/ProjectTimeline"));
@@ -2235,6 +2238,10 @@ export default function App() {
                         <Route
                           path="/timber-frame"
                           element={<TimberFrameEstimator />}
+                        />
+                        <Route
+                          path="/joinery-metalwork"
+                          element={<JoineryMetalworkEstimator />}
                         />
                         <Route
                           path="/four-view-envelope"

@@ -865,6 +865,24 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     navVisible: true,
   },
   {
+    slug: "joinery-metalwork",
+    title: "Joinery, Glass & Metalwork Estimator",
+    category: "finishes",
+    icon: Hammer,
+    does: "Count kitchen cabinets, wardrobe doors, balustrades, burglary proof, security doors and aluminium windows the way a fabricator quotes them, priced from your own rates.",
+    enters:
+      "Kitchen base and worktop runs, wall unit count, wardrobe run and height, railing run and height, burglary and window openings, security door count, and your fabricator rates.",
+    gets: "Cabinet and door counts, worktop and rail runs, post and bar counts, burglary and glazed areas, and a priced total for the lines you rate.",
+    heading: "Joinery, Glass & Metalwork Estimator",
+    lede: "Fabricated work is quoted, not listed, so this tool returns the quantities a fabricator prices against: cabinets at the 600 mm trade module, wardrobe doors and bays, balustrade posts at the 1.8 m spacing with bars at 110 mm centres, burglary bars at 100 mm and 300 mm, and window area by opening. Enter your own rates and the priced lines add up; leave them blank and each line stays a quantity.",
+    eyebrow: "Fabricated fittings",
+    seoTitle: "Joinery, Glass & Metalwork Estimator | FRELUX",
+    seoDescription:
+      "Count kitchen cabinets, wardrobe doors, balustrades, burglary proof, security doors and aluminium windows from your runs and openings, then price them from your own fabricator rates.",
+    to: "/joinery-metalwork",
+    navVisible: true,
+  },
+  {
     slug: "timber-frame",
     title: "Timber Frame & Carpentry Takeoff",
     category: "structure",
