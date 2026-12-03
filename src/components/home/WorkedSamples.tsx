@@ -13,6 +13,13 @@ import {
   type SampleRateResolver,
 } from "@/lib/home/bungalow-sample";
 import { marketSampleResolver } from "@/lib/home/market-sample-rates";
+import {
+  sampleArea,
+  sampleCementBag,
+  sampleLength,
+  sampleUnitSystem,
+  sampleVolume,
+} from "@/lib/home/sample-units";
 
 /**
  * Nigeria-reference worked examples. Quantities use the listed takeoff engines;
@@ -52,6 +59,11 @@ export default function WorkedSamples() {
     }
   }, [marketCode, rates]);
   const money = (value: number) => formatByCode(value, sample.currency);
+  const units = sampleUnitSystem(marketCode);
+  const length = (metres: number) => sampleLength(metres, units);
+  const area = (sqMetres: number) => sampleArea(sqMetres, units);
+  const volume = (cubicMetres: number) => sampleVolume(cubicMetres, units);
+  const bagLabel = sampleCementBag(units);
 
   const maxTotal = Math.max(...sample.tiers.map((tier) => tier.total));
   const packageColours: Record<string, string> = {
@@ -106,11 +118,13 @@ export default function WorkedSamples() {
                   {full.building.label}
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {full.building.rooms} {t("rooms")} · {full.building.lengthM} ×{" "}
-                  {full.building.widthM} m · {full.building.floorAreaM2} m²{" "}
-                  {t("floor")} · {full.building.wallAreaM2} m² {t("walls")} ·{" "}
-                  {full.openings.doors} {t("doors")} · {full.openings.windows}{" "}
-                  {t("windows")}
+                  {full.building.rooms} {t("rooms")} ·{" "}
+                  {length(full.building.lengthM).value} ×{" "}
+                  {length(full.building.widthM).value} {length(1).unit} ·{" "}
+                  {area(full.building.floorAreaM2).value} {area(1).unit}{" "}
+                  {t("floor")} · {area(full.building.wallAreaM2).value}{" "}
+                  {area(1).unit} {t("walls")} · {full.openings.doors}{" "}
+                  {t("doors")} · {full.openings.windows} {t("windows")}
                 </p>
                 <p className="mt-2 text-xs text-muted-foreground">
                   {t(
@@ -165,11 +179,11 @@ export default function WorkedSamples() {
                           },
                           {
                             label: t("Sharp sand"),
-                            value: `${tier.totals.sandM3} m³`,
+                            value: `${volume(tier.totals.sandM3).value} ${volume(1).unit}`,
                           },
                           {
                             label: t("Granite"),
-                            value: `${tier.totals.graniteM3} m³`,
+                            value: `${volume(tier.totals.graniteM3).value} ${volume(1).unit}`,
                           },
                           {
                             label: t("Blocks"),
@@ -285,11 +299,12 @@ export default function WorkedSamples() {
                 <p className="text-xs text-muted-foreground">
                   {t("Structure to roof")}: {money(full.structure.grandTotal)}{" "}
                   {t("from the Build-to-Roof engine")} · {t("plastering")}{" "}
-                  {money(full.plastering.cost)} ({full.plastering.areaM2} m²,{" "}
+                  {money(full.plastering.cost)} (
+                  {area(full.plastering.areaM2).value} {area(1).unit},{" "}
                   {full.plastering.cementBags} {t("bags")},{" "}
-                  {full.plastering.sandM3} m³ {t("sand")}) ·{" "}
-                  {t("structure rates")}: {full.structure.priceSource} ·{" "}
-                  {full.structure.priceDate}
+                  {volume(full.plastering.sandM3).value} {volume(1).unit}{" "}
+                  {t("sand")}) · {t("structure rates")}:{" "}
+                  {full.structure.priceSource} · {full.structure.priceDate}
                 </p>
                 <details className="rounded-lg border border-border/70 px-3 py-2 text-xs dark:border-white/10">
                   <summary className="cursor-pointer font-medium text-foreground">
@@ -365,12 +380,14 @@ export default function WorkedSamples() {
                   {t("Cement for mortar")}
                 </dt>
                 <dd className="font-bold">
-                  {sample.blockwork.cementBags} × 50 kg
+                  {sample.blockwork.cementBags} × {bagLabel}
                 </dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">{t("Sharp sand")}</dt>
-                <dd className="font-bold">{sample.blockwork.sandM3} m³</dd>
+                <dd className="font-bold">
+                  {volume(sample.blockwork.sandM3).value} {volume(1).unit}
+                </dd>
               </div>
             </dl>
             <p className="mt-3 text-sm">
@@ -401,7 +418,8 @@ export default function WorkedSamples() {
               {t("Sample 3 · POP ceiling")}
             </p>
             <h3 className="mt-1 font-display text-lg font-bold text-foreground dark:text-primary-foreground">
-              {t("Standard ceiling over")} {sample.ceiling.areaM2} m²
+              {t("Standard ceiling over")} {area(sample.ceiling.areaM2).value}{" "}
+              {area(1).unit}
             </h3>
             <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
               <div>
