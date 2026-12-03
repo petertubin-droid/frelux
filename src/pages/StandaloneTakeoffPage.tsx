@@ -97,6 +97,10 @@ import {
   type SepticSizingResult,
 } from "@/lib/estimation/septic-sizing-engine";
 import { useAreaUnit, useMarketAreaUnit } from "@/lib/use-length-unit";
+import OpeningsEditor, {
+  rowsDeductionM2,
+  type OpeningRow,
+} from "@/components/estimators/OpeningsEditor";
 
 type Engine =
   | "masonry"
@@ -238,6 +242,11 @@ export default function StandaloneTakeoffPage({
     [sharedBuilding],
   );
   const [plasterFaces, setPlasterFaces] = useState<1 | 2>(2);
+  /**
+   * Manual-mode openings. The engine already accepts them; the page simply
+   * never passed them, so a wall with a door was measured solid.
+   */
+  const [manualOpenings, setManualOpenings] = useState<OpeningRow[]>([]);
   const [buildingNotes, setBuildingNotes] = useState<string[]>([]);
   const [values, setValues] = useState<Record<string, string>>({
     length: "10",
@@ -793,6 +802,19 @@ export default function StandaloneTakeoffPage({
             selectedUnitId: unitId || undefined,
             wastePercent: number("waste", 5),
             leafCount: selectedLeaves,
+            // The engine reads opening sizes in the wall's entry unit.
+            openings:
+              manualOpenings.length > 0
+                ? manualOpenings.map((row, index) => ({
+                    id: row.id,
+                    description: row.label || `Opening ${index + 1}`,
+                    widthM:
+                      wallLengthUnit === "ft" ? row.widthM / 0.3048 : row.widthM,
+                    heightM:
+                      wallLengthUnit === "ft" ? row.heightM / 0.3048 : row.heightM,
+                    quantity: row.count,
+                  }))
+                : undefined,
           });
         }
       } else if (engine === "plastering") {
@@ -819,12 +841,17 @@ export default function StandaloneTakeoffPage({
             }, ${building.totals.wallRunM.toFixed(2)} m of wall run, ${measured.measuredAreaM2.toFixed(2)} m² after openings, across ${plasterFaces} face${plasterFaces === 1 ? "" : "s"} priced as ${plasterFaces === 1 ? "an external render" : "internal plaster"}.`,
           ]);
         } else {
+          // Plaster and render is a finishing trade: openings come off with the
+          // shared policy, and one face is an external render.
+          const grossArea = areaM2("area");
+          const deducted = rowsDeductionM2(manualOpenings, "trade");
           next = calculatePlasteringTakeoff({
             marketCode,
-            surfaceAreaM2: areaM2("area"),
+            surfaceAreaM2: Math.max(0, grossArea - deducted),
             thicknessMm: number("thickness", 12),
             wastePercent: number("waste", 5),
-            applicationType: "internal_plaster",
+            applicationType:
+              plasterFaces === 1 ? "external_render" : "internal_plaster",
           });
         }
       } else if (engine === "drywall")
@@ -1105,7 +1132,7 @@ export default function StandaloneTakeoffPage({
                   setBuildingNotes([]);
                 }}
               />
-              {engine === "plastering" && building && (
+              {engine === "plastering" && (
                 <label className="block max-w-xs text-sm font-medium text-foreground">
                   {t("Faces to plaster")}
                   <select
@@ -1266,6 +1293,17 @@ export default function StandaloneTakeoffPage({
                     {field("height", "Wall height", wallLengthUnit)}{" "}
                     {field("count", "Number of similar walls", "walls", 1)}{" "}
                     {field("waste", "Cut/breakage allowance", "%")}
+                    <div className="mt-4">
+                      <OpeningsEditor
+                        openings={manualOpenings}
+                        onChange={setManualOpenings}
+                        unitSystem="metric"
+                        title="Doors and windows"
+                        description="Every opening entered here is deducted from the wall before blocks and mortar are counted."
+                        deductionPolicy="structural"
+                        variant="bare"
+                      />
+                    </div>
                   </>
                 )}
                 {engine === "plastering" && (
@@ -1273,6 +1311,17 @@ export default function StandaloneTakeoffPage({
                     {field("area", "Surface area", areaUnit.label)}{" "}
                     {field("thickness", "Total coat thickness", "mm")}{" "}
                     {field("waste", "Material allowance", "%")}
+                    <div className="mt-4">
+                      <OpeningsEditor
+                        openings={manualOpenings}
+                        onChange={setManualOpenings}
+                        unitSystem="metric"
+                        title="Doors and windows"
+                        description="Enter the surface area above, then the openings in it. They are deducted with the shared finishing policy before plaster is priced."
+                        deductionPolicy="trade"
+                        variant="bare"
+                      />
+                    </div>
                   </>
                 )}
                 {engine === "drywall" && (

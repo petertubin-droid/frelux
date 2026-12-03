@@ -2,6 +2,11 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
 import OpeningsEditor, { type OpeningRow } from "./OpeningsEditor";
+import {
+  rowsDeductionM2,
+  rowsToOpeningGroups,
+} from "./OpeningsEditor";
+import { tradeDeduction } from "@/lib/estimation/openings";
 
 const rows: OpeningRow[] = [
   { id: "a", label: "Front Window", widthM: 1.2, heightM: 1.2, count: 2 },
@@ -92,5 +97,55 @@ describe("OpeningsEditor", () => {
     const next = onChange.mock.calls[0][0] as OpeningRow[];
     expect(next[0].count).toBe(3);
     expect(next[0].widthM).toBe(1.2);
+  });
+});
+
+describe("shared opening policy", () => {
+  const door = {
+    id: "d1",
+    label: "Door",
+    widthM: 0.9,
+    heightM: 2.1,
+    count: 1,
+    category: "internal_door" as const,
+  };
+
+  it("converts rows to the shared group shape in millimetres", () => {
+    const groups = rowsToOpeningGroups([door]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({
+      category: "internal_door",
+      widthMm: 900,
+      heightMm: 2100,
+      count: 1,
+    });
+  });
+
+  it("deducts a door with the same policy the engines use", () => {
+    // 0.9 x 2.1 = 1.89 m2: the finishing policy deducts 85%, structural all.
+    expect(rowsDeductionM2([door], "trade")).toBeCloseTo(1.607, 3);
+    expect(rowsDeductionM2([door], "structural")).toBeCloseTo(1.89, 3);
+    expect(rowsDeductionM2([door], "trade")).toBeCloseTo(
+      tradeDeduction(rowsToOpeningGroups([door])).deductionM2,
+      3,
+    );
+  });
+
+  it("ignores rows with no size instead of deducting a zero opening", () => {
+    expect(
+      rowsDeductionM2([{ ...door, widthM: 0 }], "structural"),
+    ).toBe(0);
+  });
+
+  it("shows the running deduction when the page declares its policy", () => {
+    render(
+      <OpeningsEditor
+        openings={[door]}
+        onChange={() => {}}
+        deductionPolicy="trade"
+      />,
+    );
+    expect(screen.getByText(/Openings deducted/i)).toBeInTheDocument();
+    expect(screen.getByText(/1\.61 m²/)).toBeInTheDocument();
   });
 });

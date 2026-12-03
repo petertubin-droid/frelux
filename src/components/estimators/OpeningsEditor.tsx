@@ -26,6 +26,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/shadcn/card";
+import {
+  structuralDeduction,
+  tradeDeduction,
+  type OpeningGroup,
+} from "@/lib/estimation/openings";
 
 export interface OpeningRow {
   id: string;
@@ -33,9 +38,47 @@ export interface OpeningRow {
   widthM: number;
   heightM: number;
   count: number;
+  /** Door or window. Decides the shared policy's category, not the arithmetic. */
+  category?: OpeningGroup["category"];
 }
 
 export type OpeningsMode = "full" | "locked";
+
+/**
+ * The editor's rows in the shared opening shape.
+ *
+ * Every estimator that deducts openings reads the same policy from
+ * `openings.ts`. This is the one conversion point, so a door typed here is
+ * deducted exactly as a door from a building template or the paint engine.
+ */
+export function rowsToOpeningGroups(
+  rows: readonly OpeningRow[],
+  defaultCategory: OpeningGroup["category"] = "window",
+): OpeningGroup[] {
+  return rows
+    .filter((row) => row.widthM > 0 && row.heightM > 0)
+    .map((row) => ({
+      category: row.category ?? defaultCategory,
+      label: row.label || undefined,
+      widthMm: Math.round(row.widthM * 1000),
+      heightMm: Math.round(row.heightM * 1000),
+      count: Math.max(1, Math.round(row.count || 1)),
+    }));
+}
+
+/** The deduction these rows produce under the shared policy. */
+export function rowsDeductionM2(
+  rows: readonly OpeningRow[],
+  policy: OpeningDeductionPolicy = "structural",
+): number {
+  const groups = rowsToOpeningGroups(rows);
+  if (groups.length === 0) return 0;
+  return policy === "trade"
+    ? tradeDeduction(groups).deductionM2
+    : structuralDeduction(groups).deductionM2;
+}
+
+export type OpeningDeductionPolicy = "trade" | "structural";
 
 export interface OpeningsEditorProps {
   openings: readonly OpeningRow[];
@@ -57,6 +100,12 @@ export interface OpeningsEditorProps {
    *  (screeding: one door kind, one window kind), so adding a row would be
    *  silently ignored. Defaults to true. */
   allowAdd?: boolean;
+  /**
+   * Which shared deduction policy this page's engine applies. Shown as a
+   * running total under the rows so the same door reads the same on every
+   * calculator. Omit to hide the summary.
+   */
+  deductionPolicy?: OpeningDeductionPolicy;
 }
 
 type OpeningUnitSystem = Unit | "metric" | "imperial";
@@ -109,6 +158,7 @@ export default function OpeningsEditor({
   createRow = createDefaultOpening,
   variant = "card",
   allowAdd = true,
+  deductionPolicy,
 }: OpeningsEditorProps) {
   const update = (id: string, patch: Partial<OpeningRow>) =>
     onChange(
@@ -152,6 +202,19 @@ export default function OpeningsEditor({
 
   const body = (
     <div className="space-y-3">
+      {deductionPolicy ? (
+        <p className="text-xs text-muted-foreground">
+          Openings deducted:{" "}
+          <span className="font-semibold text-foreground">
+            {rowsDeductionM2(openings, deductionPolicy).toFixed(2)} m²
+          </span>{" "}
+          under the shared{" "}
+          {deductionPolicy === "trade"
+            ? "finishing policy (85% between 0.5 and 3 m²)"
+            : "structural policy (whole opening)"}
+          .
+        </p>
+      ) : null}
       {openings.length === 0 ? (
         <p className="text-xs text-muted-foreground py-2 text-center">
           {emptyHint}
