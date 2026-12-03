@@ -72,6 +72,8 @@ export const TOOL_DOMAINS: Readonly<Record<string, EngineDomain>> = {
   "roof-geometry-editor": "superstructure",
   "building-typology-comparison": "superstructure",
   scaffolding: "superstructure",
+  "slab-prop-formwork": "superstructure",
+  "external-scaffolding": "superstructure",
   "steel-beam-weight": "superstructure",
   "masonry-calculator": "superstructure",
   "fence-block": "superstructure",

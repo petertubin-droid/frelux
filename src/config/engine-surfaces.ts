@@ -405,6 +405,35 @@ export const ENGINE_SURFACES: EngineSurface[] = [
     note: "Concrete, blockwork and backfill for a retaining wall, with the footing width the engine recommends for the soil.",
   },
   {
+    engineId: "slab_formwork_props",
+    status: "live",
+    route: "/slab-prop-formwork-calculator",
+    label: "Slab Props & Formwork Calculator",
+    icon: Ruler,
+    evidence: {
+      module: "@/lib/estimation/slab-formwork-props-engine",
+      fn: "calculateSlabFormworkAndProps",
+      page: "src/pages/SlabPropFormworkCalculator.tsx",
+      calledBy: "the page calls the same function the engine registry runs",
+    },
+    note: "Props at grid intersections, bearer and joist lengths and plywood sheets for one suspended slab.",
+  },
+  {
+    engineId: "external_scaffold",
+    status: "live",
+    route: "/external-scaffolding-calculator",
+    label: "External Scaffolding Estimator",
+    icon: Layers,
+    evidence: {
+      module: "@/lib/estimation/external-scaffold-engine",
+      fn: "estimateExternalScaffold",
+      page: "src/pages/ExternalScaffoldingEstimator.tsx",
+      calledBy:
+        "the page and the facade finish calculators call the same function, which counts the frame with the shared scaffold engine",
+    },
+    note: "Tube and fitting or lashed bamboo scaffold for one elevation, with the frame, deck, ties and netting.",
+  },
+  {
     engineId: "temporary_works",
     status: "shared",
     route: "/temporary-works-calculator",

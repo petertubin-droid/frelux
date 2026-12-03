@@ -2521,3 +2521,167 @@ registerStructuralEngines();
 
 import { registerTakeoffEngines } from "./engines-takeoff";
 registerTakeoffEngines();
+
+
+// ── Slab propping and formwork: quick takeoff ──
+interface SlabFormworkInputLike {
+  lengthM?: number;
+  widthM?: number;
+  thicknessM?: number;
+  propGridM?: number;
+  joistSpacingM?: number;
+  wastePercent?: number;
+  reuseCycles?: number;
+  includeEdgeFormwork?: boolean;
+  marketCode?: string;
+}
+
+registerEngine({
+  id: "slab_formwork_props",
+  domain: "structure",
+  title: "FRELUX Slab Prop & Formwork Engine",
+  authoritative: true,
+  creditedAs:
+    "Calculated by the authoritative FRELUX slab prop and formwork engine",
+  async run(rawInput) {
+    const { slabFormworkGeometry } =
+      await import("@/lib/estimation/slab-formwork-props-engine");
+    const supplied = (rawInput ?? {}) as SlabFormworkInputLike;
+
+    // The calculator's own starting point: a 6 m by 4 m slab, 150 mm thick,
+    // propped on the shared 1.2 m grid.
+    const validation = slabFormworkGeometry({
+      length_m: supplied.lengthM ?? 6,
+      width_m: supplied.widthM ?? 4,
+      thickness_m: supplied.thicknessM ?? 0.15,
+      prop_grid_m: supplied.propGridM ?? 1.2,
+      joist_spacing_m: supplied.joistSpacingM ?? 0.4,
+      waste_percent: supplied.wastePercent ?? 7.5,
+      reuse_cycles: supplied.reuseCycles ?? 4,
+      include_edge_formwork: supplied.includeEdgeFormwork ?? true,
+      marketCode: supplied.marketCode ?? "NG",
+    });
+
+    if (!validation.ok || !validation.geometry) {
+      return {
+        ok: false,
+        engine: "slab_formwork_props",
+        calculatedAt: new Date().toISOString(),
+        quantities: [],
+        costs: null,
+        raw: { refusal: validation.errors.join(" ") },
+        error: validation.errors.join(" "),
+        assumptions: [],
+      };
+    }
+
+    const geo = validation.geometry;
+    return {
+      ok: true,
+      engine: "slab_formwork_props",
+      calculatedAt: new Date().toISOString(),
+      quantities: [
+        quantityLine("Soffit area", geo.soffit_area_m2, "m²"),
+        quantityLine("Edge formwork area", geo.edge_area_m2, "m²"),
+        quantityLine("Formwork area with waste", geo.formwork_area_m2, "m²"),
+        quantityLine("Plywood sheets", geo.sheets, "sheets"),
+        quantityLine("Props", geo.props, "props"),
+        quantityLine("Primary bearers", geo.primary_bearer_lm, "m"),
+        quantityLine("Secondary joists", geo.secondary_joist_lm, "m"),
+      ],
+      costs: null,
+      raw: { slab: { length: geo.length_m, width: geo.width_m, thickness: geo.thickness_m } },
+      assumptions: [
+        `Props are counted at every intersection of a ${geo.prop_grid_m} m grid: ${geo.prop_rows} rows by ${geo.prop_columns} columns.`,
+        `Joists at ${geo.joist_spacing_m} m centres under a ${geo.thickness_m} m slab.`,
+        "A material takeoff, not a propping design: spacing, member sizes and striking time are temporary works engineering.",
+      ],
+    };
+  },
+});
+
+// ── External access scaffold: tube and fitting, or bamboo ──
+interface ExternalScaffoldInputLike {
+  runLengthM?: number;
+  heightM?: number;
+  system?: "tube" | "bamboo";
+  liftHeightM?: number;
+  bayLengthM?: number;
+  deckWidthM?: number;
+  netting?: boolean;
+  marketCode?: string;
+}
+
+registerEngine({
+  id: "external_scaffold",
+  domain: "structure",
+  title: "FRELUX External Scaffolding Engine",
+  authoritative: true,
+  creditedAs:
+    "Calculated by the authoritative FRELUX external scaffolding engine",
+  async run(rawInput) {
+    const { externalScaffoldGeometry } =
+      await import("@/lib/estimation/external-scaffold-engine");
+    const supplied = (rawInput ?? {}) as ExternalScaffoldInputLike;
+
+    const validation = externalScaffoldGeometry({
+      run_length_m: supplied.runLengthM ?? 30,
+      height_m: supplied.heightM ?? 6,
+      system: supplied.system ?? "tube",
+      lift_height_m: supplied.liftHeightM ?? 2,
+      bay_length_m: supplied.bayLengthM ?? 2.4,
+      deck_width_m: supplied.deckWidthM ?? 1.05,
+      netting: supplied.netting ?? false,
+      marketCode: supplied.marketCode ?? "NG",
+    });
+
+    if (!validation.ok || !validation.geometry) {
+      return {
+        ok: false,
+        engine: "external_scaffold",
+        calculatedAt: new Date().toISOString(),
+        quantities: [],
+        costs: null,
+        raw: { refusal: validation.errors.join(" ") },
+        error: validation.errors.join(" "),
+        assumptions: [],
+      };
+    }
+
+    const geo = validation.geometry;
+    const bamboo = geo.system === "bamboo";
+    return {
+      ok: true,
+      engine: "external_scaffold",
+      calculatedAt: new Date().toISOString(),
+      quantities: [
+        quantityLine("Face area", geo.face_area_m2, "m²"),
+        quantityLine("Lifts", geo.lifts, "lifts"),
+        quantityLine("Bays", geo.bays, "bays"),
+        quantityLine("Standards", geo.standards, "members"),
+        quantityLine("Ledgers", geo.ledgers, "members"),
+        quantityLine("Transoms", geo.transoms, "members"),
+        quantityLine("Boards", geo.boards, "boards"),
+        quantityLine("Wall ties", geo.ties, "ties"),
+        ...(bamboo
+          ? [
+              quantityLine("Bamboo poles", geo.bamboo_poles, "poles"),
+              quantityLine("Lashings", geo.lashings, "joints"),
+              quantityLine("Lashing rope", geo.lashing_m, "m"),
+              quantityLine("Bamboo planks", geo.bamboo_plank_m, "m"),
+            ]
+          : [
+              quantityLine("Steel tube", geo.tube_lm, "m"),
+              quantityLine("Couplers", geo.couplers, "couplers"),
+              quantityLine("Scaffold boards", geo.board_lm, "m"),
+            ]),
+      ],
+      costs: null,
+      raw: { scaffold: { run: geo.run_length_m, height: geo.height_m, system: geo.system } },
+      assumptions: [
+        `The ${bamboo ? "bamboo" : "tube and fitting"} frame is counted by the shared scaffold engine: ${geo.lifts} lifts at ${geo.lift_height_m} m, ${geo.bays} bays at ${geo.bay_length_m} m.`,
+        "A material takeoff, not a scaffold design: ties, foundations, loading and stability are temporary works engineering.",
+      ],
+    };
+  },
+});

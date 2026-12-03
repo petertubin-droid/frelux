@@ -3308,6 +3308,190 @@ const routes = [
       "Enter wall length, height and stem thickness to get concrete, blockwork, backfill and reinforcement quantities, priced at your rates.",
   },
   {
+    path: "/slab-prop-formwork-calculator",
+    title: "Slab Props & Formwork Calculator | FRELUX",
+    description:
+      "Get the props, bearer and joist timber and plywood sheets a suspended slab needs from its dimensions, the prop grid and the joist spacing, priced at your rates.",
+    priority: "0.9",
+    changefreq: "monthly",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Construction Tools",
+            item: `${SITE_URL}/construction-tools`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Slab Props & Formwork Calculator",
+            item: `${SITE_URL}/slab-prop-formwork-calculator`,
+          },
+        ],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: "FRELUX Slab Props and Formwork Calculator",
+        operatingSystem: "Web",
+        applicationCategory: "BusinessApplication",
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "USD",
+        },
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "How many props does a suspended slab need?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Props are counted on a grid, at every intersection, including the slab edges. A 6 m by 4 m slab on a 1.2 m grid needs 30 props: six rows by five columns. Dividing the area by the square of the grid gives 17, which under-orders the frame because it counts the spaces between props instead of the props themselves.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "How much plywood does slab formwork need?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "The contact area, not the plan area: the soffit is length times width, and the edges add the perimeter times the slab thickness wherever the edge is formed. Cutting waste is added on top and the total is converted into whole 2440 by 1220 mm sheets, because plywood is bought by the sheet.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "How long should slab props stay in place?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Until the concrete reaches the strength the designer specified for striking, which is checked from cubes cured beside the slab rather than counted in days. Cold weather slows that strength gain sharply, so a slab poured in winter may need far longer than the same slab poured in heat.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Can formwork plywood be reused?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Yes, typically four to eight pours for a sealed 18 mm sheet that is stripped and cleaned carefully. Reuse lowers the cost per pour but does not reduce the number of sheets you need for the first one, so the calculator shows both the set you need now and the pours each sheet is expected to survive.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Is this a propping design?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "No. It prices the material for a prop layout you choose. Prop spacing, bearer sizes, prop capacity at the extended height and striking time depend on the slab, the building and the pour sequence, and they are temporary works engineering decisions.",
+            },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    path: "/external-scaffolding-calculator",
+    title: "External Scaffolding Estimator: Tube or Bamboo | FRELUX",
+    description:
+      "Estimate access scaffold for an elevation in steel tube and fitting or lashed bamboo: standards, ledgers, transoms, boards, couplers, poles, lashings, ties and netting.",
+    priority: "0.9",
+    changefreq: "monthly",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Construction Tools",
+            item: `${SITE_URL}/construction-tools`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "External Scaffolding Estimator",
+            item: `${SITE_URL}/external-scaffolding-calculator`,
+          },
+        ],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: "FRELUX External Scaffolding Estimator",
+        operatingSystem: "Web",
+        applicationCategory: "BusinessApplication",
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "USD",
+        },
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "How many scaffold standards do I need?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Standards are counted two per bay plus one at the end of each row, so a 30 m elevation at 2.4 m bays needs 28 standards. Shorter bays increase the count and stiffen the frame, which is why bay length is an input rather than a fixed rule.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Can bamboo be used instead of steel scaffold?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "On many West African sites it is the standard access method, and it can be sound when the poles are good, every joint is lashed tightly, the frame is braced and the deck is wide enough to stand on. It is not a designed structural system with a published capacity, so it should not carry stacked materials and must be rebuilt rather than patched if a pole cracks.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Why are couplers counted separately from tube?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Because tube alone is a pile of pipes. Couplers clamp ledgers and transoms to the standards, and two are needed at every member end, so a takeoff that lists tube without couplers stops the erector partway up the elevation.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "How close should scaffold wall ties be?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Four metres by four metres is the common maximum grid for a standard access scaffold, and closer spacing is needed on tall or exposed elevations and wherever netting or sheeting is fitted. The tie pattern belongs to the scaffold design, not to a rule applied on site.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Is scaffold hired or bought?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Nearly always hired for any job shorter than a few months, charged on the face area for the weeks the scaffold stands. This estimator gives the face area and the material list, and the hire charge itself is a commercial quote that is deliberately not part of the material total.",
+            },
+          },
+        ],
+      },
+    ],
+  },
+  {
     path: "/rainwater-gutter-soffit-cost-estimator",
     title: "Soffit, Fascia & Rainwater Gutter Estimator | FRELUX",
     description:

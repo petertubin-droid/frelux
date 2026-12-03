@@ -60,6 +60,31 @@ type RetainingWallDiagram = {
   soil: string;
   stem: string;
 };
+type SlabPropsDiagram = {
+  kind: "slab-props";
+  /** Slab plan, in the visitor's own unit. */
+  spanLength: string;
+  spanWidth: string;
+  /** Prop grid spacing, same unit. */
+  propGrid: string;
+  propRows: number;
+  propColumns: number;
+  props: number;
+  thickness: string;
+};
+
+type ScaffoldDiagram = {
+  kind: "scaffold-elevation";
+  runLength: string;
+  height: string;
+  lifts: number;
+  bays: number;
+  /** Bamboo is drawn with lashed poles, tube with coupled steel. */
+  system: "tube" | "bamboo";
+  deck: string;
+  ties: number;
+};
+
 type GutterDiagram = {
   kind: "gutter";
   perimeter: string;
@@ -77,6 +102,8 @@ export type CalculatorSchematicProps =
   | PlumbingDiagram
   | SteelDiagram
   | RetainingWallDiagram
+  | SlabPropsDiagram
+  | ScaffoldDiagram
   | GutterDiagram;
 
 const labelClass = "fill-current text-xs";
@@ -117,6 +144,8 @@ export function CalculatorSchematic(props: CalculatorSchematicProps) {
     plumbing: "Plumbing system quantity schematic",
     steel: "Steel beam profile and span",
     "retaining-wall": "Retaining wall material schematic",
+    "slab-props": "Slab propping and formwork plan",
+    "scaffold-elevation": "External scaffold elevation",
     gutter: "Roof edge, gutter and downpipe schematic",
   }[props.kind];
   let description: string;
@@ -145,6 +174,12 @@ export function CalculatorSchematic(props: CalculatorSchematicProps) {
     case "retaining-wall":
       description = `${props.length} long by ${props.height} high ${props.stem} retaining wall; footing width ${props.footingWidth}; ${props.soil} ground profile.`;
       break;
+    case "slab-props":
+      description = `${props.spanLength} by ${props.spanWidth} slab, ${props.thickness} thick, propped on a ${props.propGrid} grid: ${props.propRows} rows by ${props.propColumns} columns = ${props.props} props, one at every intersection.`;
+      break;
+    case "scaffold-elevation":
+      description = `${props.runLength} long by ${props.height} high ${props.system === "bamboo" ? "bamboo" : "tube and fitting"} scaffold: ${props.lifts} lifts, ${props.bays} bays, ${props.ties} wall ties, ${props.deck} deck.`;
+      break;
     case "gutter":
       description = `Eaves perimeter ${props.perimeter}, overhang ${props.overhang}; ${props.material} soffit and ${props.downpipes} estimated downpipes.`;
       break;
@@ -165,6 +200,29 @@ export function CalculatorSchematic(props: CalculatorSchematicProps) {
     Number.isFinite(statedBars) && statedBars > 0
       ? Array.from({ length: Math.min(statedBars, 12) }, (_, i) => 200 + i * 26)
       : [];
+
+  // The prop grid is drawn from the counts the engine produced, so the drawing
+  // and the takeoff cannot disagree: a 6 x 5 grid draws six rows and five
+  // columns, and a grid too dense to read is capped and labelled as capped.
+  const propGridRows =
+    props.kind === "slab-props" ? Math.max(1, Math.min(props.propRows, 9)) : 0;
+  const propGridColumns =
+    props.kind === "slab-props"
+      ? Math.max(1, Math.min(props.propColumns, 9))
+      : 0;
+  const propGridCapped =
+    props.kind === "slab-props" &&
+    (props.propRows > 9 || props.propColumns > 9);
+
+  // Same rule for the scaffold: bays and lifts drawn from the counts, capped at
+  // what stays legible on a 640 wide canvas.
+  const drawnBays =
+    props.kind === "scaffold-elevation" ? Math.max(1, Math.min(props.bays, 12)) : 0;
+  const drawnLifts =
+    props.kind === "scaffold-elevation" ? Math.max(1, Math.min(props.lifts, 6)) : 0;
+  const scaffoldCapped =
+    props.kind === "scaffold-elevation" &&
+    (props.bays > 12 || props.lifts > 6);
 
   return (
     <figure
@@ -710,6 +768,262 @@ export function CalculatorSchematic(props: CalculatorSchematicProps) {
                 strokeWidth="1.5"
                 className="stroke-muted-foreground"
               />
+            </>
+          )}
+          {props.kind === "slab-props" && (
+            <>
+              {/* Plan: the slab outline, a bearer under every prop column, and
+                  a prop drawn at every intersection the engine counted. */}
+              <rect
+                x="104"
+                y="62"
+                width="330"
+                height="122"
+                className="fill-primary/5 stroke-primary"
+                strokeWidth="2"
+              />
+              {Array.from({ length: propGridColumns }, (_, j) => {
+                const y =
+                  propGridColumns === 1
+                    ? 62 + 61
+                    : 62 + (j * 122) / (propGridColumns - 1);
+                return (
+                  <line
+                    key={`bearer-${j}`}
+                    x1="104"
+                    y1={y}
+                    x2="434"
+                    y2={y}
+                    className="stroke-primary/40"
+                    strokeWidth="1.5"
+                  />
+                );
+              })}
+              {Array.from({ length: propGridRows }, (_, i) => {
+                const x =
+                  propGridRows === 1 ? 104 + 165 : 104 + (i * 330) / (propGridRows - 1);
+                return (
+                  <line
+                    key={`joist-${i}`}
+                    x1={x}
+                    y1="62"
+                    x2={x}
+                    y2="184"
+                    className="stroke-muted-foreground/40"
+                    strokeWidth="1"
+                    strokeDasharray="3 4"
+                  />
+                );
+              })}
+              {Array.from({ length: propGridColumns }, (_, j) =>
+                Array.from({ length: propGridRows }, (_, i) => {
+                  const y =
+                    propGridColumns === 1
+                      ? 62 + 61
+                      : 62 + (j * 122) / (propGridColumns - 1);
+                  const x =
+                    propGridRows === 1
+                      ? 104 + 165
+                      : 104 + (i * 330) / (propGridRows - 1);
+                  return (
+                    <rect
+                      key={`prop-${i}-${j}`}
+                      x={x - 4}
+                      y={y - 4}
+                      width="8"
+                      height="8"
+                      className="fill-primary stroke-primary"
+                      strokeWidth="1"
+                    />
+                  );
+                }),
+              )}
+              {/* Grid dimension between the first two prop lines. */}
+              <line
+                x1="104"
+                y1="46"
+                x2={propGridRows === 1 ? 434 : 104 + 330 / (propGridRows - 1)}
+                y2="46"
+                className="stroke-primary"
+                strokeWidth="1.5"
+                markerEnd={`url(#${id}-arrow)`}
+              />
+              <text x="150" y="40" className={labelClass}>
+                prop grid {props.propGrid}
+              </text>
+              <text x="104" y="204" className={labelClass}>
+                {props.spanLength} long · {props.spanWidth} wide · {props.thickness}
+              </text>
+              <text x="104" y="217" className={labelClass}>
+                {props.propRows} rows x {props.propColumns} columns = {props.props} props
+                {propGridCapped ? " (grid drawn capped)" : ""}
+              </text>
+
+              {/* Section through the stack: slab, joists, bearers, props. */}
+              <g transform="translate(470,52)">
+                <rect
+                  x="0"
+                  y="0"
+                  width="150"
+                  height="16"
+                  className="fill-primary/20 stroke-primary"
+                  strokeWidth="2"
+                />
+                <text x="76" y="-6" textAnchor="middle" className={labelClass}>
+                  slab {props.thickness}
+                </text>
+                {[18, 46, 74, 102, 130].map((x) => (
+                  <rect
+                    key={`joist-s-${x}`}
+                    x={x}
+                    y="16"
+                    width="8"
+                    height="14"
+                    className="fill-muted-foreground/30 stroke-muted-foreground"
+                    strokeWidth="1.2"
+                  />
+                ))}
+                <rect
+                  x="0"
+                  y="30"
+                  width="150"
+                  height="10"
+                  className="fill-primary/10 stroke-primary/60"
+                  strokeWidth="1.2"
+                />
+                <text x="76" y="55" textAnchor="middle" className={labelClass}>
+                  joists on bearers
+                </text>
+                {[24, 126].map((x) => (
+                  <g key={`prop-s-${x}`}>
+                    <line
+                      x1={x}
+                      y1="40"
+                      x2={x}
+                      y2="128"
+                      className="stroke-primary"
+                      strokeWidth="4"
+                    />
+                    <line
+                      x1={x - 14}
+                      y1="128"
+                      x2={x + 14}
+                      y2="128"
+                      className="stroke-primary"
+                      strokeWidth="4"
+                    />
+                    <line
+                      x1={x - 10}
+                      y1="96"
+                      x2={x + 10}
+                      y2="96"
+                      className="stroke-primary/60"
+                      strokeWidth="2"
+                    />
+                  </g>
+                ))}
+                <text x="76" y="146" textAnchor="middle" className={labelClass}>
+                  steel props
+                </text>
+              </g>
+            </>
+          )}
+          {props.kind === "scaffold-elevation" && (
+            <>
+              {/* Building face the scaffold is tied to. */}
+              <rect
+                x="112"
+                y="42"
+                width="430"
+                height="140"
+                className="fill-muted/20 stroke-muted-foreground/40"
+                strokeWidth="1.5"
+              />
+              {/* Ledgers and decks, one row per lift. */}
+              {Array.from({ length: drawnLifts }, (_, l) => {
+                const y = 42 + ((l + 1) * 140) / (drawnLifts + 1);
+                return (
+                  <g key={`lift-${l}`}>
+                    <line
+                      x1="96"
+                      y1={y}
+                      x2="558"
+                      y2={y}
+                      className="stroke-primary"
+                      strokeWidth="2.5"
+                    />
+                    <rect
+                      x="96"
+                      y={y - 6}
+                      width="462"
+                      height="4"
+                      className="fill-primary/35 stroke-primary/60"
+                      strokeWidth="1"
+                    />
+                  </g>
+                );
+              })}
+              {/* Standards, one at every bay boundary, plus the end. */}
+              {Array.from({ length: drawnBays + 1 }, (_, b) => {
+                const x = 96 + (b * 462) / drawnBays;
+                return (
+                  <g key={`standard-${b}`}>
+                    <line
+                      x1={x}
+                      y1="36"
+                      x2={x}
+                      y2="186"
+                      className={props.system === "bamboo" ? "stroke-primary" : "stroke-primary"}
+                      strokeWidth={props.system === "bamboo" ? 4 : 3}
+                    />
+                    {props.system === "bamboo" &&
+                      Array.from({ length: drawnLifts }, (_, l) => {
+                        const y = 42 + ((l + 1) * 140) / (drawnLifts + 1);
+                        return (
+                          <circle
+                            key={`lash-${b}-${l}`}
+                            cx={x}
+                            cy={y}
+                            r="3.5"
+                            className="fill-primary/60 stroke-primary"
+                            strokeWidth="1"
+                          />
+                        );
+                      })}
+                  </g>
+                );
+              })}
+              {/* Wall ties on the grid the takeoff used, drawn on the face. */}
+              {Array.from({ length: Math.min(props.ties, 12) }, (_, t) => {
+                const columns = Math.min(props.ties, 12);
+                const x = 130 + (t * 394) / Math.max(1, columns - 1);
+                return (
+                  <g key={`tie-${t}`} className="stroke-primary/70">
+                    <line x1={x - 5} y1="70" x2={x + 5} y2="70" strokeWidth="1.5" />
+                    <line x1={x} y1="65" x2={x} y2="75" strokeWidth="1.5" />
+                  </g>
+                );
+              })}
+              <line
+                x1="96"
+                y1="204"
+                x2={96 + 462 / drawnBays}
+                y2="204"
+                className="stroke-primary"
+                strokeWidth="1.5"
+                markerEnd={`url(#${id}-arrow)`}
+              />
+              <text x="150" y="199" className={labelClass}>
+                bay
+              </text>
+              <text x="112" y="30" className={labelClass}>
+                {props.runLength} run · {props.height} high ·{" "}
+                {props.system === "bamboo" ? "bamboo poles, lashed" : "tube and fitting"}
+              </text>
+              <text x="112" y="218" className={labelClass}>
+                {props.lifts} lifts x {props.bays} bays · {props.ties} ties · {props.deck}
+                {scaffoldCapped ? " (elevation drawn capped)" : ""}
+              </text>
             </>
           )}
           {props.kind === "gutter" && (

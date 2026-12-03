@@ -38,6 +38,8 @@ export type MethodologyKey =
   | "soffit-gutter"
   | "retaining-wall"
   | "parapet-fascia"
+  | "slab-formwork-props"
+  | "external-scaffold"
   | "cost"
   | "count-vision"
   | "roof-framing"
@@ -286,6 +288,9 @@ Protection screed, primer and drainage details are added only where the system y
 Fabric is bought by the roll or the metre, so the page works in drops per window and allows for the pattern repeat where the fabric has one.
 
 Controls, brackets and the headrail follow from the blind type and the size of the window, and the total keeps the fixing method visible because it changes both the fabric and the hardware.`,
+  "slab-formwork-props": `The slab's contact area is its length times its width, plus the perimeter times the slab thickness wherever the edge is formed, and cutting waste is added on top. Props are counted at grid intersections, which is how they are set out: ceil(span divided by the prop grid) plus one, in each direction. Bearers run the length of the slab, one line under each row of props, and joists span the width at the spacing you enter. The prop grid is the same default the suspended slab design calculator uses, imported from it rather than restated.`,
+  "external-scaffold": `The face area is the run length times the height, and the frame follows from the two spacings you set: bays along the face and lifts up the height. Standards, ledgers, transoms, boards and ties are counted by the shared engineering scaffold engine, the same one the temporary works takeoff calls. Member lengths follow how each piece is cut, so standards use the full height while ledgers use one bay and transoms use the deck width. Bamboo uses the same geometry with poles, lashings and planks in place of tube, couplers and boards, and a standard taller than the 6 m pole stock needs more than one pole.`,
+
 };
 
 /**

@@ -53,6 +53,8 @@ import { US_MARKET_LONGFORM } from "@/config/faq-longform/us-market";
 import { SPECIALIST_LONGFORM } from "@/config/faq-longform/specialist";
 import { BUILD_TO_ROOF_GAPS_LONGFORM } from "@/config/faq-longform/build-to-roof-gaps";
 
+import { TEMPORARY_WORKS_LONGFORM } from "@/config/faq-longform/temporary-works";
+
 export interface LongFormArticle {
   /** Introduction, with a blank line between paragraphs. */
   description: string;
@@ -103,6 +105,8 @@ export const LONG_FORM_ARTICLES: Record<string, LongFormArticle> = {
   ...US_MARKET_LONGFORM,
   ...SPECIALIST_LONGFORM,
   ...BUILD_TO_ROOF_GAPS_LONGFORM,
+
+  ...TEMPORARY_WORKS_LONGFORM,
 };
 
 export function longFormFor(slug: string): LongFormArticle | null {

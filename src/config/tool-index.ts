@@ -53,6 +53,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/electrical-conduit-wiring-estimator",
   "/estimate-refresh",
   "/excavation",
+  "/external-scaffolding-calculator",
   "/fence-block-calculator",
   "/field-sync",
   "/finish-estimator",
@@ -102,6 +103,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/section-properties",
   "/septic-sizing-calculator",
   "/site-clearance",
+  "/slab-prop-formwork-calculator",
   "/smart-calculator",
   "/solar-pv-estimator",
   "/steel-weight",
@@ -206,6 +208,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "Free quantity takeoff",
       },
       {
+        to: "/slab-prop-formwork-calculator",
+        label: "Slab Props & Formwork",
+        benefit: "Props · Bearers · Sheets",
+      },
+      {
         to: "/icf-wall-estimator",
         label: "ICF Wall Estimator",
         benefit: "Blocks · Core m³ · Rebar",
@@ -244,6 +251,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         to: "/timber-frame",
         label: "Timber Frame & Carpentry Takeoff",
         benefit: "",
+      },
+      {
+        to: "/external-scaffolding-calculator",
+        label: "External Scaffolding",
+        benefit: "Tube · Bamboo · Ties",
       },
       {
         to: "/parapet-fascia-calculator",
@@ -444,7 +456,8 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/tv-console-calculator",
         label: "TV Console & Media Unit Calculator",
-        benefit: "10 editable concepts · panel-by-panel schedule · Pro image parsing",
+        benefit:
+          "10 editable concepts · panel-by-panel schedule · Pro image parsing",
       },
       {
         to: "/wallpaper-calculator",

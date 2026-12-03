@@ -642,6 +642,12 @@ const RetainingWallEstimator = lazy(
 const ParapetFasciaCalculator = lazy(
   () => import("@/pages/ParapetFasciaCalculator"),
 );
+const SlabPropFormworkCalculator = lazy(
+  () => import("@/pages/SlabPropFormworkCalculator"),
+);
+const ExternalScaffoldingEstimator = lazy(
+  () => import("@/pages/ExternalScaffoldingEstimator"),
+);
 const SoffitGutterEstimator = lazy(
   () => import("@/pages/SoffitGutterEstimator"),
 );
@@ -2406,6 +2412,14 @@ export default function App() {
                         <Route
                           path="/retaining-wall-calculator"
                           element={<RetainingWallEstimator />}
+                        />
+                        <Route
+                          path="/slab-prop-formwork-calculator"
+                          element={<SlabPropFormworkCalculator />}
+                        />
+                        <Route
+                          path="/external-scaffolding-calculator"
+                          element={<ExternalScaffoldingEstimator />}
                         />
                         <Route
                           path="/rainwater-gutter-soffit-cost-estimator"

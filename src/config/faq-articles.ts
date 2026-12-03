@@ -28,6 +28,54 @@ export interface FaqArticle {
 }
 
 export const FAQ_ARTICLES: Record<string, FaqArticle> = {
+  "slab-prop-formwork-calculator": {
+    summary:
+      "Counts the props, bearer and joist timber and plywood sheets one suspended slab needs before the pour.",
+    description:
+      "A suspended slab is poured onto a temporary deck built from four layers: plywood, secondary joists, primary bearers and steel props standing on the floor below. Each layer spans a shorter distance than the one beneath it, so the props sit further apart than the joists. This tool works the takeoff for one pour from the slab dimensions and the spacings you choose, and prices each line from the shared material database for your market.",
+    functions: [
+      "Takes the slab length and width in your own unit and converts them to metres before anything is priced.",
+      "Works the plywood area from the soffit plus the formed edges, adds your cutting waste, and converts it into whole 2440 by 1220 mm sheets.",
+      "Counts props at every grid intersection in both directions, including the perimeter rows where half the props on a small slab stand.",
+      "Measures primary bearers under every row of props and secondary joists across the width at the joist spacing you enter.",
+      "Prices each line from the market material book and leaves a line unpriced, with an entry box, when the market has no configured price.",
+    ],
+    advantages: [
+      "The prop grid defaults to the same 1.2 m used by the suspended slab design calculator, so a quick takeoff and a design takeoff prop the same slab the same way.",
+      "The sheet count and the timber lengths are separate lines, which is how they are bought: plywood by the sheet, timber by the linear metre.",
+      "Every figure on the page can be traced to the measurement that produced it, and the worked example repeats the arithmetic.",
+    ],
+    limits: [
+      "This is a material takeoff for a layout you choose, not a propping design. Prop spacing, bearer sizes and prop capacity at the extended height are temporary works decisions.",
+      "Props are priced as purchase items. Most jobs hire them, and the hire charge is a commercial quote that is not part of the material total.",
+      "Concrete, reinforcement, pumps, release agents, labour and striking time are outside the list.",
+      "Tax is reported as not determined. The tool never applies a rate that may not belong to your jurisdiction.",
+    ],
+  },
+  "external-scaffolding-calculator": {
+    summary:
+      "Sizes the access scaffold for one elevation in steel tube and fitting or in lashed bamboo, with the deck, ties and netting.",
+    description:
+      "Scaffold is hired by face area and counted by the piece, so both figures are needed: the area a hire rate is applied to, and the standards, ledgers, transoms, boards and ties an erector handles. The frame geometry comes from the shared FRELUX scaffold engine, and the members are then mapped to the material of the system you choose, steel tube and couplers or bamboo poles and lashings.",
+    functions: [
+      "Works the face area from the run length and height you enter, and the lifts and bays from your lift height and bay length.",
+      "Counts standards, ledgers, transoms, boards and wall ties with the same engine the temporary works takeoff calls.",
+      "Converts the frame into cut lengths: standards at full height, ledgers at one bay, transoms at the deck width.",
+      "Maps the frame to bamboo when you choose it, adding a second pole wherever a standard is taller than the 6 m pole stock and counting a lashing at every joint.",
+      "Prices tube, couplers, boards, ties, poles, lashings, planks and netting from the market material book, and leaves any unconfigured line for your own supplier price.",
+    ],
+    advantages: [
+      "Bamboo is a first-class option with its own material list, because on many West African sites it is the standard access method.",
+      "The same engine serves the exterior finishing calculators, so a plastering or painting job and its scaffold cannot disagree about the elevation.",
+      "Face area, member counts and money are shown separately, so a hire desk and an erector each read the figure they work with.",
+    ],
+    limits: [
+      "This is an access scaffold takeoff, not a scaffold design. Tie patterns, bracing, loading and foundation belong to a competent person or a temporary works designer.",
+      "Hire charges and labour are not included. The total is the material value of the list.",
+      "Bamboo is not a designed structural system with a published capacity, so it is priced as the access method it is and not as a substitute for a designed frame on tall or exposed elevations.",
+      "Netting is priced as debris netting by area and does not model wind loading.",
+    ],
+  },
   "borehole-water-system": {
     summary:
       "Sizes the well, the pump, the treatment train, the tank and the stand that carries it.",

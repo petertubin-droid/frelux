@@ -41,6 +41,10 @@ export type GuidanceKey =
   | "stem-construction"
   | "footing-width-override"
   | "eaves-overhang"
+  | "prop-grid"
+  | "scaffold-height"
+  | "scaffold-system"
+  | "scaffold-bay"
   | "lighting-points"
   | "socket-points"
   | "beam-span"
@@ -260,6 +264,46 @@ export const INPUT_GUIDANCE: Record<GuidanceKey, FieldGuidance> = {
       "A 600 mm overhang is the common domestic detail; 900 mm is used on wider eaves.",
     typical: "600",
     why: "The overhang is the soffit width, so it decides the soffit area and the gutter run, not the roof covering.",
+  },
+  "prop-grid": {
+    key: "prop-grid",
+    label: "Prop grid spacing",
+    what: "The distance between prop lines in both directions, measured centre to centre.",
+    example:
+      "The domestic default is 1.2 m in both directions. Leave it empty to use the grid the slab design uses.",
+    typical: "1.2",
+    unit: "m",
+    why: "Props are counted at the intersections of this grid, so a tighter grid means more props, more bearers and less clear floor to work in.",
+  },
+  "scaffold-height": {
+    key: "scaffold-height",
+    label: "Scaffold height",
+    what: "The height from the ground to the top working platform, measured up the face.",
+    example:
+      "A single storey house needs about 4 m; a two storey wall to the eaves is around 6 m.",
+    typical: "6",
+    unit: "m",
+    why: "The height sets the number of lifts, which multiplies the standards, ledgers, transoms and boards for the same run.",
+  },
+  "scaffold-system": {
+    key: "scaffold-system",
+    label: "Scaffold system",
+    what: "What the frame is built from: steel tube and fittings, or lashed bamboo poles.",
+    example:
+      "Choose steel for a long hire on a commercial site. Bamboo is common on residential work across West Africa.",
+    typical: "tube",
+    typicalKind: "choice",
+    why: "The geometry is the same either way, but the materials, the fixings and the way the price is built change completely.",
+  },
+  "scaffold-bay": {
+    key: "scaffold-bay",
+    label: "Bay length",
+    what: "The distance between one standard and the next along the face.",
+    example:
+      "2.4 m bays suit 2.4 m boards with no cutting. Shorter bays carry more load but use more tube.",
+    typical: "2.4",
+    unit: "m",
+    why: "Bays decide how many standards, transoms and boards the run needs, so this is the single biggest lever on the frame count.",
   },
   "lighting-points": {
     key: "lighting-points",

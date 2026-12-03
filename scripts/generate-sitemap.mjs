@@ -504,6 +504,16 @@ const routes = [
     changefreq: "monthly",
   },
   {
+    path: "/slab-prop-formwork-calculator",
+    priority: "0.9",
+    changefreq: "monthly",
+  },
+  {
+    path: "/external-scaffolding-calculator",
+    priority: "0.9",
+    changefreq: "monthly",
+  },
+  {
     path: "/rainwater-gutter-soffit-cost-estimator",
     priority: "0.9",
     changefreq: "monthly",

@@ -377,8 +377,15 @@ const round = (n: number, dp = 3) => {
 /** Tension anchorage and lap length as a multiple of bar diameter. */
 const ANCHORAGE_DIAMETERS = 40;
 const LAP_DIAMETERS = 45;
-/** Prop grid under fresh concrete, metres. */
-const PROP_GRID_M = 1.2;
+/**
+ * Prop grid under fresh concrete, metres.
+ *
+ * Exported because the quick prop and formwork calculator props the same slab
+ * with the same grid: two tools propping one slab at different spacings would
+ * be two answers to one question.
+ */
+export const DEFAULT_PROP_GRID_M = 1.2;
+const PROP_GRID_M = DEFAULT_PROP_GRID_M;
 /** Binding wire as a share of bar mass, the same 2% the frame stage uses. */
 const BINDING_WIRE_SHARE = 0.02;
 

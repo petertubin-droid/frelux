@@ -104,6 +104,7 @@ export const BUILD_STAGES: BuildStage[] = [
     tools: [
       { slug: "concrete-slab-takeoff", purpose: "calc" },
       { slug: "suspended-slab-stair", purpose: "calc" },
+      { slug: "slab-prop-formwork", purpose: "calc" },
       { slug: "beam-analysis", purpose: "calc" },
       { slug: "section-properties", purpose: "calc" },
       { slug: "steel-weight", purpose: "calc" },
@@ -132,6 +133,7 @@ export const BUILD_STAGES: BuildStage[] = [
       { slug: "defs-calculator", purpose: "calc" },
       { slug: "plastering-calculator", purpose: "calc" },
       { slug: "plaster-render-calculator", purpose: "calc" },
+      { slug: "external-scaffolding", purpose: "calc" },
       { slug: "waterproofing", purpose: "calc" },
       { slug: "doors-windows", purpose: "calc" },
     ],

@@ -1222,6 +1222,62 @@ export const TOOL_FAQS: ToolFaqGroup[] = [
       },
     ],
   },
+  {
+    slug: "slab-prop-formwork-calculator",
+    route: "/slab-prop-formwork-calculator",
+    name: "Slab Props & Formwork Calculator",
+    category: "structure",
+    questions: [
+      {
+        q: "How many props does a suspended slab need?",
+        a: "Props are counted on a grid, at every intersection, including the slab edges. A 6 m by 4 m slab on a 1.2 m grid needs 30 props: six rows by five columns. Dividing the area by the square of the grid gives 17, which under-orders the frame because it counts the spaces between props instead of the props themselves.",
+      },
+      {
+        q: "How much plywood does slab formwork need?",
+        a: "The contact area, not the plan area: the soffit is length times width, and the edges add the perimeter times the slab thickness wherever the edge is formed. Cutting waste is added on top and the total is converted into whole 2440 by 1220 mm sheets, because plywood is bought by the sheet.",
+      },
+      {
+        q: "How long should slab props stay in place?",
+        a: "Until the concrete reaches the strength the designer specified for striking, which is checked from cubes cured beside the slab, not counted in days. Cold weather slows that strength gain sharply, so a slab poured in winter may need far longer than the same slab poured in heat.",
+      },
+      {
+        q: "Can formwork plywood be reused?",
+        a: "Yes, typically four to eight pours for a sealed 18 mm sheet that is stripped and cleaned carefully. Reuse lowers the cost per pour but does not reduce the number of sheets you need for the first one, so the calculator shows both the set you need now and the pours each sheet is expected to survive.",
+      },
+      {
+        q: "Is this a propping design?",
+        a: "No. It prices the material for a prop layout you choose. Prop spacing, bearer sizes, prop capacity at the extended height and striking time depend on the slab, the building and the pour sequence, and they are temporary works engineering decisions.",
+      },
+    ],
+  },
+  {
+    slug: "external-scaffolding-calculator",
+    route: "/external-scaffolding-calculator",
+    name: "External Scaffolding Estimator",
+    category: "structure",
+    questions: [
+      {
+        q: "How many scaffold standards do I need?",
+        a: "Standards are counted two per bay plus one at the end of each row, so a 30 m elevation at 2.4 m bays needs 28 standards. Shorter bays increase the count and stiffen the frame, which is why bay length is an input, not a fixed rule.",
+      },
+      {
+        q: "Can bamboo be used instead of steel scaffold?",
+        a: "On many West African sites it is the standard access method, and it can be sound when the poles are good, every joint is lashed tightly, the frame is braced and the deck is wide enough to stand on. It is not a designed structural system with a published capacity, so it should not carry stacked materials, and a cracked pole is replaced, not patched.",
+      },
+      {
+        q: "Why are couplers counted separately from tube?",
+        a: "Because tube alone is a pile of pipes. Couplers clamp ledgers and transoms to the standards, and two are needed at every member end, so a takeoff that lists tube without couplers stops the erector partway up the elevation.",
+      },
+      {
+        q: "How close should scaffold wall ties be?",
+        a: "Four metres by four metres is the common maximum grid for a standard access scaffold, and closer spacing is needed on tall or exposed elevations and wherever netting or sheeting is fitted. The tie pattern belongs to the scaffold design, not to a rule applied on site.",
+      },
+      {
+        q: "Is scaffold hired or bought?",
+        a: "Nearly always hired for any job shorter than a few months, charged on the face area for the weeks the scaffold stands. This estimator gives the face area and the material list, and the hire charge itself is a commercial quote that is deliberately not part of the material total.",
+      },
+    ],
+  },
 ];
 
 const BY_SLUG = new Map(TOOL_FAQS.map((g) => [g.slug, g]));

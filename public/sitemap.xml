@@ -627,6 +627,18 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://freluxtools.com/faq/slab-prop-formwork-calculator/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://freluxtools.com/faq/external-scaffolding-calculator/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://freluxtools.com/faq/retaining-wall-calculator/</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
@@ -1504,6 +1516,18 @@
   </url>
   <url>
     <loc>https://freluxtools.com/parapet-fascia-calculator/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://freluxtools.com/slab-prop-formwork-calculator/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://freluxtools.com/external-scaffolding-calculator/</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>

@@ -5079,5 +5079,93 @@ export const faqSchemaByPath = {
       "q": "Can I use the preview to order paint?",
       "a": "Not on its own. The preview shows a scheme and the quantities come from the paint calculator using the measured area. Ordering from a preview is ordering from a picture, which is how a room ends up three litres short of the colour that was matched to it."
     }
+  ],
+  "/faq/slab-prop-formwork-calculator": [
+    {
+      "q": "How many props does a suspended slab need?",
+      "a": "Props are set out on a grid, so they are counted at intersections and not per square metre. A 6 m by 4 m slab on a 1.2 m grid needs six rows by five columns, which is 30 props, because the lines at the slab edges carry props too. Dividing the 24 square metres of soffit by 1.44 gives 17, and that figure counts the spaces between props. The shortfall is the whole perimeter row, which on a slab this size is nearly half the frame, so a takeoff built on area division under orders the job badly. On a large slab the two methods converge, which is why the error survives long enough to reach a site."
+    },
+    {
+      "q": "How much plywood does slab formwork need?",
+      "a": "The plywood quantity follows the contact area, which is the soffit plus the formed edges, and not the plan area of the slab. The soffit is length times width, and each exposed edge adds the slab thickness times that edge's length. Cutting waste is added on top, between five and ten percent depending on the plan shape, and the total is then divided by the area of one sheet and rounded up to whole sheets. A slab with openings or re-entrant corners wastes more because the offcuts cannot be used elsewhere, which is why the waste figure is an input rather than a fixed allowance."
+    },
+    {
+      "q": "How long should slab props stay in place?",
+      "a": "Props stay until the concrete has reached the strength the designer specified for striking, and that strength is checked from cubes cured alongside the slab, not counted in days. Weather decides how fast the strength arrives: the same slab poured in cold, wet weather may need far longer than one poured in heat. Soffit formwork to a long span is normally struck later than the edges of beams, and a prop removed early shows up months later as a sagging soffit that cannot be corrected without breaking out the slab."
+    },
+    {
+      "q": "Can formwork plywood be reused?",
+      "a": "Sealed 18 mm plywood handled carefully typically survives four to eight pours, which is why the calculator asks how many pours a sheet is expected to last. Reuse lowers the cost per pour, not the number of sheets needed for the first one: the deck for this slab still needs ten whole sheets. What changes is how many of those sheets you buy again for the next floor. Sheets should be cleaned, the edges sealed and the form release agent applied before stacking, because a sheet stripped wet and stacked dirty delaminates in two or three pours."
+    },
+    {
+      "q": "Is this a propping design?",
+      "a": "No, and the page says so next to the result. The tool prices the material for a prop layout you choose, which is the part that is arithmetic. What a prop actually carries depends on the wet concrete at roughly 24 kilonewtons per cubic metre, the construction live load of people and barrows, the thickness of the slab and the capacity of that prop at the height it is extended to. A prop extended far has a much lower capacity than the same prop nearly closed. Where the slab is thick, the span long or the props tall, the spacing belongs to a temporary works designer and not to a calculator."
+    }
+  ],
+  "/slab-prop-formwork-calculator": [
+    {
+      "q": "How many props does a suspended slab need?",
+      "a": "Props are set out on a grid, so they are counted at intersections and not per square metre. A 6 m by 4 m slab on a 1.2 m grid needs six rows by five columns, which is 30 props, because the lines at the slab edges carry props too. Dividing the 24 square metres of soffit by 1.44 gives 17, and that figure counts the spaces between props. The shortfall is the whole perimeter row, which on a slab this size is nearly half the frame, so a takeoff built on area division under orders the job badly. On a large slab the two methods converge, which is why the error survives long enough to reach a site."
+    },
+    {
+      "q": "How much plywood does slab formwork need?",
+      "a": "The plywood quantity follows the contact area, which is the soffit plus the formed edges, and not the plan area of the slab. The soffit is length times width, and each exposed edge adds the slab thickness times that edge's length. Cutting waste is added on top, between five and ten percent depending on the plan shape, and the total is then divided by the area of one sheet and rounded up to whole sheets. A slab with openings or re-entrant corners wastes more because the offcuts cannot be used elsewhere, which is why the waste figure is an input rather than a fixed allowance."
+    },
+    {
+      "q": "How long should slab props stay in place?",
+      "a": "Props stay until the concrete has reached the strength the designer specified for striking, and that strength is checked from cubes cured alongside the slab, not counted in days. Weather decides how fast the strength arrives: the same slab poured in cold, wet weather may need far longer than one poured in heat. Soffit formwork to a long span is normally struck later than the edges of beams, and a prop removed early shows up months later as a sagging soffit that cannot be corrected without breaking out the slab."
+    },
+    {
+      "q": "Can formwork plywood be reused?",
+      "a": "Sealed 18 mm plywood handled carefully typically survives four to eight pours, which is why the calculator asks how many pours a sheet is expected to last. Reuse lowers the cost per pour, not the number of sheets needed for the first one: the deck for this slab still needs ten whole sheets. What changes is how many of those sheets you buy again for the next floor. Sheets should be cleaned, the edges sealed and the form release agent applied before stacking, because a sheet stripped wet and stacked dirty delaminates in two or three pours."
+    },
+    {
+      "q": "Is this a propping design?",
+      "a": "No, and the page says so next to the result. The tool prices the material for a prop layout you choose, which is the part that is arithmetic. What a prop actually carries depends on the wet concrete at roughly 24 kilonewtons per cubic metre, the construction live load of people and barrows, the thickness of the slab and the capacity of that prop at the height it is extended to. A prop extended far has a much lower capacity than the same prop nearly closed. Where the slab is thick, the span long or the props tall, the spacing belongs to a temporary works designer and not to a calculator."
+    }
+  ],
+  "/faq/external-scaffolding-calculator": [
+    {
+      "q": "How many scaffold standards do I need?",
+      "a": "Standards are counted from the bays, because a standard stands at every bay boundary including both ends of the run. Two rows of standards, inner and outer, mean two per boundary, so a 30 m elevation at 2.4 m bays has thirteen bays, fourteen boundaries and twenty eight standards. Shortening the bays increases the count and stiffens the frame, which is why bay length is entered rather than assumed. A system scaffold with 3 m bays gives a different and entirely valid answer for the same elevation, and the tool will produce it without argument."
+    },
+    {
+      "q": "Can bamboo be used instead of steel scaffold?",
+      "a": "On many West African sites bamboo is the standard access method and it can be perfectly sound when the poles are straight and dry, every joint is lashed tightly, the frame is braced diagonally and the deck is wide enough to stand on with a board thickness that does not bounce. What bamboo is not is a designed structural system with a published member capacity, so it should not be loaded with stacked blocks or tiles, and it should not be used as the working platform for heavy trades on a tall or exposed elevation without a competent person looking at it. A cracked pole is replaced, never patched."
+    },
+    {
+      "q": "Why are couplers counted separately from tube?",
+      "a": "Tube alone is a pile of pipes with no way of holding together. Couplers clamp the ledgers and transoms to the standards, and each member end needs one, so the count follows the frame: two per ledger and two per transom. A takeoff that lists tube and boards but forgets couplers stops the erector partway up the elevation and sends someone back for a fitting that costs a fraction of the delivery. Swivel couplers are used where members meet at an angle and right angle couplers elsewhere, and the tool prices a single coupler line because that is how they are bought in bulk."
+    },
+    {
+      "q": "How close should scaffold wall ties be?",
+      "a": "Four metres by four metres is the common maximum tie grid for a standard access scaffold, and the tool uses it as the default while letting you enter a tighter one. Ties are needed closer on tall elevations, on exposed sites and wherever netting or sheeting is fitted, because the wind load on a wrapped scaffold is far higher than on an open one. The tie pattern belongs to the scaffold design: the ties hold the frame to the building, and a scaffold tied to a wall that cannot take the pull is not tied at all."
+    },
+    {
+      "q": "Is scaffold hired or bought?",
+      "a": "Nearly always hired, for any job shorter than a few months, and charged on the face area for the weeks the scaffold stands. That is why this page reports the face area first: it is the number a hire desk works from. The material list is what the erector handles and what a merchant or pole supplier delivers, and it is the figure that matters when the scaffold is bought outright or when a site owns its own stock. Hire charges, transport, labour and the cost of ties left in the wall are commercial items and are deliberately outside the material total."
+    }
+  ],
+  "/external-scaffolding-calculator": [
+    {
+      "q": "How many scaffold standards do I need?",
+      "a": "Standards are counted from the bays, because a standard stands at every bay boundary including both ends of the run. Two rows of standards, inner and outer, mean two per boundary, so a 30 m elevation at 2.4 m bays has thirteen bays, fourteen boundaries and twenty eight standards. Shortening the bays increases the count and stiffens the frame, which is why bay length is entered rather than assumed. A system scaffold with 3 m bays gives a different and entirely valid answer for the same elevation, and the tool will produce it without argument."
+    },
+    {
+      "q": "Can bamboo be used instead of steel scaffold?",
+      "a": "On many West African sites bamboo is the standard access method and it can be perfectly sound when the poles are straight and dry, every joint is lashed tightly, the frame is braced diagonally and the deck is wide enough to stand on with a board thickness that does not bounce. What bamboo is not is a designed structural system with a published member capacity, so it should not be loaded with stacked blocks or tiles, and it should not be used as the working platform for heavy trades on a tall or exposed elevation without a competent person looking at it. A cracked pole is replaced, never patched."
+    },
+    {
+      "q": "Why are couplers counted separately from tube?",
+      "a": "Tube alone is a pile of pipes with no way of holding together. Couplers clamp the ledgers and transoms to the standards, and each member end needs one, so the count follows the frame: two per ledger and two per transom. A takeoff that lists tube and boards but forgets couplers stops the erector partway up the elevation and sends someone back for a fitting that costs a fraction of the delivery. Swivel couplers are used where members meet at an angle and right angle couplers elsewhere, and the tool prices a single coupler line because that is how they are bought in bulk."
+    },
+    {
+      "q": "How close should scaffold wall ties be?",
+      "a": "Four metres by four metres is the common maximum tie grid for a standard access scaffold, and the tool uses it as the default while letting you enter a tighter one. Ties are needed closer on tall elevations, on exposed sites and wherever netting or sheeting is fitted, because the wind load on a wrapped scaffold is far higher than on an open one. The tie pattern belongs to the scaffold design: the ties hold the frame to the building, and a scaffold tied to a wall that cannot take the pull is not tied at all."
+    },
+    {
+      "q": "Is scaffold hired or bought?",
+      "a": "Nearly always hired, for any job shorter than a few months, and charged on the face area for the weeks the scaffold stands. That is why this page reports the face area first: it is the number a hire desk works from. The material list is what the erector handles and what a merchant or pole supplier delivers, and it is the figure that matters when the scaffold is bought outright or when a site owns its own stock. Hire charges, transport, labour and the cost of ties left in the wall are commercial items and are deliberately outside the material total."
+    }
   ]
 };
