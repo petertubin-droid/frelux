@@ -379,6 +379,7 @@ export default function ConduitWiringEstimator() {
                   min={0}
                   max={200}
                   hint="Ceiling lights, including outside lights on the same wiring."
+                  help="lighting-points"
                 />
                 <SliderField
                   label="Socket and outlet points"

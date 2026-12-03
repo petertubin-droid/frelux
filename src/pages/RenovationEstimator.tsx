@@ -700,6 +700,7 @@ export default function RenovationEstimator() {
             onChange={setContingency}
             unit="%"
             hint="Carried as your own allowance. Leave empty for none."
+            help="renovation-contingency"
           />
           <NumberField
             label="Waste container size"

@@ -144,6 +144,7 @@ export function SliderField({
   step = 1,
   unit,
   hint,
+  help,
 }: {
   label: string;
   value: number;
@@ -153,6 +154,7 @@ export function SliderField({
   step?: number;
   unit?: string;
   hint?: string;
+  help?: GuidanceKey;
 }) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
@@ -187,6 +189,7 @@ export function SliderField({
           {hint}
         </p>
       ) : null}
+      {help ? <FieldHelper guidance={help} /> : null}
     </div>
   );
 }

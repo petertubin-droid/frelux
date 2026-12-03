@@ -38,6 +38,11 @@ describe("input guidance registry", () => {
   it("gives a numeric typical value wherever one is offered", () => {
     for (const [key, entry] of entries) {
       if (entry.typical === undefined) continue;
+      // A select's typical value is one of its options, not a measurement.
+      if (entry.typicalKind === "choice") {
+        expect(Number.isNaN(Number(entry.typical)), entry.key).toBe(true);
+        continue;
+      }
       const n = Number(entry.typical);
       expect(Number.isFinite(n), `${key} typical "${entry.typical}"`).toBe(
         true,

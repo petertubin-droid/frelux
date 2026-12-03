@@ -269,6 +269,7 @@ export default function SoffitGutterEstimator() {
               value={overhang}
               onChange={setOverhang}
               hint="About 2 ft is the common overhang; 3 ft is used on wider eaves."
+              help="eaves-overhang"
             />
           </FieldGroup>
 

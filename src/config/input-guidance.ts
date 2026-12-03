@@ -37,6 +37,15 @@ export type GuidanceKey =
   | "parapet-height"
   | "stem-thickness"
   | "steel-content"
+  | "soil-type"
+  | "stem-construction"
+  | "footing-width-override"
+  | "eaves-overhang"
+  | "lighting-points"
+  | "socket-points"
+  | "beam-span"
+  | "steel-rate"
+  | "renovation-contingency"
   | "coping-projection"
   | "movement-joints"
   // Shared allowances
@@ -53,6 +62,11 @@ export interface FieldGuidance {
   example: string;
   /** A defensible starting value, offered as a one-click fill. */
   typical?: string;
+  /**
+   * Whether `typical` is a measurement or the key of a choice. A select's
+   * typical value is an option key, so it is not a number.
+   */
+  typicalKind?: "number" | "choice";
   /** What goes wrong if the field is left empty or set badly. */
   why?: string;
   /** Unit label shown next to the typical chip. */
@@ -191,6 +205,82 @@ export const INPUT_GUIDANCE: Record<GuidanceKey, FieldGuidance> = {
     example: "A 15 mm finish coat: enter 15 with millimetres selected.",
     typical: "15",
     unit: "mm",
+  },
+  "soil-type": {
+    key: "soil-type",
+    label: "Soil type",
+    what: "The ground the wall holds back, described as you would describe it on site.",
+    example:
+      "A wall against firm natural ground is stable soil. Ground that runs through your fingers when dry is loose sand.",
+    why: "The soil decides how hard the ground pushes sideways, and the recommended footing width follows from it. If nobody has looked at the ground, treat the footing as provisional.",
+  },
+  "stem-construction": {
+    key: "stem-construction",
+    label: "Stem construction",
+    what: "What the upright part of the wall is built from: blocks with a concrete core, or concrete poured in place.",
+    example:
+      "A garden wall 1 m high is usually blocks. A wall holding a driveway up is usually poured concrete.",
+    typical: "block",
+    typicalKind: "choice",
+    why: "It changes the material list completely: blocks and mortar on one side, concrete, steel and formwork on the other.",
+  },
+  "footing-width-override": {
+    key: "footing-width-override",
+    label: "Footing width override",
+    what: "The footing width you want to use, if it differs from the one the page recommends for the soil.",
+    example:
+      "Leave it empty to accept the recommendation. Enter 0.9 if the drawing says 900 mm.",
+    why: "Anything you enter is shown as your figure, not as the recommendation, so a drawing can correct the page without hiding it.",
+  },
+  "eaves-overhang": {
+    key: "eaves-overhang",
+    label: "Eaves overhang width",
+    what: "How far the roof edge sticks out past the wall, measured horizontally from the wall face to the fascia.",
+    example:
+      "A 600 mm overhang is the common domestic detail; 900 mm is used on wider eaves.",
+    typical: "600",
+    why: "The overhang is the soffit width, so it decides the soffit area and the gutter run, not the roof covering.",
+  },
+  "lighting-points": {
+    key: "lighting-points",
+    label: "Lighting points",
+    what: "Every light that needs its own wiring point, counted the way an electrician would count them.",
+    example:
+      "A three-bedroom flat is commonly 10 to 16 points: one per room, one per corridor, plus outside lights.",
+    why: "Points drive cable, conduit and boxes. Counting rooms rather than fittings is the usual cause of a short order.",
+  },
+  "socket-points": {
+    key: "socket-points",
+    label: "Socket and outlet points",
+    what: "Every socket, switch spur and appliance outlet that needs a point, including outdoor and dedicated circuits.",
+    example:
+      "Count two double sockets per bedroom, plus kitchen appliance outlets and any pump or air conditioner.",
+    why: "Each point is a box, a drop of conduit and a share of cable, so the count matters more than the room size.",
+  },
+  "beam-span": {
+    key: "beam-span",
+    label: "Span length",
+    what: "The clear distance the beam has to cross between its supports, not the length of steel you buy.",
+    example:
+      "A beam sitting on two walls 4 m apart has a 4 m span, even though the steel ordered is longer.",
+    why: "Span is what the section has to carry. Ordering by the steel length rather than the span is a common and expensive mix-up.",
+  },
+  "steel-rate": {
+    key: "steel-rate",
+    label: "Steel rate per tonne",
+    what: "What your supplier charges for a tonne of the section you chose.",
+    example:
+      "Leave it empty to see the tonnage and section only, and enter the rate when a quote comes back.",
+    why: "The page will not invent a market rate. Without your figure it reports the weight and leaves the money blank.",
+  },
+  "renovation-contingency": {
+    key: "renovation-contingency",
+    label: "Contingency",
+    what: "An allowance you add for what nobody can see until the walls are open.",
+    example:
+      "Ten to fifteen percent is common on an older building; a cosmetic refresh needs less.",
+    typical: "10",
+    why: "It is carried as your own allowance and labelled that way, so it is never mistaken for a measured quantity.",
   },
 };
 

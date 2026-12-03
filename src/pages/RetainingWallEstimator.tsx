@@ -314,6 +314,7 @@ export default function RetainingWallEstimator() {
                 label: SOIL_LABELS[s],
               }))}
               hint="Loose sand and wet clay push harder, so the recommended footing widens."
+              help="soil-type"
             />
             <SelectField
               label="Stem construction"

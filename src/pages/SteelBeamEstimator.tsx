@@ -217,6 +217,7 @@ export default function SteelBeamEstimator() {
               value={span}
               onChange={setSpan}
               placeholder="20"
+              help="beam-span"
             />
             <NumberField
               label="Number of beams"
