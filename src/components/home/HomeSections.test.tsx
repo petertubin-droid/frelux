@@ -1,3 +1,4 @@
+import { TOOL_AUDIENCES } from "@/config/construction-tools";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
@@ -59,19 +60,18 @@ describe("HowItWorks", () => {
 });
 
 describe("ToolsSection", () => {
-  it("renders every tool category from the registry", () => {
+  it("renders every audience with its eyebrow and sub heading", () => {
     render(<ToolsSection />);
-    expect(screen.getByText("Materials & Finishes")).toBeTruthy();
-    expect(screen.getByText("Building Structure")).toBeTruthy();
-    expect(screen.getByText("Building Services")).toBeTruthy();
-    expect(screen.getByText("Building Components")).toBeTruthy();
-    expect(screen.getByText("Project & Cost")).toBeTruthy();
-    expect(screen.getByText("AI Assistants")).toBeTruthy();
-    expect(screen.getByText("Pro & Field")).toBeTruthy();
+    for (const audience of TOOL_AUDIENCES) {
+      expect(screen.getByText(audience.eyebrow)).toBeTruthy();
+      expect(screen.getByText(audience.subheading)).toBeTruthy();
+    }
   });
-  it("shows a tool count per category", () => {
+  it("shows a tool count per audience", () => {
     render(<ToolsSection />);
-    expect(screen.getAllByText(/\d+ tools/).length).toBeGreaterThanOrEqual(7);
+    expect(screen.getAllByText(/^\d+ tools$/).length).toBe(
+      TOOL_AUDIENCES.length,
+    );
   });
   it("links to top tools and the full library", () => {
     const { container } = render(<ToolsSection />);

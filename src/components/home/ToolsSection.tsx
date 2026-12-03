@@ -6,41 +6,38 @@ import { useScrollReveal } from "@/hooks/useScrollReveal";
 import { useLanguage } from "@/lib/i18n";
 import {
   CONSTRUCTION_TOOLS,
-  TOOL_CATEGORIES,
+  TOOL_AUDIENCES,
   toolsOfferedInMarket,
-  type ToolCategoryId,
 } from "@/config/construction-tools";
+import { sortByBuildStage } from "@/config/tool-stages";
 import { useMarket } from "@/lib/international/market-context";
 
-// Registry-driven preview of the complete FRELUX tool library: every
-// category with its most popular tools and a count badge. The homepage
-// should display what the platform does end-to-end, not just the
-// finishing calculators twice.
-const CATEGORY_TOP_TOOLS = 4;
+// Registry-driven preview of the complete FRELUX tool library, grouped the
+// way the library is: by who the tool is for (Builders & Contractors, Home
+// Owners, Civil Engineers & QS), each with its own sub heading, its most used
+// tools in build order and a count badge.
+const AUDIENCE_TOP_TOOLS = 6;
 
 /**
- * Category preview built for one market: a Nigerian visitor sees POP and
- * Tyrolene, a US visitor sees the same categories without the regional trades
+ * Audience preview built for one market: a Nigerian visitor sees POP and
+ * Tyrolene, a US visitor sees the same audiences without the regional trades
  * whose vocabulary they do not use.
  */
-function buildCategoryCards(marketCode: string) {
-  return TOOL_CATEGORIES.map((category) => {
+function buildAudienceCards(marketCode: string) {
+  return TOOL_AUDIENCES.map((audience) => {
     const tools = toolsOfferedInMarket(
-      CONSTRUCTION_TOOLS.filter(
-        (t) => t.category === (category.id as ToolCategoryId),
-      ),
+      CONSTRUCTION_TOOLS.filter((t) => t.audience === audience.id),
       marketCode,
     );
-    // Featured tools first, then registry order.
-    const top = [...tools].sort(
+    // Featured tools first, then build order.
+    const ordered = sortByBuildStage(tools);
+    const top = [...ordered].sort(
       (a, b) => Number(b.featured ?? false) - Number(a.featured ?? false),
     );
     return {
-      id: category.id,
-      label: category.label,
-      blurb: category.blurb,
+      ...audience,
       count: tools.length,
-      tools: top.slice(0, CATEGORY_TOP_TOOLS),
+      tools: top.slice(0, AUDIENCE_TOP_TOOLS),
     };
   }).filter((card) => card.count > 0);
 }
@@ -48,7 +45,7 @@ function buildCategoryCards(marketCode: string) {
 export default function ToolsSection() {
   const { t } = useLanguage();
   const { marketCode } = useMarket();
-  const categoryCards = buildCategoryCards(marketCode);
+  const audienceCards = buildAudienceCards(marketCode);
   const { ref, isVisible } = useScrollReveal<HTMLDivElement>();
 
   return (
@@ -69,13 +66,10 @@ export default function ToolsSection() {
       />
 
       <Container className="relative mt-14">
-        <div
-          ref={ref}
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-        >
-          {categoryCards.map((category, i) => (
+        <div ref={ref} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {audienceCards.map((audience, i) => (
             <div
-              key={category.id}
+              key={audience.id}
               className="group relative flex flex-col rounded-2xl border border-border/60 bg-card p-6 transition-all duration-300 hover:border-brand-purple/20 hover:shadow-premium dark:border-white/5 dark:bg-card dark:hover:border-brand-purple/30"
               style={{
                 opacity: isVisible ? 1 : 0,
@@ -87,19 +81,22 @@ export default function ToolsSection() {
               }}
             >
               <div className="flex items-start justify-between gap-2">
-                <h3 className="font-display text-base font-bold text-foreground dark:text-primary-foreground">
-                  {category.label}
-                </h3>
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-purple dark:text-brand-purple-lighter">
+                  {t(audience.eyebrow)}
+                </p>
                 <span className="inline-flex shrink-0 items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-brand-purple dark:text-brand-purple-lighter">
-                  {category.count} tools
+                  {audience.count} tools
                 </span>
               </div>
+              <h3 className="mt-2 font-display text-lg font-bold text-foreground dark:text-primary-foreground">
+                {t(audience.subheading)}
+              </h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground dark:text-muted-foreground">
-                {category.blurb}
+                {t(audience.blurb)}
               </p>
 
               <ul className="mt-4 flex flex-col gap-1.5">
-                {category.tools.map((tool) => (
+                {audience.tools.map((tool) => (
                   <li key={tool.slug}>
                     <Link
                       to={tool.to}
@@ -114,6 +111,13 @@ export default function ToolsSection() {
                   </li>
                 ))}
               </ul>
+              <Link
+                to={`/construction-tools?audience=${audience.id}`}
+                className="mt-4 inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold text-brand-purple dark:text-brand-purple-lighter"
+              >
+                {t("See all")} {audience.count} {t("tools")}
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
             </div>
           ))}
 
@@ -127,8 +131,8 @@ export default function ToolsSection() {
                 {t("Explore all tools")}
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground dark:text-muted-foreground">
-                The full library with search, categorized by trade: free to use,
-                no sign-up required.
+                The full library with search, grouped by who it is for and by
+                build stage: free to use, no sign-up required.
               </p>
             </div>
             <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-purple transition-all group-hover:gap-2.5 dark:text-brand-purple-lighter">

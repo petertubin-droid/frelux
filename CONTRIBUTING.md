@@ -32,6 +32,26 @@ honest statements when a market's data is missing. Exports (PDF, receipts, CSV)
 follow the same rules. The full checklist lives in
 [docs/GLOBALIZATION-STANDARD.md](docs/GLOBALIZATION-STANDARD.md).
 
+## Tool catalogue structure (mandatory)
+
+Every tool is organised as **audience → build stage → tool**:
+
+| Audience (category)    | Sub heading                               |
+| ---------------------- | ----------------------------------------- |
+| Builders & Contractors | Quote Fast, Build Profitably              |
+| Home Owners            | Plan Your Home, Control Your Budget       |
+| Civil Engineers & QS   | Measure, Analyse and Bill with Confidence |
+
+Inside each audience, tools are listed by the ten build stages in `src/config/tool-stages.ts` (1. Plan, measure and scope … 10. Price, programme and document).
+
+When you add a tool:
+
+1. Add it to `CONSTRUCTION_TOOLS` in `src/config/construction-tools.ts` with a required `audience` (`builders`, `homeowners` or `engineers`). TypeScript rejects an entry without one.
+2. Place its slug in exactly one stage in `src/config/tool-stages.ts`.
+3. Run `npm run tools:index` to regenerate the menu index.
+
+`src/config/tool-audiences.test.ts`, `src/config/tool-stages.test.ts` and `src/config/tool-index.test.ts` fail if any step is missed. A new audience needs its own `eyebrow`, `subheading` and `blurb` in `TOOL_AUDIENCES`, mirrored in `scripts/lib/tools-directory-content.mjs`.
+
 ## Code Standards
 
 - **TypeScript**: Strict mode, zero `any` casts. Use proper type augmentation when needed.

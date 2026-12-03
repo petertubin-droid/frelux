@@ -27,11 +27,13 @@ import {
 import { track } from "@/lib/analytics";
 import {
   CONSTRUCTION_TOOLS,
+  TOOL_AUDIENCES,
   TOOL_CATEGORIES,
   type Tool,
   type ToolCategoryId,
 } from "@/config/construction-tools";
 import { sortByBuildStage } from "@/config/tool-stages";
+import { audienceById, groupByAudienceAndStage } from "@/config/tool-audiences";
 import {
   DOMAIN_LABELS,
   ENGINE_DOMAINS,
@@ -47,7 +49,9 @@ import { useLanguage } from "@/lib/i18n";
 /**
  * Construction Tools - the single FRELUX tool library.
  *
- * One page, grouped by category, every tool visible. The earlier build paged
+ * One page, grouped by audience (Builders & Contractors, Home Owners, Civil
+ * Engineers & QS), then by build stage inside each audience, every tool
+ * visible. The trade category stays as a secondary filter. The earlier build paged
  * the library ten tools at a time, which hid the breadth of the catalogue
  * behind next/previous and made a reader hunt for a tool they could see named
  * in the count. A category jump bar replaces pagination: the page stays long
@@ -87,6 +91,7 @@ function openTool(tool: Tool) {
   track("construction_tool_opened", {
     tool: tool.slug,
     category: tool.category,
+    audience: tool.audience,
   });
 }
 
@@ -148,6 +153,10 @@ export default function ConstructionTools() {
   const activeDomain = ENGINE_DOMAINS.includes(routedDomain as EngineDomain)
     ? (routedDomain as EngineDomain)
     : null;
+  // The primary axis: who the tool is for. Read from ?audience= so a link
+  // from the homepage opens the library on one audience.
+  const activeAudienceDetails = audienceById(searchParams.get("audience"));
+  const activeAudience = activeAudienceDetails?.id ?? "all";
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
   const [recent, setRecent] = useState<string[]>([]);
 
@@ -169,7 +178,7 @@ export default function ConstructionTools() {
       : "Construction Tools: Calculators & Estimators | FRELUX",
     description: activeCategoryDetails
       ? `${activeCategoryDetails.blurb} Browse the FRELUX ${activeCategoryDetails.label.toLowerCase()} tool collection.`
-      : "Every FRELUX construction tool on one page, grouped by category: paint, tiling, screeding, POP, concrete, solar, plumbing, BOQ and more. Search, compare and calculate materials and project costs with localized measurement units and verified market price books where available.",
+      : "Every FRELUX construction tool on one page, grouped by who it is for (builders and contractors, home owners, civil engineers and QS) and then by build stage: paint, tiling, screeding, POP, concrete, solar, plumbing, BOQ and more. Search, compare and calculate materials and project costs with localized measurement units and verified market price books where available.",
     canonicalPath: activeCategoryDetails
       ? `/tools/${activeCategoryDetails.id}`
       : "/construction-tools",
@@ -185,6 +194,8 @@ export default function ConstructionTools() {
       const inCategory =
         activeCategory === "all" || tool.category === activeCategory;
       if (!inCategory) return false;
+      if (activeAudience !== "all" && tool.audience !== activeAudience)
+        return false;
       if (activeDomain && domainForTool(tool.slug) !== activeDomain)
         return false;
       if (!q) return true;
@@ -195,18 +206,11 @@ export default function ConstructionTools() {
     // Build order, not build history: a reader scrolling this page follows the
     // stages of a real project rather than the order the tools were written.
     return sortByBuildStage(matches);
-  }, [query, activeCategory, marketCode, activeDomain]);
+  }, [query, activeCategory, activeAudience, marketCode, activeDomain]);
 
-  // Every category with at least one tool in the current filter, in catalogue
-  // order, so the page reads the same way every time.
-  const groups = useMemo(
-    () =>
-      TOOL_CATEGORIES.map((cat) => ({
-        cat,
-        tools: filtered.filter((tool) => tool.category === cat.id),
-      })).filter((group) => group.tools.length > 0),
-    [filtered],
-  );
+  // Audience first, then build stage, dropping anything the filter emptied, so
+  // the page reads the same way every time.
+  const groups = useMemo(() => groupByAudienceAndStage(filtered), [filtered]);
 
   const recentTools = useMemo(
     () =>
@@ -223,7 +227,10 @@ export default function ConstructionTools() {
 
   const totalTools = CONSTRUCTION_TOOLS.length;
   const isBrowsingAll =
-    activeCategory === "all" && !query.trim() && !activeDomain;
+    activeCategory === "all" &&
+    activeAudience === "all" &&
+    !query.trim() &&
+    !activeDomain;
 
   // Unit display preference (display layer only - data stays metric)
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(() =>
@@ -281,7 +288,7 @@ export default function ConstructionTools() {
           ]}
         >
           {t(
-            "Every FRELUX calculator on one page, grouped by trade. Each one turns entered dimensions into exact quantities and costs, priced from the local price book where that market has one and clearly labelled where it does not. Nothing is estimated silently.",
+            "Every FRELUX calculator on one page, grouped by who it is for and then by build stage. Each one turns entered dimensions into exact quantities and costs, priced from the local price book where that market has one and clearly labelled where it does not. Nothing is estimated silently.",
           )}
         </InfoCallout>
 
@@ -293,8 +300,8 @@ export default function ConstructionTools() {
           />
           <Stat
             label={t("Categories")}
-            value={String(TOOL_CATEGORIES.length)}
-            note={t("Grouped by trade, in build order")}
+            value={String(TOOL_AUDIENCES.length)}
+            note={t("Grouped by who it is for, then by build stage")}
           />
           <Stat
             label={t("Markets")}
@@ -304,7 +311,41 @@ export default function ConstructionTools() {
         </StatGrid>
 
         <FilterRow>
-          <FilterField label={t("Category")}>
+          <FilterField label={t("Who it is for")}>
+            <select
+              value={activeAudience}
+              onChange={(event) => {
+                const next = new URLSearchParams(searchParams);
+                const value = event.target.value;
+                if (value === "all") next.delete("audience");
+                else next.set("audience", value);
+                if (query) next.set("q", query);
+                setSearchParams(next);
+                track("construction_tools_audience_changed", {
+                  audience: value,
+                });
+              }}
+              className={filterControlClass}
+              aria-label={t("Filter by who the tool is for")}
+            >
+              <option value="all">
+                {t("Everyone")} ({totalTools})
+              </option>
+              {TOOL_AUDIENCES.map((audience) => (
+                <option key={audience.id} value={audience.id}>
+                  {t(audience.label)} (
+                  {
+                    CONSTRUCTION_TOOLS.filter(
+                      (tool) => tool.audience === audience.id,
+                    ).length
+                  }
+                  )
+                </option>
+              ))}
+            </select>
+          </FilterField>
+
+          <FilterField label={t("Trade")}>
             <select
               value={activeCategory}
               onChange={(event) => {
@@ -320,10 +361,10 @@ export default function ConstructionTools() {
                 );
               }}
               className={filterControlClass}
-              aria-label={t("Filter by category")}
+              aria-label={t("Filter by trade")}
             >
               <option value="all">
-                {t("All categories")} ({totalTools})
+                {t("All trades")} ({totalTools})
               </option>
               {TOOL_CATEGORIES.filter(
                 (cat) =>
@@ -503,6 +544,16 @@ export default function ConstructionTools() {
           </section>
         ) : (
           <>
+            {activeCategoryDetails && (
+              <div className="mt-8">
+                <h2 className="text-lg font-bold text-foreground dark:text-primary-foreground">
+                  {t(activeCategoryDetails.label)} {t("tools")}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {t(activeCategoryDetails.blurb)}
+                </p>
+              </div>
+            )}
             {!isBrowsingAll && (
               <p
                 className="mt-8 text-sm text-muted-foreground"
@@ -512,34 +563,55 @@ export default function ConstructionTools() {
                 found
               </p>
             )}
-            {groups.map(({ cat, tools }, index) => (
+            {groups.map(({ audience, count, stages }, index) => (
               <section
-                key={cat.id}
-                className="mt-10 scroll-mt-24"
-                aria-labelledby={`cat-${cat.id}`}
+                key={audience.id}
+                id={`for-${audience.id}`}
+                className="mt-10 scroll-mt-24 rounded-2xl border border-border/70 bg-card p-4 sm:p-6 dark:border-white/10"
+                aria-labelledby={`audience-${audience.id}`}
               >
-                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/60 pb-3 dark:border-white/10">
+                <div className="border-b border-border/60 pb-4 dark:border-white/10">
+                  <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-brand-purple dark:text-brand-purple-lighter">
+                    {t(audience.eyebrow)}
+                  </p>
                   <h2
-                    id={`cat-${cat.id}`}
-                    className="flex items-center gap-2 text-xl font-bold text-foreground dark:text-primary-foreground"
+                    id={`audience-${audience.id}`}
+                    className="mt-2 flex flex-wrap items-center gap-2 text-xl font-bold text-foreground sm:text-2xl dark:text-primary-foreground"
                   >
-                    {cat.label}
+                    {t(audience.subheading)}
                     <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-                      {tools.length}
+                      {count}
                     </span>
                   </h2>
-                  <p className="text-sm text-muted-foreground">{cat.blurb}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {t(audience.blurb)}
+                  </p>
                 </div>
-                <div className="mt-2 grid gap-1 md:grid-cols-2">
-                  {tools.map((tool) => (
-                    <ToolRow
-                      key={tool.slug}
-                      tool={tool}
-                      marketCode={marketCode}
-                    />
-                  ))}
-                </div>
-                {index === 1 && <AdSlot slotKey="tools_mid" className="mt-6" />}
+                {stages.map(({ stage, tools }) => (
+                  <div
+                    key={stage.id}
+                    className="mt-5"
+                    aria-labelledby={`stage-${audience.id}-${stage.id}`}
+                    role="group"
+                  >
+                    <h3
+                      id={`stage-${audience.id}-${stage.id}`}
+                      className="text-xs font-bold uppercase tracking-widest text-muted-foreground"
+                    >
+                      {t(stage.label)}
+                    </h3>
+                    <div className="mt-1 grid gap-1 md:grid-cols-2">
+                      {tools.map((tool) => (
+                        <ToolRow
+                          key={tool.slug}
+                          tool={tool}
+                          marketCode={marketCode}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                {index === 0 && <AdSlot slotKey="tools_mid" className="mt-6" />}
               </section>
             ))}
           </>

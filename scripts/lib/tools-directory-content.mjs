@@ -36,6 +36,26 @@ export const CATEGORY_PATHS = {
   pro: "/tools/pro",
 };
 
+// Mirrors TOOL_AUDIENCES in src/config/construction-tools.ts (the primary
+// grouping). src/config/tool-audiences.test.ts fails if the two drift.
+export const AUDIENCES = [
+  {
+    id: "builders",
+    eyebrow: "For Builders & Contractors",
+    subheading: "Quote Fast, Build Profitably",
+  },
+  {
+    id: "homeowners",
+    eyebrow: "For Home Owners",
+    subheading: "Plan Your Home, Control Your Budget",
+  },
+  {
+    id: "engineers",
+    eyebrow: "For Civil Engineers & QS",
+    subheading: "Measure, Analyse and Bill with Confidence",
+  },
+];
+
 const CATEGORY_BLURBS = {
   finishes:
     "Paint, screeding, tiling, flooring, waterproofing and ceiling finishes, each computed from measured areas rather than a flat rate per room.",
@@ -114,24 +134,23 @@ export function buildToolsDirectoryContent(registry) {
     };
   }
 
-  // The directory: every tool, grouped by category.
-  const sections = [...byCategory.entries()]
-    .map(([category, items]) => {
-      const label = CATEGORY_LABELS[category] ?? category;
-      const link = CATEGORY_PATHS[category];
-      const heading = link
-        ? `<h2><a href="${link}">${escapeHtml(label)}</a></h2>`
-        : `<h2>${escapeHtml(label)}</h2>`;
-      return `<section>${heading}<ul>${items.map(toolItem).join("")}</ul></section>`;
-    })
-    .join("");
+  // The directory: every tool, grouped by who it is for, as the page is.
+  const sections = AUDIENCES.map((audience) => {
+    const items = tools.filter((t) => t.audience === audience.id);
+    if (items.length === 0) return "";
+    return (
+      `<section><p>${escapeHtml(audience.eyebrow)}</p>` +
+      `<h2>${escapeHtml(audience.subheading)}</h2>` +
+      `<ul>${items.map(toolItem).join("")}</ul></section>`
+    );
+  }).join("");
 
   out["/construction-tools"] = {
     title: "All construction tools",
     html:
       `<h1>Every FRELUX construction tool</h1>` +
       `<nav aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; Construction tools</nav>` +
-      `<p>${tools.length} calculators, estimators and assistants, grouped by the part of the build they cover. Each entry says what it does, what you enter and what you get, so you can pick the right one before opening it.</p>` +
+      `<p>${tools.length} calculators, estimators and assistants, grouped by who they are for: builders and contractors, home owners, and civil engineers and QS. Each entry says what it does, what you enter and what you get, so you can pick the right one before opening it.</p>` +
       sections,
   };
 

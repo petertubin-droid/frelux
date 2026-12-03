@@ -12,7 +12,7 @@ import { writeFileSync } from "node:fs";
 
 import {
   CONSTRUCTION_TOOLS,
-  TOOL_CATEGORIES,
+  TOOL_AUDIENCES,
 } from "../src/config/construction-tools";
 import { sortByBuildStage } from "../src/config/tool-stages";
 
@@ -23,11 +23,14 @@ const routes = [...new Set(CONSTRUCTION_TOOLS.map((t) => addr(t.to, t.slug)))]
   .filter(Boolean)
   .sort();
 
-const groups = TOOL_CATEGORIES.map((cat) => ({
-  id: cat.id,
-  label: cat.label,
+// The menu is grouped the way the library is: by audience, in build order.
+const groups = TOOL_AUDIENCES.map((audience) => ({
+  id: audience.id,
+  label: audience.label,
   tools: sortByBuildStage(
-    CONSTRUCTION_TOOLS.filter((t) => t.category === cat.id && t.navVisible),
+    CONSTRUCTION_TOOLS.filter(
+      (t) => t.audience === audience.id && t.navVisible,
+    ),
   ).map((t) => ({
     to: addr(t.to, t.slug),
     label: t.title,
@@ -107,7 +110,11 @@ const functionFile = `/**
  * netlify/functions/sitemap.js so the live sitemap lists every catalogued tool
  * instead of a hand-kept subset.
  */
-export const TOOL_PATHS = ${JSON.stringify(routes.map((r) => r + "/"), null, 2)};
+export const TOOL_PATHS = ${JSON.stringify(
+  routes.map((r) => r + "/"),
+  null,
+  2,
+)};
 `;
 
 writeFileSync("netlify/functions/tool-paths.mjs", functionFile);

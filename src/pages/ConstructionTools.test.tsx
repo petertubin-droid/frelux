@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import ConstructionTools from "@/pages/ConstructionTools";
 import {
   CONSTRUCTION_TOOLS,
-  TOOL_CATEGORIES,
+  TOOL_AUDIENCES,
 } from "@/config/construction-tools";
 import { DEFAULT_MARKET_CODE } from "@/lib/international/market-context";
 import { getMarketToolCopy } from "@/lib/globalization/construction-terminology";
@@ -41,23 +41,27 @@ describe("ConstructionTools", () => {
     expect(container.innerHTML).not.toBe("");
   });
 
-  it("shows the whole library on one page, grouped by category", () => {
+  it("shows the whole library on one page, grouped by audience then stage", () => {
     renderPage();
     for (const tool of CONSTRUCTION_TOOLS) {
       const localized = getMarketToolCopy(tool.slug, DEFAULT_MARKET_CODE, tool);
       expect(screen.getAllByText(localized.title).length).toBeGreaterThan(0);
     }
-    for (const category of TOOL_CATEGORIES) {
+    for (const audience of TOOL_AUDIENCES) {
       const count = CONSTRUCTION_TOOLS.filter(
-        (tool) => tool.category === category.id,
+        (tool) => tool.audience === audience.id,
       ).length;
-      if (count === 0) continue;
+      expect(screen.getByText(audience.eyebrow)).toBeTruthy();
       const heading = screen.getByRole("heading", {
-        name: new RegExp(`^${category.label}`),
+        level: 2,
+        name: new RegExp(`^${audience.subheading}`),
       });
-      expect(heading).toBeTruthy();
       expect(heading.textContent).toContain(String(count));
     }
+    // Stages appear inside the audiences as level-three headings.
+    expect(
+      screen.getAllByRole("heading", { level: 3, name: /^1\. Plan/ }).length,
+    ).toBeGreaterThan(0);
   });
 
   it("links every tool in the registry, so none is reachable only by search", () => {
@@ -112,6 +116,13 @@ describe("ConstructionTools", () => {
     expect(screen.queryByText(copy.title)).toBeNull();
   });
 
+  it("an audience link shows that audience only", async () => {
+    renderPage("/construction-tools?audience=engineers");
+    expect(await screen.findByText("For Civil Engineers & QS")).toBeTruthy();
+    expect(screen.queryByText("For Home Owners")).toBeNull();
+    expect(screen.queryByText("For Builders & Contractors")).toBeNull();
+  });
+
   it("keeps every tool description long enough to explain itself", () => {
     for (const tool of CONSTRUCTION_TOOLS) {
       expect(tool.does.length).toBeGreaterThan(20);
@@ -132,7 +143,10 @@ describe("ConstructionTools", () => {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
     // Labelled filters, not a full-width search box above two chip rows.
-    expect(screen.getByLabelText(/Filter by category/i)).toBeTruthy();
+    expect(
+      screen.getByLabelText(/Filter by who the tool is for/i),
+    ).toBeTruthy();
+    expect(screen.getByLabelText(/Filter by trade/i)).toBeTruthy();
     expect(
       screen.getByLabelText(/Filter by construction domain/i),
     ).toBeTruthy();

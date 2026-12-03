@@ -41,7 +41,8 @@ describe("config/site", () => {
 });
 describe("navWorkspaces, Smart Calculator entry", () => {
   // Smart Calculator lives inside the Construction Tools library, surfaced
-  // through the AI Assistants section of the generated dropdown.
+  // through the Home Owners section of the generated dropdown (the menu is
+  // grouped by audience).
   const tools = navWorkspaces.find((w) => w.label === "Construction Tools");
   const allChildren = (tools?.children ?? []) as {
     label: string;
@@ -60,9 +61,9 @@ describe("navWorkspaces, Smart Calculator entry", () => {
     expect(smart!.path).toBe("/smart-calculator");
   });
 
-  it("Smart Calculator is in the AI Assistants section", () => {
+  it("Smart Calculator is in the Home Owners section", () => {
     const smart = allChildren.find((c) => c.label === "Smart Calculator");
-    expect(smart!.section).toBe("AI Assistants");
+    expect(smart!.section).toBe("Home Owners");
   });
 
   it("has no calculator/estimator duplicate nav entries", () => {

@@ -137,10 +137,63 @@ export const TOOL_CATEGORIES: ToolCategory[] = [
   },
 ];
 
+/**
+ * Who a tool is for. This is the primary way the catalogue is organised: the
+ * library, the homepage and the tools menu group every tool under one of these
+ * three audiences first, and inside each audience by build stage (see
+ * src/config/tool-stages.ts). The trade category above stays as a secondary
+ * filter and keeps the existing /tools/:category addresses working.
+ *
+ * Rule for every new tool: declare exactly one `audience` here and place the
+ * slug in exactly one build stage. src/config/tool-audiences.test.ts and
+ * src/config/tool-stages.test.ts fail when either is missing.
+ */
+export type ToolAudienceId = "builders" | "homeowners" | "engineers";
+
+export interface ToolAudience {
+  id: ToolAudienceId;
+  /** Category name, e.g. "Builders & Contractors". */
+  label: string;
+  /** The small label above the sub heading, e.g. "For Builders & Contractors". */
+  eyebrow: string;
+  /** The sub heading every audience must carry. */
+  subheading: string;
+  blurb: string;
+}
+
+export const TOOL_AUDIENCES: ToolAudience[] = [
+  {
+    id: "builders",
+    label: "Builders & Contractors",
+    eyebrow: "For Builders & Contractors",
+    subheading: "Quote Fast, Build Profitably",
+    blurb:
+      "Take off materials, price labour and margin, and run the site from clearance to handover.",
+  },
+  {
+    id: "homeowners",
+    label: "Home Owners",
+    eyebrow: "For Home Owners",
+    subheading: "Plan Your Home, Control Your Budget",
+    blurb:
+      "Budget a new build or renovation, choose finishes and power, and check every quote before you pay.",
+  },
+  {
+    id: "engineers",
+    label: "Civil Engineers & QS",
+    eyebrow: "For Civil Engineers & QS",
+    subheading: "Measure, Analyse and Bill with Confidence",
+    blurb:
+      "Plan takeoffs, structural checks, drainage sizing, bills of quantities and cost indices for professional work.",
+  },
+];
+
 export interface Tool {
   slug: string;
   title: string;
   category: ToolCategoryId;
+  /** Who the tool is for: the primary grouping. Required on every tool. */
+  audience: ToolAudienceId;
   icon: LucideIcon;
   does: string;
   enters: string;
@@ -187,6 +240,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "measurement-converter",
     title: "Measurement Converter",
     category: "pro",
+    audience: "engineers",
     icon: Ruler,
     does: "Convert any unit a drawing, data sheet or supplier hands you: feet and inches, plots and acres, tonnes and bags, MPa and psi, kN and tonnes-force, kWh and BTU, kW and horsepower, L/min and gpm, and Celsius and Fahrenheit.",
     enters:
@@ -207,6 +261,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "german-floor",
     title: "German Floor Calculator",
     category: "structure",
+    audience: "builders",
     icon: Layers,
     does: "Work out the hardcore, blinding, membrane and slab concrete for a ground floor.",
     enters:
@@ -227,6 +282,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "fence-block",
     title: "Fence Block Calculator",
     category: "structure",
+    audience: "builders",
     icon: BrickWall,
     does: "Work out the blocks, cement and sand a perimeter fence needs from the plot size, the coaches high and the block size.",
     enters:
@@ -247,6 +303,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "window-blinds",
     title: "Window blind cost calculator",
     category: "interiors",
+    audience: "homeowners",
     icon: Blinds,
     does: "Price window blinds from the measured opening, with waste, the minimum charge per window and fitting.",
     enters:
@@ -267,6 +324,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "tv-console-calculator",
     title: "TV Console & Media Unit Calculator",
     category: "interiors",
+    audience: "homeowners",
     icon: Ruler,
     does: "Explore ten TV-console concepts, adjust dimensions and estimate a panel-by-panel preliminary material takeoff.",
     enters:
@@ -287,6 +345,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "wallpaper",
     title: "Wallpaper Calculator",
     category: "interiors",
+    audience: "homeowners",
     icon: Blinds,
     does: "Estimate wallpaper rolls, adhesive packs and an optional installation budget from measured wall drops.",
     enters:
@@ -307,6 +366,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "paint",
     title: "Paint Calculator",
     category: "finishes",
+    audience: "homeowners",
     icon: Paintbrush,
     does: "Calculate paint quantities, material cost and a full project estimate for any room, house, exterior or fence.",
     enters:
@@ -327,6 +387,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "paint-comparison",
     title: "Paint Comparison",
     category: "finishes",
+    audience: "homeowners",
     icon: Tags,
     does: "Compare paint products head-to-head on coverage, price and suitability for your project.",
     enters: "Your wall area and the products you want to compare.",
@@ -343,6 +404,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "screeding",
     title: "Wall Screeding",
     category: "finishes",
+    audience: "builders",
     icon: Square,
     does: "Calculate screeding material quantities and cost for smooth wall finishes.",
     enters: "Wall area and thickness, or room dimensions.",
@@ -360,6 +422,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "finish",
     title: "Finish Comparison",
     category: "finishes",
+    audience: "homeowners",
     icon: Building2,
     does: "Compare painting, Tyrolene and Grafitex finishes side by side for the same walls.",
     enters: "Wall area and the finishes you are considering.",
@@ -381,6 +444,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "pop-ceiling",
     title: "POP Ceiling",
     category: "finishes",
+    audience: "builders",
     icon: Layers,
     does: "Calculate POP cement, fibreglass mesh and cost for board, cornice or full designs.",
     enters: "Room dimensions and your POP design type.",
@@ -402,6 +466,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "tile",
     title: "Tile Calculator",
     category: "finishes",
+    audience: "builders",
     icon: Grid3x3,
     does: "Calculate tile quantity, boxes, adhesive and grout for any floor or wall.",
     enters: "Floor or wall area, tile size and pattern (including waste).",
@@ -420,6 +485,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "increte-flooring-calculator",
     title: "Decorative Concrete Flooring",
     category: "finishes",
+    audience: "builders",
     icon: Footprints,
     does: "Estimate decorative concrete flooring quantities and costs from product coverage, local prices and project measurements.",
     enters:
@@ -438,6 +504,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "flooring",
     title: "Flooring",
     category: "finishes",
+    audience: "homeowners",
     icon: Footprints,
     does: "Compare and calculate laminate, vinyl and other flooring options.",
     enters: "Room area and flooring type.",
@@ -455,6 +522,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "waterproofing",
     title: "Waterproofing",
     category: "finishes",
+    audience: "builders",
     icon: Umbrella,
     does: "Calculate waterproofing membranes and coatings for roofs, bathrooms and tanks.",
     enters: "Area to waterproof and the waterproofing system.",
@@ -472,6 +540,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "wall-finish-estimator",
     title: "Wall Finish Estimator",
     category: "finishes",
+    audience: "homeowners",
     icon: Paintbrush,
     does: "Plan walls from structure to the final coat, worldwide: render, plaster, putty, primer and paint in your country's standard sequence.",
     enters: "Country, rooms with dimensions, doors and windows.",
@@ -490,6 +559,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "masonry-calculator",
     title: "Masonry & Blockwork",
     category: "structure",
+    audience: "builders",
     icon: Building2,
     does: "Estimate bricks, blocks, mortar and related quantities from wall dimensions.",
     enters: "Market, wall dimensions, openings and masonry unit.",
@@ -505,6 +575,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "plastering-calculator",
     title: "Plastering & Rendering",
     category: "finishes",
+    audience: "builders",
     icon: Paintbrush,
     does: "Estimate cement, sand and water quantities for plaster and render areas.",
     enters: "Market, surface area, thickness, mix and allowance.",
@@ -520,6 +591,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "drywall-calculator",
     title: "Drywall & Partitions",
     category: "structure",
+    audience: "builders",
     icon: Square,
     does: "Estimate board, framing, fixings and jointing quantities for partitions.",
     enters: "Market, partition dimensions, openings and framing spacing.",
@@ -535,6 +607,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "paving-calculator",
     title: "Paving & External Works",
     category: "structure",
+    audience: "builders",
     icon: Grid3x3,
     does: "Estimate pavers, bedding sand, sub-base and edge units for paved areas.",
     enters: "Area, paver size, bedding and sub-base assumptions.",
@@ -550,6 +623,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "drainage-calculator",
     title: "External Drainage Takeoff",
     category: "services",
+    audience: "engineers",
     icon: Umbrella,
     does: "Estimate gravity pipe, trench, bedding and access chamber quantities.",
     enters: "Pipe runs, diameter, fall and trench assumptions.",
@@ -565,6 +639,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "septic-sizing-calculator",
     title: "Septic & Soakaway Worksheet",
     category: "services",
+    audience: "engineers",
     icon: Droplets,
     does: "Calculate preliminary tank volumes and soakaway area from explicit local design inputs.",
     enters:
@@ -578,6 +653,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "borehole-water-system-estimator",
     title: "Autonomous Borehole & Water Supply",
     category: "services",
+    audience: "homeowners",
     icon: Droplets,
     does: "Calculate drilling strata, casing, gravel pack, sanitary grout seal, submersible pump hydraulics, check valves, multi-barrier filtration, overhead rush buffering, and gravity reticulation.",
     enters:
@@ -597,6 +673,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     navVisible: true,
     title: "Renovation Cost Estimator",
     category: "project",
+    audience: "homeowners",
     icon: Hammer,
     does: "Measure a refurbishment room by room: strip out and its arisings, plaster, screed, tiling, flooring, ceilings, paint, power points and plumbing points, then price the takeoff at your own supplier rates.",
     enters:
@@ -614,6 +691,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "temporary-works-calculator",
     title: "Formwork & Temporary Works",
     category: "structure",
+    audience: "builders",
     icon: Layers,
     does: "Estimate geometric form-contact areas and simplified scaffold quantities.",
     enters: "Element dimensions, scaffold run and working height.",
@@ -626,6 +704,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "insulation-calculator",
     title: "Insulation Takeoff",
     category: "finishes",
+    audience: "builders",
     icon: Thermometer,
     does: "Estimate insulation volume and product packs from area and thickness.",
     enters: "Area, product coverage, thickness, layers and cutting allowance.",
@@ -641,6 +720,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "demolition-calculator",
     title: "Demolition & Debris Takeoff",
     category: "structure",
+    audience: "builders",
     icon: Recycle,
     does: "Estimate in-place material volume, loose debris and optional skip loads.",
     enters: "Element dimensions, bulking factor and skip capacity.",
@@ -656,6 +736,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "blueprint-takeoff",
     title: "Blueprint & PDF Plan Takeoff",
     category: "pro",
+    audience: "engineers",
     icon: Ruler,
     does: "Measure linear, area and counted quantities from calibrated plan drawings.",
     enters:
@@ -676,6 +757,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "mathematical-plan-elevation",
     title: "Mathematical Plan Elevation",
     category: "structure",
+    audience: "engineers",
     icon: Ruler,
     does: "Explore a building elevation from entered dimensions or from a plan it reads and you confirm, with roof geometry and a quantity schedule.",
     enters:
@@ -695,6 +777,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "build-to-roof",
     title: "Build-to-Roof Estimator",
     category: "structure",
+    audience: "homeowners",
     icon: Landmark,
     does: "Calculate every major material from foundation through roof in one run: blocks, concrete, steel, roofing and more.",
     enters: "Building size, number of floors and finishing level.",
@@ -714,6 +797,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "concrete",
     title: "Concrete & Structural",
     category: "structure",
+    audience: "builders",
     icon: Hammer,
     does: "Calculate concrete volumes, mix ratios, and quantities for slabs, beams, columns and lintels.",
     enters: "Element dimensions (slab, beam, column) and concrete grade.",
@@ -731,6 +815,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "steel-weight",
     title: "Steel Weight & Units",
     category: "structure",
+    audience: "engineers",
     icon: Ruler,
     does: "Weigh a steel plate, flat bar, round bar, square bar, equal angle or pipe from its dimensions, and convert lengths and masses on their exact definitions.",
     enters:
@@ -747,6 +832,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "us-framing-drywall",
     title: "US Framing & Drywall Takeoff",
     category: "structure",
+    audience: "builders",
     icon: Ruler,
     does: "Count the material a US wood-frame job needs: studs at 16 or 24 in on centre, plates, 4x8 board with tape, compound and screws, and asphalt shingles by the square, bundle and roll.",
     enters:
@@ -764,6 +850,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "stormwater-soakaway",
     title: "Stormwater & Soakaway Calculator",
     category: "services",
+    audience: "engineers",
     icon: CloudRain,
     does: "Size the surface water drain for a roof and yard from your local design rainfall, count gullies, chambers, pipe and trench volumes, and balance a soakaway against a measured infiltration rate.",
     enters:
@@ -781,6 +868,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "section-properties",
     title: "Section Properties & Buckling",
     category: "structure",
+    audience: "engineers",
     icon: Ruler,
     does: "Get area, second moment of area, section modulus and radius of gyration for a section, then the Euler buckling load and slenderness for the column length.",
     enters:
@@ -797,6 +885,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "beam-analysis",
     title: "Beam Analysis",
     category: "structure",
+    audience: "engineers",
     icon: Ruler,
     does: "Work out the reactions, shear force, bending moment and deflection of a single span under a uniform and a point load.",
     enters:
@@ -815,6 +904,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "concrete-slab-takeoff",
     title: "Concrete Slab Takeoff",
     category: "structure",
+    audience: "builders",
     icon: Hammer,
     does: "Estimate measured slab concrete volume and material quantities from a specified mix and optional engineer-provided rebar schedule.",
     enters:
@@ -832,6 +922,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "earthworks-cut-fill",
     title: "Earthworks Cut & Fill",
     category: "structure",
+    audience: "engineers",
     icon: Ruler,
     does: "Calculate cut, fill and haul quantities from surveyed or designed cross-sections.",
     enters:
@@ -850,6 +941,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "roof-framing",
     title: "Roof Framing & Board Feet",
     category: "structure",
+    audience: "builders",
     icon: Umbrella,
     does: "Lay out timber quantities for regular rectangular gable or equal-pitch hip roofs, with a step by step animated framing and bracing sequence.",
     enters:
@@ -868,6 +960,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "joinery-metalwork",
     title: "Joinery, Glass & Metalwork Estimator",
     category: "finishes",
+    audience: "builders",
     icon: Hammer,
     does: "Count kitchen cabinets, wardrobe doors, balustrades, burglary proof, security doors and aluminium windows the way a fabricator quotes them, priced from your own rates.",
     enters:
@@ -886,6 +979,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "timber-frame",
     title: "Timber Frame & Carpentry Takeoff",
     category: "structure",
+    audience: "builders",
     icon: Hammer,
     does: "Count studs, plates, noggings, lintels, sheathing and fixings from measured wall runs, priced from your market's own timber rate.",
     enters:
@@ -904,6 +998,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "foundation-designer",
     title: "Foundation Designer",
     category: "structure",
+    audience: "engineers",
     icon: Ruler,
     does: "Size and cost a foundation: strip, pad or raft for your building.",
     enters: "Building dimensions, floors and soil condition.",
@@ -921,6 +1016,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "retaining-wall",
     title: "Retaining Wall Calculator",
     category: "structure",
+    audience: "engineers",
     icon: BrickWall,
     does: "Size a retaining wall footing, stem, reinforcement and drainage.",
     enters: "Wall length and height, soil type and stem construction.",
@@ -937,6 +1033,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "icf-wall-estimator",
     title: "ICF Wall Estimator",
     category: "structure",
+    audience: "builders",
     icon: Building2,
     does: "Work out form blocks, concrete core, rebar grids, alignment bracing, and envelope ratings for Insulated Concrete Form walls.",
     enters:
@@ -956,6 +1053,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "eifs-wall-estimator",
     title: "EIFS / ETICS Wall Estimator",
     category: "finishes",
+    audience: "builders",
     icon: Layers,
     does: "Calculate fluid WRB, continuous insulation boards, fiberglass mesh, base coat, synthetic acrylic finish, and accessories for EIFS and ETICS facades.",
     enters:
@@ -974,6 +1072,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "defs-calculator",
     title: "DEFS Calculator",
     category: "finishes",
+    audience: "builders",
     icon: Layers,
     does: "Calculate cement board, corrosion-resistant screws, alkali-resistant seam tape, weep screed, reinforcing mesh, polymer-modified base coat, primer and textured finish for Direct-Applied Exterior Finish Systems.",
     enters:
@@ -993,6 +1092,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "plaster-render-calculator",
     title: "Plaster & Render Systems Calculator",
     category: "finishes",
+    audience: "builders",
     icon: Layers,
     does: "Calculates gypsum plaster (Gipsputz), exterior render (Außenputz) and Tyrolene as layered systems: primer, plaster or topcoat, fibreglass mesh, beads, sealer, with regional bag and pail packaging.",
     enters:
@@ -1012,6 +1112,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "soffit-gutter",
     title: "Soffit, Fascia & Gutter",
     category: "structure",
+    audience: "builders",
     icon: Droplets,
     does: "Turn the eaves perimeter into fascia, gutter and soffit quantities.",
     enters:
@@ -1029,6 +1130,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "water-tower-staging",
     title: "Overhead Water Tank Staging",
     category: "structure",
+    audience: "engineers",
     icon: Droplets,
     does: "Calculate dead load, wind overturning safety, pad footing sizes and a preliminary steel or concrete bill of quantities for overhead water towers, with a step by step animated build sequence.",
     enters:
@@ -1047,6 +1149,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "diaspora-budget-tracker",
     title: "Diaspora Budget & Inflation Tracker",
     category: "project",
+    audience: "homeowners",
     icon: Globe2,
     does: "Track overseas construction funds against local currency inflation, parallel exchange rates, and on-site material deviations.",
     enters:
@@ -1065,6 +1168,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "conduit-wiring",
     title: "Conduit & Wiring Loops",
     category: "services",
+    audience: "builders",
     icon: Cable,
     does: "Convert floor area and point counts into conduit, cable and accessory quantities.",
     enters: "Floor area, lighting points and socket points.",
@@ -1081,6 +1185,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "steel-beam-weight",
     title: "Steel I-Beam Weight",
     category: "structure",
+    audience: "engineers",
     icon: Ruler,
     does: "Convert span and profile into kilograms, tonnes and cost.",
     enters:
@@ -1098,6 +1203,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "foundation-estimate",
     title: "Foundation Cost Estimate",
     category: "structure",
+    audience: "homeowners",
     icon: Landmark,
     does: "Estimate the full cost of completing your foundation stage.",
     enters: "Plot size and foundation type.",
@@ -1115,6 +1221,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "reinforcement",
     title: "Reinforcement / Steel",
     category: "structure",
+    audience: "builders",
     icon: BarChart3,
     does: "Calculate rebar quantities, weights and binding wire for structural elements.",
     enters: "Element type and dimensions, bar spacing.",
@@ -1127,6 +1234,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "tall-building-structure",
     title: "Tall Building Structure",
     category: "structure",
+    audience: "engineers",
     icon: Building2,
     does: "Screen a high rise from entered geometry: the lateral system the height calls for, ASCE 7 wind base shear and drift, seismic base shear, raft and pile foundation sizing, quantities and a build programme.",
     enters:
@@ -1148,6 +1256,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "electrical",
     title: "Electrical Wiring",
     category: "services",
+    audience: "builders",
     icon: Zap,
     does: "Calculate wiring, conduits, sockets, switches and lighting points for a building.",
     enters: "Number of rooms and points per room.",
@@ -1165,6 +1274,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "plumbing",
     title: "Plumbing",
     category: "services",
+    audience: "builders",
     icon: ShowerHead,
     does: "Calculate pipes, fittings and sanitary ware for a complete plumbing installation.",
     enters: "Number of bathrooms, kitchens and water points.",
@@ -1182,6 +1292,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "solar",
     title: "Solar PV Estimator",
     category: "services",
+    audience: "homeowners",
     icon: Sun,
     does: "Size a solar system and calculate panels, batteries and inverter cost.",
     enters: "Your appliances, daily usage hours and location.",
@@ -1200,6 +1311,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "generator",
     title: "Backup Power / Generator",
     category: "services",
+    audience: "homeowners",
     icon: Plug,
     does: "Find the right generator size and running cost for your home or site.",
     enters: "Appliances you need to power and usage hours.",
@@ -1217,6 +1329,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "heat-comfort",
     title: "Heat & Comfort",
     category: "services",
+    audience: "homeowners",
     icon: Thermometer,
     does: "Analyse how hot your building will get and what improves comfort.",
     enters: "Roof, wall and orientation details.",
@@ -1233,6 +1346,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "material-price-index",
     title: "Live Material Price Index",
     category: "services",
+    audience: "builders",
     icon: LineChart,
     does: "Shows verified and reported construction material prices across Nigerian cities, with sample size, source and last verification date for every figure.",
     enters: "A city, a material category, and a search term.",
@@ -1249,6 +1363,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "code-reference",
     title: "International Code Reference",
     category: "services",
+    audience: "engineers",
     icon: BookOpenCheck,
     does: "See which building code, edition and technical standards govern a project in any supported country.",
     enters:
@@ -1268,6 +1383,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "material-advisor",
     title: "Climate Material Advisor",
     category: "services",
+    audience: "homeowners",
     icon: Globe2,
     does: "Match construction materials to your site's real climate: rain, humidity, UV, salt air and frost.",
     enters: "Project location (search, map pick or coordinates).",
@@ -1289,6 +1405,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "doors-windows",
     title: "Doors & Windows",
     category: "components",
+    audience: "homeowners",
     icon: DoorOpen,
     does: "Calculate quantities and cost for doors, windows and their frames.",
     enters: "Count and sizes of doors and windows per type.",
@@ -1308,6 +1425,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "boq",
     title: "BOQ Generator",
     category: "project",
+    audience: "engineers",
     icon: ListChecks,
     does: "Turn your material list into a formal Bill of Quantities.",
     enters: "Your project scope or an existing estimate.",
@@ -1324,6 +1442,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "labour",
     title: "Labour Cost",
     category: "project",
+    audience: "builders",
     icon: Users,
     does: "Calculate labour costs for every trade on your project.",
     enters: "Project scope and region.",
@@ -1340,6 +1459,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "margin",
     title: "Margin Calculator",
     category: "project",
+    audience: "builders",
     icon: Percent,
     does: "Price a job correctly: add margin, VAT and profit to any cost figure.",
     enters: "Your cost figure and target margin.",
@@ -1356,6 +1476,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "quote-check",
     title: "Quote Check",
     category: "project",
+    audience: "homeowners",
     icon: ClipboardCheck,
     does: "Check a contractor or supplier quote line by line against the market price book.",
     enters:
@@ -1374,6 +1495,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "cash-flow",
     title: "Cash-Flow Timeline",
     category: "project",
+    audience: "builders",
     icon: Wallet,
     does: "Plan when money comes in and goes out across construction stages.",
     enters: "Project cost, stage schedule and payment terms.",
@@ -1390,6 +1512,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "regional-index",
     title: "Regional Cost Index",
     category: "project",
+    audience: "engineers",
     icon: Globe,
     does: "See how construction costs differ across Nigerian states using available regional index data.",
     enters: "Your state and project type.",
@@ -1406,6 +1529,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "timeline",
     title: "Project Timeline",
     category: "project",
+    audience: "builders",
     icon: CalendarDays,
     does: "Build a realistic construction schedule from foundation to finishing.",
     enters: "Project scope and start date.",
@@ -1423,6 +1547,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "sequence",
     title: "Construction Sequence",
     category: "project",
+    audience: "homeowners",
     icon: ListChecks,
     does: "See the correct order of construction activities for your project type.",
     enters: "Project type and scope.",
@@ -1440,6 +1565,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "maintenance",
     title: "Maintenance Planner",
     category: "project",
+    audience: "homeowners",
     icon: Wrench,
     does: "Plan and cost long-term building maintenance before problems start.",
     enters: "Building components and their ages.",
@@ -1456,6 +1582,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "global-site-safety-estimator",
     title: "Global Site Safety & PPE Estimator",
     category: "pro",
+    audience: "builders",
     icon: ShieldCheck,
     does: "Plan site PPE, warning signs and safety-control quantities with explicit, editable assumptions.",
     enters:
@@ -1474,6 +1601,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "warranty",
     title: "Warranty Certificate",
     category: "project",
+    audience: "builders",
     icon: ShieldCheck,
     does: "Issue professional warranty certificates for completed work.",
     enters: "Project details, scope and warranty period.",
@@ -1490,6 +1618,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "contractor-credit",
     title: "Contractor Credit",
     category: "project",
+    audience: "builders",
     icon: BadgeCheck,
     does: "Check and build your contractor credit profile with FRELUX.",
     enters: "Your project history and trade references.",
@@ -1507,6 +1636,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "carbon-footprint",
     title: "Embodied Carbon Estimator",
     category: "project",
+    audience: "engineers",
     icon: Leaf,
     does: "Estimate the embodied carbon of your build from verifiable emission factors.",
     enters: "Your material quantities from a saved estimate.",
@@ -1523,6 +1653,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "circular-reuse",
     title: "Demolition Recovery",
     category: "project",
+    audience: "engineers",
     icon: Recycle,
     does: "Plan a demolition or strip-out: how much material can be recovered, reused or recycled.",
     enters: "The materials being removed and their condition.",
@@ -1541,6 +1672,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "photo-estimator",
     title: "AI Photo Estimator",
     category: "ai",
+    audience: "homeowners",
     icon: Camera,
     does: "Upload a photo of any building and get an instant AI-assisted cost estimate. Premium feature.",
     enters: "A photo of the building or project.",
@@ -1560,6 +1692,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "smart-calculator",
     title: "Smart Calculator",
     category: "ai",
+    audience: "homeowners",
     icon: Brain,
     does: "Describe a construction project in plain words and get an estimate, with the reading done on your device and an optional model breakdown.",
     enters:
@@ -1580,6 +1713,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "conversational",
     title: "Conversational Estimator",
     category: "project",
+    audience: "homeowners",
     icon: MessageCircle,
     does: "Build an estimate step by step by chatting, like WhatsApp.",
     enters: "Your project details, one message at a time.",
@@ -1596,6 +1730,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "count-vision",
     title: "Counter-Vision",
     category: "ai",
+    audience: "builders",
     icon: ScanLine,
     does: "Count materials in a photo: cement bags, blocks, tiles and more.",
     enters: "A clear photo of the stacked materials.",
@@ -1613,6 +1748,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "color-assistant",
     title: "Smart Color Assistant",
     category: "ai",
+    audience: "homeowners",
     icon: Palette,
     does: "Get colour scheme advice for your rooms and surfaces.",
     enters: "Your room type, natural light, mood, or room photo.",
@@ -1628,6 +1764,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "color-preview",
     title: "AI Color Preview",
     category: "ai",
+    audience: "homeowners",
     icon: Eye,
     does: "See your chosen colours applied to a room before you buy.",
     enters: "A room photo or room description, with selected paint colours.",
@@ -1644,6 +1781,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "surface-assessment",
     title: "Surface Assessment",
     category: "finishes",
+    audience: "homeowners",
     icon: ClipboardCheck,
     does: "Assess a surface condition before painting or screeding so you buy the right prep materials.",
     enters: "The surface condition, with an optional room name and notes.",
@@ -1659,6 +1797,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "estimate-refresh",
     title: "Estimate Refresh",
     category: "project",
+    audience: "engineers",
     icon: RefreshCw,
     does: "Bring an old estimate up to today's prices.",
     enters: "A saved FRELUX estimate.",
@@ -1677,6 +1816,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "defect-diagnosis",
     title: "Defect Diagnosis",
     category: "pro",
+    audience: "homeowners",
     icon: Stethoscope,
     does: "Pick the symptom you are seeing and get its root causes with fixes and quantities.",
     enters: "The symptom and the affected area.",
@@ -1694,6 +1834,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "bim-ifc",
     title: "BIM / IFC Import",
     category: "pro",
+    audience: "engineers",
     icon: Box,
     does: "Import architectural models and extract quantities automatically.",
     enters: "An IFC model file from your architect.",
@@ -1711,6 +1852,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "four-view-envelope",
     title: "4-View Envelope & Plan Generator",
     category: "pro",
+    audience: "engineers",
     icon: Ruler,
     does: "Turn four phone photos of a building into reconciled dimensions, net wall areas and a roof takeoff.",
     enters:
@@ -1729,6 +1871,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "field-sync",
     title: "Field Sync",
     category: "pro",
+    audience: "builders",
     icon: CloudOff,
     does: "Capture measurements and site data on site, with or without network.",
     enters: "Measurements, photos and notes captured on site.",
@@ -1745,6 +1888,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "material-prices",
     title: "Material Prices",
     category: "pro",
+    audience: "builders",
     icon: FileText,
     does: "Browse current FRELUX material prices for your region.",
     enters: "A material name or category.",
@@ -1761,6 +1905,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "excavation",
     title: "Excavation & Cart Away",
     category: "project",
+    audience: "builders",
     icon: Box,
     does: "Work out the volume dug for a trench or pit including the working space each side, the spoil once it bulks, the backfill and the tipper loads to cart the rest away.",
     enters:
@@ -1779,6 +1924,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "site-clearance",
     title: "Site Clearance",
     category: "project",
+    audience: "builders",
     icon: Box,
     does: "Clear a site on paper before clearing it for real: the machine days the vegetation class implies, the topsoil stripped at your depth, the bulked spoil and the loads to move it.",
     enters:
@@ -1797,6 +1943,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "scaffolding",
     title: "Scaffolding",
     category: "project",
+    audience: "builders",
     icon: Box,
     does: "Quantify a scaffold from the face it covers: the area the hire rate applies to, then lifts, bays, standards, ledgers, boards and ties on the lift and bay you actually use.",
     enters:
@@ -1815,6 +1962,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "mobilisation",
     title: "Mobilisation Cost",
     category: "project",
+    audience: "builders",
     icon: Box,
     does: "Price getting onto site: the haulage from distance and trips, plus a site establishment allowance as a share of the contract sum with a floor under it.",
     enters:
@@ -1833,6 +1981,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "preliminaries",
     title: "Preliminaries",
     category: "project",
+    audience: "engineers",
     icon: Box,
     does: "Build preliminaries up from a programme instead of a lump percentage: site staff and facilities by the week, plant standing, insurance and bonds as a share of the works, and a handover allowance.",
     enters:

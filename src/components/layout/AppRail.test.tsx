@@ -77,7 +77,9 @@ describe("AppRail", () => {
     await waitFor(() => {
       expect(document.documentElement.dataset.rail).toBe("expanded");
     });
-    expect(screen.getByRole("navigation", { name: "Home" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Home" }),
+    ).toBeInTheDocument();
     expect(window.localStorage.getItem("frelux.rail.collapsed")).toBe("0");
 
     // The same control sends it back in.
@@ -96,9 +98,7 @@ describe("AppRail", () => {
     });
     expect(column).toBeInTheDocument();
     expect(within(column).getByText("Paint Calculator")).toBeInTheDocument();
-    expect(
-      within(column).getByText("Materials & Finishes"),
-    ).toBeInTheDocument();
+    expect(within(column).getByText("Home Owners")).toBeInTheDocument();
     // Nothing floats: the old bug came from a portalled panel over the page.
     expect(document.querySelector('[id^="rail-flyout-"]')).toBeNull();
     expect(document.querySelector(".fixed.inset-0")).toBeNull();
@@ -177,21 +177,30 @@ describe("AppRail", () => {
     });
   });
 
-
   it("filters the active workspace's tool list", () => {
     openColumn("/paint-calculator");
-    const filter = screen.getByRole("textbox", { name: "Filter Construction Tools" });
+    const filter = screen.getByRole("textbox", {
+      name: "Filter Construction Tools",
+    });
     fireEvent.change(filter, { target: { value: "paint" } });
-    const column = screen.getByRole("navigation", { name: "Construction Tools" });
+    const column = screen.getByRole("navigation", {
+      name: "Construction Tools",
+    });
     expect(within(column).getByText("Paint Calculator")).toBeInTheDocument();
-    expect(within(column).queryByText("Concrete Calculator")).not.toBeInTheDocument();
+    expect(
+      within(column).queryByText("Concrete Calculator"),
+    ).not.toBeInTheDocument();
   });
 
   it("pins tools in local preferences and offers them in the pinned section", () => {
     openColumn("/paint-calculator");
-    fireEvent.click(screen.getByRole("button", { name: "Pin tool: Paint Calculator" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Pin tool: Paint Calculator" }),
+    );
     expect(screen.getByText("Pinned")).toBeInTheDocument();
-    expect(window.localStorage.getItem("frelux.rail.pinned")).toContain("/paint-calculator");
+    expect(window.localStorage.getItem("frelux.rail.pinned")).toContain(
+      "/paint-calculator",
+    );
     expect(screen.getAllByText("Paint Calculator").length).toBeGreaterThan(0);
   });
 
@@ -199,13 +208,19 @@ describe("AppRail", () => {
     renderRail();
     expect(document.documentElement.dataset.rail).toBe("collapsed");
     fireEvent.keyDown(window, { key: "b", metaKey: true });
-    await waitFor(() => expect(document.documentElement.dataset.rail).toBe("expanded"));
+    await waitFor(() =>
+      expect(document.documentElement.dataset.rail).toBe("expanded"),
+    );
   });
 
   it("exposes theme and market shortcuts in the utility dock", () => {
     renderRail();
-    expect(screen.getByRole("button", { name: "Toggle theme" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Market and currency preferences/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Toggle theme" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Market and currency preferences/ }),
+    ).toBeInTheDocument();
   });
 
   it("keeps the desktop-only contract the layouts depend on", () => {

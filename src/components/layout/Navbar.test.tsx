@@ -188,7 +188,7 @@ describe("Navbar", () => {
   });
 
   it("leaves the section holding the current page open, and the rest folded", async () => {
-    // Standing on a Building Structure tool: that section is the one open, so
+    // Standing on a Builders & Contractors tool: that section is the one open, so
     // the visitor can see where they are without a tap, and the other sections
     // stay folded so the list is short.
     await renderNavbar(["/german-floor-calculator"]);
@@ -201,7 +201,7 @@ describe("Navbar", () => {
     );
 
     const structureBtn = await within(drawer).findByRole("button", {
-      name: /Building Structure/i,
+      name: /Builders & Contractors/i,
     });
     expect(structureBtn.getAttribute("aria-expanded")).toBe("true");
     expect(
@@ -214,7 +214,7 @@ describe("Navbar", () => {
       .filter(
         (button) =>
           button.getAttribute("aria-controls") &&
-          !/Building Structure/i.test(button.textContent ?? ""),
+          !/Builders & Contractors/i.test(button.textContent ?? ""),
       );
     expect(otherSections.length).toBeGreaterThan(0);
     for (const section of otherSections) {
@@ -237,10 +237,12 @@ describe("Navbar", () => {
     // and their tools are hidden, so the drawer is a short list rather than a
     // sixty-tool wall.
     const structureBtn = await within(drawer).findByRole("button", {
-      name: /Building Structure/i,
+      name: /Builders & Contractors/i,
     });
     expect(structureBtn.getAttribute("aria-expanded")).toBe("false");
-    expect(within(drawer).queryByRole("link", { name: /German Floor/i })).toBeNull();
+    expect(
+      within(drawer).queryByRole("link", { name: /German Floor/i }),
+    ).toBeNull();
 
     // Opening one reveals its tools and only its tools.
     fireEvent.click(structureBtn);

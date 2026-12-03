@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   CONSTRUCTION_TOOLS,
-  TOOL_CATEGORIES,
+  TOOL_AUDIENCES,
 } from "@/config/construction-tools";
 import { NAV_TOOL_GROUPS, TOOL_ROUTES, isToolRoute } from "@/config/tool-index";
 
@@ -36,11 +36,11 @@ describe("tool index", () => {
   });
 
   it("lists the tools the menu lists, with the menu's wording", () => {
-    const fromCatalogue = TOOL_CATEGORIES.map((category) => ({
-      id: category.id,
-      label: category.label,
+    const fromCatalogue = TOOL_AUDIENCES.map((audience) => ({
+      id: audience.id,
+      label: audience.label,
       tools: CONSTRUCTION_TOOLS.filter(
-        (tool) => tool.category === category.id && tool.navVisible,
+        (tool) => tool.audience === audience.id && tool.navVisible,
       )
         .map((tool) => ({
           to: addressOf(tool),

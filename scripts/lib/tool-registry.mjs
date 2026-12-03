@@ -55,6 +55,7 @@ export function loadToolRegistry() {
       slug,
       title: field(raw, "title") ?? "",
       category: field(raw, "category") ?? "",
+      audience: field(raw, "audience") ?? "",
       does: field(raw, "does") ?? "",
       enters: field(raw, "enters") ?? "",
       gets: field(raw, "gets") ?? "",

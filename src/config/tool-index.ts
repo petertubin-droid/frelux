@@ -121,109 +121,13 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
 
 export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
   {
-    id: "finishes",
-    label: "Materials & Finishes",
+    id: "builders",
+    label: "Builders & Contractors",
     tools: [
       {
-        to: "/waterproofing",
-        label: "Waterproofing",
+        to: "/count-vision",
+        label: "Counter-Vision",
         benefit: "",
-      },
-      {
-        to: "/plastering-calculator",
-        label: "Plastering & Rendering",
-        benefit: "",
-      },
-      {
-        to: "/insulation-calculator",
-        label: "Insulation Takeoff",
-        benefit: "",
-      },
-      {
-        to: "/joinery-metalwork",
-        label: "Joinery, Glass & Metalwork Estimator",
-        benefit: "",
-      },
-      {
-        to: "/eifs-wall-estimator",
-        label: "EIFS / ETICS Wall Estimator",
-        benefit: "",
-      },
-      {
-        to: "/defs-calculator",
-        label: "DEFS Calculator",
-        benefit: "",
-      },
-      {
-        to: "/plaster-render-calculator",
-        label: "Plaster & Render Systems Calculator",
-        benefit: "",
-      },
-      {
-        to: "/paint-calculator",
-        label: "Paint Calculator",
-        benefit: "Buckets · Cost · Project estimate",
-      },
-      {
-        to: "/paint-comparison",
-        label: "Paint Comparison",
-        benefit: "",
-      },
-      {
-        to: "/screeding-calculator",
-        label: "Wall Screeding",
-        benefit: "Quantity & cost",
-      },
-      {
-        to: "/finish-estimator",
-        label: "Finish Comparison",
-        benefit: "Tyrolene · Grafitex",
-      },
-      {
-        to: "/pop-ceiling-calculator",
-        label: "POP Ceiling",
-        benefit: "Materials & cost",
-      },
-      {
-        to: "/tile-calculator",
-        label: "Tile Calculator",
-        benefit: "Boxes · Adhesive · Cost",
-      },
-      {
-        to: "/increte-flooring-calculator",
-        label: "Decorative Concrete Flooring",
-        benefit: "Stamped · Overlay · Sealer",
-      },
-      {
-        to: "/flooring",
-        label: "Flooring",
-        benefit: "",
-      },
-      {
-        to: "/surface-assessment",
-        label: "Surface Assessment",
-        benefit: "",
-      },
-      {
-        to: "/wall-finish-estimator",
-        label: "Wall Finish Estimator",
-        benefit: "",
-      },
-    ],
-  },
-  {
-    id: "structure",
-    label: "Building Structure",
-    tools: [
-      {
-        to: "/mathematical-plan-elevation",
-        label: "Mathematical Plan Elevation",
-        benefit: "Reads your plan, then calculates it with its own maths",
-      },
-      {
-        to: "/build-to-roof-estimator",
-        label: "Build-to-Roof Estimator",
-        benefit: "Foundation to roof",
       },
       {
         to: "/temporary-works-calculator",
@@ -233,231 +137,6 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/demolition-calculator",
         label: "Demolition & Debris Takeoff",
-        benefit: "",
-      },
-      {
-        to: "/earthworks-cut-fill",
-        label: "Earthworks Cut & Fill",
-        benefit: "",
-      },
-      {
-        to: "/german-floor-calculator",
-        label: "German Floor Calculator",
-        benefit: "Cement · Granite · Hardcore",
-      },
-      {
-        to: "/structural-calculator",
-        label: "Concrete & Structural",
-        benefit: "",
-      },
-      {
-        to: "/foundation-calculator",
-        label: "Foundation Designer",
-        benefit: "",
-      },
-      {
-        to: "/retaining-wall-calculator",
-        label: "Retaining Wall Calculator",
-        benefit: "",
-      },
-      {
-        to: "/water-tower-staging-estimator",
-        label: "Overhead Water Tank Staging",
-        benefit: "",
-      },
-      {
-        to: "/reinforcement",
-        label: "Reinforcement / Steel",
-        benefit: "",
-      },
-      {
-        to: "/foundation",
-        label: "Foundation Cost Estimate",
-        benefit: "",
-      },
-      {
-        to: "/masonry-calculator",
-        label: "Masonry & Blockwork",
-        benefit: "",
-      },
-      {
-        to: "/us-framing-drywall",
-        label: "US Framing & Drywall Takeoff",
-        benefit: "",
-      },
-      {
-        to: "/beam-analysis",
-        label: "Beam Analysis",
-        benefit: "",
-      },
-      {
-        to: "/concrete-takeoff-calculator",
-        label: "Concrete Slab Takeoff",
-        benefit: "Free quantity takeoff",
-      },
-      {
-        to: "/icf-wall-estimator",
-        label: "ICF Wall Estimator",
-        benefit: "Blocks · Core m³ · Rebar",
-      },
-      {
-        to: "/structural-steel-i-beam-calculator",
-        label: "Steel I-Beam Weight",
-        benefit: "",
-      },
-      {
-        to: "/tall-building-structure",
-        label: "Tall Building Structure",
-        benefit: "Wind , Seismic , Piles",
-      },
-      {
-        to: "/roof-framing-calculator",
-        label: "Roof Framing & Board Feet",
-        benefit: "",
-      },
-      {
-        to: "/timber-frame",
-        label: "Timber Frame & Carpentry Takeoff",
-        benefit: "",
-      },
-      {
-        to: "/rainwater-gutter-soffit-cost-estimator",
-        label: "Soffit, Fascia & Gutter",
-        benefit: "",
-      },
-      {
-        to: "/drywall-calculator",
-        label: "Drywall & Partitions",
-        benefit: "",
-      },
-      {
-        to: "/fence-block-calculator",
-        label: "Fence Block Calculator",
-        benefit: "Coaches · Trips · Blocks",
-      },
-      {
-        to: "/paving-calculator",
-        label: "Paving & External Works",
-        benefit: "",
-      },
-    ],
-  },
-  {
-    id: "services",
-    label: "Building Services",
-    tools: [
-      {
-        to: "/material-advisor",
-        label: "Climate Material Advisor",
-        benefit: "",
-      },
-      {
-        to: "/drainage-calculator",
-        label: "External Drainage Takeoff",
-        benefit: "",
-      },
-      {
-        to: "/septic-sizing-calculator",
-        label: "Septic & Soakaway Worksheet",
-        benefit: "",
-      },
-      {
-        to: "/borehole-water-system-estimator",
-        label: "Autonomous Borehole & Water Supply",
-        benefit: "",
-      },
-      {
-        to: "/electrical-conduit-wiring-estimator",
-        label: "Conduit & Wiring Loops",
-        benefit: "",
-      },
-      {
-        to: "/electrical",
-        label: "Electrical Wiring",
-        benefit: "",
-      },
-      {
-        to: "/plumbing",
-        label: "Plumbing",
-        benefit: "",
-      },
-      {
-        to: "/solar-pv-estimator",
-        label: "Solar PV Estimator",
-        benefit: "Panels · Batteries · Cost",
-      },
-      {
-        to: "/generator",
-        label: "Backup Power / Generator",
-        benefit: "",
-      },
-      {
-        to: "/heat-comfort",
-        label: "Heat & Comfort",
-        benefit: "",
-      },
-      {
-        to: "/stormwater-soakaway",
-        label: "Stormwater & Soakaway Calculator",
-        benefit: "",
-      },
-      {
-        to: "/material-price-index",
-        label: "Live Material Price Index",
-        benefit: "",
-      },
-    ],
-  },
-  {
-    id: "components",
-    label: "Building Components",
-    tools: [
-      {
-        to: "/doors-windows",
-        label: "Doors & Windows",
-        benefit: "",
-      },
-    ],
-  },
-  {
-    id: "interiors",
-    label: "Home Decor",
-    tools: [
-      {
-        to: "/window-blind-calculator",
-        label: "Window blind cost calculator",
-        benefit: "Per window · Per m2 · Before tax",
-      },
-      {
-        to: "/tv-console-calculator",
-        label: "TV Console & Media Unit Calculator",
-        benefit:
-          "10 editable concepts · panel-by-panel schedule · Pro image parsing",
-      },
-      {
-        to: "/wallpaper-calculator",
-        label: "Wallpaper Calculator",
-        benefit: "Rolls · Pattern · Budget",
-      },
-    ],
-  },
-  {
-    id: "project",
-    label: "Project & Cost",
-    tools: [
-      {
-        to: "/renovation-estimator",
-        label: "Renovation Cost Estimator",
-        benefit: "Room by room · Strip out · Repaint",
-      },
-      {
-        to: "/carbon-footprint",
-        label: "Embodied Carbon Estimator",
-        benefit: "",
-      },
-      {
-        to: "/conversational-estimator",
-        label: "Conversational Estimator",
         benefit: "",
       },
       {
@@ -476,13 +155,153 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/global-site-safety-estimator",
+        label: "Global Site Safety & PPE Estimator",
+        benefit: "",
+      },
+      {
         to: "/mobilisation",
         label: "Mobilisation Cost",
         benefit: "",
       },
       {
-        to: "/circular-reuse",
-        label: "Demolition Recovery",
+        to: "/field-sync",
+        label: "Field Sync",
+        benefit: "",
+      },
+      {
+        to: "/german-floor-calculator",
+        label: "German Floor Calculator",
+        benefit: "Cement · Granite · Hardcore",
+      },
+      {
+        to: "/structural-calculator",
+        label: "Concrete & Structural",
+        benefit: "",
+      },
+      {
+        to: "/reinforcement",
+        label: "Reinforcement / Steel",
+        benefit: "",
+      },
+      {
+        to: "/masonry-calculator",
+        label: "Masonry & Blockwork",
+        benefit: "",
+      },
+      {
+        to: "/us-framing-drywall",
+        label: "US Framing & Drywall Takeoff",
+        benefit: "",
+      },
+      {
+        to: "/concrete-takeoff-calculator",
+        label: "Concrete Slab Takeoff",
+        benefit: "Free quantity takeoff",
+      },
+      {
+        to: "/icf-wall-estimator",
+        label: "ICF Wall Estimator",
+        benefit: "Blocks · Core m³ · Rebar",
+      },
+      {
+        to: "/waterproofing",
+        label: "Waterproofing",
+        benefit: "",
+      },
+      {
+        to: "/plastering-calculator",
+        label: "Plastering & Rendering",
+        benefit: "",
+      },
+      {
+        to: "/insulation-calculator",
+        label: "Insulation Takeoff",
+        benefit: "",
+      },
+      {
+        to: "/roof-framing-calculator",
+        label: "Roof Framing & Board Feet",
+        benefit: "",
+      },
+      {
+        to: "/joinery-metalwork",
+        label: "Joinery, Glass & Metalwork Estimator",
+        benefit: "",
+      },
+      {
+        to: "/timber-frame",
+        label: "Timber Frame & Carpentry Takeoff",
+        benefit: "",
+      },
+      {
+        to: "/eifs-wall-estimator",
+        label: "EIFS / ETICS Wall Estimator",
+        benefit: "",
+      },
+      {
+        to: "/defs-calculator",
+        label: "DEFS Calculator",
+        benefit: "",
+      },
+      {
+        to: "/plaster-render-calculator",
+        label: "Plaster & Render Systems Calculator",
+        benefit: "",
+      },
+      {
+        to: "/rainwater-gutter-soffit-cost-estimator",
+        label: "Soffit, Fascia & Gutter",
+        benefit: "",
+      },
+      {
+        to: "/electrical-conduit-wiring-estimator",
+        label: "Conduit & Wiring Loops",
+        benefit: "",
+      },
+      {
+        to: "/electrical",
+        label: "Electrical Wiring",
+        benefit: "",
+      },
+      {
+        to: "/plumbing",
+        label: "Plumbing",
+        benefit: "",
+      },
+      {
+        to: "/screeding-calculator",
+        label: "Wall Screeding",
+        benefit: "Quantity & cost",
+      },
+      {
+        to: "/pop-ceiling-calculator",
+        label: "POP Ceiling",
+        benefit: "Materials & cost",
+      },
+      {
+        to: "/tile-calculator",
+        label: "Tile Calculator",
+        benefit: "Boxes · Adhesive · Cost",
+      },
+      {
+        to: "/increte-flooring-calculator",
+        label: "Decorative Concrete Flooring",
+        benefit: "Stamped · Overlay · Sealer",
+      },
+      {
+        to: "/drywall-calculator",
+        label: "Drywall & Partitions",
+        benefit: "",
+      },
+      {
+        to: "/fence-block-calculator",
+        label: "Fence Block Calculator",
+        benefit: "Coaches · Trips · Blocks",
+      },
+      {
+        to: "/paving-calculator",
+        label: "Paving & External Works",
         benefit: "",
       },
       {
@@ -491,13 +310,13 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
-        to: "/maintenance-planner",
-        label: "Maintenance Planner",
+        to: "/material-price-index",
+        label: "Live Material Price Index",
         benefit: "",
       },
       {
-        to: "/regional-cost-index",
-        label: "Regional Cost Index",
+        to: "/material-prices",
+        label: "Material Prices",
         benefit: "",
       },
       {
@@ -516,13 +335,135 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
-        to: "/preliminaries",
-        label: "Preliminaries",
+        to: "/cash-flow-timeline",
+        label: "Cash-Flow Timeline",
         benefit: "",
       },
       {
-        to: "/boq-generator",
-        label: "BOQ Generator",
+        to: "/project-timeline",
+        label: "Project Timeline",
+        benefit: "",
+      },
+    ],
+  },
+  {
+    id: "homeowners",
+    label: "Home Owners",
+    tools: [
+      {
+        to: "/image-estimator",
+        label: "AI Photo Estimator",
+        benefit: "AI-powered · Premium",
+      },
+      {
+        to: "/smart-calculator",
+        label: "Smart Calculator",
+        benefit: "AI-powered · Free",
+      },
+      {
+        to: "/renovation-estimator",
+        label: "Renovation Cost Estimator",
+        benefit: "Room by room · Strip out · Repaint",
+      },
+      {
+        to: "/build-to-roof-estimator",
+        label: "Build-to-Roof Estimator",
+        benefit: "Foundation to roof",
+      },
+      {
+        to: "/conversational-estimator",
+        label: "Conversational Estimator",
+        benefit: "",
+      },
+      {
+        to: "/material-advisor",
+        label: "Climate Material Advisor",
+        benefit: "",
+      },
+      {
+        to: "/foundation",
+        label: "Foundation Cost Estimate",
+        benefit: "",
+      },
+      {
+        to: "/doors-windows",
+        label: "Doors & Windows",
+        benefit: "",
+      },
+      {
+        to: "/borehole-water-system-estimator",
+        label: "Autonomous Borehole & Water Supply",
+        benefit: "",
+      },
+      {
+        to: "/solar-pv-estimator",
+        label: "Solar PV Estimator",
+        benefit: "Panels · Batteries · Cost",
+      },
+      {
+        to: "/generator",
+        label: "Backup Power / Generator",
+        benefit: "",
+      },
+      {
+        to: "/heat-comfort",
+        label: "Heat & Comfort",
+        benefit: "",
+      },
+      {
+        to: "/window-blind-calculator",
+        label: "Window blind cost calculator",
+        benefit: "Per window · Per m2 · Before tax",
+      },
+      {
+        to: "/tv-console-calculator",
+        label: "TV Console & Media Unit Calculator",
+        benefit:
+          "10 editable concepts · panel-by-panel schedule · Pro image parsing",
+      },
+      {
+        to: "/wallpaper-calculator",
+        label: "Wallpaper Calculator",
+        benefit: "Rolls · Pattern · Budget",
+      },
+      {
+        to: "/paint-calculator",
+        label: "Paint Calculator",
+        benefit: "Buckets · Cost · Project estimate",
+      },
+      {
+        to: "/paint-comparison",
+        label: "Paint Comparison",
+        benefit: "",
+      },
+      {
+        to: "/finish-estimator",
+        label: "Finish Comparison",
+        benefit: "Tyrolene · Grafitex",
+      },
+      {
+        to: "/flooring",
+        label: "Flooring",
+        benefit: "",
+      },
+      {
+        to: "/surface-assessment",
+        label: "Surface Assessment",
+        benefit: "",
+      },
+      {
+        to: "/wall-finish-estimator",
+        label: "Wall Finish Estimator",
+        benefit: "",
+      },
+      {
+        to: "/defect-diagnosis",
+        label: "Defect Diagnosis",
+        benefit: "",
+      },
+      {
+        to: "/maintenance-planner",
+        label: "Maintenance Planner",
         benefit: "",
       },
       {
@@ -536,51 +477,15 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
-        to: "/cash-flow-timeline",
-        label: "Cash-Flow Timeline",
-        benefit: "",
-      },
-      {
-        to: "/project-timeline",
-        label: "Project Timeline",
-        benefit: "",
-      },
-      {
         to: "/construction-sequence",
         label: "Construction Sequence",
         benefit: "",
       },
-      {
-        to: "/estimate-refresh",
-        label: "Estimate Refresh",
-        benefit: "",
-      },
     ],
   },
   {
-    id: "ai",
-    label: "AI Assistants",
-    tools: [
-      {
-        to: "/image-estimator",
-        label: "AI Photo Estimator",
-        benefit: "AI-powered · Premium",
-      },
-      {
-        to: "/smart-calculator",
-        label: "Smart Calculator",
-        benefit: "AI-powered · Free",
-      },
-      {
-        to: "/count-vision",
-        label: "Counter-Vision",
-        benefit: "",
-      },
-    ],
-  },
-  {
-    id: "pro",
-    label: "Pro & Field",
+    id: "engineers",
+    label: "Civil Engineers & QS",
     tools: [
       {
         to: "/unit-converter",
@@ -593,6 +498,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/mathematical-plan-elevation",
+        label: "Mathematical Plan Elevation",
+        benefit: "Reads your plan, then calculates it with its own maths",
+      },
+      {
         to: "/bim-ifc-import",
         label: "BIM / IFC Import",
         benefit: "",
@@ -603,23 +513,83 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
-        to: "/global-site-safety-estimator",
-        label: "Global Site Safety & PPE Estimator",
+        to: "/carbon-footprint",
+        label: "Embodied Carbon Estimator",
         benefit: "",
       },
       {
-        to: "/field-sync",
-        label: "Field Sync",
+        to: "/earthworks-cut-fill",
+        label: "Earthworks Cut & Fill",
         benefit: "",
       },
       {
-        to: "/defect-diagnosis",
-        label: "Defect Diagnosis",
+        to: "/foundation-calculator",
+        label: "Foundation Designer",
         benefit: "",
       },
       {
-        to: "/material-prices",
-        label: "Material Prices",
+        to: "/retaining-wall-calculator",
+        label: "Retaining Wall Calculator",
+        benefit: "",
+      },
+      {
+        to: "/water-tower-staging-estimator",
+        label: "Overhead Water Tank Staging",
+        benefit: "",
+      },
+      {
+        to: "/beam-analysis",
+        label: "Beam Analysis",
+        benefit: "",
+      },
+      {
+        to: "/structural-steel-i-beam-calculator",
+        label: "Steel I-Beam Weight",
+        benefit: "",
+      },
+      {
+        to: "/tall-building-structure",
+        label: "Tall Building Structure",
+        benefit: "Wind , Seismic , Piles",
+      },
+      {
+        to: "/drainage-calculator",
+        label: "External Drainage Takeoff",
+        benefit: "",
+      },
+      {
+        to: "/septic-sizing-calculator",
+        label: "Septic & Soakaway Worksheet",
+        benefit: "",
+      },
+      {
+        to: "/stormwater-soakaway",
+        label: "Stormwater & Soakaway Calculator",
+        benefit: "",
+      },
+      {
+        to: "/circular-reuse",
+        label: "Demolition Recovery",
+        benefit: "",
+      },
+      {
+        to: "/regional-cost-index",
+        label: "Regional Cost Index",
+        benefit: "",
+      },
+      {
+        to: "/preliminaries",
+        label: "Preliminaries",
+        benefit: "",
+      },
+      {
+        to: "/boq-generator",
+        label: "BOQ Generator",
+        benefit: "",
+      },
+      {
+        to: "/estimate-refresh",
+        label: "Estimate Refresh",
         benefit: "",
       },
     ],
