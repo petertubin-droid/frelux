@@ -55,8 +55,16 @@ export default function WorkedSamples() {
 
         <p className="mx-auto mt-6 max-w-5xl rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-muted-foreground">
           {marketCode === "NG"
-            ? t("This is a Nigeria reference sample, priced in NGN. It is an indicative estimate, not a construction design or a complete priced BOQ.")
-            : t("FRELUX supports 43 construction-market typologies, but this worked sample only contains Nigeria pricing. Your selected market is") + ` ${market.countryName} (${market.currencyCode})` + t("; the sample remains in NGN and is not converted. Local material, labour and code-specific rates are not available here.")}
+            ? t(
+                "This is a Nigeria reference sample, priced in NGN. It is an indicative estimate, not a construction design or a complete priced BOQ.",
+              )
+            : t(
+                "FRELUX supports 43 construction-market typologies, but this worked sample only contains Nigeria pricing. Your selected market is",
+              ) +
+              ` ${market.countryName} (${market.currencyCode})` +
+              t(
+                "; the sample remains in NGN and is not converted. Local material, labour and code-specific rates are not available here.",
+              )}
         </p>
 
         {/* ── Sample 1: priced-stage estimate ─────────── */}
@@ -77,7 +85,7 @@ export default function WorkedSamples() {
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
               {t(
-                "The whole building, not just the shell: site and foundation, ground floor, walls and roof, then plastering, ceiling, floor tiling, plumbing, electrical and paint. Every one of those stages is sized by the same FRELUX calculator the tools run. Stages this market has no verified rate for are counted, shown with their quantities, and kept out of the priced total rather than guessed. Structural frame design, reinforcement, formwork, roof carpentry and openings need project-specific schedules.",
+                "The whole building, not just the shell: site and foundation, ground floor, walls and roof, then plastering, ceiling, floor tiling, plumbing, electrical and paint. Every one of those stages is sized by the same FRELUX calculator the tools run. Stages this market has no verified rate for are counted, shown with their quantities, and kept out of the priced total rather than guessed. Room sizes drive the tiling and ceiling takeoffs, lintels are cast over every counted opening, and roof timber is priced from the engine's schedule. Structural frame design, reinforcement, formwork and opening schedules still need project documents.",
               )}
             </p>
           </div>
@@ -120,6 +128,52 @@ export default function WorkedSamples() {
                       )
                       .join(" · ")}
                   </p>
+                  <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
+                    {[
+                      {
+                        label: t("Cement"),
+                        value: `${tier.totals.cementBags} ${t("bags")}`,
+                      },
+                      {
+                        label: t("Sharp sand"),
+                        value: `${tier.totals.sandM3} m³`,
+                      },
+                      {
+                        label: t("Granite"),
+                        value: `${tier.totals.graniteM3} m³`,
+                      },
+                      {
+                        label: t("Blocks"),
+                        value: `${tier.totals.blocks} ${t("pcs")}`,
+                      },
+                      {
+                        label: t("Roofing sheets"),
+                        value: `${tier.totals.roofingSheets} ${t("pcs")}`,
+                      },
+                      {
+                        label: t("Floor tiles"),
+                        value: `${tier.totals.tileBoxes} ${t("boxes")}`,
+                      },
+                      {
+                        label: t("Materials"),
+                        value: money(tier.totals.materialsCost),
+                      },
+                      {
+                        label: t("Labour"),
+                        value: money(tier.totals.labourCost),
+                      },
+                    ].map((item) => (
+                      <div
+                        key={item.label}
+                        className="flex justify-between gap-2 border-b border-border/50 pb-0.5"
+                      >
+                        <dt className="text-muted-foreground">{item.label}</dt>
+                        <dd className="font-semibold text-foreground">
+                          {item.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
                   <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
                     {t("Not in the total")}:{" "}
                     {tier.unpriced

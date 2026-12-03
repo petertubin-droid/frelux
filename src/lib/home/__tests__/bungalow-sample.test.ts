@@ -231,7 +231,10 @@ describe("homepage sample: the full building, ground floor to roof", () => {
         ?.source,
     ).toContain("FRELUX");
     expect(standardPaint.total).toBe(234600);
-    expect(standardPaint.lines.find((line) => line.label.includes("FRELUX Matt"))?.source).toContain("not independently verified");
+    expect(
+      standardPaint.lines.find((line) => line.label.includes("FRELUX Matt"))
+        ?.source,
+    ).toContain("not independently verified");
 
     const luxuryPaint = paint(luxury);
     expect(
@@ -242,7 +245,10 @@ describe("homepage sample: the full building, ground floor to roof", () => {
         ?.rate,
     ).toBe(100000);
     expect(luxuryPaint.total).toBe(384600);
-    expect(luxuryPaint.lines.find((line) => line.label.includes("FRELUX Satin"))?.source).toContain("not independently verified");
+    expect(
+      luxuryPaint.lines.find((line) => line.label.includes("FRELUX Satin"))
+        ?.source,
+    ).toContain("not independently verified");
   });
 
   it("keeps the tiers in order and the structure identical", () => {
@@ -272,7 +278,9 @@ describe("homepage sample: the full building, ground floor to roof", () => {
   });
 
   it("does not invent structural-frame quantities or prices without a design schedule", () => {
-    const exclusions = full.tiers[0].unpriced.map((item) => item.label).join(" ");
+    const exclusions = full.tiers[0].unpriced
+      .map((item) => item.label)
+      .join(" ");
     expect(exclusions).toContain("Reinforced-concrete frame and carpentry");
   });
 
@@ -281,5 +289,112 @@ describe("homepage sample: the full building, ground floor to roof", () => {
       .filter((stage) => stage.key.startsWith("btr-"))
       .reduce((total, stage) => total + (stage.total ?? 0), 0);
     expect(stageSum).toBeCloseTo(full.structure.grandTotal, 0);
+  });
+});
+
+/**
+ * The whole-building sample must be complete enough to check against a
+ * merchant's delivery note: every trade the homepage claims, measured from the
+ * building's own rooms and priced from the book, with nothing silently zero.
+ */
+describe("homepage sample: whole-building completeness", () => {
+  const full = buildFullBuildingSample();
+  const tier = full.tiers.find((entry) => entry.key === "standard")!;
+  const stage = (key: string) => tier.stages.find((entry) => entry.key === key);
+
+  it("totals the materials a buyer actually orders", () => {
+    expect(tier.totals.cementBags).toBeGreaterThan(100);
+    expect(tier.totals.sandM3).toBeGreaterThan(10);
+    expect(tier.totals.graniteM3).toBeGreaterThan(5);
+    expect(tier.totals.blocks).toBeGreaterThan(2000);
+    expect(tier.totals.roofingSheets).toBeGreaterThan(10);
+    expect(tier.totals.tileBoxes).toBeGreaterThan(20);
+    expect(tier.totals.materialsCost).toBeGreaterThan(0);
+    expect(tier.totals.labourCost).toBeGreaterThan(0);
+  });
+
+  it("counts blocks once, not once per labour line", () => {
+    // Foundation blockwork plus wall blockwork. The labour lines carry the same
+    // "blocks" unit, and adding them would inflate the count by ~95%.
+    const blockLines = tier.stages
+      .flatMap((entry) => entry.lines)
+      .filter((line) => /^blocks/i.test(line.label));
+    const expected = blockLines.reduce(
+      (total, line) => total + line.quantity,
+      0,
+    );
+    expect(tier.totals.blocks).toBeCloseTo(expected, 2);
+    expect(tier.totals.blocks).toBeLessThan(4000);
+  });
+
+  it("casts a lintel over every counted opening", () => {
+    const lintel = stage("lintels");
+    expect(lintel).toBeTruthy();
+    expect(lintel!.priced).toBe(true);
+    const length = lintel!.lines.find(
+      (line) => line.label === "Lintel length",
+    )!;
+    // 0.9 m door and 1.2 m window, plus a 150 mm bearing each side.
+    expect(length.quantity).toBeCloseTo(
+      full.openings.doors * 1.2 + full.openings.windows * 1.5,
+      3,
+    );
+    for (const trade of [/cement/i, /sand/i, /granite/i]) {
+      const line = lintel!.lines.find((entry) => trade.test(entry.label))!;
+      expect(line.cost).toBeGreaterThan(0);
+    }
+  });
+
+  it("measures tiling room by room and prices the laying labour", () => {
+    const tiling = stage("tiling")!;
+    const schedule = tiling.lines.find(
+      (line) => line.label === "Room schedule measured for tiling",
+    )!;
+    expect(schedule.quantity).toBeGreaterThan(5);
+    expect(schedule.basis).toMatch(/x .* m/);
+    const labour = tiling.lines.find((line) => line.label === "Tiling labour")!;
+    expect(labour.rate).toBeGreaterThan(0);
+    expect(labour.cost).toBeGreaterThan(0);
+    expect(tiling.lines.some((line) => line.quantity === 0)).toBe(false);
+  });
+
+  it("shows cement, sand and blocks inside the structure, not a package line", () => {
+    const wall =
+      stage("btr-walls") ??
+      tier.stages.find((entry) => /wall/i.test(entry.label))!;
+    expect(wall.lines.some((line) => /cement/i.test(line.label))).toBe(true);
+    expect(wall.lines.some((line) => /sand/i.test(line.label))).toBe(true);
+    expect(wall.lines.some((line) => /blocks/i.test(line.label))).toBe(true);
+    expect(wall.lines.some((line) => line.unit === "package")).toBe(false);
+  });
+
+  it("counts the carpentry and keeps it out of the priced total", () => {
+    const carpentry = stage("openings")!;
+    expect(carpentry.priced).toBe(false);
+    const frames = carpentry.lines.filter((line) => /frames/i.test(line.label));
+    expect(frames).toHaveLength(2);
+    expect(frames[0].quantity).toBe(full.openings.doors);
+  });
+
+  it("renders no empty stage and no doubled labour label", () => {
+    expect(tier.stages.every((entry) => entry.lines.length > 0)).toBe(true);
+    const labels = tier.stages.flatMap((entry) =>
+      entry.lines.map((line) => line.label),
+    );
+    expect(labels.some((label) => /labour labour/i.test(label))).toBe(false);
+  });
+});
+
+describe("homepage sample: ceiling from the room schedule", () => {
+  it("sizes the ceiling per room and prices the installer", () => {
+    const home = buildHomeSamples();
+    const standard = home.tiers.find((entry) => entry.key === "standard")!;
+    const ceiling = standard.packages.find((entry) => entry.key === "ceiling")!;
+    const boards = ceiling.lines.find((line) =>
+      /boards|panels/i.test(line.label),
+    )!;
+    expect(boards.quantity).toBeGreaterThan(10);
+    expect(ceiling.lines.some((line) => /labour/i.test(line.label))).toBe(true);
+    expect(ceiling.lines.every((line) => line.quantity > 0)).toBe(true);
   });
 });
