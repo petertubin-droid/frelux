@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import {
   X,
   Plus,
@@ -75,6 +75,8 @@ export default function AdminAddMarketplaceListingModal({
   onSuccess,
 }: AdminAddMarketplaceListingModalProps) {
   const { success: toastSuccess, error: toastError } = useToast();
+  // Unique prefix so each visible label is programmatically tied to its field.
+  const fieldId = useId();
 
   const [categories, setCategories] = useState<DbProductCategory[]>([]);
   const [, setLoadingCats] = useState(false);
@@ -274,10 +276,14 @@ export default function AdminAddMarketplaceListingModal({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-select-category`}
+                >
                   Select Category *
                 </label>
                 <select
+                  id={`${fieldId}-select-category`}
                   aria-label="Select Category"
                   value={categorySlug}
                   onChange={(e) => {
@@ -300,10 +306,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-brand-manufacturer`}
+                >
                   Brand / Manufacturer
                 </label>
                 <input
+                  id={`${fieldId}-brand-manufacturer`}
                   type="text"
                   placeholder="e.g. Dangote, BUA, Lafarge, Dulux"
                   value={brand}
@@ -323,10 +333,14 @@ export default function AdminAddMarketplaceListingModal({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-supplier-company-name`}
+                >
                   Supplier / Company Name *
                 </label>
                 <input
+                  id={`${fieldId}-supplier-company-name`}
                   type="text"
                   required
                   placeholder="e.g. Dangote Direct Supply Depot"
@@ -337,10 +351,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-contact-person-sales-rep`}
+                >
                   Contact Person / Sales Rep
                 </label>
                 <input
+                  id={`${fieldId}-contact-person-sales-rep`}
                   type="text"
                   placeholder="e.g. Alhaji Ibrahim"
                   value={contactPerson}
@@ -350,10 +368,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-contact-phone-number`}
+                >
                   Contact Phone Number *
                 </label>
                 <input
+                  id={`${fieldId}-contact-phone-number`}
                   type="tel"
                   required
                   placeholder="e.g. +234 803 123 4567"
@@ -364,10 +386,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-whatsapp-number-for-instant-quotes`}
+                >
                   WhatsApp Number (for instant quotes)
                 </label>
                 <input
+                  id={`${fieldId}-whatsapp-number-for-instant-quotes`}
                   type="tel"
                   placeholder="e.g. +234 803 123 4567"
                   value={contactWhatsapp}
@@ -377,10 +403,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-contact-email`}
+                >
                   Contact Email
                 </label>
                 <input
+                  id={`${fieldId}-contact-email`}
                   type="email"
                   placeholder="sales@supplier.com"
                   value={contactEmail}
@@ -390,10 +420,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-verification-status`}
+                >
                   Verification status
                 </label>
                 <select
+                  id={`${fieldId}-verification-status`}
                   aria-label="Verification status"
                   value={verificationLevel}
                   onChange={(e) =>
@@ -413,10 +447,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-depot-yard-physical-address`}
+                >
                   Depot / Yard Physical Address *
                 </label>
                 <input
+                  id={`${fieldId}-depot-yard-physical-address`}
                   type="text"
                   required
                   placeholder="e.g. Plot 14 Idu Industrial Estate, Off Airport Road, Abuja"
@@ -436,10 +474,14 @@ export default function AdminAddMarketplaceListingModal({
             </h3>
 
             <div>
-              <label className="text-xs font-medium text-foreground">
+              <label
+                className="text-xs font-medium text-foreground"
+                htmlFor={`${fieldId}-listing-title-headline`}
+              >
                 Listing Title / Headline *
               </label>
               <input
+                id={`${fieldId}-listing-title-headline`}
                 type="text"
                 required
                 placeholder="e.g. Dangote 3X 42.5R Portland Cement (50kg Bag) - Bulk & Site Delivery"
@@ -450,10 +492,14 @@ export default function AdminAddMarketplaceListingModal({
             </div>
 
             <div>
-              <label className="text-xs font-medium text-foreground">
+              <label
+                className="text-xs font-medium text-foreground"
+                htmlFor={`${fieldId}-description-specifications`}
+              >
                 Description / Specifications
               </label>
               <textarea
+                id={`${fieldId}-description-specifications`}
                 rows={3}
                 placeholder="Provide detailed supply terms, grade specifications, minimum orders, test certificates, and site offloading notes..."
                 value={description}
@@ -464,10 +510,14 @@ export default function AdminAddMarketplaceListingModal({
 
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-price`}
+                >
                   Price *
                 </label>
                 <input
+                  id={`${fieldId}-price`}
                   type="number"
                   required
                   step="any"
@@ -480,10 +530,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-currency`}
+                >
                   Currency
                 </label>
                 <select
+                  id={`${fieldId}-currency`}
                   aria-label="Currency"
                   value={currency}
                   disabled={!country}
@@ -502,10 +556,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-pricing-unit`}
+                >
                   Pricing Unit
                 </label>
                 <select
+                  id={`${fieldId}-pricing-unit`}
                   aria-label="Pricing Unit"
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
@@ -520,10 +578,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-compare-at-price-discount`}
+                >
                   Compare-At Price (Discount)
                 </label>
                 <input
+                  id={`${fieldId}-compare-at-price-discount`}
                   type="number"
                   step="any"
                   placeholder="e.g. 12000"
@@ -534,10 +596,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-minimum-order-moq`}
+                >
                   Minimum Order (MOQ)
                 </label>
                 <input
+                  id={`${fieldId}-minimum-order-moq`}
                   type="text"
                   placeholder="e.g. 50 bags, 1 tonne"
                   value={minOrderQty}
@@ -547,10 +613,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-in-stock-quantity`}
+                >
                   In-Stock Quantity
                 </label>
                 <input
+                  id={`${fieldId}-in-stock-quantity`}
                   type="number"
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
@@ -569,10 +639,14 @@ export default function AdminAddMarketplaceListingModal({
 
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-country`}
+                >
                   Country
                 </label>
                 <select
+                  id={`${fieldId}-country`}
                   aria-label="Country"
                   value={country}
                   onChange={(e) => {
@@ -600,10 +674,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-state-region`}
+                >
                   State / Region
                 </label>
                 <input
+                  id={`${fieldId}-state-region`}
                   type="text"
                   placeholder="e.g. FCT Abuja, Lagos, Rivers"
                   value={state}
@@ -613,10 +691,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-city`}
+                >
                   City
                 </label>
                 <input
+                  id={`${fieldId}-city`}
                   type="text"
                   placeholder="e.g. Abuja, Ikeja, Port Harcourt"
                   value={city}
@@ -626,10 +708,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-area-neighborhood`}
+                >
                   Area / Neighborhood
                 </label>
                 <input
+                  id={`${fieldId}-area-neighborhood`}
                   type="text"
                   placeholder="e.g. Idu Industrial Layout, Jabi, Lekki Phase 1"
                   value={area}
@@ -639,10 +725,14 @@ export default function AdminAddMarketplaceListingModal({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-foreground">
+                <label
+                  className="text-xs font-medium text-foreground"
+                  htmlFor={`${fieldId}-fulfillment-lead-time`}
+                >
                   Fulfillment Lead Time
                 </label>
                 <input
+                  id={`${fieldId}-fulfillment-lead-time`}
                   type="text"
                   placeholder="e.g. Immediate / 24-48 hrs"
                   value={leadTime}
@@ -683,10 +773,14 @@ export default function AdminAddMarketplaceListingModal({
             </h3>
 
             <div>
-              <label className="text-xs font-medium text-foreground">
+              <label
+                className="text-xs font-medium text-foreground"
+                htmlFor={`${fieldId}-image-url-optional`}
+              >
                 Image URL (Optional)
               </label>
               <input
+                id={`${fieldId}-image-url-optional`}
                 type="url"
                 placeholder="https://... (Leave empty to use automatic high-fidelity category illustration)"
                 value={imageUrl}
