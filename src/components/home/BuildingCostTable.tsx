@@ -11,16 +11,13 @@ import type { SampleRateResolver } from "@/lib/home/bungalow-sample";
 import { marketSampleResolver } from "@/lib/home/market-sample-rates";
 
 /**
- * What each house class costs in the visitor's market, economy and standard.
+ * What each house class costs in the visitor's market, in the three finish
+ * tiers the worked sample uses.
  *
  * The rows are the market's own catalogue houses, measured and costed by the
- * same engines the estimator runs, so the 2-Bedroom Flat here and the sample
- * further down the page agree because they are the same calculation.
- *
- * The band is the engine's direct cost (materials and labour) to its full
- * project cost (with preliminaries, supervision and contingency). It is
- * disclosed under the table rather than presented as a market spread the
- * price data cannot support.
+ * same engines the estimator runs. Every cell is the full project cost, with
+ * preliminaries, supervision and contingency, so the 2 Bedroom Bungalow row
+ * here prints exactly the tier totals of the worked sample on the same page.
  */
 export default function BuildingCostTable() {
   const { t } = useLanguage();
@@ -45,12 +42,13 @@ export default function BuildingCostTable() {
 
   if (table.rows.length === 0) return null;
 
-  const band = (value: { low: number; high: number } | null) => {
-    if (!value) return t("Not priced yet");
-    const low = formatByCode(value.low, table.currency);
-    const high = formatByCode(value.high, table.currency);
-    return low === high ? low : `${low} – ${high}`;
-  };
+  const cost = (value: number | null) =>
+    value === null ? t("Not priced yet") : formatByCode(value, table.currency);
+  const tiers = [
+    { key: "economy", label: t("Economy") },
+    { key: "standard", label: t("Standard") },
+    { key: "luxury", label: t("Luxury") },
+  ] as const;
 
   return (
     <section
@@ -74,7 +72,7 @@ export default function BuildingCostTable() {
         </p>
 
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
+          <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
             <caption className="sr-only">
               {t("Building cost by house type in")} {table.countryName}
             </caption>
@@ -83,12 +81,15 @@ export default function BuildingCostTable() {
                 <th scope="col" className="py-2 pr-4 font-semibold">
                   {t("Building type")}
                 </th>
-                <th scope="col" className="py-2 pr-4 font-semibold">
-                  {t("Economy")}
-                </th>
-                <th scope="col" className="py-2 font-semibold">
-                  {t("Standard")}
-                </th>
+                {tiers.map((tier) => (
+                  <th
+                    key={tier.key}
+                    scope="col"
+                    className="py-2 pr-4 font-semibold last:pr-0"
+                  >
+                    {tier.label}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -99,13 +100,25 @@ export default function BuildingCostTable() {
                     {row.floorAreaM2 > 0 && (
                       <span className="block text-xs font-normal text-muted-foreground">
                         {row.floorAreaM2} m² · {row.rooms} {t("rooms")}
+                        {row.storeys > 1
+                          ? ` · ${row.storeys} ${t("storeys")}`
+                          : ""}
+                      </span>
+                    )}
+                    {row.excludes.length > 0 && (
+                      <span className="block text-xs font-normal text-amber-700 dark:text-amber-400">
+                        {t("Excludes")}: {row.excludes.join(", ")}
                       </span>
                     )}
                   </th>
-                  <td className="py-3 pr-4 tabular-nums">
-                    {band(row.economy)}
-                  </td>
-                  <td className="py-3 tabular-nums">{band(row.standard)}</td>
+                  {tiers.map((tier) => (
+                    <td
+                      key={tier.key}
+                      className="py-3 pr-4 tabular-nums last:pr-0"
+                    >
+                      {cost(row[tier.key])}
+                    </td>
+                  ))}
                 </tr>
               ))}
             </tbody>
@@ -123,7 +136,7 @@ export default function BuildingCostTable() {
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
           <p>
             {t(
-              "Range: trades only at the low end, full project cost with supervision and contingency at the high end.",
+              "Each figure is the full project cost: materials, labour, preliminaries, supervision and 5% contingency, before land, approvals, external works, the engineer-designed structural frame and any item this market has no recorded price for. The tiers differ by the products they buy: floor tiles, doors, windows, ceiling and paint.",
             )}
           </p>
           <Link

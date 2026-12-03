@@ -65,6 +65,11 @@ import {
 } from "@/lib/home/ng-service-rates";
 import { derivedBuildingEnvelope } from "@/lib/measurement/building-schedule";
 import { litresToBuckets } from "@/lib/estimation/painting-engine";
+import {
+  NG_FINISH_GRADES,
+  NG_FINISH_GRADE_DATE,
+  type FinishGradeRate,
+} from "./ng-finish-grades";
 
 export const SAMPLE_MARKET = "NG";
 export const SAMPLE_CURRENCY = "NGN";
@@ -817,7 +822,12 @@ export interface FullBuildingTier {
 }
 
 export interface FullBuildingSample {
-  building: HomeSamples["building"] & { lengthM: number; widthM: number };
+  building: HomeSamples["building"] & {
+    lengthM: number;
+    widthM: number;
+    /** Storeys the house is costed over: 1 for a bungalow, 2 for a duplex. */
+    storeys: number;
+  };
   structure: {
     materialsTotal: number;
     labourTotal: number;
@@ -889,6 +899,34 @@ function stageTotals(stages: FullBuildingStage[]): FullBuildingTier["totals"] {
   };
 }
 
+/** The floor tile a tier buys, with its rate and where the rate comes from. */
+interface TileGrade {
+  label: string;
+  p: number;
+  s: string | null;
+  v: string;
+  note: string;
+}
+
+/** What each tier adds beyond its ceiling and paint, in the Nigerian sample. */
+const FINISH_GRADE_NOTES: Record<SampleTierKey, string> = {
+  economy:
+    "Mid-range 600 x 600 ceramic floor tiles, flush doors throughout and aluminium sliding windows.",
+  standard:
+    "Matt anti-slip 600 x 600 porcelain floor tiles, a steel security entrance door with flush internal doors, and aluminium casement windows.",
+  luxury:
+    "Polished premium 600 x 600 porcelain floor tiles, a steel security entrance door with hardwood panel internal doors, and double-seal uPVC casement windows.",
+};
+
+const OPENING_GRADE_NOTES: Record<SampleTierKey, string> = {
+  economy:
+    "Flush door sets with hardwood frames and ironmongery, and aluminium sliding windows.",
+  standard:
+    "An imported steel security door at the entrance, flush door sets inside, and aluminium casement windows with glass and net.",
+  luxury:
+    "An imported steel security door at the entrance, hardwood panel doors inside, and double-seal uPVC casement windows.",
+};
+
 /** The whole building, costed ground floor to roof, in the three tiers. */
 export function buildFullBuildingSample(
   marketCode: string = SAMPLE_MARKET,
@@ -914,6 +952,12 @@ export function buildFullBuildingSample(
   const widthM = envelope.widthM;
   const wallAreaM2 = round(totals.netWallAreaM2, 2);
   const floorAreaM2 = round(totals.floorAreaM2, 2);
+  // A duplex is two storeys over half the floor area. The envelope already
+  // sizes its footprint that way, so the storey count is read back from it
+  // rather than guessed from the label. Costing a duplex as one storey over
+  // that half footprint put it below a bungalow with the same bedrooms.
+  const footprintM2 = Math.max(1, lengthM * widthM);
+  const storeys = Math.max(1, Math.round(floorAreaM2 / footprintM2));
 
   // Openings, counted from the preset's own room defaults.
   let doors = 0;
@@ -929,14 +973,19 @@ export function buildFullBuildingSample(
     project_name: `${preset.label} (homepage sample)`,
     location: "Lagos",
     market_code: activeMarket,
-    building_type: "bungalow",
-    number_of_floors: 1,
+    building_type: storeys > 1 ? "duplex" : "bungalow",
+    number_of_floors: storeys,
     measurement_unit: "m",
     building_length: lengthM,
     building_width: widthM,
     floor_to_floor_height: totals.wallHeights[0] ?? preset.wallHeightM,
     wall_thickness: 0.225,
-    internal_wall_length: Math.max(0, totals.wallRunM - envelope.perimeterM),
+    // The engine multiplies internal wall length by the storey count, so it
+    // takes one floor's run; the room schedule's run covers every floor.
+    internal_wall_length: Math.max(
+      0,
+      totals.wallRunM / storeys - envelope.perimeterM,
+    ),
     internal_wall_thickness: 0.225,
     openings: [],
     foundation_type: "strip_footing",
@@ -1141,38 +1190,100 @@ export function buildFullBuildingSample(
   // a casement window is priced by the square metre of its opening.
   const WINDOW_AREA_M2 = 1.2 * 1.2;
   const windowAreaM2 = round(windows * WINDOW_AREA_M2, 2);
-  const openingLines: SampleLine[] = [
-    pricedLine(
-      "Flush doors with hardwood frames and ironmongery",
-      doors,
-      "sets",
-      "flush-door-900x2100",
-      `${doors} doors at 900 x 2100 mm, counted from the room defaults`,
-    ),
-    {
-      label: "Window openings",
-      quantity: windowAreaM2,
-      unit: "m²",
-      rate: null,
-      cost: null,
-      source: "Computed from the opening count",
-      basis: `${windows} windows at an assumed 1.2 x 1.2 m opening`,
-    },
-    pricedLine(
-      "Aluminium casement windows, glass and net, supply and fix",
-      windowAreaM2,
-      "m²",
-      "aluminium-casement-window-m2",
-      `${windows} windows at ${WINDOW_AREA_M2} m² each`,
-    ),
-  ];
-  const openingsStage: FullBuildingStage = {
-    key: "openings",
-    label: "Doors, windows and carpentry",
-    lines: openingLines,
-    total: sumCost(openingLines),
-    priced: sumCost(openingLines) > 0,
-    note: "Priced from the Buildocrat rate book, 25 November 2026: flush door sets at 140,000 each including hardwood frame and ironmongery, aluminium casement windows at 95,000 per m². Window sizes are the standard 1.2 x 1.2 m assumed here; enter your own schedule in the door and window calculator for other sizes. Roof timber is priced in the Roofing stage.",
+  // Nigerian finish grades are published Buildocrat rates; another market has
+  // none, so every tier there keeps the market's own recorded door and window
+  // prices rather than borrowing naira figures.
+  const gradedMarket = activeMarket === "NG";
+  const gradeLine = (
+    grade: FinishGradeRate,
+    quantity: number,
+    basis: string,
+  ): SampleLine => ({
+    label: grade.label,
+    quantity: round(quantity, 3),
+    unit: grade.unit,
+    rate: grade.rate,
+    cost: round(quantity * grade.rate, 2),
+    source: `${grade.source} · market range ${grade.range}`,
+    basis,
+  });
+  const entranceDoors = Math.min(1, doors);
+  const buildOpeningsStage = (tier: SampleTierKey): FullBuildingStage => {
+    const upgraded = gradedMarket && tier !== "economy";
+    const internalDoors = upgraded ? doors - entranceDoors : doors;
+    const doorLines: SampleLine[] = [];
+    if (upgraded) {
+      doorLines.push(
+        gradeLine(
+          NG_FINISH_GRADES.doorSteelSecurity,
+          entranceDoors,
+          "One imported steel security door at the main entrance",
+        ),
+      );
+    }
+    if (gradedMarket && tier === "luxury") {
+      doorLines.push(
+        gradeLine(
+          NG_FINISH_GRADES.doorHardwoodPanel,
+          internalDoors,
+          `${internalDoors} internal doors, counted from the room defaults`,
+        ),
+      );
+    } else if (internalDoors > 0) {
+      doorLines.push(
+        pricedLine(
+          "Flush doors with hardwood frames and ironmongery",
+          internalDoors,
+          "sets",
+          "flush-door-900x2100",
+          `${internalDoors} doors at 900 x 2100 mm, counted from the room defaults`,
+        ),
+      );
+    }
+    const windowBasis = `${windows} windows at ${WINDOW_AREA_M2} m² each`;
+    const windowLine =
+      gradedMarket && tier === "economy"
+        ? gradeLine(
+            NG_FINISH_GRADES.windowAluminiumSliding,
+            windowAreaM2,
+            windowBasis,
+          )
+        : gradedMarket && tier === "luxury"
+          ? gradeLine(
+              NG_FINISH_GRADES.windowUpvcCasement,
+              windowAreaM2,
+              windowBasis,
+            )
+          : pricedLine(
+              "Aluminium casement windows, glass and net, supply and fix",
+              windowAreaM2,
+              "m²",
+              "aluminium-casement-window-m2",
+              windowBasis,
+            );
+    const openingLines: SampleLine[] = [
+      ...doorLines,
+      {
+        label: "Window openings",
+        quantity: windowAreaM2,
+        unit: "m²",
+        rate: null,
+        cost: null,
+        source: "Computed from the opening count",
+        basis: `${windows} windows at an assumed 1.2 x 1.2 m opening`,
+      },
+      windowLine,
+    ];
+    return {
+      key: "openings",
+      label: "Doors, windows and carpentry",
+      lines: openingLines,
+      total: sumCost(openingLines),
+      priced: sumCost(openingLines) > 0,
+      note: gradedMarket
+        ? `Priced from the Buildocrat rate book, ${NG_FINISH_GRADE_DATE}. ${OPENING_GRADE_NOTES[tier]} Window sizes are the standard 1.2 x 1.2 m assumed here; enter your own schedule in the door and window calculator for other sizes. Roof timber is priced in the Roofing stage.`
+        : "Doors and windows priced from this market's recorded rates where it has them. Window sizes are the standard 1.2 x 1.2 m assumed here; enter your own schedule in the door and window calculator for other sizes. Roof timber is priced in the Roofing stage.",
+    };
   };
 
   // ── Tiling, plumbing and electrical ──────────────────────────
@@ -1187,10 +1298,9 @@ export function buildFullBuildingSample(
     0,
   );
 
-  // Floor tiling across the whole floor area, 600 x 600 porcelain laid on
-  // adhesive. Tiles themselves carry no verified rate in this market, so the
-  // box price is left at zero and disclosed; adhesive, grout and spacers are
-  // priced from the bundled tile catalogue.
+  // Floor tiling across the whole floor area, 600 x 600 tiles laid on
+  // adhesive. A market with no recorded tile rate leaves the tiles unpriced and
+  // says so; adhesive, grout and spacers are priced from the tile catalogue.
   const tileMaterial = (category: string) =>
     BUNDLED_TILE_MATERIALS.find(
       (material) =>
@@ -1201,196 +1311,6 @@ export function buildFullBuildingSample(
   const spacer = tileMaterial("spacer");
   const cementTile = tileMaterial("cement");
   const sandTile = tileMaterial("sand");
-  // Tiling is measured room by room from the catalogue's own room schedule,
-  // not from a square of the total floor area: a 5.2 x 3.8 m parlour and a
-  // 3.0 x 3.0 m bedroom do not tile the same way, and neither does their waste.
-  // The book prices porcelain by the square metre; the engine buys it by the
-  // box. A 600 x 600 box of four covers 1.44 m², and that conversion is shown
-  // in the line's basis rather than hidden inside the rate.
-  const tileBook = getBundledPrice("porcelain-tile-600x600-m2", activeMarket);
-  const TILE_M2_PER_BOX = 4 * 0.6 * 0.6;
-  const tilePricePerBox = tileBook ? round(tileBook.p * TILE_M2_PER_BOX, 2) : 0;
-  const tileInput = {
-    surfaceType: "floor" as const,
-    method: "adhesive" as const,
-    unit: "meters" as const,
-    tileWidthMm: 600,
-    tileHeightMm: 600,
-    tileThicknessMm: 9,
-    jointWidthMm: 3,
-    wasteMargin: 10,
-    tilesPerBox: 4,
-    tilePricePerBox,
-    adhesiveCoverageRate: adhesive?.coverageRate ?? 0,
-    adhesivePricePerBag: adhesive?.unitPrice ?? 0,
-    cementCoverageRate: cementTile?.coverageRate ?? 0,
-    cementPricePerBag: cementTile?.unitPrice ?? 0,
-    cementPackageSize: cementTile?.packageSize ?? 50,
-    sandCoverageRate: sandTile?.coverageRate ?? 0,
-    sandPricePerBag: sandTile?.unitPrice ?? 0,
-    sandPackageSize: sandTile?.packageSize ?? 1,
-    groutCoverageRate: grout?.coverageRate ?? 0,
-    groutPricePerKg: grout?.unitPrice ?? 0,
-    spacerPricePerPack: spacer?.unitPrice ?? 0,
-    spacerCoverageRate: spacer?.coverageRate ?? 0,
-    marketCode: activeMarket,
-  };
-  const tiling = preset.rooms.reduce(
-    (acc, room) => {
-      const result = calculateTile(
-        {
-          ...tileInput,
-          length: room.lengthM,
-          width: room.widthM,
-          quantity: room.quantity ?? 1,
-        } as never,
-        BUNDLED_TILE_MATERIALS as never,
-        sampleCurrencyFor(activeMarket).code,
-        sampleCurrencyFor(activeMarket).symbol,
-      );
-      return {
-        boxesNeeded: acc.boxesNeeded + result.boxesNeeded,
-        tilesNeeded: acc.tilesNeeded + result.tilesNeeded,
-        tileCost: acc.tileCost + (result.tileCost ?? 0),
-        adhesiveNeeded: acc.adhesiveNeeded + result.adhesiveNeeded,
-        adhesiveCost: acc.adhesiveCost + result.adhesiveCost,
-        cementNeeded: acc.cementNeeded + (result.cementNeeded ?? 0),
-        cementCost: acc.cementCost + (result.cementCost ?? 0),
-        sandNeeded: acc.sandNeeded + (result.sandNeeded ?? 0),
-        sandCost: acc.sandCost + (result.sandCost ?? 0),
-        sandVolumeM3: acc.sandVolumeM3 + (result.sandVolumeM3 ?? 0),
-        groutNeeded: acc.groutNeeded + result.groutNeeded,
-        groutCost: acc.groutCost + result.groutCost,
-        spacerNeeded: acc.spacerNeeded + (result.spacerNeeded ?? 0),
-        spacerCost: acc.spacerCost + result.spacerCost,
-        wasteAmount: acc.wasteAmount + result.wasteAmount,
-        surfaceArea: acc.surfaceArea + result.surfaceArea,
-        labourCost: acc.labourCost + (result.labourCost ?? 0),
-        materialCost: acc.materialCost + result.materialCost,
-      };
-    },
-    {
-      boxesNeeded: 0,
-      tilesNeeded: 0,
-      tileCost: 0,
-      adhesiveNeeded: 0,
-      adhesiveCost: 0,
-      cementNeeded: 0,
-      cementCost: 0,
-      sandNeeded: 0,
-      sandCost: 0,
-      sandVolumeM3: 0,
-      groutNeeded: 0,
-      groutCost: 0,
-      spacerNeeded: 0,
-      spacerCost: 0,
-      wasteAmount: 0,
-      surfaceArea: 0,
-      labourCost: 0,
-      materialCost: 0,
-    },
-  );
-  const roomSchedule = preset.rooms
-    .map(
-      (room) =>
-        `${room.label} ${round(room.lengthM, 2)} x ${round(room.widthM, 2)} m${(room.quantity ?? 1) > 1 ? ` x${room.quantity}` : ""}`,
-    )
-    .join(", ");
-
-  // Laying labour is priced from the tile catalogue's own labour rows, the same
-  // way the POP stage prices its installer, rather than being left at zero.
-  const tileLabourRate = BUNDLED_TILE_MATERIALS.filter(
-    (material) =>
-      material.market === activeMarket && material.category === "labour",
-  ).reduce((sum, material) => sum + Number(material.labourPerSqm ?? 0), 0);
-  const tileLabourCost = round(tiling.surfaceArea * tileLabourRate, 2);
-
-  const tileLines: SampleLine[] = [
-    {
-      label: "Room schedule measured for tiling",
-      quantity: preset.rooms.reduce((n, r) => n + (r.quantity ?? 1), 0),
-      unit: "rooms",
-      rate: null,
-      cost: null,
-      source: "Building catalogue preset",
-      basis: roomSchedule,
-    },
-    {
-      label: "Floor tiles, 600 x 600 porcelain",
-      quantity: tiling.boxesNeeded,
-      unit: "boxes",
-      rate: tileBook ? tilePricePerBox : null,
-      cost: tileBook ? round(tiling.tileCost, 2) : null,
-      source: tileBook
-        ? `${tileBook.s ?? "bundled book"} · recorded ${tileBook.v}`
-        : `No ${activeMarket} price in the bundled book for porcelain tiles`,
-      basis: `${round(tiling.surfaceArea, 2)} m² over ${tiling.tilesNeeded} tiles at 4 per box plus ${round(tiling.wasteAmount, 2)} m² waste; ${round(tileBook?.p ?? 0, 2)} per m² x ${TILE_M2_PER_BOX} m² per box`,
-    },
-    {
-      label: "Tile adhesive",
-      quantity: tiling.adhesiveNeeded,
-      unit: "bags",
-      rate: adhesive?.unitPrice ?? null,
-      cost: tiling.adhesiveCost,
-      source: adhesive
-        ? `Bundled tile catalogue · ${adhesive.name}`
-        : "unpriced",
-      basis: `${adhesive?.coverageRate ?? 0} m² per bag`,
-    },
-    {
-      label: "Cement for tile bedding",
-      quantity: round(tiling.cementNeeded, 2),
-      unit: "bags",
-      rate: cementTile?.unitPrice ?? null,
-      cost: round(tiling.cementCost, 2),
-      source: cementTile
-        ? `Bundled tile catalogue · ${cementTile.name}`
-        : "unpriced",
-      basis: `${cementTile?.coverageRate ?? 0} m² per bag`,
-    },
-    {
-      label: "Sand for tile bedding",
-      quantity: round(tiling.sandNeeded, 2),
-      unit: "bags",
-      rate: sandTile?.unitPrice ?? null,
-      cost: round(tiling.sandCost, 2),
-      source: sandTile
-        ? `Bundled tile catalogue · ${sandTile.name}`
-        : "unpriced",
-      basis: `${round(tiling.sandVolumeM3, 2)} m³ of bedding sand`,
-    },
-    {
-      label: "Grout",
-      quantity: tiling.groutNeeded,
-      unit: "kg",
-      rate: grout?.unitPrice ?? null,
-      cost: tiling.groutCost,
-      source: grout ? `Bundled tile catalogue · ${grout.name}` : "unpriced",
-      basis: `${grout?.coverageRate ?? 0} m² per kg`,
-    },
-    {
-      label: "Tile spacers",
-      quantity:
-        spacer?.unitPrice && spacer.unitPrice > 0
-          ? round(tiling.spacerCost / spacer.unitPrice, 2)
-          : tiling.spacerNeeded,
-      unit: "packs",
-      rate: spacer?.unitPrice ?? null,
-      cost: tiling.spacerCost,
-      source: spacer ? `Bundled tile catalogue · ${spacer.name}` : "unpriced",
-      basis: `${spacer?.coverageRate ?? 0} m² per pack`,
-    },
-    {
-      label: "Tiling labour",
-      quantity: round(tiling.surfaceArea, 2),
-      unit: "m²",
-      rate: tileLabourRate > 0 ? tileLabourRate : null,
-      cost: tileLabourCost > 0 ? tileLabourCost : null,
-      source: "Bundled tile catalogue labour rates",
-      basis: `Installer and helper at the catalogue's per-m² rates over ${round(tiling.surfaceArea, 2)} m²`,
-    },
-  ].filter((line) => line.quantity > 0 || (line.cost ?? 0) > 0);
-
   // A line with no cost and no rate is a quantity note, not an unpriced item;
   // the same figure already appears in the priced line's basis, so it is not
   // repeated as a line that reads like a gap.
@@ -1401,22 +1321,217 @@ export function buildFullBuildingSample(
     ),
   });
 
-  const tilingStage: FullBuildingStage = {
-    key: "tiling",
-    label: "Floor tiling",
-    lines: tileLines,
-    total: round(
-      tiling.tileCost +
-        tiling.adhesiveCost +
-        tiling.cementCost +
-        tiling.sandCost +
-        tiling.groutCost +
-        tiling.spacerCost +
-        tileLabourCost,
-      2,
-    ),
-    priced: true,
-    note: "Measured room by room from the catalogue's room schedule. Tiles are priced from the Buildocrat rate book (25 November 2026) at 22,500 per m2 of Spanish premium porcelain, converted to the 1.44 m2 box the engine buys; adhesive, grout, spacers and laying labour are priced from the tile catalogue. Change the tile in the tile calculator if you are specifying a different grade.",
+  // Tiling is measured room by room from the catalogue's own room schedule,
+  // not from a square of the total floor area: a 5.2 x 3.8 m parlour and a
+  // 3.0 x 3.0 m bedroom do not tile the same way, and neither does their waste.
+  // The book prices porcelain by the square metre; the engine buys it by the
+  // box. A 600 x 600 box of four covers 1.44 m², and that conversion is shown
+  // in the line's basis rather than hidden inside the rate.
+  // The tile grade is the tier's; everything else in the takeoff is shared.
+  const buildTilingStage = (grade: TileGrade | null): FullBuildingStage => {
+    const tileBook = grade;
+    const TILE_M2_PER_BOX = 4 * 0.6 * 0.6;
+    const tilePricePerBox = tileBook
+      ? round(tileBook.p * TILE_M2_PER_BOX, 2)
+      : 0;
+    const tileInput = {
+      surfaceType: "floor" as const,
+      method: "adhesive" as const,
+      unit: "meters" as const,
+      tileWidthMm: 600,
+      tileHeightMm: 600,
+      tileThicknessMm: 9,
+      jointWidthMm: 3,
+      wasteMargin: 10,
+      tilesPerBox: 4,
+      tilePricePerBox,
+      adhesiveCoverageRate: adhesive?.coverageRate ?? 0,
+      adhesivePricePerBag: adhesive?.unitPrice ?? 0,
+      cementCoverageRate: cementTile?.coverageRate ?? 0,
+      cementPricePerBag: cementTile?.unitPrice ?? 0,
+      cementPackageSize: cementTile?.packageSize ?? 50,
+      sandCoverageRate: sandTile?.coverageRate ?? 0,
+      sandPricePerBag: sandTile?.unitPrice ?? 0,
+      sandPackageSize: sandTile?.packageSize ?? 1,
+      groutCoverageRate: grout?.coverageRate ?? 0,
+      groutPricePerKg: grout?.unitPrice ?? 0,
+      spacerPricePerPack: spacer?.unitPrice ?? 0,
+      spacerCoverageRate: spacer?.coverageRate ?? 0,
+      marketCode: activeMarket,
+    };
+    const tiling = preset.rooms.reduce(
+      (acc, room) => {
+        const result = calculateTile(
+          {
+            ...tileInput,
+            length: room.lengthM,
+            width: room.widthM,
+            quantity: room.quantity ?? 1,
+          } as never,
+          BUNDLED_TILE_MATERIALS as never,
+          sampleCurrencyFor(activeMarket).code,
+          sampleCurrencyFor(activeMarket).symbol,
+        );
+        return {
+          boxesNeeded: acc.boxesNeeded + result.boxesNeeded,
+          tilesNeeded: acc.tilesNeeded + result.tilesNeeded,
+          tileCost: acc.tileCost + (result.tileCost ?? 0),
+          adhesiveNeeded: acc.adhesiveNeeded + result.adhesiveNeeded,
+          adhesiveCost: acc.adhesiveCost + result.adhesiveCost,
+          cementNeeded: acc.cementNeeded + (result.cementNeeded ?? 0),
+          cementCost: acc.cementCost + (result.cementCost ?? 0),
+          sandNeeded: acc.sandNeeded + (result.sandNeeded ?? 0),
+          sandCost: acc.sandCost + (result.sandCost ?? 0),
+          sandVolumeM3: acc.sandVolumeM3 + (result.sandVolumeM3 ?? 0),
+          groutNeeded: acc.groutNeeded + result.groutNeeded,
+          groutCost: acc.groutCost + result.groutCost,
+          spacerNeeded: acc.spacerNeeded + (result.spacerNeeded ?? 0),
+          spacerCost: acc.spacerCost + result.spacerCost,
+          wasteAmount: acc.wasteAmount + result.wasteAmount,
+          surfaceArea: acc.surfaceArea + result.surfaceArea,
+          labourCost: acc.labourCost + (result.labourCost ?? 0),
+          materialCost: acc.materialCost + result.materialCost,
+        };
+      },
+      {
+        boxesNeeded: 0,
+        tilesNeeded: 0,
+        tileCost: 0,
+        adhesiveNeeded: 0,
+        adhesiveCost: 0,
+        cementNeeded: 0,
+        cementCost: 0,
+        sandNeeded: 0,
+        sandCost: 0,
+        sandVolumeM3: 0,
+        groutNeeded: 0,
+        groutCost: 0,
+        spacerNeeded: 0,
+        spacerCost: 0,
+        wasteAmount: 0,
+        surfaceArea: 0,
+        labourCost: 0,
+        materialCost: 0,
+      },
+    );
+    const roomSchedule = preset.rooms
+      .map(
+        (room) =>
+          `${room.label} ${round(room.lengthM, 2)} x ${round(room.widthM, 2)} m${(room.quantity ?? 1) > 1 ? ` x${room.quantity}` : ""}`,
+      )
+      .join(", ");
+
+    // Laying labour is priced from the tile catalogue's own labour rows, the same
+    // way the POP stage prices its installer, rather than being left at zero.
+    const tileLabourRate = BUNDLED_TILE_MATERIALS.filter(
+      (material) =>
+        material.market === activeMarket && material.category === "labour",
+    ).reduce((sum, material) => sum + Number(material.labourPerSqm ?? 0), 0);
+    const tileLabourCost = round(tiling.surfaceArea * tileLabourRate, 2);
+
+    const tileLines: SampleLine[] = [
+      {
+        label: "Room schedule measured for tiling",
+        quantity: preset.rooms.reduce((n, r) => n + (r.quantity ?? 1), 0),
+        unit: "rooms",
+        rate: null,
+        cost: null,
+        source: "Building catalogue preset",
+        basis: roomSchedule,
+      },
+      {
+        label: grade?.label ?? "Floor tiles, 600 x 600 porcelain",
+        quantity: tiling.boxesNeeded,
+        unit: "boxes",
+        rate: tileBook ? tilePricePerBox : null,
+        cost: tileBook ? round(tiling.tileCost, 2) : null,
+        source: tileBook
+          ? `${tileBook.s ?? "bundled book"} · recorded ${tileBook.v}`
+          : `No ${activeMarket} price in the bundled book for porcelain tiles`,
+        basis: `${round(tiling.surfaceArea, 2)} m² over ${tiling.tilesNeeded} tiles at 4 per box plus ${round(tiling.wasteAmount, 2)} m² waste; ${round(tileBook?.p ?? 0, 2)} per m² x ${TILE_M2_PER_BOX} m² per box`,
+      },
+      {
+        label: "Tile adhesive",
+        quantity: tiling.adhesiveNeeded,
+        unit: "bags",
+        rate: adhesive?.unitPrice ?? null,
+        cost: tiling.adhesiveCost,
+        source: adhesive
+          ? `Bundled tile catalogue · ${adhesive.name}`
+          : "unpriced",
+        basis: `${adhesive?.coverageRate ?? 0} m² per bag`,
+      },
+      {
+        label: "Cement for tile bedding",
+        quantity: round(tiling.cementNeeded, 2),
+        unit: "bags",
+        rate: cementTile?.unitPrice ?? null,
+        cost: round(tiling.cementCost, 2),
+        source: cementTile
+          ? `Bundled tile catalogue · ${cementTile.name}`
+          : "unpriced",
+        basis: `${cementTile?.coverageRate ?? 0} m² per bag`,
+      },
+      {
+        label: "Sand for tile bedding",
+        quantity: round(tiling.sandNeeded, 2),
+        unit: "bags",
+        rate: sandTile?.unitPrice ?? null,
+        cost: round(tiling.sandCost, 2),
+        source: sandTile
+          ? `Bundled tile catalogue · ${sandTile.name}`
+          : "unpriced",
+        basis: `${round(tiling.sandVolumeM3, 2)} m³ of bedding sand`,
+      },
+      {
+        label: "Grout",
+        quantity: tiling.groutNeeded,
+        unit: "kg",
+        rate: grout?.unitPrice ?? null,
+        cost: tiling.groutCost,
+        source: grout ? `Bundled tile catalogue · ${grout.name}` : "unpriced",
+        basis: `${grout?.coverageRate ?? 0} m² per kg`,
+      },
+      {
+        label: "Tile spacers",
+        quantity:
+          spacer?.unitPrice && spacer.unitPrice > 0
+            ? round(tiling.spacerCost / spacer.unitPrice, 2)
+            : tiling.spacerNeeded,
+        unit: "packs",
+        rate: spacer?.unitPrice ?? null,
+        cost: tiling.spacerCost,
+        source: spacer ? `Bundled tile catalogue · ${spacer.name}` : "unpriced",
+        basis: `${spacer?.coverageRate ?? 0} m² per pack`,
+      },
+      {
+        label: "Tiling labour",
+        quantity: round(tiling.surfaceArea, 2),
+        unit: "m²",
+        rate: tileLabourRate > 0 ? tileLabourRate : null,
+        cost: tileLabourCost > 0 ? tileLabourCost : null,
+        source: "Bundled tile catalogue labour rates",
+        basis: `Installer and helper at the catalogue's per-m² rates over ${round(tiling.surfaceArea, 2)} m²`,
+      },
+    ].filter((line) => line.quantity > 0 || (line.cost ?? 0) > 0);
+
+    return {
+      key: "tiling",
+      label: "Floor tiling",
+      lines: tileLines,
+      total: round(
+        tiling.tileCost +
+          tiling.adhesiveCost +
+          tiling.cementCost +
+          tiling.sandCost +
+          tiling.groutCost +
+          tiling.spacerCost +
+          tileLabourCost,
+        2,
+      ),
+      priced: true,
+      note: `Measured room by room from the catalogue's room schedule. ${grade?.note ?? "This market has no recorded porcelain tile price, so the tiles are counted and left unpriced."} Adhesive, grout, spacers and laying labour are priced from the tile catalogue. Change the tile in the tile calculator if you are specifying a different grade.`,
+    };
   };
 
   // Electrical installation, sized by the electrical engine from the room
@@ -1487,10 +1602,37 @@ export function buildFullBuildingSample(
   };
 
   const servicesStages: FullBuildingStage[] = [
-    pricedLinesOnly(tilingStage),
     pricedLinesOnly(plumbingStage),
     pricedLinesOnly(electricalStage),
   ];
+
+  // The floor tile each tier buys. Nigeria has three published grades; another
+  // market prices its own recorded porcelain, the same in every tier, rather
+  // than borrowing a naira grade.
+  const bookTile = getBundledPrice("porcelain-tile-600x600-m2", activeMarket);
+  const bookTileGrade: TileGrade | null = bookTile
+    ? {
+        label: "Floor tiles, 600 x 600 polished porcelain, premium",
+        p: bookTile.p,
+        s: bookTile.s,
+        v: bookTile.v,
+        note: `Tiles are priced at ${round(bookTile.p, 2)} per m² (${bookTile.s ?? "bundled book"}), converted to the 1.44 m² box the engine buys.`,
+      }
+    : null;
+  const nigerianTile = (grade: FinishGradeRate): TileGrade => ({
+    label: grade.label,
+    p: grade.rate,
+    s: `${grade.source} · market range ${grade.range}`,
+    v: NG_FINISH_GRADE_DATE,
+    note: `Tiles are priced at ${grade.rate.toLocaleString("en-NG")} per m² (Buildocrat rate book, ${NG_FINISH_GRADE_DATE}, market range ${grade.range}), converted to the 1.44 m² box the engine buys.`,
+  });
+  const tileGradeFor = (tier: SampleTierKey): TileGrade | null => {
+    if (!gradedMarket) return bookTileGrade;
+    if (tier === "economy") return nigerianTile(NG_FINISH_GRADES.tileMidRange);
+    if (tier === "standard")
+      return nigerianTile(NG_FINISH_GRADES.tileMattPorcelain);
+    return bookTileGrade;
+  };
 
   const tiers: FullBuildingTier[] = TIER_SPECS.map((spec) => {
     const ceiling = ceilingPackage(preset.rooms, spec);
@@ -1509,12 +1651,14 @@ export function buildFullBuildingSample(
       total: walls.total,
       priced: true,
     };
+    const tilingStage = buildTilingStage(tileGradeFor(spec.key));
+    const openingsStage = buildOpeningsStage(spec.key);
     const stages = [
       ...structureStages,
       plasterStage,
       ceilingStage,
       tilingStage,
-      ...servicesStages.filter((stage) => stage.key !== "tiling"),
+      ...servicesStages,
       wallStage,
       openingsStage,
     ];
@@ -1525,7 +1669,9 @@ export function buildFullBuildingSample(
     return {
       key: spec.key,
       label: spec.label,
-      note: spec.note,
+      note: gradedMarket
+        ? `${spec.note} ${FINISH_GRADE_NOTES[spec.key]}`
+        : spec.note,
       stages,
       pricedTotal,
       totals: stageTotals(stages),
@@ -1535,6 +1681,15 @@ export function buildFullBuildingSample(
           detail:
             "Columns, beams, reinforcement and formwork require a project-specific engineer's schedule; no quantities or prices are assumed here",
         },
+        ...(storeys > 1
+          ? [
+              {
+                label: "Suspended floor slab and staircase",
+                detail:
+                  "The upper floor slab and the stair need the engineer's slab and stair design; no thickness, reinforcement or price is assumed here",
+              },
+            ]
+          : []),
       ],
     };
   });
@@ -1552,6 +1707,7 @@ export function buildFullBuildingSample(
       perimeterM: round(totals.perimeterM, 2),
       lengthM: round(lengthM, 2),
       widthM: round(widthM, 2),
+      storeys,
     },
     structure: {
       materialsTotal: round(structure.materials_total, 2),

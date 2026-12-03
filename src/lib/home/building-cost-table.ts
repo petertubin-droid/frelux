@@ -5,13 +5,15 @@ import {
   buildFullBuildingSample,
   sampleCurrencyFor,
 } from "@/lib/home/bungalow-sample";
-import type { SampleRateResolver } from "@/lib/home/bungalow-sample";
+import type {
+  SampleRateResolver,
+  SampleTierKey,
+} from "@/lib/home/bungalow-sample";
 
 /**
- * What a house of each class costs in one market, as a two figure range.
+ * What a house of each class costs in one market, in the three finish tiers.
  *
- * This is the table a visitor compares before they choose a tool: four house
- * types against the two specifications most people build to. It carries no
+ * This is the table a visitor compares before they choose a tool. It carries no
  * breakdown, because the samples below it carry the breakdown.
  *
  * Every figure is a real engine run. The house is the market's own catalogue
@@ -19,16 +21,14 @@ import type { SampleRateResolver } from "@/lib/home/bungalow-sample";
  * buildFullBuildingSample, which is the same module behind the homepage's
  * 2 bedroom sample. Nothing is typed in and nothing is scaled by a factor.
  *
- * The range is two figures the engine already produces for the same house:
- * the direct cost of the trades (materials plus labour) as the low end, and the
- * full project cost with preliminaries, supervision and the 5% contingency as
- * the high end. That is what the difference between a site cost and a
- * contractor's price actually is, so the band is disclosed rather than dressed
- * up as market spread the data cannot support.
+ * Each cell is one figure with one meaning: the full project cost, with
+ * preliminaries, supervision and the 5% contingency, exactly the tier total the
+ * worked sample prints. The 2 bedroom bungalow row is the sample's own house,
+ * so the two read the same number for the same tier.
  */
 
 export type HouseClassKey =
-  "2br-flat" | "3br-bungalow" | "4br-bungalow" | "4br-duplex";
+  "2br-bungalow" | "2br-flat" | "3br-bungalow" | "4br-bungalow" | "4br-duplex";
 
 interface HouseClass {
   key: HouseClassKey;
@@ -42,6 +42,13 @@ interface HouseClass {
 }
 
 const CLASSES: HouseClass[] = [
+  {
+    key: "2br-bungalow",
+    label: "2-Bedroom Bungalow",
+    bedrooms: 2,
+    match: /bungalow|single storey|single-storey/i,
+    skip: /duplex|terrace|apartment|penthouse|maisonette|townhouse|flat/i,
+  },
   {
     key: "2br-flat",
     label: "2-Bedroom Flat",
@@ -71,13 +78,6 @@ const CLASSES: HouseClass[] = [
   },
 ];
 
-export interface CostBand {
-  /** Materials plus labour, the trades on site. */
-  low: number;
-  /** The same house as a project, with preliminaries and contingency. */
-  high: number;
-}
-
 export interface BuildingCostRow {
   key: HouseClassKey;
   /** The market's own name for the class. */
@@ -85,9 +85,18 @@ export interface BuildingCostRow {
   presetId: string;
   floorAreaM2: number;
   rooms: number;
-  economy: CostBand | null;
-  standard: CostBand | null;
-  /** Why a column is empty, when it is. */
+  /** Storeys the house is costed over. */
+  storeys: number;
+  /** Full project cost per tier, or null when the tier cannot be priced. */
+  economy: number | null;
+  standard: number | null;
+  luxury: number | null;
+  /**
+   * Work the total leaves out beyond the structural frame every row omits,
+   * such as a duplex's upper slab and stair. Shown beside the row.
+   */
+  excludes: string[];
+  /** Why the row is empty, when it is. */
   unavailable: string | null;
 }
 
@@ -121,44 +130,43 @@ export function resolveHouseClassPreset(
   return matches[0] ?? null;
 }
 
-/** Direct cost and full project cost for one tier of one house. */
-function bandFor(
+const TIERS: SampleTierKey[] = ["economy", "standard", "luxury"];
+
+/** The full project cost of each tier of one house, from one engine run. */
+function costsFor(
   marketCode: string,
   preset: BuildingPreset,
-  tier: "economy" | "standard",
   rates: SampleRateResolver | null,
-): { band: CostBand | null; floorAreaM2: number; rooms: number } {
+): Pick<
+  BuildingCostRow,
+  | "economy"
+  | "standard"
+  | "luxury"
+  | "floorAreaM2"
+  | "rooms"
+  | "storeys"
+  | "excludes"
+> {
   const sample = buildFullBuildingSample(marketCode, rates, preset);
-  const tierResult = sample.tiers.find((t) => t.key === tier);
-  const floorAreaM2 = sample.building.floorAreaM2;
-  const rooms = sample.building.rooms;
-  if (!tierResult || !Number.isFinite(tierResult.pricedTotal)) {
-    return { band: null, floorAreaM2, rooms };
-  }
-  // Direct cost is the trades only: the overhead stage (preliminaries,
-  // supervision and contingency) is what turns a site cost into a project
-  // price, so it belongs to the high end of the band, not the low end.
-  const direct = tierResult.stages
-    .filter((stage) => stage.key !== "btr-overhead")
-    .reduce(
-      (total, stage) =>
-        total +
-        stage.lines.reduce(
-          (lineTotal, line) => lineTotal + (line.cost ?? 0),
-          0,
-        ),
-      0,
-    );
-  if (!Number.isFinite(direct) || direct <= 0) {
-    return { band: null, floorAreaM2, rooms };
-  }
+  const total = (tier: SampleTierKey) => {
+    const result = sample.tiers.find((entry) => entry.key === tier);
+    const value = result?.pricedTotal;
+    return value !== undefined && Number.isFinite(value) && value > 0
+      ? Math.round(value)
+      : null;
+  };
+  const [economy, standard, luxury] = TIERS.map(total);
+  const excludes = (sample.tiers[0]?.unpriced ?? [])
+    .map((item) => item.label)
+    .filter((label) => !/frame and reinforcement/i.test(label));
   return {
-    band: {
-      low: Math.round(direct),
-      high: Math.round(tierResult.pricedTotal),
-    },
-    floorAreaM2,
-    rooms,
+    economy,
+    standard,
+    luxury,
+    floorAreaM2: sample.building.floorAreaM2,
+    rooms: sample.building.rooms,
+    storeys: sample.building.storeys,
+    excludes,
   };
 }
 
@@ -188,18 +196,15 @@ export function buildBuildingCostTable(
       continue;
     }
     try {
-      const economy = bandFor(market, preset, "economy", rates);
-      const standard = bandFor(market, preset, "standard", rates);
+      const costs = costsFor(market, preset, rates);
       rows.push({
         key: houseClass.key,
         label: preset.label,
         presetId: preset.id,
-        floorAreaM2: Math.round(economy.floorAreaM2 * 10) / 10,
-        rooms: economy.rooms,
-        economy: economy.band,
-        standard: standard.band,
+        ...costs,
+        floorAreaM2: Math.round(costs.floorAreaM2 * 10) / 10,
         unavailable:
-          economy.band || standard.band
+          costs.economy || costs.standard || costs.luxury
             ? null
             : "This market's price book has no rate for this house yet.",
       });
@@ -211,8 +216,11 @@ export function buildBuildingCostTable(
         presetId: preset.id,
         floorAreaM2: 0,
         rooms: 0,
+        storeys: 1,
         economy: null,
         standard: null,
+        luxury: null,
+        excludes: [],
         unavailable:
           error instanceof Error
             ? error.message

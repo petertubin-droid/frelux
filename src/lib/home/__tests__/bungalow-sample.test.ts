@@ -371,12 +371,18 @@ describe("homepage sample: whole-building completeness", () => {
   it("prices the doors and windows, with the frame counted once", () => {
     const openings = stage("openings")!;
     expect(openings.priced).toBe(true);
+    // Standard: one steel security entrance door, flush doors for the rest.
+    const entrance = openings.lines.find((line) =>
+      /steel security/i.test(line.label),
+    )!;
+    expect(entrance.quantity).toBe(1);
+    expect(entrance.rate).toBe(490000);
     const doors = openings.lines.find((line) =>
       /flush doors/i.test(line.label),
     )!;
-    expect(doors.quantity).toBe(full.openings.doors);
+    expect(doors.quantity).toBe(full.openings.doors - 1);
     expect(doors.rate).toBe(140000);
-    expect(doors.cost).toBe(full.openings.doors * 140000);
+    expect(doors.cost).toBe((full.openings.doors - 1) * 140000);
     const windows = openings.lines.find((line) =>
       /casement windows/i.test(line.label),
     )!;
@@ -384,11 +390,11 @@ describe("homepage sample: whole-building completeness", () => {
     expect(windows.quantity).toBeCloseTo(full.openings.windows * 1.44, 2);
   });
 
-  it("prices the porcelain from the book, converted to the box", () => {
+  it("prices the standard tier's porcelain from the rate book, converted to the box", () => {
     const tiling = stage("tiling")!;
     const tiles = tiling.lines.find((line) => /porcelain/i.test(line.label))!;
-    // 22,500 per m² x 1.44 m² per box of four 600 x 600 tiles.
-    expect(tiles.rate).toBeCloseTo(22500 * 1.44, 2);
+    // 12,000 per m² x 1.44 m² per box of four 600 x 600 tiles.
+    expect(tiles.rate).toBeCloseTo(12000 * 1.44, 2);
     expect(tiles.cost).toBeGreaterThan(0);
   });
 
@@ -458,5 +464,81 @@ describe("the sample in a visitor's own market", () => {
     );
     expect(usLines.every((line) => line.rate !== 9000)).toBe(true);
     expect(after.tiers[0].total).toBeLessThan(priced.tiers[0].total);
+  });
+});
+
+describe("homepage sample: tiers buy different products", () => {
+  const full = buildFullBuildingSample();
+  const tierOf = (key: string) =>
+    full.tiers.find((entry) => entry.key === key)!;
+  const line = (tierKey: string, stageKey: string, pattern: RegExp) =>
+    tierOf(tierKey)
+      .stages.find((entry) => entry.key === stageKey)!
+      .lines.find((entry) => pattern.test(entry.label));
+
+  it("grades the floor tile, doors and windows by tier", () => {
+    expect(line("economy", "tiling", /floor tiles/i)!.rate).toBeCloseTo(
+      8500 * 1.44,
+      2,
+    );
+    expect(line("luxury", "tiling", /floor tiles/i)!.rate).toBeCloseTo(
+      22500 * 1.44,
+      2,
+    );
+    expect(line("economy", "openings", /sliding windows/i)!.rate).toBe(80000);
+    expect(line("luxury", "openings", /uPVC/i)!.rate).toBe(150000);
+    expect(line("luxury", "openings", /hardwood panel/i)!.rate).toBe(260000);
+    expect(line("economy", "openings", /steel security/i)).toBeUndefined();
+  });
+
+  it("spreads economy to luxury by well over the old 5%", () => {
+    const economy = tierOf("economy").pricedTotal;
+    const standard = tierOf("standard").pricedTotal;
+    const luxury = tierOf("luxury").pricedTotal;
+    expect(standard).toBeGreaterThan(economy);
+    expect(luxury).toBeGreaterThan(standard);
+    expect(luxury / economy).toBeGreaterThan(1.15);
+  });
+
+  it("never prices another market from the Nigerian grades", () => {
+    // A market without its own verified book refuses to price the house
+    // rather than falling back to the naira grades.
+    expect(() => buildFullBuildingSample("GB")).toThrow(
+      /No verified price book for GB/,
+    );
+  });
+});
+
+describe("homepage sample: a duplex is two storeys", () => {
+  const duplex = buildFullBuildingSample(
+    "NG",
+    null,
+    findBuildingPreset("NG", "wa-4br-duplex")!,
+  );
+  const bungalow = buildFullBuildingSample(
+    "NG",
+    null,
+    findBuildingPreset("NG", "wa-4br-bungalow")!,
+  );
+
+  it("is costed over two storeys on half the footprint", () => {
+    expect(duplex.building.storeys).toBe(2);
+    expect(bungalow.building.storeys).toBe(1);
+  });
+
+  it("builds more wall than the bungalow over a smaller footprint", () => {
+    const walls = (sample: typeof duplex) =>
+      sample.structure.stages.find((entry) => /wall/i.test(entry.label))!.total;
+    expect(walls(duplex)).toBeGreaterThan(walls(bungalow));
+  });
+
+  it("names the upper slab and stair as unpriced rather than leaving them out silently", () => {
+    const unpriced = duplex.tiers[0].unpriced.map((item) => item.label);
+    expect(unpriced.some((label) => /suspended floor slab/i.test(label))).toBe(
+      true,
+    );
+    expect(
+      bungalow.tiers[0].unpriced.some((item) => /suspended/i.test(item.label)),
+    ).toBe(false);
   });
 });

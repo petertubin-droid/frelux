@@ -45,7 +45,9 @@ const bar = (tier) =>
     .map(
       (pkg) =>
         `<span style="display:inline-block;height:14px;background:${
-          { structure: "#7c3aed", ceiling: "#06b6d4", walls: "#f59e0b" }[pkg.key]
+          { structure: "#7c3aed", ceiling: "#06b6d4", walls: "#f59e0b" }[
+            pkg.key
+          ]
         };width:${((pkg.total / maxTotal) * 100).toFixed(2)}%"></span>`,
     )
     .join("");
@@ -98,7 +100,6 @@ const fullTierRows = full.tiers
   )
   .join("");
 
-
 // ─────────────────────────────────────────────────────────────
 // The two blocks a visitor checks before they pick a tool: today's prices for
 // their market, and what each house class costs there. Both are built from the
@@ -130,27 +131,28 @@ const priceStripHtml = `<h2>Current building material prices in ${escape(
 <p><a href="/material-price-index">Full price list by city</a>.</p>`;
 
 const costTable = buildBuildingCostTable("NG");
-const bandText = (value) =>
-  value
-    ? `${formatStripMoney(value.low, costTable.currency)} to ${formatStripMoney(
-        value.high,
-        costTable.currency,
-      )}`
-    : "Not priced yet";
+const costText = (value) =>
+  value === null || value === undefined
+    ? "Not priced yet"
+    : formatStripMoney(value, costTable.currency);
 const costTableHtml = `<h2>How much does building cost in ${escape(
   costTable.countryName,
 )}?</h2>
 <table><caption>Building cost by house type, ${escape(costTable.countryName)}</caption>
-<thead><tr><th scope="col">Building type</th><th scope="col">Economy</th><th scope="col">Standard</th></tr></thead>
+<thead><tr><th scope="col">Building type</th><th scope="col">Economy</th><th scope="col">Standard</th><th scope="col">Luxury</th></tr></thead>
 <tbody>${costTable.rows
   .map(
     (row) =>
-      `<tr><th scope="row">${escape(row.label)}</th><td>${escape(
-        bandText(row.economy),
-      )}</td><td>${escape(bandText(row.standard))}</td></tr>`,
+      `<tr><th scope="row">${escape(row.label)}${
+        row.excludes.length > 0
+          ? ` <small>(excludes ${escape(row.excludes.join(", ").toLowerCase())})</small>`
+          : ""
+      }</th><td>${escape(costText(row.economy))}</td><td>${escape(
+        costText(row.standard),
+      )}</td><td>${escape(costText(row.luxury))}</td></tr>`,
   )
   .join("")}</tbody></table>
-<p>Range: trades only at the low end, full project cost with supervision and contingency at the high end.</p>`;
+<p>Each figure is the full project cost: materials, labour, preliminaries, supervision and 5% contingency, before land, approvals, external works and the engineer-designed structural frame. The tiers differ by the products they buy: floor tiles, doors, windows, ceiling and paint.</p>`;
 
 // The same symbol the page prints (₦, £, $), so a crawler and a visitor read
 // the same price. An unknown currency keeps its ISO code rather than borrowing
@@ -207,7 +209,11 @@ const data = {
   building: sample.building,
   blockwork: sample.blockwork,
   floor: sample.floor,
-  ceiling: { areaM2: sample.ceiling.areaM2, boards: sample.ceiling.boards, cost: sample.ceiling.cost },
+  ceiling: {
+    areaM2: sample.ceiling.areaM2,
+    boards: sample.ceiling.boards,
+    cost: sample.ceiling.cost,
+  },
   paint: sample.paint,
   full: {
     building: full.building,
@@ -232,7 +238,11 @@ const data = {
     label: tier.label,
     note: tier.note,
     total: tier.total,
-    packages: tier.packages.map((pkg) => ({ key: pkg.key, label: pkg.label, total: pkg.total })),
+    packages: tier.packages.map((pkg) => ({
+      key: pkg.key,
+      label: pkg.label,
+      total: pkg.total,
+    })),
   })),
 };
 

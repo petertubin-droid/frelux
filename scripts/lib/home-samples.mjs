@@ -61,7 +61,8 @@ export const HOME_SAMPLES = {
       "floorAreaM2": 76.89,
       "perimeterM": 95,
       "lengthM": 9.4,
-      "widthM": 8.2
+      "widthM": 8.2,
+      "storeys": 1
     },
     "structure": {
       "materialsTotal": 7993782.25,
@@ -118,7 +119,7 @@ export const HOME_SAMPLES = {
       {
         "key": "economy",
         "label": "Economy",
-        "pricedTotal": 19956177.75,
+        "pricedTotal": 18491697.75,
         "stages": [
           {
             "key": "btr-site_preparation",
@@ -171,7 +172,7 @@ export const HOME_SAMPLES = {
           {
             "key": "tiling",
             "label": "Floor tiling",
-            "total": 2375992,
+            "total": 1105912,
             "priced": true
           },
           {
@@ -195,7 +196,7 @@ export const HOME_SAMPLES = {
           {
             "key": "openings",
             "label": "Doors, windows and carpentry",
-            "total": 2211200,
+            "total": 2016800,
             "priced": true
           }
         ],
@@ -209,7 +210,7 @@ export const HOME_SAMPLES = {
       {
         "key": "standard",
         "label": "Standard",
-        "pricedTotal": 20226177.75,
+        "pricedTotal": 19623617.75,
         "stages": [
           {
             "key": "btr-site_preparation",
@@ -262,7 +263,7 @@ export const HOME_SAMPLES = {
           {
             "key": "tiling",
             "label": "Floor tiling",
-            "total": 2375992,
+            "total": 1423432,
             "priced": true
           },
           {
@@ -286,7 +287,7 @@ export const HOME_SAMPLES = {
           {
             "key": "openings",
             "label": "Doors, windows and carpentry",
-            "total": 2211200,
+            "total": 2561200,
             "priced": true
           }
         ],
@@ -300,7 +301,7 @@ export const HOME_SAMPLES = {
       {
         "key": "luxury",
         "label": "Luxury",
-        "pricedTotal": 20978177.75,
+        "pricedTotal": 22760977.75,
         "stages": [
           {
             "key": "btr-site_preparation",
@@ -377,7 +378,7 @@ export const HOME_SAMPLES = {
           {
             "key": "openings",
             "label": "Doors, windows and carpentry",
-            "total": 2211200,
+            "total": 3994000,
             "priced": true
           }
         ],
@@ -463,8 +464,8 @@ export const HOME_SAMPLES = {
   ]
 };
 
-export const HOME_SAMPLES_HTML = "<h2>What a 2 bedroom bungalow costs: worked examples</h2>\n<p>2 Bedroom Bungalow (8 rooms, 255.57 m² walls, 76.89 m² floor), costed stage by stage by the same engines.</p>\n<h3>Sample 1: full building, ground floor to roof</h3>\n<p>Every stage of the same bungalow, priced: site and foundation, ground floor, walls, lintels, roof, preliminaries and contingency, plastering, ceiling, floor tiling, plumbing, electrical, paint, doors and windows. Structure to roof ₦12,282,175, plastering ₦801,200, and the services from the Buildocrat Nigeria rate book dated 25 November 2026, whose installed rates already include material, waste and the tradesman's labour.</p>\n<table><caption>Full building cost, NGN, three finish tiers</caption><thead><tr><th scope=\"col\">Finish</th><th scope=\"col\">Total</th><th scope=\"col\">Per m²</th></tr></thead><tbody><tr><th scope=\"row\">Economy</th><td>₦19,956,178</td><td>₦259,542</td></tr><tr><th scope=\"row\">Standard</th><td>₦20,226,178</td><td>₦263,053</td></tr><tr><th scope=\"row\">Luxury</th><td>₦20,978,178</td><td>₦272,834</td></tr></tbody></table>\n<table><caption>Bill of quantities by stage, NGN, three finish tiers</caption><thead><tr><th scope=\"col\">Stage</th><th scope=\"col\">Economy</th><th scope=\"col\">Standard</th><th scope=\"col\">Luxury</th></tr></thead><tbody><tr><th scope=\"row\">Site &amp; Foundation</th><td>₦4,125,641</td><td>₦4,125,641</td><td>₦4,125,641</td></tr><tr><th scope=\"row\">Ground Floor</th><td>₦1,158,828</td><td>₦1,158,828</td><td>₦1,158,828</td></tr><tr><th scope=\"row\">Wall Construction</th><td>₦3,103,098</td><td>₦3,103,098</td><td>₦3,103,098</td></tr><tr><th scope=\"row\">Lintel casting</th><td>₦84,867</td><td>₦84,867</td><td>₦84,867</td></tr><tr><th scope=\"row\">Roofing</th><td>₦1,604,743</td><td>₦1,604,743</td><td>₦1,604,743</td></tr><tr><th scope=\"row\">Preliminaries, supervision and contingency</th><td>₦2,289,865</td><td>₦2,289,865</td><td>₦2,289,865</td></tr><tr><th scope=\"row\">Plastering</th><td>₦801,200</td><td>₦801,200</td><td>₦801,200</td></tr><tr><th scope=\"row\">Ceiling</th><td>₦331,047</td><td>₦553,547</td><td>₦1,155,547</td></tr><tr><th scope=\"row\">Floor tiling</th><td>₦2,375,992</td><td>₦2,375,992</td><td>₦2,375,992</td></tr><tr><th scope=\"row\">Plumbing installation</th><td>₦469,268</td><td>₦469,268</td><td>₦469,268</td></tr><tr><th scope=\"row\">Electrical installation</th><td>₦1,213,329</td><td>₦1,213,329</td><td>₦1,213,329</td></tr><tr><th scope=\"row\">Wall paint</th><td>₦187,100</td><td>₦234,600</td><td>₦384,600</td></tr><tr><th scope=\"row\">Doors, windows and carpentry</th><td>₦2,211,200</td><td>₦2,211,200</td><td>₦2,211,200</td></tr></tbody></table>\n<p>Every stage is priced. The one package still out is the engineer-designed structural frame and reinforcement, which needs a project schedule rather than a market rate.</p>\n<h3>Sample 2: masonry and blockwork for the same bungalow</h3>\n<p>9-inch Hollow Sandcrete Block (450x225x225mm): 2,483 blocks at 9.25 per m² of wall (10 mm joint, 5% waste), 29 bags of cement and 5.02 m³ of sand, ₦2,454,320.</p>\n<h3>Sample 3: POP ceiling over 76.89 m²</h3>\n<p>38 gypsum boards with channels, screws, cornice and labour, ₦553,547 for the standard ceiling.</p>\n<h3>Sample 4: paint for the same walls</h3>\n<p>Paint takeoff: 255.57 m², two coats, assumed coverage 10 m²/L: 51.1 L, or 3 × 20 L pails.</p>\n<p><small>Quantities are engine estimates, not a quotation. FRELUX Matt (20 L, ₦50,000) and Satin (20 L, ₦100,000) prices were supplied by the owner and are not independently verified; paint coverage is an assumption. Missing rates or engineering quantities are not estimated. Confirm sizes and rates with your supplier before ordering.</small></p>";
+export const HOME_SAMPLES_HTML = "<h2>What a 2 bedroom bungalow costs: worked examples</h2>\n<p>2 Bedroom Bungalow (8 rooms, 255.57 m² walls, 76.89 m² floor), costed stage by stage by the same engines.</p>\n<h3>Sample 1: full building, ground floor to roof</h3>\n<p>Every stage of the same bungalow, priced: site and foundation, ground floor, walls, lintels, roof, preliminaries and contingency, plastering, ceiling, floor tiling, plumbing, electrical, paint, doors and windows. Structure to roof ₦12,282,175, plastering ₦801,200, and the services from the Buildocrat Nigeria rate book dated 25 November 2026, whose installed rates already include material, waste and the tradesman's labour.</p>\n<table><caption>Full building cost, NGN, three finish tiers</caption><thead><tr><th scope=\"col\">Finish</th><th scope=\"col\">Total</th><th scope=\"col\">Per m²</th></tr></thead><tbody><tr><th scope=\"row\">Economy</th><td>₦18,491,698</td><td>₦240,495</td></tr><tr><th scope=\"row\">Standard</th><td>₦19,623,618</td><td>₦255,217</td></tr><tr><th scope=\"row\">Luxury</th><td>₦22,760,978</td><td>₦296,020</td></tr></tbody></table>\n<table><caption>Bill of quantities by stage, NGN, three finish tiers</caption><thead><tr><th scope=\"col\">Stage</th><th scope=\"col\">Economy</th><th scope=\"col\">Standard</th><th scope=\"col\">Luxury</th></tr></thead><tbody><tr><th scope=\"row\">Site &amp; Foundation</th><td>₦4,125,641</td><td>₦4,125,641</td><td>₦4,125,641</td></tr><tr><th scope=\"row\">Ground Floor</th><td>₦1,158,828</td><td>₦1,158,828</td><td>₦1,158,828</td></tr><tr><th scope=\"row\">Wall Construction</th><td>₦3,103,098</td><td>₦3,103,098</td><td>₦3,103,098</td></tr><tr><th scope=\"row\">Lintel casting</th><td>₦84,867</td><td>₦84,867</td><td>₦84,867</td></tr><tr><th scope=\"row\">Roofing</th><td>₦1,604,743</td><td>₦1,604,743</td><td>₦1,604,743</td></tr><tr><th scope=\"row\">Preliminaries, supervision and contingency</th><td>₦2,289,865</td><td>₦2,289,865</td><td>₦2,289,865</td></tr><tr><th scope=\"row\">Plastering</th><td>₦801,200</td><td>₦801,200</td><td>₦801,200</td></tr><tr><th scope=\"row\">Ceiling</th><td>₦331,047</td><td>₦553,547</td><td>₦1,155,547</td></tr><tr><th scope=\"row\">Floor tiling</th><td>₦1,105,912</td><td>₦1,423,432</td><td>₦2,375,992</td></tr><tr><th scope=\"row\">Plumbing installation</th><td>₦469,268</td><td>₦469,268</td><td>₦469,268</td></tr><tr><th scope=\"row\">Electrical installation</th><td>₦1,213,329</td><td>₦1,213,329</td><td>₦1,213,329</td></tr><tr><th scope=\"row\">Wall paint</th><td>₦187,100</td><td>₦234,600</td><td>₦384,600</td></tr><tr><th scope=\"row\">Doors, windows and carpentry</th><td>₦2,016,800</td><td>₦2,561,200</td><td>₦3,994,000</td></tr></tbody></table>\n<p>Every stage is priced. The one package still out is the engineer-designed structural frame and reinforcement, which needs a project schedule rather than a market rate.</p>\n<h3>Sample 2: masonry and blockwork for the same bungalow</h3>\n<p>9-inch Hollow Sandcrete Block (450x225x225mm): 2,483 blocks at 9.25 per m² of wall (10 mm joint, 5% waste), 29 bags of cement and 5.02 m³ of sand, ₦2,454,320.</p>\n<h3>Sample 3: POP ceiling over 76.89 m²</h3>\n<p>38 gypsum boards with channels, screws, cornice and labour, ₦553,547 for the standard ceiling.</p>\n<h3>Sample 4: paint for the same walls</h3>\n<p>Paint takeoff: 255.57 m², two coats, assumed coverage 10 m²/L: 51.1 L, or 3 × 20 L pails.</p>\n<p><small>Quantities are engine estimates, not a quotation. FRELUX Matt (20 L, ₦50,000) and Satin (20 L, ₦100,000) prices were supplied by the owner and are not independently verified; paint coverage is an assumption. Missing rates or engineering quantities are not estimated. Confirm sizes and rates with your supplier before ordering.</small></p>";
 
 export const HOME_PRICE_STRIP_HTML = "<h2>Current building material prices in Nigeria</h2>\n<p>Verified retail prices, each with the date it was checked (production catalog 2026-10-13).</p>\n<table><caption>Headline material prices, Nigeria</caption>\n<thead><tr><th scope=\"col\">Material</th><th scope=\"col\">Price</th><th scope=\"col\">Basis</th><th scope=\"col\">Verified</th></tr></thead>\n<tbody><tr><th scope=\"row\">Cement</th><td>₦12,500</td><td>per bag</td><td>2026-10-10</td></tr><tr><th scope=\"row\">Block</th><td>₦800</td><td>per unit</td><td>2026-10-10</td></tr><tr><th scope=\"row\">Reinforcement bar, 12 mm</th><td>₦10,500</td><td>per length</td><td>2026-10-10</td></tr><tr><th scope=\"row\">Roofing sheet</th><td>₦9,800</td><td>per sheet</td><td>2026-10-10</td></tr><tr><th scope=\"row\">Sharp sand</th><td>₦21,000</td><td>per m³</td><td>2026-10-10</td></tr><tr><th scope=\"row\">Granite</th><td>₦30,000</td><td>per m³</td><td>2026-10-10</td></tr></tbody></table>\n<p><a href=\"/material-price-index\">Full price list by city</a>.</p>";
 
-export const HOME_COST_TABLE_HTML = "<h2>How much does building cost in Nigeria?</h2>\n<table><caption>Building cost by house type, Nigeria</caption>\n<thead><tr><th scope=\"col\">Building type</th><th scope=\"col\">Economy</th><th scope=\"col\">Standard</th></tr></thead>\n<tbody><tr><th scope=\"row\">2 Bedroom Flat</th><td>₦13,061,264 to ₦15,209,623</td><td>₦13,257,064 to ₦15,405,423</td></tr><tr><th scope=\"row\">3 Bedroom Bungalow</th><td>₦22,524,108 to ₦24,943,229</td><td>₦22,892,958 to ₦25,312,079</td></tr><tr><th scope=\"row\">4 Bedroom Bungalow</th><td>₦26,940,974 to ₦29,482,830</td><td>₦27,343,724 to ₦29,885,580</td></tr><tr><th scope=\"row\">4 Bedroom Duplex</th><td>₦26,853,162 to ₦29,355,783</td><td>₦27,313,462 to ₦29,816,083</td></tr></tbody></table>\n<p>Range: trades only at the low end, full project cost with supervision and contingency at the high end.</p>";
+export const HOME_COST_TABLE_HTML = "<h2>How much does building cost in Nigeria?</h2>\n<table><caption>Building cost by house type, Nigeria</caption>\n<thead><tr><th scope=\"col\">Building type</th><th scope=\"col\">Economy</th><th scope=\"col\">Standard</th><th scope=\"col\">Luxury</th></tr></thead>\n<tbody><tr><th scope=\"row\">2 Bedroom Bungalow</th><td>₦18,491,698</td><td>₦19,623,618</td><td>₦22,760,978</td></tr><tr><th scope=\"row\">2 Bedroom Flat</th><td>₦14,171,383</td><td>₦15,090,143</td><td>₦17,432,823</td></tr><tr><th scope=\"row\">3 Bedroom Bungalow</th><td>₦23,051,069</td><td>₦24,437,359</td><td>₦28,547,479</td></tr><tr><th scope=\"row\">4 Bedroom Bungalow</th><td>₦27,265,230</td><td>₦28,799,180</td><td>₦33,686,380</td></tr><tr><th scope=\"row\">4 Bedroom Duplex <small>(excludes suspended floor slab and staircase)</small></th><td>₦24,005,396</td><td>₦25,642,256</td><td>₦30,778,036</td></tr></tbody></table>\n<p>Each figure is the full project cost: materials, labour, preliminaries, supervision and 5% contingency, before land, approvals, external works and the engineer-designed structural frame. The tiers differ by the products they buy: floor tiles, doors, windows, ceiling and paint.</p>";

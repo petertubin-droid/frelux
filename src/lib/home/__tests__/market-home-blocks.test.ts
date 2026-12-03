@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildBuildingCostTable } from "@/lib/home/building-cost-table";
+import { buildFullBuildingSample } from "@/lib/home/bungalow-sample";
 import { buildPriceStrip, stripMarkets } from "@/lib/home/price-index-strip";
 import { getBundledPrice } from "@/lib/international/bundled-price-books";
 
@@ -55,9 +56,11 @@ describe("homepage price strip", () => {
 
 describe("homepage building cost table", () => {
   const table = buildBuildingCostTable("NG");
+  const tiers = ["economy", "standard", "luxury"] as const;
 
-  it("lists the four house classes the reference market builds", () => {
+  it("lists the house classes the reference market builds, the sample's house first", () => {
     expect(table.rows.map((row) => row.presetId)).toEqual([
+      "wa-2br-bungalow",
       "wa-2br-flat",
       "wa-3br-bungalow",
       "wa-4br-bungalow",
@@ -66,33 +69,45 @@ describe("homepage building cost table", () => {
     expect(table.currency).toBe("NGN");
   });
 
-  it("bands each cell between direct cost and full project cost", () => {
+  it("prices every tier of every house, rising with the finish", () => {
     for (const row of table.rows) {
-      for (const band of [row.economy, row.standard]) {
-        expect(band).not.toBeNull();
-        expect(band!.low).toBeGreaterThan(0);
-        expect(band!.high).toBeGreaterThan(band!.low);
-        expect(Number.isFinite(band!.high)).toBe(true);
+      for (const tier of tiers) {
+        expect(row[tier]).not.toBeNull();
+        expect(Number.isFinite(row[tier]!)).toBe(true);
+        expect(row[tier]!).toBeGreaterThan(0);
       }
-      // Standard costs more than economy for the same house.
-      expect(row.standard!.high).toBeGreaterThan(row.economy!.high);
+      expect(row.standard!).toBeGreaterThan(row.economy!);
+      expect(row.luxury!).toBeGreaterThan(row.standard!);
     }
   });
 
-  it("costs more for a bigger house", () => {
-    const flat = table.rows.find((row) => row.key === "2br-flat")!;
-    const fourBed = table.rows.find((row) => row.key === "4br-bungalow")!;
-    expect(fourBed.floorAreaM2).toBeGreaterThan(flat.floorAreaM2);
-    expect(fourBed.economy!.high).toBeGreaterThan(flat.economy!.high);
+  it("costs more for a bigger house of the same kind", () => {
+    const row = (key: string) => table.rows.find((entry) => entry.key === key)!;
+    for (const tier of tiers) {
+      expect(row("3br-bungalow")[tier]!).toBeGreaterThan(
+        row("2br-bungalow")[tier]!,
+      );
+      expect(row("4br-bungalow")[tier]!).toBeGreaterThan(
+        row("3br-bungalow")[tier]!,
+      );
+    }
   });
 
-  it("agrees with the 2 bedroom sample the page already shows", () => {
-    // The 2 bedroom sample and the table's 2 bedroom row are different
-    // houses in the reference market (a bungalow and a flat), so the test
-    // holds the engine agreement rather than a copied figure: both come from
-    // buildFullBuildingSample and neither is zero or NaN.
-    const flat = table.rows.find((row) => row.key === "2br-flat")!;
-    expect(flat.economy!.high).toBeGreaterThan(1_000_000);
-    expect(Number.isFinite(flat.standard!.high)).toBe(true);
+  it("prints the worked sample's own tier totals on its 2 bedroom bungalow row", () => {
+    const full = buildFullBuildingSample("NG");
+    const row = table.rows.find((entry) => entry.key === "2br-bungalow")!;
+    expect(row.presetId).toBe(full.building.presetId);
+    for (const tier of tiers) {
+      const total = full.tiers.find((entry) => entry.key === tier)!.pricedTotal;
+      expect(row[tier]).toBe(Math.round(total));
+    }
+  });
+
+  it("flags the duplex's unpriced upper slab and stair beside its row", () => {
+    const duplex = table.rows.find((entry) => entry.key === "4br-duplex")!;
+    expect(duplex.storeys).toBe(2);
+    expect(duplex.excludes.join(" ")).toMatch(/suspended floor slab/i);
+    const bungalow = table.rows.find((entry) => entry.key === "4br-bungalow")!;
+    expect(bungalow.excludes).toEqual([]);
   });
 });

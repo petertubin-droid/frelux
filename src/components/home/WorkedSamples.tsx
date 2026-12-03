@@ -40,11 +40,11 @@ const STAGE_CAPTIONS: Record<string, string> = {
   "btr-overhead": "Role labour, supervision and 5% contingency",
   plastering: "Both faces, 12 mm, 1:4 mix",
   ceiling: "Boards, channels, cornice and skim",
-  tiling: "600 × 600 porcelain on adhesive",
+  tiling: "600 × 600 floor tiles on adhesive, graded by tier",
   plumbing: "Suites, pipe runs and drainage",
   electrical: "Points, board, sub-main and earthing",
   walls: "Primer and two coats of emulsion",
-  openings: "Doors, windows and ironmongery",
+  openings: "Doors, windows and ironmongery, graded by tier",
 };
 
 export default function WorkedSamples() {
@@ -591,7 +591,7 @@ export default function WorkedSamples() {
 
         <p className="mx-auto mt-6 max-w-5xl text-xs text-muted-foreground">
           {t(
-            "This worked example is priced in NGN only. Rate provenance is shown per line; FRELUX Matt and Satin prices were owner-provided and are not independently verified. Frame design, roof carpentry, and openings remain excluded where no approved schedule or quote is available. Engine quantities and assumed paint coverage must be verified before use.",
+            "Rate provenance is shown per line; FRELUX Matt and Satin prices were owner-provided and are not independently verified. The three tiers buy different floor tiles, doors, windows, ceilings and paint, so they differ by the products, not by a percentage. Structural frame design stays excluded until an engineer's schedule is available. Engine quantities and assumed paint coverage must be verified before use.",
           )}
         </p>
       </Container>
