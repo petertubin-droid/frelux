@@ -116,7 +116,8 @@ export default function Hero() {
 
           {/*
            * =====================================================================
-           * CMS-MANAGED HERO COPY - approved by the client 2026-10-06.
+           * CMS-MANAGED HERO COPY - approved by the client 2026-10-06,
+           * revised 2026-12-03 with the owner's SEO positioning copy.
            * Edit only via the Admin/CMS interface (site_settings row) or
            * with explicit client approval, never unilaterally.
            * -----------------------------------------------------------------

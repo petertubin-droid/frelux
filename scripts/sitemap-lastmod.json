@@ -1,387 +1,391 @@
 {
   "/": {
     "lastmod": "2026-12-03",
-    "hash": "076d65e008036d21"
+    "hash": "de45520c2dc76e5b"
   },
   "/about": {
     "lastmod": "2026-12-03",
-    "hash": "349d965353d86f1f"
+    "hash": "17466cb1687c7d29"
   },
   "/ai-color-assistant": {
     "lastmod": "2026-12-03",
-    "hash": "00eae5a0375be9f6"
+    "hash": "928c4225d727c458"
   },
   "/ai-disclaimer": {
     "lastmod": "2026-12-03",
-    "hash": "e3e417a5fdbaea84"
+    "hash": "bcb0ae774c97ce3c"
   },
   "/beam-analysis": {
-    "lastmod": "2026-12-02",
-    "hash": "cd54ce1b06efcd85"
+    "lastmod": "2026-12-03",
+    "hash": "2618cb86cf9f616d"
   },
   "/bim-ifc-import": {
     "lastmod": "2026-12-03",
-    "hash": "31454e8a816f3ac4"
+    "hash": "3ee31ef94cfd0410"
   },
   "/blueprint-takeoff": {
     "lastmod": "2026-12-03",
-    "hash": "cea5476243a55e8a"
+    "hash": "37bf5133e7801cc6"
   },
   "/boq-generator": {
     "lastmod": "2026-12-03",
-    "hash": "d11a167aa8cb89bb"
+    "hash": "4774ee635288c85e"
   },
   "/boq-studio": {
     "lastmod": "2026-12-03",
-    "hash": "469ae6a83e7c35f5"
+    "hash": "9294376ed8c45e19"
   },
   "/borehole-estimator": {
-    "lastmod": "2026-12-02",
-    "hash": "2d82df7f27e23b87"
+    "lastmod": "2026-12-03",
+    "hash": "8df0f361d467b776"
   },
   "/borehole-water-system-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "8f20bb0e9267c49c"
+    "hash": "cd232130df67e4ac"
   },
   "/brand-studio": {
     "lastmod": "2026-12-03",
-    "hash": "7de5647214da3f87"
+    "hash": "f1e167a80f4133a6"
   },
   "/build-expense-tracker": {
-    "lastmod": "2026-12-02",
-    "hash": "69a0d1f0424d9432"
+    "lastmod": "2026-12-03",
+    "hash": "c85ddf42e6afef89"
   },
   "/build-to-roof-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "d8488312264ace96"
+    "hash": "75a62263155de800"
   },
   "/building-types": {
     "lastmod": "2026-12-03",
-    "hash": "87f36f9234825496"
+    "hash": "3d4298d358dda97d"
   },
   "/building-types/1br-apartment": {
     "lastmod": "2026-12-03",
-    "hash": "9b98c7952f4c27e0"
+    "hash": "42615e5e9f593df7"
   },
   "/building-types/1br-bungalow": {
     "lastmod": "2026-12-03",
-    "hash": "bb463c49921ee777"
+    "hash": "a43a7cb571d7919a"
   },
   "/building-types/2br-apartment": {
     "lastmod": "2026-12-03",
-    "hash": "0b8d02dd2880ea38"
+    "hash": "3dada9719ac96b85"
   },
   "/building-types/2br-bungalow": {
     "lastmod": "2026-12-03",
-    "hash": "2811c0f4a5f5428c"
+    "hash": "c8b56c4893acedfb"
   },
   "/building-types/2br-duplex": {
     "lastmod": "2026-12-03",
-    "hash": "37421f253a36a975"
+    "hash": "d4de77ae0a7971e6"
   },
   "/building-types/2br-maisonette": {
     "lastmod": "2026-12-03",
-    "hash": "3914fb6ec4f3e318"
+    "hash": "65c9cc8339f6e0e5"
   },
   "/building-types/2br-terrace": {
     "lastmod": "2026-12-03",
-    "hash": "cd2a12de5491336b"
+    "hash": "994e00e173024cde"
   },
   "/building-types/3br-apartment": {
     "lastmod": "2026-12-03",
-    "hash": "f4641e6b31b01f80"
+    "hash": "b8df23a43f2a8ad9"
   },
   "/building-types/3br-duplex": {
     "lastmod": "2026-12-03",
-    "hash": "0a18931542b63bc7"
+    "hash": "a0add1674628fd97"
   },
   "/building-types/3br-penthouse": {
     "lastmod": "2026-12-03",
-    "hash": "46353f39abcead98"
+    "hash": "fd26ebf879e651cf"
   },
   "/building-types/3br-terrace": {
     "lastmod": "2026-12-03",
-    "hash": "23422f5f03529bcd"
+    "hash": "20ea170f82a018fa"
   },
   "/building-types/4br-bungalow": {
     "lastmod": "2026-12-03",
-    "hash": "30f261e9a1336692"
+    "hash": "511260dade752f3d"
   },
   "/building-types/4br-semi-detached": {
     "lastmod": "2026-12-03",
-    "hash": "2829e4e7b1ebb86f"
+    "hash": "c62f6ba0922bb925"
   },
   "/building-types/4br-terrace": {
     "lastmod": "2026-12-03",
-    "hash": "a390288bef4af5c9"
+    "hash": "63c9739e3ebd041d"
   },
   "/building-types/4br-townhouse": {
     "lastmod": "2026-12-03",
-    "hash": "a987bdc99f08098f"
+    "hash": "1c1e6a03cc8059bd"
   },
   "/building-types/5br-detached": {
     "lastmod": "2026-12-03",
-    "hash": "80b339c93dd7b061"
+    "hash": "272a099fa956d3a3"
   },
   "/building-types/5br-duplex": {
     "lastmod": "2026-12-03",
-    "hash": "56fb8608b9a23443"
+    "hash": "34c4341b40b5f4ca"
   },
   "/building-types/6br-mansion": {
     "lastmod": "2026-12-03",
-    "hash": "e550a9d60f0d3a45"
+    "hash": "da0b85ccbda09a72"
   },
   "/building-types/bar-lounge": {
     "lastmod": "2026-12-03",
-    "hash": "338e188a2770b1e5"
+    "hash": "8c63e7dce9a1c535"
   },
   "/building-types/clinic": {
     "lastmod": "2026-12-03",
-    "hash": "1aeb7b4f5d59624f"
+    "hash": "293419fceb64690e"
   },
   "/building-types/cold-store": {
     "lastmod": "2026-12-03",
-    "hash": "84cace939bc9cf33"
+    "hash": "e3db6302f788301b"
   },
   "/building-types/community-hall": {
     "lastmod": "2026-12-03",
-    "hash": "91d6e108dbb007a4"
+    "hash": "1985ac2860dc5d59"
   },
   "/building-types/event-hall": {
     "lastmod": "2026-12-03",
-    "hash": "557fc6cdabab1450"
+    "hash": "120a3ecbd25ad208"
   },
   "/building-types/factory-shed": {
     "lastmod": "2026-12-03",
-    "hash": "c934b013d332fc68"
+    "hash": "77ad6bc80d956eae"
   },
   "/building-types/guest-house": {
     "lastmod": "2026-12-03",
-    "hash": "69d5f4e739a57e8a"
+    "hash": "4f5d3cd5cabaaf01"
   },
   "/building-types/hospital-ward": {
     "lastmod": "2026-12-03",
-    "hash": "edf8e80d553dd8b9"
+    "hash": "6ba2b05e1e49a41b"
   },
   "/building-types/hostel-block": {
     "lastmod": "2026-12-03",
-    "hash": "b996e9a3886992a3"
+    "hash": "1262023dba05315f"
   },
   "/building-types/hotel": {
     "lastmod": "2026-12-03",
-    "hash": "f3079ee70d4e05ec"
+    "hash": "b126cc45ff0f7942"
   },
   "/building-types/laboratory": {
     "lastmod": "2026-12-03",
-    "hash": "a7dc9e93bd05f909"
+    "hash": "beba9e85483eb505"
   },
   "/building-types/library": {
     "lastmod": "2026-12-03",
-    "hash": "d47e750404773d0d"
+    "hash": "56f8c59082dddb32"
   },
   "/building-types/mixed-use-block": {
     "lastmod": "2026-12-03",
-    "hash": "df93d177adb85ecf"
+    "hash": "28947a135cfa7e82"
   },
   "/building-types/office-suite": {
     "lastmod": "2026-12-03",
-    "hash": "ff790266977be00d"
+    "hash": "8498663bc8bcf2e4"
   },
   "/building-types/pharmacy": {
     "lastmod": "2026-12-03",
-    "hash": "55c76c81788faa14"
+    "hash": "27461c1646935a83"
   },
   "/building-types/place-of-worship": {
     "lastmod": "2026-12-03",
-    "hash": "e813031eebd6c892"
+    "hash": "1f6dd3581fa6377f"
   },
   "/building-types/poultry-pen": {
     "lastmod": "2026-12-03",
-    "hash": "1ee0029a34e75a1e"
+    "hash": "d748680b815245a4"
   },
   "/building-types/restaurant": {
     "lastmod": "2026-12-03",
-    "hash": "3effda9ee1bbf08f"
+    "hash": "87d94452c7a747a1"
   },
   "/building-types/school-block": {
     "lastmod": "2026-12-03",
-    "hash": "ad0b166307a45da4"
+    "hash": "65aed08468f94e6c"
   },
   "/building-types/shop-unit": {
     "lastmod": "2026-12-03",
-    "hash": "cde607291f454076"
+    "hash": "6dea6834c019e34c"
   },
   "/building-types/showroom": {
     "lastmod": "2026-12-03",
-    "hash": "e0764cda898f06ed"
+    "hash": "da38dd9d891c3cd0"
   },
   "/building-types/studio": {
     "lastmod": "2026-12-03",
-    "hash": "411e5902230453f1"
+    "hash": "f7fda82a9efb17e6"
   },
   "/building-types/supermarket": {
     "lastmod": "2026-12-03",
-    "hash": "f3d41e7592f8dcf6"
+    "hash": "495ebc433f7f29a4"
   },
   "/building-types/warehouse": {
     "lastmod": "2026-12-03",
-    "hash": "962d9517bee55cb8"
+    "hash": "c9f2fa8218079e3a"
   },
   "/building-types/workshop": {
     "lastmod": "2026-12-03",
-    "hash": "e1d30747f914e9c7"
+    "hash": "0f2a98435cf23d30"
+  },
+  "/building-typology-comparison": {
+    "lastmod": "2026-12-03",
+    "hash": "482deba9ddfda99e"
   },
   "/calculators": {
     "lastmod": "2026-12-03",
-    "hash": "f37b999a6894ef38"
+    "hash": "d730106d488deb5c"
   },
   "/carbon-footprint": {
     "lastmod": "2026-12-03",
-    "hash": "071f44dc2a713c7b"
+    "hash": "6aba701dabfcf1e8"
   },
   "/case-studies": {
     "lastmod": "2026-12-03",
-    "hash": "51a518c8fda5ac1d"
+    "hash": "91483bdf44310e0f"
   },
   "/cash-flow-timeline": {
     "lastmod": "2026-12-03",
-    "hash": "fe912a893a9ea1a8"
+    "hash": "c282a2bda1471230"
   },
   "/circular-reuse": {
     "lastmod": "2026-12-03",
-    "hash": "9f146b2a5169a6ba"
+    "hash": "288632baace98cf0"
   },
   "/code-reference": {
     "lastmod": "2026-12-03",
-    "hash": "99aaf7a371975719"
+    "hash": "21ea37a339175352"
   },
   "/colors": {
     "lastmod": "2026-12-03",
-    "hash": "e37fdbb0b3287fa2"
+    "hash": "fb2f55cd0a34695b"
   },
   "/colors/compare": {
     "lastmod": "2026-12-03",
-    "hash": "a8188f2ce62d4b3f"
+    "hash": "252c77f61434a095"
   },
   "/compliance/data-residency": {
-    "lastmod": "2026-12-02",
-    "hash": "b41a5a09b400b83d"
+    "lastmod": "2026-12-03",
+    "hash": "c9e5d50b43f77780"
   },
   "/concrete-takeoff-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "c9244d26b19d28be"
+    "hash": "2976bec57a6da973"
   },
   "/construction-sequence": {
     "lastmod": "2026-12-03",
-    "hash": "77351ecb6fc56f4d"
+    "hash": "729663142e85469b"
   },
   "/construction-tools": {
     "lastmod": "2026-12-03",
-    "hash": "721bd2e355fbc2e4"
+    "hash": "3ba15328802fc712"
   },
   "/contact": {
     "lastmod": "2026-12-03",
-    "hash": "fc5dd965abbbffd0"
+    "hash": "f660cf773046697a"
   },
   "/contractor-credit": {
     "lastmod": "2026-12-03",
-    "hash": "597e7579ae43b8e9"
+    "hash": "c3ce2720d0b017cf"
   },
   "/conversational-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "b60ea093e24b0970"
+    "hash": "0f8b2b468dbc4515"
   },
   "/cookie-policy": {
     "lastmod": "2026-12-03",
-    "hash": "955e4ea40eb0aa13"
+    "hash": "1092b05dca229420"
   },
   "/cost-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "ebf29088957ceab4"
+    "hash": "de8ac23516bbd391"
   },
   "/count-vision": {
     "lastmod": "2026-12-03",
-    "hash": "157a3ac4d9ee8204"
+    "hash": "73928fa6787fc219"
   },
   "/credits": {
     "lastmod": "2026-12-03",
-    "hash": "93676df8d1abec4a"
+    "hash": "ee3fa46c5eb9a5c5"
   },
   "/data-request": {
     "lastmod": "2026-12-03",
-    "hash": "612abe1c58d7767c"
+    "hash": "bb83f212f78abf1a"
   },
   "/defect-diagnosis": {
     "lastmod": "2026-12-03",
-    "hash": "85c23226ca2bb4af"
+    "hash": "0cbd75495dc40ee9"
   },
   "/defs-calculator": {
-    "lastmod": "2026-12-02",
-    "hash": "f9af65a668b180ae"
+    "lastmod": "2026-12-03",
+    "hash": "2476aeae13c8ed54"
   },
   "/demolition-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "56655cfb5c7c11fe"
+    "hash": "4ffd42d44d0487ba"
   },
   "/developers": {
     "lastmod": "2026-12-03",
-    "hash": "efb76dd2a9795447"
+    "hash": "6155e5e372908c2c"
   },
   "/developers/merchant-webhooks": {
     "lastmod": "2026-12-03",
-    "hash": "7d07f3cedc9c6247"
+    "hash": "56b042c925088adf"
   },
   "/diaspora-budget-tracker": {
     "lastmod": "2026-12-03",
-    "hash": "d46fb906f419a5ae"
+    "hash": "8c52eb5b0f6c9892"
   },
   "/diaspora-tracker": {
     "lastmod": "2026-12-03",
-    "hash": "5498c3db5df397f9"
+    "hash": "e5338ba2f824b2be"
   },
   "/disclaimer": {
     "lastmod": "2026-12-03",
-    "hash": "889fe654de0bf344"
+    "hash": "128657329a0b7377"
   },
   "/document-studio": {
-    "lastmod": "2026-12-02",
-    "hash": "e280e2d0979d9c30"
+    "lastmod": "2026-12-03",
+    "hash": "24371c835ec2012c"
   },
   "/doors-windows": {
     "lastmod": "2026-12-03",
-    "hash": "c00e224d445cd632"
+    "hash": "55d55cb4c5493394"
   },
   "/drainage-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "285ead0378a99e73"
+    "hash": "088cdb532bf3a537"
   },
   "/drywall-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "b863a595087d21b3"
+    "hash": "e2f21398c92e1372"
   },
   "/earthworks-cut-fill": {
     "lastmod": "2026-12-03",
-    "hash": "18f07523e87f1801"
+    "hash": "c2585820efa9ff62"
   },
   "/eifs-calculator": {
-    "lastmod": "2026-12-02",
-    "hash": "13e5ef47d480db46"
+    "lastmod": "2026-12-03",
+    "hash": "e7846980b2cdf7cc"
   },
   "/eifs-wall-estimator": {
-    "lastmod": "2026-12-02",
-    "hash": "37dc2b35f8befe3c"
+    "lastmod": "2026-12-03",
+    "hash": "d15adfa8455fd9f7"
   },
   "/electrical": {
     "lastmod": "2026-12-03",
-    "hash": "cedad2a6b7db5c67"
+    "hash": "4e14b2380c359b41"
   },
   "/electrical-conduit-wiring-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "2b2dd2c2ff119c1a"
+    "hash": "e54b25b678108d66"
   },
   "/engineering-standards": {
-    "lastmod": "2026-12-02",
-    "hash": "9d704e4f999103da"
+    "lastmod": "2026-12-03",
+    "hash": "f75c8bde4587471b"
   },
   "/es/learn/achieving-textured-finishes-techniques-tools": {
     "lastmod": "2026-11-10",
@@ -985,563 +989,579 @@
   },
   "/escrow": {
     "lastmod": "2026-12-03",
-    "hash": "07967bb03b93e9b8"
+    "hash": "7ebaff2b2525f4d7"
   },
   "/estimate-refresh": {
     "lastmod": "2026-12-03",
-    "hash": "5906f02ad1e025b2"
+    "hash": "9fce14445495fb6c"
   },
   "/etics-calculator": {
-    "lastmod": "2026-12-02",
-    "hash": "2dcb632a71ad3273"
+    "lastmod": "2026-12-03",
+    "hash": "226d419f2a1d71aa"
   },
   "/excavation": {
-    "lastmod": "2026-12-02",
-    "hash": "9c6ffe4f45a579ab"
+    "lastmod": "2026-12-03",
+    "hash": "4ab6583e4b5d784c"
   },
   "/faq": {
     "lastmod": "2026-12-03",
-    "hash": "5390795bb08768c4"
+    "hash": "3d33a89d4e746a77"
   },
   "/faq/beam-analysis": {
     "lastmod": "2026-12-03",
-    "hash": "e8612c663934ff67"
+    "hash": "9e0a04419b64d077"
   },
   "/faq/bim-ifc-import": {
     "lastmod": "2026-12-03",
-    "hash": "b507219d54c5e655"
+    "hash": "94484ac9834c078f"
   },
   "/faq/blueprint-takeoff": {
     "lastmod": "2026-12-03",
-    "hash": "02e4e2bb72ffd8f3"
+    "hash": "69c7549442aa134a"
   },
   "/faq/boq-generator": {
     "lastmod": "2026-12-03",
-    "hash": "f3f6686db91f674b"
+    "hash": "0a12aac7efc76b21"
   },
   "/faq/borehole-water-system": {
     "lastmod": "2026-12-03",
-    "hash": "693ddabf1a5ee126"
+    "hash": "a3ffb5da6ef80ef7"
   },
   "/faq/borehole-water-system-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "b0693c787c522d17"
+    "hash": "8f2b6ba7fd90fed7"
   },
   "/faq/build-to-roof-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "0c0975d49a72812d"
+    "hash": "cb5f653fd2c2149c"
+  },
+  "/faq/building-typology-comparison": {
+    "lastmod": "2026-12-03",
+    "hash": "22e5a03e2dc69cf7"
   },
   "/faq/carbon-footprint": {
     "lastmod": "2026-12-03",
-    "hash": "63262295d3b53e51"
+    "hash": "494263cedfec0a80"
   },
   "/faq/cash-flow-timeline": {
     "lastmod": "2026-12-03",
-    "hash": "5d82cadc8687c1dd"
+    "hash": "f6496d860cf2e37e"
   },
   "/faq/circular-reuse": {
     "lastmod": "2026-12-03",
-    "hash": "03ab894707c92ebb"
+    "hash": "60fac8c99fb48f6e"
   },
   "/faq/client-estimate": {
     "lastmod": "2026-12-03",
-    "hash": "e7742fd083ceb342"
+    "hash": "de3f8f5ac08ff2d3"
   },
   "/faq/code-reference": {
     "lastmod": "2026-12-03",
-    "hash": "c094aa9a35bf8dea"
+    "hash": "67c021efd4552f28"
   },
   "/faq/color-assistant": {
     "lastmod": "2026-12-03",
-    "hash": "7d233af6f86a4dce"
+    "hash": "a340b8a579fe161d"
   },
   "/faq/color-preview": {
     "lastmod": "2026-12-03",
-    "hash": "647ec203a79c4d14"
+    "hash": "a68015af59f7a2d9"
   },
   "/faq/concrete-takeoff-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "4dbe95b7d86f0001"
+    "hash": "fbf92830df0f540d"
   },
   "/faq/conduit-wiring-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "95bf2677fafdc45d"
+    "hash": "071ee9b78095eaa1"
   },
   "/faq/construction-sequence": {
     "lastmod": "2026-12-03",
-    "hash": "c39a22d56bced750"
+    "hash": "d4c52644831cd321"
   },
   "/faq/contractor-credit": {
     "lastmod": "2026-12-03",
-    "hash": "64b4ceeddc52c21a"
+    "hash": "aaf660154ff65c8e"
   },
   "/faq/conversational-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "5f5746af992229d2"
+    "hash": "551e71df8172bca7"
   },
   "/faq/count-vision": {
     "lastmod": "2026-12-03",
-    "hash": "26d98bb053fee0e8"
+    "hash": "fb20f05f56c729e6"
   },
   "/faq/defect-diagnosis": {
     "lastmod": "2026-12-03",
-    "hash": "d6e0d946d3a235d4"
+    "hash": "c88effe2c42deaa5"
   },
   "/faq/defs-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "5f43334e9cad2e07"
+    "hash": "b41908340b6036c4"
   },
   "/faq/demolition-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "6644d789984f39cb"
+    "hash": "992f875f61458802"
   },
   "/faq/diaspora-budget-tracker": {
     "lastmod": "2026-12-03",
-    "hash": "0dcfc0084c25d6ab"
+    "hash": "784e0b2ae598bd5a"
   },
   "/faq/doors-windows": {
     "lastmod": "2026-12-03",
-    "hash": "66535a6f5d41383d"
+    "hash": "2c63972fd18b07c1"
   },
   "/faq/drainage-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "a45f0e2340abd4e8"
+    "hash": "19f00d5fa284f946"
   },
   "/faq/drywall-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "ccde70f806a54696"
+    "hash": "a843df3f5d8a13ac"
   },
   "/faq/earthworks-cut-fill": {
     "lastmod": "2026-12-03",
-    "hash": "67d2393392cabdf6"
+    "hash": "63f2156c76cee0c9"
   },
   "/faq/eifs-wall-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "12311fb0b59bc512"
+    "hash": "1f87f9a5be8ecfc5"
   },
   "/faq/electrical": {
     "lastmod": "2026-12-03",
-    "hash": "bf007bef9caec82f"
+    "hash": "d249571dbab103d4"
   },
   "/faq/estimate-refresh": {
     "lastmod": "2026-12-03",
-    "hash": "231ee1f77e498fa6"
+    "hash": "16af8b5bbf963147"
   },
   "/faq/excavation": {
     "lastmod": "2026-12-03",
-    "hash": "9ed2c1c4ace613e5"
+    "hash": "8f2345cf0650f411"
   },
   "/faq/fence-block-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "7112f8ea1a9442f5"
+    "hash": "1fbdbbd0eadfe6a3"
   },
   "/faq/field-sync": {
     "lastmod": "2026-12-03",
-    "hash": "5fded7a89f3f5959"
+    "hash": "6146b40c333a4eed"
   },
   "/faq/finish-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "08f9e721dee05581"
+    "hash": "f4ca52a432e3362e"
   },
   "/faq/flooring": {
     "lastmod": "2026-12-03",
-    "hash": "3854277e430f973f"
+    "hash": "c443d990ba5b08bf"
   },
   "/faq/foundation-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "67e507ac3c899b2d"
+    "hash": "d2f0149592eb3d65"
   },
   "/faq/foundation-designer": {
     "lastmod": "2026-12-03",
-    "hash": "89a59cbeff5261af"
+    "hash": "c11d7a192fb78aca"
   },
   "/faq/four-view-envelope": {
     "lastmod": "2026-12-03",
-    "hash": "3f243039fafa9fdc"
+    "hash": "03d84a345df173f7"
   },
   "/faq/generator": {
     "lastmod": "2026-12-03",
-    "hash": "078666a0e7dac1a2"
+    "hash": "f3dc3b5e1bb4f7c3"
   },
   "/faq/german-floor-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "66a49e1279fe0f70"
+    "hash": "7b5c18b2595ad783"
   },
   "/faq/global-site-safety-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "ff1cdf4a43ac26ba"
+    "hash": "06ea442bac415f01"
   },
   "/faq/heat-comfort": {
     "lastmod": "2026-12-03",
-    "hash": "0bfecc44daf10179"
+    "hash": "f70b4524f49ef6d5"
   },
   "/faq/icf-wall-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "b4cb0c22c73594ed"
+    "hash": "ab5b6c0857d9ce1b"
   },
   "/faq/increte-flooring-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "58026591500b24db"
+    "hash": "7adee41d51072670"
   },
   "/faq/insulation-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "110a3a6f04554fe2"
+    "hash": "87c7f7cafcff148e"
   },
   "/faq/joinery-metalwork": {
     "lastmod": "2026-12-03",
-    "hash": "089dfe0d94583ec3"
+    "hash": "29eb70c4074ade80"
   },
   "/faq/labour-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "56cdaf71c9facc62"
+    "hash": "aca85ecae8c2ba7c"
   },
   "/faq/maintenance-planner": {
     "lastmod": "2026-12-03",
-    "hash": "db757a12b2bb679b"
+    "hash": "8cf698bfcf548160"
   },
   "/faq/margin-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "02979bf7142f83a7"
+    "hash": "1e22e0429caddcd1"
   },
   "/faq/masonry-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "b6a06894f5977ab6"
+    "hash": "4419419271a9f248"
   },
   "/faq/material-advisor": {
     "lastmod": "2026-12-03",
-    "hash": "2ae8502ce798abed"
+    "hash": "a917813de2ad1927"
   },
   "/faq/material-price-index": {
     "lastmod": "2026-12-03",
-    "hash": "3ef142affdb0cf49"
+    "hash": "ce3c3c581c568a66"
   },
   "/faq/material-prices": {
     "lastmod": "2026-12-03",
-    "hash": "66cb9419cd80ac52"
+    "hash": "3602262ba3570356"
   },
   "/faq/mathematical-plan-elevation": {
     "lastmod": "2026-12-03",
-    "hash": "973bb1cfa865a529"
+    "hash": "1bf090bae78be0b3"
   },
   "/faq/measurement-converter": {
     "lastmod": "2026-12-03",
-    "hash": "b0717cd21a74d194"
+    "hash": "50a78bc63cadc7c5"
   },
   "/faq/mobilisation": {
     "lastmod": "2026-12-03",
-    "hash": "98cc0b40898b288c"
+    "hash": "c1c75eedd2707851"
   },
   "/faq/paint-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "4d41ddbed98e34d9"
+    "hash": "931644b66b532eb6"
   },
   "/faq/paint-comparison": {
     "lastmod": "2026-12-03",
-    "hash": "2617f0c93eac3153"
+    "hash": "8295eebf22e8fd18"
   },
   "/faq/painting-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "af66276cb361d7f0"
+    "hash": "2bdbaab678ea526c"
   },
   "/faq/paving-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "92e33ca776791be9"
+    "hash": "00ef5053b20897ea"
   },
   "/faq/photo-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "46abed7dd9e7accd"
+    "hash": "9e7c092d215e9c16"
   },
   "/faq/plaster-render-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "ea6367e3cd8654f5"
+    "hash": "8d26d2c13e2e7ee6"
   },
   "/faq/plastering-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "c1724e4b751b63f6"
+    "hash": "db06bb7f93a0945d"
   },
   "/faq/plumbing": {
     "lastmod": "2026-12-03",
-    "hash": "449ae4b9bed37d77"
+    "hash": "6495bdbfd299bccc"
   },
   "/faq/pop-ceiling-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "aa46de19a95e2e4d"
+    "hash": "5e5a2c836a9b8bc4"
   },
   "/faq/preliminaries": {
     "lastmod": "2026-12-03",
-    "hash": "fc72fe5f8dbd1e78"
+    "hash": "2e9eba649ad6675e"
   },
   "/faq/project-timeline": {
     "lastmod": "2026-12-03",
-    "hash": "2485982b7105682d"
+    "hash": "e4ab57816c3fdab8"
   },
   "/faq/quote-check": {
     "lastmod": "2026-12-03",
-    "hash": "914db886c19e6970"
+    "hash": "b7bfab1a6226163f"
   },
   "/faq/quotes": {
     "lastmod": "2026-12-03",
-    "hash": "8e1c2998467992e3"
+    "hash": "19d2b5ac1bbe9115"
   },
   "/faq/regional-cost-index": {
     "lastmod": "2026-12-03",
-    "hash": "3f44313a7dfa1987"
+    "hash": "9e383452aa2b3796"
   },
   "/faq/reinforcement": {
     "lastmod": "2026-12-03",
-    "hash": "f2265e30111f72f8"
+    "hash": "c2a329ec65b41a4f"
   },
   "/faq/renovation-ceilings": {
     "lastmod": "2026-12-03",
-    "hash": "a17fed3ec6301bf3"
+    "hash": "309dacfc1ae6c8b2"
   },
   "/faq/renovation-electrical-points": {
     "lastmod": "2026-12-03",
-    "hash": "b24cce4e2528b905"
+    "hash": "70438223833eff5f"
   },
   "/faq/renovation-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "d419fcb4a23a8e50"
+    "hash": "26b3d23c6df4f551"
   },
   "/faq/renovation-flooring": {
     "lastmod": "2026-12-03",
-    "hash": "314a01d0b79c56b5"
+    "hash": "05ac99957c92c263"
   },
   "/faq/renovation-plastering": {
     "lastmod": "2026-12-03",
-    "hash": "859975b77d414558"
+    "hash": "b7912fbbde8a2880"
   },
   "/faq/renovation-plumbing-points": {
     "lastmod": "2026-12-03",
-    "hash": "51b296ca4f661f92"
+    "hash": "3fadd050a1ff7857"
   },
   "/faq/renovation-repaint": {
     "lastmod": "2026-12-03",
-    "hash": "81353d0883ba8e07"
+    "hash": "a62c2c6f0e8d5063"
   },
   "/faq/renovation-screed": {
     "lastmod": "2026-12-03",
-    "hash": "16ebb15fbbae7cb9"
+    "hash": "2d33e96539a76d92"
   },
   "/faq/renovation-strip-out": {
     "lastmod": "2026-12-03",
-    "hash": "2ca0a9e7d440d94d"
+    "hash": "c1c353004c121bd8"
   },
   "/faq/renovation-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "4dd218876be7d21f"
+    "hash": "14b2fb7e03f97614"
   },
   "/faq/renovation-waste": {
     "lastmod": "2026-12-03",
-    "hash": "7bb765cdba5b0908"
+    "hash": "66ef16a5aac1790b"
   },
   "/faq/retaining-wall-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "df17d0ec49e84344"
+    "hash": "de3793b113bdb4b3"
+  },
+  "/faq/roof-covering": {
+    "lastmod": "2026-12-03",
+    "hash": "9ec3a67f9b72f7a6"
   },
   "/faq/roof-framing-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "5afb029de5239fed"
+    "hash": "8f41bf4af53f2bca"
+  },
+  "/faq/roof-geometry-editor": {
+    "lastmod": "2026-12-03",
+    "hash": "1442854a0dcd7ee9"
   },
   "/faq/scaffolding": {
     "lastmod": "2026-12-03",
-    "hash": "28d3030103f9090e"
+    "hash": "2b5f8cccc420f965"
   },
   "/faq/screeding-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "f94a2679c2ebe82a"
+    "hash": "e8b284bf9ffbb9e4"
   },
   "/faq/section-properties": {
     "lastmod": "2026-12-03",
-    "hash": "85103719a06e704b"
+    "hash": "76e1fee9e2d5ba70"
   },
   "/faq/septic-sizing-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "59e7958455434c93"
+    "hash": "62776d472f966ae8"
   },
   "/faq/site-clearance": {
     "lastmod": "2026-12-03",
-    "hash": "81d908ddd8a4aed1"
+    "hash": "49b3a8b00742861c"
   },
   "/faq/smart-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "93f6743a76222c36"
+    "hash": "db87f45abdb23418"
   },
   "/faq/soffit-gutter-cost-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "d850990ddc648191"
+    "hash": "49d9431945f8950a"
   },
   "/faq/solar-pv-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "bff376ae549acb91"
+    "hash": "283c3cf53a1b93ea"
   },
   "/faq/steel-beam-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "f86a1a22f2cd5ec3"
+    "hash": "c9b8fbe8fe51dfc4"
   },
   "/faq/steel-weight": {
     "lastmod": "2026-12-03",
-    "hash": "c026cc9a33b957d8"
+    "hash": "3abfb4a2cc3bd5f3"
   },
   "/faq/stormwater-soakaway": {
     "lastmod": "2026-12-03",
-    "hash": "aba74e0bf07d8f32"
+    "hash": "2274fef651b81d1c"
   },
   "/faq/structural-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "8416a81ae5d7afa5"
+    "hash": "f7281e7dfc786c3a"
   },
   "/faq/surface-assessment": {
     "lastmod": "2026-12-03",
-    "hash": "9d6f1a1cef21c343"
+    "hash": "a321e1c754330d5a"
+  },
+  "/faq/suspended-slab-stair": {
+    "lastmod": "2026-12-03",
+    "hash": "97d8cf373d1ab785"
   },
   "/faq/tall-building-structure": {
     "lastmod": "2026-12-03",
-    "hash": "6914d1628cd6a751"
+    "hash": "69247c746b91dbbd"
   },
   "/faq/temporary-works-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "4c7f8dbb4f5b5cb8"
+    "hash": "1cda978d48bc99a6"
   },
   "/faq/tile-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "94ad9e80975ed0ea"
+    "hash": "7bed018fb472dc74"
   },
   "/faq/timber-frame": {
     "lastmod": "2026-12-03",
-    "hash": "4af04460bbd460da"
+    "hash": "6a1e13592af4fa61"
   },
   "/faq/tv-console-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "a9a011c0ad1c3c23"
+    "hash": "633fa4e787dd5105"
   },
   "/faq/us-framing-drywall": {
     "lastmod": "2026-12-03",
-    "hash": "dbce35fdeaf857d9"
+    "hash": "809d79b4205b3d2f"
   },
   "/faq/using-frelux": {
     "lastmod": "2026-12-03",
-    "hash": "1e787eefbf1cd261"
+    "hash": "fafa36336ae7be3d"
   },
   "/faq/wall-finish-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "e6c53171c8256e8b"
+    "hash": "bd7e0837cbf52284"
   },
   "/faq/wallpaper-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "5d4b591d81d35fb0"
+    "hash": "3525970d38d5a833"
   },
   "/faq/warranty-certificate": {
     "lastmod": "2026-12-03",
-    "hash": "50a5dea0b665b5de"
+    "hash": "f3d519d76b942e51"
   },
   "/faq/water-tower-staging-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "c6417a02deeb2cfb"
+    "hash": "1ffc7e1c2369fba9"
   },
   "/faq/waterproofing": {
     "lastmod": "2026-12-03",
-    "hash": "ea5fdaff98d6a0db"
+    "hash": "f3bf55c8735ef868"
   },
   "/faq/window-blinds": {
     "lastmod": "2026-12-03",
-    "hash": "2185c4e0945924b5"
+    "hash": "dea25c7174fee357"
   },
   "/feedback": {
     "lastmod": "2026-12-03",
-    "hash": "fef9bafba9918f1e"
+    "hash": "c50d884c9d2ab0fa"
   },
   "/fence-block-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "3058aed4d709ce09"
+    "hash": "50fdd20a60d471f1"
   },
   "/field-sync": {
     "lastmod": "2026-12-03",
-    "hash": "e048502bd0c9f3dd"
+    "hash": "4c5c4d4a53ccd6a1"
   },
   "/finish-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "c4adfdbedc500c49"
+    "hash": "5eedc90ad9edff25"
   },
   "/flooring": {
     "lastmod": "2026-12-03",
-    "hash": "f00631049d994a1c"
+    "hash": "afba909b8b2c45f7"
   },
   "/foundation": {
     "lastmod": "2026-12-03",
-    "hash": "dbce2f53b6f6db4f"
+    "hash": "46fe0a99a6b71736"
   },
   "/foundation-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "202c2c59dcd90aeb"
+    "hash": "777a637dcd0324e7"
   },
   "/four-view-envelope": {
-    "lastmod": "2026-12-02",
-    "hash": "537c9da46a8422e9"
+    "lastmod": "2026-12-03",
+    "hash": "c323180e0939746a"
   },
   "/gallery": {
     "lastmod": "2026-12-03",
-    "hash": "562e67826769710d"
+    "hash": "fe975cee57e0dd46"
   },
   "/generator": {
     "lastmod": "2026-12-03",
-    "hash": "6e45431088dff19b"
+    "hash": "961b512a6f445922"
   },
   "/german-floor-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "b624dbd72e6f30a7"
+    "hash": "06e10bc82009254c"
   },
   "/global-markets": {
     "lastmod": "2026-12-03",
-    "hash": "cb9d39e4aa949c51"
+    "hash": "183251a7d3f0f82d"
   },
   "/global-site-safety-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "88a040e11ce2a100"
+    "hash": "81ae81aae4fb960a"
   },
   "/glossary": {
     "lastmod": "2026-12-03",
-    "hash": "8ab81fbd7ad70948"
+    "hash": "1145176ead46f06a"
   },
   "/heat-comfort": {
     "lastmod": "2026-12-03",
-    "hash": "8bc4ce5c75123ff4"
+    "hash": "8a90e4a1ba35fef9"
   },
   "/icf-calculator": {
-    "lastmod": "2026-12-02",
-    "hash": "5c45631abc0a0f0a"
+    "lastmod": "2026-12-03",
+    "hash": "eaa3d4219194eb89"
   },
   "/icf-wall-estimator": {
-    "lastmod": "2026-12-02",
-    "hash": "c96c1c8d35a4df85"
+    "lastmod": "2026-12-03",
+    "hash": "1ac9b783148e71a0"
   },
   "/image-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "3b8e82899b887107"
+    "hash": "1b83e90f1ba983bf"
   },
   "/increte-flooring-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "4397eb2ae1877c8a"
+    "hash": "26bbfb0d694f4685"
   },
   "/insulation-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "257f7dd425657f69"
+    "hash": "00d29ed0b164c05d"
   },
   "/intelligence": {
-    "lastmod": "2026-12-02",
-    "hash": "67abcddaa4ac7a88"
+    "lastmod": "2026-12-03",
+    "hash": "304dfc6fcae4c82a"
   },
   "/joinery-metalwork": {
     "lastmod": "2026-12-03",
-    "hash": "abd4608a1b0cc1e3"
+    "hash": "9df609f76b9783f9"
   },
   "/labour-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "1b97e0767cfa042a"
+    "hash": "000f08ade5118121"
   },
   "/learn": {
     "lastmod": "2026-12-03",
-    "hash": "1e0bc931419c3d23"
+    "hash": "8c9516aa09edf73f"
   },
   "/learn/a-practical-quality-control-checklist-for-reinforcement-estimates": {
     "lastmod": "2026-11-10",
@@ -1577,7 +1597,7 @@
   },
   "/learn/build-in-nigeria-from-abroad": {
     "lastmod": "2026-12-03",
-    "hash": "07aef75efb507519"
+    "hash": "a0394646e7265fa6"
   },
   "/learn/building-in-the-rainy-season": {
     "lastmod": "2026-11-10",
@@ -1812,8 +1832,8 @@
     "hash": "73dbf75ab99090bc"
   },
   "/learn/glossary": {
-    "lastmod": "2026-12-02",
-    "hash": "e8ed47d7a8971ea9"
+    "lastmod": "2026-12-03",
+    "hash": "3b805835b4ffd824"
   },
   "/learn/how-natural-light-changes-paint-colour": {
     "lastmod": "2026-11-10",
@@ -3377,2206 +3397,2218 @@
   },
   "/maintenance-planner": {
     "lastmod": "2026-12-03",
-    "hash": "709f366ebaf3f67c"
+    "hash": "ccae320437d65b09"
   },
   "/map": {
     "lastmod": "2026-12-03",
-    "hash": "a44b21f5537c9ebb"
+    "hash": "1fa926bd5a4bcd47"
   },
   "/margin-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "f1bf3de9875fa73a"
+    "hash": "2a592134038a4ce0"
   },
   "/market-intelligence": {
     "lastmod": "2026-12-03",
-    "hash": "977a05b11c2ef111"
+    "hash": "6017349ea762fee1"
   },
   "/market-intelligence/companies": {
     "lastmod": "2026-12-03",
-    "hash": "9a266768d5e417b0"
+    "hash": "aa5ce7699e353c3c"
   },
   "/market-intelligence/investment": {
     "lastmod": "2026-12-03",
-    "hash": "a03380af3a162f8f"
+    "hash": "33dc6efbc965355a"
   },
   "/market-intelligence/materials": {
     "lastmod": "2026-12-03",
-    "hash": "dad29814e9d1a864"
+    "hash": "c2431f905421138b"
   },
   "/market-intelligence/news": {
     "lastmod": "2026-12-03",
-    "hash": "7fd3c2eccec82b15"
+    "hash": "5424c4d673876b67"
   },
   "/market-intelligence/stocks": {
     "lastmod": "2026-12-03",
-    "hash": "d02c824c9514454a"
+    "hash": "72819995a79c7f00"
   },
   "/market-intelligence/trends": {
     "lastmod": "2026-12-03",
-    "hash": "183fedc7e9422b04"
+    "hash": "f075b6f26c1e1958"
   },
   "/market/ae": {
     "lastmod": "2026-12-03",
-    "hash": "6aae0c487c5643ca"
+    "hash": "6eb766848cb824f4"
   },
   "/market/ae/templates": {
     "lastmod": "2026-12-03",
-    "hash": "796ac50c84490bd6"
+    "hash": "3b99304174e9802e"
   },
   "/market/ae/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "fdc11c76d10f86d9"
+    "hash": "d5d114ad91d34f42"
   },
   "/market/ae/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "6f071f7a7b03a478"
+    "hash": "88998745df75c687"
   },
   "/market/ae/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ed15c289d862502f"
+    "hash": "e187511fa30dc8a6"
   },
   "/market/ae/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "6117e915dd1e1c68"
+    "hash": "7b28c8059ccba442"
   },
   "/market/ae/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "11ee547004a148a7"
+    "hash": "679324ac1aab31de"
   },
   "/market/ae/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "5e80cde45b2f692a"
+    "hash": "a87ff015a51be5f9"
   },
   "/market/ae/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "983201ef66bbcf88"
+    "hash": "cd73fa213450818b"
   },
   "/market/ae/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "e88fd94524858b61"
+    "hash": "387eefba550c35a9"
   },
   "/market/ae/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "b400c4125a5414a6"
+    "hash": "5e68792ef9c34321"
   },
   "/market/ae/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "d4adba00fe61c221"
+    "hash": "68f3c6d8e24bd0f0"
   },
   "/market/au": {
     "lastmod": "2026-12-03",
-    "hash": "25e214486294d4ca"
+    "hash": "c533642f0f3e5b58"
   },
   "/market/au/templates": {
     "lastmod": "2026-12-03",
-    "hash": "6c83fb813b938590"
+    "hash": "48922851908709ab"
   },
   "/market/au/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "966a8829f32a90f5"
+    "hash": "c5ccd2db9d3aecce"
   },
   "/market/au/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "d894c5aeeb8b9178"
+    "hash": "1df811610eec687b"
   },
   "/market/au/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "1453bd86858b3619"
+    "hash": "eb6fc002d8c60b65"
   },
   "/market/au/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ef353046c0fa1ebd"
+    "hash": "cd93991bf3b62913"
   },
   "/market/au/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "6188a39a31fd0700"
+    "hash": "247a8b932a0ffbea"
   },
   "/market/au/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "041a6905263b19e2"
+    "hash": "803b29c0c8752cc7"
   },
   "/market/au/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "97df0b63977c37f1"
+    "hash": "d00d1acbbeab77f8"
   },
   "/market/au/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "cc61df9422c9dda4"
+    "hash": "785e71b7948260cb"
   },
   "/market/au/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ae0aaa6ef56737ae"
+    "hash": "bd075c9692c5ad01"
   },
   "/market/au/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "c7bb92b198661d88"
+    "hash": "5507374da17d68e2"
   },
   "/market/br": {
     "lastmod": "2026-12-03",
-    "hash": "7844460d660f0246"
+    "hash": "a2fa31f4d4bc93b9"
   },
   "/market/br/templates": {
     "lastmod": "2026-12-03",
-    "hash": "42449403483e2d38"
+    "hash": "1977f5c909296004"
   },
   "/market/br/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "528707d50931cac7"
+    "hash": "7416574fd2384b8b"
   },
   "/market/br/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "9f0d5e58e0a77b99"
+    "hash": "f293061d8028b9b9"
   },
   "/market/br/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "06879e8cb812b853"
+    "hash": "04c2680c4e35da3e"
   },
   "/market/br/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "027ba47542d6f8c6"
+    "hash": "916a92e7fe2d315d"
   },
   "/market/br/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "039dd085ee161c6d"
+    "hash": "20d48d336a4d5783"
   },
   "/market/br/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "80a0cb865a275c74"
+    "hash": "437d35494dced320"
   },
   "/market/br/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "51c06d726dd61efb"
+    "hash": "2a616af809bdbc3a"
   },
   "/market/br/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "9c6fef0188e850d9"
+    "hash": "c83112a59c8834fa"
   },
   "/market/br/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "1b78485638101a77"
+    "hash": "89796da902325e5a"
   },
   "/market/br/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "5766c1226df62ec8"
+    "hash": "d5d075353705b38e"
   },
   "/market/ca": {
     "lastmod": "2026-12-03",
-    "hash": "fffdfb0035542ced"
+    "hash": "cdfa70a84fa4c07f"
   },
   "/market/ca/templates": {
     "lastmod": "2026-12-03",
-    "hash": "126ca0e395f30351"
+    "hash": "7d0ff599ac8e393d"
   },
   "/market/ca/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "1534704941370b0f"
+    "hash": "e7b637b0e4b9dbb3"
   },
   "/market/ca/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "fb35b725b964f0bf"
+    "hash": "214ea3a474692755"
   },
   "/market/ca/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "a6c3b11c6526585b"
+    "hash": "c99a06432926687d"
   },
   "/market/ca/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ffa91fd41ab03e2c"
+    "hash": "2d273a219c86bf68"
   },
   "/market/ca/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "bb7f6d1ff7e22b92"
+    "hash": "3b6aa4faab9b773e"
   },
   "/market/ca/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "09f7eac37373ddd6"
+    "hash": "7e47bce0598b8bf7"
   },
   "/market/ca/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "e027f3cb5010f1a8"
+    "hash": "102aa970caac8517"
   },
   "/market/ca/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "e3c03fc947c9f9d4"
+    "hash": "8f90909644195ad0"
   },
   "/market/ca/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "401a094a11d0176e"
+    "hash": "fbe894efb317d535"
   },
   "/market/ca/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "0646392ceaede579"
+    "hash": "7ee932f80de5cc0b"
   },
   "/market/ch": {
     "lastmod": "2026-12-03",
-    "hash": "edfb45e624dd32db"
+    "hash": "62aa341b70957261"
   },
   "/market/ch/templates": {
     "lastmod": "2026-12-03",
-    "hash": "fba95f8c23a606ad"
+    "hash": "67a8235cdd0ae35c"
   },
   "/market/ch/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "58a87ab85fad4c5f"
+    "hash": "6586c947d8018aea"
   },
   "/market/ch/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "84149cce04c22780"
+    "hash": "e4d90be9674ea7f0"
   },
   "/market/ch/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "9fb8a41ea60a4823"
+    "hash": "7c55178abc3e1979"
   },
   "/market/ch/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "6cc6897bd3f1c747"
+    "hash": "86ee25b095560323"
   },
   "/market/ch/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "8a0f8b4665d2fa0c"
+    "hash": "d1ff45521ce0dfb8"
   },
   "/market/ch/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "8d5f2c44e0ec418b"
+    "hash": "a3abc647c9dff702"
   },
   "/market/ch/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "47fbcf0fa79c209e"
+    "hash": "d82f34da094104e3"
   },
   "/market/ch/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "06c0b44c5a22ec43"
+    "hash": "549565cdd55acbe0"
   },
   "/market/ch/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "186adadd3f9d0657"
+    "hash": "8fa6ee768986d627"
   },
   "/market/ch/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "c1eea4a6684d6229"
+    "hash": "aab37f451bb891c9"
   },
   "/market/ci": {
     "lastmod": "2026-12-03",
-    "hash": "59968435d3011c68"
+    "hash": "b3e000a4df2ff472"
   },
   "/market/ci/templates": {
     "lastmod": "2026-12-03",
-    "hash": "759c92d1bf8ab44d"
+    "hash": "778e009f3d543d9b"
   },
   "/market/ci/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "23e9dc791f0cc7a8"
+    "hash": "64137d73ff734b4c"
   },
   "/market/ci/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "be4d540d0ebe9285"
+    "hash": "6268f7410aef8c92"
   },
   "/market/ci/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "0926c0571c0cbb8c"
+    "hash": "3d38045e6019b9f7"
   },
   "/market/ci/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "bd8aca4160259207"
+    "hash": "36b3591620f05f5d"
   },
   "/market/ci/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "26c3a8dea7027a36"
+    "hash": "44bbbe7179aeeb6d"
   },
   "/market/ci/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "56c53156e5794c7b"
+    "hash": "6d2afde4e8d77fcb"
   },
   "/market/ci/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ed5f52bee2ddef26"
+    "hash": "157dec5e3aae5e53"
   },
   "/market/ci/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "b8e5a0ec3a6f6ebb"
+    "hash": "a40ceea320bbdaf0"
   },
   "/market/ci/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "1907be0eec9a226a"
+    "hash": "3bb3a37a34c609ee"
   },
   "/market/ci/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "c4894e4c4e046751"
+    "hash": "3e57e313057069c9"
   },
   "/market/cn": {
     "lastmod": "2026-12-03",
-    "hash": "290c897c0e046487"
+    "hash": "1051fc594c0c1468"
   },
   "/market/de": {
     "lastmod": "2026-12-03",
-    "hash": "bf6edd708cc440b6"
+    "hash": "a7e02f1bea74326c"
   },
   "/market/de/templates": {
     "lastmod": "2026-12-03",
-    "hash": "ead4bc375820e635"
+    "hash": "b01bb60f64643b17"
   },
   "/market/de/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "b332388acfc2ba7e"
+    "hash": "304b07c911f9a565"
   },
   "/market/de/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "848734437c20ddb4"
+    "hash": "984685fc617688c7"
   },
   "/market/de/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "3435c7e77e6c5500"
+    "hash": "be9e8788452534db"
   },
   "/market/de/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "a742b3125ae0185c"
+    "hash": "b7d61e319b29df71"
   },
   "/market/de/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "299b1bac41fffbb9"
+    "hash": "7b55859b751f8126"
   },
   "/market/de/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "dd41a805fac0250e"
+    "hash": "24bdc869c2fd8064"
   },
   "/market/de/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "c71a0227972b6f37"
+    "hash": "65e9e4dce8de91d4"
   },
   "/market/de/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "774cff07dfd964f7"
+    "hash": "e47e6aa2a3af528b"
   },
   "/market/de/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "aa2f30eabc7f5428"
+    "hash": "bc142ddc57d46523"
   },
   "/market/de/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "98b78b322b6012f0"
+    "hash": "c19ee9c333bcdd25"
   },
   "/market/eg": {
     "lastmod": "2026-12-03",
-    "hash": "4c81efc630f89f51"
+    "hash": "851d119b25582ae5"
   },
   "/market/eg/templates": {
     "lastmod": "2026-12-03",
-    "hash": "20d207625d223de4"
+    "hash": "87f163e6e43e2c55"
   },
   "/market/eg/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "5d586f50e8b647c2"
+    "hash": "b11b5448989e24ec"
   },
   "/market/eg/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "091fa5c253705d02"
+    "hash": "1fa1ae050fcf7c48"
   },
   "/market/eg/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "d7a99a8045f51d5f"
+    "hash": "e938c19e54a78026"
   },
   "/market/eg/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "6a52589c3311a098"
+    "hash": "70c110a4d98fd9ca"
   },
   "/market/eg/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "dfab2c661a92df89"
+    "hash": "a35008336f884601"
   },
   "/market/eg/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "2df36449553a51de"
+    "hash": "a6ca0c06c62ec476"
   },
   "/market/eg/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "7a8c4e1cfd7b5219"
+    "hash": "3c9f9d3dbd23c0be"
   },
   "/market/eg/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "3752ec7d805f4c1b"
+    "hash": "e0ffbff1aed59a57"
   },
   "/market/eg/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "6aae121fcd6d468e"
+    "hash": "6cbe7c99fba74bba"
   },
   "/market/eg/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "060f28f703029408"
+    "hash": "39cc2c44f5c89a40"
   },
   "/market/es": {
     "lastmod": "2026-12-03",
-    "hash": "be1bf32edb7fd4ce"
+    "hash": "00e9d2fae23c354b"
   },
   "/market/es/templates": {
     "lastmod": "2026-12-03",
-    "hash": "4a53591703f445ae"
+    "hash": "d595b1304e544fcd"
   },
   "/market/es/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "92fe61f3677c14fa"
+    "hash": "4d5506dde3235281"
   },
   "/market/es/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "1010ab67308a23ae"
+    "hash": "8a60e036215ea02a"
   },
   "/market/es/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "f97f909ed0e52f30"
+    "hash": "6cdbaaf8069d0728"
   },
   "/market/es/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "d020d0455e772e64"
+    "hash": "ce650a553f8129a1"
   },
   "/market/es/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "71097605e0981ff4"
+    "hash": "0d3215cd534a71f4"
   },
   "/market/es/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "d47b77832ebde294"
+    "hash": "5c13d1fe882e5398"
   },
   "/market/es/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "7370b16ca573156f"
+    "hash": "58daf4af0947f1d2"
   },
   "/market/es/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "1c44cc9c945c9d76"
+    "hash": "11e20740815c7488"
   },
   "/market/es/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "5854ad9abffdc79d"
+    "hash": "9967edcda7bf3926"
   },
   "/market/es/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "19dc08fc9ba6e96a"
+    "hash": "2bcdffd1812a5b5d"
   },
   "/market/et": {
     "lastmod": "2026-12-03",
-    "hash": "9b6e45f52d15c124"
+    "hash": "3cb3a4a5aa35a2d5"
   },
   "/market/et/templates": {
     "lastmod": "2026-12-03",
-    "hash": "53e9c802440409cb"
+    "hash": "5cff3f28057f3b27"
   },
   "/market/et/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "9be959fce117a3cb"
+    "hash": "49792afbe58868c1"
   },
   "/market/et/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "6fc371f340b130dd"
+    "hash": "d186297d8026f75e"
   },
   "/market/et/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "2c4550e177b872d6"
+    "hash": "52d40c5a8eed1654"
   },
   "/market/et/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "51781b01b897bd12"
+    "hash": "97c6b337517ed021"
   },
   "/market/et/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "a36ba4267869777b"
+    "hash": "eb5e71fbf81be736"
   },
   "/market/et/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "fcd0bbf2cd4ee09a"
+    "hash": "5f1216b8ec042537"
   },
   "/market/et/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "b156f1f52d106cdb"
+    "hash": "5a8779c50d5fe4e1"
   },
   "/market/et/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "67b72d915c2c13b7"
+    "hash": "b12ec33e6b1c7d82"
   },
   "/market/et/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "3895e154f3a0ad78"
+    "hash": "d08aa4e0b7ed1b47"
   },
   "/market/et/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "bbb1ece70e60338a"
+    "hash": "e28c2e21ec6e37b3"
   },
   "/market/fr": {
     "lastmod": "2026-12-03",
-    "hash": "fc8d30eed8cf38b9"
+    "hash": "0fb59cc4688780b1"
   },
   "/market/fr/templates": {
     "lastmod": "2026-12-03",
-    "hash": "1c2e6893bb8799f1"
+    "hash": "e89e480530d0abe3"
   },
   "/market/fr/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "deb1fa5a950f2f93"
+    "hash": "f5129f93d7ccd109"
   },
   "/market/fr/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "b5c081ae0e6460e5"
+    "hash": "e1789baa11ab8723"
   },
   "/market/fr/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ee544b08eac13126"
+    "hash": "4eed4b99e047d9ef"
   },
   "/market/fr/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "64dce0cfee30b0e6"
+    "hash": "8f12024bc3383919"
   },
   "/market/fr/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "43c2f710161447c9"
+    "hash": "ca0e61a37ef3c5b1"
   },
   "/market/fr/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "2408cfb100c1c488"
+    "hash": "50b1482ed1669ec0"
   },
   "/market/fr/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "048dea1c54681d7a"
+    "hash": "c8f80e7234158bc4"
   },
   "/market/fr/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "c0750aa5574ecce5"
+    "hash": "ececbcdf32b988b9"
   },
   "/market/fr/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "9cd15dd85a3b5561"
+    "hash": "2d1b69c34b133831"
   },
   "/market/fr/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "d957d03faa7ba997"
+    "hash": "ec5f71a69a8310b2"
   },
   "/market/gb": {
     "lastmod": "2026-12-03",
-    "hash": "bd550c8f9ba7e68c"
+    "hash": "d3b107a1eaad6773"
   },
   "/market/gb/templates": {
     "lastmod": "2026-12-03",
-    "hash": "2c92b73631de0853"
+    "hash": "49a14c8288412cb4"
   },
   "/market/gb/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "5e4627fe11ef7e2e"
+    "hash": "bed14a1b759857ef"
   },
   "/market/gb/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "f8401cc49f54561d"
+    "hash": "1aed9d9ba790f242"
   },
   "/market/gb/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "a7d9411d17c129cf"
+    "hash": "f26a241430f98c86"
   },
   "/market/gb/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ed5cd404b179608d"
+    "hash": "6bc06c91e4d9569b"
   },
   "/market/gb/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "14c1320a91b75b48"
+    "hash": "33714234fb270798"
   },
   "/market/gb/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ede15cd9655dd634"
+    "hash": "22aacb52bcac98a5"
   },
   "/market/gb/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "4eb0369d30af01fe"
+    "hash": "b12967bf8a2dab5a"
   },
   "/market/gb/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "89ddba500a9fb085"
+    "hash": "295b45f1b20e1273"
   },
   "/market/gb/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "3263b0e5891b6541"
+    "hash": "0535252a14ccce6f"
   },
   "/market/gb/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "084463bcf8f3b412"
+    "hash": "187c0314ce04f724"
   },
   "/market/gh": {
     "lastmod": "2026-12-03",
-    "hash": "b1d412a6b0ec4177"
+    "hash": "a1d3d6a18db39832"
   },
   "/market/gh/templates": {
     "lastmod": "2026-12-03",
-    "hash": "fc0d34709a15e5c1"
+    "hash": "e0bf8e36bde8667d"
   },
   "/market/gh/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "06e82aa3f6eba4ba"
+    "hash": "1c8d6ff28e173aa5"
   },
   "/market/gh/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "34bab6e23468be70"
+    "hash": "d690734959b15e50"
   },
   "/market/gh/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "a3f9a0c7b33d700f"
+    "hash": "92733bd4eff0250f"
   },
   "/market/gh/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "3a1c3f3174cd94d5"
+    "hash": "63371692a6487e48"
   },
   "/market/gh/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "83acbd85111442f4"
+    "hash": "7a4b0dea8d3687e7"
   },
   "/market/gh/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "d018e61089285514"
+    "hash": "fcb315318ed391a3"
   },
   "/market/gh/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "9e1a57ea7bfc7b5d"
+    "hash": "99c993ba1aea2a0c"
   },
   "/market/gh/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "60f21f80fee86c14"
+    "hash": "7ea2bec6798c3138"
   },
   "/market/gh/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "571aee67ec10dd07"
+    "hash": "bb5955d9b01bd4e8"
   },
   "/market/gh/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "a9ec1020e59c2f19"
+    "hash": "e9561c12e5ff911a"
   },
   "/market/id": {
     "lastmod": "2026-12-03",
-    "hash": "140697142b471276"
+    "hash": "da8744b94b5f3538"
   },
   "/market/id/templates": {
     "lastmod": "2026-12-03",
-    "hash": "41694ef07b62ccff"
+    "hash": "148f2f6627424f24"
   },
   "/market/id/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "639740c5fca32130"
+    "hash": "0d7c865a54f5fda2"
   },
   "/market/id/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "dbd13fc6b79fc804"
+    "hash": "812c2dc7e5a3dcb4"
   },
   "/market/id/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "f8c4c57ac2f34f48"
+    "hash": "8d02f2e29d8529a1"
   },
   "/market/id/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "c5508fca688e153d"
+    "hash": "371da348ac99fda8"
   },
   "/market/id/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "0751ea167e9b8135"
+    "hash": "5f50deaeba3aae3d"
   },
   "/market/id/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "6369f8adb40e1fc2"
+    "hash": "3b896b9b94038ea7"
   },
   "/market/id/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "e00fe78e52509a9a"
+    "hash": "64d8224abd0ca481"
   },
   "/market/id/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "5c6c113e041135a8"
+    "hash": "5febb744f9044f8f"
   },
   "/market/id/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "cdfad295564bba68"
+    "hash": "8559f206cf125baf"
   },
   "/market/id/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "987cdd7dccf55778"
+    "hash": "10a33a059d9e62c3"
   },
   "/market/in": {
     "lastmod": "2026-12-03",
-    "hash": "04ad3ec0370d9a00"
+    "hash": "ee781c509e934932"
   },
   "/market/in/templates": {
     "lastmod": "2026-12-03",
-    "hash": "02adef0875ca12ba"
+    "hash": "0e7750f17f740303"
   },
   "/market/in/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "8cd9ce55e98f9e06"
+    "hash": "1d2f3992ccd597ed"
   },
   "/market/in/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "d9c5c23ad1619647"
+    "hash": "ced212e642ab4aa3"
   },
   "/market/in/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "9c4d51d0f25e2e28"
+    "hash": "8c4ffd803f04c60a"
   },
   "/market/in/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "347c44c5e5c082bf"
+    "hash": "949f859f9769afa3"
   },
   "/market/in/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ccbdd96550999991"
+    "hash": "89e7208685855536"
   },
   "/market/in/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "08658b82a8e6020f"
+    "hash": "96317a8f162fd20e"
   },
   "/market/in/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "e96f4bcff5a9ef25"
+    "hash": "620999fb90aa8587"
   },
   "/market/in/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "7997649cacd3708d"
+    "hash": "0775418584698dc1"
   },
   "/market/in/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "11c5cdc7cec1dd99"
+    "hash": "3f568bba6d8ad4de"
   },
   "/market/in/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "3440bb0a3308ea06"
+    "hash": "7d2b3dd05b4569c1"
   },
   "/market/it": {
     "lastmod": "2026-12-03",
-    "hash": "07a5ec48c61657ea"
+    "hash": "33ef4f824225e459"
   },
   "/market/it/templates": {
     "lastmod": "2026-12-03",
-    "hash": "61a520be0fc4fd49"
+    "hash": "62dc6daa00ab524a"
   },
   "/market/it/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "2dd8d9214d6148b7"
+    "hash": "28a2cfe9d4303db4"
   },
   "/market/it/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "f13a5dacd0d3b258"
+    "hash": "05b5f055609630f9"
   },
   "/market/it/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "20fbf66bf6c6bcfb"
+    "hash": "1ddc871f7e13a6c1"
   },
   "/market/it/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "13f19f3413326c0a"
+    "hash": "1dfb67d4438ca0a4"
   },
   "/market/it/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "08ff9f2026efba44"
+    "hash": "2b4e6b3e0d046069"
   },
   "/market/it/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "c08001cbffdbc078"
+    "hash": "30f100c1df23defc"
   },
   "/market/it/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "5ccb0db5e3f289fd"
+    "hash": "e63accd6715a671b"
   },
   "/market/it/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "74d08f9e8f931cd7"
+    "hash": "ced71764eb1a4166"
   },
   "/market/it/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "4aef23bec1943579"
+    "hash": "8da49d2d04593310"
   },
   "/market/it/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "fb85075283da913e"
+    "hash": "d4dd84e22a7ebac8"
   },
   "/market/jp": {
     "lastmod": "2026-12-03",
-    "hash": "d3a7fa00e78ac251"
+    "hash": "4fd375e9bd6accd5"
   },
   "/market/jp/templates": {
     "lastmod": "2026-12-03",
-    "hash": "20040d75d23e2200"
+    "hash": "a7b4615526f94fd2"
   },
   "/market/jp/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "da320047228183b1"
+    "hash": "7225762a9d3e7d4d"
   },
   "/market/jp/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "7bf291b1df1b2771"
+    "hash": "afbfcd2bb7c6fd64"
   },
   "/market/jp/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "cde9fe5003369283"
+    "hash": "c7a7449380409976"
   },
   "/market/jp/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "41af8602395f8d9d"
+    "hash": "f21cdaaf66de1c28"
   },
   "/market/jp/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "2f1d74e433fc7d3e"
+    "hash": "7393b4e7ac1dbfae"
   },
   "/market/jp/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "fd10f57529e46e88"
+    "hash": "8ca5f8d59734891a"
   },
   "/market/jp/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "c6f79b09b6b8f15e"
+    "hash": "d79d80a3366b4692"
   },
   "/market/jp/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "3df965b813fed9ce"
+    "hash": "8e7283c4e594d2cc"
   },
   "/market/jp/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "09807eb896f8c3da"
+    "hash": "3defe190a486f62c"
   },
   "/market/jp/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "cb1b715bf4d4fa0a"
+    "hash": "d0929cc0269533e8"
   },
   "/market/ke": {
     "lastmod": "2026-12-03",
-    "hash": "f9f89b1af8ccee84"
+    "hash": "97f762788709f6dc"
   },
   "/market/ke/templates": {
     "lastmod": "2026-12-03",
-    "hash": "763a7efaf76f2196"
+    "hash": "f89cb93dfd6618d0"
   },
   "/market/ke/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "38b9db7de3847a41"
+    "hash": "b45fc44db587db70"
   },
   "/market/ke/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "88e839e5e3255075"
+    "hash": "fdb2378ef870cb67"
   },
   "/market/ke/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "d914fdfc5df44e38"
+    "hash": "1e39d7b8a8124398"
   },
   "/market/ke/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "cdf53081b9ab1c07"
+    "hash": "272f280e4caeba49"
   },
   "/market/ke/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "80dda1d9b7651725"
+    "hash": "4f02bb76a1493dc1"
   },
   "/market/ke/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "dc0387931b3cf827"
+    "hash": "2ba65a8c0d1f9bd6"
   },
   "/market/ke/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "41ce46331b4ea040"
+    "hash": "65b25a960bcd550d"
   },
   "/market/ke/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "3c2f58daaa401b5c"
+    "hash": "ab306f519e04a5eb"
   },
   "/market/ke/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "df08e8d075482df1"
+    "hash": "c41f2d18fd2171bf"
   },
   "/market/ke/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "13f90b2cf941ce53"
+    "hash": "0604d07aafbdfc50"
   },
   "/market/kr": {
     "lastmod": "2026-12-03",
-    "hash": "154b9bb4fd23bd9b"
+    "hash": "7a58be86b88b5bb1"
   },
   "/market/kr/templates": {
     "lastmod": "2026-12-03",
-    "hash": "805abf5dfc9751db"
+    "hash": "dff6f80e5f6086be"
   },
   "/market/kr/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "089c80c799263286"
+    "hash": "1d5c994800ffcbfe"
   },
   "/market/kr/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "fdb9fdfc404c158b"
+    "hash": "2fc0d583cff6d60d"
   },
   "/market/kr/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "8c583932c7a4cb07"
+    "hash": "204dad884c92e681"
   },
   "/market/kr/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "1021998c376c59bb"
+    "hash": "446d2db95ddae623"
   },
   "/market/kr/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "9f38f98a35c5ca10"
+    "hash": "af2ced33faae5212"
   },
   "/market/kr/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "1ac67f0c993b7e49"
+    "hash": "b634870f03a53d0c"
   },
   "/market/kr/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ae8b8b951add1913"
+    "hash": "202ac3571f10a807"
   },
   "/market/kr/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "f1e5d581d553d3b4"
+    "hash": "5e473f0d4544dd6e"
   },
   "/market/kr/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "9137db04e0c0508a"
+    "hash": "5ee26ea701d3ce7e"
   },
   "/market/kr/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "6065a80b6bfdfe4b"
+    "hash": "188ccd13d248b6b9"
   },
   "/market/mx": {
     "lastmod": "2026-12-03",
-    "hash": "2d1839dc1ad3c313"
+    "hash": "05038f257f2a7c9e"
   },
   "/market/mx/templates": {
     "lastmod": "2026-12-03",
-    "hash": "1d3df33945b8130e"
+    "hash": "4e401041b7f33fcd"
   },
   "/market/mx/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "49a86c38b65c25c6"
+    "hash": "d5b846f76ef169da"
   },
   "/market/mx/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "cf1c760fefc112cd"
+    "hash": "33e07ad0fefd5288"
   },
   "/market/mx/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "7333d2cedcfd72cb"
+    "hash": "48307ee0147e4748"
   },
   "/market/mx/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "71039663c67558be"
+    "hash": "435e782273db858f"
   },
   "/market/mx/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "e326bf311d77844e"
+    "hash": "bfe3dec6a5d7a2fc"
   },
   "/market/mx/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "77c07f6f35512a61"
+    "hash": "4be311e148d050e7"
   },
   "/market/mx/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "e33a08e8b0647778"
+    "hash": "5744b0f9abd11cdc"
   },
   "/market/mx/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "6624bc0774226edc"
+    "hash": "4e4d6cc1a375d300"
   },
   "/market/mx/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "1818b65d38bd60e3"
+    "hash": "16d776aef6ad9c19"
   },
   "/market/mx/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "fd9e9e25a803e05b"
+    "hash": "4213117c79ab90d3"
   },
   "/market/ng": {
     "lastmod": "2026-12-03",
-    "hash": "5a51e5e12c075600"
+    "hash": "b900d10f9928ac07"
   },
   "/market/ng/templates": {
     "lastmod": "2026-12-03",
-    "hash": "fff10c245b9b8f7e"
+    "hash": "d01d29ed8b002033"
   },
   "/market/ng/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "3daefa033bd6c397"
+    "hash": "bfc74e5bb5e03178"
   },
   "/market/ng/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "d00338c33095c164"
+    "hash": "ac875ff760db7f40"
   },
   "/market/ng/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "17ea16a97d73c81f"
+    "hash": "bffc645ded40ada1"
   },
   "/market/ng/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "dbe9741e8b59643e"
+    "hash": "67a97fbf37dfc035"
   },
   "/market/ng/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "1603150cfb57f489"
+    "hash": "b135b1c71ae4ebcc"
   },
   "/market/ng/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "d53c18c9313232af"
+    "hash": "afa96b5a3175768f"
   },
   "/market/ng/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "343ee9d6af4bab39"
+    "hash": "a5a5dc365e74bcf6"
   },
   "/market/ng/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "56ad3a2dc854fba6"
+    "hash": "3c8e400d1c498063"
   },
   "/market/ng/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "12cdfb870fb55d96"
+    "hash": "170e5c24ac4c2e5f"
   },
   "/market/ng/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "78dc206c9f5d2f69"
+    "hash": "484a1c6e0490c3d8"
   },
   "/market/nl": {
     "lastmod": "2026-12-03",
-    "hash": "1c7ea6f072497c79"
+    "hash": "0d396c7b6fd166ff"
   },
   "/market/nl/templates": {
     "lastmod": "2026-12-03",
-    "hash": "f136683710a6fa06"
+    "hash": "e7402fa3e19dae19"
   },
   "/market/nl/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "24fe194d106f9d01"
+    "hash": "afe484b409a5e19e"
   },
   "/market/nl/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "87f4bcdafdd6c3fd"
+    "hash": "9f16128808dc12dc"
   },
   "/market/nl/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "64ed74aea0bc1853"
+    "hash": "8680a7bd42355abd"
   },
   "/market/nl/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "c889d282836db332"
+    "hash": "44036cc6ff08cc20"
   },
   "/market/nl/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "51047e92b488a50b"
+    "hash": "170aaea2e4cdd0e9"
   },
   "/market/nl/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "fcd9b3d61932129d"
+    "hash": "61e3a5a2451ace44"
   },
   "/market/nl/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "5d15ce31742a8e5a"
+    "hash": "bd860cf170ae1220"
   },
   "/market/nl/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "48420d92aaf761b8"
+    "hash": "49815174cc062bc8"
   },
   "/market/nl/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "0a88ea8aab27d7aa"
+    "hash": "98c321501088727f"
   },
   "/market/nl/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "11862b3b2f69ba54"
+    "hash": "2636e1633de22b64"
   },
   "/market/nz": {
     "lastmod": "2026-12-03",
-    "hash": "bfdf7c6780f998e5"
+    "hash": "a66a868dc59cb1bf"
   },
   "/market/nz/templates": {
     "lastmod": "2026-12-03",
-    "hash": "cebb238fc8572e58"
+    "hash": "39bca4b82ce28d06"
   },
   "/market/nz/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "e9852cfe314d92ff"
+    "hash": "44bd07131abe3059"
   },
   "/market/nz/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "be9d691d6e643233"
+    "hash": "76f3a0fb24674e72"
   },
   "/market/nz/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "a7c9d5ad57ec75ec"
+    "hash": "573574545d6af17f"
   },
   "/market/nz/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "b4b9a4cd533f22a1"
+    "hash": "b44a29a76abedab1"
   },
   "/market/nz/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "e130d82c92937ea7"
+    "hash": "c78b78971794269c"
   },
   "/market/nz/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "11a3393335b27bde"
+    "hash": "55686ce42f5622b7"
   },
   "/market/nz/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ffce8bf36c8b0d17"
+    "hash": "9a451c93dbd28573"
   },
   "/market/nz/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "2d48f84cc56b0d75"
+    "hash": "9cc8e22a37469c8d"
   },
   "/market/nz/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "0f887430aa2b5541"
+    "hash": "f168ed75675db56e"
   },
   "/market/nz/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "6ad96971d2fc9ee5"
+    "hash": "7ae223fa194af16e"
   },
   "/market/pl": {
     "lastmod": "2026-12-03",
-    "hash": "2a5fb96177c39bce"
+    "hash": "c0647943f52f3571"
   },
   "/market/pl/templates": {
     "lastmod": "2026-12-03",
-    "hash": "2e18830e23c72a7a"
+    "hash": "6ac6e5824deea4d4"
   },
   "/market/pl/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "778f3693d9a5dcfe"
+    "hash": "56dade394b3f8b2c"
   },
   "/market/pl/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "21f8d0fd8f9577d8"
+    "hash": "3ff31cac2e3c198f"
   },
   "/market/pl/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "2067dc295df27dd2"
+    "hash": "08cad8a66615aa50"
   },
   "/market/pl/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "bb7c282db38123e4"
+    "hash": "ed0659c46ebed432"
   },
   "/market/pl/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "fc5d3793f79d40a6"
+    "hash": "66483b9f1aebf8c6"
   },
   "/market/pl/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "c24c752426458d7a"
+    "hash": "82de5f7db403742a"
   },
   "/market/pl/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "2884dff649c8e852"
+    "hash": "62da636a91943d07"
   },
   "/market/pl/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "86296aa584df6716"
+    "hash": "3156cff6066a64c5"
   },
   "/market/pl/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "b23533e658c404f7"
+    "hash": "d4c80567bf706bde"
   },
   "/market/pl/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "100eed2f99c337ec"
+    "hash": "2c72c2e42cdddecd"
   },
   "/market/sa": {
     "lastmod": "2026-12-03",
-    "hash": "fe67cc36d2b44471"
+    "hash": "e93edf6ace788487"
   },
   "/market/sa/templates": {
     "lastmod": "2026-12-03",
-    "hash": "0a07b579ebefe0de"
+    "hash": "82363d8c606563fc"
   },
   "/market/sa/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "14e0636f5fdb9e76"
+    "hash": "3a3f55ebfb0fc9e1"
   },
   "/market/sa/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "9f0ab89aee3c81a9"
+    "hash": "4b2193d0efd73448"
   },
   "/market/sa/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "52960a92d166df25"
+    "hash": "6e887abee3aed637"
   },
   "/market/sa/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "e18a5b2aa7e9ff77"
+    "hash": "a2b3a816b2ad46ba"
   },
   "/market/sa/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "f813f71d0836060e"
+    "hash": "a22eef139ab7165b"
   },
   "/market/sa/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "1c224c5f11bbba0d"
+    "hash": "82c93f15038e2e1b"
   },
   "/market/sa/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "f283b0d3b1f121b3"
+    "hash": "f5f5935081474a5d"
   },
   "/market/sa/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "2c7969444c64bb5a"
+    "hash": "522e55afb22b8102"
   },
   "/market/sa/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "36eeddb0bb349e14"
+    "hash": "0b81d8416af0c326"
   },
   "/market/sa/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "cfb331bb17a4cf9a"
+    "hash": "3f97b96c0cac4c25"
   },
   "/market/se": {
     "lastmod": "2026-12-03",
-    "hash": "8b1f5bfb75d10794"
+    "hash": "7bef83951e5e93c9"
   },
   "/market/se/templates": {
     "lastmod": "2026-12-03",
-    "hash": "6e0bf0dbd423f18e"
+    "hash": "28fe3befca27b6ee"
   },
   "/market/se/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "8ab84158ccf5c9db"
+    "hash": "9e30c5b9d08f54ae"
   },
   "/market/se/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "1515544c87e63b42"
+    "hash": "9d73b9815ea662bc"
   },
   "/market/se/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "aa3f1e95e796c394"
+    "hash": "91c3e16e11026f30"
   },
   "/market/se/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "f958e7a485fd6b7f"
+    "hash": "5e408e95f3bb71e9"
   },
   "/market/se/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "cb29e0b538d8801d"
+    "hash": "311797f10c6e0e9d"
   },
   "/market/se/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "3911ec205c2e0ee9"
+    "hash": "ffae2ab6503cd3e7"
   },
   "/market/se/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "10336d22f5db554f"
+    "hash": "8f69dc0b7be01e75"
   },
   "/market/se/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "182a8b9080cebbf9"
+    "hash": "259afb7355435ce4"
   },
   "/market/se/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "2819ff7755331844"
+    "hash": "9045ff20cbb53580"
   },
   "/market/se/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "2c6dc39676d17d68"
+    "hash": "c81279b6847cc0a8"
   },
   "/market/sg": {
     "lastmod": "2026-12-03",
-    "hash": "4a59ad6c0e402ec5"
+    "hash": "fca4a83e3d3da586"
   },
   "/market/sg/templates": {
     "lastmod": "2026-12-03",
-    "hash": "3f652093bf49badd"
+    "hash": "77ed526f0f86b991"
   },
   "/market/sg/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "75e1a49706015889"
+    "hash": "dd4b7bda11ff5c94"
   },
   "/market/sg/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "243db506f1409331"
+    "hash": "50030330015f4992"
   },
   "/market/sg/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "2865f7cc71bd099b"
+    "hash": "5b774db81d1b735d"
   },
   "/market/sg/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "44f98b5e01f2e191"
+    "hash": "dfac6b2cdfd2e68a"
   },
   "/market/sg/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "9a372a15b29df858"
+    "hash": "dbddc0abb630ddaf"
   },
   "/market/sg/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "70eb43f27f3be76f"
+    "hash": "c37e4cc71dbc1cf3"
   },
   "/market/sg/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "3015c31c6bee222b"
+    "hash": "e2eff45af5b43bad"
   },
   "/market/sg/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "cd9bbb863a205b7b"
+    "hash": "998fd586f1bcb31b"
   },
   "/market/sg/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "4f3ea5386618ebe1"
+    "hash": "2351021d31628afb"
   },
   "/market/sg/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ebbba8820f470584"
+    "hash": "e3084701a6a24d85"
   },
   "/market/tr": {
     "lastmod": "2026-12-03",
-    "hash": "c6846dd1a13c058a"
+    "hash": "e7494e13ec92591e"
   },
   "/market/tr/templates": {
     "lastmod": "2026-12-03",
-    "hash": "1c620c1339b85df6"
+    "hash": "fdc071d4333da86d"
   },
   "/market/tr/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "0fafba60bbc52bd2"
+    "hash": "d9cad4fc37de0b21"
   },
   "/market/tr/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ce6e6054eb36ffeb"
+    "hash": "1ebd8d7e0e1b4b8f"
   },
   "/market/tr/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "178d08607e90257d"
+    "hash": "1979b30606028326"
   },
   "/market/tr/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "8109c61bdcd45f19"
+    "hash": "77be0a82c8f167bc"
   },
   "/market/tr/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "220ecc0ac4604b88"
+    "hash": "a3ec5fa3f70daa6e"
   },
   "/market/tr/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "1c9d2b7a27e1f548"
+    "hash": "65e5fcd299385266"
   },
   "/market/tr/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "6d1d2d68fb9ddc19"
+    "hash": "991f6fb61cac0a01"
   },
   "/market/tr/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "0ecf312426b91062"
+    "hash": "405881e5cd55b656"
   },
   "/market/tr/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "f308944bdc67cf61"
+    "hash": "112378550dca71a4"
   },
   "/market/tr/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "f59a556338f263e9"
+    "hash": "7b47bb76118299f9"
   },
   "/market/tz": {
     "lastmod": "2026-12-03",
-    "hash": "675d1a5058ea6620"
+    "hash": "40b3774053e8fd22"
   },
   "/market/tz/templates": {
     "lastmod": "2026-12-03",
-    "hash": "4eb40a1d141be819"
+    "hash": "9769d860bed2680b"
   },
   "/market/tz/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "49b2bfa3a7527997"
+    "hash": "00f4570799cbe2bf"
   },
   "/market/tz/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "9a179c8d18ebfa8c"
+    "hash": "74fdbff4b8b41dd6"
   },
   "/market/tz/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "f87fcd0c511a50eb"
+    "hash": "255c7197eb04d1f3"
   },
   "/market/tz/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "a6e0897435ecff06"
+    "hash": "fcd1aaa0ed5d4f72"
   },
   "/market/tz/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "4f39a5f1d9013bd1"
+    "hash": "54709ba7f31aa58f"
   },
   "/market/tz/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "d6b7be466678b584"
+    "hash": "f71dcb253ccaff33"
   },
   "/market/tz/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ad99d81722822f32"
+    "hash": "809555defbc1598d"
   },
   "/market/tz/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "9532991a4cd1e411"
+    "hash": "ce139ac66b5e7149"
   },
   "/market/tz/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "4de54418d57f281c"
+    "hash": "3116f0d4eb180e56"
   },
   "/market/tz/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "be33e673fef6b359"
+    "hash": "e1ef4c81e6a561ed"
   },
   "/market/us": {
     "lastmod": "2026-12-03",
-    "hash": "bb070682dd9f759d"
+    "hash": "e2c38648eee0f0a7"
   },
   "/market/us/templates": {
     "lastmod": "2026-12-03",
-    "hash": "fc3c3c95a284ca1e"
+    "hash": "dacb933941c2b10f"
   },
   "/market/us/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "ba847c1e8b7ec230"
+    "hash": "b954779475352c1f"
   },
   "/market/us/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "a210ea0ba7f1d53c"
+    "hash": "e4545f2a91cbc284"
   },
   "/market/us/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "6536d558d4c31af3"
+    "hash": "b7c4e27dd60b2a5c"
   },
   "/market/us/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "c5ddd15d076f242c"
+    "hash": "fe99d464954f3e01"
   },
   "/market/us/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "81807bbbcf4ee627"
+    "hash": "ad258865cc5d92d6"
   },
   "/market/us/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "a26d6e74c03e21fa"
+    "hash": "bb4fb884b68933d9"
   },
   "/market/us/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "8ad5359fdc7e81de"
+    "hash": "1f52a256aa96a8b7"
   },
   "/market/us/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "3d3c9cd8e77ecc42"
+    "hash": "09efd69d2f94f8cc"
   },
   "/market/us/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "0c430df715e96e18"
+    "hash": "fdcb4f13e57e4337"
   },
   "/market/us/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "a61d733ffdcf7ef8"
+    "hash": "b98fc85c7cecba8e"
   },
   "/market/za": {
     "lastmod": "2026-12-03",
-    "hash": "640b0d52826ed157"
+    "hash": "07be3e98dd61d10f"
   },
   "/market/za/templates": {
     "lastmod": "2026-12-03",
-    "hash": "0021ab181caeb764"
+    "hash": "fd9988c9f6810a27"
   },
   "/market/za/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "8b89781b89e968dd"
+    "hash": "cd030e6126a508b0"
   },
   "/market/za/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "86cbf43823fb960c"
+    "hash": "9097c052c22b339e"
   },
   "/market/za/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "0d77ab7a1500dcf3"
+    "hash": "4a2ad7f968c07922"
   },
   "/market/za/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "8ebb2df7c0b5f905"
+    "hash": "02d5cca0dbfa8293"
   },
   "/market/za/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "c08ccfc1db7805f6"
+    "hash": "2fbb9528b191341d"
   },
   "/market/za/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "6d756e4b77b50575"
+    "hash": "81627bbf769142d1"
   },
   "/market/za/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "826827180ab1c8fd"
+    "hash": "7a690312ffb875c1"
   },
   "/market/za/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "d0e0c476574b749e"
+    "hash": "377b539c940e826a"
   },
   "/market/za/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "5355312abc50ec23"
+    "hash": "027d25f5e4f59d9a"
   },
   "/market/za/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "9ac3d3ee5ee65f1b"
+    "hash": "8f3abcc050e9fa97"
   },
   "/marketplace": {
     "lastmod": "2026-12-03",
-    "hash": "1c7857fa7fa99250"
+    "hash": "ca4417b769b90286"
   },
   "/marketplace/category/building-materials": {
     "lastmod": "2026-12-03",
-    "hash": "516f48a149768301"
+    "hash": "05ca697e39af6fb0"
   },
   "/marketplace/category/cement-aggregates": {
     "lastmod": "2026-12-03",
-    "hash": "6999517ca31d7cb5"
+    "hash": "e9e498f8c9edfc8f"
   },
   "/marketplace/category/doors-windows": {
     "lastmod": "2026-12-03",
-    "hash": "78a50a6822dd3c20"
+    "hash": "20b2fe2b35de05e1"
   },
   "/marketplace/category/electrical": {
     "lastmod": "2026-12-03",
-    "hash": "3fbe2b6e12fcba9f"
+    "hash": "254d9b1e228a4edf"
   },
   "/marketplace/category/flooring": {
     "lastmod": "2026-12-03",
-    "hash": "6d51f207aa9aaf19"
+    "hash": "9fe85dc21c74fcd1"
   },
   "/marketplace/category/iron-steel": {
     "lastmod": "2026-12-03",
-    "hash": "9e4f5d622903812c"
+    "hash": "4f3e0af5b5fdf851"
   },
   "/marketplace/category/painting-materials": {
     "lastmod": "2026-12-03",
-    "hash": "d68001f38543b8b0"
+    "hash": "c39a08ef23d09e59"
   },
   "/marketplace/category/plumbing": {
     "lastmod": "2026-12-03",
-    "hash": "f3d0ee7a4fbe6245"
+    "hash": "d77803ec6910abf2"
   },
   "/marketplace/category/pop-ceiling": {
     "lastmod": "2026-12-03",
-    "hash": "409cd4b2bd28ce80"
+    "hash": "d21ba44181e47714"
   },
   "/marketplace/category/roofing": {
     "lastmod": "2026-12-03",
-    "hash": "901146826db3c16b"
+    "hash": "f4d5685ebd9c1540"
   },
   "/marketplace/category/sand-gravel": {
     "lastmod": "2026-12-03",
-    "hash": "0327f045760a4d40"
+    "hash": "7676b853b62edef4"
   },
   "/marketplace/category/services": {
     "lastmod": "2026-12-03",
-    "hash": "d032a852978dcba9"
+    "hash": "192a121b0f50a5c5"
   },
   "/marketplace/category/tools-kits": {
     "lastmod": "2026-12-03",
-    "hash": "b8fdfd9eae8a3b04"
+    "hash": "45407fe3d293a578"
   },
   "/masonry-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "175c16a12f3c06a8"
+    "hash": "a82faf6ed70324af"
   },
   "/material-advisor": {
     "lastmod": "2026-12-03",
-    "hash": "812dc7a5b2fbc0df"
+    "hash": "7b88f70ea7a50ed2"
   },
   "/material-price-index": {
     "lastmod": "2026-12-03",
-    "hash": "481efe7c28ab35fd"
+    "hash": "5f2ae4bcb9991da1"
   },
   "/material-prices": {
     "lastmod": "2026-12-03",
-    "hash": "b699b263f4fa5a35"
+    "hash": "5389977d40d656f0"
   },
   "/mathematical-plan-elevation": {
     "lastmod": "2026-12-03",
-    "hash": "bb8e2dde39eb209d"
+    "hash": "bd7f8c79cc82199c"
   },
   "/mineral-stone-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "a1f209fa28a4153d"
+    "hash": "5de320154ac35b3f"
   },
   "/mobilisation": {
-    "lastmod": "2026-12-02",
-    "hash": "9ad9fb326997f384"
+    "lastmod": "2026-12-03",
+    "hash": "66f1a357fab82cc9"
   },
   "/paint-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "a74ad10a68674bdf"
+    "hash": "3e891e87e4781646"
   },
   "/paint-comparison": {
     "lastmod": "2026-12-03",
-    "hash": "6f5c7337f86c072a"
+    "hash": "7cfe5958b04ff235"
   },
   "/painting-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "ff079b63649f78fa"
+    "hash": "4a8f47e37211b48b"
   },
   "/partners": {
     "lastmod": "2026-12-03",
-    "hash": "dc849ba67b219161"
+    "hash": "a9a75eee3ab72239"
   },
   "/paving-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "b008c73092878d32"
+    "hash": "d54dec0ede5153eb"
   },
   "/planning-approvals": {
     "lastmod": "2026-12-03",
-    "hash": "0da081bf8cd80b48"
+    "hash": "fbe77bdbe9ddb473"
   },
   "/plaster-render-calculator": {
-    "lastmod": "2026-12-02",
-    "hash": "d8df4808e995406a"
+    "lastmod": "2026-12-03",
+    "hash": "60fea831ef8a3b3b"
   },
   "/plastering-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "6a423d9520d89554"
+    "hash": "84fa3f7748c471bb"
   },
   "/plumbing": {
     "lastmod": "2026-12-03",
-    "hash": "1387a3bff15e6f72"
+    "hash": "fc1aa65c784e064e"
   },
   "/pop-ceiling-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "026f76374568364b"
+    "hash": "15518185f8d23cd5"
   },
   "/pop-ceiling-cost-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "71e89383697dcf9e"
+    "hash": "c67648b2d6d7c522"
   },
   "/preliminaries": {
-    "lastmod": "2026-12-02",
-    "hash": "0d7e5aaf299168f4"
+    "lastmod": "2026-12-03",
+    "hash": "fe27f0434ee62033"
   },
   "/price-index": {
-    "lastmod": "2026-12-02",
-    "hash": "e77ec7795563d672"
+    "lastmod": "2026-12-03",
+    "hash": "c1b185d1a3185f3d"
   },
   "/prices": {
     "lastmod": "2026-12-03",
-    "hash": "ec58a79485a6cf19"
+    "hash": "24f9734faca9027c"
   },
   "/prices/regional-indices": {
-    "lastmod": "2026-12-02",
-    "hash": "aa5b63f00a0e8168"
+    "lastmod": "2026-12-03",
+    "hash": "c3c1271648dd30d0"
   },
   "/pricing": {
     "lastmod": "2026-12-03",
-    "hash": "dbe7494452f6e869"
+    "hash": "f64d52a2647abceb"
   },
   "/printables": {
     "lastmod": "2026-12-03",
-    "hash": "4d08d86024c26713"
+    "hash": "25196412d8737787"
   },
   "/privacy-policy": {
     "lastmod": "2026-12-03",
-    "hash": "81f778136e6831c8"
+    "hash": "4f704775953f254c"
   },
   "/pro-connect": {
     "lastmod": "2026-12-03",
-    "hash": "c68e1a84753a39a5"
+    "hash": "b45aa7726c681c2f"
   },
   "/procurement": {
     "lastmod": "2026-12-03",
-    "hash": "e513aca61f35ce12"
+    "hash": "b4e99f945ee12c0b"
   },
   "/project-timeline": {
     "lastmod": "2026-12-03",
-    "hash": "5ea106d894e5d334"
+    "hash": "99c1bff843af9c09"
   },
   "/quote-check": {
     "lastmod": "2026-12-03",
-    "hash": "881aa96ec6ddb744"
+    "hash": "41b671367b4de77c"
   },
   "/rainwater-gutter-soffit-cost-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "870d2fd875226b24"
+    "hash": "73283c0a1a2364b8"
   },
   "/regional-cost-index": {
     "lastmod": "2026-12-03",
-    "hash": "7c5bd499109f29dc"
+    "hash": "01194162af3c9f9c"
   },
   "/reinforcement": {
     "lastmod": "2026-12-03",
-    "hash": "df3e3cd351e6c426"
+    "hash": "5d40810a9fbcc766"
   },
   "/renovation-estimator": {
-    "lastmod": "2026-12-02",
-    "hash": "1b4f428cca6af657"
+    "lastmod": "2026-12-03",
+    "hash": "0fa4b107708b7a87"
   },
   "/retaining-wall-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "fe3662c5095c7286"
+    "hash": "17e5cf536320df11"
   },
   "/rewards": {
     "lastmod": "2026-12-03",
-    "hash": "6c4a2cdaf2bb2082"
+    "hash": "1268ba84e1560013"
+  },
+  "/roof-covering-calculator": {
+    "lastmod": "2026-12-03",
+    "hash": "77f4ea72610b7f44"
   },
   "/roof-framing-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "3a2a450f03c9a610"
+    "hash": "40e37c97804aff59"
+  },
+  "/roof-geometry-editor": {
+    "lastmod": "2026-12-03",
+    "hash": "cae248277aa1aefe"
   },
   "/scaffolding": {
-    "lastmod": "2026-12-02",
-    "hash": "2f03edb8204cd77e"
+    "lastmod": "2026-12-03",
+    "hash": "a4feb5930723e269"
   },
   "/screeding-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "e615ed100cbfed50"
+    "hash": "87385992ecc84b40"
   },
   "/screeding-cost-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "67bc0ff90fedb8bd"
+    "hash": "16b719ce13158793"
   },
   "/section-properties": {
-    "lastmod": "2026-12-02",
-    "hash": "af212ce26605a9a8"
+    "lastmod": "2026-12-03",
+    "hash": "b9e2ee6c0820f215"
   },
   "/septic-sizing-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "a370a8aadfff34ca"
+    "hash": "b4a0d8db38dbdad6"
   },
   "/site-clearance": {
-    "lastmod": "2026-12-02",
-    "hash": "dccb02c4414891f3"
+    "lastmod": "2026-12-03",
+    "hash": "54bb05f1d45e71c7"
   },
   "/site-intelligence": {
     "lastmod": "2026-12-03",
-    "hash": "dabdf992e9d01006"
+    "hash": "0f2e19c01042c447"
   },
   "/smart-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "12174810ef875f5f"
+    "hash": "eae26c96095586f2"
   },
   "/solar-pv-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "226fb4c8f8761884"
+    "hash": "d3b88c0e7006de57"
   },
   "/start-building": {
     "lastmod": "2026-12-03",
-    "hash": "c489383d50c8b630"
+    "hash": "0b04dc525ed8e492"
   },
   "/steel-weight": {
-    "lastmod": "2026-12-02",
-    "hash": "250bf55cbdc79abc"
+    "lastmod": "2026-12-03",
+    "hash": "9729b34320ad43fa"
   },
   "/stormwater-soakaway": {
     "lastmod": "2026-12-03",
-    "hash": "14e1ae7297c82de1"
+    "hash": "95898db26ee414a7"
   },
   "/structural-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "475f53947674e308"
+    "hash": "8cd1491cdd4447af"
   },
   "/structural-steel-i-beam-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "b571a65a59ba768c"
+    "hash": "d6066e85f2b83f23"
   },
   "/stucco-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "477c8ca9cc6fb055"
+    "hash": "9b87693a7b7c3c45"
   },
   "/suppliers": {
     "lastmod": "2026-12-03",
-    "hash": "8821c9fc1579c5a7"
+    "hash": "654482e1c6b6a7bd"
   },
   "/suppliers/compare": {
     "lastmod": "2026-12-03",
-    "hash": "519506d7951c42ef"
+    "hash": "ddd686e0a9ede3b4"
   },
   "/suppliers/register": {
     "lastmod": "2026-12-03",
-    "hash": "62739deb442ba08a"
+    "hash": "bdecb5eebee62215"
   },
   "/surface-assessment": {
     "lastmod": "2026-12-03",
-    "hash": "9bdec7781683c42e"
+    "hash": "19c60e84922aa90e"
+  },
+  "/suspended-slab-stair-takeoff": {
+    "lastmod": "2026-12-03",
+    "hash": "7795ecfa30fad7ec"
   },
   "/tall-building-structure": {
     "lastmod": "2026-12-03",
-    "hash": "ab183ad4772ac157"
+    "hash": "982c35e8c7599d2c"
   },
   "/templates": {
     "lastmod": "2026-12-03",
-    "hash": "238d6d3656adb02b"
+    "hash": "0725320d5d0a4322"
   },
   "/templates/2-bedroom-flat-full-painting": {
     "lastmod": "2026-12-03",
-    "hash": "738e1cb3ed106ab3"
+    "hash": "4692ed84cf027b8d"
   },
   "/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "27aa9d388a785b82"
+    "hash": "8801beeef33f3da5"
   },
   "/templates/bathroom-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "f42d8abffb7529d7"
+    "hash": "7dd66cffcf67aff6"
   },
   "/templates/childrens-room-painting": {
     "lastmod": "2026-12-03",
-    "hash": "577c2dfd076c7141"
+    "hash": "004239f944e33cca"
   },
   "/templates/conference-room-pop-ceiling": {
     "lastmod": "2026-12-03",
-    "hash": "d1409291c2b90372"
+    "hash": "afd4cd22e2924357"
   },
   "/templates/corridor-pop-ceiling": {
     "lastmod": "2026-12-03",
-    "hash": "3686b48e31bade45"
+    "hash": "c0fc7f2fc6bd46ed"
   },
   "/templates/corridor-screeding": {
     "lastmod": "2026-12-03",
-    "hash": "f6ba1d255ec022ae"
+    "hash": "d705faaf3e01c062"
   },
   "/templates/corridor-stairwell-painting": {
     "lastmod": "2026-12-03",
-    "hash": "8b5e8428b195c24e"
+    "hash": "11572d771bdd9265"
   },
   "/templates/corridor-walls-screeding": {
     "lastmod": "2026-12-03",
-    "hash": "ee4862fc74b2a075"
+    "hash": "b9cc8693745ac625"
   },
   "/templates/dining-room-painting": {
     "lastmod": "2026-12-03",
-    "hash": "8593e1df3fd5a9bd"
+    "hash": "96d09193459c8d02"
   },
   "/templates/dining-room-pop-ceiling": {
     "lastmod": "2026-12-03",
-    "hash": "077232a8ee9c4403"
+    "hash": "65719fa821f52d11"
   },
   "/templates/dining-room-screeding": {
     "lastmod": "2026-12-03",
-    "hash": "07388ba0b0c3b63d"
+    "hash": "3812994c827b9790"
   },
   "/templates/eifs-100mm-masonry-etics": {
     "lastmod": "2026-12-03",
-    "hash": "713746824cd7fb6d"
+    "hash": "ebf700beba7c7d40"
   },
   "/templates/eifs-50mm-drainable-framing": {
     "lastmod": "2026-12-03",
-    "hash": "f83812117051b137"
+    "hash": "e62e88986776bfce"
   },
   "/templates/exterior-bungalow-painting": {
     "lastmod": "2026-12-03",
-    "hash": "f2914211c4390d94"
+    "hash": "2b818b943e969626"
   },
   "/templates/exterior-duplex-painting": {
     "lastmod": "2026-12-03",
-    "hash": "a4715499751688f9"
+    "hash": "555a7065d81da035"
   },
   "/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "37b8565904816c33"
+    "hash": "4701ec022e8b76ed"
   },
   "/templates/hall-cornice-pop-ceiling": {
     "lastmod": "2026-12-03",
-    "hash": "b11a7e3d1cbe84a8"
+    "hash": "07d808c20cf09c0d"
   },
   "/templates/icf-150mm-residential-wall": {
     "lastmod": "2026-12-03",
-    "hash": "d5f5eab9422cafc7"
+    "hash": "4a888b794226eb67"
   },
   "/templates/icf-200mm-basement-wall-north-america": {
     "lastmod": "2026-12-03",
-    "hash": "822c6a200708cc8a"
+    "hash": "7ca15d7a00d996f2"
   },
   "/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "e2a53d9a68709054"
+    "hash": "028c869eafb802fb"
   },
   "/templates/kitchen-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "1c8e10a7f5b6e557"
+    "hash": "d4a83bc5c316ce72"
   },
   "/templates/kitchen-pop-ceiling": {
     "lastmod": "2026-12-03",
-    "hash": "e464b06c6ca70744"
+    "hash": "4a4fe2641bd2946b"
   },
   "/templates/kitchen-walls-painting": {
     "lastmod": "2026-12-03",
-    "hash": "b1b9b9209ec59a21"
+    "hash": "75bf7410c79504c4"
   },
   "/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "bdac8d5cf1795116"
+    "hash": "2c7c830fe17eb5bd"
   },
   "/templates/large-living-room-pop-ceiling": {
     "lastmod": "2026-12-03",
-    "hash": "797badaf284a93da"
+    "hash": "42e1dc25affc0dd2"
   },
   "/templates/living-room-ceiling-screeding": {
     "lastmod": "2026-12-03",
-    "hash": "927c542ee2e3a39f"
+    "hash": "7c03f8d9c5aac00a"
   },
   "/templates/master-bedroom-painting": {
     "lastmod": "2026-12-03",
-    "hash": "e604d4281737c6d0"
+    "hash": "ea2506d7bcd0d12b"
   },
   "/templates/master-bedroom-pop-ceiling": {
     "lastmod": "2026-12-03",
-    "hash": "a00c4260d902350c"
+    "hash": "64110735415221d9"
   },
   "/templates/office-screeding": {
     "lastmod": "2026-12-03",
-    "hash": "e4e7d41f9f990a74"
+    "hash": "f7f86112a620ff03"
   },
   "/templates/office-space-painting": {
     "lastmod": "2026-12-03",
-    "hash": "4350eb7249d60990"
+    "hash": "1de5a74dba955945"
   },
   "/templates/shop-front-screeding": {
     "lastmod": "2026-12-03",
-    "hash": "0592fc97dda4a07e"
+    "hash": "0a7ef0d18a83a51c"
   },
   "/templates/shop-retail-front-painting": {
     "lastmod": "2026-12-03",
-    "hash": "54dae36092cf3451"
+    "hash": "e2f25d37ee61b249"
   },
   "/templates/single-accent-wall-painting": {
     "lastmod": "2026-12-03",
-    "hash": "d16d7b4372ce4f7d"
+    "hash": "a11b932e728bb289"
   },
   "/templates/single-feature-wall-screeding": {
     "lastmod": "2026-12-03",
-    "hash": "e1dfa2118f7df5b7"
+    "hash": "5a906a1539f4c140"
   },
   "/templates/single-wall-screeding": {
     "lastmod": "2026-12-03",
-    "hash": "114078e240620948"
+    "hash": "0ea77c4c0cd9e086"
   },
   "/templates/small-office-pop-ceiling": {
     "lastmod": "2026-12-03",
-    "hash": "fa81c38b3efb3550"
+    "hash": "b91be3c899fd0c58"
   },
   "/templates/staircase-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "fda7a651ba3465a9"
+    "hash": "56c77bbb9e7805c2"
   },
   "/templates/standard-bedroom-pop-ceiling": {
     "lastmod": "2026-12-03",
-    "hash": "d7ef12ededd6ccb0"
+    "hash": "b3eadd43ea998b8c"
   },
   "/templates/standard-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "4e12cf89f447d8c4"
+    "hash": "ae4de25f7f443ad6"
   },
   "/templates/standard-living-room-painting": {
     "lastmod": "2026-12-03",
-    "hash": "68ef463e9facba39"
+    "hash": "b883f2cc906c90a2"
   },
   "/templates/standard-room-screeding": {
     "lastmod": "2026-12-03",
-    "hash": "20e1fa697c43f929"
+    "hash": "1e000cdb5376d03a"
   },
   "/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "818c9d0ed19c786d"
+    "hash": "36ca45bcd85a4862"
   },
   "/templates/three-bedroom-bungalow-build-to-roof": {
     "lastmod": "2026-12-03",
-    "hash": "816661e6c8aa2aa9"
+    "hash": "be8816a4e4c1e567"
   },
   "/templates/two-storey-duplex-build-to-roof": {
     "lastmod": "2026-12-03",
-    "hash": "5c5b8645ec8f0321"
+    "hash": "82ffd2ce51169754"
   },
   "/templates/us-single-family-build-to-roof": {
     "lastmod": "2026-12-03",
-    "hash": "714165352bb95f08"
+    "hash": "440e21b5b0dc0830"
   },
   "/templates/wall-feature-strip-tiling": {
     "lastmod": "2026-12-03",
-    "hash": "50fd0eadb8b7617b"
+    "hash": "a1b45c18c8f6aca0"
   },
   "/temporary-works-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "42bbda0745ee919f"
+    "hash": "b027c7a2522a14b1"
   },
   "/terms": {
     "lastmod": "2026-12-03",
-    "hash": "eb05f03dfb3cdc75"
+    "hash": "d3c9d145a0d8a18e"
   },
   "/tile-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "63695f869108d8d0"
+    "hash": "120ed44ae274eb77"
   },
   "/tile-cost-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "a761e8e9c16fa916"
+    "hash": "1cbdf3dcd5d2bc36"
   },
   "/timber-frame": {
     "lastmod": "2026-12-03",
-    "hash": "0f6bc5970f2e9060"
+    "hash": "bdf3bed9fdfd29d6"
   },
   "/tools": {
-    "lastmod": "2026-12-02",
-    "hash": "37c665120c5d067d"
+    "lastmod": "2026-12-03",
+    "hash": "cae394e205c91fae"
   },
   "/tools/ai": {
     "lastmod": "2026-12-03",
-    "hash": "279be3d8fd373c4a"
+    "hash": "f7dfa566c0ca7c22"
   },
   "/tools/ai/color-assistant": {
-    "lastmod": "2026-12-02",
-    "hash": "9a2be048c648ec88"
+    "lastmod": "2026-12-03",
+    "hash": "44a78ffd8cc72551"
   },
   "/tools/ai/defects": {
-    "lastmod": "2026-12-02",
-    "hash": "7b300d164f0bf063"
+    "lastmod": "2026-12-03",
+    "hash": "836e98b3e11d9d60"
   },
   "/tools/ai/photo-estimator": {
-    "lastmod": "2026-12-02",
-    "hash": "fae383acc1110840"
+    "lastmod": "2026-12-03",
+    "hash": "e238616c840ec1e2"
   },
   "/tools/components": {
     "lastmod": "2026-12-03",
-    "hash": "4ec7439ae336f404"
+    "hash": "1ba1bf272585172f"
   },
   "/tools/components/doors-windows": {
-    "lastmod": "2026-12-02",
-    "hash": "0500b78caf4c064e"
+    "lastmod": "2026-12-03",
+    "hash": "48103c8b24a3fc6a"
   },
   "/tools/finishes": {
     "lastmod": "2026-12-03",
-    "hash": "7c1a4f99140ffecb"
+    "hash": "f8bccb7f4b56d2ee"
   },
   "/tools/finishes/flooring": {
-    "lastmod": "2026-12-02",
-    "hash": "eadd4c5bc5144c93"
+    "lastmod": "2026-12-03",
+    "hash": "b589e3e206ed728b"
   },
   "/tools/finishes/paint": {
-    "lastmod": "2026-12-02",
-    "hash": "e3f974e3777f6bd8"
+    "lastmod": "2026-12-03",
+    "hash": "6ac41a12eb214bcd"
   },
   "/tools/finishes/pop": {
-    "lastmod": "2026-12-02",
-    "hash": "db1a104c792c756b"
+    "lastmod": "2026-12-03",
+    "hash": "cd19b568a0128701"
   },
   "/tools/finishes/screeding": {
-    "lastmod": "2026-12-02",
-    "hash": "344fbffccc7e87a9"
+    "lastmod": "2026-12-03",
+    "hash": "886afa221ddbfb95"
   },
   "/tools/finishes/tiles": {
-    "lastmod": "2026-12-02",
-    "hash": "3ca97030f401368f"
+    "lastmod": "2026-12-03",
+    "hash": "302ff4b8b6ecf94c"
   },
   "/tools/finishes/waterproofing": {
-    "lastmod": "2026-12-02",
-    "hash": "a596cdc1e289923d"
+    "lastmod": "2026-12-03",
+    "hash": "407fe6e38014854f"
   },
   "/tools/interiors": {
     "lastmod": "2026-12-03",
-    "hash": "b1dfa3a5e67ccca4"
+    "hash": "593338af13d5e836"
   },
   "/tools/pro": {
     "lastmod": "2026-12-03",
-    "hash": "6bff9de8a2daa395"
+    "hash": "8efd240e0a8bd212"
   },
   "/tools/project": {
     "lastmod": "2026-12-03",
-    "hash": "257da4bdadaf4475"
+    "hash": "2987a003876c0ef5"
   },
   "/tools/project/boq": {
-    "lastmod": "2026-12-02",
-    "hash": "206825e73dcf0596"
+    "lastmod": "2026-12-03",
+    "hash": "e82f60bd9395b947"
   },
   "/tools/project/cash-flow": {
-    "lastmod": "2026-12-02",
-    "hash": "928fdf3db1f00758"
+    "lastmod": "2026-12-03",
+    "hash": "325fad85f3a16bd3"
   },
   "/tools/project/labour": {
-    "lastmod": "2026-12-02",
-    "hash": "c1335a4033ccb7ea"
+    "lastmod": "2026-12-03",
+    "hash": "605e9d9ca4760455"
   },
   "/tools/project/margin": {
-    "lastmod": "2026-12-02",
-    "hash": "a503acd0f59a2b4b"
+    "lastmod": "2026-12-03",
+    "hash": "73956a1478e77677"
   },
   "/tools/project/timeline": {
-    "lastmod": "2026-12-02",
-    "hash": "0b78e44e11a1f3ec"
+    "lastmod": "2026-12-03",
+    "hash": "5eff029c8d75ceb9"
   },
   "/tools/services": {
     "lastmod": "2026-12-03",
-    "hash": "6f5d2f5b8dd7c4b1"
+    "hash": "b9543c2fbc97f274"
   },
   "/tools/services/comfort": {
-    "lastmod": "2026-12-02",
-    "hash": "028642e610ed87e0"
+    "lastmod": "2026-12-03",
+    "hash": "8679f1fdbe99f0c9"
   },
   "/tools/services/electrical": {
-    "lastmod": "2026-12-02",
-    "hash": "a55c9c85808ca757"
+    "lastmod": "2026-12-03",
+    "hash": "9bbfa33d86506b04"
   },
   "/tools/services/plumbing": {
-    "lastmod": "2026-12-02",
-    "hash": "18dfb1edd21a9390"
+    "lastmod": "2026-12-03",
+    "hash": "dad8e1788715eef5"
   },
   "/tools/services/solar": {
-    "lastmod": "2026-12-02",
-    "hash": "dfa38a99147d773c"
+    "lastmod": "2026-12-03",
+    "hash": "4d545544ba5b0441"
   },
   "/tools/structure": {
     "lastmod": "2026-12-03",
-    "hash": "4945d728e13a3383"
+    "hash": "f0647f8c25069ecc"
   },
   "/tools/structure/build-to-roof": {
-    "lastmod": "2026-12-02",
-    "hash": "61528d0abb743987"
+    "lastmod": "2026-12-03",
+    "hash": "117669571d38a08f"
   },
   "/tools/structure/concrete": {
-    "lastmod": "2026-12-02",
-    "hash": "7d4c6268613810b1"
+    "lastmod": "2026-12-03",
+    "hash": "7dca50dece903f45"
   },
   "/tools/structure/foundation": {
-    "lastmod": "2026-12-02",
-    "hash": "cc5dc09a47005ea3"
+    "lastmod": "2026-12-03",
+    "hash": "4cc89238e9dbede5"
   },
   "/tools/structure/rebar": {
-    "lastmod": "2026-12-02",
-    "hash": "b47a5d4472df8aa5"
+    "lastmod": "2026-12-03",
+    "hash": "32b5b4d6c103b959"
   },
   "/tools/visual-finishing-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "3da57de0a03b1819"
+    "hash": "e2c78f5115ee9e19"
   },
   "/tv-console-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "add7ee01434a49cb"
+    "hash": "bdbdca5e57e369b0"
   },
   "/tyrolene-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "46cb2a793bd46965"
+    "hash": "1054201b64d1ad5e"
   },
   "/unit-converter": {
     "lastmod": "2026-12-03",
-    "hash": "20440ded54b93c02"
+    "hash": "9011fdd169076be3"
   },
   "/us-framing-drywall": {
-    "lastmod": "2026-12-02",
-    "hash": "91eb23943ca505e8"
+    "lastmod": "2026-12-03",
+    "hash": "71a2720eadcd921f"
   },
   "/user-guide": {
     "lastmod": "2026-12-03",
-    "hash": "239cbe80ca7cbe22"
+    "hash": "8df1afc73c190de4"
   },
   "/verify": {
-    "lastmod": "2026-12-02",
-    "hash": "7e151cff7eed9856"
+    "lastmod": "2026-12-03",
+    "hash": "9dd67c805297081f"
   },
   "/wall-finish-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "bdd077f1ce60591a"
+    "hash": "c6a3e59a71b306a8"
   },
   "/wallpaper-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "cc768de04963e24c"
+    "hash": "93a3d0db11983a4f"
   },
   "/warranty-certificate": {
     "lastmod": "2026-12-03",
-    "hash": "f6d274bf09d9c89b"
+    "hash": "87b3da6059fae5ab"
   },
   "/water-tower-staging-estimator": {
     "lastmod": "2026-12-03",
-    "hash": "412b77f1da0314a3"
+    "hash": "516ab6390c5ee377"
   },
   "/waterproofing": {
     "lastmod": "2026-12-03",
-    "hash": "7d6dd95e9346d643"
+    "hash": "e2d624d1c28a19a7"
   },
   "/window-blind-calculator": {
     "lastmod": "2026-12-03",
-    "hash": "d1c3bb3a62dc6564"
+    "hash": "c1f0f8a494be7c40"
   }
 }

@@ -52,11 +52,15 @@ describe("homepage title and description", () => {
     expect(HOME_SEO_DESCRIPTION.length).toBeGreaterThanOrEqual(120);
   });
 
-  it("lead with what a visitor searches for and end on a call to action", () => {
-    expect(HOME_SEO_TITLE).toMatch(/^Construction Materials Calculator/);
+  it("lead with the brand and still carry what a visitor searches for", () => {
+    // 2026-12-03: the owner moved the lead to the brand for the rollout, so the
+    // title opens with FRELUXTOOLS. What must not drift is that the searched
+    // nouns survive in it and the length stays inside the result.
+    expect(HOME_SEO_TITLE).toMatch(/^FRELUXTOOLS:/);
+    expect(HOME_SEO_TITLE).toMatch(/Construction/);
+    expect(HOME_SEO_TITLE).toMatch(/Calculators/);
     expect(HOME_SEO_TITLE).toMatch(/BOQ/);
-    expect(HOME_SEO_TITLE.endsWith("| FRELUX")).toBe(true);
-    expect(HOME_SEO_DESCRIPTION).toMatch(/Try one free\.$/);
+    expect(HOME_SEO_DESCRIPTION).toMatch(/30\+ countries/);
   });
 
   it("carry no dashes in the copy", () => {
@@ -71,13 +75,19 @@ describe("homepage crawler content", () => {
     const h1s = home.match(/<h1>/g) ?? [];
     expect(h1s).toHaveLength(1);
     const h1 = home.match(/<h1>(.*?)<\/h1>/)![1];
-    expect(HOME_SEO_TITLE.startsWith(h1)).toBe(true);
+    // The H1 is the hero headline the visitor reads, so it no longer prefixes a
+    // brand-led title. It must still name the same subject as the title.
+    expect(h1).toMatch(/Construction/);
+    expect(HOME_SEO_TITLE).toMatch(/Construction/);
   });
 
   it("has enough real content to answer the questions it is found for", () => {
     const words = text.split(/\s+/).filter(Boolean).length;
     expect(words).toBeGreaterThanOrEqual(700);
-    expect(words).toBeLessThanOrEqual(1500);
+    // Raised from 1500 on 2026-12-03: the owner added a pre-construction About
+    // section and its FAQ to the page, which is real copy about the product,
+    // not filler. The floor still guards against a thin page.
+    expect(words).toBeLessThanOrEqual(1900);
   });
 
   it("explains every feature the description sells", () => {

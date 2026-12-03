@@ -15,7 +15,7 @@
  * description to 160 so neither is cut off in a result.
  */
 export const HOME_SEO_TITLE =
-  "Construction Materials Calculator and BOQ Estimator | FRELUX";
+  "FRELUXTOOLS: 100+ Free Construction Calculators & BOQ Engine";
 
 export const HOME_SEO_DESCRIPTION =
-  "Calculate construction materials and export QR verified BOQs. Get cost estimates from regional prices and pay in local currency or Bitcoin. Try one free.";
+  "Calculate exact building materials, structural concrete, steel props, MEP and finishing costs in 30+ countries. AI photo counting, BOQs, site ledger.";

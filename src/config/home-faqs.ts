@@ -19,12 +19,24 @@ export const HOME_FAQS: HomeFaq[] = [
   {
     question: "Is FRELUX free to use?",
     answer:
-      "Yes. Every calculator, estimator, and guide is free, with no trial or paywall. The platform is supported by advertising in clearly labeled slots, and no calculation or estimate is ever influenced by an advertiser.",
+      "The calculators are free to open and use with no trial wall, and no account is needed to calculate. Paint, tile, screeding, POP and the other trade calculators return the full result free. Eleven heavier engineering tools, including foundation sizing, reinforcement, structural design, earthworks and the Build-to-Roof Estimator, show the inputs, the working and the first lines of the result free and unlock the full design sheet on a paid plan. Advertising sits in clearly labeled slots and never influences a calculation.",
   },
   {
     question: "How accurate are the estimates?",
     answer:
       "Calculators use industry-standard formulas for surface area, coverage rates, waste allowance, and labour, and every estimate shows its full breakdown so you can verify each number. Estimates are guidance, not a guarantee, so confirm final quantities and prices with your supplier or contractor before you commit money.",
+  },
+  {
+    question:
+      "What makes FRELUXTOOLS different from a standard online construction calculator?",
+    answer:
+      "A standard calculator answers one question about one trade. FRELUXTOOLS holds 100+ calculators covering structure, formwork and props, MEP, external works and finishes, all reading from the same market price book, so the quantities from one tool can go straight into a priced Bill of Quantities, a verified quote a client can check with a QR code, and the site expense ledger. Every estimate shows its working, and a figure the product cannot verify is shown as unpriced rather than guessed.",
+  },
+  {
+    question:
+      "How do I work out how many steel props, scaffold boards or blocks a job needs?",
+    answer:
+      "Open the Build-to-Roof Estimator for props under a slab or stair: it sizes the slab and stair, then counts the props, formwork and concrete, and shows a rent-versus-buy comparison on the prop rate you enter. Use the Scaffolding calculator for the scaffold itself: perimeter and height become face area, lifts, bays, standards, ledgers, boards and ties, with hire cost for your rate and period. Blockwork comes from the masonry and blockwork calculators, which use the block size your market actually sells.",
   },
   {
     question: "Do I need an account?",

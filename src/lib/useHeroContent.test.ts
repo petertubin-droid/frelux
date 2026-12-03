@@ -7,16 +7,21 @@ import {
 
 describe("useHeroContent", () => {
   it("exports DEFAULT_HERO_CONTENT with correct fields", () => {
-    expect(DEFAULT_HERO_CONTENT.headline).toContain("Every Trade");
-    expect(DEFAULT_HERO_CONTENT.subheadline).toContain(
-      "market-specific construction data",
+    // 2026-12-03 owner-supplied positioning copy. The figures in it are the
+    // ones the codebase can back: 100 catalogue routes and 30+ markets.
+    expect(DEFAULT_HERO_CONTENT.headline).toContain(
+      "Calculate Exact Construction Materials",
     );
-    expect(DEFAULT_HERO_CONTENT.ctaPrimaryLabel).toBe("Start Estimating Free");
+    expect(DEFAULT_HERO_CONTENT.subheadline).toContain("100+");
+    expect(DEFAULT_HERO_CONTENT.subheadline).toContain("30+ countries");
+    expect(DEFAULT_HERO_CONTENT.ctaPrimaryLabel).toBe(
+      "Explore All 100+ Calculators",
+    );
     expect(DEFAULT_HERO_CONTENT.ctaPrimaryHref).toBe("/construction-tools");
     expect(DEFAULT_HERO_CONTENT.ctaSecondaryLabel).toBe(
-      "Try the AI Photo Estimator",
+      "Start a Full Building BOQ",
     );
-    expect(DEFAULT_HERO_CONTENT.ctaSecondaryHref).toBe("/image-estimator");
+    expect(DEFAULT_HERO_CONTENT.ctaSecondaryHref).toBe("/boq-generator");
   });
 
   it("useHeroContent is a function (hook)", () => {

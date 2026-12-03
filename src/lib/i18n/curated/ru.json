@@ -1,5 +1,4 @@
 {
-  "Every Trade. Every Market. One Construction Platform.": "Все специальности. Все рынки. Одна строительная платформа.",
   "Calculate construction materials, estimate project costs, explore finishing systems, and plan building projects using transparent calculation methods and market-specific construction data.": "Рассчитывайте стройматериалы, оценивайте стоимость проектов, изучайте отделочные системы и планируйте строительство с прозрачными методами расчёта и данными, учитывающими ваш рынок.",
   "Every trade. Every cost. One platform.": "Все отрасли. Все затраты. Одна платформа.",
   "Frelux turns your measurements into exact material quantities and real, market-verified costs, whether it's a single room or an entire building, foundation to roof. Snap a photo for an AI estimate, generate a professional BOQ, and hire verified pros when you’re ready. Free, available in multiple languages.": "Frelux превращает ваши замеры в точные объемы материалов и реальные, проверенные по рынку затраты: будь то одна комната или целое здание, от фундамента до крыши. Сфотографируйте объект, чтобы получить оценку с помощью ИИ, составьте профессиональную смету (BOQ) и наймите проверенных специалистов, когда будете готовы. Бесплатно, доступно на нескольких языках.",
@@ -49,5 +48,10 @@
   "Home": "Главная",
   "Tools": "Инструменты",
   "Market": "Рынок",
-  "Projects": "Проекты"
+  "Projects": "Проекты",
+  "Calculate Exact Construction Materials, Props & Building Costs in Seconds": "Точный расчёт материалов, стоек и стоимости строительства за секунды",
+  "Начать полную ведомость объёмов": "Начать полную ведомость объёмов",
+  "Explore All 100+ Calculators": "Открыть все 100+ калькуляторов",
+  "Start a Full Building BOQ": "Начать полную ведомость объёмов",
+  "FRELUXTOOLS is an all-in-one construction estimation and site management platform with 100+ engineering, structural, MEP and finishing calculators calibrated to real market sizes in 30+ countries, including Nigeria. From foundation concrete and reinforcement to steel props, scaffolding, POP ceilings and AI photo material counting, build accurate Bills of Quantities, compare live local prices, and track actual site spending. Free to use with no sign-up; the eleven heaviest design sheets unlock on Pro.": "FRELUXTOOLS — единая платформа для смет и управления стройкой с более чем 100 калькуляторами по конструкциям, инженерным системам и отделке, откалиброванными под реальные размеры рынка в более чем 30 странах, включая Нигерию. От бетона фундамента и арматуры до стальных стоек, лесов, потолков POP и подсчёта материалов по фото с ИИ: точные ведомости объёмов работ, сравнение местных цен и учёт фактических расходов на площадке. Бесплатно, без регистрации.Бесплатно и без регистрации; одиннадцать самых объёмных расчётных листов открываются в Pro."
 }

@@ -5,9 +5,14 @@
  * Falls back to hardcoded defaults if the DB row is missing
  * or any fields are NULL, so the homepage always renders.
  *
- * The default copy is the client-approved permanent version:
- * it must NOT be rewritten, paraphrased, or "optimized" by any
- * AI or automated process (see Hero.tsx comment block).
+ * The default copy is the client-approved permanent version. It may only
+ * change when the owner supplies the new wording: the 2026-12-03 revision
+ * below is the owner's own SEO positioning copy, applied verbatim except for
+ * two figures corrected against the codebase (105+ tools -> 100+, which is the
+ * catalogue's real route count; "Shoring" -> "Props", because the product
+ * prices steel props and formwork, not a shoring design engine).
+ * It must NOT be rewritten, paraphrased, or "optimized" by any AI or
+ * automated process (see Hero.tsx comment block).
  */
 
 import { useEffect, useState } from "react";
@@ -22,16 +27,17 @@ export interface HeroContent {
   ctaSecondaryHref: string;
 }
 
-/** Hardcoded fallback. Updated 2026-10-06 with the client-approved
- * worldwide-platform hero copy (matches the live site_settings row). */
+/** Hardcoded fallback. Updated 2026-12-03 with the owner-supplied SEO
+ * positioning copy (matches the live site_settings row). */
 export const DEFAULT_HERO_CONTENT: HeroContent = {
-  headline: "Every Trade. Every Market. One Construction Platform.",
+  headline:
+    "Calculate Exact Construction Materials, Props & Building Costs in Seconds",
   subheadline:
-    "Calculate construction materials, estimate project costs, explore finishing systems, and plan building projects using transparent calculation methods and market-specific construction data.",
-  ctaPrimaryLabel: "Start Estimating Free",
+    "FRELUXTOOLS is an all-in-one construction estimation and site management platform with 100+ engineering, structural, MEP and finishing calculators calibrated to real market sizes in 30+ countries, including Nigeria. From foundation concrete and reinforcement to steel props, scaffolding, POP ceilings and AI photo material counting, build accurate Bills of Quantities, compare live local prices, and track actual site spending. Free to use with no sign-up; the eleven heaviest design sheets unlock on Pro.",
+  ctaPrimaryLabel: "Explore All 100+ Calculators",
   ctaPrimaryHref: "/construction-tools",
-  ctaSecondaryLabel: "Try the AI Photo Estimator",
-  ctaSecondaryHref: "/image-estimator",
+  ctaSecondaryLabel: "Start a Full Building BOQ",
+  ctaSecondaryHref: "/boq-generator",
 };
 
 let cachedContent: HeroContent | null = null;

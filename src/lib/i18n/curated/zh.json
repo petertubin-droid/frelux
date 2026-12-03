@@ -1,5 +1,4 @@
 {
-  "Every Trade. Every Market. One Construction Platform.": "所有工种。所有市场。一个建筑平台。",
   "Calculate construction materials, estimate project costs, explore finishing systems, and plan building projects using transparent calculation methods and market-specific construction data.": "计算建材用量、估算项目成本、探索饰面系统并规划建筑项目，全程采用透明的计算方法和特定市场的建筑数据。",
   "Every trade. Every cost. One platform.": "所有工种，所有成本，一个平台。",
   "Frelux turns your measurements into exact material quantities and real, market-verified costs, whether it's a single room or an entire building, foundation to roof. Snap a photo for an AI estimate, generate a professional BOQ, and hire verified pros when you’re ready. Free, available in multiple languages.": "Frelux 将您的测量数据转化为精确的材料数量和经市场核实的真实成本，无论是单个房间还是整栋建筑，从地基到屋顶。拍张照片即可获得 AI 估价，生成专业工程量清单（BOQ），并在需要时聘请经过验证的专业人士。免费，支持多种语言。",
@@ -49,5 +48,10 @@
   "Home": "主页",
   "Tools": "工具",
   "Market": "市场",
-  "Projects": "项目"
+  "Projects": "项目",
+  "Calculate Exact Construction Materials, Props & Building Costs in Seconds": "几秒内精确计算建筑材料、支撑与工程造价",
+  "开始完整建筑工程量清单": "开始完整建筑工程量清单",
+  "Explore All 100+ Calculators": "浏览全部 100+ 计算器",
+  "Start a Full Building BOQ": "开始完整建筑工程量清单",
+  "FRELUXTOOLS is an all-in-one construction estimation and site management platform with 100+ engineering, structural, MEP and finishing calculators calibrated to real market sizes in 30+ countries, including Nigeria. From foundation concrete and reinforcement to steel props, scaffolding, POP ceilings and AI photo material counting, build accurate Bills of Quantities, compare live local prices, and track actual site spending. Free to use with no sign-up; the eleven heaviest design sheets unlock on Pro.": "FRELUXTOOLS 是一体化施工估算与工地管理平台，提供 100 多个工程、结构、机电与装修计算器，按 30 多个国家（含尼日利亚）的真实市场规格校准。从基础混凝土与钢筋，到钢支撑、脚手架、POP 吊顶与 AI 拍照点料，生成精确的工程量清单、比较当地实时价格，并跟踪工地实际支出。免费，无需注册。免费使用，无需注册；十一个最复杂的计算表在 Pro 中解锁。"
 }

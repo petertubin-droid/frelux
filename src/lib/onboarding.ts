@@ -4,11 +4,11 @@
  * Lightweight localStorage flag.
  */
 
-const STORAGE_KEY = 'frelux_onboarding_complete';
+const STORAGE_KEY = "frelux_onboarding_complete";
 
 export function isOnboardingComplete(): boolean {
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'true';
+    return localStorage.getItem(STORAGE_KEY) === "true";
   } catch {
     return false;
   }
@@ -16,19 +16,23 @@ export function isOnboardingComplete(): boolean {
 
 export function completeOnboarding(): void {
   try {
-    localStorage.setItem(STORAGE_KEY, 'true');
-  } catch { /* ignore */ }
+    localStorage.setItem(STORAGE_KEY, "true");
+  } catch {
+    /* ignore */
+  }
 }
 
 export function resetOnboarding(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Onboarding tour steps */
 export interface TourStep {
-  target: string;  // CSS selector
+  target: string; // CSS selector
   title: string;
   description: string;
   icon: string;
@@ -38,44 +42,50 @@ export interface TourStep {
 export const TOUR_STEPS: TourStep[] = [
   {
     target: '[data-tour="hero"]',
-    title: 'Welcome to FRELUX! 👋',
-    description: 'Your all-in-one paint calculator and estimation toolkit. Let\'s take a quick 30-second tour.',
-    icon: '🎉',
-    cta: 'Start tour',
+    title: "Welcome to FRELUX! 👋",
+    description:
+      "100+ construction calculators for structure, MEP and finishes, priced across 30+ markets. Let's take a quick 30-second tour.",
+    icon: "🎉",
+    cta: "Start tour",
   },
   {
     target: '[data-tour="calculators"]',
-    title: 'Paint Calculators',
-    description: 'Calculate paint quantities for rooms, walls, fences, and more. Just enter dimensions and we\'ll do the math.',
-    icon: '🧮',
-    cta: 'Next',
+    title: "A Calculator for Every Trade",
+    description:
+      "Foundation concrete, rebar, blockwork, steel props, scaffolding, plumbing, electrical, tiling, POP and paint. Enter your dimensions and get quantities with the working shown.",
+    icon: "🧮",
+    cta: "Next",
   },
   {
     target: '[data-tour="colors"]',
-    title: 'Explore Paint Colors',
-    description: 'Browse hundreds of paint colors, match colors from photos, and save your favorites.',
-    icon: '🎨',
-    cta: 'Next',
+    title: "Colour and Finish Previews",
+    description:
+      "Preview a colour on a surface before you buy the paint, and compare finishes side by side.",
+    icon: "🎨",
+    cta: "Next",
   },
   {
     target: '[data-tour="cost"]',
-    title: 'Cost Estimation',
-    description: 'Get accurate cost estimates including materials, labor, and a printable PDF quote.',
-    icon: '💰',
-    cta: 'Next',
+    title: "From Estimate to BOQ",
+    description:
+      "Turn quantities into a priced Bill of Quantities, export it as a document, and check it against a tamper-proof verified quote.",
+    icon: "💰",
+    cta: "Next",
   },
   {
     target: '[data-tour="ai"]',
-    title: 'AI Color Assistant',
-    description: 'Not sure which color to pick? Let our AI recommend colors based on your preferences.',
-    icon: '🤖',
-    cta: 'Next',
+    title: "AI That Counts What Arrived",
+    description:
+      "Count blocks, bags and tiles from a photo, or describe the job in a sentence and let the estimator pick the right calculator.",
+    icon: "🤖",
+    cta: "Next",
   },
   {
     target: '[data-tour="floating"]',
-    title: 'Quick Access',
-    description: 'Tap this button anytime to jump between calculators. You can also press Cmd+K (or Ctrl+K) for the command palette.',
-    icon: '⚡',
-    cta: 'Got it!',
+    title: "Quick Access",
+    description:
+      "Tap this button anytime to jump between calculators. You can also press Cmd+K (or Ctrl+K) for the command palette.",
+    icon: "⚡",
+    cta: "Got it!",
   },
 ];

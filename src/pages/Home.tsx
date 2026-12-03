@@ -31,6 +31,7 @@ import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { useSeo } from "@/lib/seo";
 import { useSeoOfferCurrency } from "@/lib/international/market-context";
 import { FaqSection } from "@/components/seo/SeoSections";
+import { AboutPlatform } from "@/components/home/AboutPlatform";
 import { faqSchema } from "@/lib/structured-data";
 import { HOME_FAQS } from "@/config/home-faqs";
 
@@ -70,9 +71,9 @@ function SectionSkeleton({ minHeight }: { minHeight: number }) {
  * the static HTML. src/lib/__tests__/home-seo-parity.test.ts fails on any drift.
  */
 export const HOME_SEO_TITLE =
-  "Construction Materials Calculator and BOQ Estimator | FRELUX";
+  "FRELUXTOOLS: 100+ Free Construction Calculators & BOQ Engine";
 export const HOME_SEO_DESCRIPTION =
-  "Calculate construction materials and export QR verified BOQs. Get cost estimates from regional prices and pay in local currency or Bitcoin. Try one free.";
+  "Calculate exact building materials, structural concrete, steel props, MEP and finishing costs in 30+ countries. AI photo counting, BOQs, site ledger.";
 
 export default function Home() {
   const { t } = useLanguage();
@@ -311,6 +312,10 @@ export default function Home() {
         providerSlug="google_adsense"
         className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
       />
+
+      {/* Positioning copy sits below the tools, above the FAQ, so the
+          long-tail search language does not compete with the hero. */}
+      <AboutPlatform />
 
       {/* FAQ with structured data */}
       <FaqSection faqs={HOME_FAQS} />
