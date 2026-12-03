@@ -15,6 +15,8 @@ import {
   buildFullBuildingSample,
   buildHomeSamples,
 } from "@/lib/home/bungalow-sample";
+import { buildBuildingCostTable } from "@/lib/home/building-cost-table";
+import { buildPriceStrip } from "@/lib/home/price-index-strip";
 
 const sample = buildHomeSamples();
 const full = buildFullBuildingSample();
@@ -96,8 +98,72 @@ const fullTierRows = full.tiers
   )
   .join("");
 
+
+// ─────────────────────────────────────────────────────────────
+// The two blocks a visitor checks before they pick a tool: today's prices for
+// their market, and what each house class costs there. Both are built from the
+// same market data the page uses, for the reference market, because the static
+// HTML is one document; the page swaps to the visitor's own market on load.
+// ─────────────────────────────────────────────────────────────
+
+const strip = buildPriceStrip("NG");
+const priceStripHtml = `<h2>Current building material prices in ${escape(
+  strip.countryName,
+)}</h2>
+<p>Verified retail prices, each with the date it was checked (${escape(
+  strip.bookVersion,
+)}).</p>
+<table><caption>Headline material prices, ${escape(strip.countryName)}</caption>
+<thead><tr><th scope="col">Material</th><th scope="col">Price</th><th scope="col">Basis</th><th scope="col">Verified</th></tr></thead>
+<tbody>${strip.materials
+  .map(
+    (material) =>
+      `<tr><th scope="row">${escape(material.label)}</th><td>${escape(
+        formatStripMoney(material.price, material.currency),
+      )}</td><td>${escape(material.unit)}</td><td>${escape(
+        material.verifiedAt,
+      )}</td></tr>`,
+  )
+  .join("")}</tbody></table>
+<p><a href="/material-price-index">Full price list by city</a>.</p>`;
+
+const costTable = buildBuildingCostTable("NG");
+const bandText = (value) =>
+  value
+    ? `${formatStripMoney(value.low, costTable.currency)} to ${formatStripMoney(
+        value.high,
+        costTable.currency,
+      )}`
+    : "Not priced yet";
+const costTableHtml = `<h2>How much does building cost in ${escape(
+  costTable.countryName,
+)}?</h2>
+<table><caption>Building cost by house type, ${escape(costTable.countryName)}</caption>
+<thead><tr><th scope="col">Building type</th><th scope="col">Economy</th><th scope="col">Standard</th></tr></thead>
+<tbody>${costTable.rows
+  .map(
+    (row) =>
+      `<tr><th scope="row">${escape(row.label)}</th><td>${escape(
+        bandText(row.economy),
+      )}</td><td>${escape(bandText(row.standard))}</td></tr>`,
+  )
+  .join("")}</tbody></table>
+<p>Range: trades only at the low end, full project cost with supervision and contingency at the high end.</p>`;
+
+function formatStripMoney(value, currency) {
+  try {
+    return new Intl.NumberFormat("en", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    }).format(value);
+  } catch {
+    return `${currency} ${Math.round(value).toLocaleString("en")}`;
+  }
+}
+
 const html = `<h2>What a 2 bedroom bungalow costs: worked examples</h2>
-<p>${escape(sample.building.label)} (${sample.building.rooms} rooms, ${sample.building.wallAreaM2} m² walls, ${sample.building.floorAreaM2} m² floor). Engine takeoffs use NG reference prices and line-level source notes. Only Nigeria pricing is shown; the 43 typologies do not mean 43 verified price books, and no currency conversion is applied.</p>
+<p>${escape(sample.building.label)} (${sample.building.rooms} rooms, ${sample.building.wallAreaM2} m² walls, ${sample.building.floorAreaM2} m² floor), costed stage by stage by the same engines.</p>
 <h3>Sample 1: whole-building reference estimate (priced stages only)</h3>
 <p>It prices the whole building: foundation, ground floor, walls and roof (${escape(money(full.structure.grandTotal))}), plastering (${escape(money(full.plastering.cost))}), ceiling, tiling, plumbing, wiring, paint. Plumbing and electrical are sized by their engines and stay out of the priced total: this market has no verified pipe or cable rates.</p>
 <table><caption>Bill of quantities by stage, ${escape(
@@ -165,6 +231,10 @@ const file = `// GENERATED — do not edit by hand.
 export const HOME_SAMPLES = ${JSON.stringify(data, null, 2)};
 
 export const HOME_SAMPLES_HTML = ${JSON.stringify(html)};
+
+export const HOME_PRICE_STRIP_HTML = ${JSON.stringify(priceStripHtml)};
+
+export const HOME_COST_TABLE_HTML = ${JSON.stringify(costTableHtml)};
 `;
 
 writeFileSync(new URL("./lib/home-samples.mjs", import.meta.url), file);

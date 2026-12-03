@@ -2,6 +2,10 @@ import Hero from "@/components/home/Hero";
 import ChooseProject from "@/components/home/ChooseProject";
 import HowItWorks from "@/components/home/HowItWorks";
 const WorkedSamples = lazy(() => import("@/components/home/WorkedSamples"));
+const PriceIndexStrip = lazy(() => import("@/components/home/PriceIndexStrip"));
+const BuildingCostTable = lazy(
+  () => import("@/components/home/BuildingCostTable"),
+);
 const HomeConverter = lazy(() => import("@/components/home/HomeConverter"));
 const MapWeatherBand = lazy(() => import("@/components/home/MapWeatherBand"));
 const ToolsSection = lazy(() => import("@/components/home/ToolsSection"));
@@ -214,6 +218,12 @@ export default function Home() {
           community band used to: a visitor sees what the site produces before
           they see what it says about itself. Both bands are still mounted on
           their own pages; they are not part of the homepage story. */}
+      {/* The prices a visitor came to check, in their own market, with the
+          date each one was verified. */}
+      <Suspense fallback={<SectionSkeleton minHeight={260} />}>
+        <PriceIndexStrip />
+      </Suspense>
+
       {/* Try it: 6 calculator cards immediately below hero */}
       <section
         id="calculators"
@@ -242,6 +252,13 @@ export default function Home() {
 
       {/* How FRELUX Works, 4-step process */}
       <HowItWorks />
+
+      {/* What each house class costs in this market: the table a visitor
+          compares before they pick a tool, and the sample below it is the
+          breakdown of one of these rows. */}
+      <Suspense fallback={<SectionSkeleton minHeight={420} />}>
+        <BuildingCostTable />
+      </Suspense>
 
       {/* Sample 4, the paint calculator, last: it is the tool most visitors
           arrive for, so it closes the run of examples rather than opening it. */}

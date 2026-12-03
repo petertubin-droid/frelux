@@ -256,8 +256,8 @@ export function resolveSamplePreset(marketCode: string): BuildingPreset {
   return preferred;
 }
 
-export function sampleBuilding() {
-  const preset = resolveSamplePreset(activeMarket);
+export function sampleBuilding(presetOverride: BuildingPreset | null = null) {
+  const preset = presetOverride ?? resolveSamplePreset(activeMarket);
   const applied = createAppliedBuildingFromPreset(preset);
   return { preset, totals: applied.totals };
 }
@@ -887,10 +887,16 @@ function stageTotals(stages: FullBuildingStage[]): FullBuildingTier["totals"] {
 export function buildFullBuildingSample(
   marketCode: string = SAMPLE_MARKET,
   rates: SampleRateResolver | null = null,
+  /**
+   * The house to cost. Defaults to the market's own two bedroom type, which is
+   * what the homepage sample shows; the cost table passes the other classes
+   * from the same catalogue so both read one engine.
+   */
+  presetOverride: BuildingPreset | null = null,
 ): FullBuildingSample {
   activeMarket = marketCode.toUpperCase();
   activeRates = rates;
-  const { preset, totals } = sampleBuilding();
+  const { preset, totals } = sampleBuilding(presetOverride);
   const applied = createAppliedBuildingFromPreset(preset);
   const envelope = derivedBuildingEnvelope(applied);
   if ("reason" in envelope) {
