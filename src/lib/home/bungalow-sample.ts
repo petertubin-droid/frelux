@@ -36,6 +36,7 @@ import { currencySymbolOrCode } from "@/lib/international/currency-format";
 import { getCountryCurrency } from "@/lib/international/countries";
 import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
 import { calculateMasonryTakeoff } from "@/lib/estimation/masonry-standalone-engine";
+import { buildWallPackage } from "./wall-system";
 import { calculateGermanFloor } from "@/lib/estimation/german-floor";
 import { concreteToMaterials } from "@/lib/estimation/build-to-roof-engine";
 import { calculatePopEstimate } from "@/lib/pop-tile-calc";
@@ -154,6 +155,12 @@ export interface HomeSamples {
     sandM3: number;
     mortarMix: string;
     cost: number;
+  };
+  walls: {
+    system: "masonry" | "timber_frame";
+    label: string;
+    note: string;
+    lines: SampleLine[];
   };
   floor: {
     hardcoreM3: number;
@@ -604,39 +611,23 @@ export function buildHomeSamples(
   const wallAreaM2 = round(totals.netWallAreaM2, 2);
   const floorAreaM2 = round(totals.floorAreaM2, 2);
 
-  // ── Blockwork ──────────────────────────────────────────────────────────
-  const masonry = calculateMasonryTakeoff({
+  // ── Walls ──────────────────────────────────────────────────────────────
+  // The wall the market actually builds: a timber stud frame with sheathing and
+  // a gypsum lining in the United States, Canada and New Zealand, and the
+  // market's own masonry unit everywhere else. Priced by the piece, so a stud,
+  // a 4 x 8 sheet and a block are each priced as the merchant sells them.
+  const wall = buildWallPackage({
     marketCode: activeMarket,
-    wallLengthM: wallAreaM2 / (totals.wallHeights[0] ?? preset.wallHeightM),
+    perimeterM: round(totals.perimeterM, 2),
     wallHeightM: totals.wallHeights[0] ?? preset.wallHeightM,
-    wallCount: 1,
-    wastePercent: 5,
-    jointThicknessMm: 10,
-  } as never);
+    wallAreaM2,
+    grossWallAreaM2: round(totals.grossWallAreaM2, 2),
+    openingsAreaM2: round(totals.openingsAreaM2, 2),
+  });
 
-  const blockLines: SampleLine[] = [
-    pricedLine(
-      masonry.unit.name,
-      masonry.unitsRequiredGross,
-      "blocks",
-      "block-per-piece",
-      `${masonry.unitsPerM2} blocks per m² of wall at a 10 mm joint, over ${wallAreaM2} m², plus 5% waste`,
-    ),
-    pricedLine(
-      "Cement for mortar",
-      masonry.cementBagsRequired,
-      "50 kg bags",
-      "cement-per-bag",
-      `${masonry.mortarVolumeM3Net} m³ of ${masonry.unit.standardMixRatio} mortar, dry factor 1.33`,
-    ),
-    pricedLine(
-      "Sharp sand for mortar",
-      masonry.sandVolumeM3,
-      "m³",
-      "sand-per-m3",
-      `Sand share of ${masonry.mortarVolumeM3Gross} m³ of dry mortar`,
-    ),
-  ];
+  const blockLines: SampleLine[] = wall.lines.map((line) =>
+    pricedLine(line.label, line.quantity, line.unit, line.slug, line.basis),
+  );
   const blockCost = sumCost(blockLines);
 
   // ── Floor slab ─────────────────────────────────────────────────────────
@@ -729,13 +720,19 @@ export function buildHomeSamples(
       perimeterM: round(totals.perimeterM, 2),
     },
     blockwork: {
-      blockName: masonry.unit.name,
-      blocks: masonry.unitsRequiredGross,
-      blocksPerM2: masonry.unitsPerM2,
-      cementBags: masonry.cementBagsRequired,
-      sandM3: masonry.sandVolumeM3,
-      mortarMix: masonry.unit.standardMixRatio,
+      blockName: wall.label,
+      blocks: wall.quantities.units,
+      blocksPerM2: wall.quantities.unitsPerM2,
+      cementBags: wall.quantities.cementBags,
+      sandM3: wall.quantities.sandM3,
+      mortarMix: wall.quantities.mortarMix,
       cost: blockCost,
+    },
+    walls: {
+      system: wall.system,
+      label: wall.label,
+      note: wall.note,
+      lines: blockLines,
     },
     floor: {
       hardcoreM3: floorResult.layers.hardcore.purchaseCubicMetres,

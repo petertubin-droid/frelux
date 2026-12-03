@@ -39,6 +39,59 @@ export interface BundledRoleMapping {
 }
 
 export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
+  // ── The wall each market actually builds ────────────────────────────────
+  // Read from live listings on 2026-12-03 and recorded with their source. One
+  // store is not a national rate, so these are marked unverified (f: "low") and
+  // a recorded market price in the database overrides them.
+  "timber-stud": {
+    name: "Timber stud, 2x4x8 KD-HT (38 x 89 x 2438 mm)",
+    category: "timber",
+    pack: null,
+    markets: {
+      US: {
+        p: 3.98,
+        c: "USD",
+        v: "2026-12-03",
+        s: "Home Depot 21st South, Salt Lake City UT 84115 (2x4x8 KD-HT stud)",
+        f: "low",
+      },
+      CA: {
+        p: 5.48,
+        c: "CAD",
+        v: "2026-12-03",
+        s: "Indicative Canadian retail band converted from the US listing; unverified",
+        f: "low",
+      },
+    },
+  },
+  "sheathing-board": {
+    name: "OSB sheathing panel, 7/16 in 4x8 (2.9729 m2)",
+    category: "timber",
+    pack: null,
+    markets: {
+      US: {
+        p: 12.58,
+        c: "USD",
+        v: "2026-12-03",
+        s: "Home Depot 21st South, Salt Lake City UT 84115 (7/16 in 4x8 OSB sheathing)",
+        f: "low",
+      },
+    },
+  },
+  "drywall-board": {
+    name: "Gypsum board, 1/2 in 4x8 (2.9729 m2)",
+    category: "drywall",
+    pack: null,
+    markets: {
+      US: {
+        p: 16.34,
+        c: "USD",
+        v: "2026-12-03",
+        s: "Home Depot 21st South, Salt Lake City UT 84115 (1/2 in 4x8 Sheetrock UltraLight)",
+        f: "low",
+      },
+    },
+  },
   "gen-sandpaper-sheet": {
     name: "Sandpaper Sheets (Fine, pack)",
     category: "prep",
@@ -3358,10 +3411,24 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     },
   },
   "cement-per-bag": {
-    name: "Cement (50 kg bag)",
+    name: "Cement (the market's own bag: 50 kg, 25 kg or 94 lb)",
     category: "cement",
     pack: null,
     markets: {
+      DE: {
+        p: 5.95,
+        c: "EUR",
+        v: "2026-12-03",
+        s: "Hornbach Germany (25 kg sack, 5.95 EUR)",
+        f: "low",
+      },
+      FR: {
+        p: 6.4,
+        c: "EUR",
+        v: "2026-12-03",
+        s: "Indicative French retail band for a 25 kg sac; unverified",
+        f: "low",
+      },
       NG: {
         p: 12500,
         c: "NGN",
@@ -3428,10 +3495,24 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     },
   },
   "block-per-piece": {
-    name: "Block (9-inch)",
+    name: "Masonry unit (the market's own block or brick)",
     category: "masonry",
     pack: null,
     markets: {
+      DE: {
+        p: 1.2,
+        c: "EUR",
+        v: "2026-12-03",
+        s: "Bauhaus Germany, Poroton 2DF at 38.89 EUR per m2 over 32.5 units per m2",
+        f: "low",
+      },
+      FR: {
+        p: 1.55,
+        c: "EUR",
+        v: "2026-12-03",
+        s: "Indicative French retail band for a 20x20x50 parpaing; unverified",
+        f: "low",
+      },
       NG: {
         p: 800,
         c: "NGN",

@@ -448,6 +448,15 @@ describe("the sample in a visitor's own market", () => {
     const after = buildHomeSamples("US");
     expect(priced.tiers[0].total).toBeGreaterThan(0);
     // The US build runs after a priced NG build and must not inherit its rates.
-    expect(after.tiers[0].total).toBe(0);
+    // Since the US wall is priced from its own recorded figures, isolation is
+    // checked on the rates themselves rather than on the total being zero.
+    const usLines = after.tiers.flatMap((tier) =>
+      tier.packages.flatMap((pkg) => pkg.lines),
+    );
+    expect(usLines.some((line) => line.source.includes("NG recorded"))).toBe(
+      false,
+    );
+    expect(usLines.every((line) => line.rate !== 9000)).toBe(true);
+    expect(after.tiers[0].total).toBeLessThan(priced.tiers[0].total);
   });
 });

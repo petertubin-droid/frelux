@@ -96,7 +96,10 @@ export interface CarpentryFrameOutcome {
   data: CarpentryFrameResult | null;
 }
 
-const SHEET_AREA_M2 = 2.44 * 1.22;
+// A 4 ft x 8 ft sheet is 1219.2 x 2438.4 mm, which is 2.9729 m2. The nominal
+// 2.44 x 1.22 figure understates the coverage by 0.13 per cent and quietly
+// under-orders the last sheet on a large wall, so the exact conversion is used.
+const SHEET_AREA_M2 = 1.2192 * 2.4384;
 /** Fixings per stud, per nogging end and per sheet edge, converted with 4.4 g each. */
 const FIXINGS_PER_STUD = 12;
 const FIXINGS_PER_NOGGING = 6;
