@@ -28,7 +28,10 @@ vi.mock("@/components/home/EcosystemSection", () => ({
 }));
 
 describe("homepage order", () => {
-  it("leads with the samples, then the converter, then the map", async () => {
+  it("leads with the samples, then the converter", async () => {
+    // 2026-12-03: the map and weather band came off the homepage in the
+    // sanitising pass. It still renders on its own page; it is no longer part
+    // of the homepage story, so only the sample and converter order is kept.
     render(
       <MemoryRouter>
         <Home />
@@ -36,14 +39,20 @@ describe("homepage order", () => {
     );
     const samples = await screen.findByTestId("samples");
     const converter = await screen.findByTestId("converter");
-    const map = await screen.findByTestId("map");
     expect(
       samples.compareDocumentPosition(converter) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(
-      converter.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+  });
+
+  it("no longer mounts the sections the sanitising pass removed", async () => {
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+    await screen.findByTestId("flagship");
+    expect(screen.queryByTestId("map")).toBeNull();
   });
 
   it("leads with the flagship shelf, then the building samples, then the build stages and the ecosystem", async () => {

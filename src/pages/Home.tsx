@@ -7,26 +7,15 @@ const BuildingCostTable = lazy(
   () => import("@/components/home/BuildingCostTable"),
 );
 const HomeConverter = lazy(() => import("@/components/home/HomeConverter"));
-const MapWeatherBand = lazy(() => import("@/components/home/MapWeatherBand"));
 const BuildStageDirectory = lazy(
   () => import("@/components/home/BuildStageDirectory"),
 );
 const EcosystemSection = lazy(
   () => import("@/components/home/EcosystemSection"),
 );
-const FeaturesSection = lazy(() => import("@/components/home/FeaturesSection"));
-const TestimonialsSection = lazy(
-  () => import("@/components/home/TestimonialsSection"),
-);
-const InteractiveEstimatePreview = lazy(
-  () => import("@/components/home/InteractiveEstimatePreview"),
-);
 const FinalCTA = lazy(() => import("@/components/home/FinalCTA"));
 import AdSlot from "@/components/ui/AdSlot";
-import CrossPromoSlot from "@/components/houseAds/CrossPromoSlot";
-import { RecentlyUsed } from "@/components/ui/RecentlyUsed";
 import GoogleDataUse from "@/components/home/GoogleDataUse";
-import ProConnectHomeSection from "@/components/pro-connect/ProConnectHomeSection";
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { useSeo } from "@/lib/seo";
 import { useSeoOfferCurrency } from "@/lib/international/market-context";
@@ -230,32 +219,16 @@ export default function Home() {
         <EcosystemSection />
       </Suspense>
 
-      {/* Who it connects: trade categories in the Pro Connect directory */}
-      <ProConnectHomeSection />
-
-      {/* Then the two things a reader reaches for next: a converter for the
-          units their drawings use, and the map that sets their market. */}
+      {/* A converter for the units their drawings use. */}
       <Suspense fallback={<SectionSkeleton minHeight={320} />}>
         <HomeConverter />
       </Suspense>
 
-      <Suspense fallback={<SectionSkeleton minHeight={420} />}>
-        <MapWeatherBand />
-      </Suspense>
-
-      {/* The worked examples below carry the weight the globe and the
-          community band used to: a visitor sees what the site produces before
-          they see what it says about itself. Both bands are still mounted on
-          their own pages; they are not part of the homepage story. */}
       {/* The prices a visitor came to check, in their own market, with the
           date each one was verified. */}
       <Suspense fallback={<SectionSkeleton minHeight={260} />}>
         <PriceIndexStrip />
       </Suspense>
-
-      {/* Recently used tools, personalized quick access. Owns its own
-          container so a first-time visitor gets no empty band here. */}
-      <RecentlyUsed />
 
       {/* Ad slot, placement "home_top" */}
       <AdSlot
@@ -267,43 +240,10 @@ export default function Home() {
       <HowItWorks />
 
       {/* What each house class costs in this market: the table a visitor
-          compares before they pick a tool, and the sample below it is the
-          breakdown of one of these rows. */}
+          compares before they pick a tool. */}
       <Suspense fallback={<SectionSkeleton minHeight={420} />}>
         <BuildingCostTable />
       </Suspense>
-
-      {/* Sample 4, the paint calculator, last: it is the tool most visitors
-          arrive for, so it closes the run of examples rather than opening it. */}
-      <Suspense fallback={<SectionSkeleton minHeight={600} />}>
-        <InteractiveEstimatePreview />
-      </Suspense>
-
-      {/* Native banner slot, placement "home_native" */}
-      <AdSlot
-        slotKey="home_native"
-        className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
-      />
-
-      {/* Why trust FRELUX: trust signals */}
-      <Suspense fallback={<SectionSkeleton minHeight={420} />}>
-        <FeaturesSection />
-      </Suspense>
-
-      {/* Real user testimonials: renders nothing until admin adds
-          genuine quotes to site_testimonials */}
-      <Suspense fallback={null}>
-        <TestimonialsSection />
-      </Suspense>
-
-      {/* What the Google sign-in asks for and why. Sits before the closing CTA
-          because that is where a visitor decides whether to create an account. */}
-      <GoogleDataUse />
-
-      {/* Cross-site house promo */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <CrossPromoSlot slotIndex={0} source="home_1" />
-      </div>
 
       {/* AdSense-dedicated homepage slot: locked to google_adsense only
           (owner directive 2026-10-10). Label "Google". */}
@@ -312,6 +252,10 @@ export default function Home() {
         providerSlug="google_adsense"
         className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
       />
+
+      {/* What the Google sign-in asks for and why, before the closing CTA,
+          where a visitor decides whether to create an account. */}
+      <GoogleDataUse />
 
       {/* Positioning copy sits below the tools, above the FAQ, so the
           long-tail search language does not compete with the hero. */}
