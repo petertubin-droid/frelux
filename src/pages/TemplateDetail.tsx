@@ -36,6 +36,7 @@ import {
   resolveTemplateMarketContext,
 } from "@/lib/templates-market";
 import { Button } from "@/components/ui/shadcn/button";
+import { marketTemplateCopy } from "@/lib/globalization/template-names";
 import { useLanguage } from "@/lib/i18n";
 
 export default function TemplateDetail() {
@@ -94,6 +95,16 @@ export default function TemplateDetail() {
     }
     if (!template) return null;
     const calcLabel = calculatorLabel(template.calculator_type);
+    // Resolved here rather than from displayName below: this memo runs before
+    // that const is initialised.
+    const seoName = marketTemplateCopy(
+      {
+        name: template.name,
+        slug: template.slug,
+        description: template.description,
+      },
+      routeMarketProfile?.country_code,
+    ).name;
     const marketSeo = routeMarketProfile
       ? buildMarketTemplateSeo(
           {
@@ -125,9 +136,7 @@ export default function TemplateDetail() {
         {
           "@context": "https://schema.org",
           "@type": "TechArticle",
-          headline: countryName
-            ? `${template.name} (${countryName})`
-            : template.name,
+          headline: countryName ? `${seoName} (${countryName})` : seoName,
           description: template.seo_description ?? template.description ?? "",
           author: { "@type": "Organization", name: "FRELUX" },
           publisher: { "@type": "Organization", name: "FRELUX" },
@@ -157,7 +166,7 @@ export default function TemplateDetail() {
             {
               "@type": "ListItem",
               position: routeMarketProfile ? 4 : 3,
-              name: template.name,
+              name: seoName,
               item: `${SITE_URL}${canonicalPath}`,
             },
           ],
@@ -168,10 +177,10 @@ export default function TemplateDetail() {
           mainEntity: [
             {
               "@type": "Question",
-              name: `What is the ${template.name} template?`,
+              name: `What is the ${seoName} template?`,
               acceptedAnswer: {
                 "@type": "Answer",
-                text: `The ${template.name} template is a pre-configured starting point for the FRELUX ${calcLabel} calculator. It comes with common dimensions and settings pre-filled, which you can adjust to match your actual measurements.`,
+                text: `The ${seoName} template is a pre-configured starting point for the FRELUX ${calcLabel} calculator. It comes with common dimensions and settings pre-filled, which you can adjust to match your actual measurements.`,
               },
             },
             {
@@ -274,6 +283,19 @@ export default function TemplateDetail() {
   const calcLabel = calculatorLabel(template.calculator_type);
   const inputSummary = templateSummaryForMarket(template, displayMarket);
 
+  // The URL is the canonical slug and stays; the words follow the market. A US
+  // visitor reading "Single Wall Screeding" is being sold a method their walls
+  // do not use, so the name and a method note change with the market.
+  const marketCopy = marketTemplateCopy(
+    {
+      name: template.name,
+      slug: template.slug,
+      description: template.description,
+    },
+    displayMarket?.marketCode ?? routeMarketProfile?.country_code,
+  );
+  const displayName = marketCopy.name;
+
   const headerCrumbs = routeMarketProfile
     ? [
         { label: "Markets", path: "/global-markets" },
@@ -285,9 +307,9 @@ export default function TemplateDetail() {
           label: "Templates",
           path: marketTemplatesPath(routeMarketProfile.country_code),
         },
-        { label: template.name },
+        { label: displayName },
       ]
-    : [{ label: "Templates", path: "/templates" }, { label: template.name }];
+    : [{ label: "Templates", path: "/templates" }, { label: displayName }];
 
   return (
     <>
@@ -295,7 +317,7 @@ export default function TemplateDetail() {
         variant="tool"
         breadcrumbs={headerCrumbs.slice(0, -1)}
         eyebrow={calcLabel}
-        title={template.name}
+        title={displayName}
         subtitle={describeTemplateForMarket(template, displayMarket)}
       />
 
@@ -314,7 +336,7 @@ export default function TemplateDetail() {
                     label: "Templates",
                     path: marketTemplatesPath(routeMarketProfile.country_code),
                   },
-                  { label: template.name },
+                  { label: displayName },
                 ]
               : [
                   { label: "Templates", path: "/templates" },
@@ -350,15 +372,23 @@ export default function TemplateDetail() {
           </div>
         )}
 
+        {marketCopy.note && (
+          <div className="mt-5 rounded-xl border border-border bg-muted/40 p-4 dark:border-white/10">
+            <p className="text-sm text-foreground dark:text-primary-foreground">
+              <span className="font-semibold">Method note.</span>{" "}
+              {marketCopy.note}
+            </p>
+          </div>
+        )}
+
         {/* Explanatory content */}
         <div className="prose prose-sm mt-6 max-w-none dark:prose-invert">
           <p>
-            This template is pre-configured for the{" "}
-            {template.name.toLowerCase()} project. When you use this template,
-            the FRELUX {calcLabel} calculator will open with these inputs
-            pre-filled. The calculator then runs the current calculation engine
-            using today's material prices and coverage rules specific to real
-            construction practices.
+            This template is pre-configured for the {displayName.toLowerCase()}{" "}
+            project. When you use this template, the FRELUX {calcLabel}{" "}
+            calculator will open with these inputs pre-filled. The calculator
+            then runs the current calculation engine using today's material
+            prices and coverage rules specific to real construction practices.
           </p>
         </div>
 

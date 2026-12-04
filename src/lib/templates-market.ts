@@ -28,6 +28,10 @@ import {
   uiLocaleFor,
 } from "@/lib/international/market-context";
 import { SITE_URL } from "@/lib/seo";
+import {
+  marketTemplateCopy,
+  marketTemplateTradeNames,
+} from "@/lib/globalization/template-names";
 
 export interface TemplateSeoSource {
   name: string;
@@ -145,17 +149,21 @@ export function buildMarketTemplateSeo(
   alternates: { hreflang: string; href: string }[];
 } {
   const country = profile.country_name;
+  // The slug is the indexed identity and never changes; the words do. A US
+  // visitor gets the trade they would search for, not the Nigerian one.
+  const local = marketTemplateCopy(template, profile.country_code);
   const source =
     template.seoDescription ||
+    local.description ||
     template.description ||
-    `${template.name} project`;
+    `${local.name} project`;
   const trimmed = source.trim().replace(/\s+/g, " ");
   const why = trimmed.length > 96 ? `${trimmed.slice(0, 93)}...` : trimmed;
 
   return {
-    title: `${template.name} Template for ${country} (${profile.currency_code}) | FRELUX`,
+    title: `${local.name} Template for ${country} (${profile.currency_code}) | FRELUX`,
     description:
-      `Run the ${template.name} template in ${country}: ${why} ` +
+      `Run the ${local.name} template in ${country}: ${why} ` +
       `Quantities in ${unitWords(profile)} and costs in ${profile.currency_code}, ` +
       `priced from live ${country} material prices.`,
     canonicalPath: marketTemplatePath(profile.country_code, template.slug),
@@ -170,6 +178,8 @@ export function buildMarketTemplatesHubSeo(profile: MarketProfile): {
   alternates: { hreflang: string; href: string }[];
 } {
   const country = profile.country_name;
+  const names = marketTemplateTradeNames(profile.country_code);
+  const tradeList = `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   const alternates = listTemplateMarkets().map((p) => ({
     hreflang: marketHreflang(p.country_code),
     href: `${SITE_URL}${marketTemplatesPath(p.country_code)}/`,
@@ -179,7 +189,7 @@ export function buildMarketTemplatesHubSeo(profile: MarketProfile): {
   return {
     title: `Construction Estimate Templates for ${country} | FRELUX`,
     description:
-      `Pre-configured paint, screeding, POP ceiling and tile estimate templates ` +
+      `Pre-configured ${tradeList} estimate templates ` +
       `for ${country}. Each template opens the calculator with ${unitWords(profile)} ` +
       `dimensions and ${profile.currency_code} cost estimates from live local prices.`,
     canonicalPath: marketTemplatesPath(profile.country_code),

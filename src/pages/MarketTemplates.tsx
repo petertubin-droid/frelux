@@ -17,6 +17,7 @@ import {
   resolveTemplateMarketContext,
 } from "@/lib/templates-market";
 import { describeTemplateForMarket } from "@/lib/templates-global";
+import { marketTemplateCopy } from "@/lib/globalization/template-names";
 import { useLanguage } from "@/lib/i18n";
 
 /**
@@ -198,7 +199,16 @@ export default function MarketTemplates() {
                         className="group flex h-full flex-col rounded-xl border border-border bg-card p-4 transition-colors hover:border-brand-purple/35 dark:border-white/10 dark:bg-card"
                       >
                         <span className="text-sm font-semibold text-foreground group-hover:text-brand-purple dark:text-primary-foreground dark:group-hover:text-brand-purple-lighter">
-                          {t.name}
+                          {
+                            marketTemplateCopy(
+                              {
+                                name: t.name as string,
+                                slug: t.slug as string,
+                                description: t.description as string | null,
+                              },
+                              profile.country_code,
+                            ).name
+                          }
                         </span>
                         <span className="mt-1 line-clamp-3 text-xs leading-relaxed text-muted-foreground dark:text-muted-foreground/80">
                           {marketContext

@@ -133,4 +133,22 @@ describe("market template hub SEO", () => {
     expect(seo.canonicalPath).toBe("/market/ng/templates");
     expect(seo.alternates).toHaveLength(33);
   });
+
+  it("advertises drywall, not screeding, on the US hub", () => {
+    const us = getTemplateMarketProfile("US")!;
+    const seo = buildMarketTemplatesHubSeo(us);
+    expect(seo.description).toContain("drywall skim coat");
+    expect(seo.description).toContain("drywall ceiling");
+    expect(seo.description.toLowerCase()).not.toContain("screeding");
+    expect(seo.description).not.toContain("POP");
+    // The path is unchanged: only the words moved.
+    expect(seo.canonicalPath).toBe("/market/us/templates");
+  });
+
+  it("keeps the Nigerian hub in Nigerian trade terms", () => {
+    const ng = getTemplateMarketProfile("NG")!;
+    const seo = buildMarketTemplatesHubSeo(ng);
+    expect(seo.description).toContain("screeding");
+    expect(seo.description).toContain("POP ceiling");
+  });
 });
