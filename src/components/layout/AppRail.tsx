@@ -78,7 +78,7 @@ function RailTip({ children }: { children: React.ReactNode }) {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-lg border border-border/60 bg-popover px-2.5 py-1.5 text-xs font-semibold text-popover-foreground shadow-lg group-hover:block group-focus-visible:block dark:border-white/10"
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 translate-x-0 whitespace-nowrap rounded-xl border border-border/50 bg-popover/95 px-3 py-1.5 text-[11px] font-semibold tracking-tight text-popover-foreground opacity-0 shadow-xl shadow-black/10 backdrop-blur-md transition-[opacity,transform] duration-150 group-hover:block group-hover:opacity-100 group-focus-visible:block group-focus-visible:opacity-100 dark:border-white/10"
     >
       {children}
     </span>
@@ -245,12 +245,18 @@ export default function AppRail({
     );
   };
 
+  // Premium rail item: a rounded squircle that lifts on hover, presses on click
+  // and takes a soft primary wash with an inset hairline when it is the current
+  // workspace. The focus ring is explicit because the rail is the first thing a
+  // keyboard user tabs into.
   const railItem = (active: boolean) =>
     classNames(
-      "group relative flex h-11 w-11 items-center justify-center rounded-xl transition-colors",
+      "group relative flex h-11 w-11 items-center justify-center rounded-[14px] transition-all duration-200 ease-out motion-reduce:transition-none",
+      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-1 focus-visible:ring-offset-card",
+      "active:scale-[0.94]",
       active
-        ? "bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary-lighter"
-        : "text-muted-foreground hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/5",
+        ? "bg-gradient-to-br from-primary/20 via-primary/10 to-primary/5 text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.20)] dark:text-primary-lighter"
+        : "text-muted-foreground hover:-translate-y-px hover:bg-muted/70 hover:text-foreground hover:shadow-sm dark:hover:bg-white/[0.06]",
     );
 
   return (
@@ -258,20 +264,26 @@ export default function AppRail({
       aria-label={t("Primary navigation")}
       data-collapsed={collapsed ? "true" : "false"}
       className={classNames(
-        "fixed left-0 top-0 z-40 hidden h-[100svh] border-r border-border/70 bg-card/95 lg:flex dark:border-white/10 dark:bg-background/95",
+        // A glass surface with a hairline edge and a soft cast shadow, so the
+        // rail reads as a raised pane rather than a flat strip of card colour.
+        "fixed left-0 top-0 z-40 hidden h-[100svh] lg:flex",
+        "border-r border-border/60 bg-gradient-to-b from-card via-card/98 to-card/95 backdrop-blur-xl",
+        "shadow-[1px_0_0_0_hsl(var(--border)/0.5),18px_0_40px_-32px_rgba(2,6,23,0.55)]",
+        "dark:border-white/10 dark:from-background dark:via-background/98 dark:to-background/95 dark:shadow-[1px_0_0_0_rgba(255,255,255,0.06),18px_0_40px_-32px_rgba(0,0,0,0.8)]",
         "transition-[width] duration-300 ease-[cubic-bezier(0.22,0.61,0.36,1)] motion-reduce:transition-none",
         collapsed ? "w-[4.5rem]" : "w-[18rem]",
         className,
       )}
     >
       {/* Column one: the workspaces, as icons on a persistent rail. */}
-      <div className="flex w-[4.5rem] shrink-0 flex-col border-r border-border/60 dark:border-white/10">
+      <div className="flex w-[4.5rem] shrink-0 flex-col border-r border-border/50 bg-gradient-to-b from-muted/25 via-transparent to-transparent dark:border-white/[0.08] dark:from-white/[0.03]">
         <Link
           to="/"
           aria-label={`${siteConfig.shortName} home`}
           className="flex h-16 shrink-0 items-center justify-center text-foreground"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">
+          <span className="relative flex h-9 w-9 items-center justify-center rounded-[13px] bg-gradient-to-br from-primary via-primary to-primary/75 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 ring-1 ring-inset ring-white/25 transition-transform duration-200 ease-out hover:scale-[1.04] motion-reduce:transition-none">
+            <span aria-hidden="true" className="absolute inset-x-1.5 top-0 h-px rounded-full bg-white/40" />
             F
           </span>
         </Link>
@@ -334,7 +346,7 @@ export default function AppRail({
                         {active && (
                           <span
                             aria-hidden="true"
-                            className="absolute -left-2 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-primary"
+                            className="absolute -left-2 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-full bg-primary shadow-[0_0_10px_hsl(var(--primary)/0.65)]"
                           />
                         )}
                         {collapsed && <RailTip>{t(workspace.label)}</RailTip>}
@@ -347,8 +359,11 @@ export default function AppRail({
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-border/60 p-2 dark:border-white/10">
-          <ul className="space-y-1">
+        {/* Utility dock: search, theme, display and account sit in one inset
+            well, so the workspace icons above read as navigation and these read
+            as controls rather than one undifferentiated list. */}
+        <div className="shrink-0 p-2 pt-1">
+          <ul className="space-y-1 rounded-2xl border border-border/50 bg-gradient-to-b from-muted/40 to-muted/10 p-1.5 shadow-inner shadow-black/[0.03] dark:border-white/[0.08] dark:from-white/[0.05] dark:to-transparent">
             {collapsed && (
               <li>
                 <button
@@ -437,12 +452,13 @@ export default function AppRail({
       {/* Column two: the current workspace's destinations, inline and scrollable. */}
       {!collapsed && (
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-4 dark:border-white/10">
+          <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border/50 bg-gradient-to-b from-muted/20 to-transparent px-4 dark:border-white/[0.08]">
             <div className="min-w-0">
               <p className="truncate text-[13px] font-semibold tracking-tight text-foreground">
                 {t(activeWorkspace.label)}
               </p>
-              <p className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="mt-1 inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-primary/60" />
                 {activeSections.reduce(
                   (total, section) => total + section.children.length,
                   0,
@@ -452,7 +468,7 @@ export default function AppRail({
             </div>
             <Link
               to={activeWorkspace.path}
-              className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="shrink-0 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary shadow-sm transition-all duration-200 hover:border-primary/40 hover:bg-primary/15 hover:shadow motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45"
             >
               {t("Open")}
             </Link>
@@ -467,7 +483,7 @@ export default function AppRail({
                 onChange={(event) => setFilterQuery(event.target.value)}
                 placeholder={`${t("Filter")} ${t(activeWorkspace.label)}...`}
                 aria-label={`${t("Filter")} ${t(activeWorkspace.label)}`}
-                className="h-8 w-full rounded-lg border border-border/60 bg-muted/30 pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 dark:bg-white/5"
+                className="h-8 w-full rounded-xl border border-border/50 bg-background/60 pl-8 pr-7 text-xs text-foreground shadow-inner shadow-black/[0.02] transition-colors placeholder:text-muted-foreground focus:border-primary/50 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/[0.08] dark:bg-white/[0.04]"
               />
               {filterQuery && <button type="button" onClick={() => { setFilterQuery(""); filterInputRef.current?.focus(); }} aria-label={t("Clear filter")} className="absolute right-2 text-muted-foreground hover:text-foreground"><X className="h-3.5 w-3.5" /></button>}
             </div>
@@ -482,7 +498,7 @@ export default function AppRail({
                 <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{t("Recent")}</p>
                 <ul className="space-y-0.5">{recentItems.map((child) => (
                   <li key={`recent-${child.path}`}>
-                    <NavLink to={child.path} className={({ isActive: active }) => classNames("block rounded-lg border-l-2 py-1.5 pl-2.5 pr-2 text-[13px]", active ? "border-primary bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+                    <NavLink to={child.path} className={({ isActive: active }) => classNames("block rounded-lg border-l-2 py-1.5 pl-2.5 pr-2 text-[13px] transition-all duration-150 motion-reduce:transition-none", active ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]" : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground")}>
                       <span className="block truncate">{t(child.label)}</span>
                     </NavLink>
                   </li>
@@ -494,7 +510,7 @@ export default function AppRail({
                 <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary"><Pin className="h-3 w-3 fill-primary/30" />{t("Pinned")}</p>
                 <ul className="space-y-0.5">{pinnedItems.map((child) => (
                   <li key={`pin-${child.path}`} className="group/item flex items-center gap-1">
-                    <NavLink to={child.path} className={({ isActive: active }) => classNames("min-w-0 flex-1 rounded-lg border-l-2 py-1.5 pl-2.5 pr-1 text-[13px]", active ? "border-primary bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+                    <NavLink to={child.path} className={({ isActive: active }) => classNames("min-w-0 flex-1 rounded-lg border-l-2 py-1.5 pl-2.5 pr-1 text-[13px] transition-all duration-150 motion-reduce:transition-none", active ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]" : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground")}>
                       <span className="block truncate">{t(child.label)}</span>
                     </NavLink>
                     <button type="button" onClick={() => togglePin(child.path)} aria-label={`${t("Unpin tool")}: ${t(child.label)}`} title={t("Unpin tool")} className="rounded p-1 text-primary"><Pin className="h-3 w-3 fill-current" /></button>
@@ -506,8 +522,9 @@ export default function AppRail({
               <div className="px-3 py-8 text-center"><p className="text-xs text-muted-foreground">{t("No tools match")} &ldquo;{filterQuery}&rdquo;</p><button type="button" onClick={() => setFilterQuery("")} className="mt-2 text-[11px] font-semibold text-primary hover:underline">{t("Clear filter")}</button></div>
             ) : filteredSections.map((section) => (
               <div key={section.key} className="pb-2 last:pb-0">
-                <p className="px-2.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                <p className="flex items-center gap-2 px-2.5 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                   {t(section.label)}
+                  <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-border/70 to-transparent dark:from-white/10" />
                 </p>
                 <ul className="space-y-0.5">
                   {section.children.map((child) => {
@@ -518,10 +535,10 @@ export default function AppRail({
                           to={child.path}
                           className={({ isActive: childActive }) =>
                             classNames(
-                              "min-w-0 flex-1 rounded-lg border-l-2 py-1.5 pl-2.5 pr-1 transition-colors",
+                              "min-w-0 flex-1 rounded-lg border-l-2 py-1.5 pl-2.5 pr-1 transition-all duration-150 motion-reduce:transition-none",
                               childActive
-                                ? "border-primary bg-primary/10 text-primary"
-                                : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/5",
+                                ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]"
+                                : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/[0.06]",
                             )
                           }
                         >
@@ -556,10 +573,10 @@ export default function AppRail({
                       to="/dashboard"
                       className={({ isActive: linkActive }) =>
                         classNames(
-                          "flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors",
+                          "flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-all duration-150 motion-reduce:transition-none",
                           linkActive
-                            ? "bg-primary/10 text-primary"
-                            : "text-muted-foreground hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/5",
+                            ? "bg-gradient-to-r from-primary/15 to-transparent text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.15)]"
+                            : "text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/[0.06]",
                         )
                       }
                     >

@@ -9,6 +9,7 @@ import {
 import { MemoryRouter } from "react-router-dom";
 import AppRail from "./AppRail";
 import { NAV_TOOL_GROUPS } from "@/config/tool-index";
+import { readFileSync } from "node:fs";
 
 // The rail reads auth for the app variant and i18n for labels; both are
 // stubbed so the test stays about the navigation arrangement itself.
@@ -277,5 +278,42 @@ describe("AppRail", () => {
     expect(screen.getByLabelText("Construction Tools").textContent).toContain(
       "Construction Tools",
     );
+  });
+});
+
+describe("premium surface treatment", () => {
+  // The rail is the frame around every desktop page, so its finish is pinned
+  // here: a glass pane with a hairline edge, gradient active states, a utility
+  // dock and explicit keyboard focus. A refactor that strips these should fail
+  // rather than quietly ship the flat strip it replaced.
+  const source = readFileSync("src/components/layout/AppRail.tsx", "utf8");
+
+  it("paints the rail as a layered glass surface, not a flat card", () => {
+    expect(source).toContain("backdrop-blur-xl");
+    expect(source).toContain("bg-gradient-to-b from-card via-card/98 to-card/95");
+    expect(source).toContain("dark:from-background dark:via-background/98");
+  });
+
+  it("gives the current workspace a gradient pill with an inset hairline", () => {
+    expect(source).toContain("from-primary/20 via-primary/10 to-primary/5");
+    expect(source).toContain("shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.20)]");
+    // The accent bar carries a glow rather than a flat 2px line.
+    expect(source).toContain("shadow-[0_0_10px_hsl(var(--primary)/0.65)]");
+  });
+
+  it("separates the utility controls into an inset dock", () => {
+    expect(source).toContain("Utility dock");
+    expect(source).toContain("rounded-2xl border border-border/50 bg-gradient-to-b from-muted/40");
+  });
+
+  it("rings every rail control on keyboard focus and presses on click", () => {
+    expect(source).toContain("focus-visible:ring-2 focus-visible:ring-primary/45");
+    expect(source).toContain("active:scale-[0.94]");
+    // Motion is opt-out for anyone who asked for reduced motion.
+    expect(source).toContain("motion-reduce:transition-none");
+  });
+
+  it("trails each section label with a hairline rule", () => {
+    expect(source).toContain("h-px flex-1 bg-gradient-to-r from-border/70 to-transparent");
   });
 });
