@@ -16,7 +16,11 @@ import {
 import { join, dirname } from "path";
 import { seoContentMap } from "./seo-content-map.mjs";
 import { HOME_SEO_TITLE, HOME_SEO_DESCRIPTION } from "./lib/home-seo.mjs";
-import { noticeFromSettings, noticeStripHtml } from "./lib/notice-strip.mjs";
+import {
+  noticeFromSettings,
+  noticeHeadTags,
+  noticeStripHtml,
+} from "./lib/notice-strip.mjs";
 import {
   PRICING_SEO_TITLE,
   PRICING_SEO_DESCRIPTION,
@@ -5648,8 +5652,18 @@ if (!existsSync(templatePath)) {
 let templateHtml = readFileSync(templatePath, "utf-8");
 
 // One read for the whole build: the same strip goes on every page.
-prerenderNoticeHtml = noticeStripHtml(await fetchPrerenderNotice());
-if (prerenderNoticeHtml) console.log("  ✅ notice strip baked into the prerendered pages");
+const prerenderNotice = await fetchPrerenderNotice();
+prerenderNoticeHtml = noticeStripHtml(prerenderNotice);
+if (prerenderNoticeHtml) {
+  console.log("  ✅ notice strip baked into the prerendered pages");
+  // The machine-readable half: the strip's own metadata and its
+  // SpecialAnnouncement. It goes into the shared template once, so every route
+  // carries the same notice head as the same notice body.
+  templateHtml = templateHtml.replace(
+    "</head>",
+    `${noticeHeadTags(prerenderNotice)}\n</head>`,
+  );
+}
 
 // The Supabase client is reached only through a dynamic import, but the bundler
 // still lists it in the entry's preload graph. Every visitor was therefore

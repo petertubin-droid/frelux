@@ -61,3 +61,60 @@ test("the strip is static html and escapes its text", () => {
   assert.equal(noticeStripHtml(null), "");
   assert.equal(escapeHtml('a "b" & c'), "a &quot;b&quot; &amp; c");
 });
+
+test("the notice carries metadata a crawler can read", async () => {
+  const { noticeHeadTags, noticeLabel, noticeSummary } = await import(
+    "./notice-strip.mjs"
+  );
+  const notice = {
+    kind: "price",
+    title: "",
+    message: "Cement up 4% in Lagos this week, blocks unchanged.",
+    updatedAt: "2026-12-04T08:00:00.000Z",
+    expiresAt: "2026-12-06T08:00:00.000Z",
+  };
+  const head = noticeHeadTags(notice);
+  assert.equal(noticeLabel(notice), "Prices updated");
+  assert.match(head, /<meta name="site-notice:kind" content="price">/);
+  assert.match(head, /<meta name="site-notice:summary" content="Cement up 4%/);
+  assert.match(head, /<meta name="site-notice:updated" content="2026-12-04T08:00:00.000Z">/);
+  assert.match(head, /<meta name="site-notice:expires" content="2026-12-06T08:00:00.000Z">/);
+  const json = head.match(
+    /<script type="application\/ld\+json" id="site-notice-structured-data">([\s\S]*?)<\/script>/,
+  )[1];
+  const sd = JSON.parse(json);
+  assert.equal(sd["@type"], "SpecialAnnouncement");
+  assert.equal(sd.text, notice.message);
+  assert.equal(sd.datePosted, notice.updatedAt);
+  assert.equal(sd.expires, notice.expiresAt);
+  assert.equal(sd.url, "https://freluxtools.com/");
+  assert.equal(noticeHeadTags(null), "");
+});
+
+test("a long bulletin is cut for the meta description, not in the body", async () => {
+  const { noticeStripHtml, noticeHeadTags, noticeSummary } = await import(
+    "./notice-strip.mjs"
+  );
+  const message = `${"Cement and sand moved again this week. ".repeat(40)}`;
+  const notice = { kind: "info", title: "", message, updatedAt: null, expiresAt: null };
+  const summary = noticeSummary(notice);
+  assert.ok(summary.length <= 160, `summary was ${summary.length} characters`);
+  assert.ok(summary.endsWith("…"));
+  assert.match(noticeHeadTags(notice), /site-notice:summary/);
+  // The full text still ships in the page, which is the part a reader sees.
+  assert.ok(noticeStripHtml(notice).includes(message.trim().slice(0, 200)));
+});
+
+test("no invented dates: a notice without one states none", async () => {
+  const { noticeHeadTags } = await import("./notice-strip.mjs");
+  const head = noticeHeadTags({
+    kind: "info",
+    title: "",
+    message: "Suppliers can list materials on the marketplace.",
+    updatedAt: null,
+    expiresAt: null,
+  });
+  assert.doesNotMatch(head, /datePosted/);
+  assert.doesNotMatch(head, /site-notice:updated/);
+  assert.doesNotMatch(head, /expires/);
+});
