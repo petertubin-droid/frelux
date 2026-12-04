@@ -2,7 +2,7 @@ import CalculatorGuideBlock from "@/components/calculators/CalculatorGuideBlock"
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
 import { methodologyText } from "@/lib/calculatorMethodology";
 import { plasterRenderCalculatorGuide } from "@/content/calculator-guides/plaster-render-calculator";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Layers, Info, AlertTriangle, Ruler } from "lucide-react";
 import ToolShell from "@/components/tools/ToolShell";
@@ -21,6 +21,10 @@ import { useMarket } from "@/lib/international/market-context";
 import UnitToggle from "@/components/measurement/UnitToggle";
 import AreaUnitToggle from "@/components/measurement/AreaUnitToggle";
 import { useAreaUnit, useLengthUnit, useMarketAreaUnit } from "@/lib/use-length-unit";
+import OpeningsEditor, {
+  rowsDeductionM2,
+  type OpeningRow,
+} from "@/components/estimators/OpeningsEditor";
 
 const SYSTEMS: Array<{
   key: PlasterSystem;
@@ -78,6 +82,17 @@ function Field({
 const inputClass =
   "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none";
 
+/**
+ * The opening area plaster and render should deduct, in square metres.
+ *
+ * Plastering has the same trade rule as painting: nothing under 0.5 m², 85%
+ * between 0.5 and 3 m², and the whole opening above that. It comes from
+ * `openings.ts` rather than a copy here.
+ */
+export function plasterOpeningAreaM2(rows: OpeningRow[]): number {
+  return rowsDeductionM2(rows, "trade");
+}
+
 export default function PlasterRenderCalculator() {
   const { marketCode, preferredLengthUnit } = useMarket();
   const { t } = useTechnicalLabels();
@@ -91,10 +106,24 @@ export default function PlasterRenderCalculator() {
   const [grainMm, setGrainMm] = useState<RenderGrainMm>(2);
   const [texturedCoatMm, setTexturedCoatMm] = useState("4");
   const [openingAreaM2, setOpeningAreaM2] = useState("0");
+  /**
+   * Openings as rows rather than one typed total. The rows fill the field the
+   * engine already reads, so the result, the PDF and any saved estimate are
+   * unchanged in shape.
+   */
+  const [openingRows, setOpeningRows] = useState<OpeningRow[]>([]);
   const [cornerM, setCornerM] = useState("0");
   const [perimeterM, setPerimeterM] = useState("0");
   const [wastePercent, setWastePercent] = useState("10");
   const [wetZone, setWetZone] = useState(false);
+
+  // The rows are the source of truth once there are any; an empty list leaves
+  // a hand-typed figure alone.
+  useEffect(() => {
+    if (openingRows.length === 0) return;
+    const deducted = plasterOpeningAreaM2(openingRows).toFixed(2);
+    setOpeningAreaM2((current) => (current === deducted ? current : deducted));
+  }, [openingRows]);
 
   const input: PlasterRenderInput = useMemo(
     () => ({
@@ -210,6 +239,18 @@ export default function PlasterRenderCalculator() {
                   onChange={(e) => setOpeningAreaM2(e.target.value === "" ? "" : String(areaUnit.toSqm(e.target.value)))}
                 />
               </Field>
+            </div>
+
+            <div className="sm:col-span-2">
+              <OpeningsEditor
+                openings={openingRows}
+                onChange={setOpeningRows}
+                unitSystem="metric"
+                title="Doors and windows in the plastered walls"
+                description="Enter the openings instead of one combined figure. They are deducted with the shared finishing policy and the total fills the openings field above."
+                deductionPolicy="trade"
+                variant="bare"
+              />
             </div>
 
             <Field label="Substrate">
