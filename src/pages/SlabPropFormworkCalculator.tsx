@@ -14,6 +14,7 @@ import { slabPropFormworkCalculatorGuide } from "@/content/calculator-guides/sla
  */
 
 import { useMemo, useState } from "react";
+import { formatByCode } from "@/lib/international/currency-format";
 import { slabFormworkGeometry } from "@/lib/estimation/slab-formwork-props-engine";
 import {
   BEARER_TYPES,
@@ -225,17 +226,13 @@ export default function SlabPropFormworkCalculator() {
     );
   }, [ranInput, result?.ok, prices]);
 
-  const money = (n: number) => {
-    try {
-      return new Intl.NumberFormat(undefined, {
-        style: "currency",
-        currency: priceCurrency,
-        maximumFractionDigits: 0,
-      }).format(n);
-    } catch {
-      return `${priceCurrency} ${Math.round(n).toLocaleString()}`;
-    }
-  };
+  // Currency figures go through the shared formatter, not Intl directly.
+  // Whole-unit rounding misstated any hire rate or unit price that carries
+  // minor units (1,250.75 shown as 1,251), and the browser locale replaced the
+  // site's display locale.
+  // "native" prints the currency's own minor units: none for JPY/KRW, two for
+  // NGN/USD/GBP, three for KWD/BHD.
+  const money = (n: number) => formatByCode(n, priceCurrency, { decimals: "native" });
 
   const preview = useMemo(() => {
     if (doSlab !== "yes" || !(Number(length) > 0) || !(Number(width) > 0))

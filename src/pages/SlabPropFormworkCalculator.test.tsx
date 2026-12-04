@@ -122,3 +122,21 @@ describe("SlabPropFormworkCalculator", () => {
     expect(text).toContain("Buy or rent?");
   });
 });
+
+describe("currency presentation", () => {
+  it("formats money through the shared formatter with native minor units", async () => {
+    // maximumFractionDigits: 0 rounded every currency to whole units, so a hire
+    // rate or a unit price carrying minor units was misstated (1,250.75 shown as
+    // 1,251), and the browser locale replaced the site's display locale. The
+    // page must go through formatByCode with "native" decimals: none for
+    // JPY/KRW, two for NGN/USD/GBP, three for KWD/BHD.
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const source = readFileSync(
+      join(process.cwd(), "src/pages/SlabPropFormworkCalculator.tsx"),
+      "utf8",
+    );
+    expect(source).toContain('formatByCode(n, priceCurrency, { decimals: "native" })');
+    expect(source).not.toContain("maximumFractionDigits: 0");
+  });
+});
