@@ -142,6 +142,7 @@ describe("SiteIntelligence page", () => {
         limitation: "No sourced erosion record.",
       },
       regional_profile: null,
+      regional_soil: null,
       generated_at: "2026-10-31T00:00:00Z",
     });
   });
@@ -307,6 +308,7 @@ describe("plain-language site summary", () => {
         limitation: "",
       },
       regional_profile: null,
+      regional_soil: null,
       generated_at: "2026-11-07T00:00:00Z",
       ...over,
     }) as never;

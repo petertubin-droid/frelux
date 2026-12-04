@@ -11,6 +11,7 @@ import { fetchElevationM } from "@/lib/climate/environmental-data";
 import { nearestCoastKm } from "@/lib/climate/coastal-exposure";
 import type { ScreeningValue, SiteScreening } from "./types";
 import { supabase } from "@/lib/supabase";
+import { regionalSoilEstimate } from "./soil-classification";
 
 const ELEVATION_SOURCE = "Elevation model (Open-Meteo)";
 const COASTLINE_SOURCE = "Coastline reference (Natural Earth, 1:50m)";
@@ -78,13 +79,23 @@ export async function fetchRegionalProfile(
   const { data } = await supabase
     .from("regional_site_profiles")
     .select(
-      "id,country_code,region_slug,region_name,city_slug,groundwater_note,flood_exposure,drainage_note,terrain_note,erosion_note,source_reference,source_url,source_year,verification_status",
+      "id,country_code,region_slug,region_name,city_slug,groundwater_note,flood_exposure,drainage_note,terrain_note,erosion_note,source_reference,source_url,source_year,verification_status,soil_classification_id,soil_classification:soil_classifications(slug,name)",
     )
     .eq("country_code", countryCode)
     .eq("city_slug", citySlug)
     .in("verification_status", ["sourced", "verified"])
     .maybeSingle();
-  return (data as SiteScreening["regional_profile"]) ?? null;
+  if (!data) return null;
+  // PostgREST returns an embedded many-to-one as an object, but older client
+  // typings describe it as an array; accept either.
+  const row = data as unknown as Record<string, unknown>;
+  const embedded = row.soil_classification as
+    | { slug: string; name: string }
+    | Array<{ slug: string; name: string }>
+    | null
+    | undefined;
+  const soil = Array.isArray(embedded) ? (embedded[0] ?? null) : (embedded ?? null);
+  return { ...(row as unknown as NonNullable<SiteScreening["regional_profile"]>), soil_classification: soil };
 }
 
 export async function buildScreening(params: {
@@ -173,6 +184,9 @@ export async function buildScreening(params: {
     groundwater_note: asSourced(regional?.groundwater_note ?? null, "groundwater"),
     erosion_note: asSourced(regional?.erosion_note ?? null, "erosion"),
     regional_profile: regional,
+    regional_soil: regional
+      ? regionalSoilEstimate(regional.soil_classification?.slug ?? null, regional.source_reference)
+      : null,
     generated_at: new Date().toISOString(),
   };
 }

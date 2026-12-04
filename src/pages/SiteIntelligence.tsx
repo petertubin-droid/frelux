@@ -30,6 +30,7 @@ import { useProjectCity } from "@/lib/price-index/use-project-city";
 import { searchPlaces, type PlaceResult } from "@/lib/map/geocode";
 import { supabase } from "@/lib/supabase";
 import { buildScreening, slopeBand } from "@/lib/site-intelligence/screening";
+import { SoilTestClassifier } from "@/components/site-intelligence/SoilTestClassifier";
 import {
   runScenario,
   ScenarioInputError,
@@ -665,6 +666,18 @@ export default function SiteIntelligence() {
               </div>
             </div>
           )}
+          <SoilTestClassifier
+            regional={screening?.regional_soil ?? null}
+            userSelectionSlug={soilSlug || null}
+            foundationDepthM={Number.isFinite(Number(depth)) ? Number(depth) : null}
+            onApplyClass={(slug) => {
+              if (classes.some((c) => c.slug === slug)) setSoilSlug(slug);
+            }}
+            onApplyBearing={(kpa) => {
+              setBearing(String(kpa));
+              setBearingSource("user_assumption");
+            }}
+          />
         </section>
 
         {/* 3. Screening */}
@@ -753,6 +766,22 @@ export default function SiteIntelligence() {
                 confidence={screening.erosion_note.confidence}
                 source={screening.erosion_note.source}
                 limitation={screening.erosion_note.limitation}
+              />
+              <ScreeningRow
+                label="Soil (regional profile)"
+                value={
+                  screening.regional_soil
+                    ? screening.regional_soil.table_range_kpa
+                      ? `${screening.regional_soil.classification_slug} ground (assumed allowable range for these soil families: ${screening.regional_soil.table_range_kpa.min}–${screening.regional_soil.table_range_kpa.max} kPa)`
+                      : `${screening.regional_soil.classification_slug} ground`
+                    : null
+                }
+                confidence={screening.regional_soil ? "screening" : "unknown"}
+                source={screening.regional_soil?.source ?? null}
+                limitation={
+                  screening.regional_soil?.limitation ??
+                  "No regional soil classification recorded for this location."
+                }
               />
               <ScreeningRow
                 label="Geotechnical reports attached"

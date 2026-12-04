@@ -1,3 +1,4 @@
+import type { RegionalSoilEstimate } from "./soil-classification";
 /**
  * Site & soil intelligence: shared types.
  *
@@ -55,6 +56,9 @@ export interface RegionalSiteProfile {
   source_url: string | null;
   source_year: number | null;
   verification_status: "sourced" | "verified" | "withdrawn";
+  soil_classification_id?: string | null;
+  /** Embedded classification row, when the profile links one. */
+  soil_classification?: { slug: string; name: string } | null;
 }
 
 export interface SiteScreening {
@@ -68,6 +72,11 @@ export interface SiteScreening {
   groundwater_note: ScreeningValue<string>;
   erosion_note: ScreeningValue<string>;
   regional_profile: RegionalSiteProfile | null;
+  /**
+   * Candidate soil families from the regional profile's classification.
+   * Screening only: it narrows what to test for, never sizes a foundation.
+   */
+  regional_soil: RegionalSoilEstimate | null;
   generated_at: string;
 }
 

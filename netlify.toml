@@ -134,6 +134,42 @@
 # instead. They must stay above the /tools/* rewrite below, which would
 # otherwise answer them with index.html first.
 [[redirects]]
+  from = "/eifs-calculator"
+  to = "/eifs-wall-estimator/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/eifs-calculator/"
+  to = "/eifs-wall-estimator/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/etics-calculator"
+  to = "/eifs-wall-estimator/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/etics-calculator/"
+  to = "/eifs-wall-estimator/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/icf-calculator"
+  to = "/icf-wall-estimator/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/icf-calculator/"
+  to = "/icf-wall-estimator/"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/calculators"
   to = "/construction-tools/"
   status = 301

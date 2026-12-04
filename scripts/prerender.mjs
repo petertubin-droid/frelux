@@ -81,6 +81,11 @@ import { faqPrerenderRoutes } from "./generated/faq-prerender.mjs";
 import { faqSchemaByPath } from "./generated/faq-schema.mjs";
 import { buildingTypeRoutes } from "./generated/building-types.mjs";
 import { SITE_URL } from "./lib/site-url.mjs";
+import {
+  clampDescription,
+  loadRouteAliases,
+  normalizePath,
+} from "./lib/route-aliases.mjs";
 import { howManyHtml, howManyFaq } from "./lib/how-many.mjs";
 
 const distDir = "dist";
@@ -197,7 +202,7 @@ const routes = [
   {
     path: "/learn/build-in-nigeria-from-abroad",
     title:
-      "How to Estimate and Budget Construction Costs in Nigeria from the US or UK | FRELUX",
+      "Budget a Nigeria Build from the US or UK | FRELUX",
     description:
       "A practical process for diaspora builders: measure in feet or metres, price quantities in naira, read costs in USD or GBP without mistaking a conversion for a local price, and send a builder a document.",
     priority: "0.8",
@@ -214,14 +219,14 @@ const routes = [
   {
     path: "/market-intelligence",
     title:
-      "Construction Market Intelligence: Prices, Indices and Listed Companies | FRELUX",
+      "Construction Market Data: Prices, Indices, Companies | FRELUX",
     description:
       "FRELUX market intelligence: construction material price indices by market, listed construction companies, and sourced industry news. Every figure carries its publisher and date.",
   },
   {
     path: "/market-intelligence/stocks",
     title:
-      "Construction Stock Market: Listed Builders and Materials Companies | FRELUX",
+      "Construction Stocks: Listed Builders and Materials Firms | FRELUX",
     description:
       "Track listed construction and infrastructure companies: quotes, daily change, market capitalisation and interactive charts, with the provider and delay shown on every price.",
   },
@@ -4933,7 +4938,7 @@ for (const t of extraTemplates) {
   const name = t.name || t.slug.replace(/-/g, " ");
   dynamicFamilyRoutes.push({
     path,
-    title: `${name} | FRELUX calculator template`,
+    title: `${name} | FRELUX template`,
     description: `${name} template for FRELUX estimators: pre-set measurements and finishing scope you can adjust before pricing.`,
     priority: "0.6",
     changefreq: "monthly",
@@ -5297,7 +5302,7 @@ for (const t of TEMPLATE_CATALOG) {
   if (routes.some((r) => r.path === path)) continue;
   routes.push({
     path,
-    title: `${t.name} | FRELUX calculator template`,
+    title: `${t.name} | FRELUX template`,
     description: fitDescription([
       t.description || t.seoDescription,
       "Pre-set scope you can adjust before pricing",
@@ -5975,6 +5980,106 @@ for (const route of routes) {
       );
     }
   }
+}
+
+// ── Pre-write SEO pass (2026-12-03) ───────────────────────────────────
+// 1. Alias URLs (a router <Navigate> or an edge 301) were prerendered as
+//    indexable, self-canonical copies of their target, so Google saw dozens of
+//    duplicates and the sitemap listed URLs that redirect. Each alias now points
+//    its canonical at the target and is noindex, follow, which also keeps it out
+//    of the sitemap (generate-sitemap.mjs drops noindex manifest entries).
+// 2. Descriptions past the display width are cut on a sentence or word boundary.
+// 3. Every indexable page gets a BreadcrumbList and a WebPage/CollectionPage
+//    entry when it does not already carry one, describing that page only.
+{
+  const aliasTargets = loadRouteAliases();
+  const byPath = new Map(routes.map((r) => [normalizePath(r.path), r]));
+  const canonicalFor = (p) => `${SITE_URL}${p}${p === "/" ? "" : "/"}`;
+  const shortName = (route, segment) => {
+    const raw = String(route?.title || "")
+      .split(/\s+[|–—]\s+/)[0]
+      .trim();
+    if (raw) return raw;
+    return segment.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  };
+  const COLLECTION =
+    /^\/(construction-tools|tools|templates|marketplace|marketplace\/category\/[^/]+|guides|blog|articles|prices|colours|colors|palettes)$/;
+  const typesOf = (sd) =>
+    new Set(
+      (sd || []).flatMap((x) => [
+        ...[x?.["@type"]].flat(),
+        ...((x?.["@graph"] || []).flatMap((g) => [g?.["@type"]].flat())),
+      ]),
+    );
+  let aliasCount = 0;
+  let clamped = 0;
+  let crumbs = 0;
+  let pages = 0;
+  for (const route of routes) {
+    // Sparse arrays (a skipped conditional schema) leave holes that the writer
+    // would hand to JSON.stringify as undefined.
+    if (Array.isArray(route.structuredData)) {
+      route.structuredData = route.structuredData.filter(Boolean);
+    }
+    const p = normalizePath(route.path);
+    const target = p && p !== "/" ? aliasTargets.get(p) : undefined;
+    if (target) {
+      const targetRoute = byPath.get(target);
+      route.canonical = canonicalFor(target);
+      route.robots = "noindex, follow";
+      if (targetRoute?.title) route.title = targetRoute.title;
+      if (targetRoute?.description) route.description = targetRoute.description;
+      route.structuredData = [];
+      const label = shortName(targetRoute, target.split("/").pop() || "page");
+      const notice = `<main><h1>${label}</h1><p>This address has moved. Open <a href="${target}${target === "/" ? "" : "/"}">${label}</a>.</p></main>`;
+      route.content = notice;
+      contentMap[route.path] = notice;
+      aliasCount += 1;
+    }
+    if (route.description && route.description.length > 160) {
+      route.description = clampDescription(route.description, 160);
+      clamped += 1;
+    }
+    if (target || String(route.robots ?? "").startsWith("noindex") || !p || p === "/" || p.includes(":")) continue;
+
+    const sd = route.structuredData ? [...route.structuredData] : [];
+    const types = typesOf(sd);
+    if (!types.has("BreadcrumbList")) {
+      const segments = p.split("/").filter(Boolean);
+      const itemListElement = [{ "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` }];
+      let acc = "";
+      for (const seg of segments) {
+        acc += `/${seg}`;
+        const r = byPath.get(acc);
+        // Skip intermediate segments that are not pages of their own.
+        if (!r && acc !== p) continue;
+        itemListElement.push({
+          "@type": "ListItem",
+          position: itemListElement.length + 1,
+          name: acc === p ? shortName(route, seg) : shortName(r, seg),
+          item: canonicalFor(acc),
+        });
+      }
+      sd.push({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement });
+      crumbs += 1;
+    }
+    const pageTypes = ["WebPage", "CollectionPage", "Article", "BlogPosting", "FAQPage", "AboutPage", "ContactPage", "ItemPage", "ProfilePage"];
+    if (!pageTypes.some((t) => types.has(t))) {
+      sd.push({
+        "@context": "https://schema.org",
+        "@type": COLLECTION.test(p) ? "CollectionPage" : "WebPage",
+        name: route.title,
+        description: route.description,
+        url: canonicalFor(p),
+        isPartOf: { "@type": "WebSite", name: "FRELUX", url: `${SITE_URL}/` },
+      });
+      pages += 1;
+    }
+    route.structuredData = sd;
+  }
+  console.log(
+    `[prerender] SEO pass: ${aliasCount} aliases canonicalised to their target (noindex, follow), ${clamped} descriptions shortened, ${crumbs} breadcrumbs added, ${pages} page schemas added`,
+  );
 }
 
 for (const route of routes) {
