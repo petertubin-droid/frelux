@@ -637,6 +637,7 @@ const routes = [
 // Hub pages. Kept in one shared list with the prerenderer so a page cannot be
 // prerendered but unlisted, or listed but never prerendered.
 for (const hub of publicHubRoutes) {
+  if (String(hub.robots ?? "").startsWith("noindex")) continue;
   if (!routes.some((route) => route.path === hub.path)) {
     routes.push({ path: hub.path, priority: hub.priority, changefreq: hub.changefreq });
   }

@@ -80,6 +80,7 @@ import {
 import { faqPrerenderRoutes } from "./generated/faq-prerender.mjs";
 import { faqSchemaByPath } from "./generated/faq-schema.mjs";
 import { buildingTypeRoutes } from "./generated/building-types.mjs";
+import { planningApprovalsHtml } from "./generated/planning-approvals.mjs";
 import { SITE_URL } from "./lib/site-url.mjs";
 import {
   clampDescription,
@@ -5050,6 +5051,12 @@ if (caseStudies.length) {
       `</ul><h2>Estimate your own project</h2><p>The same calculators used in these projects are free and need no account: paint and wall finishes, screeding, POP ceilings, tiling and full build-to-roof costing.</p>` +
       `<ul><li><a href="/paint-calculator/">Paint calculator</a></li><li><a href="/screeding-calculator/">Screeding calculator</a></li><li><a href="/tile-calculator/">Tile calculator</a></li><li><a href="/build-to-roof-estimator/">Build-to-roof estimator</a></li></ul></main>`;
   }
+}
+
+// /planning-approvals body, generated from src/lib/codes/planning-approvals.ts
+if (planningApprovalsHtml && !contentMap["/planning-approvals"]) {
+  contentMap["/planning-approvals/"] = contentMap["/planning-approvals"] =
+    planningApprovalsHtml;
 }
 
 // /glossary body

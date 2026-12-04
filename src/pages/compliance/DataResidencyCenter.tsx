@@ -34,7 +34,7 @@ export default function DataResidencyCenter() {
   useSeo({
     title: "Data Residency Planning Prototype | FRELUX",
     description:
-      "Multi-jurisdictional geographic data residency layer. Enforce GDPR, CCPA/CPRA, and African regional data localization policies with Article 17 right-to-be-forgotten and Article 20 portability.",
+      "Explore illustrative regional data boundaries and cross-border transfer questions. A planning prototype: it does not route production data or establish legal compliance.",
   });
 
   const [profile, setProfile] = useState(getActiveResidencyProfile);

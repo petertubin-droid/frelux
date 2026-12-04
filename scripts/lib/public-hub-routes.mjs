@@ -12,7 +12,8 @@
  * prerenderer already had /engineering-standards and the sitemap did not.
  *
  * Every entry here is public: no auth guard on the route, no entry in the
- * robots.txt disallow list.
+ * robots.txt disallow list. An entry whose page needs a sign-in carries
+ * robots: "noindex, follow"; it is prerendered but never put in the sitemap.
  */
 export const publicHubRoutes = [
   {
@@ -73,9 +74,13 @@ export const publicHubRoutes = [
   },
   {
     path: "/intelligence",
-    title: "Construction Market Intelligence | FRELUX",
+    // Signed-in dashboard: the page itself sets noIndex, so the static file
+    // must agree and the sitemap must not advertise it. Kept here so the
+    // prerendered stub still explains the feature to a visitor who lands on it.
+    robots: "noindex, follow",
+    title: "Construction Intelligence Dashboard | FRELUX",
     description:
-      "Material price movements, regional cost pressure and demand signals, read together so a quotation is based on the market rather than last year's rate.",
+      "Material prices, estimate revisions, spend, site progress, BOQ documents and supplier activity in one signed-in workspace, each read from the source that owns it.",
     priority: "0.8",
     changefreq: "daily",
   },
@@ -83,15 +88,15 @@ export const publicHubRoutes = [
     path: "/document-studio",
     title: "Document Studio: Quotes, Invoices and BOQs | FRELUX",
     description:
-      "Turn measurements into client-ready documents: quotations, invoices and bills of quantities with your branding, sealed and verifiable.",
+      "Turn saved projects and calculator runs into quotes, invoices and materials schedules, exported as a branded PDF that can carry a verification QR code.",
     priority: "0.8",
     changefreq: "monthly",
   },
   {
     path: "/compliance/data-residency",
-    title: "Data Residency and Compliance | FRELUX",
+    title: "Data Residency Planning Prototype | FRELUX",
     description:
-      "Where FRELUX stores your project data, which regions it is held in, and what that means for your own data protection obligations.",
+      "Explore illustrative regional data boundaries and cross-border transfer questions. A planning prototype: it does not route production data or establish legal compliance.",
     priority: "0.4",
     changefreq: "yearly",
   },

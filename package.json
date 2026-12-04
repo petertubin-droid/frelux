@@ -33,6 +33,7 @@
     "faqs:apply": "tsx --tsconfig tsconfig.app.json scripts/apply-tool-faq-sql.ts",
     "faqs:sync": "npm run faqs:sql && npm run faqs:prerender && npm run faqs:apply",
     "buildings:prerender": "tsx --tsconfig tsconfig.app.json scripts/generate-building-type-prerender.ts",
+    "planning:prerender": "tsx --tsconfig tsconfig.app.json scripts/generate-planning-prerender.ts",
     "audit:mobile": "node scripts/audit-mobile-overflow.mjs",
     "prepare": "husky",
     "audit:ux": "node scripts/audit-ux.mjs",

@@ -20,6 +20,7 @@ const steps = [
   ["typecheck", "npm", ["run", "typecheck"]],
   ["faq prerender", "npm", ["run", "faqs:prerender"]],
   ["building type prerender", "npm", ["run", "buildings:prerender"]],
+  ["planning approvals prerender", "npm", ["run", "planning:prerender"]],
   ["sequence prerender", "npm", ["run", "sequences:prerender"]],
   ["project map", process.execPath, ["scripts/generate-project-map.mjs"]],
   ["vite build", process.execPath, ["node_modules/vite/bin/vite.js", "build"]],
