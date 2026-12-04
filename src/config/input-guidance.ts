@@ -63,6 +63,9 @@ export type GuidanceKey =
   | "floors"
   | "floor-to-floor-height"
   | "wall-thickness"
+  | "foundation-type"
+  | "bearing-capacity"
+  | "wall-or-column-load"
   | "coping-projection"
   | "movement-joints"
   // Shared allowances
@@ -440,6 +443,30 @@ export const INPUT_GUIDANCE: Record<GuidanceKey, FieldGuidance> = {
     typical: "225",
     unit: "mm",
     why: "Thickness is what turns wall area into blocks or concrete. A single-skin figure used on a cavity wall understates the material.",
+  },
+  "foundation-type": {
+    key: "foundation-type",
+    label: "Foundation type",
+    what: "What the foundation carries. A strip footing runs under a wall, a pad footing sits under a column, and a raft is one slab under the whole footprint.",
+    example:
+      "A bungalow with block walls: strip. A framed building on columns: pad. Soft ground across the whole plan: raft.",
+    why: "The three types are sized by different rules, so the same load gives a very different trench and concrete volume.",
+  },
+  "bearing-capacity": {
+    key: "bearing-capacity",
+    label: "Bearing capacity",
+    what: "The pressure the ground can carry, from a soil report or a site test. It is the figure that decides the footing area for a given load.",
+    example:
+      "A firm sandy site might be tested at 150 kN/m²; soft clay can be a fraction of that.",
+    why: "Halving the bearing capacity roughly doubles the footing area and the concrete, so a guessed figure can be out by a whole lorry load.",
+  },
+  "wall-or-column-load": {
+    key: "wall-or-column-load",
+    label: "Wall or column load",
+    what: "The load the foundation has to carry, per metre of wall or at the base of a column, including the structure above it.",
+    example:
+      "A single storey block wall on a strip footing is commonly in the tens of kN per metre; a two storey column load is far larger.",
+    why: "It is the other half of the footing size calculation. A load taken from the wrong floor, or per foot instead of per metre, changes the footing.",
   },
 };
 

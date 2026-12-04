@@ -66,6 +66,7 @@ import { NumericInput } from "@/components/ui/NumericInput";
 
 import { Link } from "react-router-dom";
 import ToolShell from "@/components/tools/ToolShell";
+import { FieldHelper } from "@/components/calculators/InputHelper";
 
 function formatFoundationDimension(mm: number, unit: "m" | "ft"): string {
   if (unit === "m") return `${Math.round(mm)} mm`;
@@ -375,6 +376,7 @@ export default function FoundationCalculator() {
                   <option value="pad">{t("Pad Footing (columns)")}</option>
                   <option value="raft">{t("Raft Foundation")}</option>
                 </select>
+                <FieldHelper guidance="foundation-type" />
               </div>
               <div>
                 <label
@@ -397,6 +399,7 @@ export default function FoundationCalculator() {
                     ),
                   )}
                 </select>
+                <FieldHelper guidance="soil-type" />
               </div>
               {soilType === "custom" && (
                 <div>

@@ -64,10 +64,21 @@ for (const path of pageFiles()) {
   // A description box is not a quantity: it needs an example, not an
   // explanation of a unit, and it never blocks a calculation. Only pages that
   // ask for a figure are counted.
-  const rendersInputs =
-    source.includes('type="number"') ||
-    source.includes("calculators/SpecialtyFields") ||
-    source.includes("SpecialtyFields");
+  // A page asks for a figure through one of several primitives: a raw number
+  // input, the shared specialty fields, or a bespoke numeric component. All of
+  // them are the same experience for the reader, so all of them are counted.
+  const NUMERIC_SIGNALS = [
+    'type="number"',
+    "input-field",
+    "NumericInput",
+    "DimensionalInput",
+    "NumberField",
+    "CalculatorInput",
+    "SpecialtyFields",
+  ];
+  const rendersInputs = NUMERIC_SIGNALS.some((signal) =>
+    source.includes(signal),
+  );
   if (!rendersInputs) continue;
 
   const guided = GUIDED_MARKERS.some((marker) => marker.test(source));
