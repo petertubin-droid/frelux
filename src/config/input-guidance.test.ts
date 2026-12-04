@@ -109,7 +109,13 @@ describe("mix presets", () => {
  * converted and it cannot grow, so a new calculator cannot ship without a
  * helper, and an old one cannot lose the one it has.
  */
-const UNGUIDED_PAGE_BACKLOG = 9;
+/**
+ * The audit counts every page that asks for a number, not only the pages built
+ * on the shared specialty fields. That is a bigger population than the first
+ * pass measured (it looked for one CSS class), so this number went up when the
+ * audit got honest. It only falls from here.
+ */
+const UNGUIDED_PAGE_BACKLOG = 71;
 
 describe("input guidance coverage", () => {
   const report = JSON.parse(

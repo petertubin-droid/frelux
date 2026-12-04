@@ -420,10 +420,13 @@ movement joints, waste allowance); add keys as the remaining pages are visited.
 
 ## Input helper rollout (4 December 2026, second pass)
 
-The helper is in place and now covers eleven calculator pages. Nine still
-render bare inputs, listed by `node scripts/audit-input-guidance.mjs`, and
-`UNGUIDED_PAGE_BACKLOG` in `src/config/input-guidance.test.ts` holds that
-number: it can fall, never rise. A new calculator that renders an input
+The helper is in place and covers eleven calculator pages. The audit
+(`node scripts/audit-input-guidance.mjs`) now counts every page that asks for a
+number, which is the honest population: eighty two calculator pages, eleven
+guided, seventy one not. The first pass counted pages carrying one CSS class
+and reported thirteen, which understated the gap; the corrected number is what
+`UNGUIDED_PAGE_BACKLOG` in `src/config/input-guidance.test.ts` holds, and it
+only falls from here. A new calculator that renders an input
 without a helper fails the suite.
 
 Converted this pass: concrete takeoff (mix ratio control and dimension help),

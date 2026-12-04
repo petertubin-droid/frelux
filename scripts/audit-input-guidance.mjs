@@ -60,8 +60,11 @@ for (const path of pageFiles()) {
   if (name.startsWith("worker-channels/")) continue;
 
   const source = readFileSync(path, "utf8");
+  // A description box is not a quantity: it needs an example, not an
+  // explanation of a unit, and it never blocks a calculation. Only pages that
+  // ask for a figure are counted.
   const rendersInputs =
-    source.includes("input-field") ||
+    source.includes('type="number"') ||
     source.includes("calculators/SpecialtyFields") ||
     source.includes("SpecialtyFields");
   if (!rendersInputs) continue;
