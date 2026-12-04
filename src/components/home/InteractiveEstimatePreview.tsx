@@ -69,11 +69,6 @@ export default function InteractiveEstimatePreview() {
   const { t } = useLanguage();
   const { ref, isVisible } = useScrollReveal<HTMLDivElement>();
   const [activePreset, setActivePreset] = useState(1); // default to "Standard room"
-  const [animatedValues, setAnimatedValues] = useState({
-    liters: 0,
-    area: 0,
-    buckets: 0,
-  });
   const animFrameRef = useRef<number | null>(null);
 
   const preset = presets[activePreset];
@@ -106,35 +101,61 @@ export default function InteractiveEstimatePreview() {
     0,
   );
 
-  // Animate values when preset changes or section becomes visible
-  useEffect(() => {
-    if (!isVisible) return;
-    if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+  // The figures start at the engine's real output, not at 0: the prerendered
+  // HTML, a crawler, a reader with reduced motion and anyone who has not
+  // scrolled yet all see the true estimate. A preset change eases from the
+  // figures on screen to the new ones.
+  const target = {
+    liters: result.totalRecommendedLiters,
+    area: result.paintableArea,
+    buckets: totalBuckets,
+  };
+  const [animatedValues, setAnimatedValues] = useState(target);
+  const shownRef = useRef(target);
 
-    const duration = 900;
-    const start = performance.now();
-    const target = {
+  useEffect(() => {
+    if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+    const from = shownRef.current;
+    const to = {
       liters: result.totalRecommendedLiters,
       area: result.paintableArea,
       buckets: totalBuckets,
     };
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (
+      reduceMotion ||
+      typeof requestAnimationFrame !== "function" ||
+      (from.area === to.area && from.liters === to.liters && from.buckets === to.buckets)
+    ) {
+      shownRef.current = to;
+      setAnimatedValues(to);
+      return;
+    }
+
+    const duration = 900;
+    const start = performance.now();
 
     function frame(now: number) {
       const elapsed = now - start;
       const progress = Math.min(elapsed / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
-      setAnimatedValues({
-        liters: target.liters * eased,
-        area: target.area * eased,
-        buckets: target.buckets * eased,
-      });
+      const next = {
+        liters: from.liters + (to.liters - from.liters) * eased,
+        area: from.area + (to.area - from.area) * eased,
+        buckets: from.buckets + (to.buckets - from.buckets) * eased,
+      };
+      shownRef.current = next;
+      setAnimatedValues(next);
       if (progress < 1) animFrameRef.current = requestAnimationFrame(frame);
     }
     animFrameRef.current = requestAnimationFrame(frame);
     return () => {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     };
-  }, [result, totalBuckets, isVisible]);
+  }, [result, totalBuckets]);
 
   return (
     <section

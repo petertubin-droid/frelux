@@ -46,4 +46,13 @@ describe("InteractiveEstimatePreview", () => {
     expect(screen.getByText(/ft² per litre per\s+coat/i)).toBeTruthy();
     expect(screen.queryByText(/internal/i)).toBeNull();
   });
+
+  it("renders the real paintable area on first paint, never 0 ft² waiting for a scroll", async () => {
+    const { container } = await renderComp();
+    const text = container.textContent ?? "";
+    const m = text.match(/Paintable area\s*(\d+)\s*ft²/i);
+    expect(m).toBeTruthy();
+    expect(Number(m?.[1])).toBeGreaterThan(0);
+  });
 });
+

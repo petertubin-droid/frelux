@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase-lazy";
 import { useLanguage } from "@/lib/i18n";
+import { calibratedCalculatorLabel } from "@/config/tool-count";
 
 const CACHE_KEY = "frelux.community_size";
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -105,7 +106,7 @@ export default function CommunityProof() {
             </div>
             <div className="min-w-0 flex-1 overflow-hidden">
               <div className="text-xs sm:text-sm font-semibold tracking-tight text-foreground line-clamp-1 break-words">
-                77+ Calibrated Calculators
+                {calibratedCalculatorLabel()}
               </div>
               <p className="text-[11px] text-muted-foreground line-clamp-1 break-words">
                 Deterministic civil takeoffs

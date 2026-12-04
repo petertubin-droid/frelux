@@ -149,8 +149,19 @@ describe("Finishing & Decor Calculators Engineering Precision Audit", () => {
 
       expect(plasterResult.sandWheelbarrows).toBeDefined();
       expect(plasterResult.sandWheelbarrows).toBeGreaterThan(0);
-      // For 50 m2: bonding agent @ 0.15 L/m2 = 7.5 Liters
-      expect(plasterResult.bondingAgentLiters).toBe(7.5);
+      // A Nigerian bond coat is a site-mixed cement slurry, so no bonding
+      // agent product is quoted there (a429fdd0).
+      expect(plasterResult.bondingAgentLiters).toBeUndefined();
+
+      // Where a proprietary bonding agent is bought: 50 m2 @ 0.15 L/m2 = 7.5 L.
+      const ukResult = calculatePlasteringTakeoff({
+        marketCode: "GB",
+        surfaceAreaM2: 50,
+        thicknessMm: 15,
+        mixRatio: "1:4",
+        applicationType: "internal_plaster",
+      });
+      expect(ukResult.bondingAgentLiters).toBe(7.5);
     });
   });
 });
