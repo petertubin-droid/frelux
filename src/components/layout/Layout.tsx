@@ -15,15 +15,28 @@ import { Wrench } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 const NoticeBanner = lazy(() => import("@/components/layout/NoticeBanner"));
 import { selectNotice, type NoticeToShow } from "@/config/site-notices";
-import { ReleaseNoticeBanner } from "@/components/notices/ReleaseNoticeBanner";
+const ReleaseNoticeBanner = lazy(() =>
+  import("@/components/notices/ReleaseNoticeBanner").then((m) => ({
+    default: m.ReleaseNoticeBanner,
+  })),
+);
 // The desktop rail is chrome for a viewport the first paint may not even have;
 // keeping it out of the entry lets a phone skip its code entirely.
 const AppRail = lazy(() =>
   import("@/components/layout/AppRail").then((m) => ({ default: m.default })),
 );
-import Footer from "@/components/layout/Footer";
-import AdsterraDirectLink from "@/components/ui/AdsterraDirectLink";
-import { AdPushWorkerGate } from "@/components/ads/AdPushWorkerGate";
+// Footer, the release notice strip and the ad runtime all sit below the fold
+// or run after paint, so they belong in their own chunks rather than in the
+// entry the first paint waits on.
+const Footer = lazy(() => import("@/components/layout/Footer"));
+const AdsterraDirectLink = lazy(
+  () => import("@/components/ui/AdsterraDirectLink"),
+);
+const AdPushWorkerGate = lazy(() =>
+  import("@/components/ads/AdPushWorkerGate").then((m) => ({
+    default: m.AdPushWorkerGate,
+  })),
+);
 import {
   hasAdvertisingConsent,
   hasAnyConsentChoice,
@@ -609,7 +622,8 @@ export default function Layout() {
               enabled: !!row.maintenance_banner_enabled,
               kind: (row.maintenance_banner_kind as string | null) ?? null,
               title: (row.maintenance_banner_title as string | null) ?? null,
-              message: (row.maintenance_banner_message as string | null) ?? null,
+              message:
+                (row.maintenance_banner_message as string | null) ?? null,
               expiresAt:
                 (row.maintenance_banner_expires_at as string | null) ?? null,
             },
@@ -796,7 +810,9 @@ export default function Layout() {
         )}
         {/* Reads release_notices at runtime, so a published notice appears
             without a deploy and hides itself when it expires. */}
-        <ReleaseNoticeBanner />
+        <Suspense fallback={null}>
+          <ReleaseNoticeBanner />
+        </Suspense>
         {/* The market caveat qualifies a calculation result, so it is scoped
             to calculator pages rather than printed above every route. */}
         {[
@@ -861,13 +877,17 @@ export default function Layout() {
           because it covered the mobile bottom navigation. No ad may be
           fixed to the viewport bottom; bottom-of-content units live inside
           the page flow (e.g. learn_article_end). */}
-      <AdsterraDirectLink />
+      <Suspense fallback={null}>
+        <AdsterraDirectLink />
+      </Suspense>
       {/* Monetag in-page push: global overlay, one per session, so every
           page keeps its two-unit budget while push still serves sitewide. */}
       <Suspense fallback={null}>
         <MonetagInPagePush />
       </Suspense>
-      <AdPushWorkerGate />
+      <Suspense fallback={null}>
+        <AdPushWorkerGate />
+      </Suspense>
       {adsterraNative && !isPaid && hasAdvertisingConsent() && (
         <div
           id={`container-${adsterraNative.key}`}
@@ -879,7 +899,9 @@ export default function Layout() {
       {/* The footer lives outside <main>, so it needs the same desktop rail
           offset or its left edge slides under the rail. */}
       <div className="lg:pl-[var(--rail-w)]">
-        <Footer />
+        <Suspense fallback={null}>
+          <Footer />
+        </Suspense>
       </div>
       <BackToTopButton />
       <ErrorBoundary boundaryName="offline-indicator" silent>
