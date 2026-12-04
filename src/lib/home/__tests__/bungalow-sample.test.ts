@@ -560,3 +560,38 @@ describe("homepage sample: a duplex is two storeys", () => {
     }
   });
 });
+
+describe("the three homepage samples describe one house", () => {
+  const home = buildHomeSamples("NG", null);
+  const full = buildFullBuildingSample("NG", null);
+  const standard = full.tiers.find((entry) => entry.key === "standard")!;
+  const stage = (pattern: RegExp) =>
+    standard.stages.find((entry) => pattern.test(entry.label))!;
+
+  it("measures the same building in all three", () => {
+    // Sample 2's wall area and sample 3's ceiling area are the full sample's
+    // own measurements, not a second takeoff.
+    expect(home.building.wallAreaM2).toBeCloseTo(full.building.wallAreaM2, 2);
+    expect(home.building.floorAreaM2).toBeCloseTo(full.building.floorAreaM2, 2);
+    expect(home.ceiling.areaM2).toBeCloseTo(full.building.floorAreaM2, 2);
+  });
+
+  it("counts the same blocks in sample 2 and in the full building", () => {
+    const wallBlocks = stage(/wall/i)
+      .lines.filter((line) => /^blocks/i.test(line.label))
+      .reduce((total, line) => total + line.quantity, 0);
+    expect(wallBlocks).toBeCloseTo(home.blockwork.blocks, 2);
+  });
+
+  it("carries the same ceiling in sample 3 and in the full building", () => {
+    expect(stage(/ceiling/i).total).toBeCloseTo(home.ceiling.cost, 2);
+    const boards = stage(/ceiling/i)
+      .lines.filter((line) => /board/i.test(line.label))
+      .reduce((total, line) => total + line.quantity, 0);
+    expect(boards).toBeCloseTo(home.ceiling.boards, 2);
+  });
+
+  it("reports the engine's contingency instead of zero", () => {
+    expect(full.structure.contingency).toBeGreaterThan(0);
+  });
+});

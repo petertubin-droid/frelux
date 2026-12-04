@@ -1222,6 +1222,77 @@ export function buildFullBuildingSample(
     });
   }
 
+  // ── One wall takeoff for the whole page ────────────────────────────────
+  // The build-to-roof engine derives wall geometry from the footprint and the
+  // internal run, so for this bungalow it counted 3,064 blocks while the
+  // masonry sample measured 2,842 for the same walls: it was not deducting the
+  // doors and windows, and it allows 2% waste where the masonry takeoff allows
+  // 5%. Two samples of one house cannot disagree about how many blocks it has,
+  // so the wall stage now reads the same takeoff sample 2 shows: the net wall
+  // area from the building schedule, the market's own wall system, 5% waste.
+  const wallTakeoff = buildWallPackage({
+    marketCode: activeMarket,
+    perimeterM: round(totals.perimeterM, 2),
+    wallHeightM: totals.wallHeights[0] ?? preset.wallHeightM,
+    wallAreaM2,
+    grossWallAreaM2: round(totals.grossWallAreaM2, 2),
+    openingsAreaM2: round(totals.openingsAreaM2, 2),
+  });
+  const measuredBlocks = Math.round(wallTakeoff.quantities.units);
+  let engineWallTotal = 0;
+  const wallStageIndex = structureStages.findIndex((stage) =>
+    /wall/i.test(stage.label),
+  );
+  if (wallStageIndex >= 0) {
+    const engineWallStage = structureStages[wallStageIndex];
+    engineWallTotal = engineWallStage.total ?? 0;
+    // The engine's own vocabulary for these lines, so the wall reads like the
+    // rest of the structure instead of carrying a merchant's product name.
+    const wallLabel = (label: string) =>
+      /block/i.test(label)
+        ? "Blocks (walls)"
+        : /cement/i.test(label)
+          ? "Cement (wall mortar)"
+          : /sand/i.test(label)
+            ? "Sand (wall mortar)"
+            : `Walls: ${label}`;
+    const wallMaterials: SampleLine[] = wallTakeoff.lines.map((line) =>
+      pricedLine(
+        wallLabel(line.label),
+        line.quantity,
+        line.unit,
+        line.slug,
+        line.basis,
+      ),
+    );
+    // The engine's own per-block labour rate is kept and applied to the
+    // measured count, so the gang is paid for the blocks the house has.
+    const wallLabour: SampleLine[] = engineWallStage.lines
+      .filter((line) => /labour/i.test(line.label))
+      .map((line) => {
+        const rate = line.rate ?? 0;
+        return {
+          ...line,
+          quantity: measuredBlocks,
+          cost: rate > 0 ? round(measuredBlocks * rate, 2) : null,
+          basis: `${measuredBlocks} blocks from the measured wall takeoff, at the engine's per-block rate`,
+        };
+      });
+    const wallLines = [...wallMaterials, ...wallLabour];
+    structureStages[wallStageIndex] = {
+      ...engineWallStage,
+      lines: wallLines,
+      total: sumCost(wallLines),
+      note: `The blockwork takeoff sample 2 shows: ${measuredBlocks.toLocaleString("en-GB")} blocks over ${wallAreaM2} m² of net wall after openings, in the wall system this market builds, with 5% waste.`,
+    };
+  }
+  // How far the measured wall takeoff moves the engine's own wall stage, so
+  // the grand total follows the substitution instead of absorbing it.
+  const wallDelta =
+    wallStageIndex >= 0
+      ? round((structureStages[wallStageIndex].total ?? 0) - engineWallTotal, 2)
+      : 0;
+
   const plasterStage: FullBuildingStage = {
     key: "plastering",
     label: "Plastering",
@@ -1760,13 +1831,10 @@ export function buildFullBuildingSample(
     structure: {
       materialsTotal: round(structure.materials_total, 2),
       labourTotal: round(structure.labour_total, 2),
-      contingency: round(
-        structure.materials_total +
-          structure.labour_total -
-          (structure.materials_total + structure.labour_total),
-        2,
-      ),
-      grandTotal: round(structure.grand_total, 2),
+      // The engine's own contingency, not a re-derivation: this expression
+      // used to subtract the same two figures from themselves and report zero.
+      contingency: round(structure.contingency, 2),
+      grandTotal: round(structure.grand_total + wallDelta, 2),
       stages: structure.stages.map((stage) => ({
         label: stage.stage_label,
         materials: round(stage.materials_total, 2),
