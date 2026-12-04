@@ -14,6 +14,10 @@ import { Button } from "@/components/ui/shadcn/button";
 import Container from "@/components/ui/Container";
 import ToolShell from "@/components/tools/ToolShell";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
+import CalculatorGuideBlock, {
+  type CalculatorGuide,
+} from "@/components/calculators/CalculatorGuideBlock";
+import AdSlot from "@/components/ui/AdSlot";
 import { ShareEstimateButton } from "@/components/ShareEstimateButton";
 import { printQuote } from "@/lib/estimation/quote-export";
 import { useLanguage } from "@/lib/i18n";
@@ -97,6 +101,13 @@ export interface SpecialistToolConfig<
   scopeNote: string;
   /** How the numbers are worked out, shown in the method section. */
   method?: string;
+  /**
+   * The long-form guide: how it works, a worked example, coverage ratios and
+   * the questions people ask before trusting a number. Optional so a page can
+   * ship before its guide is written, and shared so the five specialist tools
+   * do not each invent their own layout.
+   */
+  guide?: CalculatorGuide;
   renderDetail?: (result: R, values: FormValues) => ReactNode;
   /**
    * A visual shown above the results (a 3D model, a comparison chart). It
@@ -652,6 +663,12 @@ export default function SpecialistToolPage<R extends SpecialistResult>({
                   methodologyText={config.method ?? config.scopeNote}
                   assumptions={result.assumptions}
                 />
+
+                <AdSlot slotKey="calculator_native" className="mt-8" />
+
+                {config.guide ? (
+                  <CalculatorGuideBlock guide={config.guide} />
+                ) : null}
               </>
             )}
           </section>
