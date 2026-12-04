@@ -1,7 +1,9 @@
 # Both sides of the building: one measurement, one quote
 
 Code: `src/lib/estimation/building-surfaces.ts`
-Tests: `src/lib/estimation/__tests__/building-surfaces.test.ts` (23 tests)
+Tests: `src/lib/estimation/__tests__/building-surfaces.test.ts` (31 tests),
+`src/pages/PlasterRenderCalculator.surfaces.test.tsx` (the page, end to end)
+UI: `src/components/estimators/BuildingSurfacesPanel.tsx`, on `/plaster-render-calculator`
 
 ## The gap this closes
 
@@ -17,7 +19,11 @@ twice in two places and the two jobs were quoted as if they were unrelated.
 | Face     | Area                                                                              |
 | -------- | --------------------------------------------------------------------------------- |
 | External | envelope perimeter x storey height x storeys, less windows and entrance doors     |
-| Internal | inside face of the same envelope, plus the partition run x 2 faces, less openings |
+| Internal | inside face of the envelope (inner perimeter when the wall thickness is given), plus the partition run x 2 faces, less openings |
+
+Length and width are outside dimensions. With `wallThicknessM` the inside face
+is taken on the inner perimeter, 2(L - 2t) + 2(W - 2t); without it the outside
+perimeter is used and a note says it overstates the face by 8t per storey.
 
 Openings come from the shared model in `openings.ts`, so the deduction policy is
 the same one every other finishing engine uses: 0.5 m2 or less is not deducted,
@@ -34,9 +40,10 @@ Which face an opening belongs to is decided by its category, not by the caller:
 ## Nothing is guessed
 
 The internal face needs a partition run. The caller either supplies
-`internalWallLengthM` or supplies `rooms`, in which case the run is the sum of
-each room's wall length less the envelope perimeter, which is already counted as
-the inside face of the external wall. If neither is available the internal face
+`internalWallLengthM` (per storey, each wall once) or supplies the `rooms` of
+one typical storey. Room perimeters add up to the envelope once and every
+partition twice, because a partition bounds a room on each side, so the run is
+(sum of room perimeters - envelope perimeter) / 2. If neither is available the internal face
 is `null` with a reason in `notes`, and the external face is still measured so a
 render-only quote can still be made. No rule of thumb is applied.
 
@@ -67,10 +74,27 @@ inside and out in one call. A block of flats is handled as what it is: the
 footprint is one floor of flats, the floor area is every flat, and the partition
 run is multiplied by the flats sharing a floor.
 
+## Currency, packs and beads
+
+- The quote is labelled in the currency the caller gives, else the market's own
+  currency from the market configuration. There is no fixed fallback; an
+  unknown market is labelled `UNSPECIFIED` with a note.
+- Paint packs differ by market (20 L buckets, 5 L tins, US gallons), so no pack
+  size is assumed: without `packSizeLitres`, litres are given and packs are not.
+- The plaster bridge passes the four external corners (full building height)
+  and each face's opening head-and-jamb run, so beads are counted. Values the
+  caller measured win.
+
+## On the site
+
+The plaster and render calculator has a "Whole building: inside and outside"
+panel. It takes outside dimensions, storey height, storeys, optional wall
+thickness, internal walls per storey, windows, entrance doors and internal
+doors, in the visitor's length unit, and rates per the visitor's area unit in
+the market currency. It shows each face's net area, basis and bags of plaster
+(gypsum inside, render outside), and the now, later and combined totals.
+
 ## Still open
 
-The calculators do not call this yet. The module and its bridges are the shared
-calculation the estimators need; the remaining work is to replace the
-single-surface input in the paint and plaster pages with the phase choice
-(inside now, outside later, or both) and show the two lines with the deferred
-total. Until that is done the pages still ask for one surface at a time.
+The paint pages still ask for one surface at a time; `paintSidesFromSurfaces`
+is ready for them.

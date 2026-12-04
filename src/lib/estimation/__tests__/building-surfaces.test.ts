@@ -105,7 +105,26 @@ describe("building surfaces: one building, two faces", () => {
         { lengthM: 3, widthM: 3 },
       ],
     });
-    expect(withPartition.partitionRunM).toBe(12);
+    // 48 m of room wall holds the 36 m envelope once and each partition twice,
+    // so the partition run is (48 - 36) / 2 = 6 m, priced on 2 faces.
+    expect(withPartition.partitionRunM).toBe(6);
+    expect(withPartition.internal!.grossAreaM2).toBe((36 + 6 * 2) * 3);
+  });
+
+  it("counts a shared wall once when reading it from the rooms either side", () => {
+    // A 10 x 4 box split into two 5 x 4 rooms has one 4 m partition.
+    const split = calculateBuildingSurfaces({
+      lengthM: 10,
+      widthM: 4,
+      wallHeightM: 3,
+      rooms: [
+        { lengthM: 5, widthM: 4 },
+        { lengthM: 5, widthM: 4 },
+      ],
+    });
+    expect(split.partitionRunM).toBe(4);
+    // Inside of the envelope 28 m + the partition on both faces 8 m, at 3 m.
+    expect(split.internal!.grossAreaM2).toBe(108);
   });
 
   it("refuses to invent an internal face when there is no partition run", () => {
@@ -250,9 +269,25 @@ describe("building surfaces: the engines read the same measurement", () => {
     expect(paint.external!.areaM2).toBe(108);
     expect(paint.internal!.areaM2).toBe(252);
     expect(paint.combined!.areaM2).toBe(360);
-    // 360 m2 x 2 coats / 10 m2 per litre = 72 litres, or 4 x 20 L packs.
+    // 360 m2 x 2 coats / 10 m2 per litre = 72 litres. No pack size was given,
+    // so no market's pack is assumed.
     expect(paint.combined!.litres).toBeCloseTo(72, 2);
-    expect(paint.combined!.buckets).toBe(4);
+    expect(paint.combined!.buckets).toBeNull();
+    expect(paint.notes.join(" ")).toContain("packs are not counted");
+
+    const packed = paintSidesFromSurfaces(surfaces, {
+      coats: 2,
+      coverageM2PerL: 10,
+      packSizeLitres: 20,
+    });
+    expect(packed.combined!.buckets).toBe(4);
+    // A US gallon pack: 72 L / 3.785 L = 19.02, so 20 cans.
+    const gallons = paintSidesFromSurfaces(surfaces, {
+      coats: 2,
+      coverageM2PerL: 10,
+      packSizeLitres: 3.785411784,
+    });
+    expect(gallons.combined!.buckets).toBe(20);
   });
 
   it("gives plaster for each face from its own system", () => {
@@ -344,5 +379,135 @@ describe("building surfaces: straight from a building template", () => {
     );
     // The building's floor area is six flats, not one.
     expect(footprint.floorAreaM2).toBeGreaterThan(400);
+  });
+});
+
+describe("building surfaces: global and input safety", () => {
+  it("measures the inside of the envelope on the inner perimeter when the wall thickness is known", () => {
+    const thick = calculateBuildingSurfaces({
+      ...house,
+      wallThicknessM: 0.225,
+    });
+    // 2(10 - 0.45) + 2(8 - 0.45) = 34.2 m inside, against 36 m outside.
+    expect(thick.internalPerimeterM).toBeCloseTo(34.2, 3);
+    expect(thick.internal!.grossAreaM2).toBeCloseTo((34.2 + 48) * 3, 3);
+    expect(thick.external.grossAreaM2).toBe(108);
+
+    const unknown = calculateBuildingSurfaces(house);
+    expect(unknown.internalPerimeterM).toBe(36);
+    expect(unknown.notes.join(" ")).toContain("No wall thickness");
+  });
+
+  it("labels the quote in the market's own currency, never a fixed one", () => {
+    const rates = { internal: 10, external: 12 };
+    expect(
+      quoteBuildingSurfaces({ ...house, marketCode: "US", rates }).currency,
+    ).toBe("USD");
+    expect(
+      quoteBuildingSurfaces({ ...house, marketCode: "GB", rates }).currency,
+    ).toBe("GBP");
+    expect(
+      quoteBuildingSurfaces({ ...house, marketCode: "NG", rates }).currency,
+    ).toBe("NGN");
+    expect(
+      quoteBuildingSurfaces({
+        ...house,
+        marketCode: "US",
+        currency: "cad",
+        rates,
+      }).currency,
+    ).toBe("CAD");
+    const unknown = quoteBuildingSurfaces({
+      ...house,
+      marketCode: undefined,
+      rates,
+    });
+    expect(unknown.currency).toBe("UNSPECIFIED");
+    expect(unknown.notes.join(" ")).toContain("carry no currency");
+  });
+
+  it("does not turn a bad storey count into NaN", () => {
+    const surfaces = calculateBuildingSurfaces({
+      ...house,
+      storeys: Number.NaN,
+    });
+    expect(surfaces.storeys).toBe(1);
+    expect(surfaces.external.grossAreaM2).toBe(108);
+    expect(Number.isFinite(surfaces.internal!.netAreaM2)).toBe(true);
+  });
+
+  it("says when the inside is the job now but could not be measured", () => {
+    const quote = quoteBuildingSurfaces({
+      ...house,
+      internalWallLengthM: undefined,
+      phase: "internal_only",
+      rates: { internal: 1800, external: 2400 },
+    });
+    expect(quote.nowTotal).toBe(0);
+    expect(quote.laterTotal).toBe(108 * 2400);
+    expect(quote.notes.join(" ")).toContain("nothing is priced now");
+  });
+
+  it("gives the plaster engine the corners and opening edges for beads", () => {
+    const surfaces = calculateBuildingSurfaces({
+      ...house,
+      storeys: 2,
+      openings: [window1x1],
+    });
+    // 1 m window: head 1 m + 2 jambs of 1 m = 3 m on each face.
+    expect(surfaces.external.openingPerimeterM).toBe(3);
+    expect(surfaces.internal!.openingPerimeterM).toBe(3);
+    const withBeads = plasterSidesFromSurfaces(surfaces, {
+      marketCode: "NG",
+      internalSystem: "gypsum_interior",
+      externalSystem: "exterior_render",
+    });
+    const noBeads = plasterSidesFromSurfaces(surfaces, {
+      marketCode: "NG",
+      internalSystem: "gypsum_interior",
+      externalSystem: "exterior_render",
+      external: { externalCornerLengthM: 0, openingPerimeterM: 0 },
+    });
+    expect(JSON.stringify(withBeads.external)).not.toBe(
+      JSON.stringify(noBeads.external),
+    );
+  });
+});
+
+describe("building templates: partition run per storey", () => {
+  it("states one storey's partitions for a duplex, not every floor's", async () => {
+    const { findBuildingPreset, presetFootprint } =
+      await import("@/lib/measurement/building-presets");
+    const duplex = presetFootprint(findBuildingPreset("NG", "wa-3br-duplex")!);
+    const bungalow = presetFootprint(
+      findBuildingPreset("NG", "wa-3br-bungalow")!,
+    );
+    // Per storey, a duplex floor has partitions on the order of a bungalow's,
+    // not twice them: the run is multiplied by storeys downstream.
+    expect(duplex.internalWallLengthM).toBeLessThan(
+      bungalow.internalWallLengthM * 1.5,
+    );
+  });
+
+  it("gives a block of flats one floor's partitions, walls between flats included", async () => {
+    const { findBuildingPreset, presetFootprint } =
+      await import("@/lib/measurement/building-presets");
+    const preset = findBuildingPreset("NG", "wa-6x2br-flats-3storey")!;
+    const fp = presetFootprint(preset);
+    const flatRoomWall = preset.rooms.reduce(
+      (sum, r) => sum + 2 * (r.lengthM + r.widthM) * r.quantity,
+      0,
+    );
+    const floorPerim = 2 * (fp.lengthM + fp.widthM);
+    const expected = Math.round(
+      (flatRoomWall * (preset.unitsPerFloor ?? 1) - floorPerim) / 2,
+    );
+    expect(fp.internalWallLengthM).toBe(
+      expected > 5 ? expected : Math.round(fp.footprintAreaM2 * 0.28),
+    );
+    // One floor's partitions can never exceed every room wall on that floor.
+    expect(fp.internalWallLengthM).toBeLessThan(
+      flatRoomWall * (preset.unitsPerFloor ?? 1),
+    );
   });
 });

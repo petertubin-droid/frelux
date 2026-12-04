@@ -24,6 +24,7 @@ import { useMarket } from "@/lib/international/market-context";
 import UnitToggle from "@/components/measurement/UnitToggle";
 import AreaUnitToggle from "@/components/measurement/AreaUnitToggle";
 import { useAreaUnit, useLengthUnit, useMarketAreaUnit } from "@/lib/use-length-unit";
+import BuildingSurfacesPanel from "@/components/estimators/BuildingSurfacesPanel";
 import OpeningsEditor, {
   rowsDeductionM2,
   type OpeningRow,
@@ -97,7 +98,7 @@ export function plasterOpeningAreaM2(rows: OpeningRow[]): number {
 }
 
 export default function PlasterRenderCalculator() {
-  const { marketCode, preferredLengthUnit } = useMarket();
+  const { market, marketCode, preferredLengthUnit } = useMarket();
   const { t } = useTechnicalLabels();
   const lengthUnit = useLengthUnit(preferredLengthUnit);
   const areaUnit = useAreaUnit(useMarketAreaUnit());
@@ -637,6 +638,17 @@ export default function PlasterRenderCalculator() {
               to read IfcCovering areas instead of typing them.
             </p>
           </section>
+        </div>
+
+        <div className="mt-6">
+          <BuildingSurfacesPanel
+            marketCode={marketCode || "GB"}
+            currencyCode={market?.currencyCode}
+            lengthUnit={lengthUnit}
+            areaUnit={areaUnit}
+            substrate={substrate}
+            wastePercent={Number(wastePercent) || 0}
+          />
         </div>
 
         <section className="mt-10 rounded-2xl border border-border bg-muted/30 p-5 text-sm">

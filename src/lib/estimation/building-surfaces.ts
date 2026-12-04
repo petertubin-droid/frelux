@@ -41,6 +41,7 @@ import {
   type PlasterRenderResult,
   calculatePlasterRender,
 } from "./plaster-render-engine";
+import { getDefaultMarketConfiguration } from "@/lib/globalization/market-configuration";
 
 export type WallSide = "internal" | "external";
 
@@ -64,12 +65,19 @@ export interface BuildingSurfaceInput {
   wallHeightM?: number;
   /** Number of storeys. Defaults to 1. */
   storeys?: number;
-  /** Total partition run per storey, in metres. */
+  /**
+   * External wall thickness, in metres. When given, the inside face of the
+   * envelope is measured on the inner perimeter, 2(L - 2t) + 2(W - 2t), instead
+   * of the outside perimeter. Length and width are outside dimensions.
+   */
+  wallThicknessM?: number;
+  /** Total partition run per storey, in metres (each wall counted once). */
   internalWallLengthM?: number;
   /**
-   * Measured rooms. When `internalWallLengthM` is absent, the partition run is
-   * read from these: each room contributes its own wall run once, and the
-   * envelope perimeter is taken out so the external wall is not counted twice.
+   * Measured rooms on one typical storey. When `internalWallLengthM` is
+   * absent, the partition run is read from these: room perimeters add up to
+   * the envelope once plus every partition twice (it bounds a room on each
+   * side), so the run is (sum of room perimeters - envelope perimeter) / 2.
    */
   rooms?: SurfaceRoom[];
   /** Partition faces to price. 2 (both rooms either side) is the default. */
@@ -87,6 +95,8 @@ export interface SideSurfaceResult {
   openingDeductionM2: number;
   revealAdditionM2: number;
   netAreaM2: number;
+  /** Head and both jambs of every opening on this face, for beads and trims. */
+  openingPerimeterM: number;
   openingCounts: {
     windows: number;
     internalDoors: number;
@@ -101,6 +111,8 @@ export interface BuildingSurfaceResult {
   storeys: number;
   wallHeightM: number;
   perimeterM: number;
+  /** Perimeter of the inside face of the envelope. */
+  internalPerimeterM: number;
   partitionRunM: number | null;
   partitionFaces: 1 | 2;
   external: SideSurfaceResult;
@@ -137,10 +149,14 @@ function repeat(groups: OpeningGroup[], times: number): OpeningGroup[] {
   return groups.map((group) => ({ ...group, count: group.count * times }));
 }
 
+const finitePositive = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value > 0;
+
 /**
- * Read the partition run from measured rooms: every room's wall run, less the
- * envelope perimeter, because those four walls are the external wall and are
- * already counted as the internal face of the envelope.
+ * Read the partition run from the measured rooms of one storey. Every room's
+ * perimeter is added; that total holds the envelope once and each partition
+ * twice, because a partition bounds a room on both of its sides. Taking the
+ * envelope out and halving the rest gives the partition run, each wall once.
  */
 function partitionRunFromRooms(
   rooms: SurfaceRoom[],
@@ -158,10 +174,13 @@ function partitionRunFromRooms(
 
   const total = usable.reduce(
     (sum, room) =>
-      sum + 2 * (room.lengthM + room.widthM) * Math.max(1, room.quantity ?? 1),
+      sum +
+      2 *
+        (room.lengthM + room.widthM) *
+        (finitePositive(room.quantity) ? Math.floor(room.quantity) || 1 : 1),
     0,
   );
-  const run = total - perimeterM;
+  const run = (total - perimeterM) / 2;
   if (run <= 0) {
     notes.push(
       "The measured rooms add up to no more than the envelope perimeter, so there is no partition run to price.",
@@ -169,7 +188,7 @@ function partitionRunFromRooms(
     return null;
   }
   notes.push(
-    `Partition run read from ${usable.length} measured room(s): ${round2(total)} m of room wall less ${round2(perimeterM)} m of envelope.`,
+    `Partition run read from ${usable.length} measured room(s) on one storey: (${round2(total)} m of room wall less ${round2(perimeterM)} m of envelope) / 2, because each partition bounds a room on both sides.`,
   );
   return round3(run);
 }
@@ -181,14 +200,44 @@ export function calculateBuildingSurfaces(
   input: BuildingSurfaceInput,
 ): BuildingSurfaceResult {
   const notes: string[] = [];
-  const storeys = Math.max(1, Math.floor(input.storeys ?? 1));
-  const wallHeightM =
-    Number.isFinite(input.wallHeightM) && (input.wallHeightM ?? 0) > 0
-      ? (input.wallHeightM as number)
-      : DEFAULT_WALL_HEIGHT_M;
-  const lengthM = Math.max(0, input.lengthM || 0);
-  const widthM = Math.max(0, input.widthM || 0);
+  const storeys = finitePositive(input.storeys)
+    ? Math.max(1, Math.floor(input.storeys))
+    : 1;
+  if (input.storeys !== undefined && !finitePositive(input.storeys)) {
+    notes.push(
+      "The storey count was not a positive number, so 1 storey is used.",
+    );
+  }
+  const wallHeightM = finitePositive(input.wallHeightM)
+    ? input.wallHeightM
+    : DEFAULT_WALL_HEIGHT_M;
+  if (!finitePositive(input.wallHeightM)) {
+    notes.push(
+      `No storey height was given, so ${DEFAULT_WALL_HEIGHT_M.toFixed(1)} m is used. Enter the measured height.`,
+    );
+  }
+  const lengthM = finitePositive(input.lengthM) ? input.lengthM : 0;
+  const widthM = finitePositive(input.widthM) ? input.widthM : 0;
   const perimeterM = round3(2 * (lengthM + widthM));
+  const wallThicknessM = finitePositive(input.wallThicknessM)
+    ? input.wallThicknessM
+    : null;
+  let internalPerimeterM = perimeterM;
+  if (wallThicknessM !== null && perimeterM > 0) {
+    const innerL = lengthM - 2 * wallThicknessM;
+    const innerW = widthM - 2 * wallThicknessM;
+    if (innerL > 0 && innerW > 0) {
+      internalPerimeterM = round3(2 * (innerL + innerW));
+    } else {
+      notes.push(
+        "The wall thickness leaves no inside to the envelope, so the inside face is taken on the outside perimeter. Check the dimensions.",
+      );
+    }
+  } else if (perimeterM > 0) {
+    notes.push(
+      "No wall thickness was given, so the inside face of the envelope is taken on the outside perimeter, which overstates it by 8 x the wall thickness per storey.",
+    );
+  }
   const partitionFaces: 1 | 2 = input.partitionFaces === 1 ? 1 : 2;
   const openings = input.openings ?? [];
   const counts = openingCounts(openings);
@@ -205,12 +254,16 @@ export function calculateBuildingSurfaces(
     (group) => group.category !== "internal_door",
   );
   const externalDeduction = tradeDeduction(externalGroups, input.revealDepthMm);
-  const externalNet = Math.max(
-    0,
+  const externalRaw =
     externalGross -
-      externalDeduction.deductionM2 +
-      externalDeduction.revealAdditionM2,
-  );
+    externalDeduction.deductionM2 +
+    externalDeduction.revealAdditionM2;
+  if (externalGross > 0 && externalRaw < 0) {
+    notes.push(
+      "The windows and entrance doors add up to more than the external wall, so the external face is held at zero. Check the opening schedule.",
+    );
+  }
+  const externalNet = Math.max(0, externalRaw);
 
   const external: SideSurfaceResult = {
     side: "external",
@@ -218,6 +271,7 @@ export function calculateBuildingSurfaces(
     openingDeductionM2: round3(externalDeduction.deductionM2),
     revealAdditionM2: round3(externalDeduction.revealAdditionM2),
     netAreaM2: round3(externalNet),
+    openingPerimeterM: openingTotals(externalGroups).revealPerimeterM,
     openingCounts: {
       windows: counts.windows,
       internalDoors: 0,
@@ -227,11 +281,9 @@ export function calculateBuildingSurfaces(
   };
 
   // ---- internal face -------------------------------------------------
-  const runGiven =
-    Number.isFinite(input.internalWallLengthM) &&
-    (input.internalWallLengthM ?? 0) > 0
-      ? (input.internalWallLengthM as number)
-      : null;
+  const runGiven = finitePositive(input.internalWallLengthM)
+    ? input.internalWallLengthM
+    : null;
   const partitionRunM =
     runGiven !== null
       ? round3(runGiven)
@@ -241,7 +293,9 @@ export function calculateBuildingSurfaces(
   if (partitionRunM !== null && perimeterM > 0) {
     // The inside face of the envelope, plus every partition face.
     const internalGross =
-      (perimeterM + partitionRunM * partitionFaces) * wallHeightM * storeys;
+      (internalPerimeterM + partitionRunM * partitionFaces) *
+      wallHeightM *
+      storeys;
 
     // Windows and entrance doors void the external wall on both faces;
     // internal doors are deducted once per partition face priced.
@@ -257,12 +311,16 @@ export function calculateBuildingSurfaces(
       internalGroups,
       input.revealDepthMm,
     );
-    const internalNet = Math.max(
-      0,
+    const internalRaw =
       internalGross -
-        internalDeduction.deductionM2 +
-        internalDeduction.revealAdditionM2,
-    );
+      internalDeduction.deductionM2 +
+      internalDeduction.revealAdditionM2;
+    if (internalRaw < 0) {
+      notes.push(
+        "The openings add up to more than the internal walls, so the internal face is held at zero. Check the opening schedule.",
+      );
+    }
+    const internalNet = Math.max(0, internalRaw);
 
     internal = {
       side: "internal",
@@ -270,12 +328,13 @@ export function calculateBuildingSurfaces(
       openingDeductionM2: round3(internalDeduction.deductionM2),
       revealAdditionM2: round3(internalDeduction.revealAdditionM2),
       netAreaM2: round3(internalNet),
+      openingPerimeterM: openingTotals(internalGroups).revealPerimeterM,
       openingCounts: {
         windows: counts.windows,
         internalDoors: counts.internalDoors * partitionFaces,
         entranceDoors: counts.entranceDoors,
       },
-      basis: `Inside face of ${round2(perimeterM)} m of envelope plus ${round2(partitionRunM)} m of partitions x ${partitionFaces} face(s), at ${round2(wallHeightM)} m x ${storeys} storey(s), less ${round2(internalDeduction.deductionM2)} m2 of openings${internalDeduction.revealAdditionM2 > 0 ? `, plus ${round2(internalDeduction.revealAdditionM2)} m2 of reveals` : ""}.`,
+      basis: `Inside face of ${round2(internalPerimeterM)} m of envelope plus ${round2(partitionRunM)} m of partitions x ${partitionFaces} face(s), at ${round2(wallHeightM)} m x ${storeys} storey(s), less ${round2(internalDeduction.deductionM2)} m2 of openings${internalDeduction.revealAdditionM2 > 0 ? `, plus ${round2(internalDeduction.revealAdditionM2)} m2 of reveals` : ""}.`,
     };
   } else if (partitionRunM === null) {
     notes.push(
@@ -303,6 +362,7 @@ export function calculateBuildingSurfaces(
     storeys,
     wallHeightM: round3(wallHeightM),
     perimeterM,
+    internalPerimeterM,
     partitionRunM,
     partitionFaces,
     external,
@@ -359,6 +419,14 @@ export function quoteBuildingSurfaces(
   });
   const notes = [...surfaces.notes];
   const lines: SurfaceQuoteLine[] = [];
+  const currency = resolveCurrency(input.currency, input.marketCode, notes);
+  if (!surfaces.internal && phase !== "external_only") {
+    notes.push(
+      phase === "internal_only"
+        ? "The inside is the job being done now, but it could not be measured, so nothing is priced now. Enter the internal wall length."
+        : "Only the outside is priced: the inside could not be measured.",
+    );
+  }
 
   const sides: Array<{ side: WallSide; result: SideSurfaceResult | null }> = [
     { side: "external", result: surfaces.external },
@@ -400,7 +468,7 @@ export function quoteBuildingSurfaces(
 
   return {
     surfaces,
-    currency: (input.currency ?? "NGN").toUpperCase(),
+    currency,
     phase,
     lines,
     nowTotal,
@@ -410,10 +478,34 @@ export function quoteBuildingSurfaces(
   };
 }
 
+/**
+ * The currency the rates are in: what the caller says, else the market's own
+ * currency. Never a fixed default, because a rate typed in dollars and labelled
+ * naira is a wrong quote.
+ */
+function resolveCurrency(
+  currency: string | undefined,
+  marketCode: string | undefined,
+  notes: string[],
+): string {
+  if (typeof currency === "string" && currency.trim()) {
+    return currency.trim().toUpperCase();
+  }
+  const market = marketCode
+    ? getDefaultMarketConfiguration(marketCode)
+    : undefined;
+  if (market) return market.currency.code;
+  notes.push(
+    "No currency or known market was given, so the totals carry no currency. State the currency the rates are in.",
+  );
+  return "UNSPECIFIED";
+}
+
 export interface PaintSideResult {
   areaM2: number;
   litres: number;
-  buckets: number;
+  /** Whole packs, or null when no pack size was given. */
+  buckets: number | null;
 }
 
 export interface PaintSidesResult {
@@ -422,7 +514,7 @@ export interface PaintSidesResult {
   combined: PaintSideResult | null;
   coats: number;
   coverageM2PerL: number;
-  packSizeLitres: number;
+  packSizeLitres: number | null;
   notes: string[];
 }
 
@@ -437,23 +529,43 @@ export function paintSidesFromSurfaces(
     packSizeLitres?: number;
   } = {},
 ): PaintSidesResult {
-  const coats = options.coats ?? 2;
-  const coverageM2PerL = options.coverageM2PerL ?? 10;
-  const packSizeLitres = options.packSizeLitres ?? 20;
   const notes: string[] = [];
+  const coats = finitePositive(options.coats)
+    ? Math.max(1, Math.round(options.coats))
+    : 2;
+  if (!finitePositive(options.coats)) {
+    notes.push("No coat count was given, so 2 coats are used.");
+  }
+  const coverageM2PerL = finitePositive(options.coverageM2PerL)
+    ? options.coverageM2PerL
+    : 10;
+  if (!finitePositive(options.coverageM2PerL)) {
+    notes.push(
+      "No spreading rate was given, so 10 m2 per litre per coat is used. Take the real figure from the product data sheet.",
+    );
+  }
+  // Pack sizes differ by market (20 L buckets, 5 L tins, US gallons), so none
+  // is assumed: without one, litres are given and packs are not.
+  const packSizeLitres = finitePositive(options.packSizeLitres)
+    ? options.packSizeLitres
+    : null;
+  if (packSizeLitres === null) {
+    notes.push(
+      "No pack size was given, so litres are shown but packs are not counted.",
+    );
+  }
 
   const build = (areaM2: number): PaintSideResult => {
     const litres = calculateTheoreticalLitres(areaM2, coats, coverageM2PerL);
     return {
       areaM2: round3(areaM2),
       litres: Math.round(litres * 100) / 100,
-      buckets: Math.ceil(litresToBuckets(litres, packSizeLitres)),
+      buckets:
+        packSizeLitres === null
+          ? null
+          : Math.ceil(litresToBuckets(litres, packSizeLitres)),
     };
   };
-
-  if (coverageM2PerL <= 0) {
-    notes.push("Coverage must be above zero before litres can be worked out.");
-  }
 
   return {
     internal: surfaces.internal ? build(surfaces.internal.netAreaM2) : null,
@@ -497,8 +609,15 @@ export function plasterSidesFromSurfaces(
   },
 ): PlasterSidesResult {
   const notes: string[] = [];
+  // Beads: the four external corners of a rectangular envelope run the full
+  // height of the building, and every opening's head and jambs need a bead on
+  // the face it is plastered on. A caller who has measured these wins.
+  const fullHeightM = surfaces.wallHeightM * surfaces.storeys;
+  const externalCornerLengthM =
+    surfaces.perimeterM > 0 ? round3(4 * fullHeightM) : 0;
   const internal = surfaces.internal
     ? calculatePlasterRender({
+        openingPerimeterM: surfaces.internal.openingPerimeterM,
         ...config.internal,
         system: config.internalSystem,
         marketCode: config.marketCode,
@@ -507,6 +626,8 @@ export function plasterSidesFromSurfaces(
       })
     : null;
   const external = calculatePlasterRender({
+    externalCornerLengthM,
+    openingPerimeterM: surfaces.external.openingPerimeterM,
     ...config.external,
     system: config.externalSystem,
     marketCode: config.marketCode,
@@ -537,6 +658,8 @@ export function surfacesFromPreset(
     openings?: OpeningGroup[];
     revealDepthMm?: number;
     partitionFaces?: 1 | 2;
+    /** Measured external wall thickness; templates do not state one per market. */
+    wallThicknessM?: number;
     include?: { internal?: boolean; external?: boolean };
   } = {},
 ): BuildingSurfaceResult {
@@ -548,6 +671,7 @@ export function surfacesFromPreset(
     wallHeightM: footprint.wallHeightM,
     storeys: footprint.storeys,
     internalWallLengthM: footprint.internalWallLengthM,
+    wallThicknessM: options.wallThicknessM,
     partitionFaces: options.partitionFaces,
     openings: options.openings,
     revealDepthMm: options.revealDepthMm,
@@ -566,6 +690,8 @@ export function quotePresetSurfaces(
     openings?: OpeningGroup[];
     revealDepthMm?: number;
     partitionFaces?: 1 | 2;
+    /** Measured external wall thickness; templates do not state one per market. */
+    wallThicknessM?: number;
   },
 ): BuildingSurfaceQuote {
   const footprint = presetFootprint(preset);
@@ -576,6 +702,7 @@ export function quotePresetSurfaces(
     wallHeightM: footprint.wallHeightM,
     storeys: footprint.storeys,
     internalWallLengthM: footprint.internalWallLengthM,
+    wallThicknessM: options.wallThicknessM,
     partitionFaces: options.partitionFaces,
     openings: options.openings,
     revealDepthMm: options.revealDepthMm,

@@ -2036,8 +2036,15 @@ export function presetFootprint(preset: BuildingPreset): PresetFootprint {
     (r) => r.spaceType === "staircase" || /stair/i.test(r.label),
   );
   const lower = (preset.label + " " + preset.description).toLowerCase();
-  let storeys = preset.storeys && preset.storeys > 0 ? preset.storeys : 1;
-  if (preset.storeys && preset.storeys > 0) {
+  // A block of flats implies its floors from how many flats share a floor.
+  const impliedStoreys = units > 1 ? Math.ceil(units / unitsPerFloor) : 0;
+  let storeys =
+    preset.storeys && preset.storeys > 0
+      ? Math.floor(preset.storeys)
+      : impliedStoreys > 0
+        ? impliedStoreys
+        : 1;
+  if ((preset.storeys && preset.storeys > 0) || impliedStoreys > 0) {
     // The template states its own storeys; the label is only a fallback.
   } else if (
     lower.includes("3-storey") ||
@@ -2099,17 +2106,27 @@ export function presetFootprint(preset: BuildingPreset): PresetFootprint {
     (sum, r) => sum + 2 * (r.lengthM + r.widthM) * r.quantity,
     0,
   );
-  const extPerim = 2 * (lengthM + widthM) * storeys;
-  const partitionEstimate = Math.max(
-    0,
-    Math.round((sumRoomPerim - extPerim) / 2),
-  );
-  const perStoreyPartitions =
+  // Room perimeters hold the envelope once and every partition twice (a
+  // partition bounds a room on each side), so the partition run is the room
+  // wall less the envelope, halved. `internalWallLengthM` is per storey, which
+  // is how the elevation engine and the surface module multiply it.
+  //  - a single home lists the rooms of every floor, so the envelope comes out
+  //    once per storey and the run is divided back to one storey
+  //  - a block of flats lists one flat, repeated on a floor, so one floor's
+  //    rooms are the flat x the flats on that floor, against one envelope;
+  //    the walls between flats are counted, both faces being internal
+  const floorPerim = 2 * (lengthM + widthM);
+  const partitionEstimate =
+    units > 1
+      ? Math.max(0, Math.round((sumRoomPerim * unitsPerFloor - floorPerim) / 2))
+      : Math.max(
+          0,
+          Math.round((sumRoomPerim - floorPerim * storeys) / 2 / storeys),
+        );
+  const internalWallLengthM =
     partitionEstimate > 5
       ? partitionEstimate
       : Math.round(footprintAreaM2 * 0.28);
-  const internalWallLengthM =
-    units > 1 ? perStoreyPartitions * unitsPerFloor : perStoreyPartitions;
 
   let buildingType:
     | "bungalow"
