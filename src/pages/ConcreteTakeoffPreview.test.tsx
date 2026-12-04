@@ -4,11 +4,16 @@
  * The engine runs on their numbers either way; the plan decides how much of the
  * schedule they can read and whether the document can leave the page.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ConcreteTakeoffCalculator } from "./StructuralCalculator";
 import { publishEntitlement, resetEntitlement } from "@/lib/entitlement-store";
+
+// LoadTemplateButton reads the session, so the page needs an auth context.
+vi.mock("@/lib/auth", () => ({
+  useAuth: () => ({ user: null, loading: false }),
+}));
 
 function runSlab() {
   render(

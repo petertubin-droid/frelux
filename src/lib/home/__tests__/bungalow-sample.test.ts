@@ -324,7 +324,10 @@ describe("homepage sample: whole-building completeness", () => {
       0,
     );
     expect(tier.totals.blocks).toBeCloseTo(expected, 2);
-    expect(tier.totals.blocks).toBeLessThan(4000);
+    // A ceiling, not a target: it catches a count that has been doubled. The
+    // sample now carries three wet rooms (two ensuites and a visitors' toilet),
+    // which is 4,047 blocks of wall.
+    expect(tier.totals.blocks).toBeLessThan(4300);
   });
 
   it("casts a lintel over every counted opening", () => {

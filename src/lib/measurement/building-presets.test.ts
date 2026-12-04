@@ -314,7 +314,9 @@ describe("seedProjectWithPreset", () => {
     const seeded = seedProjectWithPreset(project, "NG", "wa-3br-bungalow");
     expect(seeded.sections).toHaveLength(1);
     const groups = seeded.sections[0].groups;
-    expect(groups.length).toBe(8); // 3 bedroom rows + parlour + dining + kitchen + 2 T&B + lobby + store... (preset room rows)
+    // 3 bedrooms + parlour + dining + kitchen + lobby + store = 8, plus one
+    // ensuite row per bedroom group and a visitors' toilet = 10.
+    expect(groups.length).toBe(10);
     const master = groups.find((g) => g.label === "Master Bedroom")!;
     expect(master.entry.quantity).toBe(1);
     // NG presets seed in feet
@@ -323,6 +325,23 @@ describe("seedProjectWithPreset", () => {
     const bedroom = groups.find((g) => g.label === "Bedroom")!;
     expect(bedroom.entry.quantity).toBe(2);
     expect(bedroom.entry.doors).toBe(1);
+  });
+
+  it("gives every bedroom in the NG 3BR bungalow its own ensuite", () => {
+    const seeded = seedProjectWithPreset(project, "NG", "wa-3br-bungalow");
+    const groups = seeded.sections[0].groups;
+
+    const ensuites = groups.filter((g) => g.label.startsWith("Ensuite"));
+    expect(ensuites.length).toBe(2); // master row + the grouped secondary row
+    const ensuiteRooms = ensuites.reduce(
+      (total, group) => total + group.entry.quantity,
+      0,
+    );
+    // One ensuite for each of the three bedrooms.
+    expect(ensuiteRooms).toBe(3);
+
+    // The family home also keeps a toilet for guests.
+    expect(groups.find((g) => g.label === "Visitors' Toilet")).toBeTruthy();
   });
 
   it("seeds the GB semi-detached in metres", () => {
@@ -422,7 +441,9 @@ describe("presetFootprint", () => {
 
   it("derives commercial characteristics for commercial presets", () => {
     const presets = getBuildingPresets("NG");
-    const preset = presets.find((p) => p.category === "commercial" || p.residential === false)!;
+    const preset = presets.find(
+      (p) => p.category === "commercial" || p.residential === false,
+    )!;
     const fp = presetFootprint(preset);
     expect(["office", "shop"]).toContain(fp.buildingType);
     expect(fp.roofType).toBe("gable");

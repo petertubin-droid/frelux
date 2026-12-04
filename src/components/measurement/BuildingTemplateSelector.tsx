@@ -149,6 +149,12 @@ export function BuildingTemplateSelector({
                   <option key={preset.id} value={preset.id}>
                     {preset.label} · {preset.rooms.length} room types · ~
                     {Math.round(presetFootprint(preset).floorAreaM2)} m²
+                    {preset.storeys && preset.storeys > 1
+                      ? ` · ${preset.storeys} floors`
+                      : ""}
+                    {preset.units && preset.units > 1
+                      ? ` · ${preset.units} flats`
+                      : ""}
                   </option>
                 ))}
               </optgroup>

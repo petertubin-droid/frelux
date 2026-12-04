@@ -52,6 +52,15 @@ export interface PresetRoom {
   doors: number;
   /** Default window count for opening deductions. */
   windows: number;
+  /** Storey this room sits on. 0 is the ground floor. */
+  floor?: number;
+  /** True when the room is a bath attached to a bedroom. */
+  ensuite?: boolean;
+  /**
+   * True for circulation and common areas that a block of flats shares, so a
+   * multi-unit preset counts them once per floor rather than once per flat.
+   */
+  shared?: boolean;
 }
 
 /** A complete house type preset, e.g. "3 Bedroom Bungalow". */
@@ -70,7 +79,13 @@ export interface BuildingPreset {
   residential?: boolean;
   /** Picker grouping; hand-written presets are residential. */
   category?: import("./building-type-catalogue").BuildingCategory;
-  /** Room set. */
+  /** Storeys in the building. Omitted for a single-storey building. */
+  storeys?: number;
+  /** Dwelling units the building holds (flats). Omitted for a single home. */
+  units?: number;
+  /** Units sharing each floor in a block of flats. */
+  unitsPerFloor?: number;
+  /** Room set. For a block of flats this is ONE unit plus shared areas. */
   rooms: PresetRoom[];
 }
 
@@ -103,6 +118,8 @@ export interface RoomDraft {
   quantity: number;
   doors: number;
   windows: number;
+  /** Storey this draft sits on, when the preset is multi-storey. */
+  floor?: number;
 }
 
 // =========================================================
@@ -116,7 +133,9 @@ function room(
   label: string,
   lengthM: number,
   widthM: number,
-  opts: Partial<Pick<PresetRoom, "quantity" | "doors" | "windows">> = {},
+  opts: Partial<
+    Pick<PresetRoom, "quantity" | "doors" | "windows" | "shared" | "floor">
+  > = {},
 ): PresetRoom {
   return {
     spaceType,
@@ -127,6 +146,8 @@ function room(
     doors:
       opts.doors ??
       (spaceType === "corridor" || spaceType === "staircase" ? 0 : 1),
+    shared: opts.shared,
+    floor: opts.floor,
     windows:
       opts.windows ??
       (spaceType === "bathroom" ||
@@ -228,6 +249,183 @@ const WEST_AFRICA: BuildingPreset[] = [
       room("kitchen", "Kitchen", 2.8, 2.4),
       room("toilet", "Toilet & Bath", 2.0, 1.5),
       room("store", "Store", 1.5, 1.2),
+    ],
+  },
+  // ---------------------------------------------------------------
+  // Tenant houses: the rental stock built to let, not to live in.
+  //
+  // A block is described as ONE flat plus the shared circulation, with
+  // `storeys` and `unitsPerFloor` stating how many times it repeats. The
+  // takeoff multiplies the flat's rooms by the number of flats and counts the
+  // staircase and common passage once per floor, so a six-flat block costs six
+  // kitchens and three staircases rather than one of each.
+  //
+  // Sizes follow Nigerian practice: a two bedroom flat is roughly 70 to 85 m²
+  // gross, a three bedroom about 100 to 115 m², and a room-and-parlour unit
+  // about 25 m² with a 12 m² room. The six-flat block matches the common
+  // 11.8 m by 23.1 m, 261 m² three-level plan.
+  // ---------------------------------------------------------------
+  {
+    id: "wa-4x2br-flats-2storey",
+    label: "4 x 2 Bedroom Flats (2 Storey)",
+    description:
+      "Four flats, two per floor. All rooms ensuite with a visitors' toilet in each flat.",
+    bedrooms: 2,
+    wallHeightM: 3.0,
+    storeys: 2,
+    units: 4,
+    unitsPerFloor: 2,
+    rooms: [
+      room("bedroom", "Master Bedroom", 3.7, 3.5, { windows: 2 }),
+      room("bedroom", "Bedroom", 3.4, 3.2),
+      room("living_room", "Living Room", 4.5, 4.0, { windows: 2 }),
+      room("dining", "Dining", 3.2, 2.8),
+      room("kitchen", "Kitchen", 3.0, 2.6),
+      room("corridor", "Lobby", 3.0, 1.4, { doors: 0 }),
+      room("store", "Store", 1.5, 1.2),
+      room("balcony", "Balcony", 3.0, 1.2, { doors: 0, windows: 0 }),
+      // Shared by every flat on the floor, counted once per floor.
+      room("staircase", "Staircase (shared)", 3.0, 1.8, {
+        doors: 0,
+        windows: 0,
+        shared: true,
+      }),
+    ],
+  },
+  {
+    id: "wa-6x2br-flats-3storey",
+    label: "6 x 2 Bedroom Flats (2 down, 2 middle, 2 up)",
+    description:
+      "Three levels of two flats each, the standard tenant block. All rooms ensuite with a visitors' toilet.",
+    bedrooms: 2,
+    wallHeightM: 3.0,
+    storeys: 3,
+    units: 6,
+    unitsPerFloor: 2,
+    rooms: [
+      room("bedroom", "Master Bedroom", 3.7, 3.5, { windows: 2 }),
+      room("bedroom", "Bedroom", 3.4, 3.2),
+      room("living_room", "Living Room", 4.5, 4.0, { windows: 2 }),
+      room("dining", "Dining", 3.2, 2.8),
+      room("kitchen", "Kitchen", 3.0, 2.6),
+      room("corridor", "Lobby", 3.0, 1.4, { doors: 0 }),
+      room("store", "Store", 1.5, 1.2),
+      room("balcony", "Balcony", 3.0, 1.2, { doors: 0, windows: 0 }),
+      room("staircase", "Staircase (shared)", 3.0, 1.8, {
+        doors: 0,
+        windows: 0,
+        shared: true,
+      }),
+    ],
+  },
+  {
+    id: "wa-8x2br-flats-4storey",
+    label: "8 x 2 Bedroom Flats (4 Storey)",
+    description:
+      "Eight flats on four levels, two per floor. The densest common tenant block on a 50 by 100 plot.",
+    bedrooms: 2,
+    wallHeightM: 3.0,
+    storeys: 4,
+    units: 8,
+    unitsPerFloor: 2,
+    rooms: [
+      room("bedroom", "Master Bedroom", 3.6, 3.4, { windows: 2 }),
+      room("bedroom", "Bedroom", 3.3, 3.1),
+      room("living_room", "Living Room", 4.3, 3.9, { windows: 2 }),
+      room("dining", "Dining", 3.0, 2.7),
+      room("kitchen", "Kitchen", 2.9, 2.5),
+      room("corridor", "Lobby", 2.9, 1.4, { doors: 0 }),
+      room("store", "Store", 1.4, 1.2),
+      room("balcony", "Balcony", 2.9, 1.2, { doors: 0, windows: 0 }),
+      room("staircase", "Staircase (shared)", 3.0, 1.8, {
+        doors: 0,
+        windows: 0,
+        shared: true,
+      }),
+    ],
+  },
+  {
+    id: "wa-6x1br-flats-3storey",
+    label: "6 x 1 Bedroom Flats (3 Storey)",
+    description:
+      "Six one bedroom flats, two per floor. Cheaper rental stock, every unit ensuite.",
+    bedrooms: 1,
+    wallHeightM: 3.0,
+    storeys: 3,
+    units: 6,
+    unitsPerFloor: 2,
+    rooms: [
+      room("bedroom", "Bedroom", 3.7, 3.5, { windows: 2 }),
+      room("living_room", "Living Room", 4.0, 3.6, { windows: 2 }),
+      room("kitchen", "Kitchen", 2.8, 2.4),
+      room("corridor", "Lobby", 2.6, 1.3, { doors: 0 }),
+      room("balcony", "Balcony", 2.6, 1.2, { doors: 0, windows: 0 }),
+      room("staircase", "Staircase (shared)", 3.0, 1.8, {
+        doors: 0,
+        windows: 0,
+        shared: true,
+      }),
+    ],
+  },
+  {
+    id: "wa-4x3br-flats-2storey",
+    label: "4 x 3 Bedroom Flats (2 Storey)",
+    description:
+      "Four larger flats, two per floor, for family lettings. All rooms ensuite with a visitors' toilet.",
+    bedrooms: 3,
+    wallHeightM: 3.0,
+    storeys: 2,
+    units: 4,
+    unitsPerFloor: 2,
+    rooms: [
+      room("bedroom", "Master Bedroom", 4.2, 3.8, { windows: 2 }),
+      room("bedroom", "Bedroom", 3.5, 3.3, { quantity: 2 }),
+      room("living_room", "Living Room", 5.0, 4.2, { windows: 2 }),
+      room("dining", "Dining", 3.4, 3.0),
+      room("kitchen", "Kitchen", 3.2, 2.8),
+      room("corridor", "Lobby", 3.4, 1.5, { doors: 0 }),
+      room("store", "Store", 1.6, 1.3),
+      room("balcony", "Balcony", 3.4, 1.2, { doors: 0, windows: 0 }),
+      room("staircase", "Staircase (shared)", 3.0, 1.8, {
+        doors: 0,
+        windows: 0,
+        shared: true,
+      }),
+    ],
+  },
+  {
+    id: "wa-room-and-parlour-block",
+    label: "Room and Parlour Block (8 Units)",
+    description:
+      "Eight room-and-parlour units along a shared passage, the face-me-I-face-you stock. Shared passage counted once.",
+    bedrooms: 1,
+    wallHeightM: 2.9,
+    storeys: 2,
+    units: 8,
+    unitsPerFloor: 4,
+    rooms: [
+      room("bedroom", "Room", 4.0, 3.0),
+      room("living_room", "Small Parlour", 3.0, 2.6),
+      room("kitchen", "Kitchenette", 2.2, 1.8),
+      // One passage serves every unit on the floor.
+      room("corridor", "Shared Passage", 12.0, 1.5, {
+        doors: 0,
+        shared: true,
+      }),
+    ],
+  },
+  {
+    id: "wa-boys-quarters",
+    label: "Boys' Quarters (2 Rooms)",
+    description:
+      "Two room staff quarters with a shared kitchen and bath, the standard outbuilding behind a family house.",
+    bedrooms: 2,
+    wallHeightM: 2.8,
+    rooms: [
+      room("bedroom", "Room", 3.4, 3.0),
+      room("bedroom", "Room", 3.4, 3.0),
+      room("kitchen", "Shared Kitchen", 2.4, 1.8),
+      room("corridor", "Veranda", 5.6, 1.5, { doors: 0 }),
     ],
   },
   {
@@ -1345,86 +1543,305 @@ const PROFILE_ID_PREFIX: Record<HousingProfileId, string> = {
 };
 
 /** Building types offered per market: the 5 to 6 tuned presets plus the rest. */
+/**
+ * Every bedroom gets its own ensuite bath, and a family home keeps one
+ * visitors' toilet off the parlour.
+ *
+ * The hand-written tables and the catalogue programmes both listed a pool of
+ * shared "Toilet & Bath" rooms, which under-counts wet areas on a modern
+ * Nigerian build: the stock being built and rented today is described as "all
+ * rooms ensuite with a visitors' toilet". Rather than hand-editing fifty room
+ * sets and letting them drift, the rule is applied once here, so a preset
+ * cannot be added without it.
+ *
+ * Nothing is invented beyond the wet rooms: a preset with no bedrooms (shop,
+ * office, warehouse) is returned untouched, and every dimension stays
+ * editable in the calculator.
+ */
+export function withEnsuiteBaths(preset: BuildingPreset): BuildingPreset {
+  const bedrooms = preset.rooms.filter((r) => r.spaceType === "bedroom");
+  if (bedrooms.length === 0) return preset;
+
+  // Drop the pooled wet rooms; they are rebuilt per bedroom below.
+  const withoutPooled = preset.rooms.filter(
+    (r) => r.spaceType !== "toilet" && r.spaceType !== "bathroom",
+  );
+
+  const ensuites: PresetRoom[] = bedrooms.map((bedroom) => {
+    const isMaster = /master/i.test(bedroom.label);
+    return {
+      spaceType: "toilet" as SpaceType,
+      label: `Ensuite (${bedroom.label})`,
+      // A master ensuite takes a shower; secondary ensuites are tighter.
+      lengthM: isMaster ? 2.4 : 2.0,
+      widthM: isMaster ? 1.8 : 1.5,
+      quantity: bedroom.quantity,
+      doors: 1,
+      windows: 1,
+      floor: bedroom.floor,
+      ensuite: true,
+    };
+  });
+
+  // A visitors' toilet belongs to homes that receive guests, which is to say
+  // the ones with a parlour, living room or dining space.
+  const hasReception = preset.rooms.some((r) =>
+    ["parlour", "living_room", "dining"].includes(r.spaceType),
+  );
+  const visitors: PresetRoom[] = hasReception
+    ? [
+        {
+          spaceType: "toilet" as SpaceType,
+          label: "Visitors' Toilet",
+          lengthM: 1.8,
+          widthM: 1.4,
+          quantity: 1,
+          doors: 1,
+          windows: 1,
+          floor: 0,
+          ensuite: false,
+        },
+      ]
+    : [];
+
+  return {
+    ...preset,
+    rooms: [...withoutPooled, ...ensuites, ...visitors],
+  };
+}
+
+/**
+ * Put every room on a storey.
+ *
+ * A duplex listed its rooms flat, so nothing in the data said which floor a
+ * bedroom was on and a per-floor cost could not be shown. Ground floor takes
+ * the reception, kitchen, service and circulation; the bedrooms and their
+ * ensuites are spread over the upper storeys in the order they are listed, so
+ * the master lands upstairs where a duplex puts it.
+ */
+export function assignFloors(preset: BuildingPreset): BuildingPreset {
+  const storeys = preset.storeys ?? 1;
+
+  // A block of flats repeats the same units on every floor, so its room list
+  // is the per-floor set. Spreading those rooms across storeys would leave
+  // upper floors empty and under-count the building.
+  if (preset.units && preset.units > 1) {
+    return { ...preset, rooms: preset.rooms.map((r) => ({ ...r, floor: 0 })) };
+  }
+
+  if (storeys <= 1) {
+    return { ...preset, rooms: preset.rooms.map((r) => ({ ...r, floor: 0 })) };
+  }
+
+  const groundTypes: SpaceType[] = [
+    "parlour",
+    "living_room",
+    "dining",
+    "kitchen",
+    "store",
+    "garage",
+    "corridor",
+  ];
+
+  const upper = preset.rooms.filter(
+    (r) => r.spaceType === "bedroom" || r.ensuite,
+  );
+  const ground = preset.rooms.filter(
+    (r) => !(r.spaceType === "bedroom" || r.ensuite),
+  );
+
+  // Spread the upper rooms evenly across the storeys above ground.
+  const upperStoreys = storeys - 1;
+  const perStorey = Math.ceil(upper.length / Math.max(1, upperStoreys));
+  const flooredUpper = upper.map((room, index) => ({
+    ...room,
+    floor: 1 + Math.min(upperStoreys - 1, Math.floor(index / perStorey)),
+  }));
+
+  const flooredGround = ground.map((room) => ({
+    ...room,
+    floor: groundTypes.includes(room.spaceType) || room.shared ? 0 : 0,
+  }));
+
+  return { ...preset, rooms: [...flooredGround, ...flooredUpper] };
+}
+
+/**
+ * Storeys for the presets that already existed. A duplex, maisonette or
+ * two-storey house is a two-storey building by definition; the label is the
+ * only signal those tables carry, and a preset that states its own storeys
+ * keeps them.
+ */
+function inferStoreys(preset: BuildingPreset): BuildingPreset {
+  if (preset.storeys) return preset;
+  const twoStorey =
+    /duplex|maisonette|double[- ]storey|two[- ]storey|2[- ]storey|townhouse/i.test(
+      preset.label,
+    );
+  return twoStorey ? { ...preset, storeys: 2 } : preset;
+}
+
+/** Apply the upgrades to a profile's preset list. */
+function upgradeProfilePresets(presets: BuildingPreset[]): BuildingPreset[] {
+  return presets.map((preset) =>
+    assignFloors(withEnsuiteBaths(inferStoreys(preset))),
+  );
+}
+
+/** Total dwellings a preset represents: flats per floor times storeys. */
+export function presetDwellingUnits(preset: BuildingPreset): number {
+  if (preset.units) return preset.units;
+  if (preset.unitsPerFloor && preset.storeys) {
+    return preset.unitsPerFloor * preset.storeys;
+  }
+  return 1;
+}
+
+/** Per-floor room counts and floor areas, for showing a cost floor by floor. */
+export function presetFloorBreakdown(
+  preset: BuildingPreset,
+): Array<{ floor: number; rooms: number; areaM2: number }> {
+  const storeys = preset.storeys ?? 1;
+
+  // A block repeats its per-floor set on every storey, so each floor costs the
+  // same and the building costs that times the number of storeys.
+  if (preset.units && preset.units > 1) {
+    const perFloor = preset.unitsPerFloor ?? preset.units;
+    let rooms = 0;
+    let areaM2 = 0;
+    for (const room of preset.rooms) {
+      const copies = room.shared ? room.quantity : room.quantity * perFloor;
+      rooms += copies;
+      areaM2 += copies * room.lengthM * room.widthM;
+    }
+    return Array.from({ length: storeys }, (_, floor) => ({
+      floor,
+      rooms,
+      areaM2,
+    }));
+  }
+
+  const units = presetDwellingUnits(preset);
+  const floors = new Map<number, { rooms: number; areaM2: number }>();
+  for (const room of preset.rooms) {
+    const floor = room.floor ?? 0;
+    const entry = floors.get(floor) ?? { rooms: 0, areaM2: 0 };
+    const copies = room.shared ? room.quantity : room.quantity * units;
+    entry.rooms += copies;
+    entry.areaM2 += copies * room.lengthM * room.widthM;
+    floors.set(floor, entry);
+  }
+  return [...floors.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([floor, value]) => ({ floor, ...value }));
+}
+
 const BUILDING_TYPES_PER_MARKET = 45;
 
 const HOUSING_PROFILE_TABLE: Record<HousingProfileId, BuildingPreset[]> = {
-  west_africa: fillWithCatalogue(
-    WEST_AFRICA,
-    PROFILE_SCALE.west_africa,
-    PROFILE_ID_PREFIX.west_africa,
-    BUILDING_TYPES_PER_MARKET,
+  west_africa: upgradeProfilePresets(
+    fillWithCatalogue(
+      WEST_AFRICA,
+      PROFILE_SCALE.west_africa,
+      PROFILE_ID_PREFIX.west_africa,
+      BUILDING_TYPES_PER_MARKET,
+    ),
   ),
-  east_africa: fillWithCatalogue(
-    EAST_AFRICA,
-    PROFILE_SCALE.east_africa,
-    PROFILE_ID_PREFIX.east_africa,
-    BUILDING_TYPES_PER_MARKET,
+  east_africa: upgradeProfilePresets(
+    fillWithCatalogue(
+      EAST_AFRICA,
+      PROFILE_SCALE.east_africa,
+      PROFILE_ID_PREFIX.east_africa,
+      BUILDING_TYPES_PER_MARKET,
+    ),
   ),
-  north_africa: fillWithCatalogue(
-    NORTH_AFRICA,
-    PROFILE_SCALE.north_africa,
-    PROFILE_ID_PREFIX.north_africa,
-    BUILDING_TYPES_PER_MARKET,
+  north_africa: upgradeProfilePresets(
+    fillWithCatalogue(
+      NORTH_AFRICA,
+      PROFILE_SCALE.north_africa,
+      PROFILE_ID_PREFIX.north_africa,
+      BUILDING_TYPES_PER_MARKET,
+    ),
   ),
-  southern_africa: fillWithCatalogue(
-    SOUTHERN_AFRICA,
-    PROFILE_SCALE.southern_africa,
-    PROFILE_ID_PREFIX.southern_africa,
-    BUILDING_TYPES_PER_MARKET,
+  southern_africa: upgradeProfilePresets(
+    fillWithCatalogue(
+      SOUTHERN_AFRICA,
+      PROFILE_SCALE.southern_africa,
+      PROFILE_ID_PREFIX.southern_africa,
+      BUILDING_TYPES_PER_MARKET,
+    ),
   ),
-  gulf: fillWithCatalogue(
-    GULF,
-    PROFILE_SCALE.gulf,
-    PROFILE_ID_PREFIX.gulf,
-    BUILDING_TYPES_PER_MARKET,
+  gulf: upgradeProfilePresets(
+    fillWithCatalogue(
+      GULF,
+      PROFILE_SCALE.gulf,
+      PROFILE_ID_PREFIX.gulf,
+      BUILDING_TYPES_PER_MARKET,
+    ),
   ),
-  north_america: fillWithCatalogue(
-    NORTH_AMERICA,
-    PROFILE_SCALE.north_america,
-    PROFILE_ID_PREFIX.north_america,
-    BUILDING_TYPES_PER_MARKET,
+  north_america: upgradeProfilePresets(
+    fillWithCatalogue(
+      NORTH_AMERICA,
+      PROFILE_SCALE.north_america,
+      PROFILE_ID_PREFIX.north_america,
+      BUILDING_TYPES_PER_MARKET,
+    ),
   ),
-  britain: fillWithCatalogue(
-    BRITAIN,
-    PROFILE_SCALE.britain,
-    PROFILE_ID_PREFIX.britain,
-    BUILDING_TYPES_PER_MARKET,
+  britain: upgradeProfilePresets(
+    fillWithCatalogue(
+      BRITAIN,
+      PROFILE_SCALE.britain,
+      PROFILE_ID_PREFIX.britain,
+      BUILDING_TYPES_PER_MARKET,
+    ),
   ),
-  oceania: fillWithCatalogue(
-    OCEANIA,
-    PROFILE_SCALE.oceania,
-    PROFILE_ID_PREFIX.oceania,
-    BUILDING_TYPES_PER_MARKET,
+  oceania: upgradeProfilePresets(
+    fillWithCatalogue(
+      OCEANIA,
+      PROFILE_SCALE.oceania,
+      PROFILE_ID_PREFIX.oceania,
+      BUILDING_TYPES_PER_MARKET,
+    ),
   ),
-  south_asia: fillWithCatalogue(
-    SOUTH_ASIA,
-    PROFILE_SCALE.south_asia,
-    PROFILE_ID_PREFIX.south_asia,
-    BUILDING_TYPES_PER_MARKET,
+  south_asia: upgradeProfilePresets(
+    fillWithCatalogue(
+      SOUTH_ASIA,
+      PROFILE_SCALE.south_asia,
+      PROFILE_ID_PREFIX.south_asia,
+      BUILDING_TYPES_PER_MARKET,
+    ),
   ),
-  east_asia: fillWithCatalogue(
-    EAST_ASIA,
-    PROFILE_SCALE.east_asia,
-    PROFILE_ID_PREFIX.east_asia,
-    BUILDING_TYPES_PER_MARKET,
+  east_asia: upgradeProfilePresets(
+    fillWithCatalogue(
+      EAST_ASIA,
+      PROFILE_SCALE.east_asia,
+      PROFILE_ID_PREFIX.east_asia,
+      BUILDING_TYPES_PER_MARKET,
+    ),
   ),
-  europe: fillWithCatalogue(
-    EUROPE,
-    PROFILE_SCALE.europe,
-    PROFILE_ID_PREFIX.europe,
-    BUILDING_TYPES_PER_MARKET,
+  europe: upgradeProfilePresets(
+    fillWithCatalogue(
+      EUROPE,
+      PROFILE_SCALE.europe,
+      PROFILE_ID_PREFIX.europe,
+      BUILDING_TYPES_PER_MARKET,
+    ),
   ),
-  latam: fillWithCatalogue(
-    LATAM,
-    PROFILE_SCALE.latam,
-    PROFILE_ID_PREFIX.latam,
-    BUILDING_TYPES_PER_MARKET,
+  latam: upgradeProfilePresets(
+    fillWithCatalogue(
+      LATAM,
+      PROFILE_SCALE.latam,
+      PROFILE_ID_PREFIX.latam,
+      BUILDING_TYPES_PER_MARKET,
+    ),
   ),
-  southeast_asia: fillWithCatalogue(
-    SOUTHEAST_ASIA,
-    PROFILE_SCALE.southeast_asia,
-    PROFILE_ID_PREFIX.southeast_asia,
-    BUILDING_TYPES_PER_MARKET,
+  southeast_asia: upgradeProfilePresets(
+    fillWithCatalogue(
+      SOUTHEAST_ASIA,
+      PROFILE_SCALE.southeast_asia,
+      PROFILE_ID_PREFIX.southeast_asia,
+      BUILDING_TYPES_PER_MARKET,
+    ),
   ),
 };
 
@@ -1520,16 +1937,27 @@ export function presetToRoomDrafts(
   preset: BuildingPreset,
   unit: RoomUnitChoice,
 ): RoomDraft[] {
+  const dwellings = presetDwellingUnits(preset);
   return preset.rooms.map((r, i) => ({
     id: `${preset.id}-room-${i}`,
     spaceType: r.spaceType,
-    label: r.label,
+    // A block of flats is described per unit, so the row says which unit it is
+    // for; shared circulation is counted once and says so.
+    label: r.shared
+      ? /shared/i.test(r.label)
+        ? r.label
+        : `${r.label} (shared, every floor)`
+      : dwellings > 1
+        ? `${r.label} (per flat)`
+        : r.label,
     length: displayDimension(r.lengthM, unit),
     width: displayDimension(r.widthM, unit),
     height: displayDimension(r.heightM ?? preset.wallHeightM, unit),
-    quantity: r.quantity,
+    // Six flats cost six kitchens. Shared areas are counted once.
+    quantity: r.shared ? r.quantity : r.quantity * dwellings,
     doors: r.doors,
     windows: r.windows,
+    floor: r.floor,
   }));
 }
 
@@ -1555,7 +1983,6 @@ export function defaultPresetUnit(
     ? "feet"
     : "meters";
 }
-
 
 /**
  * Estimated footprint and structural geometry for whole-building tools
@@ -1628,8 +2055,10 @@ export function presetFootprint(preset: BuildingPreset): PresetFootprint {
     storeys = 2;
   }
 
-  const footprintAreaM2 =
-    Math.max(10, Math.round((floorAreaM2 / storeys) * 10) / 10);
+  const footprintAreaM2 = Math.max(
+    10,
+    Math.round((floorAreaM2 / storeys) * 10) / 10,
+  );
   const parlour = preset.rooms.find(
     (r) =>
       r.spaceType === "parlour" ||
@@ -1666,7 +2095,9 @@ export function presetFootprint(preset: BuildingPreset): PresetFootprint {
     Math.round((sumRoomPerim - extPerim) / 2),
   );
   const internalWallLengthM =
-    partitionEstimate > 5 ? partitionEstimate : Math.round(footprintAreaM2 * 0.28);
+    partitionEstimate > 5
+      ? partitionEstimate
+      : Math.round(footprintAreaM2 * 0.28);
 
   let buildingType:
     | "bungalow"
@@ -1679,7 +2110,9 @@ export function presetFootprint(preset: BuildingPreset): PresetFootprint {
   if (/office/i.test(lower)) {
     buildingType = "office";
   } else if (
-    /\b(shop|store|retail|warehouse|clinic|school|commercial|mall|market)\b/i.test(lower) ||
+    /\b(shop|store|retail|warehouse|clinic|school|commercial|mall|market)\b/i.test(
+      lower,
+    ) ||
     preset.category === "commercial" ||
     preset.category === "industrial" ||
     preset.category === "institutional" ||

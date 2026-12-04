@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, vi, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 import { ConcreteTakeoffCalculator } from "./StructuralCalculator";
+
+// LoadTemplateButton reads the session, so the page needs an auth context.
+vi.mock("@/lib/auth", () => ({
+  useAuth: () => ({ user: null, loading: false }),
+}));
 
 /**
  * The reported failure: a visitor who knows the size of the pour but not what a
