@@ -595,3 +595,27 @@ describe("the three homepage samples describe one house", () => {
     expect(full.structure.contingency).toBeGreaterThan(0);
   });
 });
+
+describe("the sample reads the way a buyer orders", () => {
+  const full = buildFullBuildingSample("NG", null);
+
+  it("counts cement in whole bags", () => {
+    // 266.022 bags beside 3,825 blocks and 28 sheets read as a mistake. A buyer
+    // orders whole bags, so the total is rounded up.
+    for (const tier of full.tiers) {
+      expect(Number.isInteger(tier.totals.cementBags)).toBe(true);
+      expect(tier.totals.cementBags).toBeGreaterThan(0);
+    }
+  });
+
+  it("names the overhead line in the reader's terms", () => {
+    const overhead = full.tiers[0].stages.find(
+      (stage) => stage.key === "btr-overhead",
+    );
+    const labels = overhead!.lines.map((line) => line.label);
+    expect(
+      labels.some((label) => /^site labour, supervision/i.test(label)),
+    ).toBe(true);
+    expect(labels.some((label) => /^role labour/i.test(label))).toBe(false);
+  });
+});

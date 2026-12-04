@@ -37,7 +37,7 @@ const STAGE_CAPTIONS: Record<string, string> = {
   "btr-walls": "Blocks, mortar, columns and beams",
   lintels: "Cast over every counted opening",
   "btr-roofing": "Timber, sheets, ridge caps and fascia",
-  "btr-overhead": "Role labour, supervision and 5% contingency",
+  "btr-overhead": "Site labour, supervision and 5% contingency",
   plastering: "Both faces, 12 mm, 1:4 mix",
   ceiling: "Boards, channels, cornice and skim",
   tiling: "600 × 600 floor tiles on adhesive, graded by tier",
@@ -208,7 +208,7 @@ export default function WorkedSamples() {
                         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                           {t(tier.label)}
                         </p>
-                        <p className="mt-3 font-display text-[26px] font-bold leading-none tracking-tight tabular-nums text-foreground dark:text-primary-foreground">
+                        <p className="mt-3 font-display text-[22px] font-bold leading-none tracking-tight tabular-nums text-foreground sm:text-[26px] dark:text-primary-foreground">
                           {money(tier.pricedTotal)}
                         </p>
                         <p className="mt-2 text-[12px] text-muted-foreground">
@@ -241,8 +241,13 @@ export default function WorkedSamples() {
 
                 {/* Bill of quantities */}
                 <div className="mt-8 overflow-hidden rounded-2xl border border-border/80 dark:border-white/10">
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[620px] border-collapse text-sm">
+                  <div
+                    className="overflow-x-auto"
+                    role="region"
+                    aria-label={t("Bill of quantities by stage, scrollable")}
+                    tabIndex={0}
+                  >
+                    <table className="w-full min-w-[540px] border-collapse text-sm">
                       <caption className="sr-only">
                         {t(
                           "Bill of quantities by stage for the 2 bedroom bungalow, in the three finish tiers",
@@ -252,7 +257,7 @@ export default function WorkedSamples() {
                         <tr className="bg-foreground text-background dark:bg-white/[0.08] dark:text-primary-foreground">
                           <th
                             scope="col"
-                            className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.14em]"
+                            className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.14em] sm:px-5"
                           >
                             {t("Stage")}
                           </th>
@@ -303,7 +308,7 @@ export default function WorkedSamples() {
                         <tr className="border-t-2 border-border bg-muted/50 dark:border-white/15 dark:bg-white/[0.05]">
                           <th
                             scope="row"
-                            className="px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+                            className="px-3 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:px-5"
                           >
                             {t("Total, every stage")}
                           </th>
@@ -319,6 +324,12 @@ export default function WorkedSamples() {
                       </tfoot>
                     </table>
                   </div>
+                  {/* Three priced columns do not fit a phone. Rather than clip
+                      the luxury column, the table scrolls and says so. */}
+                  <p className="flex items-center justify-end gap-1 border-t border-border/70 px-3 py-2 text-[11px] font-medium text-muted-foreground sm:hidden dark:border-white/10">
+                    {t("Swipe to compare tiers")}
+                    <span aria-hidden="true">→</span>
+                  </p>
                 </div>
 
                 {/* Quantities the buyer shops for */}

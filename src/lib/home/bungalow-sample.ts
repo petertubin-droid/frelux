@@ -930,7 +930,10 @@ function stageTotals(stages: FullBuildingStage[]): FullBuildingTier["totals"] {
       2,
     );
   return {
-    cementBags: quantity(/cement/i, /bag/i),
+    // Cement is bought in whole bags, so the total is rounded up rather than
+    // printed to three decimal places beside whole blocks and sheets. A buyer
+    // orders 267 bags for a job the mortar and concrete yields 266.022 of.
+    cementBags: Math.ceil(quantity(/cement/i, /bag/i)),
     sandM3: quantity(/sand/i, /m³|m3/i),
     graniteM3: quantity(/granite|chippings/i, /m³|m3/i),
     blocks: quantity(/block/i, /block|pcs|units/i),
@@ -1196,8 +1199,8 @@ export function buildFullBuildingSample(
   if (roofingIndex >= 0) structureStages.splice(roofingIndex, 0, lintelStage);
   else structureStages.push(lintelStage);
 
-  // The engine's grand total carries role-based labour and the contingency on
-  // top of the per-stage figures. Reconciling them here keeps the sample's
+  // The engine's grand total carries trade labour and the contingency on top of
+  // the per-stage figures. Reconciling them here keeps the sample's
   // total equal to the calculator's, instead of quietly dropping the overhead.
   const stageSum = structure.stages.reduce((t, s2) => t + s2.stage_total, 0);
   const overhead = round(structure.grand_total - stageSum, 2);
@@ -1207,14 +1210,14 @@ export function buildFullBuildingSample(
       label: "Preliminaries, supervision and contingency",
       lines: [
         {
-          label: "Role labour, supervision and contingency",
+          label: "Site labour, supervision and contingency",
           quantity: 1,
           unit: "package",
           rate: overhead,
           cost: overhead,
           source: "Build-to-Roof engine totals",
           basis:
-            "The engine's grand total less its per-stage totals: role-based labour and the 5% contingency",
+            "The engine's grand total less its per-stage totals: skilled and unskilled site labour, supervision and the 5% contingency",
         },
       ],
       total: overhead,
