@@ -266,3 +266,21 @@ describe("SmartCalculator page", () => {
     );
   });
 });
+
+describe("the one action the page offers", () => {
+  it("keeps a visible read button that stays disabled until the description can be read", () => {
+    render(
+      <MemoryRouter>
+        <SmartCalculator />
+      </MemoryRouter>,
+    );
+    const read = screen.getByRole("button", { name: /read my project/i });
+    expect(read).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/describe your project/i), {
+      target: { value: "Paint a 4.5 m by 6 m bedroom, two coats" },
+    });
+    expect(
+      screen.getByRole("button", { name: /read my project/i }),
+    ).toBeEnabled();
+  });
+});

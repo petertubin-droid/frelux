@@ -36,6 +36,9 @@ const steps = [
   ["service worker", "node", ["scripts/generate-sw.mjs"]],
   ["sitemap", "node", ["scripts/generate-sitemap.mjs"]],
   ["bundle budget", "node", ["scripts/check-bundle-budget.mjs"]],
+  // A text box nobody can submit is invisible to the type checker and to every
+  // other audit, so it gets a gate of its own before the build is called done.
+  ["input actions", "node", ["scripts/audit-input-actions.mjs"]],
 ];
 
 // Environment header: makes a deploy log self-explanatory when a build only

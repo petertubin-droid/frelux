@@ -2,7 +2,7 @@ import CalculatorResetButton from "@/components/calculators/CalculatorResetButto
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
 import { QuoteShareButton } from "@/components/calculators/QuoteShareButton";
 import { methodologyText } from "@/lib/calculatorMethodology";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Container from "@/components/ui/Container";
 import ToolShell from "@/components/tools/ToolShell";
 import { Link } from "react-router-dom";
@@ -12,6 +12,7 @@ import {
   Brain,
   CheckCircle2,
   Eraser,
+  Sparkles,
 } from "lucide-react";
 import { RewardedFeatureGate } from "@/components/rewarded/RewardedFeatureGate";
 import { AdvancedCalculator } from "@/components/rewarded/AdvancedCalculator";
@@ -76,6 +77,18 @@ export default function SmartCalculator() {
   /** Start over blanks the described project, including the saved draft, so a
    *  reload does not bring back a job the visitor just cleared. */
   const resetInputs = () => setDescription("");
+
+  /** The reading is computed as you type, but a page that answers silently
+   *  looks broken: the button gives the visitor one obvious action, and takes
+   *  them to what the description was read as. */
+  const readingRef = useRef<HTMLElement | null>(null);
+  const revealReading = () => {
+    if (!usable) return;
+    readingRef.current?.scrollIntoView?.({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
 
   const buildShareQuote = () =>
     reading
@@ -158,8 +171,28 @@ export default function SmartCalculator() {
             placeholder={t(
               "Example: paint a 4.5 m by 6 m bedroom, two coats of white emulsion",
             )}
+            onKeyDown={(event) => {
+              if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+                event.preventDefault();
+                revealReading();
+              }
+            }}
             className="mt-3 w-full resize-y rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={revealReading}
+              disabled={!usable}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              {t("Read my project")}
+            </button>
+            <span className="text-xs text-muted-foreground">
+              {t("Reads on your device. Nothing is sent until you ask the AI.")}
+            </span>
+          </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {EXAMPLES.map((example) => (
               <button
@@ -194,8 +227,9 @@ export default function SmartCalculator() {
         {/* Step 2. What the description was read as, before any AI call. */}
         {reading && (
           <section
+            ref={readingRef}
             aria-labelledby="smart-reading-heading"
-            className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card"
+            className="mt-6 scroll-mt-24 rounded-2xl border border-border bg-card p-6 shadow-card"
           >
             <h2
               id="smart-reading-heading"
