@@ -37,6 +37,11 @@ import {
 import { useSeoOfferCurrency } from "@/lib/international/market-context";
 import { ShareEstimateButton } from "@/components/ShareEstimateButton";
 import { formatArea } from "@/lib/utils";
+import OpeningsEditor, {
+  rowsDeductionM2,
+  type OpeningRow,
+} from "@/components/estimators/OpeningsEditor";
+import { squareMetresToArea } from "@/lib/use-length-unit";
 import { resolveMarketRoomUnit } from "@/lib/international/room-unit-defaults";
 import {
   RotateCcw,
@@ -144,6 +149,21 @@ const ADVANCED_FEATURES = [
   "Save estimates and export professional PDF quotations",
   "AI recommendations for reducing waste",
 ];
+
+/**
+ * The opening area a tiled wall should deduct, in the page's own area unit.
+ *
+ * The rows are deducted with the shared finishing policy, so a 0.9 x 2.1 m door
+ * takes 1.607 m2 off a tiled wall exactly as it does off a painted one.
+ */
+export function tileOpeningAreaDisplay(
+  rows: OpeningRow[],
+  unit: string,
+): number {
+  const sqm = rowsDeductionM2(rows, "trade");
+  const display = squareMetresToArea(sqm, unit === "feet" ? "sqft" : "sqm");
+  return Number(display.toFixed(2));
+}
 
 export default function TileCalculator({
   embedded = false,
@@ -256,6 +276,12 @@ export default function TileCalculator({
   const [tileMode, setTileMode] = useState<"single" | "house">("single");
   const [houseRooms, setHouseRooms] = useState<HouseRoomRow[]>([]);
   const [presetId, setPresetId] = useState("");
+  /**
+   * Wall openings as rows rather than one typed total. The rows are deducted
+   * with the shared finishing policy, so the same door comes off a tiled wall
+   * exactly as it comes off a painted one.
+   */
+  const [wallOpenings, setWallOpenings] = useState<OpeningRow[]>([]);
   const [quickAdd, setQuickAdd] = useState({ length: 0, width: 0, count: 1 });
   const marketPresets: BuildingPreset[] = getBuildingPresets(marketCode);
   // The shared waste allowance seeds this page's margin, and edits here flow
@@ -302,6 +328,17 @@ export default function TileCalculator({
     labourRatePerSqm: 2000,
     unit: resolveMarketRoomUnit(market, "meters"),
   });
+
+  // The engine takes one opening area, so the rows are totalled into the field
+  // the page already had. Nothing is clobbered while the rows are empty: a
+  // visitor who typed a single figure keeps it.
+  useEffect(() => {
+    if (input.surfaceType !== "wall" || wallOpenings.length === 0) return;
+    const display = tileOpeningAreaDisplay(wallOpenings, input.unit);
+    setInput((s) =>
+      s.openingArea === display ? s : { ...s, openingArea: display },
+    );
+  }, [wallOpenings, input.unit, input.surfaceType]);
 
   // "Start over" returns to the figures the page opened with. The opening input
   // is captured on the first render, so values handed over from another
@@ -1030,6 +1067,21 @@ export default function TileCalculator({
                         className="input-field"
                       />
                     </Field>
+                  )}
+                  {input.surfaceType === "wall" && (
+                    <div className="mt-3">
+                      <OpeningsEditor
+                        openings={wallOpenings}
+                        onChange={setWallOpenings}
+                        unitSystem={
+                          input.unit === "feet" ? "imperial" : "metric"
+                        }
+                        title="Doors and windows in the tiled walls"
+                        description="Enter the openings instead of one combined figure. They are deducted with the shared finishing policy and the total fills the field above."
+                        deductionPolicy="trade"
+                        variant="bare"
+                      />
+                    </div>
                   )}
                 </div>
 
