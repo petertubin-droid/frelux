@@ -196,9 +196,13 @@ describe("Navbar", () => {
     const drawer = await screen.findByRole("dialog", {
       name: "FRELUX navigation menu",
     });
-    fireEvent.click(
-      within(drawer).getByRole("button", { name: "Construction Tools" }),
-    );
+    // The workspace the visitor is standing in arrives open, so the drawer shows
+    // tools on the first tap instead of a list of workspace names.
+    expect(
+      within(drawer)
+        .getByRole("button", { name: "Construction Tools" })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
 
     const structureBtn = await within(drawer).findByRole("button", {
       name: /Builders & Contractors/i,

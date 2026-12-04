@@ -28,12 +28,8 @@ const renderRail = (path = "/") =>
     </MemoryRouter>,
   );
 
-/** Open the labelled column, which a first visit deliberately leaves closed. */
-const openColumn = (path = "/") => {
-  const view = renderRail(path);
-  fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
-  return view;
-};
+/** The labelled column is what a first visit opens with, so this just renders. */
+const openColumn = (path = "/") => renderRail(path);
 
 describe("AppRail", () => {
   beforeEach(() => {
@@ -65,30 +61,26 @@ describe("AppRail", () => {
     expect(link).toBeDefined();
   });
 
-  it("arrives as a quiet icon rail and opens with the book control", async () => {
+  it("opens with its destinations showing, not a column of symbols", async () => {
     renderRail();
-    // First paint is the icon rail: the section list is not thrown at you.
-    expect(document.documentElement.dataset.rail).toBe("collapsed");
-    expect(
-      screen.queryByRole("navigation", { name: "Home" }),
-    ).not.toBeInTheDocument();
+    // A first visit shows the menu contents. It used to arrive collapsed, which
+    // meant an unlabelled column of icons and a menu that only made sense after
+    // clicking one of them.
+    expect(document.documentElement.dataset.rail).toBe("expanded");
+    expect(screen.getByRole("navigation", { name: "Home" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
-
-    await waitFor(() => {
-      expect(document.documentElement.dataset.rail).toBe("expanded");
-    });
-    expect(
-      screen.getByRole("navigation", { name: "Home" }),
-    ).toBeInTheDocument();
-    expect(window.localStorage.getItem("frelux.rail.collapsed")).toBe("0");
-
-    // The same control sends it back in.
+    // Collapsing is still available, and the choice is remembered.
     fireEvent.click(screen.getByRole("button", { name: "Close navigation" }));
     await waitFor(() => {
       expect(document.documentElement.dataset.rail).toBe("collapsed");
     });
     expect(window.localStorage.getItem("frelux.rail.collapsed")).toBe("1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+    await waitFor(() => {
+      expect(document.documentElement.dataset.rail).toBe("expanded");
+    });
+    expect(window.localStorage.getItem("frelux.rail.collapsed")).toBe("0");
   });
 
   it("shows the current workspace's destinations inline, without a overlay", async () => {
@@ -157,9 +149,37 @@ describe("AppRail", () => {
       0,
     );
     expect(tools.length).toBe(expected);
-    for (const tool of tools) {
-      expect(screen.getAllByText(tool.label).length).toBeGreaterThanOrEqual(1);
+
+    // The catalogue is grouped into foldable categories rather than one flat
+    // wall of sixty links: every category heading is present with its count,
+    // the category holding the current page is open, and the others are folded
+    // until they are asked for.
+    const column = screen.getByRole("navigation", { name: "Construction Tools" });
+    for (const group of NAV_TOOL_GROUPS) {
+      const heading = within(column).getByRole("button", {
+        name: new RegExp(`^${group.label}`),
+      });
+      expect(heading).toHaveAttribute("aria-expanded");
+      expect(heading.textContent).toContain(String(group.tools.length));
     }
+
+    // Open a category that is not the current one and its tools appear.
+    const folded = NAV_TOOL_GROUPS.find(
+      (group) =>
+        !group.tools.some((tool) => tool.to === "/paint-calculator"),
+    )!;
+    const foldedHeading = within(column).getByRole("button", {
+      name: new RegExp(`^${folded.label}`),
+    });
+    if (foldedHeading.getAttribute("aria-expanded") === "false") {
+      expect(
+        within(column).queryByText(folded.tools[0].label),
+      ).not.toBeVisible();
+      fireEvent.click(foldedHeading);
+    }
+    expect(
+      within(column).getByText(folded.tools[0].label),
+    ).toBeVisible();
   });
 
   it("switches the column when another workspace is chosen", async () => {
@@ -207,7 +227,11 @@ describe("AppRail", () => {
 
   it("toggles the rail with the Cmd/Ctrl+B shortcut", async () => {
     renderRail();
-    expect(document.documentElement.dataset.rail).toBe("collapsed");
+    expect(document.documentElement.dataset.rail).toBe("expanded");
+    fireEvent.keyDown(window, { key: "b", metaKey: true });
+    await waitFor(() =>
+      expect(document.documentElement.dataset.rail).toBe("collapsed"),
+    );
     fireEvent.keyDown(window, { key: "b", metaKey: true });
     await waitFor(() =>
       expect(document.documentElement.dataset.rail).toBe("expanded"),
@@ -233,8 +257,8 @@ describe("AppRail", () => {
     expect(classes).toContain("lg:flex");
     expect(classes).toContain("fixed");
     // The offset variable is the single source of layout truth, and a first
-    // visit is the icon rail: the section list is opened, never pushed at you.
-    expect(rail?.getAttribute("data-collapsed")).toBe("true");
+    // visit opens with the labels showing.
+    expect(rail?.getAttribute("data-collapsed")).toBe("false");
   });
 
   it("exposes the rail brand as the site home link", () => {
@@ -256,13 +280,17 @@ describe("AppRail", () => {
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
-  it("opens the column from the current workspace icon instead of reloading the page", async () => {
+  it("reopens the column from the current workspace icon instead of reloading the page", async () => {
     renderRail("/paint-calculator");
-    expect(
-      screen.queryByRole("navigation", { name: "Construction Tools" }),
-    ).toBeNull();
+    // Fold it in first: the icon you are already on is then the shortest way
+    // back to the section list.
+    fireEvent.click(screen.getByRole("button", { name: "Close navigation" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("navigation", { name: "Construction Tools" }),
+      ).toBeNull(),
+    );
 
-    // The icon you are already on is the shortest way to the section list.
     fireEvent.click(screen.getByLabelText("Construction Tools"));
     await waitFor(() =>
       expect(
@@ -271,8 +299,12 @@ describe("AppRail", () => {
     );
   });
 
-  it("names each icon on hover while the labels are hidden", () => {
+  it("names each icon on hover while the labels are hidden", async () => {
     renderRail();
+    fireEvent.click(screen.getByRole("button", { name: "Close navigation" }));
+    await waitFor(() =>
+      expect(document.documentElement.dataset.rail).toBe("collapsed"),
+    );
     // The tip is inside the link, so a collapsed rail is never anonymous.
     expect(screen.getByLabelText("Home").textContent).toContain("Home");
     expect(screen.getByLabelText("Construction Tools").textContent).toContain(
@@ -315,5 +347,43 @@ describe("premium surface treatment", () => {
 
   it("trails each section label with a hairline rule", () => {
     expect(source).toContain("h-px flex-1 bg-gradient-to-r from-border/70 to-transparent");
+  });
+});
+
+describe("menu opening behaviour", () => {
+  beforeEach(() => {
+    // The suites above leave a collapse preference behind; this one is about
+    // what a first visit shows.
+    window.localStorage.clear();
+    document.documentElement.removeAttribute("data-rail");
+  });
+
+  // The two complaints this fixes, pinned so they cannot come back: a first
+  // layer of unlabelled symbols, and a workspace that lists every tool as one
+  // flat wall instead of foldable categories.
+  it("shows labelled destinations on arrival, never symbols alone", () => {
+    renderRail("/paint-calculator");
+    const aside = document.querySelector("aside");
+    expect(aside?.getAttribute("data-collapsed")).toBe("false");
+    expect(
+      screen.getByRole("navigation", { name: "Construction Tools" }),
+    ).toBeInTheDocument();
+    // A tool name is readable without hovering for a tooltip.
+    expect(screen.getAllByText("Paint Calculator").length).toBeGreaterThan(0);
+  });
+
+  it("groups the workspace into foldable categories with counts", async () => {
+    renderRail("/paint-calculator");
+    const column = screen.getByRole("navigation", { name: "Construction Tools" });
+    const headings = within(column)
+      .getAllByRole("button")
+      .filter((element) => element.hasAttribute("aria-controls"));
+    expect(headings.length).toBeGreaterThan(1);
+    for (const heading of headings) {
+      expect(heading.getAttribute("aria-expanded")).toMatch(/true|false/);
+      // Each heading owns the panel it controls.
+      const panelId = heading.getAttribute("aria-controls");
+      expect(document.getElementById(panelId!)).toBeTruthy();
+    }
   });
 });

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   BookOpen,
+  ChevronRight,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -142,13 +143,24 @@ export default function AppRail({
   const { theme, toggle: toggleTheme } = useTheme();
   const { market, marketCode } = useMarket();
   const [filterQuery, setFilterQuery] = useState("");
+  // Which category headings the visitor has opened. Empty means "follow the
+  // page": the section containing the current tool is open and the rest are
+  // folded, which is what keeps a 60-tool workspace readable. An explicit
+  // toggle records the opposite and survives workspace switches.
+  const [openSectionKeys, setOpenSectionKeys] = useState<string[]>([]);
+  const [foldedSectionKeys, setFoldedSectionKeys] = useState<string[]>([]);
   const [pinnedPaths, setPinnedPaths] = useState<string[]>(loadPinned);
   const [recentPaths, setRecentPaths] = useState<string[]>(loadRecentPaths);
   const filterInputRef = useRef<HTMLInputElement>(null);
+  // A first visit opens with the labels showing. The old default was collapsed,
+  // which meant the sidebar appeared as a column of unlabelled symbols and the
+  // menu only made sense after clicking one: the destinations are the point, so
+  // they are what opens. A visitor who collapses it still gets their choice
+  // remembered.
   const [collapsed, setCollapsed] = useState(() => {
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY);
-      return stored === null ? true : stored === "1";
+      return stored === null ? false : stored === "1";
     } catch {
       return false;
     }
@@ -214,6 +226,29 @@ export default function AppRail({
       ),
     })).filter((section) => section.children.length > 0);
   }, [activeSections, filterQuery]);
+
+  // The category that contains the page the visitor is on. It opens by default
+  // so the rail always shows where you are; every other category folds.
+  const activeSectionKey = useMemo(() => {
+    const child = (activeWorkspace.children ?? []).find((item) =>
+      pathMatches(item.path),
+    );
+    return child ? child.section ?? "__all" : null;
+  }, [activeWorkspace]);
+
+  const toggleSection = (key: string, open: boolean) => {
+    if (open) {
+      setFoldedSectionKeys((current) =>
+        current.includes(key) ? current : [...current, key],
+      );
+      setOpenSectionKeys((current) => current.filter((item) => item !== key));
+      return;
+    }
+    setOpenSectionKeys((current) =>
+      current.includes(key) ? current : [...current, key],
+    );
+    setFoldedSectionKeys((current) => current.filter((item) => item !== key));
+  };
 
   const pinnedItems = useMemo(
     () => activeWorkspace.children?.filter((child) => pinnedPaths.includes(child.path)) ?? [],
@@ -520,13 +555,41 @@ export default function AppRail({
             )}
             {filteredSections.length === 0 ? (
               <div className="px-3 py-8 text-center"><p className="text-xs text-muted-foreground">{t("No tools match")} &ldquo;{filterQuery}&rdquo;</p><button type="button" onClick={() => setFilterQuery("")} className="mt-2 text-[11px] font-semibold text-primary hover:underline">{t("Clear filter")}</button></div>
-            ) : filteredSections.map((section) => (
-              <div key={section.key} className="pb-2 last:pb-0">
-                <p className="flex items-center gap-2 px-2.5 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  {t(section.label)}
+            ) : filteredSections.map((section) => {
+              // Filtering opens everything it matched: a search that hides its
+              // own results behind a fold is worse than no search.
+              const filtered = filterQuery.trim().length > 0;
+              const open = filtered
+                ? true
+                : openSectionKeys.includes(section.key)
+                  ? true
+                  : foldedSectionKeys.includes(section.key)
+                    ? false
+                    : section.key === activeSectionKey;
+              const panelId = `rail-section-${section.key.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+              return (
+              <div key={section.key} className="pb-1 last:pb-0">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={panelId}
+                  onClick={() => toggleSection(section.key, open)}
+                  className="group/section flex w-full items-center gap-2 rounded-lg px-2.5 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45"
+                >
+                  <ChevronRight
+                    aria-hidden="true"
+                    className={classNames(
+                      "h-3 w-3 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
+                      open && "rotate-90",
+                    )}
+                  />
+                  <span className="truncate">{t(section.label)}</span>
+                  <span className="shrink-0 rounded-full bg-muted/70 px-1.5 py-px text-[9px] font-semibold tabular-nums text-muted-foreground dark:bg-white/[0.06]">
+                    {section.children.length}
+                  </span>
                   <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-border/70 to-transparent dark:from-white/10" />
-                </p>
-                <ul className="space-y-0.5">
+                </button>
+                <ul id={panelId} hidden={!open} className="space-y-0.5">
                   {section.children.map((child) => {
                     const isPinned = pinnedPaths.includes(child.path);
                     return (
@@ -563,7 +626,8 @@ export default function AppRail({
                   })}
                 </ul>
               </div>
-            ))}
+              );
+            })}
 
             {variant === "app" && (
               <div className="mt-1 border-t border-border/60 pt-2 dark:border-white/10">

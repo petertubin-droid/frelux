@@ -202,7 +202,11 @@ export default function Navbar() {
     if (mobileOpen) {
       setOpenSections([]);
       setFoldedSections([]);
+      setMobileExpanded(currentWorkspaceLabel);
     }
+    // Only on open: following the path while the drawer is open would yank the
+    // workspace the visitor is browsing out from under them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mobileOpen]);
   const [scrolled, setScrolled] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -220,6 +224,28 @@ export default function Navbar() {
   // than opening four accordions on a phone.
   const [navQuery, setNavQuery] = useState("");
   const location = useLocation();
+  // Which workspace the drawer has open. A first visit opens the one you are
+  // standing in, so the drawer shows tools on the first tap instead of a list
+  // of workspace names that each need a second tap to reveal anything.
+  const currentWorkspaceLabel =
+    navWorkspaces.find(
+      (workspace) =>
+        workspace.path !== "/" &&
+        (location.pathname === workspace.path ||
+          location.pathname.startsWith(`${workspace.path}/`) ||
+          (workspace.children ?? []).some(
+            (child) =>
+              location.pathname === child.path ||
+              location.pathname.startsWith(`${child.path}/`),
+          )),
+    )?.label ?? null;
+  // A first visit opens the workspace the visitor is standing in, so the drawer
+  // shows tools on the first tap instead of a list of workspace names that each
+  // need a second tap to reveal anything.
+  useEffect(() => {
+    if (!mobileOpen) setMobileExpanded(currentWorkspaceLabel);
+  }, [currentWorkspaceLabel, mobileOpen]);
+
   const { user, profile, signOut, isPaid } = useAuth();
   const { wallet } = useCredits();
   const { marketCode } = useMarket();
