@@ -13,6 +13,11 @@
  * maximum spacing, burglary bars at 100 mm centres and 300 mm horizontals.
  * Nothing sizes a member for load, and the page says so.
  */
+import {
+  planFabrication,
+  type FabricationOptions,
+  type FabricationPlan,
+} from "./joinery-fabrication";
 
 /** A repeated opening: width, height and how many of them. */
 export interface OpeningRun {
@@ -45,6 +50,8 @@ export interface JoineryInput {
   securityDoorCount?: number;
   aluminiumWindowOpenings?: OpeningRun[];
   rates?: JoineryRates;
+  /** Steel and board options for the cutting plan; omit for counts only. */
+  fabrication?: FabricationOptions;
 }
 
 export interface JoineryLine {
@@ -64,6 +71,8 @@ export interface JoineryResult {
   pricedLines: number;
   unpricedLines: number;
   assumptions: string[];
+  /** Stock lengths, steel weight, sheets and code checks, when requested. */
+  fabrication: FabricationPlan | null;
 }
 
 export const BASE_CABINET_MODULE_M = 0.6;
@@ -331,7 +340,33 @@ export function calculateJoineryMetalwork(input: JoineryInput): JoineryResult {
     "No member is sized for load here: glass thickness, balustrade fixing, bar diameter and door ratings are the fabricator's or engineer's decision.",
   ];
 
+  const fabrication = input.fabrication
+    ? planFabrication(
+        {
+          burglaryOpenings: (input.burglaryOpenings ?? []).map((o) => ({
+            widthM: positive(o.widthM, "Opening width"),
+            heightM: positive(o.heightM, "Opening height"),
+            count: Math.floor(positive(o.count, "Opening count")),
+          })),
+          burglaryVerticalSpacingM: BURGLARY_VERTICAL_SPACING_M,
+          burglaryHorizontalSpacingM: BURGLARY_HORIZONTAL_SPACING_M,
+          railingRunM: railingRun,
+          railingHeightM: railingHeight,
+          railingPosts: posts,
+          railingBars,
+          baseCabinets,
+          wallUnits,
+          wardrobeRunM: wardrobeRun,
+          wardrobeHeightM: wardrobeHeight,
+          wardrobeBays,
+          wardrobeDoors,
+        },
+        input.fabrication,
+      )
+    : null;
+
   return {
+    fabrication,
     lines,
     total,
     pricedLines: priced.length,

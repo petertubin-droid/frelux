@@ -111,3 +111,30 @@ describe("JoineryMetalworkEstimator page", () => {
     expect(screen.getAllByText(/500/).length).toBeGreaterThan(0);
   });
 });
+
+describe("JoineryMetalworkEstimator fabrication plan", () => {
+  it("cuts the railing steel and checks height against the local limit", () => {
+    renderPage();
+    const runs = screen.getAllByLabelText(/^Run/i);
+    const heights = screen.getAllByLabelText(/^Height/i);
+    fireEvent.change(runs[1], { target: { value: "12" } });
+    fireEvent.change(heights[1], { target: { value: "3" } });
+    typeInto(/Minimum guard height/i, "1.1");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Calculate quantities/i }),
+    );
+    expect(screen.getByText("Fabrication plan")).toBeInTheDocument();
+    expect(screen.getByText(/Steel cut from 6 m lengths/)).toBeInTheDocument();
+    // 3 ft is 0.914 m, under the 1.1 m entered.
+    expect(screen.getAllByLabelText("Fail").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("reports board sheets and hinges for a kitchen", () => {
+    renderPage();
+    typeInto(/^Base run/i, "12");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Calculate quantities/i }),
+    );
+    expect(screen.getByTestId("board-plan")).toHaveTextContent(/14 hinges/);
+  });
+});

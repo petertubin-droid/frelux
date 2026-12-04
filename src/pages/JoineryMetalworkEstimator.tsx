@@ -15,6 +15,7 @@ import {
   calculateJoineryMetalwork,
   type JoineryResult,
 } from "@/lib/estimation/joinery-metalwork-engine";
+import { STEEL_SECTIONS } from "@/lib/estimation/joinery-fabrication";
 
 /**
  * Joinery, glass and metalwork estimator.
@@ -81,6 +82,35 @@ const initialRates = (): RateFields => ({
   aluminiumWindowPerM2: "",
 });
 
+interface FabFields {
+  stockLength: string;
+  barSection: string;
+  tieSection: string;
+  postSection: string;
+  railSection: string;
+  balusterSection: string;
+  maxGap: string;
+  minGuardHeight: string;
+  sheetLength: string;
+  sheetWidth: string;
+  thickness: string;
+}
+
+/** Common defaults; the gap and guard height must be set from the local code. */
+const initialFab = (): FabFields => ({
+  stockLength: "6",
+  barSection: "sq16",
+  tieSection: "flat25x5",
+  postSection: "shs50x2.5",
+  railSection: "shs40x2",
+  balusterSection: "sq16",
+  maxGap: "100",
+  minGuardHeight: "0.9",
+  sheetLength: "2440",
+  sheetWidth: "1220",
+  thickness: "18",
+});
+
 const number = (value: string) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -92,6 +122,7 @@ export default function JoineryMetalworkEstimator() {
   const [unit, setUnit] = useState<Unit>("feet");
   const [fields, setFields] = useState<Fields>(initialFields);
   const [rates, setRates] = useState<RateFields>(initialRates);
+  const [fab, setFab] = useState<FabFields>(initialFab);
   const [result, setResult] = useState<JoineryResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -101,6 +132,8 @@ export default function JoineryMetalworkEstimator() {
     setFields((current) => ({ ...current, [key]: value }));
   const setRate = (key: keyof RateFields) => (value: string) =>
     setRates((current) => ({ ...current, [key]: value }));
+  const setFabField = (key: keyof FabFields) => (value: string) =>
+    setFab((current) => ({ ...current, [key]: value }));
 
   const hasMeasurement = Object.values(fields).some(
     (value) => Number(value) > 0,
@@ -145,6 +178,23 @@ export default function JoineryMetalworkEstimator() {
           burglaryOpenings,
           securityDoorCount: number(fields.securityDoors),
           aluminiumWindowOpenings: windowOpenings,
+          fabrication: {
+            steel: {
+              stockLengthM: number(fab.stockLength) || undefined,
+              burglaryBarSection: fab.barSection,
+              burglaryTieSection: fab.tieSection,
+              postSection: fab.postSection,
+              railSection: fab.railSection,
+              balusterSection: fab.balusterSection,
+              maxClearGapMm: number(fab.maxGap) || undefined,
+              minGuardHeightM: number(fab.minGuardHeight) || undefined,
+            },
+            board: {
+              sheetLengthMm: number(fab.sheetLength) || undefined,
+              sheetWidthMm: number(fab.sheetWidth) || undefined,
+              thicknessMm: number(fab.thickness) || undefined,
+            },
+          },
           rates: {
             baseCabinet: number(rates.baseCabinet) || undefined,
             wallUnit: number(rates.wallUnit) || undefined,
@@ -184,6 +234,7 @@ export default function JoineryMetalworkEstimator() {
   const reset = () => {
     setFields(initialFields());
     setRates(initialRates());
+    setFab(initialFab());
     setResult(null);
     setError(null);
   };
@@ -504,6 +555,164 @@ export default function JoineryMetalworkEstimator() {
               </div>
             </div>
 
+            <div className="rounded-xl border border-border/70 p-4">
+              <h3 className="text-sm font-semibold">
+                Fabrication plan settings
+              </h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Used to cut steel from stock lengths and board from sheets. Set
+                the clear gap and guard height from your local building code.
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <label className={labelClass}>
+                  Steel stock length (m)
+                  <input
+                    className={inputClass}
+                    inputMode="decimal"
+                    value={fab.stockLength}
+                    onChange={(event) =>
+                      setFabField("stockLength")(event.target.value)
+                    }
+                  />
+                </label>
+                <label className={labelClass}>
+                  Burglary bar section
+                  <select
+                    className={inputClass}
+                    value={fab.barSection}
+                    onChange={(event) =>
+                      setFabField("barSection")(event.target.value)
+                    }
+                  >
+                    {STEEL_SECTIONS.map((section) => (
+                      <option key={section.id} value={section.id}>
+                        {section.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={labelClass}>
+                  Burglary horizontal section
+                  <select
+                    className={inputClass}
+                    value={fab.tieSection}
+                    onChange={(event) =>
+                      setFabField("tieSection")(event.target.value)
+                    }
+                  >
+                    {STEEL_SECTIONS.map((section) => (
+                      <option key={section.id} value={section.id}>
+                        {section.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={labelClass}>
+                  Railing post section
+                  <select
+                    className={inputClass}
+                    value={fab.postSection}
+                    onChange={(event) =>
+                      setFabField("postSection")(event.target.value)
+                    }
+                  >
+                    {STEEL_SECTIONS.map((section) => (
+                      <option key={section.id} value={section.id}>
+                        {section.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={labelClass}>
+                  Railing top and bottom rail
+                  <select
+                    className={inputClass}
+                    value={fab.railSection}
+                    onChange={(event) =>
+                      setFabField("railSection")(event.target.value)
+                    }
+                  >
+                    {STEEL_SECTIONS.map((section) => (
+                      <option key={section.id} value={section.id}>
+                        {section.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={labelClass}>
+                  Railing infill bar section
+                  <select
+                    className={inputClass}
+                    value={fab.balusterSection}
+                    onChange={(event) =>
+                      setFabField("balusterSection")(event.target.value)
+                    }
+                  >
+                    {STEEL_SECTIONS.map((section) => (
+                      <option key={section.id} value={section.id}>
+                        {section.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={labelClass}>
+                  Maximum clear gap (mm)
+                  <input
+                    className={inputClass}
+                    inputMode="decimal"
+                    value={fab.maxGap}
+                    onChange={(event) =>
+                      setFabField("maxGap")(event.target.value)
+                    }
+                  />
+                </label>
+                <label className={labelClass}>
+                  Minimum guard height (m)
+                  <input
+                    className={inputClass}
+                    inputMode="decimal"
+                    value={fab.minGuardHeight}
+                    onChange={(event) =>
+                      setFabField("minGuardHeight")(event.target.value)
+                    }
+                  />
+                </label>
+                <label className={labelClass}>
+                  Board sheet length (mm)
+                  <input
+                    className={inputClass}
+                    inputMode="decimal"
+                    value={fab.sheetLength}
+                    onChange={(event) =>
+                      setFabField("sheetLength")(event.target.value)
+                    }
+                  />
+                </label>
+                <label className={labelClass}>
+                  Board sheet width (mm)
+                  <input
+                    className={inputClass}
+                    inputMode="decimal"
+                    value={fab.sheetWidth}
+                    onChange={(event) =>
+                      setFabField("sheetWidth")(event.target.value)
+                    }
+                  />
+                </label>
+                <label className={labelClass}>
+                  Board thickness (mm)
+                  <input
+                    className={inputClass}
+                    inputMode="decimal"
+                    value={fab.thickness}
+                    onChange={(event) =>
+                      setFabField("thickness")(event.target.value)
+                    }
+                  />
+                </label>
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
@@ -553,6 +762,25 @@ export default function JoineryMetalworkEstimator() {
                           label: "Priced",
                           value: String(result.pricedLines),
                         },
+                        ...(result.fabrication && result.fabrication.steelKg > 0
+                          ? [
+                              {
+                                label: "Steel to buy",
+                                value: `${result.fabrication.steelKg} kg`,
+                              },
+                            ]
+                          : []),
+                        ...(result.fabrication?.board
+                          ? [
+                              {
+                                label: "Board sheets",
+                                value: String(
+                                  result.fabrication.board.carcassSheets +
+                                    result.fabrication.board.frontSheets,
+                                ),
+                              },
+                            ]
+                          : []),
                       ],
                       lineItems: result.lines.map((line) => ({
                         description: line.label,
@@ -620,8 +848,11 @@ export default function JoineryMetalworkEstimator() {
                     {pricedLines.map((line) => line.label).join(", ")}.
                   </p>
                 )}
+                {result.fabrication && (
+                  <FabricationPlanView plan={result.fabrication} />
+                )}
                 <HowCalculatedSection
-                  methodologyText="Cabinets and wardrobe doors are counted at the 600 mm module the trade uses, so a run is divided by 600 mm and rounded up. Wardrobes are divided into 1.2 m bays with one rail per bay and two faces of carcass board at the height you enter. Balustrade posts are counted at the 1.8 m maximum spacing plus one at the end, with infill bars at 110 mm centres, which is the gap limit for a balustrade. Burglary proof is counted with vertical bars at 100 mm and horizontals at 300 mm, per opening and repeated by the count. Aluminium windows are counted and measured as width times height times the count. A line is priced only when you enter a rate for it."
+                  methodologyText="Cabinets and wardrobe doors are counted at the 600 mm module the trade uses, so a run is divided by 600 mm and rounded up. Wardrobes are divided into 1.2 m bays with one rail per bay and two faces of carcass board at the height you enter. Balustrade posts are counted at the 1.8 m maximum spacing plus one at the end, with infill bars at 110 mm centres, which is the gap limit for a balustrade. Burglary proof is counted with vertical bars at 100 mm and horizontals at 300 mm, per opening and repeated by the count. Aluminium windows are counted and measured as width times height times the count. A line is priced only when you enter a rate for it. The fabrication plan cuts every bar, post and rail from the stock length you enter, first fit decreasing with a 3 mm saw kerf, and weighs what you buy from the section at 7,850 kg/m³. Clear gaps are worked out from the bar faces and tested against the limit you enter. Cabinets and wardrobe bays are broken into sides, top, bottom, shelves and doors and packed onto your sheet size with a 10 mm trim and 4 mm kerf; carcass parts may turn, fronts keep their grain."
                   assumptions={result.assumptions.map((text, index) => ({
                     label: `Rule ${index + 1}`,
                     value: text,
@@ -638,5 +869,90 @@ export default function JoineryMetalworkEstimator() {
         </div>
       </Container>
     </ToolShell>
+  );
+}
+
+function FabricationPlanView({
+  plan,
+}: {
+  plan: NonNullable<JoineryResult["fabrication"]>;
+}) {
+  if (!plan.steel.length && !plan.board) return null;
+  return (
+    <section
+      aria-labelledby="fabrication-plan"
+      className="space-y-3 rounded-xl border border-border/70 p-4"
+    >
+      <h3 id="fabrication-plan" className="text-sm font-bold">
+        Fabrication plan
+      </h3>
+      {plan.checks.length > 0 && (
+        <ul className="space-y-1">
+          {plan.checks.map((check) => (
+            <li key={check.label} className="text-xs">
+              <span
+                aria-label={check.pass ? "Pass" : "Fail"}
+                className={
+                  check.pass
+                    ? "font-semibold text-emerald-700"
+                    : "font-semibold text-destructive"
+                }
+              >
+                {check.pass ? "Pass" : "Fail"}
+              </span>{" "}
+              <b>{check.label}.</b> {check.detail}
+            </li>
+          ))}
+        </ul>
+      )}
+      {plan.steel.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <caption className="mb-1 text-left font-semibold">
+              Steel cut from {plan.stockLengthM} m lengths
+            </caption>
+            <thead>
+              <tr className="text-left text-muted-foreground">
+                <th className="py-1">Section</th>
+                <th>Pieces</th>
+                <th>Cut length</th>
+                <th>Lengths to buy</th>
+                <th>Weight</th>
+              </tr>
+            </thead>
+            <tbody>
+              {plan.steel.map((line) => (
+                <tr key={line.sectionId} className="border-t border-border/50">
+                  <td className="py-1">{line.label}</td>
+                  <td>{line.pieces}</td>
+                  <td>{line.cutLengthM} m</td>
+                  <td>{line.stockLengths}</td>
+                  <td>{line.kg} kg</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {plan.steelKg} kg of steel bought, {plan.paintAreaM2} m² to paint,
+            about {plan.paintLitres} L for two coats.
+          </p>
+        </div>
+      )}
+      {plan.board && (
+        <p className="text-xs" data-testid="board-plan">
+          <b>Board ({plan.board.sheetLabel}):</b> {plan.board.carcassSheets}{" "}
+          carcass sheets ({plan.board.carcassYieldPercent}% used) and{" "}
+          {plan.board.frontSheets} door sheets ({plan.board.frontYieldPercent}%
+          used) for {plan.board.parts} parts, {plan.board.edgeBandingM} m of
+          edge banding and {plan.board.hinges} hinges. Back panels are not
+          included.
+        </p>
+      )}
+      {plan.warnings.map((warning) => (
+        <p key={warning} className="text-xs text-muted-foreground">
+          {warning}
+        </p>
+      ))}
+    </section>
   );
 }
