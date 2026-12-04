@@ -444,7 +444,17 @@ wrapper element changes.
 Converted in the third pass: TileCalculator, TileCostEstimator,
 PaintCalculator, BuildToRoofEstimator and WallpaperCalculator, plus a `help`
 prop on the shared `CalculatorInput` that BuildToRoof renders through. The
-audit now reads sixteen guided and sixty six to go.
+audit now reads seventeen guided and seventy three to go.
+
+The audit has been corrected twice more, and both corrections raised the
+number, which is the point of correcting it: the first version counted pages
+carrying one CSS class, the second counted only pages with a literal
+`type="number"`, and FoundationCalculator (which asks for figures through
+`NumericInput`) was invisible to both. It now counts a page that renders any
+of `type="number"`, `input-field`, `NumericInput`, `DimensionalInput`,
+`NumberField`, `CalculatorInput` or `SpecialtyFields`. FoundationCalculator is
+converted this pass: soil type and foundation type, with registry copy for the
+three typologies and for what a wrong bearing capacity does to a footing.
 
 Two audit corrections worth knowing: an import of `FieldHelper` is not
 coverage, so the marker now requires a real `help="key"` or a rendered helper;
