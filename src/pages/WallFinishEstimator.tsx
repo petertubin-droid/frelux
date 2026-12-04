@@ -103,19 +103,72 @@ const OPENING_DEFAULTS: Record<string, { w: number; h: number }> = {
   custom: { w: 1, h: 1 },
 };
 
-function makeOpenings(type: string, quantity: number): OpeningInput[] {
-  const d = OPENING_DEFAULTS[type] ?? OPENING_DEFAULTS.custom;
-  return [
-    {
-      id: uid(),
-      type: type as OpeningInput["type"],
-      widthM: d.w,
-      heightM: d.h,
-      quantity,
-      revealDepthM: 0,
-      deduct: true,
-    },
-  ];
+
+/**
+ * Spread a room's doors and windows across its walls.
+ *
+ * They used to be placed on wall A only, so a room with four openings could
+ * deduct them twice over from one wall (the engine clamps that wall's net area
+ * at zero) while walls B, C and D were measured solid. The total was therefore
+ * overstated whenever the openings were larger than one wall.
+ *
+ * Each opening is placed whole on the wall with the most room left for it, so a
+ * door is never split across a corner, and a wall is never given more opening
+ * than it has surface. If the room's openings exceed its whole wall area, the
+ * remainder goes to the largest wall and the engine reports a zero net there,
+ * which is the honest outcome for impossible input.
+ */
+export function distributeRoomOpenings(
+  walls: { lengthM: number; heightM: number }[],
+  units: { type: OpeningInput["type"]; widthM: number; heightM: number }[],
+): OpeningInput[][] {
+  const capacity = walls.map(
+    (wall) => Math.max(0, wall.lengthM) * Math.max(0, wall.heightM),
+  );
+  const placed: { type: OpeningInput["type"]; widthM: number; heightM: number }[][] =
+    walls.map(() => []);
+
+  for (const unit of units) {
+    const area = Math.max(0, unit.widthM) * Math.max(0, unit.heightM);
+    // Largest remaining capacity first, so the openings end up spread rather
+    // than stacked on whichever wall happens to be first.
+    let target = -1;
+    for (let i = 0; i < walls.length; i += 1) {
+      if (capacity[i] + 1e-9 < area) continue;
+      if (target === -1 || capacity[i] > capacity[target]) target = i;
+    }
+    if (target === -1) {
+      target = capacity.reduce(
+        (best, value, index) => (value > capacity[best] ? index : best),
+        0,
+      );
+    }
+    capacity[target] -= area;
+    placed[target].push(unit);
+  }
+
+  // One row per size and type, so the wall reads "2 doors" rather than two rows.
+  return placed.map((list, wallIndex) => {
+    const bySize = new Map<string, OpeningInput>();
+    for (const unit of list) {
+      const key = `${unit.type}-${unit.widthM}x${unit.heightM}`;
+      const existing = bySize.get(key);
+      if (existing) {
+        existing.quantity += 1;
+      } else {
+        bySize.set(key, {
+          id: `w${wallIndex}-${key}`,
+          type: unit.type,
+          widthM: unit.widthM,
+          heightM: unit.heightM,
+          quantity: 1,
+          revealDepthM: 0,
+          deduct: true,
+        });
+      }
+    }
+    return [...bySize.values()];
+  });
 }
 
 interface DraftRoom {
@@ -305,8 +358,26 @@ export default function WallFinishEstimator() {
       const L = unitToMeters(n(r.lengthM), unit);
       const W = unitToMeters(n(r.widthM), unit);
       const H = unitToMeters(n(r.heightM), unit);
-      const doors = makeOpenings("door", r.doors);
-      const windows = makeOpenings("window", r.windows);
+      // One unit per door and per window, at the page's standard sizes.
+      const openingUnits: {
+        type: OpeningInput["type"];
+        widthM: number;
+        heightM: number;
+      }[] = [
+        ...Array.from({ length: Math.max(0, Math.round(n(r.doors))) }, () => ({
+          type: "door" as const,
+          widthM: OPENING_DEFAULTS.door.w,
+          heightM: OPENING_DEFAULTS.door.h,
+        })),
+        ...Array.from(
+          { length: Math.max(0, Math.round(n(r.windows))) },
+          () => ({
+            type: "window" as const,
+            widthM: OPENING_DEFAULTS.window.w,
+            heightM: OPENING_DEFAULTS.window.h,
+          }),
+        ),
+      ];
       const wallDefs: {
         label: string;
         length: number;
@@ -333,6 +404,10 @@ export default function WallFinishEstimator() {
           surface: r.exteriorWalls > 3 ? "exterior" : "interior",
         },
       ];
+      const openingsByWall = distributeRoomOpenings(
+        wallDefs.map((wd) => ({ lengthM: wd.length, heightM: H })),
+        openingUnits,
+      );
       const walls: WallSpec[] = wallDefs.map((wd, wi) => {
         const system = wallSystems[0];
         const assemblyId =
@@ -342,8 +417,8 @@ export default function WallFinishEstimator() {
             : (system?.interiorFinishAssemblyId ?? assemblies[0]?.id)) ??
           assemblies[0]?.id ??
           "ng-interior-block-paint";
-        // openings land on wall A/B of the room (the first two)
-        const openings = wi === 0 ? [...doors, ...windows] : [];
+        // Every wall carries its share of the room's openings.
+        const openings = openingsByWall[wi] ?? [];
         return {
           id: `r${ri}-w${wi}`,
           label: wd.label,
@@ -847,9 +922,9 @@ export default function WallFinishEstimator() {
             ))}
             {rooms.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                Doors and windows deduct from wall A. Wall A is the first length
-                wall; exterior walls finish with the country's exterior
-                template.
+                Doors and windows are spread across the room's four walls, so
+                no single wall is over-deducted. Exterior walls finish with the
+                country's exterior template.
               </p>
             )}
           </section>
