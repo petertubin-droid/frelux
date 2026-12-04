@@ -45,18 +45,22 @@ test.describe("Calculators legacy route", () => {
 
   test("navigates to the paint calculator", async ({ page }) => {
     await dismissCookieBanner(page);
-    await page.goto("/construction-tools");
+    // The library is grouped by audience and build stage (bfc24ffd), so the
+    // finishes trade lives on its own category route, /tools/finishes.
+    await page.goto("/tools/finishes");
     await page.waitForLoadState("networkidle");
+    await expect(
+      page.getByRole("heading", { name: /^Materials & Finishes/ }),
+    ).toBeVisible();
 
-    // Scope to the finishes category section ("Materials & Finishes") so
-    // the locator targets the real card link. The search input is an
-    // input, not a link, and a fresh browser context has no
-    // "Recently used" chips that could duplicate the title.
+    // Scope to the page body so the navigation menu's own tool links cannot
+    // satisfy the locator; the card links straight to the calculator.
     await page
-      .getByRole("region", { name: "Materials & Finishes" })
-      .getByRole("link", { name: /Paint Calculator/ })
+      .getByRole("main")
+      .locator('a[href="/paint-calculator"]')
+      .first()
       .click();
-    await page.waitForLoadState("networkidle");
+    await page.waitForURL(/\/paint-calculator/);
     expect(page.url()).toContain("/paint-calculator");
   });
 });

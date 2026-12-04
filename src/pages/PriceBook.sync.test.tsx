@@ -97,10 +97,14 @@ describe("price book account sync on the page", () => {
     expect(screen.getByTestId("price-book-storage")).toHaveTextContent(
       /saved to your account and to this browser/i,
     );
-    // The account copy reached the browser copy, not only the screen.
-    expect(window.localStorage.getItem("frelux.price-book.v1") ?? "").toContain(
-      "gutter-per-meter",
-    );
+    // The account copy reached the browser copy, not only the screen. The
+    // browser copy is written by an effect after the merged book renders, so
+    // wait for it rather than reading storage in the same tick.
+    await waitFor(() => {
+      expect(
+        window.localStorage.getItem("frelux.price-book.v1") ?? "",
+      ).toContain("gutter-per-meter");
+    });
   });
 
   it("says the account copy did not update when the read fails", async () => {
