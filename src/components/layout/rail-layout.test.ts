@@ -69,9 +69,12 @@ describe("desktop rail geometry", () => {
     expect(navbar).toContain("lg:left-[var(--rail-w)]");
     expect(navbar).toContain("lg:w-[calc(100%-var(--rail-w))]");
     expect(layout).toContain("lg:pl-[var(--rail-w)]");
-    // Footer lives outside <main> and needs its own offset.
+    // Footer lives outside <main> and needs its own offset. It is lazy-loaded
+    // now, so the offset wrapper holds a Suspense boundary rather than the
+    // Footer element directly; the guard follows the offset, not the import
+    // style, and would still fail if the wrapper lost its padding.
     const footerOffset = layout.match(
-      /<div className="lg:pl-\[var\(--rail-w\)\]">\s*<Footer \/>/,
+      /<div className="lg:pl-\[var\(--rail-w\)\]">\s*<Suspense[^>]*>\s*<Footer \/>/,
     );
     expect(footerOffset).not.toBeNull();
   });

@@ -846,6 +846,12 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
       "US wood-frame takeoff: studs at 16 or 24 in o.c., 4x8 drywall with tape and compound, and asphalt shingles by the square, bundle and roll, with every coverage rate printed.",
     to: "/us-framing-drywall",
     navVisible: true,
+    // The assemblies are North American: studs on centre, 4 by 8 board,
+    // shingles by the square. Offering it in Lagos or Manchester would put a
+    // method those markets do not build beside tools that describe the ones they
+    // do. The page stays reachable by its URL for anyone bidding a US job from
+    // elsewhere.
+    markets: ["US", "CA"],
   },
   {
     slug: "stormwater-soakaway",
@@ -1117,7 +1123,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     audience: "builders",
     icon: Ruler,
     does: "Work out the Acrow props, bearers, deck and column restraint for slabs, beams and columns, bought or rented, before you pour.",
-    enters: "Slab, beam and column sizes, headroom, prop grid, deck and bearer system, and whether you buy or rent.",
+    enters:
+      "Slab, beam and column sizes, headroom, prop grid, deck and bearer system, and whether you buy or rent.",
     gets: "Prop size and count, a wet concrete load check, deck pieces, bearers, push-pull props and clamps, release oil, buy vs rent and bamboo comparisons.",
     heading: "Slab Props & Acrow Steel Formwork Calculator",
     lede: "Propping and formwork takeoff for slabs, beams and columns: Acrow prop size for your headroom, props counted where an erector sets them, a load check per prop, and purchase or hire pricing side by side.",
@@ -1136,7 +1143,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     audience: "builders",
     icon: Layers,
     does: "Size the external access scaffold for an elevation, in steel tube or bamboo.",
-    enters: "The elevation length and height, bay and lift spacing, deck width, ties and netting.",
+    enters:
+      "The elevation length and height, bay and lift spacing, deck width, ties and netting.",
     gets: "Standards, ledgers, transoms, boards, couplers or bamboo poles and lashings, wall ties, and cost at your rates.",
     heading: "External Scaffolding Estimator",
     lede: "Access scaffold takeoff for one elevation: steel tube and fitting or lashed bamboo, with the frame, the deck, the ties and the cost at your own rates.",

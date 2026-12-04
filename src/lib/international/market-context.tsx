@@ -145,6 +145,18 @@ export const BUILTIN_MARKET_PROFILES: MarketProfile[] = [
       screeding_mix: "Joint Compound / Sheetrock Skim Coat",
       tile_carton: "box",
       pop_bag: "drywall sheet (4x8)",
+      // The US trades this market actually buys in. Without these the labels
+      // fall back to bag-and-block vocabulary no American supplier quotes.
+      drywall_sheet: "4x8 gypsum board",
+      joint_compound: "joint compound (4.5 gal pail)",
+      joint_tape: "paper joint tape (500 ft roll)",
+      drywall_screw: "1-1/4 in drywall screws (1 lb box)",
+      framing_lumber: "2x4 stud (8 ft)",
+      shingle_bundle: "asphalt shingle bundle (3 per square)",
+      underlayment_roll: "roofing underlayment (400 sqft roll)",
+      roof_nail: "1-1/4 in roofing nails (coil)",
+      cmu_block: "8x8x16 concrete masonry unit",
+      mortar_bag: "80 lb mortar mix",
     },
     status: "active",
     inherits_from: null,
