@@ -53,6 +53,16 @@ export type GuidanceKey =
   | "days-on-site"
   | "paint-volume"
   | "paint-bucket-size"
+  | "tile-size"
+  | "tiles-per-box"
+  | "adhesive-coverage"
+  | "opening-area"
+  | "identical-rooms"
+  | "doors-count"
+  | "windows-count"
+  | "floors"
+  | "floor-to-floor-height"
+  | "wall-thickness"
   | "coping-projection"
   | "movement-joints"
   // Shared allowances
@@ -345,6 +355,91 @@ export const INPUT_GUIDANCE: Record<GuidanceKey, FieldGuidance> = {
     what: "The tin size you can actually buy. Paint is sold in fixed tins, so the litres a job needs get rounded up to whole tins of this size.",
     example: "A paint sold in 4 L, 10 L and 20 L tins: pick the 20 L.",
     why: "A tin size the shop does not stock gives a tidy litres figure and a shopping list you cannot fill.",
+  },
+  "tile-size": {
+    key: "tile-size",
+    label: "Tile size",
+    what: "The width and height of one tile, as printed on the box. A 600 by 600 tile is not the same purchase as a 300 by 300, even though both cover the same floor.",
+    example:
+      "A 600 mm by 600 mm floor tile: width 600, height 600, millimetres selected.",
+    why: "Tile size decides how many tiles cover the area and how many boxes you buy, because boxes are packed by piece, not by area.",
+  },
+  "tiles-per-box": {
+    key: "tiles-per-box",
+    label: "Tiles per box",
+    what: "How many tiles the supplier packs in one box. It is printed on the box, and it changes from one range to another even within the same shop.",
+    example:
+      "A 600 by 600 porcelain range often packs 4 tiles, which is 1.44 m² of floor.",
+    typical: "4",
+    why: "Boxes are what you buy. With the wrong count you either pay for tiles you do not need or stop short with a floor half laid.",
+  },
+  "adhesive-coverage": {
+    key: "adhesive-coverage",
+    label: "Adhesive coverage",
+    what: "How many square metres one bag of tile adhesive covers at the trowel size the tile needs. Larger tiles need a deeper bed, so they cover less.",
+    example:
+      "A 20 kg bag at a 6 mm bed covers about 5 m²; a 10 mm bed for a large tile covers about 3 m².",
+    typical: "5",
+    unit: "m²/bag",
+    why: "Coverage decides the bag count. Quoting the bag's best-case figure on a large tile leaves you short mid-job.",
+  },
+  "opening-area": {
+    key: "opening-area",
+    label: "Door and window opening area",
+    what: "The total area of the doors and windows in the walls you are measuring, so the tiling or painting skips them instead of covering them twice.",
+    example:
+      "One door 0.9 m by 2.1 m plus a window 1.2 m by 1.2 m: about 3.3 m² in total.",
+    why: "Openings are deducted from the wall area. Leaving them in overstates the tiles or paint by the area of every door and window in the room.",
+  },
+  "identical-rooms": {
+    key: "identical-rooms",
+    label: "Number of identical rooms",
+    what: "How many rooms have exactly the same dimensions. Set it once instead of measuring the same bedroom three times.",
+    example: "Three identical bedrooms: enter 3, having measured one.",
+    typical: "1",
+    why: "It multiplies the whole room, so a room that is only roughly the same size should be measured on its own line.",
+  },
+  "doors-count": {
+    key: "doors-count",
+    label: "Doors",
+    what: "How many doors are in the walls you are measuring. Each one is an opening that is deducted from the wall area.",
+    example: "A bedroom with one door to the corridor: 1.",
+    typical: "1",
+    why: "Counted doors remove their area from the wall. A door left in the count adds paint or tiles for a surface that is not there.",
+  },
+  "windows-count": {
+    key: "windows-count",
+    label: "Windows",
+    what: "How many windows are in the walls you are measuring, counted the same way as doors.",
+    example: "A living room with two windows: 2.",
+    why: "Each window is deducted from the wall area. Wide windows make a large difference on a small room.",
+  },
+  floors: {
+    key: "floors",
+    label: "Number of floors",
+    what: "How many floors the building has above the ground floor level you are measuring from.",
+    example: "A ground plus two storey house: 2.",
+    typical: "1",
+    why: "It multiplies the floor area and the wall area, so a bungalow entered as two floors doubles the whole estimate.",
+  },
+  "floor-to-floor-height": {
+    key: "floor-to-floor-height",
+    label: "Floor-to-floor height",
+    what: "The vertical distance from one finished floor level to the next, which includes the structure and the screed, not just the clear room height.",
+    example:
+      "A 3.0 m floor-to-floor gives about 2.7 m of clear room once slab and finishes are in.",
+    typical: "3",
+    unit: "m",
+    why: "It sets the wall area on every floor. Using the clear room height instead of the floor-to-floor understates the walls and the blockwork.",
+  },
+  "wall-thickness": {
+    key: "wall-thickness",
+    label: "External wall thickness",
+    what: "The total thickness of the external wall as built, including any cavity, insulation or render that is part of the wall.",
+    example: "A 225 mm block wall with 15 mm render each side: about 255 mm.",
+    typical: "225",
+    unit: "mm",
+    why: "Thickness is what turns wall area into blocks or concrete. A single-skin figure used on a cavity wall understates the material.",
   },
 };
 

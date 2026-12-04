@@ -20,6 +20,10 @@ import AdSlot from "@/components/ui/AdSlot";
 import {} from "@/components/seo/SeoSections";
 import ToolShell from "@/components/tools/ToolShell";
 import { track } from "@/lib/analytics";
+import {
+  FieldHelper,
+  type GuidanceKey,
+} from "@/components/calculators/InputHelper";
 
 const METRES_PER_FOOT = 0.3048;
 const INITIAL_WALL: WallpaperWallInput = {
@@ -674,6 +678,7 @@ export default function WallpaperCalculator() {
                         />
                         <NumberField
                           label="Doors"
+                          help="doors-count"
                           value={wall.doors}
                           min="0"
                           step="1"
@@ -683,6 +688,7 @@ export default function WallpaperCalculator() {
                         />
                         <NumberField
                           label="Windows"
+                          help="windows-count"
                           value={wall.windows}
                           min="0"
                           step="1"
@@ -1343,18 +1349,23 @@ const inputClass =
 function Field({
   label,
   hint,
+  help,
   children,
 }: {
   label: string;
   hint?: string;
+  help?: GuidanceKey;
   children: React.ReactNode;
 }) {
   return (
-    <label className="block text-sm font-medium text-foreground">
-      {label}
-      {children}
-      <span className="sr-only">{hint}</span>
-    </label>
+    <div className="block">
+      <label className="block text-sm font-medium text-foreground">
+        {label}
+        {children}
+        <span className="sr-only">{hint}</span>
+      </label>
+      {help ? <FieldHelper guidance={help} /> : null}
+    </div>
   );
 }
 function NumberField({
@@ -1364,6 +1375,7 @@ function NumberField({
   step,
   onChange,
   disabled = false,
+  help,
 }: {
   label: string;
   value: number;
@@ -1371,22 +1383,26 @@ function NumberField({
   step: string;
   onChange: (value: number) => void;
   disabled?: boolean;
+  help?: GuidanceKey;
 }) {
   return (
-    <label className="block text-sm font-medium text-foreground">
-      {label}
-      <input
-        className={`${inputClass} mt-1.5`}
-        type="number"
-        value={Number.isFinite(value) ? Number(value.toFixed(3)) : 0}
-        min={min}
-        step={step}
-        disabled={disabled}
-        onChange={(event) =>
-          onChange(Math.max(0, Number(event.target.value) || 0))
-        }
-      />
-    </label>
+    <div className="block">
+      <label className="block text-sm font-medium text-foreground">
+        {label}
+        <input
+          className={`${inputClass} mt-1.5`}
+          type="number"
+          value={Number.isFinite(value) ? Number(value.toFixed(3)) : 0}
+          min={min}
+          step={step}
+          disabled={disabled}
+          onChange={(event) =>
+            onChange(Math.max(0, Number(event.target.value) || 0))
+          }
+        />
+      </label>
+      {help ? <FieldHelper guidance={help} /> : null}
+    </div>
   );
 }
 function ResultMetric({ label, value }: { label: string; value: string }) {

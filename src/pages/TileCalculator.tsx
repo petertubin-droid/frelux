@@ -130,6 +130,10 @@ import MissingFieldsNotice from "@/components/ui/MissingFieldsNotice";
 import { useCalculatorFeedback } from "@/hooks/useCalculatorFeedback";
 import { tx } from "@/lib/i18n";
 import { NearbySuppliersLink } from "@/components/map/NearbySuppliersLink";
+import {
+  FieldHelper,
+  type GuidanceKey,
+} from "@/components/calculators/InputHelper";
 const ADVANCED_FEATURES = [
   "AI-powered project analysis & breakdown",
   "Smart cost optimization recommendations",
@@ -1058,6 +1062,7 @@ export default function TileCalculator({
               <Field
                 label="Tile size"
                 hint="Select a standard size or enter custom dimensions"
+                help="tile-size"
               >
                 <select
                   onChange={(e) => onTileSizeChange(e.target.value)}
@@ -2193,12 +2198,14 @@ function Field({
   hint,
   suffix,
   error,
+  help,
   children,
 }: {
   label: string;
   hint?: string;
   suffix?: string;
   error?: string;
+  help?: GuidanceKey;
   children: ReactNode;
 }) {
   const errorId = `${label.toLowerCase().replace(/\s+/g, "-")}-error`;
@@ -2209,40 +2216,43 @@ function Field({
       } as Record<string, unknown>)
     : children;
   return (
-    <label className="block">
-      <span className="block text-sm font-semibold text-card-foreground">
-        {label}
-      </span>
-      {hint && (
-        <span className="mt-0.5 block text-xs text-muted-foreground">
-          {hint}
+    <div className="block">
+      <label className="block">
+        <span className="block text-sm font-semibold text-card-foreground">
+          {label}
         </span>
-      )}
-      <div
-        className={classNames(
-          "relative mt-1.5",
-          error &&
-            "[&_.input-field]:border-red-400 [&_.input-field]:focus:border-red-500 [&_.input-field]:focus:ring-red-300/40 dark:[&_.input-field]:border-red-500/60 dark:[&_.input-field]:focus:border-red-400",
-        )}
-      >
-        {decoratedChildren}
-        {suffix && (
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-            {suffix}
+        {hint && (
+          <span className="mt-0.5 block text-xs text-muted-foreground">
+            {hint}
           </span>
         )}
-      </div>
-      {error && (
-        <span
-          id={errorId}
-          role="alert"
-          className="mt-1 flex items-center gap-1 text-xs text-red-600"
+        <div
+          className={classNames(
+            "relative mt-1.5",
+            error &&
+              "[&_.input-field]:border-red-400 [&_.input-field]:focus:border-red-500 [&_.input-field]:focus:ring-red-300/40 dark:[&_.input-field]:border-red-500/60 dark:[&_.input-field]:focus:border-red-400",
+          )}
         >
-          <AlertCircle aria-hidden="true" className="h-3 w-3 shrink-0" />
-          {error}
-        </span>
-      )}
-    </label>
+          {decoratedChildren}
+          {suffix && (
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+              {suffix}
+            </span>
+          )}
+        </div>
+        {error && (
+          <span
+            id={errorId}
+            role="alert"
+            className="mt-1 flex items-center gap-1 text-xs text-red-600"
+          >
+            <AlertCircle aria-hidden="true" className="h-3 w-3 shrink-0" />
+            {error}
+          </span>
+        )}
+      </label>
+      {help ? <FieldHelper guidance={help} /> : null}
+    </div>
   );
 }
 

@@ -115,7 +115,7 @@ describe("mix presets", () => {
  * pass measured (it looked for one CSS class), so this number went up when the
  * audit got honest. It only falls from here.
  */
-const UNGUIDED_PAGE_BACKLOG = 71;
+const UNGUIDED_PAGE_BACKLOG = 66;
 
 describe("input guidance coverage", () => {
   const report = JSON.parse(

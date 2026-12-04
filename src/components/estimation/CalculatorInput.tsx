@@ -7,6 +7,10 @@ import {
   FormMessage,
 } from "@/components/ui/shadcn/form";
 import { cn } from "@/lib/cn";
+import {
+  FieldHelper,
+  type GuidanceKey,
+} from "@/components/calculators/InputHelper";
 
 export interface CalculatorInputProps {
   id?: string;
@@ -21,6 +25,8 @@ export interface CalculatorInputProps {
   max?: number | string;
   step?: number | string;
   hint?: string;
+  /** Registry key for the shared input helper shown under the field. */
+  help?: GuidanceKey;
   error?: string;
   required?: boolean;
   disabled?: boolean;
@@ -48,6 +54,7 @@ export const CalculatorInput = React.forwardRef<
       max,
       step,
       hint,
+      help,
       error,
       required,
       disabled,
@@ -106,6 +113,7 @@ export const CalculatorInput = React.forwardRef<
           </div>
         </FormControl>
         {hint && !error && <FormDescription>{hint}</FormDescription>}
+        {help ? <FieldHelper guidance={help} /> : null}
         {error && <FormMessage>{error}</FormMessage>}
       </FormItem>
     );

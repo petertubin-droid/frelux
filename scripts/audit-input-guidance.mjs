@@ -27,10 +27,11 @@ const NOT_A_CALCULATOR = new Set([
 ]);
 
 const GUIDED_MARKERS = [
-  /\bhelp=\{?["']/, // help prop on the shared fields
-  /FieldHelper/, // the helper rendered directly
-  /MixRatioField/, // the mix control explains itself
-  /GuidedField/,
+  /\bhelp="/, // a registry key passed to a field
+  /guidance="/, // a helper rendered with a key
+  /<FieldHelper/, // the helper rendered directly
+  /<MixRatioField/, // the mix control explains itself
+  /<GuidedField/,
 ];
 
 function pageFiles() {

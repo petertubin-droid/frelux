@@ -1,6 +1,9 @@
 import { BuildingTemplateSelector } from "@/components/measurement/BuildingTemplateSelector";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
-import { findBuildingPreset, presetFootprint } from "@/lib/measurement/building-presets";
+import {
+  findBuildingPreset,
+  presetFootprint,
+} from "@/lib/measurement/building-presets";
 import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
 import { supabase } from "@/lib/supabase";
 import type { OpeningGroup } from "@/lib/estimation/openings";
@@ -119,6 +122,10 @@ import { Button } from "@/components/ui/shadcn/button";
 import { useEngineAccess } from "@/lib/use-engine-access";
 import { EnginePreviewLock } from "@/components/premium/EnginePreviewLock";
 import { useLanguage } from "@/lib/i18n";
+import {
+  FieldHelper,
+  type GuidanceKey,
+} from "@/components/calculators/InputHelper";
 
 const PHASES = [
   {
@@ -271,6 +278,7 @@ function Field({
   error,
   required,
   className,
+  help,
 }: {
   id?: string;
   label: string;
@@ -286,6 +294,7 @@ function Field({
   error?: string;
   required?: boolean;
   className?: string;
+  help?: GuidanceKey;
 }) {
   // A number field keeps its own draft so an emptied box stays empty. The
   // page commits `parseFloat(v) || 0`, which would otherwise paint "0" back
@@ -311,6 +320,7 @@ function Field({
         error={error}
         required={required}
         className={className}
+        help={help}
         value={draft}
         onChange={(raw) => {
           setEditing(true);
@@ -334,6 +344,7 @@ function Field({
       onChange={onChange}
       type={type}
       unit={unit}
+      help={help}
       placeholder={placeholder}
       step={step}
       min={min}
@@ -591,8 +602,12 @@ export default function BuildToRoofEstimator({
           building_length: parseFloat((fp.lengthM * perUnit).toFixed(1)),
           building_width: parseFloat((fp.widthM * perUnit).toFixed(1)),
           number_of_floors: fp.storeys,
-          floor_to_floor_height: parseFloat((fp.wallHeightM * perUnit).toFixed(1)),
-          external_wall_thickness: parseFloat((fp.wallThicknessM * perUnit).toFixed(2)),
+          floor_to_floor_height: parseFloat(
+            (fp.wallHeightM * perUnit).toFixed(1),
+          ),
+          external_wall_thickness: parseFloat(
+            (fp.wallThicknessM * perUnit).toFixed(2),
+          ),
           roof_pitch: fp.roofPitchDeg,
           roof_type: fp.roofType,
         }));
@@ -611,7 +626,14 @@ export default function BuildToRoofEstimator({
     if (state?.mathematicalElevationPatch || state?.buildingPresetId) {
       navigate(location.pathname, { replace: true, state: null });
     }
-  }, [location.pathname, location.state, navigate, marketCode, input.measurement_unit, setBuilding]);
+  }, [
+    location.pathname,
+    location.state,
+    navigate,
+    marketCode,
+    input.measurement_unit,
+    setBuilding,
+  ]);
 
   // Draft persistence and recovery hook
   const {
@@ -1367,22 +1389,39 @@ export default function BuildToRoofEstimator({
                               <BuildingTemplateSelector
                                 marketCode={marketCode}
                                 selectedPresetId={selectedPresetId}
-                                unit={input.measurement_unit === "ft" ? "feet" : "meters"}
+                                unit={
+                                  input.measurement_unit === "ft"
+                                    ? "feet"
+                                    : "meters"
+                                }
                                 onSelectPreset={(preset, footprint) => {
                                   setSelectedPresetId(preset.id);
-                                  const perUnit = input.measurement_unit === "ft" ? 1 / 0.3048 : 1;
+                                  const perUnit =
+                                    input.measurement_unit === "ft"
+                                      ? 1 / 0.3048
+                                      : 1;
                                   setInput((prev) => ({
                                     ...prev,
-                                    project_name: prev.project_name || preset.label,
-                                    building_type: footprint.buildingType as BuildingType,
-                                    building_length: parseFloat((footprint.lengthM * perUnit).toFixed(1)),
-                                    building_width: parseFloat((footprint.widthM * perUnit).toFixed(1)),
+                                    project_name:
+                                      prev.project_name || preset.label,
+                                    building_type:
+                                      footprint.buildingType as BuildingType,
+                                    building_length: parseFloat(
+                                      (footprint.lengthM * perUnit).toFixed(1),
+                                    ),
+                                    building_width: parseFloat(
+                                      (footprint.widthM * perUnit).toFixed(1),
+                                    ),
                                     number_of_floors: footprint.storeys,
                                     floor_to_floor_height: parseFloat(
-                                      (footprint.wallHeightM * perUnit).toFixed(1),
+                                      (footprint.wallHeightM * perUnit).toFixed(
+                                        1,
+                                      ),
                                     ),
                                     external_wall_thickness: parseFloat(
-                                      (footprint.wallThicknessM * perUnit).toFixed(2),
+                                      (
+                                        footprint.wallThicknessM * perUnit
+                                      ).toFixed(2),
                                     ),
                                     roof_pitch: footprint.roofPitchDeg,
                                     roof_type: footprint.roofType,
@@ -1390,15 +1429,24 @@ export default function BuildToRoofEstimator({
                                 }}
                                 onClear={() => setSelectedPresetId("")}
                                 onApplyMeasuredBuilding={(envelope) => {
-                                  const perUnit = input.measurement_unit === "ft" ? 1 / 0.3048 : 1;
+                                  const perUnit =
+                                    input.measurement_unit === "ft"
+                                      ? 1 / 0.3048
+                                      : 1;
                                   setInput((prev) => ({
                                     ...prev,
-                                    building_length: parseFloat((envelope.lengthM * perUnit).toFixed(1)),
-                                    building_width: parseFloat((envelope.widthM * perUnit).toFixed(1)),
+                                    building_length: parseFloat(
+                                      (envelope.lengthM * perUnit).toFixed(1),
+                                    ),
+                                    building_width: parseFloat(
+                                      (envelope.widthM * perUnit).toFixed(1),
+                                    ),
                                     ...(envelope.heightM !== null
                                       ? {
                                           floor_to_floor_height: parseFloat(
-                                            (envelope.heightM * perUnit).toFixed(1),
+                                            (
+                                              envelope.heightM * perUnit
+                                            ).toFixed(1),
                                           ),
                                         }
                                       : {}),
@@ -1448,6 +1496,7 @@ export default function BuildToRoofEstimator({
                             />
                             <Field
                               label="Number of floors"
+                              help="floors"
                               type="number"
                               value={input.number_of_floors}
                               onChange={(v) =>
@@ -1524,6 +1573,7 @@ export default function BuildToRoofEstimator({
                           />
                           <Field
                             label="Floor-to-floor height"
+                            help="floor-to-floor-height"
                             unit={input.measurement_unit}
                             value={input.floor_to_floor_height}
                             onChange={(v) =>
@@ -1536,6 +1586,7 @@ export default function BuildToRoofEstimator({
                           />
                           <Field
                             label="External wall thickness"
+                            help="wall-thickness"
                             unit={input.measurement_unit}
                             value={input.wall_thickness}
                             onChange={(v) =>

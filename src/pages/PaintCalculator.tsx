@@ -193,6 +193,10 @@ import { useWasteBridge } from "@/lib/waste/use-waste-settings";
 import DisplayPreferencesBar from "@/components/measurement/DisplayPreferencesBar";
 import { stageStudioImport } from "@/lib/document-studio";
 import { NumericInput } from "@/components/ui/NumericInput";
+import {
+  FieldHelper,
+  type GuidanceKey,
+} from "@/components/calculators/InputHelper";
 
 export default function PaintCalculator({
   embedded = false,
@@ -1652,6 +1656,7 @@ function Step2({
           <div className="mt-4 max-w-xs">
             <Field
               label="Number of identical rooms"
+              help="identical-rooms"
               hint="Painting 5 identical bedrooms? Set 5 and buy for all at once."
               error={errors.roomCount}
             >
@@ -3032,12 +3037,14 @@ function Field({
   suffix,
   hint,
   error,
+  help,
   children,
 }: {
   label: string;
   suffix?: string;
   hint?: string;
   error?: string;
+  help?: GuidanceKey;
   children: ReactNode;
 }) {
   const errorId = `${label.toLowerCase().replace(/\s+/g, "-")}-error`;
@@ -3048,39 +3055,42 @@ function Field({
       } as Record<string, unknown>)
     : children;
   return (
-    <label className="block">
-      <span className="block text-sm font-semibold text-card-foreground">
-        {label}
-      </span>
-      {hint && (
-        <span className="mt-0.5 block text-xs text-muted-foreground">
-          {hint}
+    <div className="block">
+      <label className="block">
+        <span className="block text-sm font-semibold text-card-foreground">
+          {label}
         </span>
-      )}
-      <div
-        className={classNames(
-          "relative mt-1.5",
-          error &&
-            "[&_.input-field]:border-red-400 [&_.input-field]:focus:border-red-500 [&_.input-field]:focus:ring-red-300/40 dark:[&_.input-field]:border-red-500/60 dark:[&_.input-field]:focus:border-red-400",
-        )}
-      >
-        {decoratedChildren}
-        {suffix && (
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-            {suffix}
+        {hint && (
+          <span className="mt-0.5 block text-xs text-muted-foreground">
+            {hint}
           </span>
         )}
-      </div>
-      {error && (
-        <span
-          id={errorId}
-          role="alert"
-          className="mt-1 flex items-center gap-1 text-xs text-red-600"
+        <div
+          className={classNames(
+            "relative mt-1.5",
+            error &&
+              "[&_.input-field]:border-red-400 [&_.input-field]:focus:border-red-500 [&_.input-field]:focus:ring-red-300/40 dark:[&_.input-field]:border-red-500/60 dark:[&_.input-field]:focus:border-red-400",
+          )}
         >
-          <AlertCircle aria-hidden="true" className="h-3 w-3 shrink-0" />
-          {error}
-        </span>
-      )}
-    </label>
+          {decoratedChildren}
+          {suffix && (
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+              {suffix}
+            </span>
+          )}
+        </div>
+        {error && (
+          <span
+            id={errorId}
+            role="alert"
+            className="mt-1 flex items-center gap-1 text-xs text-red-600"
+          >
+            <AlertCircle aria-hidden="true" className="h-3 w-3 shrink-0" />
+            {error}
+          </span>
+        )}
+      </label>
+      {help ? <FieldHelper guidance={help} /> : null}
+    </div>
   );
 }

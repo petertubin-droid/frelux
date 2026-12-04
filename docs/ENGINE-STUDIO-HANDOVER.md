@@ -441,9 +441,19 @@ The implicit label-to-input association survives because the input stays
 inside the label. Keep the existing `suffix` and `error` markup; only the
 wrapper element changes.
 
-Still to convert: PaintCalculator (35 inputs), TileCalculator (14),
-TileCostEstimator (14), FoundationCalculator (11), WallFinishEstimator (11),
-FinishEstimator (9), TyroleneEstimator, AiColorAssistant, MaterialAdvisor.
+Converted in the third pass: TileCalculator, TileCostEstimator,
+PaintCalculator, BuildToRoofEstimator and WallpaperCalculator, plus a `help`
+prop on the shared `CalculatorInput` that BuildToRoof renders through. The
+audit now reads sixteen guided and sixty six to go.
+
+Two audit corrections worth knowing: an import of `FieldHelper` is not
+coverage, so the marker now requires a real `help="key"` or a rendered helper;
+and free-text description boxes are not counted at all, because they need an
+example rather than a unit explained.
+
+Still to convert: FoundationCalculator (11 inputs), WallFinishEstimator (11),
+FinishEstimator (9), BoqGenerator, BoqStudio, BeamAnalysis, and the rest of the
+sixty six the audit lists.
 These are the larger bespoke pages, so each is a pass of its own. Add the key
 to `INPUT_GUIDANCE` first, then the prop; the registry test enforces the copy
 rules (no currency, no tax rate, numeric typicals are numbers).

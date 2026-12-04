@@ -76,6 +76,10 @@ import UnitToggle from "@/components/measurement/UnitToggle";
 import { useLanguage } from "@/lib/i18n";
 import { NearbySuppliersLink } from "@/components/map/NearbySuppliersLink";
 import {
+  FieldHelper,
+  type GuidanceKey,
+} from "@/components/calculators/InputHelper";
+import {
   ACTION_BTN,
   ACTION_BTN_PRIMARY,
 } from "@/components/calculators/CalculatorActions";
@@ -708,7 +712,7 @@ export default function TileCostEstimator({
 
             <Section title={t("Tile specifications")}>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Tile width (mm)">
+                <Field label="Tile width (mm)" help="tile-size">
                   <input
                     type="number"
                     min={1}
@@ -730,7 +734,7 @@ export default function TileCostEstimator({
                     className="input-field dark:bg-card dark:border-white/10"
                   />
                 </Field>
-                <Field label="Tiles per box">
+                <Field label="Tiles per box" help="tiles-per-box">
                   <input
                     type="number"
                     min={1}
@@ -1300,32 +1304,37 @@ function Field({
   label,
   hint,
   suffix,
+  help,
   children,
 }: {
   label: string;
   hint?: string;
   suffix?: string;
+  help?: GuidanceKey;
   children: ReactNode;
 }) {
   return (
-    <label className="block">
-      <span className="block text-sm font-semibold text-card-foreground dark:text-muted-foreground/60">
-        {label}
-      </span>
-      {hint && (
-        <span className="mt-0.5 block text-xs text-muted-foreground">
-          {hint}
+    <div className="block">
+      <label className="block">
+        <span className="block text-sm font-semibold text-card-foreground dark:text-muted-foreground/60">
+          {label}
         </span>
-      )}
-      <div className="relative mt-1.5">
-        {children}
-        {suffix && (
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-            {suffix}
+        {hint && (
+          <span className="mt-0.5 block text-xs text-muted-foreground">
+            {hint}
           </span>
         )}
-      </div>
-    </label>
+        <div className="relative mt-1.5">
+          {children}
+          {suffix && (
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+              {suffix}
+            </span>
+          )}
+        </div>
+      </label>
+      {help ? <FieldHelper guidance={help} /> : null}
+    </div>
   );
 }
 
