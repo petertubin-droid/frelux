@@ -415,9 +415,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     to: "/screeding-calculator",
     benefit: "Quantity & cost",
     navVisible: true,
-    seoTitle: "Screeding Calculator, Wall Screeding Quantity & Cost",
+    seoTitle: "Screeding Calculator: Wall Screed Bags, Putty & Cost",
     seoDescription:
-      "Free FRELUX screeding calculator. Calculate wall screeding surface area in m², material requirements, and cost estimates with verified material prices.",
+      "Calculate wall screeding bags, putty and finishing materials from your wall area, then price them at local rates. Free, no account needed.",
   },
   {
     slug: "finish",
@@ -452,9 +452,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Material breakdown (cement, mesh, boards) and total cost estimate.",
     heading: "POP Ceiling Calculator",
     eyebrow: "Calculator",
-    seoTitle: "POP Ceiling Calculator, Material Quantity & Cost Estimate",
+    seoTitle: "POP Ceiling Calculator: POP Cement Bags, Mesh & Cost",
     seoDescription:
-      "Free FRELUX POP ceiling calculator. Calculate POP cement, fibreglass mesh, and material quantities. Get a full cost estimate with verified material prices.",
+      "How many bags of POP cement does your room need? Enter the ceiling size to get POP bags, fibreglass mesh, boards and total cost. Free, no account.",
     to: "/pop-ceiling-calculator",
     benefit: "Materials & cost",
     // POP is the West African plasterboard ceiling trade. A US visitor calls
@@ -475,9 +475,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Tile Calculator",
     lede: "Calculate tile quantity, boxes, waste, adhesive, grout, and cost, all in one place.",
     eyebrow: "Calculator",
-    seoTitle: "Tile Calculator, Tile Quantity, Boxes & Cost Estimate",
+    seoTitle: "Tile Calculator: How Many Tiles, Boxes, Adhesive & Grout",
     seoDescription:
-      "Free FRELUX tile calculator. Calculate tile quantity, boxes, adhesive, grout, and full installation cost with verified material prices.",
+      "Enter the floor or wall size and tile dimensions to get tiles, boxes, adhesive and grout bags with wastage, plus the total cost. Free, no account needed.",
     to: "/tile-calculator",
     benefit: "Boxes · Adhesive · Cost",
     navVisible: true,
@@ -584,9 +584,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Plastering Calculator",
     to: "/plastering-calculator",
     navVisible: true,
-    seoTitle: "Plastering & Rendering Calculator – Cement & Sand | FRELUX",
+    seoTitle: "Plastering Calculator: Cement & Sand Bags for Walls | FRELUX",
     seoDescription:
-      "Estimate plastering and rendering cement, sand and water for internal or external walls. Enter wall area and coat thickness to get bags and quantities.",
+      "How many bags of cement for plastering? Enter wall area, coat thickness and mix to get cement bags, sand and water for internal plaster or external render.",
   },
   {
     slug: "drywall-calculator",
@@ -638,6 +638,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
   },
   {
     slug: "septic-sizing-calculator",
+    seoDescription: "Work out preliminary septic tank working and total volumes, plus an indicative soakaway absorption area, from explicit local design inputs.",
+    seoTitle: "Septic Tank & Soakaway Size Calculator | FRELUX",
     title: "Septic & Soakaway Worksheet",
     category: "services",
     audience: "engineers",
@@ -690,6 +692,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
   },
   {
     slug: "temporary-works-calculator",
+    seoDescription: "Estimate formwork contact area, plywood sheet allowance and a simplified scaffold grid from your element dimensions.",
+    seoTitle: "Formwork Calculator: Contact Area & Plywood Sheets | FRELUX",
     title: "Formwork & Temporary Works",
     category: "structure",
     audience: "builders",
@@ -746,7 +750,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Blueprint & PDF Plan Takeoff",
     lede: "Calibrate a drawing, trace linear and area quantities, count items, and export an editable takeoff schedule.",
     eyebrow: "Construction quantity tools",
-    seoTitle: "Blueprint & Plan Takeoff | FRELUX",
+    seoTitle: "Blueprint Takeoff: Measure Areas & Lengths from PDF Plans",
     seoDescription:
       "Calibrate a construction drawing, trace linear and area quantities, count items, and export an editable takeoff schedule.",
     to: "/blueprint-takeoff",
@@ -786,9 +790,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     eyebrow: "Foundation to roof",
     lede: "Foundation, block walls, structural frame and roof in one estimate, with engineer-ready material schedules and a verified price book behind every rate.",
     seoTitle:
-      "Build-to-Roof Estimator, Construction Planning & Budgeting | FRELUX",
+      "Building Cost Calculator: Foundation to Roof | FRELUX",
     seoDescription:
-      "Planning and budgeting estimate for building from foundation to roof. Configure dimensions, materials, and prices. Actual requirements and costs may vary based on location, current material prices, building design, site conditions, and professional specifications.",
+      "Estimate what it costs to build: blocks, concrete, steel, roofing and more from foundation to roof, at local rates. A planning estimate to check locally.",
     to: "/build-to-roof-estimator",
     benefit: "Foundation to roof",
     featured: true,
@@ -806,9 +810,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Structural Engineering Calculator",
     lede: "Size a beam, column or slab from its span and load, see the formula behind every number, and check the section you land on. Preliminary sizing only: a licensed structural engineer must verify anything that gets built.",
     eyebrow: "Engineering Tool",
-    seoTitle: "Structural Calculator | FRELUX",
+    seoTitle: "Concrete Calculator: Cement, Sand & Granite for Slabs, Beams",
     seoDescription:
-      "Preliminary beam, column, and slab sizing estimates with formula transparency. Not a certified structural design or code-compliance check.",
+      "Calculate concrete volume, mix ratio, cement bags, sand, granite and reinforcement for slabs, beams, columns and lintels. Preliminary, not certified design.",
     to: "/structural-calculator",
     navVisible: true,
   },
@@ -1110,9 +1114,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Foundation Design Calculator",
     lede: "Preliminary strip, pad, and raft sizing estimates using assumed or user-entered soil bearing capacity. Not a certified geotechnical or structural design or code-compliance check.",
     eyebrow: "Engineering Tool",
-    seoTitle: "Foundation Design Calculator | FRELUX",
+    seoTitle: "Foundation Calculator: Strip, Pad & Raft Sizing and Cost",
     seoDescription:
-      "Preliminary strip, pad, and raft foundation sizing estimates. Not a certified geotechnical or structural design, and not a jurisdictional code-compliance check.",
+      "Size a strip, pad or raft foundation and get dimensions, excavation, concrete and cost. A preliminary estimate, not a certified geotechnical design.",
     to: "/foundation-calculator",
     navVisible: true,
   },
@@ -1382,6 +1386,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
   },
   {
     slug: "reinforcement",
+    seoDescription: "Calculate rebar lengths, steel weight in tonnes and binding wire for structural elements, with the cost of the steel at your market's rates.",
+    seoTitle: "Rebar Calculator: Steel Tonnage & Binding Wire | FRELUX",
     title: "Reinforcement / Steel",
     category: "structure",
     audience: "builders",
@@ -1595,7 +1601,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "A professional BOQ document ready to share or export.",
     heading: "BOQ / Quote Generator",
     lede: "Assemble your saved FRELUX estimates into one professional, client-ready Bill of Quantities. VAT and contingency come from database-configured rates: every line stays traceable to its source.",
-    seoTitle: "BOQ / Quote Generator: FRELUX",
+    seoTitle: "BOQ Generator: Bill of Quantities & Quote Maker | FRELUX",
     seoDescription:
       "Turn saved FRELUX estimates into a professional, client-ready Bill of Quantities with database-configured VAT and contingency rates.",
     to: "/boq-generator",
@@ -1613,7 +1619,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     to: "/labour-estimator",
     heading: "Labour & Crew Estimator",
     lede: "Worker-days and crew duration for a quantity of work, from verified productivity rates with verifiable sources. The site-efficiency loss is shown as a separate line: never folded into the base rate: and calendar days are always whole days.",
-    seoTitle: "Labour & Crew Estimator: FRELUX",
+    seoTitle: "Labour Cost Calculator: Crew Size, Days & Cost | FRELUX",
     seoDescription:
       "Estimate worker-days and crew duration for any finishing task from verified, verifiable productivity rates.",
     navVisible: true,
@@ -1629,7 +1635,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Correct selling price and the profit you will make.",
     heading: "Profit Margin Calculator",
     lede: "Build a complete bid cost from direct costs, labor hours and weekly overhead, or enter one base cost. Apply a configured profit preset and distinguish markup on cost from margin on price. VAT is added only from a configured rate, never guessed.",
-    seoTitle: "Profit Margin Calculator: FRELUX",
+    seoTitle: "Profit Margin & Markup Calculator for Contractors | FRELUX",
     seoDescription:
       "Price any base cost deterministically from verified margin presets, with the markup-on-cost vs margin-on-price distinction made explicit.",
     to: "/margin-calculator",
@@ -1665,7 +1671,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "A monthly cash-flow timeline so you never run dry mid-project.",
     heading: "Cash-Flow Timeline",
     lede: "Phased payment schedule for an estimate total, from verified milestone templates. Milestone percentages must sum to exactly 100%: FRELUX refuses anything else rather than silently adjusting your payment plan.",
-    seoTitle: "Cash-Flow Timeline: FRELUX",
+    seoTitle: "Construction Cash Flow Calculator: Payment Schedule",
     seoDescription:
       "Generate a deterministic phased payment schedule for any estimate total from verified milestone templates.",
     to: "/cash-flow-timeline",
@@ -1682,7 +1688,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Local price index to adjust any estimate to your region.",
     heading: "Regional Cost Index",
     lede: "State-by-state labour and material cost factors, verified from verifiable sources. Apply them to any base cost to see location-accurate totals. When a state has no configured index the engine falls back to the national baseline and tells you: it never guesses a multiplier.",
-    seoTitle: "Regional Cost Index: FRELUX",
+    seoTitle: "Regional Construction Cost Index by State | FRELUX",
     seoDescription:
       "Location-adjusted costing using Nigerian state and regional labour and material cost factors. Coverage is specific to available index data.",
     to: "/regional-cost-index",
@@ -1718,7 +1724,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Construction Sequence & DAG Execution",
     lede: "Directed Acyclic Graph (DAG) task network, Critical Path Method (CPM), and multi-trade parallel execution waves conforming to ISO 21502 and PMI PMBOK® standards.",
     eyebrow: "Orchestration & Planning",
-    seoTitle: "Construction Sequence & DAG Parallel Execution | FRELUX",
+    seoTitle: "Construction Sequence Planner: Order of Works | FRELUX",
     seoDescription:
       "Interactive DAG network graph, Critical Path Method (CPM), and parallel execution waves conforming to ISO 21502 and PMI PMBOK 7th Ed. Optimize build duration, trade concurrency, and critical path.",
     to: "/construction-sequence",
@@ -1735,7 +1741,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "A maintenance schedule with expected annual cost.",
     heading: "Maintenance Planner",
     lede: "Plan the full life of your finish from database-verified data: inspections, re-coat cycles and full redecoration, with cost projections at years 3, 5 and 10.",
-    seoTitle: "Maintenance Planner: FRELUX",
+    seoTitle: "Building Maintenance Planner: Repaint Schedule & Cost",
     seoDescription:
       "Deterministic maintenance schedules from database-verified data: when your finish needs re-coating and full redecoration, with cost projections at years 3, 5 and 10.",
     to: "/maintenance-planner",
@@ -1806,9 +1812,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "kgCO2e per material line and a total, with unmeasured lines flagged: never guessed.",
     heading: "Embodied Carbon Estimator",
     lede: "kgCO2e per line from verified, verifiable emission factors (EPDs, ICE database). Lines without a configured factor are excluded with a warning: FRELUX never guesses an emission.",
-    seoTitle: "Embodied Carbon Estimator: FRELUX",
+    seoTitle: "Embodied Carbon Calculator: kgCO2e per Material | FRELUX",
     seoDescription:
-      "Estimate the embodied carbon (kgCO2e) of your construction and finishing works from verified, verified emission factors.",
+      "Estimate the embodied carbon (kgCO2e) of construction and finishing works from verifiable emission factors, line by line, with unmeasured lines flagged.",
     to: "/carbon-footprint",
     navVisible: true,
   },
@@ -1986,7 +1992,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Ranked root causes, recommended fixes and exact fix quantities.",
     heading: "Defect Diagnosis",
     lede: "Pick the symptom you're seeing and get its root causes with fixes: ranked by our configured likelihood order, never an algorithm's guess. Causes with a configured consumption rate also show the exact fix quantity for your affected area.",
-    seoTitle: "Defect Diagnosis: FRELUX",
+    seoTitle: "Paint Defect Diagnosis: Causes, Fixes & Quantities | FRELUX",
     seoDescription:
       "Map a paint or finish defect to its root cause and get the fix, with quantities: from a deterministic, verified knowledge base.",
     to: "/defect-diagnosis",

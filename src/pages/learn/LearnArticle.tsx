@@ -614,6 +614,8 @@ export default function LearnArticle() {
                   {idx === 0 && (
                     <ArticleToolPromo
                       category={article?.category_slug ?? null}
+                      articleSlug={article?.slug ?? null}
+                      articleTitle={article?.title ?? null}
                     />
                   )}
                   {idx === 1 && (

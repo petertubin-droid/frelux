@@ -27,6 +27,7 @@
     "i18n:coverage": "node scripts/i18n-coverage-report.mjs",
     "i18n:report": "node scripts/i18n-coverage-report.mjs",
     "faqs:sql": "tsx --tsconfig tsconfig.app.json scripts/generate-tool-faq-sql.ts",
+    "guides:prerender": "tsx --tsconfig tsconfig.app.json scripts/generate-calculator-guide-prerender.ts",
     "faqs:prerender": "tsx --tsconfig tsconfig.app.json scripts/generate-faq-prerender.ts",
     "perf:budget": "node scripts/perf-budget.mjs",
     "sequences:prerender": "tsx --tsconfig tsconfig.app.json scripts/generate-sequence-prerender.ts",

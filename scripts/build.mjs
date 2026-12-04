@@ -19,6 +19,7 @@ const steps = [
   ["verify supabase target", "node", ["scripts/verify-supabase-target.mjs"]],
   ["typecheck", "npm", ["run", "typecheck"]],
   ["faq prerender", "npm", ["run", "faqs:prerender"]],
+  ["calculator guide prerender", "npm", ["run", "guides:prerender"]],
   ["building type prerender", "npm", ["run", "buildings:prerender"]],
   ["planning approvals prerender", "npm", ["run", "planning:prerender"]],
   ["sequence prerender", "npm", ["run", "sequences:prerender"]],

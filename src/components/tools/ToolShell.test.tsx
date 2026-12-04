@@ -4,7 +4,7 @@
  */
 import { readFileSync, readdirSync } from "fs";
 import { beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
@@ -208,7 +208,9 @@ describe("tool shell", () => {
 
   it("puts the catalogue search copy on the document", () => {
     const tool = findToolByRoute("/margin-calculator")!;
-    expect(tool.seoTitle).toBe("Profit Margin Calculator: FRELUX");
+    expect(tool.seoTitle).toBe(
+      "Profit Margin & Markup Calculator for Contractors | FRELUX",
+    );
     renderAt(
       "/margin-calculator",
       <ToolShell route="/margin-calculator">x</ToolShell>,
@@ -218,6 +220,21 @@ describe("tool shell", () => {
     expect(description?.getAttribute("content")).toBe(tool.seoDescription);
     const canonical = document.head.querySelector('link[rel="canonical"]');
     expect(canonical?.getAttribute("href")).toContain("/margin-calculator");
+  });
+
+  it("ends on the same listing copy the prerendered head carries", async () => {
+    const { toolSeoTitle, toolSeoDescription } = await import(
+      "../../../scripts/lib/tool-seo.mjs"
+    );
+    const tool = findToolByRoute("/reinforcement")!;
+    window.history.pushState({}, "", "/reinforcement");
+    renderAt("/reinforcement", <ToolShell route="/reinforcement">x</ToolShell>);
+    await waitFor(() => expect(document.title).toBe(toolSeoTitle(tool)));
+    expect(
+      document.head
+        .querySelector('meta[name="description"]')
+        ?.getAttribute("content"),
+    ).toBe(toolSeoDescription(tool));
   });
 
   it("emits one breadcrumb trail that matches the visible crumbs", () => {

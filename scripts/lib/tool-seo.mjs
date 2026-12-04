@@ -140,3 +140,17 @@ export function buildToolContent(tool, siblings = []) {
     `</main>`,
   ].join("");
 }
+
+const TOOL_NOUN =
+  /calculat|estimat|takeoff|take-off|generator|converter|index|check|comparison|planner|editor|diagnosis|tracker|worksheet|assistant|analysis|counter|preview|import|timeline|sequence|reference|advisor|certificate|score|sync|refresh|assessment|prices|designer|credit|comfort|recovery/i;
+
+/**
+ * Link text for a tool, naming what it is. "POP Ceiling" or "Plumbing" as an
+ * anchor tells neither a reader nor a crawler that the page is a calculator;
+ * "POP Ceiling calculator" does. Titles that already name their kind of tool
+ * are left as they are.
+ */
+export function toolAnchorText(tool) {
+  const name = String(tool?.title || tool?.slug || "").trim();
+  return TOOL_NOUN.test(name) ? name : `${name} calculator`;
+}

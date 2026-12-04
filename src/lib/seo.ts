@@ -97,6 +97,16 @@ function removeStructuredData(id: string) {
   if (el) el.remove();
 }
 
+let toolListingCopyPromise: Promise<
+  (pathname: string) => { title: string; description: string } | null
+> | null = null;
+function loadToolListingCopy() {
+  toolListingCopyPromise ??= import("@/lib/tool-listing-copy").then(
+    (m) => m.toolListingCopyFor,
+  );
+  return toolListingCopyPromise;
+}
+
 export function useSeo(meta: SeoMeta | null) {
   useEffect(() => {
     if (!meta) return;
@@ -254,7 +264,30 @@ export function useSeo(meta: SeoMeta | null) {
       removeStructuredData(`page-structured-data-${i}`);
     }
 
+    // Calculator routes: the registry's listing copy is what the prerendered
+    // <head> carries, so the hydrated page must end on the same title and
+    // description or Google indexes the weaker page-level string instead.
+    let cancelled = false;
+    if (!shared && !seoLocale) {
+      loadToolListingCopy()
+        .then((copyFor) => {
+          const current = window.location.pathname.replace(/(.)\/$/, "$1");
+          const copy = copyFor(pathname);
+          if (cancelled || !copy || current !== pathname) return;
+          document.title = copy.title;
+          setMeta("name", "description", copy.description);
+          setMeta("property", "og:title", copy.title);
+          setMeta("property", "og:description", copy.description);
+          setMeta("name", "twitter:title", copy.title);
+          setMeta("name", "twitter:description", copy.description);
+        })
+        .catch(() => {
+          /* the page-level copy already set above stays in place */
+        });
+    }
+
     return () => {
+      cancelled = true;
       removeStructuredData("page-structured-data");
       sdIds.forEach((id) => removeStructuredData(id));
       document

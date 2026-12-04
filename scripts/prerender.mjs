@@ -82,6 +82,12 @@ import { faqPrerenderRoutes } from "./generated/faq-prerender.mjs";
 import { faqSchemaByPath } from "./generated/faq-schema.mjs";
 import { buildingTypeRoutes } from "./generated/building-types.mjs";
 import { planningApprovalsHtml } from "./generated/planning-approvals.mjs";
+import {
+  calculatorGuideHtml,
+  calculatorGuideFaqs,
+} from "./generated/calculator-guides.mjs";
+import { toolPathsForArticle } from "./lib/article-tool-match.mjs";
+import { toolAnchorText } from "./lib/tool-seo.mjs";
 import { SITE_URL } from "./lib/site-url.mjs";
 import {
   clampDescription,
@@ -6182,6 +6188,91 @@ for (const route of routes) {
   console.log(
     `[prerender] tool bodies rebuilt from registry: ${rebuilt} pages under ${TOOL_BODY_MIN_WORDS} words`,
   );
+}
+
+// ── Calculator guides and article → calculator links (2026-12-04) ──────
+// Search Console showed the Learn and FAQ pages taking every click while the
+// calculators drew almost no impressions. Two causes in the served HTML:
+//  1. A calculator's own guide (method, worked example, coverage table, FAQ)
+//     rendered only in React, so the static page was a ~300-word template
+//     shared by every tool. The guide now ships in the HTML of its route.
+//  2. No Learn article linked to the calculator that does its arithmetic, so
+//     the pages Google already ranks passed nothing to the tools. Every English
+//     article now names its calculators near the top of the body.
+{
+  let guided = 0;
+  for (const [path, html] of Object.entries(calculatorGuideHtml)) {
+    const existing = contentMap[path];
+    if (!existing || existing.includes(html.slice(0, 80))) continue;
+    contentMap[path] = existing.replace(/<\/main>\s*$/, "") + html +
+      (/<\/main>\s*$/.test(existing) ? "</main>" : "");
+    guided += 1;
+    // The guide's questions join the route's single FAQPage (emitted as
+    // id="faq-structured-data" when the page is written), never a second one.
+    const faqs = calculatorGuideFaqs[path] ?? [];
+    if (faqs.length === 0) continue;
+    const existingQs = faqSchemaByPath[path] ?? [];
+    const asked = new Set(existingQs.map((q) => String(q.q).trim().toLowerCase()));
+    const merged = [...existingQs];
+    for (const f of faqs) {
+      const key = f.question.trim().toLowerCase();
+      if (asked.has(key)) continue;
+      asked.add(key);
+      merged.push({ q: f.question, a: f.answer });
+    }
+    faqSchemaByPath[path] = merged;
+    // A route that also declares its own FAQPage would now publish two;
+    // fold that one into the merged list as well and drop it.
+    const route = routes.find((r) => r.path === path);
+    if (route?.structuredData) {
+      route.structuredData = route.structuredData.filter((d) => {
+        if (!d || d["@type"] !== "FAQPage") return true;
+        for (const q of d.mainEntity ?? []) {
+          const key = String(q.name).trim().toLowerCase();
+          if (asked.has(key)) continue;
+          asked.add(key);
+          merged.push({ q: q.name, a: q.acceptedAnswer?.text ?? "" });
+        }
+        return false;
+      });
+    }
+  }
+  console.log(`[prerender] calculator guides added to static HTML: ${guided} pages`);
+
+  const registryByPath = new Map(loadToolRegistry().map((t) => [t.path, t]));
+  const isArticle = (p) =>
+    /^\/learn\/(?!category\/|library$)[^/]+$/.test(p) ||
+    /^\/learn\/wall-finishing\/[a-z]{2}\/[^/]+$/.test(p);
+  let linked = 0;
+  for (const [path, html] of Object.entries(contentMap)) {
+    if (!isArticle(path) || typeof html !== "string") continue;
+    if (html.includes('aria-label="Calculators for this topic"')) continue;
+    const slug = path.split("/").pop();
+    const title = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "").replace(/<[^>]+>/g, "");
+    const tools = toolPathsForArticle({ slug, title })
+      .map((p) => registryByPath.get(p))
+      .filter(Boolean);
+    if (tools.length === 0) continue;
+    const aside =
+      `<aside aria-label="Calculators for this topic"><h2>Work out the quantities</h2><ul>` +
+      tools
+        .map(
+          (t) =>
+            `<li><a href="${t.path}/">${escapeHtml(toolAnchorText(t))}</a>: ${escapeHtml(t.does)}</li>`,
+        )
+        .join("") +
+      `</ul></aside>`;
+    // After the first paragraph of the body, so the link sits in the opening
+    // screen of the article rather than below the fold.
+    const navEnd = html.indexOf("</nav>");
+    const firstP = html.indexOf("</p>", navEnd < 0 ? 0 : navEnd);
+    contentMap[path] =
+      firstP >= 0
+        ? html.slice(0, firstP + 4) + aside + html.slice(firstP + 4)
+        : html + aside;
+    linked += 1;
+  }
+  console.log(`[prerender] learn articles linked to their calculators: ${linked} pages`);
 }
 
 // Tool directory pages: the registry is the only honest source for what each

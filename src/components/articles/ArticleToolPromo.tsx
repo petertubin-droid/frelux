@@ -1,6 +1,8 @@
 import { ArrowRight, Calculator } from "lucide-react";
 import { Link } from "react-router-dom";
 import { CONSTRUCTION_TOOLS, type Tool } from "@/config/construction-tools";
+import { toolPathsForArticle } from "../../../scripts/lib/article-tool-match.mjs";
+import { toolAnchorText } from "../../../scripts/lib/tool-seo.mjs";
 
 /**
  * In-article promotion for the calculators and engines.
@@ -34,12 +36,38 @@ const CATEGORY_TOOLS: Record<string, string[]> = {
   "finishing-guides": ["finish", "flooring", "waterproofing"],
 };
 
-function toolsFor(category: string | null | undefined): Tool[] {
-  if (!category) return [];
-  const slugs = CATEGORY_TOOLS[category] ?? [];
-  return slugs
-    .map((slug) => CONSTRUCTION_TOOLS.find((tool) => tool.slug === slug))
-    .filter((tool): tool is Tool => Boolean(tool));
+const normalise = (path: string) => String(path || "").replace(/(.)\/+$/, "$1");
+
+/**
+ * Tools for one article: the article's own topic first (the same rules the
+ * prerendered HTML uses, see scripts/lib/article-tool-match.mjs), then the
+ * category's tools, capped at three. A POP ceiling article leads with the POP
+ * ceiling calculator rather than with whatever its category happens to list.
+ */
+function toolsFor(
+  category: string | null | undefined,
+  article?: { slug?: string | null; title?: string | null },
+): Tool[] {
+  const topical = article
+    ? toolPathsForArticle(
+        { slug: article.slug ?? "", title: article.title ?? "" },
+        { fallback: false },
+      )
+    : [];
+  const fromCategory = category
+    ? (CATEGORY_TOOLS[category] ?? [])
+        .map((slug) => CONSTRUCTION_TOOLS.find((tool) => tool.slug === slug))
+        .filter((tool): tool is Tool => Boolean(tool))
+    : [];
+  const out: Tool[] = [];
+  for (const path of topical) {
+    const tool = CONSTRUCTION_TOOLS.find((t) => normalise(t.to) === path);
+    if (tool && !out.includes(tool)) out.push(tool);
+  }
+  for (const tool of fromCategory) {
+    if (!out.includes(tool)) out.push(tool);
+  }
+  return out.slice(0, 3);
 }
 
 /**
@@ -50,14 +78,18 @@ function toolsFor(category: string | null | undefined): Tool[] {
  */
 export default function ArticleToolPromo({
   category,
+  articleSlug,
+  articleTitle,
   heading = "Put this article into numbers",
   intro = "The calculators behind this guide run on the same engines that price FRELUX estimates. They are free and need no account.",
 }: {
   category: string | null | undefined;
+  articleSlug?: string | null;
+  articleTitle?: string | null;
   heading?: string;
   intro?: string;
 }) {
-  const tools = toolsFor(category);
+  const tools = toolsFor(category, { slug: articleSlug, title: articleTitle });
   if (tools.length === 0) return null;
   const [primary, ...rest] = tools;
   const PrimaryIcon = primary.icon;
@@ -90,7 +122,7 @@ export default function ArticleToolPromo({
               to={primary.to}
               className="mt-2 inline-block text-sm font-semibold text-foreground underline-offset-2 hover:underline focus-visible:underline"
             >
-              {primary.title}
+              {toolAnchorText(primary)}
             </Link>
             {primary.benefit ? (
               <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
@@ -120,7 +152,7 @@ export default function ArticleToolPromo({
               to={tool.to}
               className="group inline-flex items-center gap-1 text-[13px] font-medium text-foreground transition-colors hover:text-brand-purple"
             >
-              {tool.title}
+              {toolAnchorText(tool)}
               <ArrowRight
                 className="h-3 w-3 text-muted-foreground transition-transform group-hover:translate-x-0.5"
                 aria-hidden="true"

@@ -645,7 +645,11 @@ export default function WallFinishingArticle() {
             )}
 
             {/* FAQ Section */}
-            <ArticleToolPromo category="surface-preparation" />
+            <ArticleToolPromo
+              category="surface-preparation"
+              articleSlug={article?.slug ?? null}
+              articleTitle={article?.title ?? null}
+            />
 
             <ArticleQuickAnswers
               items={faqs.map((faq) => ({
