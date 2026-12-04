@@ -93,7 +93,14 @@ export const SUPABASE_ONLY: ReadonlyMap<string, string> = new Map([
     ["price-digest", "CPU-heavy: digest aggregation exceeds 10 ms CPU."],
     ["iot-ingest", "CPU-heavy: burst ingest loop exceeds 10 ms CPU."],
     ["translate-content", "CPU-heavy: translation batching exceeds 10 ms CPU."],
-    ["sitemap", "CPU-heavy: full sitemap assembly over the catalogue exceeds 10 ms CPU."],
+    [
+      "sitemap",
+      // Measured, not assumed: 23 ms cpuTime on a real request through
+      // wrangler tail (2026-12-04, 1726 URLs) against a 10 ms free-tier
+      // budget. A Worker port exists but stays unregistered until the
+      // assembly is cheap enough or the plan changes.
+      "CPU-heavy: sitemap assembly measured 23 ms cpuTime, over the 10 ms budget.",
+    ],
   ] as const),
 ]);
 
