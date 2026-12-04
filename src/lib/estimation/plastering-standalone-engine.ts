@@ -73,7 +73,8 @@ export interface PlasteringCalculationResult {
  * 94 lb bag was rounded to 42.6 kg instead of 42.64 kg, so the same market got
  * different bag counts depending on which calculator was open.
  */
-export const CEMENT_BAG_WEIGHT_BY_MARKET: Record<string, number> = CEMENT_BAG_KG;
+export const CEMENT_BAG_WEIGHT_BY_MARKET: Record<string, number> =
+  CEMENT_BAG_KG;
 
 export const PLASTER_MIX_PARTS: Record<
   string,
@@ -102,6 +103,51 @@ export const DEFAULT_MIX_RATIO: Record<
   waterproof_render: "1:3",
 };
 
+/**
+ * Markets where a proprietary bonding agent is a standard plastering line.
+ *
+ * An SBR or acrylic bonding agent is the normal preparation in the UK, Ireland,
+ * North America, DACH, Australasia and most of the EU: it is what the merchant
+ * sells and what the specification names. In Nigeria and much of Africa it is
+ * not: the bond coat is a cement slurry knocked up on site (cement and water,
+ * sometimes with a little bonding additive the builder supplies), and a priced
+ * litre line for an acrylic bond is a material the plasterer never ordered. The
+ * line was being added at 0.15 L/m2 in every market, which is why a Nigerian
+ * plastering quote carried a bonding agent it should not have.
+ */
+const PROPRIETARY_BONDING_AGENT_MARKETS = new Set([
+  "GB",
+  "IE",
+  "US",
+  "CA",
+  "DE",
+  "AT",
+  "CH",
+  "AU",
+  "NZ",
+  "FR",
+  "NL",
+  "BE",
+  "ES",
+  "IT",
+  "PT",
+  "SE",
+  "NO",
+  "DK",
+  "FI",
+  "PL",
+  "SG",
+  "AE",
+  "SA",
+]);
+
+/** True when this market's plastering takeoff should carry a bonding agent. */
+export function usesProprietaryBondingAgent(marketCode: string): boolean {
+  return PROPRIETARY_BONDING_AGENT_MARKETS.has(
+    (marketCode || "").trim().toUpperCase(),
+  );
+}
+
 export function calculatePlasteringTakeoff(
   input: PlasteringCalculationInput,
 ): PlasteringCalculationResult {
@@ -113,7 +159,11 @@ export function calculatePlasteringTakeoff(
    * water while the result still read like a finished takeoff, so anything not
    * finite is treated as not entered and named.
    */
-  const finiteOr = (label: string, value: number | undefined, fallback: number): number => {
+  const finiteOr = (
+    label: string,
+    value: number | undefined,
+    fallback: number,
+  ): number => {
     if (value === undefined) return fallback;
     if (!Number.isFinite(value)) {
       warnings.push(`${label} is not a number (${value}), so it was not used.`);
@@ -166,9 +216,13 @@ export function calculatePlasteringTakeoff(
     0,
     finiteOr("Thickness", input.thicknessMm, DEFAULT_THICKNESS_MM[appType]),
   );
-  if (!(thicknessMm > 0)) warnings.push("Thickness is zero, so no mortar is sized.");
+  if (!(thicknessMm > 0))
+    warnings.push("Thickness is zero, so no mortar is sized.");
   const mixRatio = input.mixRatio ?? DEFAULT_MIX_RATIO[appType];
-  const wastePercent = Math.max(0, finiteOr("Waste percent", input.wastePercent, 5));
+  const wastePercent = Math.max(
+    0,
+    finiteOr("Waste percent", input.wastePercent, 5),
+  );
 
   // Roughness factor on substrate filling: smooth = 5%, medium = 12%, rough = 20%
   const roughnessAllowance =
@@ -203,7 +257,16 @@ export function calculatePlasteringTakeoff(
 
   const sandWeightTonnes = sandTonnes(sandVolM3, market);
   const sandWheelbarrows = Math.ceil(sandVolM3 / 0.065); // standard 65L builder wheelbarrow
-  const bondingAgentLiters = Number((areaM2 * 0.15).toFixed(1)); // SBR slurry bonding coat @ 0.15 L/m2
+  // SBR slurry bonding coat at 0.15 L/m2, only where the market buys one. Where
+  // it does not, the bond coat is a site-mixed cement slurry and is stated as
+  // such rather than priced as a product nobody ordered.
+  const bondingAgentUsed = usesProprietaryBondingAgent(market);
+  const bondingAgentLiters = bondingAgentUsed
+    ? Number((areaM2 * 0.15).toFixed(1))
+    : undefined;
+  const bondCoatNote = bondingAgentUsed
+    ? "A bonding agent is included at 0.15 L/m2 as the preparation coat."
+    : "No bonding agent is included: in this market the bond coat is a site-mixed cement slurry, priced with the cement and sand rather than as a separate product.";
   const waterLiters = Math.round(cementWeightKg * 0.55); // W/C ratio 0.55
 
   // Labor norms (hours per m² of finished plaster)
@@ -238,7 +301,7 @@ export function calculatePlasteringTakeoff(
       plastererHours,
       tenderHours,
     },
-    marketNotes: `${packagingEvidence.guidance} Two allowances are applied and are not the same thing: a ${Number(
+    marketNotes: `${packagingEvidence.guidance} ${bondCoatNote} Two allowances are applied and are not the same thing: a ${Number(
       (roughnessAllowance * 100).toFixed(2),
     )} percent substrate roughness allowance, which is already inside the wet volume, and a ${wastePercent} percent waste allowance on the dry batch. Dry batch factor 1.33 is an estimate, not a local code requirement.`,
     packagingEvidence,

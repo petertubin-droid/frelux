@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   calculatePlasteringTakeoff,
   CEMENT_BAG_WEIGHT_BY_MARKET,
+  usesProprietaryBondingAgent,
 } from "../plastering-standalone-engine";
 
 describe("Plastering & Rendering Standalone Engine", () => {
@@ -161,5 +162,44 @@ describe("Plastering takeoff input guards", () => {
     expect(res.cementBagsRequired).toBe(9);
     expect(res.sandVolumeM3).toBe(1.47);
     expect(res.warnings).toHaveLength(0);
+  });
+});
+
+describe("bonding agent by market", () => {
+  const base = {
+    thicknessMm: 15,
+    coats: 2 as const,
+    mixRatio: "1:4" as const,
+    applicationType: "internal_plaster" as const,
+    surfaceAreaM2: 100,
+    wastePercent: 5,
+  };
+
+  it("does not put a bonding agent in a Nigerian plastering quote", () => {
+    const result = calculatePlasteringTakeoff({ ...base, marketCode: "NG" });
+    expect(result.bondingAgentLiters).toBeUndefined();
+    expect(result.marketNotes).toMatch(/site-mixed cement slurry/i);
+    expect(usesProprietaryBondingAgent("NG")).toBe(false);
+    expect(usesProprietaryBondingAgent("GH")).toBe(false);
+    expect(usesProprietaryBondingAgent("KE")).toBe(false);
+  });
+
+  it("keeps the bonding agent where the market buys one", () => {
+    for (const market of ["GB", "US", "CA", "DE", "AU"]) {
+      const result = calculatePlasteringTakeoff({ ...base, marketCode: market });
+      // 100 m2 x 0.15 L/m2
+      expect(result.bondingAgentLiters, market).toBeCloseTo(15, 1);
+      expect(usesProprietaryBondingAgent(market), market).toBe(true);
+    }
+  });
+
+  it("leaves the cement, sand and water untouched either way", () => {
+    const ng = calculatePlasteringTakeoff({ ...base, marketCode: "NG" });
+    const gb = calculatePlasteringTakeoff({ ...base, marketCode: "GB" });
+    // Bag counts differ by market packaging (50 kg in NG, 25 kg in GB), so the
+    // comparison is on mass and volume, which the bond coat must not move.
+    expect(ng.cementWeightKg).toBe(gb.cementWeightKg);
+    expect(ng.sandVolumeM3).toBe(gb.sandVolumeM3);
+    expect(ng.waterLiters).toBe(gb.waterLiters);
   });
 });

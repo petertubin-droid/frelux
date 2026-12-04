@@ -4,7 +4,41 @@ import { isSupabaseConfigured, getSupabase } from "./supabase-lazy";
 import { FALLBACK_TEMPLATES } from "./template-data";
 import { useMarket } from "@/lib/international/market-context";
 import { convertTemplateInputForMarket } from "@/lib/templates-global";
+import {
+  readStoredSchedule,
+  scheduleToTemplateInput,
+  scheduleTotals,
+} from "@/lib/templates/room-schedule";
 import type { DbCalculatorTemplate } from "@/types/database";
+
+/**
+ * Overlay the visitor's own room schedule on a template's stored input.
+ *
+ * The templates ship one example room. The shared editor writes the visitor's
+ * rooms against the template id, and this is where those measurements reach the
+ * calculator: the patch replaces the fields the engine reads, and the market
+ * conversion then runs over the result so the units are still the visitor's.
+ * A calculator whose input shape is unknown returns an empty patch and is left
+ * exactly as stored.
+ */
+function withRoomSchedule(
+  template: DbCalculatorTemplate,
+): DbCalculatorTemplate {
+  const stored = readStoredSchedule(template.id);
+  if (!stored) return template;
+  const patch = scheduleToTemplateInput(
+    template.calculator_type,
+    scheduleTotals(stored),
+  );
+  if (Object.keys(patch).length === 0) return template;
+  return {
+    ...template,
+    input_data: {
+      ...(template.input_data ?? {}),
+      ...patch,
+    } as DbCalculatorTemplate["input_data"],
+  };
+}
 
 /**
  * Reads ?template=<id> from the URL and loads the matching template.
@@ -23,6 +57,11 @@ export function useTemplateLoader() {
     null,
   );
   const [loading, setLoading] = useState(false);
+  // The template as stored, before the schedule overlay and unit conversion, so
+  // a market change re-derives from the source instead of converting twice.
+  const [rawTemplate, setRawTemplate] = useState<DbCalculatorTemplate | null>(
+    null,
+  );
 
   useEffect(() => {
     const templateId = searchParams.get("template");
@@ -45,13 +84,15 @@ export function useTemplateLoader() {
         data = FALLBACK_TEMPLATES.find((t) => t.id === templateId) ?? null;
       }
 
+      if (data) setRawTemplate(data);
       setTemplateData((prev) => {
         // Re-convert the same template when the market changes.
-        const source = data ?? prev;
+        const source = data ?? rawTemplate ?? prev;
         if (!source) return null;
+        const scheduled = withRoomSchedule(source);
         return {
-          ...source,
-          input_data: convertTemplateInputForMarket(source, market),
+          ...scheduled,
+          input_data: convertTemplateInputForMarket(scheduled, market),
         };
       });
       setLoading(false);
@@ -68,13 +109,15 @@ export function useTemplateLoader() {
   // on change).
   useEffect(() => {
     setTemplateData((prev) => {
-      if (!prev) return prev;
+      const source = rawTemplate ?? prev;
+      if (!source) return prev;
+      const scheduled = withRoomSchedule(source);
       return {
-        ...prev,
-        input_data: convertTemplateInputForMarket(prev, market),
+        ...scheduled,
+        input_data: convertTemplateInputForMarket(scheduled, market),
       };
     });
-  }, [market]);
+  }, [market, rawTemplate]);
 
   return { templateData, loading };
 }

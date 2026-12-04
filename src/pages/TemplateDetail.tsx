@@ -36,6 +36,7 @@ import {
   resolveTemplateMarketContext,
 } from "@/lib/templates-market";
 import { Button } from "@/components/ui/shadcn/button";
+import RoomScheduleEditor from "@/components/templates/RoomScheduleEditor";
 import { marketTemplateCopy } from "@/lib/globalization/template-names";
 import { useLanguage } from "@/lib/i18n";
 
@@ -422,17 +423,28 @@ export default function TemplateDetail() {
           />
         )}
 
+        {/* The shared room measurements editor. Every template that is really a
+            set of rooms opens this, so a visitor edits their own house once:
+            counts, sizes, wall heights and which bedrooms have an ensuite. */}
+        <RoomScheduleEditor
+          templateId={template.id}
+          defaultWallHeightM={
+            displayMarket?.measurementSystem === "imperial" ? 2.7 : 3.0
+          }
+        />
+
         {/* How it works explanation */}
         <div className="prose prose-sm mt-6 max-w-none dark:prose-invert">
           <h2>{t("How This Template Works")}</h2>
           <p>
             When you click "Use This Template," the {calcLabel} opens with the
-            configuration above already filled in. You can adjust any value to
-            match your actual room or surface dimensions. The calculator uses
-            coverage rates, product sizes, and material prices configured for
-            your market to compute material quantities and cost estimates. Every
-            formula, waste factor, and coverage rate is transparent and visible
-            in the results.
+            configuration above already filled in, using the rooms you measured
+            above rather than the template's example sizes. You can adjust any
+            value again inside the calculator. The calculator uses coverage
+            rates, product sizes, and material prices configured for your market
+            to compute material quantities and cost estimates. Every formula,
+            waste factor, and coverage rate is transparent and visible in the
+            results.
           </p>
         </div>
 
