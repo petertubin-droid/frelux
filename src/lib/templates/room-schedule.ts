@@ -194,6 +194,54 @@ export function scheduleTotals(rows: RoomRow[]): ScheduleTotals {
 }
 
 /** True when a row has positive dimensions and a count. */
+/**
+ * The ensuite pattern every template must carry.
+ *
+ * A schedule without a WC is not a house, and a schedule whose only WC is a
+ * separate toilet has no master ensuite, which is the layout every FRELUX
+ * building template ships. Both are checked here so a saved or seeded template
+ * cannot quietly drop one.
+ */
+export function ensuiteIssues(rows: RoomRow[]): string[] {
+  const issues: string[] = [];
+  if (rows.length === 0) return ["The schedule has no rooms."];
+
+  const wcRooms = rows.filter(
+    (row) =>
+      WET_ROOMS.has(row.kind) ||
+      (row.hasEnsuite === true && row.count > 0),
+  );
+  if (wcRooms.length === 0) {
+    issues.push("No bathroom, toilet or ensuite in the schedule.");
+  }
+
+  const ensuiteBedrooms = rows.filter(
+    (row) =>
+      row.hasEnsuite === true &&
+      (row.kind === "master_bedroom" || row.kind === "bedroom"),
+  );
+  if (ensuiteBedrooms.length === 0) {
+    issues.push(
+      "No bedroom carries an ensuite. Every template keeps a master bedroom with its own WC.",
+    );
+  }
+
+  for (const row of rows) {
+    if (row.hasEnsuite === true && WET_ROOMS.has(row.kind)) {
+      issues.push(
+        `${ROOM_LABELS[row.kind]} is marked as an ensuite, but it is already a wet room.`,
+      );
+    }
+  }
+
+  return issues;
+}
+
+/** True when the schedule carries the ensuite pattern the templates require. */
+export function hasEnsuitePattern(rows: RoomRow[]): boolean {
+  return ensuiteIssues(rows).length === 0;
+}
+
 export function isMeasurable(row: RoomRow): boolean {
   return (
     Number.isFinite(row.lengthM) &&

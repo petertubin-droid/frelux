@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   clearStoredSchedule,
   defaultSchedule,
+  ensuiteIssues,
+  hasEnsuitePattern,
   isMeasurable,
   newRoom,
   readStoredSchedule,
@@ -188,5 +190,41 @@ describe("room schedule storage", () => {
   it("does nothing without storage", () => {
     expect(readStoredSchedule("tpl-6", null)).toBeNull();
     expect(() => writeStoredSchedule("tpl-6", rows, null)).not.toThrow();
+  });
+});
+
+describe("ensuite pattern", () => {
+  it("accepts the default schedule", () => {
+    expect(ensuiteIssues(defaultSchedule())).toEqual([]);
+    expect(hasEnsuitePattern(defaultSchedule())).toBe(true);
+  });
+
+  it("flags a schedule with no WC at all", () => {
+    const rows = defaultSchedule().filter(
+      (row) => row.kind !== "bathroom" && row.kind !== "toilet" && row.kind !== "master_bathroom",
+    ).map((row) => ({ ...row, hasEnsuite: false }));
+    expect(ensuiteIssues(rows).join(" ")).toMatch(/No bathroom, toilet or ensuite/);
+  });
+
+  it("flags a house whose only WC is a separate toilet", () => {
+    const rows = [
+      { ...defaultSchedule()[0], hasEnsuite: false },
+      {
+        id: "t1",
+        kind: "toilet" as const,
+        count: 1,
+        lengthM: 1.5,
+        widthM: 1.2,
+        wallHeightM: 3,
+      },
+    ];
+    expect(ensuiteIssues(rows).join(" ")).toMatch(/No bedroom carries an ensuite/);
+  });
+
+  it("rejects an ensuite flag on a wet room", () => {
+    const rows = defaultSchedule().map((row) =>
+      row.kind === "bathroom" ? { ...row, hasEnsuite: true } : row,
+    );
+    expect(ensuiteIssues(rows).join(" ")).toMatch(/already a wet room/);
   });
 });
