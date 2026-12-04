@@ -100,7 +100,8 @@ export default function PlasterRenderCalculator() {
     () => ({
       system,
       marketCode: marketCode || "GB",
-      areaM2: Number(areaM2) || 0,
+      // The box is the whole wall; the openings box is deducted from it.
+      grossAreaM2: Number(areaM2) || 0,
       openingAreaM2: Number(openingAreaM2) || 0,
       substrate,
       thicknessMm: Number(thicknessMm) || undefined,
@@ -193,7 +194,7 @@ export default function PlasterRenderCalculator() {
                   }
                 />
               </div>
-              <Field label={`Net area (${areaUnit.label})`}>
+              <Field label={`Wall area, including openings (${areaUnit.label})`}>
                 <input
                   className={inputClass}
                   inputMode="decimal"
@@ -346,6 +347,14 @@ export default function PlasterRenderCalculator() {
                   <Ruler className="mr-1 inline h-4 w-4" />
                   {result.netAreaDisplay.value.toLocaleString()}{" "}
                   {result.netAreaDisplay.unit} net
+                  {result.openingsDeductedM2 > 0 ? (
+                    <span className="block text-xs">
+                      {areaUnit.fromSqm(Number(areaM2) || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}{" "}
+                      {areaUnit.label} wall −{" "}
+                      {areaUnit.fromSqm(Math.min(Number(openingAreaM2) || 0, Number(areaM2) || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 })}{" "}
+                      {areaUnit.label} openings
+                    </span>
+                  ) : null}
                 </p>
               </div>
 
@@ -504,9 +513,10 @@ export default function PlasterRenderCalculator() {
               decides which layers appear.
             </li>
             <li>
-              Enter the net wall area, or the length, height and number of walls
-              with the openings you want deducted. Render is not ordered for the
-              openings it does not cover.
+              Enter the whole wall area, then the total area of the doors and
+              windows in it. The openings are taken off before anything is
+              sized, because render is not ordered for openings it does not
+              cover.
             </li>
             <li>
               Pick the substrate. AAC, sandcrete, smooth concrete and insulation

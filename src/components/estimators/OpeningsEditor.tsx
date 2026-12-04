@@ -243,7 +243,7 @@ export default function OpeningsEditor({
                     </span>
                     <Input
                       type="number"
-                      step="0.1"
+                      step="any"
                       value={toDisplay(op.widthM, unitSystem)}
                       onChange={(e) =>
                         update(op.id, {
@@ -260,7 +260,7 @@ export default function OpeningsEditor({
                     </span>
                     <Input
                       type="number"
-                      step="0.1"
+                      step="any"
                       value={toDisplay(op.heightM, unitSystem)}
                       onChange={(e) =>
                         update(op.id, {

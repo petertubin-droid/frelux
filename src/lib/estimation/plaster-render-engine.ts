@@ -45,8 +45,16 @@ export type PlasterRegion =
 export interface PlasterRenderInput {
   system: PlasterSystem;
   marketCode: string;
-  /** Net area wins; otherwise length x height x wallCount minus openings. */
+  /**
+   * Area already net of openings: `openingAreaM2` is reported but NOT
+   * deducted again. Use `grossAreaM2` for a wall measured with its openings.
+   */
   areaM2?: number;
+  /**
+   * Whole wall area including its doors and windows. `openingAreaM2` is
+   * deducted from it. Wins over `areaM2` and over length x height.
+   */
+  grossAreaM2?: number;
   lengthM?: number;
   heightM?: number;
   wallCount?: number;
@@ -400,6 +408,18 @@ function areaFromInput(input: PlasterRenderInput): {
   netAreaM2: number;
 } {
   const openings = Math.max(0, input.openingAreaM2 ?? 0);
+  // A wall measured whole: the openings come off it. The calculator page
+  // labelled its box "Net area" and sent it as areaM2, so a window typed
+  // into "Openings deducted" was never deducted; it only raised the
+  // reported gross area. Gross input deducts.
+  if (typeof input.grossAreaM2 === "number" && input.grossAreaM2 > 0) {
+    const gross = input.grossAreaM2;
+    return {
+      grossAreaM2: round(gross),
+      openingsDeductedM2: round(Math.min(openings, gross)),
+      netAreaM2: round(Math.max(0, gross - openings)),
+    };
+  }
   if (typeof input.areaM2 === "number" && input.areaM2 > 0) {
     return {
       grossAreaM2: round(input.areaM2 + openings),

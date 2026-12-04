@@ -645,3 +645,24 @@ describe("Colour condition min coats", () => {
     expect(r.effective_coats).toBe(4);
   });
 });
+
+// Regression: a window comes off the wall, never onto it (reported on the
+// plastering calculator, checked on every engine that takes openings).
+describe("calculateRoom opening direction", () => {
+  it("removing a window raises the wall area back, adding one lowers it", () => {
+    const none = calculateRoom(mockRoomInput({ windows: [] }), mockConfig());
+    const one = calculateRoom(
+      mockRoomInput({ windows: [{ quantity: 1, width: 3, height: 4 }] }),
+      mockConfig(),
+    );
+    const two = calculateRoom(
+      mockRoomInput({ windows: [{ quantity: 2, width: 3, height: 4 }] }),
+      mockConfig(),
+    );
+    expect(one.net_wall_area_m2).toBeLessThan(none.net_wall_area_m2);
+    expect(two.net_wall_area_m2).toBeLessThan(one.net_wall_area_m2);
+    expect(one.theoretical_wall_litres).toBeLessThan(
+      none.theoretical_wall_litres,
+    );
+  });
+});
