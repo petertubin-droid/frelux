@@ -3,6 +3,9 @@ import HowCalculatedSection from "@/components/calculators/HowCalculatedSection"
 import { methodologyText } from "@/lib/calculatorMethodology";
 import { plasterRenderCalculatorGuide } from "@/content/calculator-guides/plaster-render-calculator";
 import { useMemo, useState, useEffect } from "react";
+import LoadTemplateButton from "@/components/templates/LoadTemplateButton";
+import SaveTemplateButton from "@/components/templates/SaveTemplateButton";
+import { useTemplateLoader } from "@/lib/useTemplateLoader";
 import { Link } from "react-router-dom";
 import { Layers, Info, AlertTriangle, Ruler } from "lucide-react";
 import ToolShell from "@/components/tools/ToolShell";
@@ -116,6 +119,64 @@ export default function PlasterRenderCalculator() {
   const [perimeterM, setPerimeterM] = useState("0");
   const [wastePercent, setWastePercent] = useState("10");
   const [wetZone, setWetZone] = useState(false);
+
+  // Shared templates: a saved plaster job refills this form, and the current
+  // form can be saved as one. Same loader the tile and POP ceiling calculators
+  // use, so a template behaves the same wherever it is opened.
+  const { templateData: loadedTemplate } = useTemplateLoader();
+  useEffect(() => {
+    const data = loadedTemplate?.input_data;
+    if (!data) return;
+    const text = (key: string, fallback: string) =>
+      typeof data[key] === "string" || typeof data[key] === "number"
+        ? String(data[key])
+        : fallback;
+    if (typeof data.system === "string") setSystem(data.system as PlasterSystem);
+    if (typeof data.substrate === "string")
+      setSubstrate(data.substrate as PlasterSubstrate);
+    setAreaM2(text("areaM2", "100"));
+    setThicknessMm(text("thicknessMm", "15"));
+    setTexturedCoatMm(text("texturedCoatMm", "4"));
+    setOpeningAreaM2(text("openingAreaM2", "0"));
+    setCornerM(text("cornerM", "0"));
+    setPerimeterM(text("perimeterM", "0"));
+    setWastePercent(text("wastePercent", "10"));
+    if (typeof data.grainMm === "number") setGrainMm(data.grainMm as RenderGrainMm);
+    if (typeof data.wetZone === "boolean") setWetZone(data.wetZone);
+    if (Array.isArray(data.openingRows))
+      setOpeningRows(data.openingRows as OpeningRow[]);
+  }, [loadedTemplate]);
+
+  const templateInput = useMemo(
+    () => ({
+      system,
+      substrate,
+      areaM2,
+      thicknessMm,
+      grainMm,
+      texturedCoatMm,
+      openingAreaM2,
+      cornerM,
+      perimeterM,
+      wastePercent,
+      wetZone,
+      openingRows,
+    }),
+    [
+      system,
+      substrate,
+      areaM2,
+      thicknessMm,
+      grainMm,
+      texturedCoatMm,
+      openingAreaM2,
+      cornerM,
+      perimeterM,
+      wastePercent,
+      wetZone,
+      openingRows,
+    ],
+  );
 
   // The rows are the source of truth once there are any; an empty list leaves
   // a hand-typed figure alone.
@@ -336,6 +397,41 @@ export default function PlasterRenderCalculator() {
               </div>
             )}
 
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <LoadTemplateButton
+                calculatorType="plaster"
+                onLoad={(t) => {
+                  const data = t.input_data as Record<string, unknown>;
+                  if (typeof data.system === "string")
+                    setSystem(data.system as PlasterSystem);
+                  if (typeof data.substrate === "string")
+                    setSubstrate(data.substrate as PlasterSubstrate);
+                  if (data.areaM2 != null) setAreaM2(String(data.areaM2));
+                  if (data.thicknessMm != null)
+                    setThicknessMm(String(data.thicknessMm));
+                  if (data.texturedCoatMm != null)
+                    setTexturedCoatMm(String(data.texturedCoatMm));
+                  if (data.openingAreaM2 != null)
+                    setOpeningAreaM2(String(data.openingAreaM2));
+                  if (data.cornerM != null) setCornerM(String(data.cornerM));
+                  if (data.perimeterM != null)
+                    setPerimeterM(String(data.perimeterM));
+                  if (data.wastePercent != null)
+                    setWastePercent(String(data.wastePercent));
+                  if (typeof data.grainMm === "number")
+                    setGrainMm(data.grainMm as RenderGrainMm);
+                  if (typeof data.wetZone === "boolean")
+                    setWetZone(data.wetZone);
+                  if (Array.isArray(data.openingRows))
+                    setOpeningRows(data.openingRows as OpeningRow[]);
+                }}
+              />
+              <SaveTemplateButton
+                calculatorType="plaster"
+                inputData={templateInput as unknown as Record<string, unknown>}
+                defaultName={`${areaM2} m² ${system === "exterior_render" ? "external render" : system}`}
+              />
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-muted-foreground">Length units</span>
               <UnitToggle value={lengthUnit.unit} onChange={lengthUnit.setUnit} />

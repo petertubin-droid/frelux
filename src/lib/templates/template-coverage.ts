@@ -243,9 +243,9 @@ export const TEMPLATE_CONSUMERS: TemplateConsumer[] = [
   {
     page: "src/pages/PlasterRenderCalculator.tsx",
     name: "PlasterRenderCalculator",
-    status: "planned",
+    status: "wired",
     reason:
-      "Has its own dimension form. Migrate it to the shared loader so a saved building template refills every field.",
+      "Loads and saves plaster jobs through the shared loader (plaster template family).",
   },
   {
     page: "src/pages/PlumbingEstimator.tsx",

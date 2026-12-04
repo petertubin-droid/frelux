@@ -12,6 +12,14 @@ vi.mock("@/lib/seo", () => ({
   useSeo: () => {},
   useBreadcrumbJsonLd: () => {},
 }));
+vi.mock("@/lib/auth", () => ({
+  useAuth: vi.fn(() => ({ user: null, loading: false })),
+}));
+// The shared template picker reads the signed-in user's templates; a test
+// render has no session, so it gets an empty list instead of a request.
+vi.mock("@/lib/useTemplates", () => ({
+  useUserTemplates: vi.fn(() => ({ templates: [], loading: false })),
+}));
 vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
 
 import PlasterRenderCalculator from "./PlasterRenderCalculator";

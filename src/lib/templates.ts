@@ -339,6 +339,16 @@ export const CALCULATOR_META: Record<
     path: "/tv-console-calculator",
     icon: "tv",
   },
+  plaster: {
+    label: "Plaster and Render",
+    path: "/plaster-render-calculator",
+    icon: "plaster",
+  },
+  concrete: {
+    label: "Concrete Takeoff",
+    path: "/concrete-takeoff-calculator",
+    icon: "concrete",
+  },
 };
 
 export function calculatorLabel(type: CalculatorType): string {

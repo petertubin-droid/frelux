@@ -1647,7 +1647,9 @@ export type CalculatorType =
   // stopping them from being first-class.
   | "icf"
   | "eifs"
-  | "tv_console";
+  | "tv_console"
+  | "plaster"
+  | "concrete";
 export type TemplateVisibility = "private" | "public" | "unlisted";
 
 export interface DbCalculatorTemplate {
