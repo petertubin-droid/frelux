@@ -1225,7 +1225,7 @@ export const TOOL_FAQS: ToolFaqGroup[] = [
   {
     slug: "slab-prop-formwork-calculator",
     route: "/slab-prop-formwork-calculator",
-    name: "Slab Props & Formwork Calculator",
+    name: "Slab Props & Acrow Formwork Calculator",
     category: "structure",
     questions: [
       {
@@ -1241,8 +1241,12 @@ export const TOOL_FAQS: ToolFaqGroup[] = [
         a: "Until the concrete reaches the strength the designer specified for striking, which is checked from cubes cured beside the slab, not counted in days. Cold weather slows that strength gain sharply, so a slab poured in winter may need far longer than the same slab poured in heat.",
       },
       {
-        q: "Can formwork plywood be reused?",
-        a: "Yes, typically four to eight pours for a sealed 18 mm sheet that is stripped and cleaned carefully. Reuse lowers the cost per pour but does not reduce the number of sheets you need for the first one, so the calculator shows both the set you need now and the pours each sheet is expected to survive.",
+        q: "Which Acrow prop size do I need?",
+        a: "The size follows the height the prop stands at, which is the floor-to-soffit headroom less the deck, joists, bearers and forkhead. Standard BS 4074 sizes run from Size 0 (1.07 to 1.83 m) to Size 4 (3.20 to 4.88 m); a typical 3 m residential floor needs a Size 1 or 2. A prop also loses capacity as it is extended, so the calculator checks the load on each prop at that height.",
+      },
+      {
+        q: "Should I buy or rent Acrow props and formwork?",
+        a: "It depends on how long the formwork stays in place and how many pours you have ahead. The calculator prices the same takeoff three ways, bought outright, rented per day and rented per week, so once you enter your supplier's purchase prices and hire rates you can see which is cheaper for this pour. Timber, boards and release oil are bought either way.",
       },
       {
         q: "Is this a propping design?",

@@ -80,6 +80,16 @@ export const CALCULATOR_SECTIONS: Record<
     aliases: ["four-view-envelope", "envelope-takeoff", "envelope-estimator"],
     section: { code: "07", title: "Blockwork" },
   },
+  formwork: {
+    label: "Acrow Prop & Formwork Estimator",
+    aliases: [
+      "slab-prop-formwork-calculator",
+      "slab_formwork_props",
+      "acrow_formwork",
+      "acrow-formwork",
+    ],
+    section: { code: "05", title: "Concrete Works" },
+  },
   safety: {
     label: "Site Safety & PPE Estimator",
     aliases: [
@@ -94,6 +104,13 @@ export const CALCULATOR_SECTIONS: Record<
 
 /** Keyword routing inside multi-trade imports such as Build-to-Roof. */
 const KEYWORD_SECTIONS: Array<{ test: RegExp; code: string; title: string }> = [
+  // Formwork and propping belong with the concrete they carry. This runs first
+  // so "marine board" is not read as a ceiling board or "panel" as cladding.
+  {
+    test: /formwork|falsework|acrow|\bprops?\b|forkhead|u-head|push-pull|column clamp|release oil|marine board|h20 /i,
+    code: "05",
+    title: "Concrete Works",
+  },
   {
     test: /safety|ppe|hard\s*hat|helmet|high[- ]vis|vest|first\s*aid|extinguisher|barricade|warning\s*sign|fall\s*protection|harness|boot/i,
     code: "01",

@@ -209,8 +209,8 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       },
       {
         to: "/slab-prop-formwork-calculator",
-        label: "Slab Props & Formwork",
-        benefit: "Props · Bearers · Sheets",
+        label: "Slab Props & Acrow Formwork",
+        benefit: "Props · Deck · Buy or rent",
       },
       {
         to: "/icf-wall-estimator",
@@ -456,8 +456,7 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/tv-console-calculator",
         label: "TV Console & Media Unit Calculator",
-        benefit:
-          "10 editable concepts · panel-by-panel schedule · Pro image parsing",
+        benefit: "10 editable concepts · panel-by-panel schedule · Pro image parsing",
       },
       {
         to: "/wallpaper-calculator",

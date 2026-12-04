@@ -13,6 +13,9 @@ vi.mock("@/lib/credits", () => ({
   REWARD_EVENTS: {},
 }));
 vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+vi.mock("@/components/calculators/SaveToProjectButton", () => ({
+  default: () => null,
+}));
 
 const emptyChain: Record<string, unknown> = {};
 for (const method of [
@@ -70,7 +73,7 @@ describe("SlabPropFormworkCalculator", () => {
     );
     await screen.findAllByRole("heading");
     expect(normalise(document.body.textContent || "")).toContain(
-      "Slab Props & Formwork",
+      "Slab Props & Acrow Steel Formwork",
     );
   });
 
@@ -96,15 +99,18 @@ describe("SlabPropFormworkCalculator", () => {
       </MemoryRouter>,
     );
     await screen.findAllByRole("heading");
-    fireEvent.change(screen.getByLabelText(/Length/i), {
+    fireEvent.change(screen.getByLabelText(/Slab length/i), {
       target: { value: "6" },
     });
-    fireEvent.change(screen.getByLabelText(/Width/i), {
+    fireEvent.change(screen.getByLabelText(/Slab width/i), {
       target: { value: "4" },
     });
     // The edges are formed by default, and an edge form needs the slab depth.
     fireEvent.change(screen.getByLabelText(/Slab thickness/i), {
       target: { value: "0.15" },
+    });
+    fireEvent.change(screen.getByLabelText(/headroom/i), {
+      target: { value: "3" },
     });
     fireEvent.click(
       screen.getByRole("button", { name: /calculate materials/i }),
@@ -112,6 +118,7 @@ describe("SlabPropFormworkCalculator", () => {
     // A 6 m x 4 m slab on the default 1.2 m grid is 6 rows by 5 columns.
     const text = normalise(document.body.textContent || "");
     expect(text).toContain("30");
-    expect(text).toContain("Adjustable steel props");
+    expect(text).toContain("Acrow props");
+    expect(text).toContain("Buy or rent?");
   });
 });

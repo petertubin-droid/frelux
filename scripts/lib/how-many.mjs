@@ -203,6 +203,14 @@ export const HOW_MANY = {
     q: "How much concrete and blockwork does a retaining wall need?",
     a: "Wall length, height and stem thickness give the volumes: enter them to get footing concrete, blocks, rebar and weep holes, with the rule behind each quantity stated.",
   },
+  "/slab-prop-formwork-calculator": {
+    q: "How many Acrow props does a slab need?",
+    a: "Props stand at every grid intersection, edges included: a 6 x 4 m slab on a 1.2 m grid takes 30. Enter headroom, slab, beams and columns to get the prop size, a load check per prop, deck, clamps and buy or rent cost.",
+  },
+  "/external-scaffolding-calculator": {
+    q: "How much scaffolding does an elevation need?",
+    a: "The elevation length and height set the bays and lifts: enter them with bay, lift and tie spacing to get standards, ledgers, transoms, boards, couplers or bamboo poles and lashings, and ties, at your rates.",
+  },
   "/parapet-fascia-calculator": {
     q: "How many blocks and how much concrete does a parapet need?",
     a: "The run and height give the face area: enter them with the typology to get blocks and mortar or concrete, cement in your market's bag size, steel, formwork, coping and damp proof course, each with its rule stated.",

@@ -408,7 +408,7 @@ export const ENGINE_SURFACES: EngineSurface[] = [
     engineId: "slab_formwork_props",
     status: "live",
     route: "/slab-prop-formwork-calculator",
-    label: "Slab Props & Formwork Calculator",
+    label: "Slab Props & Acrow Formwork Calculator",
     icon: Ruler,
     evidence: {
       module: "@/lib/estimation/slab-formwork-props-engine",

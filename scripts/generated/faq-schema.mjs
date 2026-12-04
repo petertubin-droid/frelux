@@ -5094,8 +5094,12 @@ export const faqSchemaByPath = {
       "a": "Props stay until the concrete has reached the strength the designer specified for striking, and that strength is checked from cubes cured alongside the slab, not counted in days. Weather decides how fast the strength arrives: the same slab poured in cold, wet weather may need far longer than one poured in heat. Soffit formwork to a long span is normally struck later than the edges of beams, and a prop removed early shows up months later as a sagging soffit that cannot be corrected without breaking out the slab."
     },
     {
-      "q": "Can formwork plywood be reused?",
-      "a": "Sealed 18 mm plywood handled carefully typically survives four to eight pours, which is why the calculator asks how many pours a sheet is expected to last. Reuse lowers the cost per pour, not the number of sheets needed for the first one: the deck for this slab still needs ten whole sheets. What changes is how many of those sheets you buy again for the next floor. Sheets should be cleaned, the edges sealed and the form release agent applied before stacking, because a sheet stripped wet and stacked dirty delaminates in two or three pours."
+      "q": "Which Acrow prop size do I need?",
+      "a": "The size follows the height the prop actually stands at, not the room height. Take the floor-to-soffit headroom and subtract the deck, joists, bearers and forkhead: on a 3.0 m floor with timber bearers that is about 2.63 m, which a Size 1 prop (1.75 to 3.12 m) covers. Under a beam the prop is shorter again by the beam's downstand. A prop also loses capacity as it is extended, so the calculator checks the load at that height and lets you enter your supplier's chart figure."
+    },
+    {
+      "q": "Should I buy or rent Acrow props and formwork?",
+      "a": "It depends on how long the formwork stays up and how many pours are ahead. A slab propped for two or three weeks on one building is usually cheaper hired; a contractor pouring floor after floor may recover the purchase price. The calculator prices the same takeoff bought, hired per day and hired per week from the rates you enter, and marks the cheapest. Timber, boards and release oil are bought either way, and a bamboo comparison shows the pole cost for the same props, as cost only, because bamboo has no rated capacity."
     },
     {
       "q": "Is this a propping design?",
@@ -5116,8 +5120,12 @@ export const faqSchemaByPath = {
       "a": "Props stay until the concrete has reached the strength the designer specified for striking, and that strength is checked from cubes cured alongside the slab, not counted in days. Weather decides how fast the strength arrives: the same slab poured in cold, wet weather may need far longer than one poured in heat. Soffit formwork to a long span is normally struck later than the edges of beams, and a prop removed early shows up months later as a sagging soffit that cannot be corrected without breaking out the slab."
     },
     {
-      "q": "Can formwork plywood be reused?",
-      "a": "Sealed 18 mm plywood handled carefully typically survives four to eight pours, which is why the calculator asks how many pours a sheet is expected to last. Reuse lowers the cost per pour, not the number of sheets needed for the first one: the deck for this slab still needs ten whole sheets. What changes is how many of those sheets you buy again for the next floor. Sheets should be cleaned, the edges sealed and the form release agent applied before stacking, because a sheet stripped wet and stacked dirty delaminates in two or three pours."
+      "q": "Which Acrow prop size do I need?",
+      "a": "The size follows the height the prop actually stands at, not the room height. Take the floor-to-soffit headroom and subtract the deck, joists, bearers and forkhead: on a 3.0 m floor with timber bearers that is about 2.63 m, which a Size 1 prop (1.75 to 3.12 m) covers. Under a beam the prop is shorter again by the beam's downstand. A prop also loses capacity as it is extended, so the calculator checks the load at that height and lets you enter your supplier's chart figure."
+    },
+    {
+      "q": "Should I buy or rent Acrow props and formwork?",
+      "a": "It depends on how long the formwork stays up and how many pours are ahead. A slab propped for two or three weeks on one building is usually cheaper hired; a contractor pouring floor after floor may recover the purchase price. The calculator prices the same takeoff bought, hired per day and hired per week from the rates you enter, and marks the cheapest. Timber, boards and release oil are bought either way, and a bamboo comparison shows the pole cost for the same props, as cost only, because bamboo has no rated capacity."
     },
     {
       "q": "Is this a propping design?",

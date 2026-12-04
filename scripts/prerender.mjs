@@ -3309,9 +3309,9 @@ const routes = [
   },
   {
     path: "/slab-prop-formwork-calculator",
-    title: "Slab Props & Formwork Calculator | FRELUX",
+    title: "Acrow Prop & Formwork Calculator | FRELUX",
     description:
-      "Get the props, bearer and joist timber and plywood sheets a suspended slab needs from its dimensions, the prop grid and the joist spacing, priced at your rates.",
+      "Acrow prop and formwork calculator for slabs, beams and columns: prop size for your headroom, prop count, wet concrete load check, deck boards or steel panels, clamps, and buy or rent pricing at your rates.",
     priority: "0.9",
     changefreq: "monthly",
     structuredData: [
@@ -3334,7 +3334,7 @@ const routes = [
           {
             "@type": "ListItem",
             position: 3,
-            name: "Slab Props & Formwork Calculator",
+            name: "Acrow Prop & Formwork Calculator",
             item: `${SITE_URL}/slab-prop-formwork-calculator`,
           },
         ],

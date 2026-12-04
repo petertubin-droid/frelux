@@ -10,6 +10,8 @@ export const slabPropFormworkCalculatorGuide: CalculatorGuide = {
     "Props are counted at grid intersections. A 1.2 m grid over a 6 m span sets out props at 0, 1.2, 2.4, 3.6, 4.8 and 6.0 m: six positions, not five. Dividing the area by the square of the grid (24 ÷ 1.44 = 17) under-orders the frame badly, because the perimeter rows are where half the props actually stand. The prop grid is the same 1.2 m default used by the FRELUX suspended slab design calculator, so a quick takeoff and a design takeoff prop the same slab the same way.",
     "Primary bearers run the length of the slab, one line under every row of props, so their total length is the number of prop columns times the slab length. Secondary joists span across the width between bearers at a closer spacing, usually 400 mm for an 18 mm ply deck, so their length is the number of joist lines times the slab width. Both are ordered as timber in linear metres, which is how a timber merchant sells it.",
     "The prop grid is a starting figure, not a design. What a prop actually carries depends on the slab thickness, the concrete's weight while wet (about 24 kN/m³), the construction load of people and barrows, and the capacity of the prop at the height it is extended to. A prop extended far has a much lower capacity than the same prop nearly closed. Where the slab is thick, the span is long, or the props are tall, the spacing belongs to a temporary works designer.",
+    "Beams and columns are added the same way. A beam is propped along each run at 1.0 to 1.2 m with a prop at both ends; its formwork is the soffit plus both sides below the slab. A column form is its perimeter times its height, held plumb by two to four push-pull props, with clamp sets every 450 to 600 mm. The Acrow prop size is the smallest BS 4074 size whose range covers the height each prop stands at: headroom less the deck, joists, bearers and forkhead, and less the beam downstand under a beam.",
+    "Steel props, forkheads, steel panels, H20 or steel bearers, push-pull props and clamps can be bought or rented. Choose Buy, Rent per day or Rent per week; a comparison shows all three once your supplier's prices are entered. A bamboo comparison prices the same props in 6 m poles, as cost only: bamboo has no rated capacity.",
     "Striking time is not a calculation in this tool, and it is the most common way a propped slab is damaged. Props stay until the concrete has reached the strength the designer specified for striking, which is normally checked with cubes cured alongside the slab, not by counting days. Soffit formwork to slabs is typically struck later than the edges of beams; a slab propped for a week in cool weather may need far longer than one propped for three days in the heat.",
   ],
   workedExample: {
@@ -31,11 +33,11 @@ export const slabPropFormworkCalculatorGuide: CalculatorGuide = {
       },
       {
         label: "Plywood sheets (29.03 m² ÷ 2.98 m² per 2440 x 1220 sheet)",
-        value: "10 sheets, each expected to survive about 4 pours",
+        value: "10 whole sheets",
       },
       {
         label: "Props on a 1.2 m grid (6 rows x 5 columns)",
-        value: "30 adjustable steel props at every intersection",
+        value: "30 Acrow props at every intersection; 3.0 m headroom less about 0.37 m of formwork leaves 2.63 m, a Size 1 prop",
       },
       {
         label: "Primary bearers (5 prop columns x 6.0 m)",
@@ -48,7 +50,7 @@ export const slabPropFormworkCalculatorGuide: CalculatorGuide = {
     ],
     result:
       "Slab propping and formwork takeoff: 29.03 m² of formwork (10 sheets of 2440 x 1220 mm plywood), 30 steel props on a 1.2 m grid, 30.0 m of primary bearer and 64.0 m of secondary joist timber for one pour.",
-    note: "At Nigerian reference rates the material value of this takeoff is about ₦1.43 million, of which the props are the largest line because they are priced as a purchase. On a single job they are usually hired, which costs a fraction of that.",
+    note: "Each interior prop carries (24 x 0.15 + 0.5 formwork + 1.5 construction) x 1.2² = 8.1 kN, well inside a Size 1 prop's working load at 2.63 m. Bought outright the props are the largest line; switch to daily or weekly hire and enter your supplier's rates to see which suits the pour.",
   },
   ratioTable: {
     caption:
@@ -115,7 +117,7 @@ export const slabPropFormworkCalculatorGuide: CalculatorGuide = {
     {
       question: "Can I reuse the plywood sheets on the next floor?",
       answer:
-        "Yes, and most sites do. A sealed 18 mm sheet handled carefully typically survives four to eight pours, which is why the calculator shows both the sheets needed for this pour and the number of pours a sheet is expected to last. Reuse lowers the cost per pour, not the number of sheets you need to buy for the first one. Sheets should be cleaned and the cut edges sealed after every strip, because water into an unsealed edge is what destroys a sheet in two pours.",
+        "Yes, and most sites do. A sealed 18 mm sheet handled carefully typically survives four to eight pours, and steel panels far more. Reuse lowers the cost per pour, not the number of sheets you need to buy for the first one. Sheets should be cleaned and the cut edges sealed after every strip, because water into an unsealed edge is what destroys a sheet in two pours.",
     },
     {
       question: "Is 1.2 m the right prop spacing for my slab?",
@@ -139,5 +141,5 @@ export const slabPropFormworkCalculatorGuide: CalculatorGuide = {
     },
   ],
   limits:
-    "Preliminary material takeoff for one suspended slab pour. It does not design the propping or the formwork, does not check prop capacity, bearer strength, deflection or the load carried into the slab below, and does not set striking times. Props are priced as purchase items; hire rates, erection labour, concrete, reinforcement, pumps and release agents are outside the total.",
+    "Preliminary material takeoff for slab, beam and column formwork. Its prop load check is a screening figure, not a propping design: it does not check bearer strength, deflection, bracing or the load carried into the slab below, and does not set striking times. Purchase prices and hire rates are your supplier's quotes; erection labour, concrete, reinforcement and pumps are outside the total.",
 };

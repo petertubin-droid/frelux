@@ -30,26 +30,25 @@ export interface FaqArticle {
 export const FAQ_ARTICLES: Record<string, FaqArticle> = {
   "slab-prop-formwork-calculator": {
     summary:
-      "Counts the props, bearer and joist timber and plywood sheets one suspended slab needs before the pour.",
+      "Counts the Acrow props, deck, bearers and column restraint for slabs, beams and columns, bought or rented.",
     description:
-      "A suspended slab is poured onto a temporary deck built from four layers: plywood, secondary joists, primary bearers and steel props standing on the floor below. Each layer spans a shorter distance than the one beneath it, so the props sit further apart than the joists. This tool works the takeoff for one pour from the slab dimensions and the spacings you choose, and prices each line from the shared material database for your market.",
+      "A suspended slab, its beams and its columns are cast in temporary formwork carried on adjustable steel props. This tool works the takeoff from the sizes and spacings you choose, picks the Acrow prop size for your headroom, screens the load on each prop, and prices every line from the shared material database, as a purchase or as daily or weekly hire.",
     functions: [
-      "Takes the slab length and width in your own unit and converts them to metres before anything is priced.",
-      "Works the plywood area from the soffit plus the formed edges, adds your cutting waste, and converts it into whole 2440 by 1220 mm sheets.",
-      "Counts props at every grid intersection in both directions, including the perimeter rows where half the props on a small slab stand.",
-      "Measures primary bearers under every row of props and secondary joists across the width at the joist spacing you enter.",
-      "Prices each line from the market material book and leaves a line unpriced, with an entry box, when the market has no configured price.",
+      "Counts slab props at every grid intersection, edges included, and beam props along each run with one at both ends.",
+      "Picks the smallest BS 4074 prop size for the height each prop stands at, after the deck, bearers and forkhead.",
+      "Checks the wet concrete load per prop against your supplier's working load or a published capacity table at that height.",
+      "Counts plywood, marine boards or steel panels, bearers, joists, push-pull props, column clamps and release oil.",
+      "Prices reusable steel items bought or hired, and compares buy, daily hire, weekly hire and bamboo poles.",
     ],
     advantages: [
-      "The prop grid defaults to the same 1.2 m used by the suspended slab design calculator, so a quick takeoff and a design takeoff prop the same slab the same way.",
-      "The sheet count and the timber lengths are separate lines, which is how they are bought: plywood by the sheet, timber by the linear metre.",
-      "Every figure on the page can be traced to the measurement that produced it, and the worked example repeats the arithmetic.",
+      "Slab props use the same grid geometry as the quick slab takeoff and the suspended slab design calculator.",
+      "Purchase prices and hire rates are separate price book entries, so the buy-or-rent comparison uses real quotes.",
+      "A saved estimate imports into BOQ Studio under Concrete Works with its rates.",
     ],
     limits: [
-      "This is a material takeoff for a layout you choose, not a propping design. Prop spacing, bearer sizes and prop capacity at the extended height are temporary works decisions.",
-      "Props are priced as purchase items. Most jobs hire them, and the hire charge is a commercial quote that is not part of the material total.",
-      "Concrete, reinforcement, pumps, release agents, labour and striking time are outside the list.",
-      "Tax is reported as not determined. The tool never applies a rate that may not belong to your jurisdiction.",
+      "This is a takeoff with a screening load check, not a propping design. Bracing, bearer sizes and striking time are temporary works decisions.",
+      "Hire rates are supplier quotes; FRELUX does not survey them, so they show an entry box until recorded.",
+      "Concrete, reinforcement, pumps and labour are outside the list. Tax is reported as not determined.",
     ],
   },
   "external-scaffolding-calculator": {

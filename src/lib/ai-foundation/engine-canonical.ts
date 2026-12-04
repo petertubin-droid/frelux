@@ -66,6 +66,8 @@ export const UNRESOLVED_ENGINE_IDS = [
   "retaining_wall",
   "parapet_fascia",
   "temporary_works",
+  "slab_formwork_props",
+  "external_scaffold",
   "drywall",
   "insulation",
   "paint",
@@ -308,6 +310,18 @@ export const CANONICAL_ENGINE_MANIFEST: readonly CanonicalEngineLink[] = [
     canonicalId: null,
     confidence: "unresolved",
     note: "Formwork and scaffolding are site establishment items in the international lists, not a single engine, so no id covers a combined takeoff.",
+  },
+  {
+    aiEngineId: "slab_formwork_props",
+    canonicalId: null,
+    confidence: "unresolved",
+    note: "Propping and formwork to slabs, beams and columns are temporary works priced inside concrete or site establishment in the international lists; no inventory id covers a prop, deck and restraint takeoff on its own.",
+  },
+  {
+    aiEngineId: "external_scaffold",
+    canonicalId: null,
+    confidence: "unresolved",
+    note: "Access scaffolding is a preliminaries and site establishment item in the international lists, not a measured engine, so no id matches a scaffold member takeoff.",
   },
   {
     aiEngineId: "waterproofing",

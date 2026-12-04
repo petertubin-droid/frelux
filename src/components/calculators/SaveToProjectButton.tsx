@@ -46,6 +46,8 @@ export interface SaveToProjectButtonProps {
     quantity: number;
     unit: string;
     estimated_price?: number;
+    /** Rate the line was priced at, read by the BOQ Studio import. */
+    unit_price?: number | null;
   }>;
   /** Compact mode, smaller button */
   compact?: boolean;
@@ -78,6 +80,8 @@ const TYPE_MAP: Record<string, string> = {
   structural: "structural",
   foundation: "foundation",
   safety: "safety",
+  slab_formwork_props: "structural",
+  acrow_formwork: "structural",
   site_safety: "safety",
   global_site_safety: "safety",
 };
