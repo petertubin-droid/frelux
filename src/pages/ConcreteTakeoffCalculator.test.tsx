@@ -1,4 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/auth", () => ({
+  useAuth: vi.fn(() => ({ user: null, loading: false })),
+}));
+// The shared template picker reads the signed-in user's templates; a test
+// render has no session, so it gets an empty list instead of a request.
+vi.mock("@/lib/useTemplates", () => ({
+  useUserTemplates: vi.fn(() => ({ templates: [], loading: false })),
+}));
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ConcreteTakeoffCalculator } from "./StructuralCalculator";

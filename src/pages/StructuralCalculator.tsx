@@ -3,6 +3,9 @@ import HowCalculatedSection from "@/components/calculators/HowCalculatedSection"
 import CalculatorGuideBlock from "@/components/calculators/CalculatorGuideBlock";
 import { structuralCalculatorGuide } from "@/content/calculator-guides/structural-calculator";
 import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
+import LoadTemplateButton from "@/components/templates/LoadTemplateButton";
+import SaveTemplateButton from "@/components/templates/SaveTemplateButton";
+import { useTemplateLoader } from "@/lib/useTemplateLoader";
 import SaveToProjectButton from "@/components/calculators/SaveToProjectButton";
 import { printQuote, type QuoteOptions } from "@/lib/estimation/quote-export";
 import { QuoteShareButton } from "@/components/calculators/QuoteShareButton";
@@ -547,6 +550,69 @@ export function ConcreteTakeoffCalculator() {
       maxMm={1_000_000_000}
     />
   );
+  // Shared templates: a saved concrete takeoff refills this form, and the
+  // current one saves as a template. Same loader as tile, POP ceiling and
+  // plaster, so a template behaves the same wherever it is opened.
+  const { templateData: loadedTemplate } = useTemplateLoader();
+  const applyConcreteTemplate = (data: Record<string, unknown>) => {
+    if (typeof data.elementType === "string")
+      setElementType(data.elementType as "slab" | "beam" | "column" | "footing");
+    const text = (key: string) =>
+      typeof data[key] === "string" || typeof data[key] === "number"
+        ? String(data[key])
+        : null;
+    const lengthValue = text("length");
+    if (lengthValue !== null) setLength(lengthValue);
+    const widthValue = text("width");
+    if (widthValue !== null) setWidth(widthValue);
+    const depthValue = text("depth");
+    if (depthValue !== null) setDepth(depthValue);
+    const cementValue = text("cement");
+    if (cementValue !== null) setCement(cementValue);
+    const sandValue = text("sand");
+    if (sandValue !== null) setSand(sandValue);
+    const aggregateValue = text("aggregate");
+    if (aggregateValue !== null) setAggregate(aggregateValue);
+    const wasteValue = text("waste");
+    if (wasteValue !== null) setWaste(wasteValue);
+    const bagMassValue = text("bagMass");
+    if (bagMassValue !== null) setBagMass(bagMassValue);
+    if (Array.isArray(data.bars))
+      setBars(
+        data.bars as Array<{
+          label: string;
+          diameterMm: string;
+          count: string;
+          lengthM: string;
+        }>,
+      );
+    setResult(null);
+    setMetricDims(null);
+    setErrors([]);
+  };
+
+  useEffect(() => {
+    const data = loadedTemplate?.input_data;
+    if (data) applyConcreteTemplate(data as Record<string, unknown>);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadedTemplate]);
+
+  const concreteTemplateInput = useMemo(
+    () => ({
+      elementType,
+      length,
+      width,
+      depth,
+      cement,
+      sand,
+      aggregate,
+      waste,
+      bagMass,
+      bars,
+    }),
+    [elementType, length, width, depth, cement, sand, aggregate, waste, bagMass, bars],
+  );
+
   return (
     <div className="space-y-6">
       <div ref={fieldsRef} className="card p-5 sm:p-7">
@@ -795,6 +861,21 @@ export function ConcreteTakeoffCalculator() {
                 {t("Export quote (PDF)")}
               </button>
             )}
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <LoadTemplateButton
+                calculatorType="concrete"
+                onLoad={(t) =>
+                  applyConcreteTemplate(t.input_data as Record<string, unknown>)
+                }
+              />
+              <SaveTemplateButton
+                calculatorType="concrete"
+                inputData={
+                  concreteTemplateInput as unknown as Record<string, unknown>
+                }
+                defaultName={`${elementType} ${length}×${width}×${depth}`}
+              />
+            </div>
             <CalculatorResetButton onReset={resetInputs} className="mb-4" />
             <HowCalculatedSection
               methodologyText={methodologyText("structural")}

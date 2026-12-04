@@ -20,6 +20,12 @@ export interface TemplateConsumer {
   name: string;
   status: TemplateStatus;
   reason: string;
+  /**
+   * File that actually holds the wiring when the page is a thin wrapper around
+   * a shared component (the concrete page renders ConcreteTakeoffCalculator
+   * from StructuralCalculator.tsx).
+   */
+  wiredIn?: string;
 }
 
 export const TEMPLATE_CONSUMERS: TemplateConsumer[] = [
@@ -40,9 +46,10 @@ export const TEMPLATE_CONSUMERS: TemplateConsumer[] = [
   {
     page: "src/pages/ConcreteTakeoffPage.tsx",
     name: "ConcreteTakeoffPage",
-    status: "planned",
+    status: "wired",
     reason:
-      "Has its own dimension form. Migrate it to the shared loader so a saved building template refills every field.",
+      "The concrete calculator inside it loads and saves through the shared loader (concrete template family).",
+    wiredIn: "src/pages/StructuralCalculator.tsx",
   },
   {
     page: "src/pages/ConduitWiringEstimator.tsx",

@@ -49,8 +49,10 @@ describe("template coverage registry", () => {
   it("only calls a calculator wired when it imports the shared loader", () => {
     for (const consumer of TEMPLATE_CONSUMERS) {
       if (consumer.status !== "wired") continue;
-      const source = readFileSync(join(root, consumer.page), "utf8");
-      expect(source.includes("LoadTemplateButton"), consumer.page).toBe(true);
+      const wiredFile = consumer.wiredIn ?? consumer.page;
+      expect(existsSync(join(root, wiredFile)), wiredFile).toBe(true);
+      const source = readFileSync(join(root, wiredFile), "utf8");
+      expect(source.includes("LoadTemplateButton"), wiredFile).toBe(true);
     }
   });
 
