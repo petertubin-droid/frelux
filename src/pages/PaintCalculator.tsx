@@ -69,6 +69,7 @@ import {
   aggregateCalculatorResults,
   houseRowsFromPreset,
   newSurfaceRunRow,
+  surfaceRunArea,
 } from "@/lib/estimation/multi-unit";
 import {
   getBuildingPresets,
@@ -1589,9 +1590,9 @@ function Step2({
         {isHouse
           ? "Pick a house type to load a room breakdown you can edit, or build your own room list."
           : isExterior
-            ? "Add each outside wall run. Length × height is one painted face."
+            ? "Add each outside wall run. Length × height is one face; choose both faces if the wall is painted on both sides."
             : isFence
-              ? "Add each fence section. Length × height is one painted face per partition."
+              ? "Add each fence section. Enter the length and height of ONE partition, the number of partitions, and whether one or both faces are painted. The painted area is shown under each section before you calculate."
               : t("Provide the dimensions of the area you're painting.")}
       </p>
 
@@ -1660,13 +1661,13 @@ function Step2({
               hint="Painting 5 identical bedrooms? Set 5 and buy for all at once."
               error={errors.roomCount}
             >
-              <input
-                type="number"
+              <NumericInput
+                inputMode="numeric"
                 min={1}
                 step={1}
                 value={input.roomCount ?? 1}
-                onChange={(e) =>
-                  update("roomCount", Math.max(1, Number(e.target.value) || 1))
+                onValueChange={(v) =>
+                  update("roomCount", Math.max(1, Math.round(v) || 1))
                 }
                 className="input-field"
               />
@@ -1851,14 +1852,14 @@ function Step2({
                       />
                     </Field>
                     <Field label="Identical" hint="e.g. ×3 bedrooms this size">
-                      <input
-                        type="number"
+                      <NumericInput
+                        inputMode="numeric"
                         min={1}
                         step={1}
                         value={row.quantity}
-                        onChange={(e) =>
+                        onValueChange={(v) =>
                           onUpdateHouseRoom(row.id, {
-                            quantity: Math.max(1, Number(e.target.value) || 1),
+                            quantity: Math.max(1, Math.round(v) || 1),
                           })
                         }
                         className="input-field"
@@ -1949,15 +1950,15 @@ function Step2({
                 />
               </Field>
               <Field label="Number of rooms">
-                <input
-                  type="number"
+                <NumericInput
+                  inputMode="numeric"
                   min={1}
                   step={1}
                   value={houseQuickAdd.count}
-                  onChange={(e) =>
+                  onValueChange={(v) =>
                     onSetHouseQuickAdd({
                       ...houseQuickAdd,
-                      count: Math.max(1, Number(e.target.value) || 1),
+                      count: Math.max(1, Math.round(v) || 1),
                     })
                   }
                   className="input-field"
@@ -2027,8 +2028,12 @@ function Step2({
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
-                  <Field label="Length" suffix={unitLabel}>
+                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                  <Field
+                    label={isFence ? "Length per partition" : "Length"}
+                    suffix={unitLabel}
+                    hint={isFence ? "one panel, post to post" : undefined}
+                  >
                     <input
                       type="number"
                       min={0}
@@ -2041,9 +2046,13 @@ function Step2({
                       }
                       className="input-field"
                       placeholder="0"
+                      aria-label={isFence ? "Length per partition" : "Length"}
                     />
                   </Field>
-                  <Field label="Height" suffix={unitLabel}>
+                  <Field
+                    label={isFence ? "Height per partition" : "Height"}
+                    suffix={unitLabel}
+                  >
                     <input
                       type="number"
                       min={0}
@@ -2056,26 +2065,46 @@ function Step2({
                       }
                       className="input-field"
                       placeholder="0"
+                      aria-label={isFence ? "Height per partition" : "Height"}
                     />
                   </Field>
                   <Field
                     label={isFence ? "Partitions" : "Identical"}
                     hint={isFence ? "same-size fence panels" : "same-size runs"}
                   >
-                    <input
-                      type="number"
+                    <NumericInput
+                      inputMode="numeric"
                       min={1}
                       step={1}
                       value={run.quantity}
-                      onChange={(e) =>
+                      onValueChange={(v) =>
                         onUpdateRun(run.id, {
-                          quantity: Math.max(1, Number(e.target.value) || 1),
+                          quantity: Math.max(1, Math.round(v) || 1),
                         })
                       }
                       className="input-field"
+                      aria-label={isFence ? "Partitions" : "Identical runs"}
                     />
                   </Field>
-                  <Field label="Doors / Gates">
+                  <Field label="Faces painted" hint="one or both sides">
+                    <select
+                      value={String(surfaceRunArea(run, mode).faces)}
+                      onChange={(e) =>
+                        onUpdateRun(run.id, {
+                          faces: e.target.value === "1" ? 1 : 2,
+                        })
+                      }
+                      className="input-field"
+                      aria-label="Faces painted"
+                    >
+                      <option value="2">Both sides</option>
+                      <option value="1">One side only</option>
+                    </select>
+                  </Field>
+                  <Field
+                    label={isFence ? "Gates" : "Doors"}
+                    hint={isFence ? "whole section" : "per run"}
+                  >
                     <NumericInput
                       value={run.doors}
                       min={0}
@@ -2088,7 +2117,10 @@ function Step2({
                       className="input-field"
                     />
                   </Field>
-                  <Field label="Windows">
+                  <Field
+                    label={isFence ? "Other openings" : "Windows"}
+                    hint={isFence ? "whole section" : "per run"}
+                  >
                     <NumericInput
                       value={run.windows}
                       min={0}
@@ -2102,9 +2134,31 @@ function Step2({
                     />
                   </Field>
                 </div>
+                <RunAreaSummary
+                  run={run}
+                  mode={mode}
+                  unitLabel={unitLabel}
+                  isFence={isFence}
+                />
               </div>
             ))}
           </div>
+
+          {runRows.length > 1 && (
+            <p
+              className="mt-3 text-sm font-semibold text-foreground"
+              data-testid="runs-total-area"
+            >
+              Total painted area before openings:{" "}
+              {formatRunArea(
+                runRows.reduce(
+                  (s, r) => s + surfaceRunArea(r, mode).grossArea,
+                  0,
+                ),
+              )}{" "}
+              {unitLabel}²
+            </p>
+          )}
 
           <Button
             variant="ghost"
@@ -3029,6 +3083,67 @@ function Toggle({
         }
       />
     </button>
+  );
+}
+
+function formatRunArea(n: number): string {
+  return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+}
+
+/**
+ * Live working for one exterior/fence row: partitions × length × height ×
+ * faces = painted area. Shown before Calculate so a missing partition size
+ * or a one-sided fence is visible instead of silently under-quoted.
+ */
+function RunAreaSummary({
+  run,
+  mode,
+  unitLabel,
+  isFence,
+}: {
+  run: SurfaceRunRow;
+  mode: CalculatorInput["projectType"];
+  unitLabel: string;
+  isFence: boolean;
+}) {
+  const a = surfaceRunArea(run, mode);
+  if (a.faceArea <= 0) {
+    return (
+      <p className="mt-3 text-xs text-muted-foreground">
+        {isFence
+          ? "Enter the length and height of one partition to see the painted area."
+          : "Enter a length and height to see the painted area."}
+      </p>
+    );
+  }
+  const copyWord = isFence
+    ? a.copies === 1
+      ? "partition"
+      : "partitions"
+    : a.copies === 1
+      ? "run"
+      : "runs";
+  return (
+    <div className="mt-3 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+      <p data-testid="run-area-summary">
+        {a.copies} {copyWord} × {formatRunArea(Number(run.length))} {unitLabel}{" "}
+        × {formatRunArea(Number(run.height))} {unitLabel} × {a.faces}{" "}
+        {a.faces === 1 ? "face" : "faces"} ={" "}
+        <span className="font-semibold text-foreground">
+          {formatRunArea(a.grossArea)} {unitLabel}²
+        </span>{" "}
+        painted area
+        {isFence && a.copies > 1
+          ? ` (${formatRunArea(a.totalLength)} ${unitLabel} of fence line)`
+          : ""}
+      </p>
+      {isFence && a.faces === 1 && (
+        <p className="mt-1 text-amber-700 dark:text-amber-400">
+          Only one side of this fence is quoted. Switch to both sides if the
+          back face is painted too.
+        </p>
+      )}
+    </div>
   );
 }
 

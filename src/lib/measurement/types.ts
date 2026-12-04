@@ -156,6 +156,8 @@ export interface MeasurementEntry {
   tileConfig?: TileConfig;
   /** Fence: number of partitions for this fence dimension, spec section 10–11 */
   partitionCount?: number;
+  /** Fence: faces finished, 1 (one side) or 2 (both sides). Defaults to 2. */
+  faces?: 1 | 2;
   /** Description / label for this measurement */
   description?: string;
   /** What this measurement is for (e.g., "screeding", "painting", "tiling") */

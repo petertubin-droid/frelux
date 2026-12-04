@@ -44,8 +44,12 @@ describe("GOLDEN: wall area geometry", () => {
     expect(engineWallArea(5, 5, 3)).toBe(60);
   });
 
-  it("fence is a flat surface: length × height only", () => {
-    expect(calculateWallArea(30, 0, 2.5, "fence")).toBe(75);
+  it("fence is a flat surface: length × height on both faces by default", () => {
+    expect(calculateWallArea(30, 0, 2.5, "fence")).toBe(150);
+  });
+
+  it("fence painted on one face only: length × height", () => {
+    expect(calculateWallArea(30, 0, 2.5, "fence", 1)).toBe(75);
   });
 
   it("width=0 room counts only the two length walls", () => {

@@ -130,6 +130,8 @@ export interface Space {
   wasteMarginPercent: number;
   /** Partition count (for fence spaces) */
   partitionCount?: number;
+  /** Fence faces finished, 1 or 2 (defaults to 2, both sides). */
+  faces?: 1 | 2;
   /** Tile config (for tiling spaces) */
   tileConfig?: import("./types").TileConfig;
 }
@@ -225,6 +227,7 @@ export function createSpace(partial: Partial<Space> = {}): Space {
     properties: partial.properties ?? {},
     wasteMarginPercent: partial.wasteMarginPercent ?? 0,
     partitionCount: partial.partitionCount,
+    faces: partial.faces,
     tileConfig: partial.tileConfig,
   };
 }
@@ -298,6 +301,7 @@ export function spaceToMeasurementEntry(space: Space): MeasurementEntry {
     wasteMarginPercent:
       space.wasteMarginPercent > 0 ? space.wasteMarginPercent : undefined,
     partitionCount: space.partitionCount,
+    faces: space.faces,
     tileConfig: space.tileConfig,
     description: space.name,
     calculationPurpose: space.finishType,
@@ -318,6 +322,7 @@ import {
   floorAreaM2,
   singleSurfaceAreaM2,
   fenceDimensionAreaM2,
+  fenceFaces,
   rectangularAreaM2,
   applyWasteMargin,
 } from "./geometry";
@@ -439,16 +444,18 @@ export function calculateSpace(space: Space): SpaceResult {
 
     case "fence": {
       const partitionCount = space.partitionCount ?? 1;
-      areaM2 = fenceDimensionAreaM2(
-        normalizedLengthM,
-        normalizedHeightM ?? 0,
-        partitionCount,
-      );
+      const faces = fenceFaces(space.faces);
+      areaM2 =
+        fenceDimensionAreaM2(
+          normalizedLengthM,
+          normalizedHeightM ?? 0,
+          partitionCount,
+        ) * faces;
       if (normalizedHeightM) {
         steps.push(
           makeStep(
             `Fence area (${space.name})`,
-            `${roundForDisplay(normalizedLengthM)} × ${roundForDisplay(normalizedHeightM)} × ${partitionCount} partitions`,
+            `${roundForDisplay(normalizedLengthM)} × ${roundForDisplay(normalizedHeightM)} × ${partitionCount} partitions × ${faces} face${faces > 1 ? "s" : ""}`,
             formatM2(areaM2),
           ),
         );
@@ -490,7 +497,10 @@ export function calculateSpace(space: Space): SpaceResult {
   for (const opening of space.openings) {
     const openWidthM = toMeters(opening.width, opening.unit);
     const openHeightM = toMeters(opening.height, opening.unit);
-    const openArea = openWidthM * openHeightM * opening.count;
+    // An opening through a fence removes area from every finished face.
+    const openingFaces =
+      space.surfaceType === "fence" ? fenceFaces(space.faces) : 1;
+    const openArea = openWidthM * openHeightM * opening.count * openingFaces;
     areaM2 = Math.max(0, areaM2 - openArea);
     steps.push(
       makeStep(

@@ -348,9 +348,11 @@ export default function ScreedingCalculator({
                   <p className="font-medium text-foreground dark:text-primary-foreground mb-1.5">
                     {finishTerm} for Fence
                   </p>
-                  Each fence dimension has its own partition count. The area is
-                  calculated as: partition length × height × number of
-                  partitions. All results are in m².
+                  Enter the length and height of ONE partition, then the
+                  number of partitions and whether one or both faces are
+                  finished. The area is: partition length × height × number
+                  of partitions × faces (both sides by default). All results
+                  are in m².
                 </div>
               )}
               {project.projectMode === "house_building" && (

@@ -705,16 +705,16 @@ export default function FinishEstimator({
                   <label className="section-label" htmlFor="finish-coats">
                     {t("Number of Coats")}
                   </label>
-                  <input
+                  <NumericInput
+                    inputMode="numeric"
                     id="finish-coats"
-                    type="number"
                     className="input-field"
                     value={coats}
-                    onChange={(e) =>
-                      setCoats(Math.max(1, parseInt(e.target.value) || 1))
+                    onValueChange={(v) =>
+                      setCoats(Math.max(1, Math.round(v) || 1))
                     }
-                    min="1"
-                    max="10"
+                    min={1}
+                    max={10}
                   />
                 </div>
                 <div>

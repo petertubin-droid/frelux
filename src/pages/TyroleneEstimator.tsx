@@ -1074,13 +1074,22 @@ export default function TyroleneEstimator({
                   +
                 </Button>
               </div>
-              {standardPartition.width && standardPartition.height && (
+              {standardPartition.width && standardPartition.height ? (
                 <p className="text-xs text-muted-foreground mt-2">
                   Standard partition: {standardPartition.width}m ×{" "}
                   {standardPartition.height}m ={" "}
                   {area(standardPartition.width * standardPartition.height)}
                 </p>
-              )}
+              ) : null}
+              <p
+                className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
+                data-testid="tyrolene-standard-count-warning"
+              >
+                Use a standard count only when every partition is the standard
+                size. If your partitions are larger or a different size, switch
+                to Actual Dimensions and enter the size of each partition, or
+                the quote will be short.
+              </p>
             </div>
           )}
 

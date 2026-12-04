@@ -55,6 +55,13 @@ export interface SurfaceRunRow {
   quantity: number; // identical runs / partitions
   doors: number;
   windows: number;
+  /**
+   * Faces painted on every run or partition: 1 for one side only, 2 for
+   * both sides. When absent it defaults by project type (fence = 2,
+   * exterior wall = 1) via `runFaces`, so a fence is never silently quoted
+   * on one side only.
+   */
+  faces?: 1 | 2;
 }
 
 export interface CalculatorInput {
@@ -85,6 +92,11 @@ export interface CalculatorInput {
   houseRooms?: HouseRoomRow[];
   /** Exterior / Fence mode: editable surface run rows. */
   surfaceRuns?: SurfaceRunRow[];
+  /**
+   * Fence geometry only: faces painted (1 or 2). Defaults to 2, both
+   * sides, so a single-fence call can never quietly quote half a fence.
+   */
+  faces?: 1 | 2;
 }
 
 export interface ContainerRecommendation {

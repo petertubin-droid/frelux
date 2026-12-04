@@ -44,6 +44,7 @@ import {
   getAllowedUnits,
 } from "@/lib/measurement";
 import { convertEntryDimensions } from "@/lib/measurement/unit-sync";
+import { fenceFaces } from "@/lib/measurement/geometry";
 import {
   groupBuildingPresets,
   presetFloorAreaM2,
@@ -216,7 +217,13 @@ function EntryCard({
           {/* Dimensions grid */}
           <div className="grid grid-cols-2 gap-3">
             <DimensionInput
-              label={`Length (${unitShort})`}
+              label={
+                isFence ||
+                context === "fence_screeding" ||
+                context === "fence_painting"
+                  ? `Length per partition (${unitShort})`
+                  : `Length (${unitShort})`
+              }
               value={entry.length}
               onChange={(v) => onUpdate({ length: v })}
             />
@@ -274,6 +281,31 @@ function EntryCard({
                 }
                 className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
               />
+            </div>
+          )}
+
+          {/* Fence: faces finished (both sides by default) */}
+          {(context === "fence_screeding" ||
+            context === "fence_painting" ||
+            isFence) && (
+            <div>
+              <label
+                htmlFor={`mi-faces-${entry.id}`}
+                className="block text-xs font-medium text-muted-foreground mb-1"
+              >
+                {t("Faces finished")}
+              </label>
+              <select
+                id={`mi-faces-${entry.id}`}
+                value={String(fenceFaces(entry.faces))}
+                onChange={(e) =>
+                  onUpdate({ faces: e.target.value === "1" ? 1 : 2 })
+                }
+                className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+              >
+                <option value="2">{t("Both sides")}</option>
+                <option value="1">{t("One side only")}</option>
+              </select>
             </div>
           )}
 
@@ -758,6 +790,7 @@ export function MeasurementInput({
         ...base,
         surfaceType: "fence",
         partitionCount: 1,
+        faces: 2,
         length: 0,
         height: 0,
       };

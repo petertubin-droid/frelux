@@ -171,7 +171,11 @@ describe("expandEngineRooms — exterior and fence modes", () => {
       ],
     });
     const rooms = expandEngineRooms(runs);
-    expect(rooms).toHaveLength(3);
+    // One flat surface per section: 3 partitions × 8 m × 2 faces, encoded
+    // as length (8 × 3 × 2)/2 with width 0 so the engine doubles it back.
+    expect(rooms).toHaveLength(1);
+    expect(rooms[0].length).toBe(24);
+    expect(rooms[0].width).toBe(0);
     expect(rooms.every((r) => r.doors.length === 0)).toBe(true);
   });
 });

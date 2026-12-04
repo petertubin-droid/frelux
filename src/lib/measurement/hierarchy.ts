@@ -41,6 +41,7 @@ import {
   floorAreaM2,
   singleSurfaceAreaM2,
   fenceDimensionAreaM2,
+  fenceFaces,
   rectangularAreaM2,
   applyWasteMargin,
   makeStep,
@@ -151,9 +152,10 @@ export function calculateMeasurementEntry(entry: MeasurementEntry): MeasurementE
       break;
 
     case 'fence': {
-      // Fence: partition-based (spec section 10–11)
+      // Fence: partition-based (spec section 10–11), on every finished face.
       const partitionCount = entry.partitionCount ?? 1;
-      areaM2 = fenceDimensionAreaM2(normalizedLengthM, normalizedHeightM ?? 0, partitionCount);
+      const faces = fenceFaces(entry.faces);
+      areaM2 = fenceDimensionAreaM2(normalizedLengthM, normalizedHeightM ?? 0, partitionCount) * faces;
       if (normalizedHeightM) {
         steps.push(makeStep(
           'Fence partition area',
@@ -161,8 +163,8 @@ export function calculateMeasurementEntry(entry: MeasurementEntry): MeasurementE
           formatM2(singleSurfaceAreaM2(normalizedLengthM, normalizedHeightM)),
         ));
         steps.push(makeStep(
-          `Fence dimension area (${partitionCount} partition${partitionCount > 1 ? 's' : ''})`,
-          `partition area × ${partitionCount}`,
+          `Fence dimension area (${partitionCount} partition${partitionCount > 1 ? 's' : ''}, ${faces} face${faces > 1 ? 's' : ''})`,
+          `partition area × ${partitionCount} × ${faces}`,
           formatM2(areaM2),
         ));
       }
@@ -182,8 +184,10 @@ export function calculateMeasurementEntry(entry: MeasurementEntry): MeasurementE
   }
 
   // --- Apply opening deductions (doors/windows) ---
+  // An opening through a fence removes area from every finished face.
+  const openingFaces = surfaceType === 'fence' ? fenceFaces(entry.faces) : 1;
   if (entry.doors && entry.doors > 0) {
-    const doorArea = entry.doors * DEFAULT_DOOR_WIDTH_M * DEFAULT_DOOR_HEIGHT_M;
+    const doorArea = entry.doors * DEFAULT_DOOR_WIDTH_M * DEFAULT_DOOR_HEIGHT_M * openingFaces;
     areaM2 = Math.max(0, areaM2 - doorArea);
     steps.push(makeStep(
       `Door deductions (${entry.doors})`,
@@ -192,7 +196,7 @@ export function calculateMeasurementEntry(entry: MeasurementEntry): MeasurementE
     ));
   }
   if (entry.windows && entry.windows > 0) {
-    const windowArea = entry.windows * DEFAULT_WINDOW_WIDTH_M * DEFAULT_WINDOW_HEIGHT_M;
+    const windowArea = entry.windows * DEFAULT_WINDOW_WIDTH_M * DEFAULT_WINDOW_HEIGHT_M * openingFaces;
     areaM2 = Math.max(0, areaM2 - windowArea);
     steps.push(makeStep(
       `Window deductions (${entry.windows})`,

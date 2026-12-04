@@ -90,6 +90,15 @@ export function fenceDimensionAreaM2(
 }
 
 /**
+ * Faces finished on a fence: an explicit 1 or 2 wins, anything else is 2.
+ * A boundary fence is painted, screeded or rendered on both sides unless the
+ * user says otherwise; defaulting to one face under-quoted fences by half.
+ */
+export function fenceFaces(faces: unknown): 1 | 2 {
+  return faces === 1 ? 1 : 2;
+}
+
+/**
  * Calculate a rectangular area from length × width.
  * Used for floors, ceilings, tile surfaces, etc.
  */

@@ -198,8 +198,14 @@ export function calculateFinish(input: FinishCalcInput): FinishCalcResult {
 
     let equivalentPartitions: number;
     if (partitionCount && partitionCount > 0) {
-      // User specified standard partition count directly
-      equivalentPartitions = partitionCount;
+      // A partition count carries no size of its own. When a measured area is
+      // supplied too, the larger of the two wins: counting 25 partitions as
+      // 25 standard 9 m² partitions under-quotes when the real partitions are
+      // bigger, and the measured area is the truth about the surface.
+      equivalentPartitions =
+        area > 0
+          ? Math.max(partitionCount, area / standardArea)
+          : partitionCount;
     } else if (area > 0) {
       // Calculate from area
       equivalentPartitions = area / standardArea;

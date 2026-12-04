@@ -307,12 +307,13 @@ describe("Fence Calculation", () => {
     // Dimension 1: 3 partitions × (10ft × 7ft) = 3 × (3.048 × 2.1336) = 3 × 6.5032... = 19.509...
     const d1LengthM = toMeters(10, "feet");
     const d1HeightM = toMeters(7, "feet");
-    const d1Expected = d1LengthM * d1HeightM * 3;
+    // × 2: fences are finished on both faces unless told otherwise.
+    const d1Expected = d1LengthM * d1HeightM * 3 * 2;
 
     // Dimension 2: 4 partitions × (12ft × 8ft) = 4 × (3.6576 × 2.4384) = 4 × 8.9186... = 35.674...
     const d2LengthM = toMeters(12, "feet");
     const d2HeightM = toMeters(8, "feet");
-    const d2Expected = d2LengthM * d2HeightM * 4;
+    const d2Expected = d2LengthM * d2HeightM * 4 * 2;
 
     const totalExpected = d1Expected + d2Expected;
 

@@ -69,7 +69,7 @@ describe('Dimension Calculation', () => {
       length: 50,
       height: 6,
       unit: 'feet',
-      partitionCount: 1,
+      partitionCount: 1, faces: 1,
     });
     const result = calculateFenceDimension(dim);
 
@@ -84,7 +84,7 @@ describe('Dimension Calculation', () => {
       length: 50,
       height: 6,
       unit: 'feet',
-      partitionCount: 3,
+      partitionCount: 3, faces: 1,
     });
     const result = calculateFenceDimension(dim);
 
@@ -99,7 +99,7 @@ describe('Dimension Calculation', () => {
       length: 10,
       height: 2,
       unit: 'meters',
-      partitionCount: 4,
+      partitionCount: 4, faces: 1,
     });
     const result = calculateFenceDimension(dim);
 
@@ -113,7 +113,7 @@ describe('Dimension Calculation', () => {
       length: 10,
       height: 2,
       unit: 'meters',
-      partitionCount: 1,
+      partitionCount: 1, faces: 1,
       wasteMarginPercent: 10,
     });
     const result = calculateFenceDimension(dim);
@@ -128,7 +128,7 @@ describe('Dimension Calculation', () => {
       length: 10,
       height: 2,
       unit: 'meters',
-      partitionCount: 1,
+      partitionCount: 1, faces: 1,
       wasteMarginPercent: 0,
     });
     const result = calculateFenceDimension(dim, 15); // global 15%
@@ -142,7 +142,7 @@ describe('Dimension Calculation', () => {
       length: 10,
       height: 2,
       unit: 'meters',
-      partitionCount: 1,
+      partitionCount: 1, faces: 1,
       wasteMarginPercent: 5,
     });
     const result = calculateFenceDimension(dim, 15); // global 15%, dim 5%
@@ -157,7 +157,7 @@ describe('Dimension Calculation', () => {
       length: 50,
       height: 6,
       unit: 'feet',
-      partitionCount: 3,
+      partitionCount: 3, faces: 1,
     });
     const result = calculateFenceDimension(dim);
     expect(result.steps.length).toBeGreaterThan(0);
@@ -173,9 +173,9 @@ describe('Fence Calculation (Multi-Dimension)', () => {
   it('calculates a fence with 3 dimensions and different partitions', () => {
     const fence = createFence('Perimeter Fence', 'feet');
     fence.dimensions = [
-      createFenceDimension({ label: 'Front', length: 50, height: 6, unit: 'feet', partitionCount: 3 }),
-      createFenceDimension({ label: 'Left', length: 100, height: 6, unit: 'feet', partitionCount: 4 }),
-      createFenceDimension({ label: 'Right', length: 100, height: 6, unit: 'feet', partitionCount: 2 }),
+      createFenceDimension({ label: 'Front', length: 50, height: 6, unit: 'feet', partitionCount: 3, faces: 1 }),
+      createFenceDimension({ label: 'Left', length: 100, height: 6, unit: 'feet', partitionCount: 4, faces: 1 }),
+      createFenceDimension({ label: 'Right', length: 100, height: 6, unit: 'feet', partitionCount: 2, faces: 1 }),
     ];
 
     const result = calculateFence(fence);
@@ -192,8 +192,8 @@ describe('Fence Calculation (Multi-Dimension)', () => {
   it('calculates a fence with mixed units', () => {
     const fence = createFence('Mixed Fence', 'feet');
     fence.dimensions = [
-      createFenceDimension({ label: 'Metric', length: 10, height: 2, unit: 'meters', partitionCount: 2 }),
-      createFenceDimension({ label: 'Imperial', length: 30, height: 6, unit: 'feet', partitionCount: 1 }),
+      createFenceDimension({ label: 'Metric', length: 10, height: 2, unit: 'meters', partitionCount: 2, faces: 1 }),
+      createFenceDimension({ label: 'Imperial', length: 30, height: 6, unit: 'feet', partitionCount: 1, faces: 1 }),
     ];
 
     const result = calculateFence(fence);
@@ -213,8 +213,8 @@ describe('Fence Calculation (Multi-Dimension)', () => {
     const fence = createFence('Test', 'meters');
     fence.globalWastePercent = 10;
     fence.dimensions = [
-      createFenceDimension({ label: 'A', length: 10, height: 2, unit: 'meters', partitionCount: 1 }),
-      createFenceDimension({ label: 'B', length: 20, height: 2, unit: 'meters', partitionCount: 1 }),
+      createFenceDimension({ label: 'A', length: 10, height: 2, unit: 'meters', partitionCount: 1, faces: 1 }),
+      createFenceDimension({ label: 'B', length: 20, height: 2, unit: 'meters', partitionCount: 1, faces: 1 }),
     ];
 
     const result = calculateFence(fence);
@@ -242,7 +242,7 @@ describe('Fence Tiling', () => {
         length: 10,
         height: 2,
         unit: 'meters',
-        partitionCount: 2,
+        partitionCount: 2, faces: 1,
       }),
     ];
 
@@ -272,7 +272,10 @@ describe('Bridge to Space Engine', () => {
     expect(space.length).toBe(50);
     expect(space.height).toBe(6);
     expect(space.unit).toBe('feet');
-    expect(space.quantity).toBe(3);
+    // Partitions multiply once inside the fence surface, never again as quantity.
+    expect(space.quantity).toBe(1);
+    expect(space.partitionCount).toBe(3);
+    expect(space.faces).toBe(2);
     expect(space.surfaceType).toBe('fence');
     expect(space.finishType).toBe('screeding');
   });
@@ -295,12 +298,56 @@ describe('Screeding is Area-Based', () => {
     const fence = createFence('Screeding Fence', 'meters');
     fence.finishType = 'screeding';
     fence.dimensions = [
-      createFenceDimension({ label: 'Front', length: 20, height: 2, unit: 'meters', partitionCount: 5 }),
+      createFenceDimension({ label: 'Front', length: 20, height: 2, unit: 'meters', partitionCount: 5, faces: 1 }),
     ];
 
     const result = calculateFence(fence);
     // 20 × 2 × 5 = 200 m², this is an area, not a bucket count
     expect(result.totalAreaM2).toBeCloseTo(200, 4);
     expect(result.totalTilesNeeded).toBeUndefined(); // no tiling
+  });
+});
+
+describe('Fence faces and partition length (underquote regression)', () => {
+  it('defaults to both faces: 25 partitions × 6 ft × 5 ft = 1,500 ft²', () => {
+    const fence = createFence('Boundary', 'feet');
+    fence.finishType = 'paint';
+    fence.dimensions = [
+      createFenceDimension({ label: 'Run', length: 6, height: 5, unit: 'feet', partitionCount: 25 }),
+    ];
+    const result = calculateFence(fence);
+    const sqft = result.totalAreaM2 / 0.09290304;
+    expect(sqft).toBeCloseTo(1500, 3);
+    expect(result.dimensionResults[0].faces).toBe(2);
+  });
+
+  it('honours an explicit one-face choice at fence or dimension level', () => {
+    const fence = createFence('Boundary', 'feet');
+    fence.faces = 1;
+    fence.dimensions = [
+      createFenceDimension({ label: 'Run', length: 6, height: 5, unit: 'feet', partitionCount: 25 }),
+      createFenceDimension({ label: 'Both', length: 6, height: 5, unit: 'feet', partitionCount: 1, faces: 2 }),
+    ];
+    const result = calculateFence(fence);
+    expect(result.dimensionResults[0].dimensionAreaM2 / 0.09290304).toBeCloseTo(750, 3);
+    expect(result.dimensionResults[1].dimensionAreaM2 / 0.09290304).toBeCloseTo(60, 3);
+  });
+
+  it('uses the explicit partition length instead of ignoring it', () => {
+    const dim = createFenceDimension({
+      label: 'Run', length: 150, height: 5, unit: 'feet',
+      partitionCount: 25, partitionLength: 6, partitionLengthUnit: 'feet',
+    });
+    const result = calculateFenceDimension(dim);
+    expect(result.partitionLengthM).toBeCloseTo(6 * 0.3048, 6);
+    expect(result.dimensionAreaM2 / 0.09290304).toBeCloseTo(1500, 3);
+  });
+
+  it('space bridge gives the same area as the fence engine (no partition double count)', async () => {
+    const { calculateSpace } = await import('../space-engine');
+    const dim = createFenceDimension({ label: 'Run', length: 6, height: 5, unit: 'feet', partitionCount: 25 });
+    const engine = calculateFenceDimension(dim);
+    const space = calculateSpace(fenceDimensionToSpace(dim, 'paint'));
+    expect(space.totalAreaM2).toBeCloseTo(engine.dimensionAreaM2, 6);
   });
 });

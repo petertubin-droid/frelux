@@ -1,4 +1,5 @@
 import StandaloneEstimateAccuracyFeedback from "@/components/calculators/StandaloneEstimateAccuracyFeedback";
+import { NumericInput } from "@/components/ui/NumericInput";
 import CalculatorGuideBlock from "@/components/calculators/CalculatorGuideBlock";
 import { tileCalculatorGuide } from "@/content/calculator-guides/tile-calculator";
 import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
@@ -2495,14 +2496,14 @@ function TileHouseEditor({
                   />
                 </Field>
                 <Field label="Identical" hint="e.g. ×3 bedrooms this size">
-                  <input
-                    type="number"
+                  <NumericInput
+                    inputMode="numeric"
                     min={1}
                     step={1}
                     value={row.quantity}
-                    onChange={(e) =>
+                    onValueChange={(v) =>
                       onUpdateRoom(row.id, {
-                        quantity: Math.max(1, Number(e.target.value) || 1),
+                        quantity: Math.max(1, Math.round(v) || 1),
                       })
                     }
                     className="input-field"
@@ -2561,15 +2562,15 @@ function TileHouseEditor({
             />
           </Field>
           <Field label="Number of rooms">
-            <input
-              type="number"
+            <NumericInput
+              inputMode="numeric"
               min={1}
               step={1}
               value={quickAdd.count}
-              onChange={(e) =>
+              onValueChange={(v) =>
                 setQuickAdd({
                   ...quickAdd,
-                  count: Math.max(1, Number(e.target.value) || 1),
+                  count: Math.max(1, Math.round(v) || 1),
                 })
               }
               className="input-field"

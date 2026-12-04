@@ -207,16 +207,24 @@ function toMeters(value: number, unit: Unit): number {
 // Surface area calculations
 // ─────────────────────────────────────────────────────────
 
+/** Faces painted on fence geometry: explicit 1, otherwise both sides. */
+export function fenceGeometryFaces(faces: unknown): 1 | 2 {
+  return faces === 1 ? 1 : 2;
+}
+
 export function calculateWallArea(
   lengthM: number,
   widthM: number,
   heightM: number,
   projectType: ProjectType,
+  faces: 1 | 2 = 2,
 ): number {
   // Room / House / Exterior: perimeter × height.
-  // Fence: treat as a flat surface, length × height (width irrelevant).
+  // Fence: a flat surface, length × height (width irrelevant) on every
+  // painted face. A fence defaults to both faces: quoting one face
+  // under-quoted fence paint by half.
   if (projectType === "fence") {
-    return lengthM * heightM;
+    return lengthM * heightM * fenceGeometryFaces(faces);
   }
   // When width is 0 (optional field left blank), calculate only the two
   // walls defined by length so the result is still mathematically valid.
@@ -421,10 +429,20 @@ export function calculatePaint(
   const widthM = toMeters(input.width, input.unit);
   const heightM = toMeters(input.wallHeight, input.unit);
 
-  const wall = calculateWallArea(lengthM, widthM, heightM, input.projectType);
+  const fenceFaces =
+    input.projectType === "fence" ? fenceGeometryFaces(input.faces) : 1;
+  const wall = calculateWallArea(
+    lengthM,
+    widthM,
+    heightM,
+    input.projectType,
+    fenceFaces,
+  );
   const ceiling = calculateCeilingArea(lengthM, widthM, input.projectType);
-  const door = calculateDoorArea(input.doors, input.doorDims);
-  const window = calculateWindowArea(input.windows, input.windowDims);
+  // An opening through a fence removes area from every painted face.
+  const door = calculateDoorArea(input.doors, input.doorDims) * fenceFaces;
+  const window =
+    calculateWindowArea(input.windows, input.windowDims) * fenceFaces;
   const area = calculatePaintableArea(
     wall,
     ceiling,

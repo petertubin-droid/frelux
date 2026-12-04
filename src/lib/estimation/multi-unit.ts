@@ -9,9 +9,12 @@
  * - House:   a market-aware building preset (2 Bedroom Bungalow, 5 Bedroom
  *            Apartment, Semi-Detached, Ranch, BHK flat...) expanded into a
  *            per-room breakdown the user can edit.
- * - Exterior: outside wall runs, ONE painted face each (length × height).
- * - Fence:   fence sections (length × height per partition face), matching
- *            the legacy single-face fence semantics.
+ * - Exterior: outside wall runs, one painted face each by default
+ *            (length × height), switchable to both faces.
+ * - Fence:   fence sections. Length and height are PER PARTITION, the
+ *            partition count multiplies them, and BOTH faces are painted
+ *            by default (a fence is seen and painted from both sides).
+ *            Gates are counted once per section, never once per partition.
  *
  * The engine still computes one unit at a time; this module expands the
  * project into unit inputs, runs the engine, and aggregates the purchase
@@ -109,11 +112,72 @@ function baseRoomFields(
 }
 
 /**
+ * Faces painted on a run: an explicit 1 or 2 wins, otherwise a fence
+ * defaults to both faces and an exterior wall run to one. Defaulting a
+ * fence to one face is what under-quoted fences by half.
+ */
+export function runFaces(
+  run: Pick<SurfaceRunRow, "faces">,
+  projectType: CalculatorInput["projectType"],
+): 1 | 2 {
+  if (run.faces === 1 || run.faces === 2) return run.faces;
+  return projectType === "fence" ? 2 : 1;
+}
+
+/** Whether a run's openings belong to the whole section (fence) or to each identical run (exterior). */
+function openingsPerSection(
+  projectType: CalculatorInput["projectType"],
+): boolean {
+  return projectType === "fence";
+}
+
+export interface SurfaceRunArea {
+  /** Physical copies: partitions (fence) or identical runs (exterior). */
+  copies: number;
+  faces: 1 | 2;
+  /** One face of one copy, in the entry unit squared. */
+  faceArea: number;
+  /** Gross painted area for the whole row, in the entry unit squared. */
+  grossArea: number;
+  /** Total line length of the row (copies × length), in the entry unit. */
+  totalLength: number;
+}
+
+/**
+ * Gross painted area of one exterior/fence row before openings, in the
+ * row's own unit squared: copies × length × height × faces. The page shows
+ * this live beside every row, and the engine expansion is tested to agree
+ * with it, so what the user sees is what gets quoted.
+ */
+export function surfaceRunArea(
+  run: SurfaceRunRow,
+  projectType: CalculatorInput["projectType"],
+): SurfaceRunArea {
+  const copies = Math.max(1, Math.round(run.quantity || 1));
+  const faces = runFaces(run, projectType);
+  const length = Math.max(0, Number(run.length) || 0);
+  const height = Math.max(0, Number(run.height) || 0);
+  const faceArea = length * height;
+  return {
+    copies,
+    faces,
+    faceArea,
+    grossArea: faceArea * copies * faces,
+    totalLength: length * copies,
+  };
+}
+
+/**
  * Expand the project into one engine room input per physical unit.
- * Exterior and fence runs are expressed as single painted faces: the
- * engine treats a room with width 0 as "two walls of length", so a run
- * of length L is encoded as length L/2 + width 0, giving exactly
- * 2 × (L/2) × H = L × H — one face, with openings deducted per run.
+ * Exterior and fence runs are flat surfaces: the engine treats a room with
+ * width 0 as "two walls of length", so a run of length L painted on F faces
+ * is encoded as length (L × F)/2 + width 0, giving 2 × (L×F/2) × H =
+ * L × H × F, and a row of N partitions/identical runs is one surface of
+ * N × L. Openings are deducted from every painted face. On a fence the
+ * gates belong to the section, so they are deducted once, not once per
+ * partition (deducting them per partition removed 25 gates from a
+ * 25-partition fence with one gate). Exterior identical runs each carry
+ * their own doors and windows.
  */
 export function expandEngineRooms(
   input: CalculatorInput,
@@ -145,25 +209,37 @@ export function expandEngineRooms(
   }
 
   if (input.projectType === "exterior" || input.projectType === "fence") {
+    const perSection = openingsPerSection(input.projectType);
     for (const run of input.surfaceRuns ?? []) {
-      const qty = Math.max(1, Math.round(run.quantity || 1));
-      for (let i = 0; i < qty; i++) {
-        rooms.push({
-          ...base,
-          room_id: `${run.id}-${i}`,
-          room_name: run.label,
-          // Single-face encoding (see function doc): L/2 × width 0 → L × H.
-          length: run.length / 2,
-          width: 0,
-          height: run.height,
-          unit: input.unit,
-          doors: toEngineOpenings(run.doors, input.doorDims, input.unit),
-          windows: toEngineOpenings(run.windows, input.windowDims, input.unit),
-          doors_unknown: false,
-          windows_unknown: false,
-          include_ceiling: false,
-        });
-      }
+      const { copies, faces } = surfaceRunArea(run, input.projectType);
+      // One engine surface per row, not one per partition: the engine
+      // rounds area and litres per surface, and 25 identical partitions
+      // each rounded down drifted the quote short. The row is a single
+      // flat surface of copies × length on every face.
+      const openingSets = (perSection ? 1 : copies) * faces;
+      rooms.push({
+        ...base,
+        room_id: `${run.id}`,
+        room_name: run.label,
+        // Flat-surface encoding (see function doc): (L × copies × F)/2 × 0.
+        length: (run.length * copies * faces) / 2,
+        width: 0,
+        height: run.height,
+        unit: input.unit,
+        doors: toEngineOpenings(
+          run.doors * openingSets,
+          input.doorDims,
+          input.unit,
+        ),
+        windows: toEngineOpenings(
+          run.windows * openingSets,
+          input.windowDims,
+          input.unit,
+        ),
+        doors_unknown: false,
+        windows_unknown: false,
+        include_ceiling: false,
+      });
     }
     return rooms;
   }
@@ -196,8 +272,8 @@ export function expandEngineRooms(
 /**
  * Legacy fallback expansion (calculatePaint path). One CalculatorInput per
  * physical unit. Exterior and fence runs use the legacy "fence" geometry
- * (length × height = one face) so single-face semantics hold without
- * touching the legacy engine.
+ * (length × height, flat) with the run's faces passed explicitly, so the
+ * legacy path quotes the same area as the engine path.
  */
 export function expandLegacyInputs(input: CalculatorInput): CalculatorInput[] {
   const base = { ...input };
@@ -221,20 +297,23 @@ export function expandLegacyInputs(input: CalculatorInput): CalculatorInput[] {
   }
 
   if (input.projectType === "exterior" || input.projectType === "fence") {
+    const perSection = openingsPerSection(input.projectType);
     for (const run of input.surfaceRuns ?? []) {
-      const qty = Math.max(1, Math.round(run.quantity || 1));
-      for (let i = 0; i < qty; i++) {
-        units.push({
-          ...base,
-          projectType: "fence", // legacy single-face geometry
-          length: run.length,
-          width: 0,
-          wallHeight: run.height,
-          doors: run.doors,
-          windows: run.windows,
-          includeCeiling: false,
-        });
-      }
+      const { copies, faces } = surfaceRunArea(run, input.projectType);
+      // One unit per row (copies × length), so per-unit rounding cannot
+      // drift the quote short; the legacy fence geometry applies faces.
+      const openingSets = perSection ? 1 : copies;
+      units.push({
+        ...base,
+        projectType: "fence", // legacy flat geometry: length × height × faces
+        faces,
+        length: run.length * copies,
+        width: 0,
+        wallHeight: run.height,
+        doors: run.doors * openingSets,
+        windows: run.windows * openingSets,
+        includeCeiling: false,
+      });
     }
     return units;
   }
@@ -492,6 +571,7 @@ export function newSurfaceRunRow(
     quantity: 1,
     doors: 0,
     windows: 0,
+    faces: isFence ? 2 : 1,
   };
 }
 

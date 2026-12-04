@@ -36,9 +36,13 @@ describe("calculateWallArea", () => {
     expect(calculateWallArea(5, -1, 3, "house")).toBe(30);
   });
 
-  it("treats fence as flat surface (length × height)", () => {
-    // 10m fence, 2m height → 10 × 2 = 20 m² (width irrelevant)
-    expect(calculateWallArea(10, 3, 2, "fence")).toBe(20);
+  it("treats fence as a flat surface painted on both faces by default", () => {
+    // 10m fence, 2m height → 10 × 2 × 2 faces = 40 m² (width irrelevant)
+    expect(calculateWallArea(10, 3, 2, "fence")).toBe(40);
+  });
+
+  it("quotes one fence face only when asked", () => {
+    expect(calculateWallArea(10, 3, 2, "fence", 1)).toBe(20);
   });
 
   it("handles exterior project type", () => {
@@ -297,9 +301,11 @@ describe("calculatePaint", () => {
       wallHeight: 2,
     };
     const result = calculatePaint(fenceInput);
-    // Fence: 10 × 2 = 20 m²
-    expect(result.wallArea).toBe(20);
+    // Fence: 10 × 2 × 2 faces = 40 m²
+    expect(result.wallArea).toBe(40);
     expect(result.ceilingArea).toBe(0);
+    // One face on request
+    expect(calculatePaint({ ...fenceInput, faces: 1 }).wallArea).toBe(20);
   });
 });
 

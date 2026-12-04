@@ -720,9 +720,14 @@ export function buildConversationalEstimate(
       length: params.length!.value,
       width: params.width!.value,
       wallHeight: 3,
-      doors: params.doors?.value ?? 1,
+      // A fence or outside wall has no assumed doors or windows: deducting
+      // a default door and two windows from a fence under-quotes it.
+      doors:
+        params.doors?.value ?? (params.propertyType?.value === "fence" ? 0 : 1),
       doorDims: { width: 0.9, height: 2.1 }, // FRELUX standard door
-      windows: params.windows?.value ?? 2,
+      windows:
+        params.windows?.value ??
+        (params.propertyType?.value === "fence" ? 0 : 2),
       windowDims: { width: 1.2, height: 1.2 }, // FRELUX standard window
       coats: params.coats?.value ?? 2,
       paintType: "standard",

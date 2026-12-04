@@ -110,7 +110,10 @@ describe("measurement/hierarchy", () => {
       partitionCount: 3,
     };
     const result = calculateMeasurementEntry(entry);
-    expect(result.areaM2).toBe(60);
+    // 10 × 2 × 3 partitions × 2 faces (both sides by default)
+    expect(result.areaM2).toBe(120);
+    // One face on request
+    expect(calculateMeasurementEntry({ ...entry, faces: 1 }).areaM2).toBe(60);
   });
 
   it("calculateMeasurementEntry defaults quantity to 1", () => {
