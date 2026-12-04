@@ -17,6 +17,9 @@ import RoofGeometryEditor3D, {
 import TypologyAssemblyComparison, {
   TYPOLOGY_COMPARISON_CONFIG,
 } from "@/pages/TypologyAssemblyComparison";
+import AirConditioningLoad, {
+  COOLING_LOAD_CONFIG,
+} from "@/pages/AirConditioningLoad";
 import { specialistBoqCsv } from "@/components/tools/specialist/boq-csv";
 import { formatNumber } from "@/components/tools/specialist/units";
 import { parseSpreadsheetBoq } from "@/lib/boq/spreadsheet-import";
@@ -68,6 +71,11 @@ export const SPECIALIST_PAGES: [string, ComponentType, AnyConfig][] = [
     "typology comparison",
     TypologyAssemblyComparison,
     TYPOLOGY_COMPARISON_CONFIG as unknown as AnyConfig,
+  ],
+  [
+    "air conditioning load",
+    AirConditioningLoad,
+    COOLING_LOAD_CONFIG as unknown as AnyConfig,
   ],
 ];
 
@@ -178,5 +186,38 @@ describe("stormwater page", () => {
     expect(create).toHaveBeenCalledTimes(1);
     expect(click).toHaveBeenCalledTimes(1);
     click.mockRestore();
+  });
+});
+
+describe("air conditioning load page", () => {
+  it("refuses to size without a local design temperature", () => {
+    renderPage(AirConditioningLoad);
+    fireEvent.change(screen.getByLabelText(/Outdoor design temperature/), {
+      target: { value: "" },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /Outdoor design temperature/,
+    );
+  });
+
+  it("needs a bigger unit when the climate is hotter", () => {
+    renderPage(AirConditioningLoad);
+    expect(
+      screen.getByText("Living room: split unit 24,000 BTU/h"),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Outdoor design temperature/), {
+      target: { value: "42" },
+    });
+    expect(
+      screen.getByText("Living room: split unit 30,000 BTU/h"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows where the heat comes from in each room", () => {
+    renderPage(AirConditioningLoad);
+    expect(
+      screen.getByText("Where the heat comes from, W"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Sun through glass")).toBeInTheDocument();
   });
 });

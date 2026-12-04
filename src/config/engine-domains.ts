@@ -66,6 +66,7 @@ export const TOOL_DOMAINS: Readonly<Record<string, EngineDomain>> = {
   "steel-weight": "superstructure",
   "us-framing-drywall": "superstructure",
   "stormwater-soakaway": "infrastructure",
+  "air-conditioning-load": "mep",
   "suspended-slab-stair": "superstructure",
   "roof-covering": "superstructure",
   "roof-geometry-editor": "superstructure",

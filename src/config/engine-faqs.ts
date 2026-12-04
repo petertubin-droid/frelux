@@ -2843,6 +2843,57 @@ const ENGINE_FAQ_ENTRIES: EngineFaqEntry[] = [
     },
   },
   {
+    slug: "air-conditioning-load",
+    route: "/air-conditioning-load-calculator",
+    name: "Air Conditioning Load Calculator",
+    category: "services",
+    questions: [
+      {
+        q: "How many BTU does a room need?",
+        a: "It depends on the heat coming in, not on the floor area alone. A 24 m² living room with a west window and a metal roof above needs about 20,800 BTU/h at 35 °C outside, so a 24,000 BTU/h unit, while a 14 m² bedroom with an east window needs about 11,100 BTU/h, so a 12,000 BTU/h unit.",
+      },
+      {
+        q: "Why does the calculator ask for my outdoor design temperature?",
+        a: "The design temperature and humidity change from city to city, and they drive most of the load. A single world figure would oversize units in mild places and undersize them in hot ones, so the page takes both figures from your local climate data.",
+      },
+      {
+        q: "Why does the direction of the windows matter?",
+        a: "Sun through glass is often the largest single gain. A square metre of clear glass facing west in the afternoon can let in about 500 W of sun, against about 120 W on the side facing away from the equator, so the same window adds very different loads.",
+      },
+      {
+        q: "What is latent load?",
+        a: "It is the moisture the unit has to take out of the air, from humid outdoor air and from people breathing. In humid climates it can be a third of the total, and a unit sized on temperature alone leaves the room cool but clammy.",
+      },
+      {
+        q: "How much electricity will the air conditioner use?",
+        a: "Cooling output divided by the unit's COP gives the electrical input. 9.3 kW of cooling at a COP of 3.2 draws about 2.9 kW at peak, which is the figure to give your inverter, generator or solar designer.",
+      },
+    ],
+    article: {
+      summary:
+        "Sizes a split air conditioner for each room from the heat that enters it, using your own climate data.",
+      description:
+        "A room by room cooling load for homes and small offices. It adds the heat conducted through walls, roof and glass, the sun through each window, the outside air that leaks or is let in, and the heat from people, lights and equipment, then rounds each room up to the next unit size on sale.",
+      functions: [
+        "Conducts heat through walls, roof and glass with U-values and the design temperature difference.",
+        "Adds a sol-air allowance for sun striking the outside of walls and an exposed roof.",
+        "Counts sun through glass by orientation, glass type and shading.",
+        "Splits outdoor air into the heat and the moisture the unit must remove.",
+        "Rounds each room up to the next unit size and gives tons, pipe sets and electrical input.",
+      ],
+      advantages: [
+        "Takes the design temperature and moisture from local data, so the size fits your climate.",
+        "Shows where the heat comes from in each room, so shading or a better roof can be weighed against a bigger unit.",
+        "Exports a CSV that BOQ Studio imports beside the rest of the project.",
+      ],
+      limits: [
+        "A peak hour estimate: hourly simulation and diversity between rooms are not modelled.",
+        "Duct design, central plant and commercial ventilation rates need a mechanical engineer.",
+        "U-values and solar gains are typical figures that you should replace with data for your materials and latitude.",
+      ],
+    },
+  },
+  {
     slug: "roof-covering",
     route: "/roof-covering-calculator",
     name: "Roof Covering Calculator",

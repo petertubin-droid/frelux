@@ -671,6 +671,7 @@ const SectionProperties = lazy(() => import("@/pages/SectionProperties"));
 const SteelWeight = lazy(() => import("@/pages/SteelWeight"));
 const UsFramingTakeoff = lazy(() => import("@/pages/UsFramingTakeoff"));
 const StormwaterSoakaway = lazy(() => import("@/pages/StormwaterSoakaway"));
+const AirConditioningLoad = lazy(() => import("@/pages/AirConditioningLoad"));
 const SuspendedSlabStairCalculator = lazy(
   () => import("@/pages/SuspendedSlabStairCalculator"),
 );
@@ -2503,6 +2504,10 @@ export default function App() {
                         <Route
                           path="/stormwater-soakaway"
                           element={<StormwaterSoakaway />}
+                        />
+                        <Route
+                          path="/air-conditioning-load-calculator"
+                          element={<AirConditioningLoad />}
                         />
                         <Route
                           path="/suspended-slab-stair-takeoff"

@@ -22,6 +22,7 @@ export interface NavToolGroup {
 
 export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/ai-color-assistant",
+  "/air-conditioning-load-calculator",
   "/beam-analysis",
   "/bim-ifc-import",
   "/blueprint-takeoff",
@@ -245,6 +246,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/parapet-fascia-calculator",
+        label: "Parapet & Concrete Fascia",
+        benefit: "",
+      },
+      {
         to: "/eifs-wall-estimator",
         label: "EIFS / ETICS Wall Estimator",
         benefit: "",
@@ -354,11 +360,6 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         label: "Project Timeline",
         benefit: "",
       },
-      {
-        to: "/parapet-fascia-calculator",
-        label: "Parapet & Concrete Fascia",
-        benefit: "",
-      },
     ],
   },
   {
@@ -416,6 +417,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/air-conditioning-load-calculator",
+        label: "Air Conditioning Load Calculator",
+        benefit: "",
+      },
+      {
         to: "/solar-pv-estimator",
         label: "Solar PV Estimator",
         benefit: "Panels · Batteries · Cost",
@@ -438,8 +444,7 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/tv-console-calculator",
         label: "TV Console & Media Unit Calculator",
-        benefit:
-          "10 editable concepts · panel-by-panel schedule · Pro image parsing",
+        benefit: "10 editable concepts · panel-by-panel schedule · Pro image parsing",
       },
       {
         to: "/wallpaper-calculator",

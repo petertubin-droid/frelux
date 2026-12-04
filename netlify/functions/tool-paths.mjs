@@ -7,6 +7,7 @@
  */
 export const TOOL_PATHS = [
   "/ai-color-assistant/",
+  "/air-conditioning-load-calculator/",
   "/beam-analysis/",
   "/bim-ifc-import/",
   "/blueprint-takeoff/",

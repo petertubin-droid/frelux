@@ -391,6 +391,10 @@ export const HOW_MANY = {
     q: "How will this colour look on my wall?",
     a: "Upload a photo of the room and the preview paints the wall in the colour you choose, so the decision is made on the actual light and furnishings rather than on a swatch.",
   },
+  "/air-conditioning-load-calculator": {
+    q: "What size air conditioner do I need for my room?",
+    a: "Enter your local design temperature and moisture, then the room's area, outside wall, windows and their direction, people and equipment, to get the cooling load in watts and BTU/h and the next split unit size up, with the heat broken down by source.",
+  },
   "/stormwater-soakaway": {
     q: "What size pipe and soakaway do I need for my roof and yard?",
     a: "Enter each surface with its area and runoff coefficient and the design rainfall intensity from your local data to get the peak flow, the smallest pipe bore that carries it full bore, gullies, chambers and trench volumes, and a soakaway sized from your measured infiltration rate.",

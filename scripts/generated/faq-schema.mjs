@@ -3458,6 +3458,50 @@ export const faqSchemaByPath = {
       "a": "Once the storm is over the soakaway must shed half its stored water within 24 hours, so it has room for the next storm. The page divides half the stored volume by the outflow through the sides at half depth. Clay and other slow ground fail this check, and the answer there is usually an attenuation tank that releases water to a sewer or watercourse at a controlled rate."
     }
   ],
+  "/faq/air-conditioning-load": [
+    {
+      "q": "How many BTU does a room need?",
+      "a": "Work it out from the heat entering the room. A 24 square metre living room with a west window and a metal roof above needs about 20,800 BTU per hour at 35 degrees outside, so the next size up is 24,000. A 14 square metre bedroom with an east window needs about 11,100 BTU per hour, so a 12,000 unit covers it. Floor area alone misses the window, the roof and the people."
+    },
+    {
+      "q": "Why does the calculator ask for my outdoor design temperature?",
+      "a": "The design temperature and humidity vary widely: a coastal tropical city and a desert city can share a temperature but differ by 10 grams of moisture per kilogram of air, and the moisture alone can change the unit size. The page asks for both from your local climate data for the design condition your code uses, and refuses to size without them."
+    },
+    {
+      "q": "Why does the direction of the windows matter?",
+      "a": "Sun through glass is often the largest gain in a room. Clear glass facing west can let in about 500 watts per square metre on a summer afternoon, east glass about 450 in the morning, glass facing the equator about 350, and glass facing the pole about 120. Blinds, tinted glass or an overhang cut this, and the page shows exactly how much."
+    },
+    {
+      "q": "What is latent load?",
+      "a": "Latent load is the moisture the unit must condense out of the air. It comes from humid outside air and from people. In the worked living room it is 1,508 of 5,533 watts, more than a quarter. A unit that is too large cools the air quickly, switches off before removing the moisture, and leaves the room cold and clammy."
+    },
+    {
+      "q": "How much electricity will the air conditioner use?",
+      "a": "Divide the cooling output by the COP. The two rooms in the example need 9.3 kilowatts of cooling, and at a COP of 3.2 that draws about 2.9 kilowatts of electricity at peak. An inverter unit with a higher COP draws less, which matters when the power comes from a generator or batteries."
+    }
+  ],
+  "/air-conditioning-load-calculator": [
+    {
+      "q": "How many BTU does a room need?",
+      "a": "Work it out from the heat entering the room. A 24 square metre living room with a west window and a metal roof above needs about 20,800 BTU per hour at 35 degrees outside, so the next size up is 24,000. A 14 square metre bedroom with an east window needs about 11,100 BTU per hour, so a 12,000 unit covers it. Floor area alone misses the window, the roof and the people."
+    },
+    {
+      "q": "Why does the calculator ask for my outdoor design temperature?",
+      "a": "The design temperature and humidity vary widely: a coastal tropical city and a desert city can share a temperature but differ by 10 grams of moisture per kilogram of air, and the moisture alone can change the unit size. The page asks for both from your local climate data for the design condition your code uses, and refuses to size without them."
+    },
+    {
+      "q": "Why does the direction of the windows matter?",
+      "a": "Sun through glass is often the largest gain in a room. Clear glass facing west can let in about 500 watts per square metre on a summer afternoon, east glass about 450 in the morning, glass facing the equator about 350, and glass facing the pole about 120. Blinds, tinted glass or an overhang cut this, and the page shows exactly how much."
+    },
+    {
+      "q": "What is latent load?",
+      "a": "Latent load is the moisture the unit must condense out of the air. It comes from humid outside air and from people. In the worked living room it is 1,508 of 5,533 watts, more than a quarter. A unit that is too large cools the air quickly, switches off before removing the moisture, and leaves the room cold and clammy."
+    },
+    {
+      "q": "How much electricity will the air conditioner use?",
+      "a": "Divide the cooling output by the COP. The two rooms in the example need 9.3 kilowatts of cooling, and at a COP of 3.2 that draws about 2.9 kilowatts of electricity at peak. An inverter unit with a higher COP draws less, which matters when the power comes from a generator or batteries."
+    }
+  ],
   "/faq/roof-covering": [
     {
       "q": "How many long-span aluminium sheets do I need for my roof?",

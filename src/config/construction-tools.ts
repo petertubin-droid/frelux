@@ -50,6 +50,7 @@ import {
   Recycle,
   Stethoscope,
   CloudRain,
+  Snowflake,
 } from "lucide-react";
 
 /**
@@ -862,6 +863,24 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     seoDescription:
       "Rational method runoff from your own local rainfall, Manning pipe sizing with a self-cleansing check, and a BRE 365 soakaway balance, with gullies, chambers and trench volumes for the bill.",
     to: "/stormwater-soakaway",
+    navVisible: true,
+  },
+  {
+    slug: "air-conditioning-load",
+    title: "Air Conditioning Load Calculator",
+    category: "services",
+    audience: "homeowners",
+    icon: Snowflake,
+    does: "Work out the cooling load of each room from its walls, roof, windows, people and equipment, and pick the split unit size that covers it.",
+    enters:
+      "Your local design outdoor temperature and moisture, then each room's floor area, ceiling height, outside wall length, window area and direction, shading, roof exposure, occupants and equipment.",
+    gets: "Watts and BTU/h per room with the heat broken down by source, the unit size to buy for each room, total tons of refrigeration, pipe sets and the electrical input at peak.",
+    heading: "Air Conditioning Load",
+    lede: "What size air conditioner each room needs, worked out from the heat that actually comes in: sun on the walls and glass, outside air, people and appliances.",
+    seoTitle: "Air Conditioning Size Calculator: BTU per Room",
+    seoDescription:
+      "Room by room cooling load from your own climate data: walls, roof, glass, sun, fresh air, people and equipment, rounded up to the split unit size on sale, with tons and electrical input.",
+    to: "/air-conditioning-load-calculator",
     navVisible: true,
   },
   {

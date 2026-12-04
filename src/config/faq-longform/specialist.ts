@@ -43,4 +43,38 @@ export const SPECIALIST_LONGFORM: Record<string, LongFormArticle> = {
       "Once the storm is over the soakaway must shed half its stored water within 24 hours, so it has room for the next storm. The page divides half the stored volume by the outflow through the sides at half depth. Clay and other slow ground fail this check, and the answer there is usually an attenuation tank that releases water to a sewer or watercourse at a controlled rate.",
     ],
   },
+  "air-conditioning-load": {
+    description:
+      "Air conditioners are usually sold by rule of thumb: so many BTU per square metre, or one horsepower per bedroom. That works until a room has a big west window, a hot metal roof straight above the ceiling, or a crowd of people, and then the unit runs flat out all afternoon without bringing the temperature down. The opposite mistake is common too: a unit far too big for the room cools it quickly, switches off before it has removed the moisture, and leaves the air cold and damp.\n\nThis page works out the heat that actually enters each room at the hottest hour. It needs two local facts that no calculator can supply honestly for the whole world: the outdoor design temperature and the outdoor moisture content for the design condition your code or engineer uses. With those, it conducts heat through the walls, roof and glass, adds the sun striking the outside surfaces and shining through each window according to its direction, counts the outside air leaking in and the fresh air people need, and adds people, lights and equipment. Each room is then rounded up to the next unit size on sale, and the total is given in kilowatts, BTU per hour, tons of refrigeration and the electrical input at peak.",
+    functions: [
+      "Multiplies each wall's net area by its U-value and the design temperature difference, plus a sol-air allowance of 5 kelvin for sun on the outside surface.",
+      "Adds the roof or ceiling above when it is exposed to the sky, with a sol-air allowance of 15 kelvin for a sunlit roof.",
+      "Conducts heat through the glass and adds the sun shining through it: area times peak irradiance for the orientation times the solar heat gain coefficient times the shading factor.",
+      "Turns air leakage and fresh air per person into a flow in litres per second, then splits it into sensible heat, 1.23 times the flow times the temperature difference, and latent heat, 3.01 times the flow times the moisture difference.",
+      "Adds 75 watts of heat and 55 watts of moisture per person, lighting per square metre and the equipment you list, then the safety margin.",
+      "Rounds each room up to the next unit size in your list and divides the cooling by the COP to give the electrical input.",
+    ],
+    worked:
+      "Take a living room of 24 square metres with a 3 metre ceiling, 10 metres of outside wall, 4 square metres of single glazing facing west with blinds at a shading factor of 0.7, and a metal roof over the ceiling. Outside it is 35 degrees with 20 grams of moisture per kilogram of air; inside the target is 24 degrees and 9.3 grams. The temperature difference is 11 kelvin. The 26 square metres of solid wall at a U-value of 2.0 conduct 2.0 times 26 times 16, which is 832 watts once the 5 kelvin sun allowance is added. The roof at a U-value of 1.0 adds 24 times 26, or 624 watts. The glass conducts 5.8 times 4 times 11, about 255 watts, and the sun through it adds 4 times 500 times 0.7 times 0.7, which is 980 watts. Half an air change an hour of the 72 cubic metre room is 10 litres a second, and four people at 7.5 litres a second each add 30, so 40 litres a second of outside air brings 541 watts of heat and 1,288 watts of moisture. Four people add 300 watts of heat and 220 of moisture, lighting 192 watts and the television and fan 300 watts. The sensible load is 4,024 watts and the latent load 1,508, so 5,533 watts in all, and 6,086 watts with a 10 per cent margin. That is about 20,800 BTU per hour, so the unit to buy is 24,000 BTU per hour.",
+    advantages: [
+      "Uses the climate figures you enter, so the same room is sized correctly in Lagos, Dubai or Houston.",
+      "Breaks the load down by source, which shows when blinds, roof insulation or a smaller west window would save a unit size.",
+      "Separates moisture from heat, so humid climates get a unit that dehumidifies as well as cools.",
+      "Gives the electrical input at peak for sizing the inverter, generator or solar system behind the air conditioners.",
+      "Exports a CSV that BOQ Studio imports with the units, pipe sets and electrical load in place.",
+    ],
+    limits: [
+      "A peak hour heat balance: thermal mass, time lag and hourly simulation are not modelled, so heavy walls are treated conservatively.",
+      "Room loads are added without diversity, so the building total suits a set of split units, while central plant can usually be smaller.",
+      "Default U-values, solar gains and internal gains are typical figures to replace with data for your materials, latitude and use.",
+      "Ducted systems, commercial ventilation rates, server rooms and kitchens need a mechanical engineer's calculation.",
+    ],
+    answers: [
+      "Work it out from the heat entering the room. A 24 square metre living room with a west window and a metal roof above needs about 20,800 BTU per hour at 35 degrees outside, so the next size up is 24,000. A 14 square metre bedroom with an east window needs about 11,100 BTU per hour, so a 12,000 unit covers it. Floor area alone misses the window, the roof and the people.",
+      "The design temperature and humidity vary widely: a coastal tropical city and a desert city can share a temperature but differ by 10 grams of moisture per kilogram of air, and the moisture alone can change the unit size. The page asks for both from your local climate data for the design condition your code uses, and refuses to size without them.",
+      "Sun through glass is often the largest gain in a room. Clear glass facing west can let in about 500 watts per square metre on a summer afternoon, east glass about 450 in the morning, glass facing the equator about 350, and glass facing the pole about 120. Blinds, tinted glass or an overhang cut this, and the page shows exactly how much.",
+      "Latent load is the moisture the unit must condense out of the air. It comes from humid outside air and from people. In the worked living room it is 1,508 of 5,533 watts, more than a quarter. A unit that is too large cools the air quickly, switches off before removing the moisture, and leaves the room cold and clammy.",
+      "Divide the cooling output by the COP. The two rooms in the example need 9.3 kilowatts of cooling, and at a COP of 3.2 that draws about 2.9 kilowatts of electricity at peak. An inverter unit with a higher COP draws less, which matters when the power comes from a generator or batteries.",
+    ],
+  },
 };

@@ -142,6 +142,7 @@ export const BUILD_STAGES: BuildStage[] = [
     blurb:
       "First fix before the finishes close over it: wiring, pipework, drainage, water supply and the power that keeps the building running.",
     tools: [
+      { slug: "air-conditioning-load", purpose: "calc" },
       { slug: "electrical", purpose: "calc" },
       { slug: "conduit-wiring", purpose: "calc" },
       { slug: "plumbing", purpose: "calc" },
