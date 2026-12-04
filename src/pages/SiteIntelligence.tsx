@@ -58,6 +58,7 @@ import {
   useLengthUnit,
   useMarketAreaUnit,
 } from "@/lib/use-length-unit";
+import { formatByCode } from "@/lib/international/currency-format";
 
 const FOUNDATION_TYPES: { key: FoundationType; label: string }[] = [
   { key: "strip", label: "Strip foundation" },
@@ -67,11 +68,11 @@ const FOUNDATION_TYPES: { key: FoundationType; label: string }[] = [
   { key: "ground_improvement", label: "Ground improvement" },
 ];
 
-const naira = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "NGN",
-  maximumFractionDigits: 0,
-});
+// Naira figures keep their minor units and the site's display locale. The
+// hardcoded "en-US" formatter rounded every subtotal to whole naira, which
+// misstates a cost carried at kobo precision.
+const nairaAmount = (amount: number) =>
+  formatByCode(amount, "NGN", { decimals: "native" });
 
 function ConfidenceChip({ level }: { level: string }) {
   const styles: Record<string, string> = {
@@ -1005,7 +1006,7 @@ export default function SiteIntelligence() {
                       </td>
                       <td className="px-3 py-2">
                         {result.cost?.subtotal != null ? (
-                          naira.format(result.cost.subtotal)
+                          nairaAmount(result.cost.subtotal)
                         ) : (
                           <span className="text-muted-foreground">
                             Incomplete:{" "}

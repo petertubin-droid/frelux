@@ -77,7 +77,7 @@ describe("AdminBusinessLedger", () => {
     await screen.findByText(/NGN across 1 project/);
     // 600,000 billed, nothing paid, so billed, outstanding and overdue all read
     // the same figure; each label must be present next to it.
-    expect(screen.getAllByText("NGN 600,000").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByText("NGN 600,000.00").length).toBeGreaterThanOrEqual(3);
     for (const label of ["Billed", "Outstanding", "Overdue"]) {
       // The label appears on the currency card and again in the project table.
       expect(screen.getAllByText(label).length).toBeGreaterThanOrEqual(1);
@@ -85,7 +85,7 @@ describe("AdminBusinessLedger", () => {
     expect(screen.getAllByText("Margin").length).toBeGreaterThanOrEqual(1);
     // Margin is billed less spend: 600,000 - 200,000, shown on the card and on
     // the project row.
-    expect(screen.getAllByText("NGN 400,000").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("NGN 400,000.00").length).toBeGreaterThanOrEqual(1);
   });
 
   it("says nothing about a currency clash when there is only one", async () => {

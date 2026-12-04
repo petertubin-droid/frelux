@@ -29,6 +29,7 @@ import {
   copyText,
   type CopyOutcome,
 } from "@/lib/results/copy-results";
+import { formatWithSymbol } from "@/lib/international/currency-format";
 
 export interface ResultStat {
   label: string;
@@ -91,12 +92,12 @@ export default function ResultCard({
       title,
       subtitle,
       lines: stats.map((stat) => ({ label: stat.label, value: stat.value })),
-      total: `Grand total: ${currencySymbol}${grandTotal.toLocaleString(
-        "en-US",
-        {
-          maximumFractionDigits: 0,
-        },
-      )}`,
+      // Symbol mode, native minor units: the card receives a symbol rather than
+      // a currency code, and a hardcoded "en-US" with whole-unit rounding
+      // misstated any total that carries cents or uses a three-decimal currency.
+      total: `Grand total: ${formatWithSymbol(grandTotal, currencySymbol, {
+        decimals: "native",
+      })}`,
       conversion: conversion ?? undefined,
       sourceUrl:
         typeof window === "undefined" ? undefined : window.location.href,
@@ -179,10 +180,9 @@ export default function ResultCard({
             Grand Total
           </p>
           <p className="relative mt-1 text-3xl font-extrabold text-foreground sm:text-4xl dark:text-primary-foreground grand-total-glow">
-            {currencySymbol}
-            <span className="tabular-nums">
-              {grandTotal.toLocaleString("en-US", { maximumFractionDigits: 0 })}
-            </span>
+            {formatWithSymbol(grandTotal, currencySymbol, {
+              decimals: "native",
+            })}
           </p>
           <ConvertedTotal amount={grandTotal} />
         </div>

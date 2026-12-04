@@ -18,6 +18,7 @@ import {
   rollupPortfolio,
   type PortfolioProject,
 } from "@/lib/business-admin";
+import { formatWithCode } from "@/lib/international/currency-format";
 
 /**
  * The contractor's book of business, across every project.
@@ -60,15 +61,9 @@ interface ExpenseRow {
 
 function money(amount: number, currency: string): string {
   const code = currency || "NGN";
-  try {
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency: code,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  } catch {
-    return `${code} ${Math.round(amount).toLocaleString("en")}`;
-  }
+  // Accounting figures keep their currency's minor units: rounding to whole
+  // units silently loses cents on a ledger that is reconciled against receipts.
+  return formatWithCode(amount, code, { decimals: "native" });
 }
 
 export default function AdminBusinessLedger() {

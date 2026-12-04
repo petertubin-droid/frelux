@@ -5,6 +5,7 @@ import {
   formatWithSymbol,
   getCurrencySymbol,
   currencySymbolOrCode,
+  formatWithCode,
 } from "@/lib/international/currency-format";
 import { formatCurrency as formatCurrencyPricing } from "@/lib/estimation/pricing";
 
@@ -197,5 +198,27 @@ describe("currencySymbolOrCode", () => {
 
   it("renders nothing when no currency is known", () => {
     expect(currencySymbolOrCode("")).toBe("");
+  });
+});
+
+describe("formatWithCode (accounting surfaces)", () => {
+  it("keeps the ISO code visible and the currency's minor units", () => {
+    // Ledgers mix currencies, so the code is the marker; and a reconciled figure
+    // must never be rounded to whole units.
+    expect(formatWithCode(600000, "NGN")).toBe("NGN 600,000.00");
+    expect(formatWithCode(1234.5, "USD")).toBe("USD 1,234.50");
+  });
+
+  it("drops minor units for currencies that have none", () => {
+    expect(formatWithCode(1234.56, "JPY")).toBe("JPY 1,235");
+    expect(formatWithCode(1234.56, "KRW")).toBe("KRW 1,235");
+  });
+
+  it("shows three decimals for a three-decimal currency", () => {
+    expect(formatWithCode(12.5, "KWD")).toBe("KWD 12.500");
+  });
+
+  it("renders a blank code as XXX rather than a market default", () => {
+    expect(formatWithCode(10, "")).toContain("XXX");
   });
 });

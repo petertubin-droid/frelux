@@ -30,6 +30,7 @@ import {
   Search,
   Send,
 } from "lucide-react";
+import { formatWithCode } from "@/lib/international/currency-format";
 
 /**
  * Where a contractor's quotes stand. The editor builds a quote and the client
@@ -39,15 +40,9 @@ import {
 
 function money(value: number, currency: string): string {
   const code = (currency || "NGN").toUpperCase();
-  try {
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency: code,
-      maximumFractionDigits: 0,
-    }).format(value);
-  } catch {
-    return `${code} ${Math.round(value).toLocaleString("en")}`;
-  }
+  // Native minor units and the site's display locale, not a hardcoded "en" and
+  // whole-unit rounding: a quoted value of 1,250.75 must not read as 1,251.
+  return formatWithCode(value, code, { decimals: "native" });
 }
 
 const STAGE_TONE: Record<QuoteStage, string> = {

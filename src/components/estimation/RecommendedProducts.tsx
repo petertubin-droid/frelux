@@ -7,6 +7,7 @@ import {
   type ProductRecommendation,
 } from "@/lib/products/product-recommendations";
 import type { VerifiedProductCategory } from "@/config/verified-products";
+import { formatByCode } from "@/lib/international/currency-format";
 
 interface RecommendedProductsProps {
   /** Catalogue category this estimator buys from. */
@@ -51,15 +52,9 @@ function amountText(
   }
   // A figure priced in another currency keeps its own code rather than
   // borrowing the market's symbol and reading as a local price.
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 0,
-    }).format(value);
-  } catch {
-    return `${currency} ${Math.round(value).toLocaleString()}`;
-  }
+  // Native minor units, not whole units: a cross-currency figure rounded to the
+  // nearest unit misstates a unit rate (12.50 shown as 13).
+  return formatByCode(value, currency, { decimals: "native" });
 }
 
 function priceText(

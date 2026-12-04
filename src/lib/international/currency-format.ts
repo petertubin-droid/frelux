@@ -48,6 +48,25 @@ function displayLocale(explicit?: string): string {
 /** Decimal presentation modes. */
 export type CurrencyDecimals = 0 | 2 | "auto" | "native";
 
+/**
+ * Currencies whose minor unit is a thousandth, for display only.
+ *
+ * The payments registry models 0 or 2 decimals because those are the currencies
+ * the rails charge in, and KWD/BHD/OMR are not chargeable today. Presentation
+ * still has to print the currency's real minor units, so a KWD figure is shown
+ * as 12.500 rather than silently rounded to 12.50 (which reads as a different
+ * amount to anyone reconciling in that currency). Payment maths is untouched.
+ */
+const THREE_DECIMAL_DISPLAY = new Set([
+  "BHD",
+  "IQD",
+  "JOD",
+  "KWD",
+  "LYD",
+  "OMR",
+  "TND",
+]);
+
 export interface CurrencyFormatOptions {
   /**
    * - 0: whole amounts only ({0, 0})
@@ -94,10 +113,11 @@ function decimalDigits(
       return { min: 2, max: 2 };
     case "auto":
       return { min: 0, max: 2 };
-    case "native":
-      return currencyMinorUnits(code) === 0
-        ? { min: 0, max: 0 }
-        : { min: 2, max: 2 };
+    case "native": {
+      if (THREE_DECIMAL_DISPLAY.has(code)) return { min: 3, max: 3 };
+      const units = currencyMinorUnits(code);
+      return { min: units, max: units };
+    }
   }
 }
 
@@ -132,6 +152,28 @@ export function formatByCode(
     },
   );
   return joinSymbol(symbol, formatted);
+}
+
+/**
+ * Amount with the ISO code as its marker ("NGN 600,000.00").
+ *
+ * Accounting surfaces use the code rather than a symbol because a ledger mixes
+ * currencies and "$" alone is ambiguous (USD, CAD, AUD, ...). Minor units follow
+ * the currency unless the caller asks otherwise, so a reconciled figure is never
+ * silently rounded to whole units.
+ */
+export function formatWithCode(
+  amount: number,
+  code: string = "XXX",
+  options: CurrencyFormatOptions = {},
+): string {
+  const upper = String(code || "XXX").toUpperCase();
+  const { min, max } = decimalDigits(options.decimals ?? "native", upper);
+  const formatted = safeAmount(amount).toLocaleString(
+    displayLocale(options.locale),
+    { minimumFractionDigits: min, maximumFractionDigits: max },
+  );
+  return `${upper} ${formatted}`;
 }
 
 /**

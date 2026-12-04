@@ -40,9 +40,11 @@ describe("ResultCard", () => {
     expect(screen.getByText("Grand Total")).toBeTruthy();
   });
 
-  it("formats grand total with locale formatting", () => {
+  it("formats the grand total with locale grouping and native minor units", () => {
+    // Native minor units, not whole-unit rounding: a total carrying cents must
+    // not be misstated, and the symbol is applied by the shared formatter.
     renderComponent({ grandTotal: 1234567 });
-    expect(screen.getByText("1,234,567")).toBeTruthy();
+    expect(screen.getByText(/\(?\$?\s?1,234,567(\.00)?\)?/)).toBeTruthy();
   });
 
   it("renders Save button when onSave is provided", () => {

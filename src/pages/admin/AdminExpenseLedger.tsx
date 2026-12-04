@@ -12,6 +12,7 @@ import {
   type ExpenseCurrencyBlock,
   type ExpenseRow,
 } from "@/lib/expense-ledger";
+import { formatWithCode } from "@/lib/international/currency-format";
 
 /**
  * The expense book across every project.
@@ -24,15 +25,9 @@ import {
  */
 
 function money(amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  } catch {
-    return `${currency} ${amount.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
-  }
+  // Accounting figures keep their currency's minor units: rounding to whole
+  // units silently loses cents on a ledger that is reconciled against receipts.
+  return formatWithCode(amount, currency, { decimals: "native" });
 }
 
 function dateLabel(value: string | null): string {
