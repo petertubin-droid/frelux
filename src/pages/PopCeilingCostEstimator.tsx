@@ -1,3 +1,7 @@
+import {
+  FieldHelper,
+  type GuidanceKey,
+} from "@/components/calculators/InputHelper";
 import StandaloneEstimateAccuracyFeedback from "@/components/calculators/StandaloneEstimateAccuracyFeedback";
 import { methodologyText } from "@/lib/calculatorMethodology";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
@@ -292,9 +296,15 @@ export default function PopCeilingCostEstimator({
     currencySymbol: projectCurrencySymbol,
   } = useProjectLocationCurrency(passed.projectLocation ?? null);
   const currencySymbol =
-    projectCurrencySymbol ?? market?.currencySymbol ?? settings?.default_currency_symbol ?? "₦";
+    projectCurrencySymbol ??
+    market?.currencySymbol ??
+    settings?.default_currency_symbol ??
+    "₦";
   const currency =
-    projectCurrencyCode ?? market?.currencyCode ?? settings?.default_currency ?? "NGN";
+    projectCurrencyCode ??
+    market?.currencyCode ??
+    settings?.default_currency ??
+    "NGN";
 
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -524,7 +534,11 @@ export default function PopCeilingCostEstimator({
                 />
               </div>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <Field label="Room length" suffix={unitShortLabel(input.unit)}>
+                <Field
+                  label="Room length"
+                  suffix={unitShortLabel(input.unit)}
+                  help="room-length"
+                >
                   <input
                     type="number"
                     min={0}
@@ -543,6 +557,7 @@ export default function PopCeilingCostEstimator({
                 <Field
                   label="Workers on site"
                   hint="Each fitter uses half an MDF plywood board"
+                  help="workers-on-site"
                 >
                   <input
                     type="number"
@@ -568,6 +583,7 @@ export default function PopCeilingCostEstimator({
                 <Field
                   label="Days on site"
                   hint="Plant and tools are hired by the day"
+                  help="days-on-site"
                 >
                   <input
                     type="number"
@@ -1004,32 +1020,37 @@ function Field({
   label,
   hint,
   suffix,
+  help,
   children,
 }: {
   label: string;
   hint?: string;
   suffix?: string;
+  help?: GuidanceKey;
   children: ReactNode;
 }) {
   return (
-    <label className="block">
-      <span className="block text-sm font-semibold text-card-foreground dark:text-muted-foreground/60">
-        {label}
-      </span>
-      {hint && (
-        <span className="mt-0.5 block text-xs text-muted-foreground">
-          {hint}
+    <div className="block">
+      <label className="block">
+        <span className="block text-sm font-semibold text-card-foreground dark:text-muted-foreground/60">
+          {label}
         </span>
-      )}
-      <div className="relative mt-1.5">
-        {children}
-        {suffix && (
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-            {suffix}
+        {hint && (
+          <span className="mt-0.5 block text-xs text-muted-foreground">
+            {hint}
           </span>
         )}
-      </div>
-    </label>
+        <div className="relative mt-1.5">
+          {children}
+          {suffix && (
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+              {suffix}
+            </span>
+          )}
+        </div>
+      </label>
+      {help ? <FieldHelper guidance={help} /> : null}
+    </div>
   );
 }
 

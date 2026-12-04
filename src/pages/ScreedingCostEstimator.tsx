@@ -1,3 +1,7 @@
+import {
+  FieldHelper,
+  type GuidanceKey,
+} from "@/components/calculators/InputHelper";
 import StandaloneEstimateAccuracyFeedback from "@/components/calculators/StandaloneEstimateAccuracyFeedback";
 import { methodologyText } from "@/lib/calculatorMethodology";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
@@ -505,6 +509,7 @@ export default function ScreedingCostEstimator({
                 <Section title={t("Coats")}>
                   <Field
                     label="Number of coats"
+                    help="paint-coats"
                     hint={`Default: ${activeConfig.defaultCoats} coats (verified). The configured material quantities already include the default ${activeConfig.defaultCoats} coats; choosing a different number scales requirements proportionally.`}
                   >
                     <div className="flex items-center gap-3">
@@ -1440,23 +1445,28 @@ function Row({
 function Field({
   label,
   hint,
+  help,
   children,
 }: {
   label: string;
   hint?: string;
+  help?: GuidanceKey;
   children: ReactNode;
 }) {
   return (
-    <label className="block">
-      <span className="block text-sm font-semibold text-card-foreground dark:text-muted-foreground/60">
-        {label}
-      </span>
-      {hint && (
-        <span className="mt-0.5 block text-xs text-muted-foreground">
-          {hint}
+    <div className="block">
+      <label className="block">
+        <span className="block text-sm font-semibold text-card-foreground dark:text-muted-foreground/60">
+          {label}
         </span>
-      )}
-      <div className="mt-2">{children}</div>
-    </label>
+        {hint && (
+          <span className="mt-0.5 block text-xs text-muted-foreground">
+            {hint}
+          </span>
+        )}
+        <div className="mt-2">{children}</div>
+      </label>
+      {help ? <FieldHelper guidance={help} /> : null}
+    </div>
   );
 }

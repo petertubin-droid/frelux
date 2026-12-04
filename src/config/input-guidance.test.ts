@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -97,5 +98,47 @@ describe("mix presets", () => {
     expect(mixProblem("", "2", "4")).toMatch(/three positive parts/i);
     expect(mixProblem("1", "0", "4")).toMatch(/three positive parts/i);
     expect(mixProblem("1", "2", "40")).toMatch(/typo/i);
+  });
+});
+
+/**
+ * Release gate for the input helper rollout.
+ *
+ * Every calculator that renders a raw input should explain it. The backlog is a
+ * declared number rather than a silent allowance: it shrinks as pages are
+ * converted and it cannot grow, so a new calculator cannot ship without a
+ * helper, and an old one cannot lose the one it has.
+ */
+const UNGUIDED_PAGE_BACKLOG = 9;
+
+describe("input guidance coverage", () => {
+  const report = JSON.parse(
+    execFileSync(
+      process.execPath,
+      ["scripts/audit-input-guidance.mjs", "--json"],
+      { encoding: "utf8" },
+    ),
+  ) as { guided: string[]; unguided: string[] };
+
+  it("never leaves more calculator pages unexplained than the declared backlog", () => {
+    expect(report.unguided.length).toBeLessThanOrEqual(UNGUIDED_PAGE_BACKLOG);
+  });
+
+  it("keeps the pages already converted", () => {
+    for (const page of [
+      "StructuralCalculator.tsx",
+      "ParapetFasciaCalculator.tsx",
+      "RetainingWallEstimator.tsx",
+      "SoffitGutterEstimator.tsx",
+      "SteelBeamEstimator.tsx",
+      "ConduitWiringEstimator.tsx",
+      "RenovationEstimator.tsx",
+      "CostEstimator.tsx",
+      "ScreedingCostEstimator.tsx",
+      "PopCeilingCalculator.tsx",
+      "PopCeilingCostEstimator.tsx",
+    ]) {
+      expect(report.guided, page).toContain(page);
+    }
   });
 });

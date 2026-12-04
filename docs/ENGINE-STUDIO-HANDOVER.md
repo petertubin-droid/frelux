@@ -418,6 +418,33 @@ block a calculation should carry a typical value. The registry already covers
 the common ones (mix parts, stem thickness, steel content, coping projection,
 movement joints, waste allowance); add keys as the remaining pages are visited.
 
+## Input helper rollout (4 December 2026, second pass)
+
+The helper is in place and now covers eleven calculator pages. Nine still
+render bare inputs, listed by `node scripts/audit-input-guidance.mjs`, and
+`UNGUIDED_PAGE_BACKLOG` in `src/config/input-guidance.test.ts` holds that
+number: it can fall, never rise. A new calculator that renders an input
+without a helper fails the suite.
+
+Converted this pass: concrete takeoff (mix ratio control and dimension help),
+the six specialty calculators, CostEstimator, ScreedingCostEstimator,
+PopCeilingCalculator and PopCeilingCostEstimator.
+
+**The pattern for a page with its own `Field` wrapper.** Those pages wrap the
+input in `<label>`, and `<details>` is flow content, so the helper cannot live
+inside the label. Wrap it: `<div>` outside, the label unchanged inside, then
+`{help ? <FieldHelper guidance={help} /> : null}` after the closing `</label>`.
+The implicit label-to-input association survives because the input stays
+inside the label. Keep the existing `suffix` and `error` markup; only the
+wrapper element changes.
+
+Still to convert: PaintCalculator (35 inputs), TileCalculator (14),
+TileCostEstimator (14), FoundationCalculator (11), WallFinishEstimator (11),
+FinishEstimator (9), TyroleneEstimator, AiColorAssistant, MaterialAdvisor.
+These are the larger bespoke pages, so each is a pass of its own. Add the key
+to `INPUT_GUIDANCE` first, then the prop; the registry test enforces the copy
+rules (no currency, no tax rate, numeric typicals are numbers).
+
 ## Verification commands
 
 ```

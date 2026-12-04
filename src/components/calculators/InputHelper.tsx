@@ -281,3 +281,5 @@ export function MixRatioField({
     </div>
   );
 }
+
+export type { GuidanceKey };

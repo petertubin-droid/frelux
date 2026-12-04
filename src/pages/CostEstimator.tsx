@@ -1,3 +1,7 @@
+import {
+  FieldHelper,
+  type GuidanceKey,
+} from "@/components/calculators/InputHelper";
 import StandaloneEstimateAccuracyFeedback from "@/components/calculators/StandaloneEstimateAccuracyFeedback";
 import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
 import { MacroTrackerCard } from "@/components/pricing/MacroTrackerCard";
@@ -795,7 +799,7 @@ export default function CostEstimator({
                     )}
                   </div>
                 </Field>
-                <Field label="Paint quantity (L)">
+                <Field label="Paint quantity (L)" help="paint-volume">
                   <input
                     type="number"
                     min={0}
@@ -941,6 +945,7 @@ export default function CostEstimator({
                     <Field
                       label="Paint bucket size"
                       hint="Select a bucket size"
+                      help="paint-bucket-size"
                     >
                       <select
                         value={manualBucketSize}
@@ -1582,24 +1587,29 @@ function Row({
 function Field({
   label,
   hint,
+  help,
   children,
 }: {
   label: string;
   hint?: string;
+  help?: GuidanceKey;
   children: ReactNode;
 }) {
   return (
-    <label className="block">
-      <span className="block text-sm font-semibold text-card-foreground">
-        {label}
-      </span>
-      {hint && (
-        <span className="mt-0.5 block text-xs text-muted-foreground">
-          {hint}
+    <div className="block">
+      <label className="block">
+        <span className="block text-sm font-semibold text-card-foreground">
+          {label}
         </span>
-      )}
-      <div className="mt-1.5">{children}</div>
-    </label>
+        {hint && (
+          <span className="mt-0.5 block text-xs text-muted-foreground">
+            {hint}
+          </span>
+        )}
+        <div className="mt-1.5">{children}</div>
+      </label>
+      {help ? <FieldHelper guidance={help} /> : null}
+    </div>
   );
 }
 

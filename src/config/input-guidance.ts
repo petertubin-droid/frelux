@@ -46,6 +46,13 @@ export type GuidanceKey =
   | "beam-span"
   | "steel-rate"
   | "renovation-contingency"
+  | "paint-coats"
+  | "room-length"
+  | "room-width"
+  | "workers-on-site"
+  | "days-on-site"
+  | "paint-volume"
+  | "paint-bucket-size"
   | "coping-projection"
   | "movement-joints"
   // Shared allowances
@@ -281,6 +288,63 @@ export const INPUT_GUIDANCE: Record<GuidanceKey, FieldGuidance> = {
       "Ten to fifteen percent is common on an older building; a cosmetic refresh needs less.",
     typical: "10",
     why: "It is carried as your own allowance and labelled that way, so it is never mistaken for a measured quantity.",
+  },
+  "paint-coats": {
+    key: "paint-coats",
+    label: "Coats",
+    what: "How many times the surface is painted, not how many tins you buy. One coat is a sealer or a refresh, two is the normal finish on a prepared wall, three covers a strong colour change or a repair.",
+    example: "A bedroom repainted the same colour: 2 coats.",
+    typical: "2",
+    why: "Each extra coat adds paint, so the tins you buy rise with the number of coats, not with the wall area.",
+  },
+  "room-length": {
+    key: "room-length",
+    label: "Room length",
+    what: "The longer internal wall of the room, measured wall face to wall face on the finished surface. Measure it, do not read it from a drawing that still shows blockwork.",
+    example: "A 4.2 m by 3.6 m bedroom: length 4.2 m.",
+    typical: "4",
+    unit: "m",
+    why: "Length times width is the area everything else is worked out from, so a wrong length moves every quantity on the page.",
+  },
+  "room-width": {
+    key: "room-width",
+    label: "Room width",
+    what: "The shorter internal wall of the same room, measured the same way as the length. If the room is not a rectangle, split it into rectangles and price them one at a time.",
+    example: "The same 4.2 m by 3.6 m bedroom: width 3.6 m.",
+    typical: "3.6",
+    unit: "m",
+    why: "Width completes the area. On an L-shaped room a single width understates the work by the area of the leg you left out.",
+  },
+  "workers-on-site": {
+    key: "workers-on-site",
+    label: "Workers on site",
+    what: "How many people will be working on this job at the same time. It is used for the labour line and for consumables that are shared between fitters.",
+    example: "Two fitters on a two-day ceiling: 2.",
+    typical: "2",
+    why: "The number is people, not hours. Days are entered separately, so doubling it to mean a longer job doubles the labour.",
+  },
+  "days-on-site": {
+    key: "days-on-site",
+    label: "Days on site",
+    what: "How many working days the crew expects to be on this job. Plant and tools are usually hired by the day, so this is what the hire and labour lines multiply.",
+    example: "A single room ceiling: 2 days.",
+    typical: "2",
+    why: "It is working days, not calendar days. A weekend in the middle of the job does not add to the hire unless the plant stays on site.",
+  },
+  "paint-volume": {
+    key: "paint-volume",
+    label: "Paint quantity",
+    what: "The litres of paint you already have, when you are pricing a top-up rather than a full job. Leave it empty and the page works the litres out from the area and the coats.",
+    example: "Half a 20 litre drum left over: 10.",
+    unit: "L",
+    why: "Filling this in replaces the calculated volume. It does not add to it, so do not enter the litres you expect the job to need.",
+  },
+  "paint-bucket-size": {
+    key: "paint-bucket-size",
+    label: "Paint bucket size",
+    what: "The tin size you can actually buy. Paint is sold in fixed tins, so the litres a job needs get rounded up to whole tins of this size.",
+    example: "A paint sold in 4 L, 10 L and 20 L tins: pick the 20 L.",
+    why: "A tin size the shop does not stock gives a tidy litres figure and a shopping list you cannot fill.",
   },
 };
 
