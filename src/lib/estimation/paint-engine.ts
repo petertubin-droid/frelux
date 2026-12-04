@@ -33,6 +33,11 @@ import {
   resolvePaintPackLitres,
 } from "./paint-packaging";
 import type { Unit } from "@/types";
+import {
+  fromDisplayOpenings,
+  tradeDeduction,
+  type OpeningGroup,
+} from "@/lib/estimation/openings";
 import { feetToMeters, unitToMeters } from "@/lib/utils";
 
 // =========================================================
@@ -414,7 +419,8 @@ export function calculateTradeOpeningDeduction(
   unit: Unit,
   defaultWallThicknessM = 0.15,
 ): TradeDeductionResult {
-  if (!openings || openings.length === 0) {
+  const groups = paintOpeningGroups(openings, unit);
+  if (groups.length === 0) {
     return {
       grossOpeningArea: 0,
       netDeductionArea: 0,
@@ -422,36 +428,18 @@ export function calculateTradeOpeningDeduction(
       explanation: "No openings",
     };
   }
-  let grossArea = 0;
-  let netDeduction = 0;
-  let revealArea = 0;
-
-  for (const o of openings) {
-    const w = toMeters(o.width, unit);
-    const h = toMeters(o.height, unit);
-    const qty = Math.max(0, o.quantity);
-    const unitArea = Math.max(0, w) * Math.max(0, h);
-    grossArea += unitArea * qty;
-
-    // Standard civil / painting trade rules (Finding 5: CESMM / POMI trade rules)
-    if (unitArea <= 0.5) {
-      // Under 0.5 m2: No deduction made (wastage/cutting cancels opening)
-      netDeduction += 0;
-    } else if (unitArea <= 3.0) {
-      // 0.5 m2 to 3.0 m2: Deduct 85% (15% compensates for jamb and soffit reveals)
-      netDeduction += unitArea * 0.85 * qty;
-    } else {
-      // Over 3.0 m2: Deduct full opening area, add explicit jamb reveal area
-      netDeduction += unitArea * qty;
-      const revealPerUnit = (2 * h + w) * defaultWallThicknessM;
-      revealArea += revealPerUnit * qty;
-    }
-  }
-
-  const roundedGross = Math.round(grossArea * 100) / 100;
+  // One policy, read from openings.ts. The reveal depth is the wall thickness,
+  // which is what this function has always assumed.
+  const deduction = tradeDeduction(groups, defaultWallThicknessM * 1000);
+  const gross = groups.reduce(
+    (total, g) => total + (g.widthMm / 1000) * (g.heightMm / 1000) * g.count,
+    0,
+  );
+  const roundedGross = Math.round(gross * 100) / 100;
   const roundedNet =
-    Math.round(Math.max(0, netDeduction - revealArea) * 100) / 100;
-  const roundedReveal = Math.round(revealArea * 100) / 100;
+    Math.round(Math.max(0, deduction.deductionM2 - deduction.revealAdditionM2) * 100) /
+    100;
+  const roundedReveal = Math.round(deduction.revealAdditionM2 * 100) / 100;
 
   return {
     grossOpeningArea: roundedGross,
@@ -577,40 +565,62 @@ export interface TradeOpeningDeduction {
   full_openings: number; // > 3 m²: 100% deducted + reveals added
 }
 
+const PAINT_UNIT_TO_LENGTH_UNIT: Record<Unit, "m" | "ft" | "in" | "cm" | "mm"> =
+  {
+    meters: "m",
+    feet: "ft",
+    inches: "in",
+    centimeters: "cm",
+    millimeters: "mm",
+  };
+
+/** Paint's openings in the shared shape, at the market's own unit. */
+export function paintOpeningGroups(
+  openings: OpeningInput[],
+  unit: Unit,
+): OpeningGroup[] {
+  return fromDisplayOpenings(
+    (openings ?? []).map((o) => ({
+      width: o.width,
+      height: o.height,
+      quantity: o.quantity,
+    })),
+    PAINT_UNIT_TO_LENGTH_UNIT[unit],
+  );
+}
+
+/**
+ * The trade-practice deduction for paint.
+ *
+ * This used to be a second copy of the policy. It now delegates to
+ * `tradeDeduction` in `openings.ts`, which is the same rule: nothing under
+ * 0.5 m2, 85% between 0.5 and 3 m2, and the whole opening plus the jamb reveal
+ * above that. The admin-configurable reveal depth is passed through, so a
+ * 9-inch block wall still returns its own reveal.
+ */
 export function tradePracticeOpeningDeduction(
   openings: OpeningInput[],
   unit: Unit,
   revealDepthMm: number,
 ): TradeOpeningDeduction {
-  const out: TradeOpeningDeduction = {
-    deduction_m2: 0,
-    reveal_addition_m2: 0,
-    small_openings: 0,
-    partial_openings: 0,
-    full_openings: 0,
-  };
-  const revealM = revealDepthMm / 1000;
-  for (const o of openings ?? []) {
-    const w = toMeters(o.width, unit);
-    const h = toMeters(o.height, unit);
-    const area = Math.max(0, w) * Math.max(0, h);
-    const qty = Math.max(0, Math.round(o.quantity));
-    for (let i = 0; i < qty; i++) {
-      if (area <= 0.5) {
-        out.small_openings += 1; // reveal offsets the opening — no deduction
-      } else if (area <= 3.0) {
-        out.partial_openings += 1;
-        out.deduction_m2 += 0.85 * area;
-      } else {
-        out.full_openings += 1;
-        out.deduction_m2 += area;
-        out.reveal_addition_m2 += (2 * h + w) * revealM;
-      }
-    }
+  const groups = paintOpeningGroups(openings, unit);
+  if (groups.length === 0) {
+    return {
+      deduction_m2: 0,
+      reveal_addition_m2: 0,
+      small_openings: 0,
+      partial_openings: 0,
+      full_openings: 0,
+    };
   }
-  out.deduction_m2 = Math.round(out.deduction_m2 * 100) / 100;
-  out.reveal_addition_m2 = Math.round(out.reveal_addition_m2 * 100) / 100;
-  return out;
+  const deduction = tradeDeduction(groups, revealDepthMm);
+  return {
+    deduction_m2: Math.round(deduction.deductionM2 * 100) / 100,
+    reveal_addition_m2: Math.round(deduction.revealAdditionM2 * 100) / 100,
+    small_openings: deduction.small,
+    partial_openings: deduction.partial,
+    full_openings: deduction.full,
+  };
 }
 
 export function getCeilingQuantityBuckets(
