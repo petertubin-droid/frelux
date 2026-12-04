@@ -71,6 +71,10 @@ import AreaUnitToggle from "@/components/measurement/AreaUnitToggle";
 import UnitToggle from "@/components/measurement/UnitToggle";
 import { useAreaUnit } from "@/lib/use-area-unit";
 import { useLengthUnit } from "@/lib/use-length-unit";
+import OpeningsEditor, {
+  rowsDeductionM2,
+  type OpeningRow,
+} from "@/components/estimators/OpeningsEditor";
 import ToolShell from "@/components/tools/ToolShell";
 
 type AreaField =
@@ -116,6 +120,7 @@ export default function WaterproofingEstimator() {
       wet_perimeter_m: "",
       terrace_area_m2: "",
     });
+    setWallOpenings([]);
     setLabourMode("none");
     setLabourRate("");
     setSaveState(null);
@@ -159,6 +164,11 @@ export default function WaterproofingEstimator() {
     wet_perimeter_m: "",
     terrace_area_m2: "",
   });
+  /**
+   * Doors and windows in the wet walls. A shower screen or a bathroom door is
+   * not waterproofed, so it comes off the wall area with the shared policy.
+   */
+  const [wallOpenings, setWallOpenings] = useState<OpeningRow[]>([]);
   const [labourMode, setLabourMode] = useState<"none" | "per_m2" | "lump_sum">(
     "none",
   );
@@ -227,11 +237,20 @@ export default function WaterproofingEstimator() {
       if (!Number.isFinite(n)) return Number.NaN;
       return kind === "length" ? lengthToMetres(n) : areaToSqm(n);
     };
+    // Wet walls: the typed area is gross, so the openings in those walls come
+    // off before the membrane is priced. The deduction is square metres, which
+    // is what `run` already returns for an area field.
+    const wallDeductionM2 = rowsDeductionM2(wallOpenings, "trade");
+    const wetWall = run(areas.wet_wall_area_m2, "area");
+
     return {
       dpc_run_m: run(areas.dpc_run_m, "length"),
       dpm_area_m2: run(areas.dpm_area_m2, "area"),
       wet_floor_area_m2: run(areas.wet_floor_area_m2, "area"),
-      wet_wall_area_m2: run(areas.wet_wall_area_m2, "area"),
+      wet_wall_area_m2:
+        wetWall === null
+          ? null
+          : Math.max(0, wetWall - wallDeductionM2),
       wet_perimeter_m: run(areas.wet_perimeter_m, "length"),
       terrace_area_m2: run(areas.terrace_area_m2, "area"),
       labour: {
@@ -467,6 +486,20 @@ export default function WaterproofingEstimator() {
                 (v) => setAreas((a) => ({ ...a, [k]: v })),
               ),
             )}
+          </div>
+
+          <div className="mt-5">
+            <OpeningsEditor
+              openings={wallOpenings}
+              onChange={setWallOpenings}
+              unitSystem="metric"
+              title={t("Doors and windows in the wet walls")}
+              description={t(
+                "Enter the wet wall area as a gross figure, then the openings in it. Doors and screens are deducted with the shared finishing policy before the membrane and coating are priced.",
+              )}
+              deductionPolicy="trade"
+              variant="bare"
+            />
           </div>
 
           <h3 className="mt-5 mb-2 font-semibold">{t("Labour")}</h3>

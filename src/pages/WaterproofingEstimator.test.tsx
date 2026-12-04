@@ -41,3 +41,16 @@ describe("WaterproofingEstimator", () => {
     ).toBeDefined();
   });
 });
+
+describe("WaterproofingEstimator: wet wall openings", () => {
+  it("lets the user take doors and screens off the wet wall area", () => {
+    render(
+      <MemoryRouter>
+        <WaterproofingEstimator />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByText(/Doors and windows in the wet walls/i),
+    ).toBeDefined();
+  });
+});

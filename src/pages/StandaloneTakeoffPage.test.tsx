@@ -73,3 +73,27 @@ describe("StandaloneTakeoffPage", () => {
     expect(normalise(document.body.textContent || "")).toContain("Calculator");
   });
 });
+
+describe("StandaloneTakeoffPage: shared openings on the finishes", () => {
+  it("offers a surface choice and an openings editor for insulation", async () => {
+    const { default: Page } = await import("@/pages/StandaloneTakeoffPage");
+    render(
+      <MemoryRouter>
+        <Page initialEngine="insulation" />
+      </MemoryRouter>,
+    );
+    // A wall is insulated between its openings; a roof or floor has none.
+    expect(await screen.findByText(/Surface being insulated/i)).toBeTruthy();
+    expect(await screen.findByText(/Doors and windows/i)).toBeTruthy();
+  });
+
+  it("still shows the openings editor for a plastered wall", async () => {
+    const { default: Page } = await import("@/pages/StandaloneTakeoffPage");
+    render(
+      <MemoryRouter>
+        <Page initialEngine="plastering" />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/Doors and windows/i)).toBeTruthy();
+  });
+});

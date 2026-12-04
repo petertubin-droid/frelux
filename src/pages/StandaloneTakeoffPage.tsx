@@ -251,6 +251,10 @@ export default function StandaloneTakeoffPage({
   /** Drywall: a one-sided lining is a real job, not a mistake. */
   const [boardSides, setBoardSides] = useState<1 | 2>(2);
   const [boardLayers, setBoardLayers] = useState<1 | 2>(1);
+  /** Insulation: a wall deducts its openings, a roof or floor has none. */
+  const [insulationSurface, setInsulationSurface] = useState<
+    "wall" | "roof" | "floor"
+  >("wall");
   const [buildingNotes, setBuildingNotes] = useState<string[]>([]);
   const [values, setValues] = useState<Record<string, string>>({
     length: "10",
@@ -921,15 +925,23 @@ export default function StandaloneTakeoffPage({
           trenchWidthM: number("trenchWidth", 0.45),
           trenchDepthM: number("trenchDepth", 0.75),
         });
-      else if (engine === "insulation")
+      else if (engine === "insulation") {
+        // A wall is insulated between its openings, so they come off the area
+        // with the shared finishing policy. A roof or floor has none to deduct.
+        const entered = areaM2("area");
+        const deducted =
+          insulationSurface === "wall"
+            ? rowsDeductionM2(manualOpenings, "trade")
+            : 0;
         next = calculateInsulationTakeoff({
           marketCode,
-          areaM2: areaM2("area"),
+          areaM2: Math.max(0, entered - deducted),
           thicknessMm: number("thickness", 100),
           layers: number("layers", 1),
           packCoverageM2: number("packCoverage", 0),
           wastePercent: number("waste", 5),
         });
+      }
       else if (engine === "demolition")
         next = calculateDemolitionTakeoff({
           marketCode,
@@ -1465,6 +1477,22 @@ export default function StandaloneTakeoffPage({
                 )}
                 {engine === "insulation" && (
                   <>
+                    <label className="mb-3 block max-w-xs text-sm font-medium text-foreground">
+                      {t("Surface being insulated")}
+                      <select
+                        className={INPUT_CLASS}
+                        value={insulationSurface}
+                        onChange={(event) =>
+                          setInsulationSurface(
+                            event.target.value as "wall" | "roof" | "floor",
+                          )
+                        }
+                      >
+                        <option value="wall">{t("Wall")}</option>
+                        <option value="roof">{t("Roof")}</option>
+                        <option value="floor">{t("Floor")}</option>
+                      </select>
+                    </label>
                     {field("area", "Insulated area", areaUnit.label)}{" "}
                     {field("thickness", "Insulation thickness", "mm")}{" "}
                     {field("layers", "Number of layers", "layers", 1)}{" "}
@@ -1474,6 +1502,19 @@ export default function StandaloneTakeoffPage({
                       "m² per pack",
                     )}{" "}
                     {field("waste", "Cutting allowance", "%")}
+                    {insulationSurface === "wall" ? (
+                      <div className="mt-4">
+                        <OpeningsEditor
+                          openings={manualOpenings}
+                          onChange={setManualOpenings}
+                          unitSystem="metric"
+                          title="Doors and windows"
+                          description="A wall is insulated between its openings. Enter the gross wall area above and the openings here; they are deducted with the shared finishing policy."
+                          deductionPolicy="trade"
+                          variant="bare"
+                        />
+                      </div>
+                    ) : null}
                   </>
                 )}
                 {engine === "demolition" && (
