@@ -355,8 +355,20 @@ const TIER_SPECS: Array<{
   note: string;
   popMaterials: string[];
   includeDecorative: boolean;
-  paint: { slug: string; label: string; coverageM2PerL: number };
-  primer: { slug: string; label: string; coverageM2PerL: number };
+  paint: {
+    slug: string;
+    role: string;
+    label: string;
+    roleLabel: string;
+    coverageM2PerL: number;
+  };
+  primer: {
+    slug: string;
+    role: string;
+    label: string;
+    roleLabel: string;
+    coverageM2PerL: number;
+  };
   paintCoats: number;
 }> = [
   {
@@ -373,12 +385,16 @@ const TIER_SPECS: Array<{
     includeDecorative: false,
     paint: {
       slug: "ng-septem-acrylic-emulsion-20l",
+      role: "interior-paint",
       label: "Septem economy acrylic emulsion, 20 L",
+      roleLabel: "Emulsion paint, 20 L",
       coverageM2PerL: 6,
     },
     primer: {
       slug: "ng-buildocrat-alkali-primer-20l",
+      role: "primer",
       label: "Buildocrat alkali-resistant primer, 20 L",
+      roleLabel: "Primer, 20 L",
       coverageM2PerL: 10,
     },
     paintCoats: 2,
@@ -401,12 +417,16 @@ const TIER_SPECS: Array<{
     includeDecorative: true,
     paint: {
       slug: "ng-frelux-matt-20l",
+      role: "interior-paint",
       label: "FRELUX Matt paint, 20 L",
+      roleLabel: "Matt emulsion, 20 L",
       coverageM2PerL: 10,
     },
     primer: {
       slug: "ng-buildocrat-alkali-primer-20l",
+      role: "primer",
       label: "Buildocrat alkali-resistant primer, 20 L",
+      roleLabel: "Primer, 20 L",
       coverageM2PerL: 10,
     },
     paintCoats: 2,
@@ -432,17 +452,37 @@ const TIER_SPECS: Array<{
     includeDecorative: true,
     paint: {
       slug: "ng-frelux-satin-20l",
+      role: "interior-paint-premium",
       label: "FRELUX Satin paint, 20 L",
+      roleLabel: "Premium emulsion, 20 L",
       coverageM2PerL: 10,
     },
     primer: {
       slug: "ng-buildocrat-alkali-primer-20l",
+      role: "primer",
       label: "Buildocrat alkali-resistant primer, 20 L",
+      roleLabel: "Primer, 20 L",
       coverageM2PerL: 10,
     },
     paintCoats: 2,
   },
 ];
+
+/**
+ * Which paint to price. Nigeria has its own named products in the book, and the
+ * sample keeps naming them there. Everywhere else the sample asks for the trade
+ * role, which the price book maps to that market's own product, because a
+ * Nigerian brand slug cannot be priced in Leeds or Toronto.
+ */
+function paintProduct(spec: {
+  slug: string;
+  role: string;
+  label: string;
+  roleLabel: string;
+}): { key: string; label: string } {
+  if (activeMarket === "NG") return { key: spec.slug, label: spec.label };
+  return { key: `role:${spec.role}`, label: spec.roleLabel };
+}
 
 /** Paint for the wall area at the tier's product, in whole pails. */
 function paintPackage(
@@ -455,12 +495,14 @@ function paintPackage(
     spec.paint.coverageM2PerL,
   );
   const pails = Math.ceil(litresToBuckets(litres, PAINT_PACK_LITRES));
+  const paint = paintProduct(spec.paint);
+  const primer = paintProduct(spec.primer);
   const lines: SampleLine[] = [
     pricedLine(
-      spec.paint.label,
+      paint.label,
       pails,
       "pails",
-      spec.paint.slug,
+      paint.key,
       `${round(litres, 1)} L at ${spec.paintCoats} coats over ${round(wallAreaM2, 2)} m², conservative coverage ${spec.paint.coverageM2PerL} m²/L, bought in ${PAINT_PACK_LITRES} L pails`,
     ),
   ];
@@ -471,10 +513,10 @@ function paintPackage(
   );
   lines.unshift(
     pricedLine(
-      spec.primer.label,
+      primer.label,
       Math.ceil(litresToBuckets(primerLitres, PAINT_PACK_LITRES)),
       "pails",
-      spec.primer.slug,
+      primer.key,
       `One sealing coat over ${round(wallAreaM2, 2)} m², assumed coverage ${spec.primer.coverageM2PerL} m²/L; confirm with supplier`,
     ),
   );

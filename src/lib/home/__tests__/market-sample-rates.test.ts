@@ -46,6 +46,21 @@ const rows = [
     unit: "",
   },
   {
+    // A branded product row: it cannot price the generic material, but a trade
+    // role that names it can, which is how the engines already price a stud.
+    material_slug: "us-stud-2x4x8",
+    currency: "USD",
+    current_price: "3.98",
+    median_price: "3.98",
+    supplier_price: null,
+    local_estimate: null,
+    verification_status: "promoted",
+    last_verified_at: null,
+    brand: "2x4x8 KD stud",
+    specification: "8 ft",
+    unit: "each",
+  },
+  {
     material_slug: "block-per-piece",
     currency: "USD",
     current_price: "0.00",
@@ -60,14 +75,23 @@ const rows = [
   },
 ];
 
+const roleRows = [
+  { role: "timber-stud", material_slug: "us-stud-2x4x8" },
+  { role: "timber-plate", material_slug: "not-priced-anywhere" },
+];
+
 vi.mock("@/lib/supabase-lazy", () => ({
   getSupabase: async () => ({
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          limit: async () => ({ data: rows }),
-        }),
-      }),
+    from: (table: string) => ({
+      select: () => {
+        const chain = {
+          eq: () => chain,
+          limit: async () => ({
+            data: table === "market_material_roles" ? roleRows : rows,
+          }),
+        };
+        return chain;
+      },
     }),
   }),
 }));
@@ -82,6 +106,18 @@ describe("market sample rates", () => {
     expect(rates["sand-per-m3"].s).toContain("verified");
     expect(rates["granite-per-m3"]).toBeUndefined();
     expect(rates["block-per-piece"]).toBeUndefined();
+  });
+
+  it("prices a trade role through the market's own product row", async () => {
+    const resolver = await marketSampleResolver("US");
+    // The stud role names a branded product, which the plain-slug view skips.
+    expect(resolver?.("timber-stud")?.p).toBe(3.98);
+    expect(resolver?.("timber-stud")?.s).toContain("timber-stud");
+    expect(resolver?.("role:timber-stud")?.p).toBe(3.98);
+    // A role whose product has no price answers nothing rather than guessing.
+    expect(resolver?.("timber-plate")).toBeNull();
+    // A plain material still answers directly.
+    expect(resolver?.("cement-per-bag")?.p).toBe(8.13);
   });
 
   it("answers a resolver that the builder can use", async () => {
