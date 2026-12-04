@@ -449,7 +449,7 @@ describe("free-tier rule", () => {
   it("gives every Supabase-only name a reason that says why", () => {
     for (const [name, reason] of SUPABASE_ONLY) {
       expect(reason.length).toBeGreaterThan(20);
-      expect(reason).toMatch(/AI:|CPU-heavy:|paid/i);
+      expect(reason).toMatch(/AI:|CPU-heavy:|paid|PAYMENT:/i);
       expect(name).toBeTruthy();
     }
   });

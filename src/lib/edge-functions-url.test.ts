@@ -20,11 +20,11 @@ describe("rewriteFunctionUrl", () => {
     const { rewriteFunctionUrl } = await load();
     expect(
       rewriteFunctionUrl(
-        `${PROJECT}/functions/v1/nowpayments-checkout`,
+        `${PROJECT}/functions/v1/verify-copy`,
         PROJECT,
         EDGE,
       ),
-    ).toBe(`${EDGE}/nowpayments-checkout`);
+    ).toBe(`${EDGE}/verify-copy`);
   });
 
   it("keeps the function name and nothing else of the Supabase host", async () => {
@@ -32,11 +32,11 @@ describe("rewriteFunctionUrl", () => {
     const { rewriteFunctionUrl } = await load();
     expect(
       rewriteFunctionUrl(
-        `${PROJECT}/functions/v1/nowpayments-verify`,
+        `${PROJECT}/functions/v1/verify-copy-purge`,
         PROJECT,
         EDGE,
       ),
-    ).toBe(`${EDGE}/nowpayments-verify`);
+    ).toBe(`${EDGE}/verify-copy-purge`);
   });
 
   it("keeps AI functions on Supabase, because the Worker does not deploy them", async () => {
@@ -177,13 +177,13 @@ describe("edgeFunctionsFetch fallback resilience", () => {
       }),
     );
 
-    const res = await edgeFunctionsFetch(`${PROJECT}/functions/v1/nowpayments-checkout`, {
+    const res = await edgeFunctionsFetch(`${PROJECT}/functions/v1/verify-copy`, {
       method: "POST",
       body: JSON.stringify({ amount: 100 }),
     });
 
-    expect(fetchCalls[0]).toBe(`${EDGE}/nowpayments-checkout`);
-    expect(fetchCalls[1]).toBe(`${PROJECT}/functions/v1/nowpayments-checkout`);
+    expect(fetchCalls[0]).toBe(`${EDGE}/verify-copy`);
+    expect(fetchCalls[1]).toBe(`${PROJECT}/functions/v1/verify-copy`);
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.source).toBe("supabase");

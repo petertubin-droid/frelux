@@ -11,6 +11,8 @@
  *    so moving it would replace a working function with a 1101 error.
  *  - PAID: it would need a Workers Paid feature, and the free tier is the gate.
  *    Nothing here waits for an upgrade.
+ *  - PAYMENT: money movement, provider webhooks, wallet top-ups and KYC. The
+ *    Worker would only proxy these, so the call stays one hop long.
  *
  * This list is a copy of SUPABASE_ONLY in cloudflare/src/functions/registry.ts,
  * because the browser bundle cannot import the Worker's source. The two are
@@ -44,6 +46,36 @@ export const SUPABASE_ONLY_FUNCTIONS: readonly string[] = [
   "count-vision",
   "support-chat",
   "frelix-api",
+  // Payment and KYC: money movement, provider webhooks, wallet top-ups and
+  // identity checks stay on Supabase by the owner's rule. The Worker would only
+  // proxy them, so skipping the hop keeps the payment path one hop long.
+  "award-credits",
+  "ayet-rewarded-callback",
+  "btcpay-checkout",
+  "btcpay-verify",
+  "btcpay-webhook",
+  "create-ayet-rewarded-session",
+  "escrow-checkout",
+  "escrow-release",
+  "escrow-webhook",
+  "flutterwave-checkout",
+  "flutterwave-verify",
+  "flutterwave-webhook",
+  "frelix-wallet-autotopup",
+  "frelix-wallet-topup",
+  "nowpayments-checkout",
+  "nowpayments-verify",
+  "nowpayments-webhook",
+  "paystack-checkout",
+  "paystack-verify",
+  "paystack-webhook",
+  "promotion-checkout",
+  "promotion-verify",
+  "redeem-reward",
+  "rewarded-postback",
+  "seed-rewards",
+  "spend-ai-credits",
+  "verify-ayet-rewarded-session",
   // CPU-heavy: cannot fit 10 ms CPU per request.
   "pdf-studio-export",
   "roof-view-imagery",

@@ -84,6 +84,39 @@ export const SUPABASE_ONLY: ReadonlyMap<string, string> = new Map([
     "support-chat",
     "frelix-api",
   ].map((name) => [name, "AI: calls a model provider; stays on Supabase."] as const)),
+  // Payment and KYC: money movement, provider webhooks, wallet top-ups and
+  // identity checks stay on Supabase. The Worker proxies them, but routing them
+  // through it would put a second hop in the payment path for no benefit, and
+  // the owner's rule is explicit.
+  ...([
+    "award-credits",
+    "ayet-rewarded-callback",
+    "btcpay-checkout",
+    "btcpay-verify",
+    "btcpay-webhook",
+    "create-ayet-rewarded-session",
+    "escrow-checkout",
+    "escrow-release",
+    "escrow-webhook",
+    "flutterwave-checkout",
+    "flutterwave-verify",
+    "flutterwave-webhook",
+    "frelix-wallet-autotopup",
+    "frelix-wallet-topup",
+    "nowpayments-checkout",
+    "nowpayments-verify",
+    "nowpayments-webhook",
+    "paystack-checkout",
+    "paystack-verify",
+    "paystack-webhook",
+    "promotion-checkout",
+    "promotion-verify",
+    "redeem-reward",
+    "rewarded-postback",
+    "seed-rewards",
+    "spend-ai-credits",
+    "verify-ayet-rewarded-session",
+  ].map((name) => [name, "PAYMENT: money movement, provider webhook or KYC; stays on Supabase."] as const)),
   // CPU-heavy: cannot fit 10 ms CPU
   ...([
     ["pdf-studio-export", "CPU-heavy: server-side PDF composition exceeds 10 ms CPU."],
