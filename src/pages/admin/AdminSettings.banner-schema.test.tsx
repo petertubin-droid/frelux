@@ -188,8 +188,13 @@ describe("AdminSettings on a database without the banner columns", () => {
     await renderPage();
     await screen.findByText("Site Settings");
 
+    // The header renders before the settings row; wait for the switch itself.
+    const toggle = await screen.findByRole(
+      "switch",
+      { name: "Site notice" },
+      { timeout: 5000 },
+    );
     expect(screen.queryByText(/isn't available in this database/i)).toBeNull();
-    const toggle = screen.getByRole("switch", { name: "Site notice" });
     expect((toggle as HTMLButtonElement).disabled).toBe(false);
   });
 });

@@ -15,7 +15,10 @@ import { NOTICE_WORD_LIMIT } from "@/config/site-notices";
  */
 
 type Reply = { data: unknown; error: unknown };
-let replyForSelect: (columns: string) => Reply = () => ({ data: null, error: null });
+let replyForSelect: (columns: string) => Reply = () => ({
+  data: null,
+  error: null,
+});
 const updates: Record<string, unknown>[] = [];
 
 vi.mock("@/lib/auth", () => ({
@@ -70,7 +73,9 @@ vi.mock("@/lib/supabase", () => {
         getSession: vi
           .fn()
           .mockResolvedValue({ data: { session: null }, error: null }),
-        getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }),
+        getUser: vi
+          .fn()
+          .mockResolvedValue({ data: { user: null }, error: null }),
       },
       storage: {
         from: vi.fn(() => ({
@@ -120,6 +125,16 @@ beforeEach(() => {
   replyForSelect = () => ({ data: { ...BASE_ROW }, error: null });
 });
 
+/**
+ * "Site Settings" is the page header, which renders before the settings row
+ * arrives. Wait for the notice switch too, so the editor is really on screen;
+ * on a loaded CI runner the row can take longer than the default second.
+ */
+async function waitForEditor(): Promise<void> {
+  await screen.findByText("Site Settings");
+  await screen.findByRole("switch", { name: "Site notice" }, { timeout: 5000 });
+}
+
 /** The voice swatches are the only buttons that carry aria-pressed. */
 function kindButton(name: RegExp): HTMLElement {
   const found = screen
@@ -144,7 +159,7 @@ async function renderPage() {
 describe("the notice editor", () => {
   it("offers every voice with its own colour, maintenance selected by default", async () => {
     await renderPage();
-    await screen.findByText("Site Settings");
+    await waitForEditor();
 
     for (const label of [
       "Maintenance",
@@ -157,22 +172,26 @@ describe("the notice editor", () => {
       expect(kindButton(new RegExp(label, "i")), label).toBeTruthy();
     }
 
-    expect(kindButton(/^Maintenance/i).getAttribute("aria-pressed")).toBe("true");
+    expect(kindButton(/^Maintenance/i).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
   });
 
   it("switches the strip's voice when another kind is chosen", async () => {
     await renderPage();
-    await screen.findByText("Site Settings");
+    await waitForEditor();
 
     fireEvent.click(kindButton(/Christmas/i));
 
     expect(kindButton(/Christmas/i).getAttribute("aria-pressed")).toBe("true");
-    expect(kindButton(/^Maintenance/i).getAttribute("aria-pressed")).toBe("false");
+    expect(kindButton(/^Maintenance/i).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
   });
 
   it("publishes the message with its kind and headline", async () => {
     await renderPage();
-    await screen.findByText("Site Settings");
+    await waitForEditor();
 
     fireEvent.click(kindButton(/Christmas/i));
     fireEvent.change(screen.getByLabelText(/Headline \(optional\)/i), {
@@ -180,7 +199,9 @@ describe("the notice editor", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Publish notice/i }));
 
-    const published = updates.find((patch) => "maintenance_banner_kind" in patch);
+    const published = updates.find(
+      (patch) => "maintenance_banner_kind" in patch,
+    );
     expect(published, "no notice publish reached the database").toBeTruthy();
     expect(published!.maintenance_banner_kind).toBe("christmas");
     expect(published!.maintenance_banner_title).toBe("Merry Christmas");
@@ -189,7 +210,7 @@ describe("the notice editor", () => {
 
   it("counts words against the five thousand word ceiling", async () => {
     await renderPage();
-    await screen.findByText("Site Settings");
+    await waitForEditor();
 
     const textarea = screen.getByLabelText(/Notice message/i);
     fireEvent.change(textarea, {
@@ -198,26 +219,27 @@ describe("the notice editor", () => {
 
     expect(
       screen.getByText(
-        new RegExp(
-          `5/${NOTICE_WORD_LIMIT.toLocaleString()} words`,
-        ),
+        new RegExp(`5/${NOTICE_WORD_LIMIT.toLocaleString()} words`),
       ),
     ).toBeTruthy();
   });
 
   it("refuses to publish past the ceiling instead of saving a truncated notice", async () => {
     await renderPage();
-    await screen.findByText("Site Settings");
+    await waitForEditor();
 
-    const tooLong = Array.from({ length: NOTICE_WORD_LIMIT + 5 }, () => "word").join(" ");
+    const tooLong = Array.from(
+      { length: NOTICE_WORD_LIMIT + 5 },
+      () => "word",
+    ).join(" ");
     fireEvent.change(screen.getByLabelText(/Notice message/i), {
       target: { value: tooLong },
     });
     fireEvent.click(screen.getByRole("button", { name: /Publish notice/i }));
 
-    expect(
-      updates.some((patch) => "maintenance_banner_message" in patch),
-    ).toBe(false);
+    expect(updates.some((patch) => "maintenance_banner_message" in patch)).toBe(
+      false,
+    );
     expect(
       await screen.findByText(/Shorten it before publishing/i),
     ).toBeTruthy();
@@ -225,7 +247,7 @@ describe("the notice editor", () => {
 
   it("carries the Christmas preset's own kind and headline", async () => {
     await renderPage();
-    await screen.findByText("Site Settings");
+    await waitForEditor();
 
     const preset = screen
       .getAllByRole("button")
@@ -233,23 +255,26 @@ describe("the notice editor", () => {
     expect(preset, "no Christmas preset button").toBeTruthy();
     fireEvent.click(preset!);
 
-    const textarea = screen.getByLabelText(/Notice message/i) as HTMLTextAreaElement;
+    const textarea = screen.getByLabelText(
+      /Notice message/i,
+    ) as HTMLTextAreaElement;
     expect(textarea.value).toContain("Merry Christmas");
     expect(textarea.value).toContain("🎄");
     expect(
-      (screen.getByLabelText(/Headline \(optional\)/i) as HTMLInputElement).value,
+      (screen.getByLabelText(/Headline \(optional\)/i) as HTMLInputElement)
+        .value,
     ).toBe("Merry Christmas");
     expect(kindButton(/Christmas/i).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("explains the automatic price notice and lets it be switched off", async () => {
     await renderPage();
-    await screen.findByText("Site Settings");
+    await waitForEditor();
 
-    expect(screen.getByText(/Announce price scans automatically/i)).toBeTruthy();
     expect(
-      screen.getByText(/No automatic price notice yet/i),
+      screen.getByText(/Announce price scans automatically/i),
     ).toBeTruthy();
+    expect(screen.getByText(/No automatic price notice yet/i)).toBeTruthy();
 
     const toggle = screen.getByRole("switch", {
       name: "Announce price scans automatically",
