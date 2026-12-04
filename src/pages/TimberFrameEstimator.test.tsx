@@ -99,3 +99,21 @@ describe("TimberFrameEstimator page", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("timber frame openings", () => {
+  it("lets a wall carry more than one opening size", async () => {
+    // The page used to offer one width/height pair per run, so a door and a
+    // window of different sizes could not be described without duplicating the
+    // wall and mis-counting its studs and plates.
+    const { default: Page } = await import("@/pages/TimberFrameEstimator");
+    render(
+      <MemoryRouter>
+        <Page />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/Openings in this wall/i)).toBeTruthy();
+    expect(
+      await screen.findByText(/single-opening shortcut and are ignored/i),
+    ).toBeTruthy();
+  });
+});

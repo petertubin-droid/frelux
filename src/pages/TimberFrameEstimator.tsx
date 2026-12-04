@@ -10,6 +10,9 @@ import EstimateDisclaimer from "@/components/calculators/EstimateDisclaimer";
 import StandaloneEstimateAccuracyFeedback from "@/components/calculators/StandaloneEstimateAccuracyFeedback";
 import { ShareEstimateButton } from "@/components/ShareEstimateButton";
 import { useMarket } from "@/lib/international/market-context";
+import OpeningsEditor, {
+  type OpeningRow,
+} from "@/components/estimators/OpeningsEditor";
 import { usePriceBook } from "@/lib/pricing/price-book-context";
 import { formatCurrency, unitLongLabel, unitToMeters } from "@/lib/utils";
 import type { Unit } from "@/types";
@@ -74,6 +77,14 @@ export default function TimberFrameEstimator() {
   const { resolve } = usePriceBook();
   const [unit, setUnit] = useState<Unit>("feet");
   const [rows, setRows] = useState<WallRow[]>([emptyRow(1)]);
+  /**
+   * A run usually has more than one opening: a door and a window are different
+   * sizes, and the single width/height pair this page used to offer could not
+   * express both. Each wall now carries its own list.
+   */
+  const [rowOpenings, setRowOpenings] = useState<Record<number, OpeningRow[]>>(
+    {},
+  );
   const [spacingMm, setSpacingMm] = useState("400");
   const [section, setSection] = useState("38x89");
   const [plates, setPlates] = useState("3");
@@ -107,17 +118,29 @@ export default function TimberFrameEstimator() {
         const heightM = unitToMeters(Number(row.height), unit);
         if (!Number.isFinite(lengthM) || !Number.isFinite(heightM)) continue;
         if (lengthM <= 0 || heightM <= 0) continue;
+        const shared = rowOpenings[row.id] ?? [];
         const count = Math.max(0, Math.floor(Number(row.openingCount) || 0));
         const openingWidthM = unitToMeters(Number(row.openingWidth), unit);
         const openingHeightM = unitToMeters(Number(row.openingHeight), unit);
-        const openings =
-          count > 0 &&
-          Number.isFinite(openingWidthM) &&
-          Number.isFinite(openingHeightM) &&
-          openingWidthM > 0 &&
-          openingHeightM > 0
-            ? [{ widthM: openingWidthM, heightM: openingHeightM, count }]
-            : [];
+        // A wall with rows uses them; the single width/height pair is the
+        // fallback for a wall the visitor described the old way. Adding the two
+        // would double an opening that was entered both ways.
+        const openings: { widthM: number; heightM: number; count: number }[] =
+          shared.length > 0
+            ? shared
+                .filter((opening) => opening.widthM > 0 && opening.heightM > 0)
+                .map((opening) => ({
+                  widthM: opening.widthM,
+                  heightM: opening.heightM,
+                  count: Math.max(1, Math.round(opening.count || 1)),
+                }))
+            : count > 0 &&
+                Number.isFinite(openingWidthM) &&
+                Number.isFinite(openingHeightM) &&
+                openingWidthM > 0 &&
+                openingHeightM > 0
+              ? [{ widthM: openingWidthM, heightM: openingHeightM, count }]
+              : [];
         walls.push({ lengthM, heightM, openings });
       }
     }
@@ -136,6 +159,7 @@ export default function TimberFrameEstimator() {
     });
   }, [
     rows,
+    rowOpenings,
     unit,
     spacingMm,
     chosenSection,
@@ -300,6 +324,27 @@ export default function TimberFrameEstimator() {
                       className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground dark:border-white/10 dark:bg-card"
                     />
                   </label>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  A run with a door and a window of different sizes: list them
+                  below instead. The three boxes above are the single-opening
+                  shortcut and are ignored while this list has rows.
+                </p>
+                <div className="mt-2">
+                  <OpeningsEditor
+                    openings={rowOpenings[row.id] ?? []}
+                    onChange={(list) =>
+                      setRowOpenings((current) => ({
+                        ...current,
+                        [row.id]: list,
+                      }))
+                    }
+                    unitSystem={unit === "feet" ? "imperial" : "metric"}
+                    title="Openings in this wall"
+                    description="Each opening is a hole in the frame and in the sheathing, and each one gets a lintel."
+                    deductionPolicy="structural"
+                    variant="bare"
+                  />
                 </div>
               </div>
             ))}
