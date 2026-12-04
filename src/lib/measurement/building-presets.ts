@@ -2018,20 +2018,28 @@ export interface PresetFootprint {
 }
 
 export function presetFootprint(preset: BuildingPreset): PresetFootprint {
-  const floorAreaM2 =
+  const units = Math.max(1, Math.floor(preset.units ?? 1));
+  const unitsPerFloor = Math.max(1, Math.floor(preset.unitsPerFloor ?? units));
+  // A block of flats lists one flat's rooms, so the building's floor area is
+  // that flat repeated once per dwelling. A single home lists every floor
+  // already, so its rooms are added as they stand.
+  const perUnitAreaM2 =
     Math.round(
       preset.rooms.reduce(
         (sum, r) => sum + r.lengthM * r.widthM * r.quantity,
         0,
       ) * 10,
     ) / 10;
+  const floorAreaM2 = Math.round(perUnitAreaM2 * units * 10) / 10;
 
   const hasStairs = preset.rooms.some(
     (r) => r.spaceType === "staircase" || /stair/i.test(r.label),
   );
   const lower = (preset.label + " " + preset.description).toLowerCase();
-  let storeys = 1;
-  if (
+  let storeys = preset.storeys && preset.storeys > 0 ? preset.storeys : 1;
+  if (preset.storeys && preset.storeys > 0) {
+    // The template states its own storeys; the label is only a fallback.
+  } else if (
     lower.includes("3-storey") ||
     lower.includes("three-storey") ||
     lower.includes("3 storey")
@@ -2057,7 +2065,9 @@ export function presetFootprint(preset: BuildingPreset): PresetFootprint {
 
   const footprintAreaM2 = Math.max(
     10,
-    Math.round((floorAreaM2 / storeys) * 10) / 10,
+    Math.round(
+      (units > 1 ? perUnitAreaM2 * unitsPerFloor : floorAreaM2 / storeys) * 10,
+    ) / 10,
   );
   const parlour = preset.rooms.find(
     (r) =>
@@ -2094,10 +2104,12 @@ export function presetFootprint(preset: BuildingPreset): PresetFootprint {
     0,
     Math.round((sumRoomPerim - extPerim) / 2),
   );
-  const internalWallLengthM =
+  const perStoreyPartitions =
     partitionEstimate > 5
       ? partitionEstimate
       : Math.round(footprintAreaM2 * 0.28);
+  const internalWallLengthM =
+    units > 1 ? perStoreyPartitions * unitsPerFloor : perStoreyPartitions;
 
   let buildingType:
     | "bungalow"
