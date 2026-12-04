@@ -277,17 +277,26 @@ export function systemNaming(
         standard: "ASTM C587 / EN 13279",
         layers: {
           base: "Veneer gypsum plaster",
-          prime: "Bonding agent (Haftgrund)",
+          // "Haftgrund" is the German word for a bonding primer and has no
+          // business on a US page: an American plasterer buys a bonding agent
+          // (a bonding liquid such as Plaster-Weld), not a Haftgrund.
+          prime: "Bonding agent",
         },
       };
     }
+    const german = region === "dach_eu";
     return {
-      label: region === "dach_eu" ? "Gipsputz (Innenputz)" : "Gypsum plaster",
+      label: german ? "Gipsputz (Innenputz)" : "Gypsum plaster",
       standard: "DIN EN 13279-1",
       layers: {
-        base:
-          region === "dach_eu" ? "Gipsputz, einschichtig" : "Gypsum plaster",
-        prime: "Primer / bonding agent (Haftgrund)",
+        base: german ? "Gipsputz, einschichtig" : "Gypsum plaster",
+        // The German term stays where German is spoken; the UK buys a bonding
+        // agent or a grit primer, and the rest of the world reads plain English.
+        prime: german
+          ? "Primer / bonding agent (Haftgrund)"
+          : region === "uk"
+            ? "Bonding agent / grit primer"
+            : "Primer / bonding agent",
       },
     };
   }

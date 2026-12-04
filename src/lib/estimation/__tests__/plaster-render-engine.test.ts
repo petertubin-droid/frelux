@@ -74,6 +74,23 @@ describe("systemNaming", () => {
       "Tyrolene",
     );
   });
+
+  it("keeps the German primer word in German and out of the US", () => {
+    // Haftgrund is what a German plasterer buys. A US page that says Haftgrund
+    // is describing a product the reader cannot order.
+    expect(systemNaming("gypsum_interior", "dach_eu").layers.prime).toContain(
+      "Haftgrund",
+    );
+    const us = systemNaming("gypsum_interior", "north_america").layers.prime;
+    expect(us).toBe("Bonding agent");
+    expect(us).not.toContain("Haftgrund");
+    expect(systemNaming("gypsum_interior", "uk").layers.prime).not.toContain(
+      "Haftgrund",
+    );
+    expect(
+      systemNaming("gypsum_interior", "africa").layers.prime,
+    ).not.toContain("Haftgrund");
+  });
 });
 
 describe("interior gypsum plaster", () => {
