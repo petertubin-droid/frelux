@@ -139,6 +139,16 @@ export interface DbSiteSettings {
    *  full maintenance gate so an announcement can run without closing the site. */
   maintenance_banner_enabled: boolean;
   maintenance_banner_message: string | null;
+  /** Voice of the strip: maintenance, update, price, info, holiday, christmas. */
+  maintenance_banner_kind?: string | null;
+  /** Optional headline shown before the message. */
+  maintenance_banner_title?: string | null;
+  /** When the published notice stops showing; null runs until switched off. */
+  maintenance_banner_expires_at?: string | null;
+  /** Let a price scan announce its own result when no notice is published. */
+  price_notice_enabled?: boolean | null;
+  price_notice_message?: string | null;
+  price_notice_at?: string | null;
   seo_title: string | null;
   seo_description: string | null;
   seo_keywords?: string | null;

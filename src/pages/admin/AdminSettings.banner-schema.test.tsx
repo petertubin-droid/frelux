@@ -165,13 +165,13 @@ describe("AdminSettings on a database without the banner columns", () => {
     await renderPage();
     await screen.findByText(/isn't available in this database/i);
 
-    const toggle = screen.getByRole("switch", { name: "Maintenance ticker" });
+    const toggle = screen.getByRole("switch", { name: "Site notice" });
     expect((toggle as HTMLButtonElement).disabled).toBe(true);
 
-    const publish = screen.getByRole("button", { name: /Publish message/i });
+    const publish = screen.getByRole("button", { name: /Publish notice/i });
     expect((publish as HTMLButtonElement).disabled).toBe(true);
 
-    const textarea = screen.getByLabelText(/Ticker message/i);
+    const textarea = screen.getByLabelText(/Notice message/i);
     expect((textarea as HTMLTextAreaElement).disabled).toBe(true);
   });
 
@@ -189,7 +189,7 @@ describe("AdminSettings on a database without the banner columns", () => {
     await screen.findByText("Site Settings");
 
     expect(screen.queryByText(/isn't available in this database/i)).toBeNull();
-    const toggle = screen.getByRole("switch", { name: "Maintenance ticker" });
+    const toggle = screen.getByRole("switch", { name: "Site notice" });
     expect((toggle as HTMLButtonElement).disabled).toBe(false);
   });
 });
@@ -207,10 +207,12 @@ describe("the banner-free column list", () => {
 
     const declared = [...(block as string).matchAll(/^\s{2}([a-z_]+)\??:/gm)]
       .map((match) => match[1])
+      // Every banner/notice column is optional, so the fallback list is the
+      // schema minus the whole notice group, not just the first two names.
       .filter(
         (column) =>
-          column !== "maintenance_banner_enabled" &&
-          column !== "maintenance_banner_message",
+          !column.startsWith("maintenance_banner_") &&
+          !column.startsWith("price_notice_"),
       );
 
     const fallback = SITE_SETTINGS_COLUMNS_WITHOUT_BANNER.split(",");

@@ -13,7 +13,8 @@ const AdSlot = lazy(() => import("@/components/ui/AdSlot"));
 import { LocalePrompt } from "@/components/ui/LocalePrompt";
 import { Wrench } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
-import MaintenanceTicker from "@/components/layout/MaintenanceTicker";
+const NoticeBanner = lazy(() => import("@/components/layout/NoticeBanner"));
+import { selectNotice, type NoticeToShow } from "@/config/site-notices";
 import { ReleaseNoticeBanner } from "@/components/notices/ReleaseNoticeBanner";
 // The desktop rail is chrome for a viewport the first paint may not even have;
 // keeping it out of the entry lets a phone skip its code entirely.
@@ -122,10 +123,10 @@ export default function Layout() {
   const [maintenance, setMaintenance] = useState(false);
   // The ticker is independent of the maintenance gate: it informs without
   // closing the site, and it is fed by the same row and the same subscription.
-  const [maintenanceBanner, setMaintenanceBanner] = useState({
-    enabled: false,
-    message: "",
-  });
+  // The strip is one surface with several voices: maintenance, update, price,
+  // information, holiday and Christmas. selectNotice decides which one shows,
+  // so an operator's own notice always wins over an automatic price line.
+  const [siteNotice, setSiteNotice] = useState<NoticeToShow | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [newAchievements, setNewAchievements] = useState<Achievement[]>([]);
@@ -543,18 +544,39 @@ export default function Layout() {
         if (!active) return;
         setIsAdmin(admin);
 
-        const { data, error } = await supabase
-          .from("site_settings")
-          .select(
-            "maintenance_mode, maintenance_banner_enabled, maintenance_banner_message",
-          )
-          .limit(1)
-          .maybeSingle();
+        const NOTICE_COLUMNS =
+          "maintenance_mode, maintenance_banner_enabled, maintenance_banner_message, maintenance_banner_kind, maintenance_banner_title, maintenance_banner_expires_at, price_notice_enabled, price_notice_message";
 
+        // The column list is a runtime choice (full, legacy, minimal), which
+        // PostgREST cannot type, so the row is read as an untyped record and
+        // narrowed where each field is used.
+        type SettingsRead = {
+          data: Record<string, unknown> | null;
+          error: { code?: string | null; message?: string | null } | null;
+        };
+        const readSettings = async (columns: string): Promise<SettingsRead> => {
+          const { data, error } = await supabase
+            .from("site_settings")
+            .select(columns)
+            .limit(1)
+            .maybeSingle();
+          return {
+            data: (data ?? null) as Record<string, unknown> | null,
+            error: error ? { code: error.code, message: error.message } : null,
+          };
+        };
+
+        let { data, error } = await readSettings(NOTICE_COLUMNS);
+
+        // A database that has not run the notice-kinds migration answers
+        // PGRST204 for the newer names only. The strip still works in its
+        // maintenance voice, so fall back one step at a time instead of
+        // dropping the announcement entirely.
         if (error) {
           const missingBannerColumns =
             error.code === "PGRST204" ||
-            error.message?.includes("maintenance_banner_enabled") ||
+            error.message?.includes("maintenance_banner") ||
+            error.message?.includes("price_notice") ||
             error.message?.includes("schema cache");
           if (!missingBannerColumns) {
             console.warn(
@@ -564,25 +586,39 @@ export default function Layout() {
             return;
           }
 
-          // Continue checking maintenance mode on older DB schemas while the
-          // banner-column migration is being applied.
-          const legacy = await supabase
-            .from("site_settings")
-            .select("maintenance_mode")
-            .limit(1)
-            .maybeSingle();
-          if (!active) return;
-          setMaintenance(!!legacy.data?.maintenance_mode);
-          setMaintenanceBanner({ enabled: false, message: "" });
-          return;
+          const legacy = await readSettings(
+            "maintenance_mode, maintenance_banner_enabled, maintenance_banner_message",
+          );
+          if (legacy.error) {
+            const older = await readSettings("maintenance_mode");
+            if (!active) return;
+            setMaintenance(!!older.data?.maintenance_mode);
+            setSiteNotice(null);
+            return;
+          }
+          data = legacy.data;
+          error = null;
         }
 
         if (!active) return;
         setMaintenance(!!data?.maintenance_mode);
-        setMaintenanceBanner({
-          enabled: !!data?.maintenance_banner_enabled,
-          message: data?.maintenance_banner_message ?? "",
-        });
+        const row = (data ?? {}) as Record<string, unknown>;
+        setSiteNotice(
+          selectNotice(
+            {
+              enabled: !!row.maintenance_banner_enabled,
+              kind: (row.maintenance_banner_kind as string | null) ?? null,
+              title: (row.maintenance_banner_title as string | null) ?? null,
+              message: (row.maintenance_banner_message as string | null) ?? null,
+              expiresAt:
+                (row.maintenance_banner_expires_at as string | null) ?? null,
+            },
+            {
+              enabled: row.price_notice_enabled !== false,
+              message: (row.price_notice_message as string | null) ?? null,
+            },
+          ),
+        );
       } catch (error) {
         if (active) console.warn("[maintenance] Check failed:", error);
       }
@@ -603,13 +639,36 @@ export default function Layout() {
               if (!active) return;
               const row = payload.new as Record<string, unknown> | null;
               setMaintenance(!!row?.maintenance_mode);
-              setMaintenanceBanner({
-                enabled: !!row?.maintenance_banner_enabled,
-                message:
-                  typeof row?.maintenance_banner_message === "string"
-                    ? row.maintenance_banner_message
-                    : "",
-              });
+              setSiteNotice(
+                selectNotice(
+                  {
+                    enabled: !!row?.maintenance_banner_enabled,
+                    kind:
+                      typeof row?.maintenance_banner_kind === "string"
+                        ? row.maintenance_banner_kind
+                        : null,
+                    title:
+                      typeof row?.maintenance_banner_title === "string"
+                        ? row.maintenance_banner_title
+                        : null,
+                    message:
+                      typeof row?.maintenance_banner_message === "string"
+                        ? row.maintenance_banner_message
+                        : null,
+                    expiresAt:
+                      typeof row?.maintenance_banner_expires_at === "string"
+                        ? row.maintenance_banner_expires_at
+                        : null,
+                  },
+                  {
+                    enabled: row?.price_notice_enabled !== false,
+                    message:
+                      typeof row?.price_notice_message === "string"
+                        ? row.price_notice_message
+                        : null,
+                  },
+                ),
+              );
             },
           )
           .subscribe();
@@ -725,8 +784,15 @@ export default function Layout() {
         className="w-full flex-1 min-h-[calc(100svh-4rem)] pt-16 pb-36 md:pb-0 lg:pl-[var(--rail-w)]"
         role="main"
       >
-        {maintenanceBanner.enabled && (
-          <MaintenanceTicker message={maintenanceBanner.message} />
+        {siteNotice && (
+          <Suspense fallback={null}>
+            <NoticeBanner
+              kind={siteNotice.kind}
+              title={siteNotice.title}
+              message={siteNotice.message}
+              automatic={siteNotice.automatic}
+            />
+          </Suspense>
         )}
         {/* Reads release_notices at runtime, so a published notice appears
             without a deploy and hides itself when it expires. */}

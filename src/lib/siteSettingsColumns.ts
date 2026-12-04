@@ -18,6 +18,24 @@
 export const MAINTENANCE_BANNER_COLUMNS = [
   "maintenance_banner_enabled",
   "maintenance_banner_message",
+  "maintenance_banner_kind",
+  "maintenance_banner_title",
+  "maintenance_banner_expires_at",
+  "price_notice_enabled",
+  "price_notice_message",
+  "price_notice_at",
+] as const;
+
+/**
+ * The two columns the original ticker shipped with.
+ *
+ * A database that has run the first banner migration but not the notice-kinds
+ * one answers PGRST204 only for the newer names, so the strip can still be read
+ * and shown in its maintenance voice instead of disappearing.
+ */
+export const LEGACY_BANNER_COLUMNS = [
+  "maintenance_banner_enabled",
+  "maintenance_banner_message",
 ] as const;
 
 export const SITE_SETTINGS_COLUMNS_WITHOUT_BANNER = [

@@ -16,8 +16,19 @@ import {
   AdminTextarea,
 } from "@/components/admin/AdminUi";
 import { MediaUploader } from "@/components/admin/MediaUploader";
-import MaintenanceTicker from "@/components/layout/MaintenanceTicker";
+import NoticeBanner from "@/components/layout/NoticeBanner";
 import { MAINTENANCE_PRESETS } from "@/config/maintenance-presets";
+import {
+  NOTICE_CHAR_LIMIT,
+  NOTICE_KINDS,
+  NOTICE_WORD_LIMIT,
+  countWords,
+  isOverNoticeLimit,
+  noticeKindConfig,
+  type NoticeKind,
+} from "@/config/site-notices";
+import { HOLIDAY_PRESETS, UPDATE_PRESETS } from "@/config/notice-presets";
+import { NOTICE_ICONS } from "@/components/layout/notice-icons";
 import { invalidateHeroContentCache } from "@/lib/useHeroContent";
 import {
   DEFAULT_LOADER_CONFIG,
@@ -136,10 +147,20 @@ export default function AdminSettings() {
     if (!settings) return;
     const message = (settings.maintenance_banner_message ?? "").trim();
     const enabled = patch.enabled ?? settings.maintenance_banner_enabled;
+    const kind = noticeKindConfig(
+      (settings.maintenance_banner_kind as string | null) ?? null,
+    ).id;
+    const title = (settings.maintenance_banner_title ?? "").trim();
     // The database refuses an enabled banner without a message; say so here
     // instead of surfacing a constraint violation.
     if (enabled && !message) {
-      setError("Write the ticker message first, then turn it on.");
+      setError("Write the notice message first, then turn it on.");
+      return;
+    }
+    if (isOverNoticeLimit(message)) {
+      setError(
+        `A notice holds up to ${NOTICE_WORD_LIMIT.toLocaleString()} words. Shorten it before publishing.`,
+      );
       return;
     }
     setBannerSaving(true);
@@ -151,6 +172,8 @@ export default function AdminSettings() {
       .update({
         maintenance_banner_message: message || null,
         maintenance_banner_enabled: enabled,
+        maintenance_banner_kind: kind,
+        maintenance_banner_title: title || null,
       })
       .eq("id", settings.id);
 
@@ -170,6 +193,8 @@ export default function AdminSettings() {
 
     update("maintenance_banner_message", message);
     update("maintenance_banner_enabled", enabled);
+    update("maintenance_banner_kind", kind);
+    update("maintenance_banner_title", title);
     setBannerSaved(true);
     window.setTimeout(() => setBannerSaved(false), 3000);
   }
@@ -611,7 +636,7 @@ export default function AdminSettings() {
             </div>
           </div>
 
-          {/* Ticker: informs without closing the site. */}
+          {/* Site notice: informs without closing the site. */}
           <div className="mt-6 border-t border-border/60 pt-6 dark:border-white/10">
             {!bannerSupported && (
               <div
@@ -620,23 +645,24 @@ export default function AdminSettings() {
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
-                  The maintenance ticker isn't available in this database yet:
-                  the two columns it saves to are missing, so a message can't be
-                  stored or shown. Apply the latest Supabase migrations
-                  (20261114040000 adds them), then reload this page. Everything
-                  else here still loads and saves.
+                  The site notice isn't available in this database yet: the
+                  columns it saves to are missing, so a message can't be stored
+                  or shown. Apply the latest Supabase migrations (20261204093000
+                  adds the notice kinds), then reload this page. Everything else
+                  here still loads and saves.
                 </span>
               </div>
             )}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-card-foreground dark:text-muted-foreground/60">
-                  Maintenance ticker
+                  Site notice
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground dark:text-muted-foreground">
-                  A thin orange line that slides under the header on every page,
-                  carrying your message. Independent of maintenance mode, so you
-                  can announce planned work without closing the site.
+                  The strip under the header, on every page. Independent of
+                  maintenance mode, so you can announce work, a new tool, a
+                  price refresh or a holiday greeting without closing the site.
+                  Up to {NOTICE_WORD_LIMIT.toLocaleString()} words.
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -644,7 +670,7 @@ export default function AdminSettings() {
                   <span className="text-xs text-green-600">✓ Live</span>
                 )}
                 <Toggle
-                  srLabel="Maintenance ticker"
+                  srLabel="Site notice"
                   checked={settings.maintenance_banner_enabled}
                   disabled={!bannerSupported}
                   onChange={(next) => saveBanner({ enabled: next })}
@@ -652,14 +678,81 @@ export default function AdminSettings() {
               </div>
             </div>
 
+            {/* The voice of the strip. Colour is the message: red means the site
+                is affected, green means something shipped, blue means prices
+                moved, plain means information, the last two are greetings. */}
             <div className="mt-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Notice type
+              </p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {NOTICE_KINDS.map((kind) => {
+                  const active =
+                    noticeKindConfig(
+                      (settings.maintenance_banner_kind as string | null) ?? null,
+                    ).id === kind.id;
+                  return (
+                    <button
+                      key={kind.id}
+                      type="button"
+                      aria-pressed={active}
+                      disabled={!bannerSupported}
+                      onClick={() => {
+                        update("maintenance_banner_kind", kind.id as NoticeKind);
+                      }}
+                      className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-left transition-colors ${
+                        active
+                          ? "border-brand-purple/60 bg-primary/5 ring-1 ring-brand-purple/30"
+                          : "border-border/70 hover:border-brand-purple/40 dark:border-white/10"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${kind.swatch}`}
+                      >
+                        {(() => {
+                          const KindIcon = NOTICE_ICONS[kind.id];
+                          return <KindIcon className="h-3.5 w-3.5" strokeWidth={2.2} />;
+                        })()}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-xs font-semibold text-card-foreground dark:text-muted-foreground/80">
+                          {kind.label}
+                          {kind.emoji ? ` ${kind.emoji}` : ""}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground">
+                          {kind.blurb}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-4 grid gap-3">
               <AdminField
-                label="Ticker message"
-                hint="Up to 240 characters. It loops, so two short sentences read best."
+                label="Headline (optional)"
+                hint="Shown before the message, and as the title of the full-notice panel."
+              >
+                <AdminInput
+                  value={settings.maintenance_banner_title ?? ""}
+                  disabled={!bannerSupported}
+                  maxLength={120}
+                  onChange={(event) =>
+                    update("maintenance_banner_title", event.target.value)
+                  }
+                  placeholder="Merry Christmas"
+                />
+              </AdminField>
+
+              <AdminField
+                label="Notice message"
+                hint={`Up to ${NOTICE_WORD_LIMIT.toLocaleString()} words. Short notices scroll on the strip; a long one scrolls its opening line and opens in full on request.`}
               >
                 <AdminTextarea
-                  rows={3}
-                  maxLength={240}
+                  rows={6}
+                  maxLength={NOTICE_CHAR_LIMIT}
                   value={settings.maintenance_banner_message ?? ""}
                   disabled={!bannerSupported}
                   onChange={(event) =>
@@ -668,24 +761,36 @@ export default function AdminSettings() {
                   placeholder="Scheduled maintenance tonight, 11:00 pm to 1:00 am."
                 />
               </AdminField>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">
-                  {(settings.maintenance_banner_message ?? "").length}/240
-                </span>
-                <div className="flex items-center gap-2">
-                  {bannerSaving && (
-                    <span className="text-xs text-muted-foreground">
-                      Saving…
-                    </span>
-                  )}
-                  <AdminButton
-                    onClick={() => saveBanner({})}
-                    disabled={bannerSaving || !bannerSupported}
+            </div>
+
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              {(() => {
+                const message = settings.maintenance_banner_message ?? "";
+                const words = countWords(message);
+                const over = isOverNoticeLimit(message);
+                return (
+                  <span
+                    className={`text-xs ${
+                      over ? "font-semibold text-red-600" : "text-muted-foreground"
+                    }`}
                   >
-                    <Save className="h-4 w-4" />
-                    Publish message
-                  </AdminButton>
-                </div>
+                    {words.toLocaleString()}/{NOTICE_WORD_LIMIT.toLocaleString()}{" "}
+                    words · {message.length.toLocaleString()}/
+                    {NOTICE_CHAR_LIMIT.toLocaleString()} characters
+                  </span>
+                );
+              })()}
+              <div className="flex items-center gap-2">
+                {bannerSaving && (
+                  <span className="text-xs text-muted-foreground">Saving…</span>
+                )}
+                <AdminButton
+                  onClick={() => saveBanner({})}
+                  disabled={bannerSaving || !bannerSupported}
+                >
+                  <Save className="h-4 w-4" />
+                  Publish notice
+                </AdminButton>
               </div>
             </div>
 
@@ -698,14 +803,94 @@ export default function AdminSettings() {
                   <button
                     key={preset.id}
                     type="button"
-                    onClick={() =>
-                      update("maintenance_banner_message", preset.message)
-                    }
+                    onClick={() => {
+                      update("maintenance_banner_kind", "maintenance");
+                      update("maintenance_banner_message", preset.message);
+                    }}
                     className="rounded-full border border-border/70 px-3 py-1.5 text-xs font-medium text-card-foreground transition-colors hover:border-brand-purple/40 hover:bg-primary/5 dark:border-white/10 dark:text-muted-foreground dark:hover:bg-white/5"
                   >
                     {preset.label}
                   </button>
                 ))}
+                {UPDATE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      update("maintenance_banner_kind", "update");
+                      update("maintenance_banner_message", preset.message);
+                    }}
+                    className="rounded-full border border-emerald-300/70 px-3 py-1.5 text-xs font-medium text-emerald-800 transition-colors hover:border-emerald-500 hover:bg-emerald-50 dark:border-emerald-400/30 dark:text-emerald-200 dark:hover:bg-emerald-400/10"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+                {HOLIDAY_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      update(
+                        "maintenance_banner_kind",
+                        preset.id === "christmas" ? "christmas" : "holiday",
+                      );
+                      update("maintenance_banner_message", preset.message);
+                      update("maintenance_banner_title", preset.title ?? "");
+                    }}
+                    className="rounded-full border border-amber-300/70 px-3 py-1.5 text-xs font-medium text-amber-800 transition-colors hover:border-amber-500 hover:bg-amber-50 dark:border-amber-400/30 dark:text-amber-200 dark:hover:bg-amber-400/10"
+                  >
+                    {preset.id === "christmas" ? "🎄 Christmas" : preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Price notices write themselves: the scan trigger fills the blue
+                slot when a run applies price updates, and the strip shows it
+                whenever no notice of your own is published. */}
+            <div className="mt-4 rounded-xl border border-blue-200/70 bg-blue-50/60 px-3 py-3 dark:border-blue-400/20 dark:bg-blue-400/5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-blue-900 dark:text-blue-200">
+                    Announce price scans automatically
+                  </p>
+                  <p className="mt-1 text-[11px] leading-5 text-blue-900/80 dark:text-blue-200/70">
+                    When a price scanner run updates the material price index,
+                    FRELUX publishes a blue price notice by itself. Your own
+                    notice always takes priority, so a maintenance warning or a
+                    Christmas greeting stays up while scans run underneath.
+                  </p>
+                  {settings.price_notice_message ? (
+                    <p className="mt-2 text-[11px] font-medium text-blue-900 dark:text-blue-200">
+                      Last automatic notice
+                      {settings.price_notice_at
+                        ? ` (${new Date(settings.price_notice_at).toLocaleString()})`
+                        : ""}
+                      : {settings.price_notice_message}
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-[11px] text-blue-900/70 dark:text-blue-200/60">
+                      No automatic price notice yet. The first scan that applies
+                      price updates will write one.
+                    </p>
+                  )}
+                </div>
+                <Toggle
+                  srLabel="Announce price scans automatically"
+                  checked={settings.price_notice_enabled !== false}
+                  disabled={!bannerSupported}
+                  onChange={async (next) => {
+                    update("price_notice_enabled", next);
+                    const { error: priceError } = await supabase
+                      .from("site_settings")
+                      .update({ price_notice_enabled: next })
+                      .eq("id", settings.id);
+                    if (priceError) {
+                      setError(priceError.message);
+                      update("price_notice_enabled", !next);
+                    }
+                  }}
+                />
               </div>
             </div>
 
@@ -714,8 +899,12 @@ export default function AdminSettings() {
                 Preview
               </p>
               {(settings.maintenance_banner_message ?? "").trim() ? (
-                <MaintenanceTicker
+                <NoticeBanner
                   inline
+                  kind={noticeKindConfig(
+                    (settings.maintenance_banner_kind as string | null) ?? null,
+                  ).id}
+                  title={settings.maintenance_banner_title ?? null}
                   message={settings.maintenance_banner_message ?? ""}
                 />
               ) : (

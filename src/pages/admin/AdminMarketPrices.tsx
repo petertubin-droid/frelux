@@ -288,9 +288,35 @@ export default function AdminMarketPrices() {
         prices_updated?: number;
         markets_scanned?: number;
       };
-      setMessage(
-        `Scanned ${result.scanned ?? 0} source(s) across ${result.markets_scanned ?? 0} market(s): ${result.observations_filed ?? 0} observation(s), ${result.prices_updated ?? 0} price update(s) applied.`,
-      );
+      let summary = `Scanned ${result.scanned ?? 0} source(s) across ${result.markets_scanned ?? 0} market(s): ${result.observations_filed ?? 0} observation(s), ${result.prices_updated ?? 0} price update(s) applied.`;
+
+      // A run that applied prices also wrote the site's blue price notice, by
+      // trigger, so the figure on the calculators and the line under the header
+      // cannot disagree. Read it back rather than assuming it landed: the
+      // migration that adds the notice columns may not be applied yet.
+      if ((result.prices_updated ?? 0) > 0) {
+        // Reading the notice is a courtesy on the summary line: if the settings
+        // row or the column is unavailable the scan still succeeded, so this
+        // must never turn a good run into an error message.
+        try {
+          const { data: noticeRow, error: noticeError } = await supabase
+            .from("site_settings")
+            .select("price_notice_message")
+            .limit(1)
+            .maybeSingle();
+          if (!noticeError && noticeRow?.price_notice_message) {
+            summary += ` The site's price notice now reads: "${noticeRow.price_notice_message}"`;
+          } else if (noticeError) {
+            summary +=
+              " The site notice was not published: apply the notice migration (20261204093000) to show it under the header.";
+          }
+        } catch {
+          summary +=
+            " The site notice could not be read back; check the notice migration (20261204093000).";
+        }
+      }
+
+      setMessage(summary);
       await loadOverview();
       if (selected) await loadMarket(selected);
     } catch (err) {

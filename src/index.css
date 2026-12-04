@@ -2964,6 +2964,53 @@ html[data-frelux-wide-view="true"]
   }
 }
 
+/* ── Christmas notice ─────────────────────────────────────────────────
+   A greeting should look like one. The strip is already green-and-red from the
+   kind's own gradient; this adds drifting snow drawn as three repeating dot
+   layers, so there is no image to load and no layout to shift. The layer is
+   decorative and aria-hidden in the markup, and it stops dead for visitors who
+   ask for reduced motion. */
+.notice-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.95) 1px, transparent 1.6px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.7) 1.5px, transparent 2.1px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.85) 1px, transparent 1.6px);
+  background-size:
+    64px 40px,
+    96px 56px,
+    132px 72px;
+  background-position:
+    0 -20px,
+    40px -34px,
+    90px -16px;
+  animation: frelux-notice-snow 14s linear infinite;
+}
+
+@keyframes frelux-notice-snow {
+  from {
+    background-position:
+      0 -20px,
+      40px -34px,
+      90px -16px;
+  }
+  to {
+    background-position:
+      6px 40px,
+      34px 56px,
+      96px 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice-snow {
+    animation: none !important;
+  }
+}
+
 /* ── Phone-first rendering budget ─────────────────────────────────────
    Two costs dominate scroll smoothness on a mid-range phone: a large
    backdrop blur repainted across the whole header, and a decorative edge
