@@ -33,7 +33,9 @@ describe("notice kinds", () => {
     ]);
     // Christmas outranks a plain holiday greeting: the owner's own seasonal
     // message should win over a generic one if both are ever live.
-    const byPriority = [...NOTICE_KINDS].sort((a, b) => b.priority - a.priority);
+    const byPriority = [...NOTICE_KINDS].sort(
+      (a, b) => b.priority - a.priority,
+    );
     expect(byPriority.map((kind) => kind.id)).toEqual([
       "maintenance",
       "update",
@@ -84,7 +86,8 @@ describe("notice kinds", () => {
 
 describe("notice length", () => {
   it("allows five thousand words and refuses the five thousand and first", () => {
-    const words = (count: number) => Array.from({ length: count }, () => "word").join(" ");
+    const words = (count: number) =>
+      Array.from({ length: count }, () => "word").join(" ");
     expect(countWords(words(NOTICE_WORD_LIMIT))).toBe(NOTICE_WORD_LIMIT);
     expect(isOverNoticeLimit(words(NOTICE_WORD_LIMIT))).toBe(false);
     expect(isOverNoticeLimit(words(NOTICE_WORD_LIMIT + 1))).toBe(true);
@@ -102,7 +105,11 @@ describe("notice length", () => {
   });
 
   it("ships presets that fit comfortably inside the limit", () => {
-    for (const preset of [...MAINTENANCE_PRESETS, ...UPDATE_PRESETS, ...HOLIDAY_PRESETS]) {
+    for (const preset of [
+      ...MAINTENANCE_PRESETS,
+      ...UPDATE_PRESETS,
+      ...HOLIDAY_PRESETS,
+    ]) {
       expect(preset.message.trim().length, preset.id).toBeGreaterThan(20);
       expect(isOverNoticeLimit(preset.message), preset.id).toBe(false);
     }
@@ -131,13 +138,22 @@ describe("selectNotice", () => {
   });
 
   it("shows nothing when no notice is published and no scan has spoken", () => {
-    expect(selectNotice({ enabled: false, kind: null, title: null, message: "" }, nothing)).toBeNull();
+    expect(
+      selectNotice(
+        { enabled: false, kind: null, title: null, message: "" },
+        nothing,
+      ),
+    ).toBeNull();
   });
 
   it("shows a price scan's own line in blue when nothing is published", () => {
     const notice = selectNotice(
       { enabled: false, kind: "maintenance", title: null, message: "" },
-      { enabled: true, message: "Material price update (4 December 2026): 12 prices refreshed." },
+      {
+        enabled: true,
+        message:
+          "Material price update (4 December 2026): 12 prices refreshed.",
+      },
     );
     expect(notice).toEqual({
       kind: "price",
@@ -194,7 +210,10 @@ describe("selectNotice", () => {
   it("honours the operator switching automatic price notices off", () => {
     const notice = selectNotice(
       { enabled: false, kind: null, title: null, message: "" },
-      { enabled: false, message: "Material price update: 12 prices refreshed." },
+      {
+        enabled: false,
+        message: "Material price update: 12 prices refreshed.",
+      },
     );
     expect(notice).toBeNull();
   });
@@ -231,5 +250,45 @@ describe("buildPriceNotice", () => {
     });
     expect(text).toContain("4 prices refreshed.");
     expect(text).not.toContain("across");
+  });
+});
+
+describe("the price announcement window", () => {
+  const base = {
+    enabled: true,
+    message: "Prices updated: cement moved.",
+  };
+  const now = new Date("2026-12-04T10:00:00Z");
+
+  it("shows a scan's announcement for 48 hours and then clears the strip", () => {
+    const fresh = selectNotice(
+      { enabled: false, kind: null, title: null, message: null },
+      { ...base, at: new Date(now.getTime() - 47 * 3600_000).toISOString() },
+      now,
+    );
+    expect(fresh?.kind).toBe("price");
+    expect(fresh?.automatic).toBe(true);
+
+    const stale = selectNotice(
+      { enabled: false, kind: null, title: null, message: null },
+      { ...base, at: new Date(now.getTime() - 49 * 3600_000).toISOString() },
+      now,
+    );
+    expect(stale).toBeNull();
+  });
+
+  it("still lets an operator notice win over a fresh price line", () => {
+    const notice = selectNotice(
+      {
+        enabled: true,
+        kind: "maintenance",
+        title: null,
+        message: "Down for an hour.",
+      },
+      { ...base, at: now.toISOString() },
+      now,
+    );
+    expect(notice?.kind).toBe("maintenance");
+    expect(notice?.automatic).toBe(false);
   });
 });

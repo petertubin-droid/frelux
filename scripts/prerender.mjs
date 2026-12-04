@@ -16,6 +16,7 @@ import {
 import { join, dirname } from "path";
 import { seoContentMap } from "./seo-content-map.mjs";
 import { HOME_SEO_TITLE, HOME_SEO_DESCRIPTION } from "./lib/home-seo.mjs";
+import { noticeFromSettings, noticeStripHtml } from "./lib/notice-strip.mjs";
 import {
   PRICING_SEO_TITLE,
   PRICING_SEO_DESCRIPTION,
@@ -4035,6 +4036,36 @@ const failBuildIfNetlify = (reason) => {
   console.log(`  ⚠️  ${reason} — skipping dynamic Learn pages (local dev)`);
 };
 
+/**
+ * The notice strip, read at build time from site_settings.
+ *
+ * The selection rules and the markup live in scripts/lib/notice-strip.mjs so the
+ * build and its test read one implementation.
+ */
+// The strip a scan published, baked into every page. Filled once per build from
+// site_settings; empty when no notice is running.
+let prerenderNoticeHtml = "";
+
+async function fetchPrerenderNotice() {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/site_settings?select=maintenance_banner_enabled,maintenance_banner_kind,maintenance_banner_title,maintenance_banner_message,maintenance_banner_expires_at,price_notice_enabled,price_notice_message,price_notice_at&limit=1`,
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+      },
+    );
+    if (!res.ok) return null;
+    const rows = await res.json();
+    return noticeFromSettings(Array.isArray(rows) ? rows[0] : null);
+  } catch {
+    return null;
+  }
+}
+
 async function fetchLearnPages() {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     failBuildIfNetlify(
@@ -5599,7 +5630,7 @@ function withHeading(route, content) {
 const prerenderShell = (inner) =>
   `<div class="frelux-prerender"><div class="frelux-prerender__shield" aria-hidden="true">` +
   `<span class="frelux-prerender__mark">FRELUX SMART CALC</span>` +
-  `<span class="frelux-prerender__bar"></span></div>${inner}${marketHubNav}</div>`;
+  `<span class="frelux-prerender__bar"></span></div>${prerenderNoticeHtml}${inner}${marketHubNav}</div>`;
 
 // ── Prerender ──────────────────────────────────────────────────────
 const templatePath = join(distDir, "index.html");
@@ -5609,6 +5640,10 @@ if (!existsSync(templatePath)) {
 }
 
 let templateHtml = readFileSync(templatePath, "utf-8");
+
+// One read for the whole build: the same strip goes on every page.
+prerenderNoticeHtml = noticeStripHtml(await fetchPrerenderNotice());
+if (prerenderNoticeHtml) console.log("  ✅ notice strip baked into the prerendered pages");
 
 // The Supabase client is reached only through a dynamic import, but the bundler
 // still lists it in the entry's preload graph. Every visitor was therefore

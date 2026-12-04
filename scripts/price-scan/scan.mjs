@@ -21,6 +21,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseCatalogue, scoreMatch } from "./match.mjs";
+import { spawnSync } from "node:child_process";
+import { isVerifiedCatalogueUrl, loadVerifiedCatalogueUrls } from "./verified-sources.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
@@ -136,19 +138,36 @@ const main = async () => {
     (c) => c.url && c.active !== false,
   );
   const catalogueReport = [];
+  // Only a URL the registry has probed may become a price. Registration in
+  // sources.json says where to look; verified-sources.json says where looking
+  // produced real building products in the market's own currency.
+  const verifiedRegistry = loadVerifiedCatalogueUrls(HERE);
+  const verifiedCount = catalogues.filter((c) =>
+    isVerifiedCatalogueUrl(c.url, verifiedRegistry),
+  ).length;
   if (doFetch) {
     for (const catalogue of catalogues) {
       const currency = catalogue.currency || MARKET_CURRENCY[catalogue.market];
+      const verified = isVerifiedCatalogueUrl(catalogue.url, verifiedRegistry);
       const entry = {
         market: catalogue.market,
         retailer: catalogue.retailer,
         url: catalogue.url,
         currency,
+        verified,
         products_seen: 0,
         matched: 0,
         candidates: 0,
         status: "fetched",
       };
+      if (!verified) {
+        // Readable but unvouched: skipped rather than trusted, because a feed
+        // that has not been probed may be another market's shop or another
+        // market's currency.
+        entry.status = "unverified_source";
+        catalogueReport.push(entry);
+        continue;
+      }
       try {
         const res = await fetch(catalogue.url, {
           headers: {
@@ -215,6 +234,7 @@ const main = async () => {
             current_price: row.price,
             drift: Number(drift.toFixed(3)),
             source_kind: "catalogue",
+            source_verified: true,
             status: withinBand ? "candidate" : "out_of_band",
           });
         }
@@ -235,6 +255,7 @@ const main = async () => {
     sources_registered: (sourcesDoc.sources || []).length,
     sources_usable: sources.length,
     catalogues_registered: catalogues.length,
+    catalogues_verified: verifiedCount,
     catalogues: catalogueReport,
     fetched,
     apply: { requested: doApply, performed: false, reason: null },
@@ -247,7 +268,13 @@ const main = async () => {
       report.apply.reason = "no validated candidates to apply";
     } else {
       const now = new Date().toISOString().slice(0, 10);
-      for (const candidate of fetched.filter((f) => f.status === "candidate")) {
+      const applicable = fetched.filter(
+        (f) => f.status === "candidate" && f.source_verified === true,
+      );
+      if (applicable.length === 0) {
+        report.apply.reason = "no candidate came from a verified source";
+      }
+      for (const candidate of applicable) {
         await fetch(`${URL_BASE}/rest/v1/estimation_prices`, {
           method: "POST",
           headers: {
@@ -269,6 +296,20 @@ const main = async () => {
         });
       }
       report.apply.performed = true;
+      // A price that moved silently is the one thing a buyer cannot forgive, so
+      // the strip announces it for 48 hours without anyone retyping it.
+      const notice = spawnSync(
+        process.execPath,
+        [
+          path.join(ROOT, "node_modules/tsx/dist/cli.mjs"),
+          "--tsconfig",
+          path.join(ROOT, "tsconfig.app.json"),
+          path.join(HERE, "publish-notice.ts"),
+        ],
+        { stdio: "inherit", cwd: ROOT },
+      );
+      report.apply.notice =
+        notice.status === 0 ? "published" : `publish failed (${notice.status})`;
     }
   }
 

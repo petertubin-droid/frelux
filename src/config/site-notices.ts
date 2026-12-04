@@ -14,13 +14,10 @@
  * purpose. Nothing here invents a price or a date; the copy is what an
  * administrator published.
  */
+import { isPriceNoticeFresh } from "@/lib/pricing/price-notice";
+
 export type NoticeKind =
-  | "maintenance"
-  | "update"
-  | "price"
-  | "info"
-  | "holiday"
-  | "christmas";
+  "maintenance" | "update" | "price" | "info" | "holiday" | "christmas";
 
 /** How much copy a notice may carry. Five thousand words is the cap the owner
  *  asked for: enough for a full price bulletin or a year-end letter, still a
@@ -131,7 +128,9 @@ export function isNoticeKind(value: unknown): value is NoticeKind {
 }
 
 /** The config for a stored kind, defaulting to maintenance for older rows. */
-export function noticeKindConfig(kind: string | null | undefined): NoticeKindConfig {
+export function noticeKindConfig(
+  kind: string | null | undefined,
+): NoticeKindConfig {
   return (kind && BY_ID.get(kind as NoticeKind)) || BY_ID.get("maintenance")!;
 }
 
@@ -173,6 +172,8 @@ export interface StoredNotice {
 export interface StoredPriceNotice {
   enabled: boolean;
   message: string | null;
+  /** When the scan published it. A price announcement lasts 48 hours. */
+  at?: string | null;
 }
 
 /**
@@ -205,8 +206,11 @@ export function selectNotice(
     };
   }
 
+  // A price announcement is a dated bulletin, not a permanent fixture: it runs
+  // for 48 hours from the moment the scan published it, then the strip clears
+  // itself rather than advertising a price that has since moved again.
   const priceMessage = (price.message ?? "").trim();
-  if (price.enabled && priceMessage) {
+  if (price.enabled && priceMessage && isPriceNoticeFresh(price.at, now)) {
     return {
       kind: "price",
       title: null,

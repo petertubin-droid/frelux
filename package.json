@@ -41,7 +41,11 @@
     "audit:content:strict": "node scripts/audit-thin-content.mjs --strict",
     "tools:index": "tsx --tsconfig tsconfig.app.json scripts/generate-tool-index.ts",
     "project-map": "node scripts/generate-project-map.mjs",
-    "audit:inputs": "node scripts/audit-input-actions.mjs"
+    "audit:inputs": "node scripts/audit-input-actions.mjs",
+    "prices:scan": "node scripts/price-scan/scan.mjs --fetch",
+    "prices:apply": "node scripts/price-scan/scan.mjs --fetch --apply",
+    "prices:notice": "tsx --tsconfig tsconfig.app.json scripts/price-scan/publish-notice.ts",
+    "prices:notice:dry": "tsx --tsconfig tsconfig.app.json scripts/price-scan/publish-notice.ts --dry-run"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",

@@ -2059,6 +2059,44 @@ thead th {
   position: relative;
 }
 
+/* The notice strip baked into the prerendered HTML. Plain CSS, no Tailwind,
+   because it is rendered before the app bundle exists and must survive with
+   JavaScript switched off. */
+.frelux-prerender__notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.frelux-prerender__notice[data-notice-kind="maintenance"] {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.frelux-prerender__notice-label {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: rgba(30, 58, 138, 0.12);
+  padding: 0.05rem 0.55rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.frelux-prerender__notice-text {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
 .frelux-prerender__shield {
   position: fixed;
   inset: 0;

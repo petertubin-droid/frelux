@@ -630,6 +630,7 @@ export default function Layout() {
             {
               enabled: row.price_notice_enabled !== false,
               message: (row.price_notice_message as string | null) ?? null,
+              at: (row.price_notice_at as string | null) ?? null,
             },
           ),
         );
@@ -679,6 +680,10 @@ export default function Layout() {
                     message:
                       typeof row?.price_notice_message === "string"
                         ? row.price_notice_message
+                        : null,
+                    at:
+                      typeof row?.price_notice_at === "string"
+                        ? row.price_notice_at
                         : null,
                   },
                 ),
