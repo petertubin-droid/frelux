@@ -7,6 +7,7 @@ import {
 } from "../_shared/rate-limit.ts";
 import { serveWithCors } from "../_shared/serve.ts";
 import { serveAi } from "../_shared/serve-ai.ts";
+import { callGeminiApi } from "../_shared/gemini.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
@@ -15,12 +16,13 @@ const corsHeaders = {
 };
 
 // ============================================================
-// AI STUDIO — provider: BASE44 AGENTS (owner directive
-// 2026-09-20). The studio assistant resolves through the
-// owner's Base44 Agent (the Solas Superagent) — never Gemini,
-// never ARCHIE. Key/agent come from env (STUDIO_AGENT_API_KEY /
-// STUDIO_AGENT_ID) with site_settings (solas_api_key /
-// solas_agent_id) fallback.
+// AI STUDIO — provider: GOOGLE GEMINI (owner directive
+// 2026-12-04). Every studio call goes to Gemini first through
+// _shared/gemini.ts, which resolves GEMINI_API_KEY and falls back
+// across live models. The Base44 Agent path stays as the fallback
+// for admin tooling when no Gemini key is configured. Visitors may
+// use the assistant (tool "chat") without admin rights; every other
+// tool stays admin-only.
 // ============================================================
 const SUPERAGENT_BASE = "https://app.base44.com/api/agents";
 const DEFAULT_AGENT_ID = "6a872e1df3b5e9fc45fc13fb";
@@ -384,6 +386,26 @@ function buildStudioPrompt(
   return parts.join("\n\n");
 }
 
+/** Gemini answers every studio call; the agent is only the fallback. */
+async function callStudioGemini(
+  tool: string,
+  prompt: string,
+  context?: StudioRequest["context"],
+  errorAction?: string,
+): Promise<string> {
+  const system = buildSystemPrompt(tool);
+  const userText = buildStudioPrompt(tool, prompt, context, errorAction);
+  const { text } = await callGeminiApi({
+    contents: [{ parts: [{ text: `${system}\n\n${userText}` }] }],
+    // Prose, not JSON: the chat answer is read by a person.
+    generationConfig: { temperature: 0.7, topP: 0.9, maxOutputTokens: 2048 },
+    timeoutMs: 30_000,
+  });
+  const trimmed = (text ?? "").trim();
+  if (!trimmed) throw new Error("GEMINI_EMPTY_RESPONSE");
+  return trimmed;
+}
+
 async function callStudioAgent(
   supabase: ReturnType<typeof createClient>,
   tool: string,
@@ -448,12 +470,6 @@ serveAi(async (req: Request) => {
   }
 
   const isAdmin = await isUserAdmin(supabase, userId);
-  if (!isAdmin) {
-    return jsonResponse(
-      { error: "Admin access required", code: "FORBIDDEN" },
-      403,
-    );
-  }
 
   let payload: StudioRequest;
   try {
@@ -476,37 +492,89 @@ serveAi(async (req: Request) => {
     payload.prompt = "Analyze this error";
   }
 
+  // The calculator assistant is a visitor feature; the studio tooling that
+  // writes fixes and reads error context is not.
+  const VISITOR_TOOLS = new Set(["chat"]);
+  if (!isAdmin && !VISITOR_TOOLS.has(payload.tool)) {
+    return jsonResponse(
+      { error: "Admin access required", code: "FORBIDDEN" },
+      403,
+    );
+  }
+
   try {
     let response: string;
     try {
-      response = await callStudioAgent(
-        supabase,
+      response = await callStudioGemini(
         payload.tool,
         payload.prompt,
         payload.context,
         payload.errorAction,
       );
-    } catch (agentErr) {
-      const msg =
-        agentErr instanceof Error ? agentErr.message : String(agentErr);
-      if (msg === "NO_AGENT_KEY") {
+    } catch (geminiErr) {
+      const geminiMsg =
+        geminiErr instanceof Error ? geminiErr.message : String(geminiErr);
+      if (geminiMsg.includes("RATE_LIMITED")) {
         return jsonResponse(
           {
             error:
-              "Studio agent not configured. Set STUDIO_AGENT_API_KEY (or solas_api_key in site settings).",
-            code: "NO_API_KEY",
+              "The AI assistant is busy right now. Please try again in a minute.",
+            code: "RATE_LIMITED",
           },
-          503,
+          429,
         );
       }
-      console.error("[ai-studio] agent call failed:", agentErr);
-      return jsonResponse(
-        {
-          error:
-            "The studio assistant is unavailable right now. Try again shortly.",
-        },
-        502,
-      );
+      // No Gemini key, or Gemini refused: the agent can still answer admin
+      // tooling, and a visitor gets an honest message rather than a blank box.
+      const canUseAgent =
+        geminiMsg.startsWith("NO_API_KEY") ||
+        geminiMsg.startsWith("PROVIDER_ERROR");
+      if (canUseAgent) {
+        try {
+          response = await callStudioAgent(
+            supabase,
+            payload.tool,
+            payload.prompt,
+            payload.context,
+            payload.errorAction,
+          );
+        } catch (agentErr) {
+          const msg =
+            agentErr instanceof Error ? agentErr.message : String(agentErr);
+          console.error(
+            "[ai-studio] Gemini and agent both failed:",
+            geminiMsg,
+            msg,
+          );
+          if (msg === "NO_AGENT_KEY" || geminiMsg.startsWith("NO_API_KEY")) {
+            return jsonResponse(
+              {
+                error:
+                  "The AI assistant is not configured. Add GEMINI_API_KEY to the project secrets, then try again.",
+                code: "NO_API_KEY",
+              },
+              503,
+            );
+          }
+          return jsonResponse(
+            {
+              error:
+                "The AI assistant is unavailable right now. Try again shortly.",
+            },
+            502,
+          );
+        }
+      } else {
+        console.error("[ai-studio] Gemini call failed:", geminiErr);
+        return jsonResponse(
+          {
+            error:
+              "The AI assistant could not answer that. Try rephrasing the question or try again shortly.",
+            code: "AI_ERROR",
+          },
+          502,
+        );
+      }
     }
 
     // ── If error analysis, record the fix history entry ──

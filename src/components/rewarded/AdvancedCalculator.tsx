@@ -50,6 +50,38 @@ interface Props {
 
 type Tab = "breakdown" | "costs" | "ai" | "saved";
 
+/** Ask the assistant and read the answer, or the reason there is none. */
+async function askStudio(prompt: string): Promise<string> {
+  const { data, error } = await supabase.functions.invoke<{
+    response?: string;
+    error?: string;
+  }>("ai-studio", { body: { tool: "chat", prompt } });
+
+  if (error) {
+    // FunctionsHttpError keeps the function JSON body on context, and that body
+    // says why: no key, rate limited, forbidden. Showing it beats a blank box
+    // that reads like the assistant is broken.
+    let detail: string | null = null;
+    try {
+      const body = await (error as { context?: Response }).context?.json();
+      if (body && typeof body.error === "string") detail = body.error;
+    } catch {
+      detail = null;
+    }
+    return (
+      detail ||
+      data?.error ||
+      "The AI assistant could not be reached. Please try again."
+    );
+  }
+
+  return (
+    data?.response ||
+    data?.error ||
+    "The AI assistant returned an empty answer. Please try again."
+  );
+}
+
 export function AdvancedCalculator({
   toolKey = "advanced_calculator",
   toolLabel = "Advanced Calculator",
@@ -138,15 +170,7 @@ Analysis of the cost structure, highlighting where money is being spent.
 Flag any unrealistic values, potential issues, or things to verify on site.
 
 Use ${currencySymbol} (${currencyCode}) for all currency. Be specific with numbers. Keep it practical and concise.`;
-      const { data } = await supabase.functions.invoke<{
-        response?: string;
-        error?: string;
-      }>("ai-studio", {
-        body: { tool: "chat", prompt },
-      });
-      setAiBreakdown(
-        data?.response || data?.error || "Unable to generate analysis.",
-      );
+      setAiBreakdown(await askStudio(prompt));
     } catch {
       setAiBreakdown("Unable to reach the AI assistant. Please try again.");
     }
@@ -355,13 +379,7 @@ Cost adjustments applied:
 Question: ${aiQuestion}
 
 Give a concise, practical answer with specific numbers and recommendations. Use ${currencySymbol} for currency.`;
-      const { data } = await supabase.functions.invoke<{
-        response?: string;
-        error?: string;
-      }>("ai-studio", {
-        body: { tool: "chat", prompt },
-      });
-      setAiResponse(data?.response || data?.error || "No response received.");
+      setAiResponse(await askStudio(prompt));
     } catch {
       setAiResponse(
         "Unable to reach the AI assistant right now. Please try again.",
@@ -382,13 +400,7 @@ ${contextSummary}
 Cost adjustments: Labour ${currencySymbol}${formatNumber(costAdjust.labourCost)}, Transport ${currencySymbol}${formatNumber(costAdjust.transportCost)}, Waste ${costAdjust.wastePercentage}%, Markup ${costAdjust.markupPercentage}%, Tax ${costAdjust.taxPercentage}%
 
 Also flag any unrealistic values or potential issues. Use ${currencySymbol} for currency. Be specific and practical.`;
-      const { data } = await supabase.functions.invoke<{
-        response?: string;
-        error?: string;
-      }>("ai-studio", {
-        body: { tool: "chat", prompt },
-      });
-      setAiResponse(data?.response || data?.error || "No response received.");
+      setAiResponse(await askStudio(prompt));
     } catch {
       setAiResponse("Unable to reach the AI assistant right now.");
     }
@@ -1087,9 +1099,13 @@ function FormattedAiResponse({ content }: { content: string }) {
           const lines = section.split("\n");
           const heading = lines[0].trim();
           const body = lines.slice(1).join("\n").trim();
+          // One line of prose has no heading above it: printing the line as a
+          // heading and again as its body said everything twice, which is how
+          // "No response received." arrived duplicated on the page.
+          const hasHeading = Boolean(body) && !heading.startsWith("•");
           return (
             <div key={i}>
-              {heading && !heading.startsWith("•") && (
+              {hasHeading && (
                 <h4 className="text-sm font-bold text-foreground dark:text-primary-foreground mb-1">
                   {heading}
                 </h4>

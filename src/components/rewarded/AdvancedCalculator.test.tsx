@@ -23,10 +23,17 @@ vi.mock("@/lib/queries", () => ({
 
 // Supabase functions: the PAID ai-studio calls are the thing the
 // stability contracts must count precisely.
-const invoke = vi.fn(async () => ({
-  data: { response: "AI analysis text" },
-  error: null,
-}));
+// Both shapes the component must survive: an answer, and a failed call that
+// carries the function's own reason on `context`.
+const invoke = vi.fn(
+  async (): Promise<{
+    data: { response?: string } | null;
+    error: unknown;
+  }> => ({
+    data: { response: "AI analysis text" },
+    error: null,
+  }),
+);
 vi.mock("@/lib/supabase", () => ({
   supabase: {
     functions: { invoke: (...a: unknown[]) => invoke(...(a as [])) },
@@ -258,5 +265,53 @@ describe("AdvancedCalculator — stability contracts", () => {
     expect(await screen.findByText("Paint estimate")).toBeInTheDocument();
     expect(screen.getByText(/AI text estimate/i)).toBeInTheDocument();
     expect(screen.queryByText(/NGN 0/i)).toBeNull();
+  });
+});
+
+describe("AdvancedCalculator — the assistant answer", () => {
+  async function ask(question: string) {
+    await renderCalc();
+    await openTab("AI Assistant");
+    fireEvent.change(
+      screen.getByLabelText(/ask a question about this result/i),
+      {
+        target: { value: question },
+      },
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^ask$/i }));
+  }
+
+  it("prints a one-line answer once, not twice", async () => {
+    invoke.mockImplementation(async () => ({
+      data: { response: "Batch your paint into one delivery." },
+      error: null,
+    }));
+    await ask("How can I reduce material waste?");
+    await waitFor(() =>
+      expect(
+        screen.getAllByText("Batch your paint into one delivery."),
+      ).toHaveLength(1),
+    );
+  });
+
+  it("shows the function's own reason when the call fails", async () => {
+    invoke.mockImplementation(async () => ({
+      data: null,
+      error: {
+        context: {
+          json: async () => ({
+            error:
+              "The AI assistant is not configured. Add GEMINI_API_KEY to the project secrets, then try again.",
+          }),
+        },
+      },
+    }));
+    await ask("How can I reduce material waste?");
+    await waitFor(() =>
+      expect(
+        screen.getByText(/Add GEMINI_API_KEY to the project secrets/i),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.queryByText(/No response received/i)).toBeNull();
   });
 });
