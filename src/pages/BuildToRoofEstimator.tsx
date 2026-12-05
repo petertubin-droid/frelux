@@ -16,8 +16,11 @@ import ToolShell from "@/components/tools/ToolShell";
 import SaveToProjectButton from "@/components/calculators/SaveToProjectButton";
 import { ConstructionExtractionPanel } from "@/components/estimation/ConstructionExtractionPanel";
 import React, { useState, useMemo, useCallback, useEffect, useId } from "react";
-import { useSearchParams } from "react-router-dom";
-import { planRoofInput, resolvePlanFromQuery } from "@/lib/plans/plan-handoff";
+import {
+  planFromLocation,
+  planRoofInput,
+  planSeedFromQuery,
+} from "@/lib/plans/plan-handoff";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import MarketScopeNotice from "@/components/MarketScopeNotice";
 import {
@@ -518,7 +521,7 @@ export default function BuildToRoofEstimator({
     if (material) setMaterialPercent(material, value);
   };
 
-  const [input, setInput] = useState<BuildToRoofInput>({
+  const [input, setInput] = useState<BuildToRoofInput>(() => ({
     project_name: "",
     location: "",
     building_type: "bungalow",
@@ -582,7 +585,10 @@ export default function BuildToRoofEstimator({
       walls: true,
       roof: true,
     },
-  });
+    // A design plan opened from a building type page replaces the defaults
+    // before the first render, so the measured fields and the takeoff agree.
+    ...planSeedFromQuery(),
+  }));
 
   // Apply explicit dimensions patch or building preset carried from elevation or building catalogue.
   useEffect(() => {
@@ -656,36 +662,9 @@ export default function BuildToRoofEstimator({
 
   // Market price book prefill (non-NG only): cement onto the 50 kg bag
   // basis, sand as a real bulk m3 price, and rebar by diameter. Missing books keep the NG default.
-  const [selectedPresetId, setSelectedPresetId] = useState<string>("");
-  const [searchParams] = useSearchParams();
-  // A design plan opened from a building type page arrives with its own
-  // footprint, storey height and roof, so the estimator starts where the plan
-  // left off instead of on an empty form.
-  const planQuery = searchParams.get("plan");
-  const typeQuery = searchParams.get("type");
-  useEffect(() => {
-    const plan = resolvePlanFromQuery(typeQuery, planQuery);
-    if (!plan) return;
-    const roof = planRoofInput(plan);
-    const perUnit = input.measurement_unit === "ft" ? 1 / 0.3048 : 1;
-    setSelectedPresetId(plan.id);
-    setInput((prev) => ({
-      ...prev,
-      project_name: prev.project_name || plan.preset.label,
-      building_length: parseFloat(
-        (plan.footprint.lengthM * perUnit).toFixed(1),
-      ),
-      building_width: parseFloat((plan.footprint.widthM * perUnit).toFixed(1)),
-      number_of_floors: plan.storeys,
-      floor_to_floor_height: parseFloat(
-        (plan.rooms[0]?.ceilingHeightM ?? 3).toFixed(1),
-      ),
-      roof_pitch: roof.pitchDeg,
-      roof_type: roof.roofType,
-    }));
-    // Read once per plan: the visitor's own edits must never be overwritten.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planQuery, typeQuery]);
+  const [selectedPresetId, setSelectedPresetId] = useState<string>(
+    () => planFromLocation()?.id ?? "",
+  );
 
   const [marketCementNote, setMarketCementNote] = useState<string | null>(null);
   const [marketRebarNote, setMarketRebarNote] = useState<string | null>(null);

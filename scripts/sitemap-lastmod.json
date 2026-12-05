@@ -61,175 +61,175 @@
   },
   "/building-types/1br-apartment": {
     "lastmod": "2026-12-05",
-    "hash": "a29499737c210625"
+    "hash": "2facd36483d8283e"
   },
   "/building-types/1br-bungalow": {
     "lastmod": "2026-12-05",
-    "hash": "d5e63c5a89061eed"
+    "hash": "5e8fa516d1deb287"
   },
   "/building-types/2br-apartment": {
     "lastmod": "2026-12-05",
-    "hash": "11c25aa82241cf97"
+    "hash": "1fad950ce98ed9e8"
   },
   "/building-types/2br-bungalow": {
     "lastmod": "2026-12-05",
-    "hash": "eb98025ba0d9ec2f"
+    "hash": "31b94ae21511bd91"
   },
   "/building-types/2br-duplex": {
     "lastmod": "2026-12-05",
-    "hash": "95049e5526a903c7"
+    "hash": "609585cf49eb91f5"
   },
   "/building-types/2br-maisonette": {
     "lastmod": "2026-12-05",
-    "hash": "f17842277e2c30c7"
+    "hash": "fe0906a0d717b5e1"
   },
   "/building-types/2br-terrace": {
     "lastmod": "2026-12-05",
-    "hash": "01beb4f8f4f39896"
+    "hash": "5d8d4fbafb720677"
   },
   "/building-types/3br-apartment": {
     "lastmod": "2026-12-05",
-    "hash": "a5a82029c00ed58d"
+    "hash": "500e55293c34b8a3"
   },
   "/building-types/3br-duplex": {
     "lastmod": "2026-12-05",
-    "hash": "5e00c7f940173123"
+    "hash": "1a02d87199c693a2"
   },
   "/building-types/3br-penthouse": {
     "lastmod": "2026-12-05",
-    "hash": "f2e8381376c18186"
+    "hash": "e39e757d39954b75"
   },
   "/building-types/3br-terrace": {
     "lastmod": "2026-12-05",
-    "hash": "b721d495d94a2f61"
+    "hash": "b6bf7271f8c24b0c"
   },
   "/building-types/4br-bungalow": {
     "lastmod": "2026-12-05",
-    "hash": "b5a862b07f415ba4"
+    "hash": "8debb9ec8955846b"
   },
   "/building-types/4br-semi-detached": {
     "lastmod": "2026-12-05",
-    "hash": "0861c3d776fe9748"
+    "hash": "259aab24910671a6"
   },
   "/building-types/4br-terrace": {
     "lastmod": "2026-12-05",
-    "hash": "3c3f22b6018066a4"
+    "hash": "c5607fedd81c12d4"
   },
   "/building-types/4br-townhouse": {
     "lastmod": "2026-12-05",
-    "hash": "6b9ef4e4285aceb6"
+    "hash": "ed8bb64327fb01df"
   },
   "/building-types/5br-detached": {
     "lastmod": "2026-12-05",
-    "hash": "843f57a00075f6a0"
+    "hash": "d840b21c2e88525f"
   },
   "/building-types/5br-duplex": {
     "lastmod": "2026-12-05",
-    "hash": "8a9cef60b784cb99"
+    "hash": "d60031952821caac"
   },
   "/building-types/6br-mansion": {
     "lastmod": "2026-12-05",
-    "hash": "1c135a5b9cbfab76"
+    "hash": "a58b4b0ff2baeb74"
   },
   "/building-types/bar-lounge": {
     "lastmod": "2026-12-05",
-    "hash": "973fbb58a3cf3e19"
+    "hash": "82caccaebb25aba4"
   },
   "/building-types/clinic": {
     "lastmod": "2026-12-05",
-    "hash": "3a35d9f177426122"
+    "hash": "cbf7a832645c2415"
   },
   "/building-types/cold-store": {
     "lastmod": "2026-12-05",
-    "hash": "f6e4d9a1b80fe004"
+    "hash": "76b4ba7b5b9fd334"
   },
   "/building-types/community-hall": {
     "lastmod": "2026-12-05",
-    "hash": "1ee95a9f06519feb"
+    "hash": "12f126e89397e2e8"
   },
   "/building-types/event-hall": {
     "lastmod": "2026-12-05",
-    "hash": "0d841b82b610c39a"
+    "hash": "b68a789dccfec16f"
   },
   "/building-types/factory-shed": {
     "lastmod": "2026-12-05",
-    "hash": "f6a63467365a29e4"
+    "hash": "684f4da60fe7857c"
   },
   "/building-types/guest-house": {
     "lastmod": "2026-12-05",
-    "hash": "8446b333882e37c2"
+    "hash": "aef9f1364327afb6"
   },
   "/building-types/hospital-ward": {
     "lastmod": "2026-12-05",
-    "hash": "8878636fb9bd2ab7"
+    "hash": "e55609e8c3906d54"
   },
   "/building-types/hostel-block": {
     "lastmod": "2026-12-05",
-    "hash": "b63725b8df41db81"
+    "hash": "aaef922843d17f20"
   },
   "/building-types/hotel": {
     "lastmod": "2026-12-05",
-    "hash": "8cc940a0a6ae5415"
+    "hash": "6d86aaabd0298956"
   },
   "/building-types/laboratory": {
     "lastmod": "2026-12-05",
-    "hash": "be7cee99e201d796"
+    "hash": "2fcda245cdb03ff7"
   },
   "/building-types/library": {
     "lastmod": "2026-12-05",
-    "hash": "15a13af3fd01f0c4"
+    "hash": "2d8ca8466b1a91e9"
   },
   "/building-types/mixed-use-block": {
     "lastmod": "2026-12-05",
-    "hash": "18d4a1e6bcb74b45"
+    "hash": "a981667a0d0b28ff"
   },
   "/building-types/office-suite": {
     "lastmod": "2026-12-05",
-    "hash": "20b7ab68346e1a6a"
+    "hash": "213db67d6d2b6a5e"
   },
   "/building-types/pharmacy": {
     "lastmod": "2026-12-05",
-    "hash": "70c82ad52164c659"
+    "hash": "05ca54ceb2da0e9e"
   },
   "/building-types/place-of-worship": {
     "lastmod": "2026-12-05",
-    "hash": "c4f363edb36f9c06"
+    "hash": "da9d5fb73e65ca6b"
   },
   "/building-types/poultry-pen": {
     "lastmod": "2026-12-05",
-    "hash": "46c514e9ae30ae16"
+    "hash": "4b17ed21c1c5420c"
   },
   "/building-types/restaurant": {
     "lastmod": "2026-12-05",
-    "hash": "f19f9835bdce14c7"
+    "hash": "b9ad09da5f1fb75c"
   },
   "/building-types/school-block": {
     "lastmod": "2026-12-05",
-    "hash": "e5536cb80e066e64"
+    "hash": "3a02240c4f37d4da"
   },
   "/building-types/shop-unit": {
     "lastmod": "2026-12-05",
-    "hash": "99c0a3b8ef2d0a10"
+    "hash": "a2d2a48302437c70"
   },
   "/building-types/showroom": {
     "lastmod": "2026-12-05",
-    "hash": "60e83a09ca65433b"
+    "hash": "5a625516511c7c9d"
   },
   "/building-types/studio": {
     "lastmod": "2026-12-05",
-    "hash": "277f2be732012acf"
+    "hash": "7248847123e22d01"
   },
   "/building-types/supermarket": {
     "lastmod": "2026-12-05",
-    "hash": "67ce521fcf3e0b40"
+    "hash": "1fca7f38facd7525"
   },
   "/building-types/warehouse": {
     "lastmod": "2026-12-05",
-    "hash": "dd4b5699c78da245"
+    "hash": "485f42c916abcd0a"
   },
   "/building-types/workshop": {
     "lastmod": "2026-12-05",
-    "hash": "c0d6f00a2351be0e"
+    "hash": "c895a8085ddbdb65"
   },
   "/building-typology-comparison": {
     "lastmod": "2026-12-05",
