@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -7,7 +7,7 @@ import {
   Search,
   Send,
 } from "lucide-react";
-import {} from "@/lib/seo";
+import { useSeo } from "@/lib/seo";
 import { formatByCode } from "@/lib/international/currency-format";
 import { useMarket } from "@/lib/international/market-context";
 import { supabase } from "@/lib/supabase";
@@ -30,6 +30,11 @@ import {
   type Sample,
 } from "@/lib/price-index/stats";
 import { groupByMaterial, toSamples } from "@/lib/price-index/resolver";
+import {
+  paginatePriceIndex,
+  parsePriceIndexPage,
+  priceIndexPath,
+} from "@/lib/price-index/pagination";
 import ToolShell from "@/components/tools/ToolShell";
 import {
   FilterField,
@@ -194,6 +199,39 @@ export default function MaterialPriceIndex() {
     });
   }, [grouped, category, search, city]);
 
+  // Pagination is a link, not a client-only "load more": a crawler follows
+  // ?page=2 the same way a visitor does, and each page gets its own canonical.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { page: pageParam } = useParams<{ page?: string }>();
+  const requestedPage = parsePriceIndexPage(
+    pageParam ?? searchParams.get("page"),
+  );
+  const paged = useMemo(
+    () => paginatePriceIndex(rows, requestedPage),
+    [rows, requestedPage],
+  );
+
+  // A filter change starts a new result set, so it starts on its first page.
+  // A page opened directly at ?page=2 keeps it: only a change moves the reader.
+  const filterKey = `${category}|${search}|${city}|${verificationFilter}`;
+  const lastFilterKey = useRef(filterKey);
+  useEffect(() => {
+    if (lastFilterKey.current === filterKey) return;
+    lastFilterKey.current = filterKey;
+    if (searchParams.has("page")) setSearchParams({}, { replace: true });
+  }, [filterKey, searchParams, setSearchParams]);
+
+  useSeo({
+    title:
+      paged.page > 1
+        ? `Live Material Price Index, page ${paged.page} of ${paged.pageCount} | FRELUX SMART CALC`
+        : "Live Material Price Index | FRELUX SMART CALC",
+    description: `Construction material prices in ${countryName}, with the median, the range, the sample size behind it and the last verification date. ${
+      paged.page > 1 ? `Page ${paged.page} of ${paged.pageCount}. ` : ""
+    }Figures are published only when at least three independent prices support them.`,
+    canonicalPath: priceIndexPath(paged.page),
+  });
+
   const pricedCategories = useMemo(
     () => Array.from(new Set(listings.map((listing) => listing.category))),
     [listings],
@@ -313,8 +351,8 @@ export default function MaterialPriceIndex() {
           ]}
         >
           A market figure is published only when at least three independent
-          prices agree on it, while emerging submissions immediately display
-          an Estimated Range rather than remaining unpriced. Prices marked reported
+          prices agree on it, while emerging submissions immediately display an
+          Estimated Range rather than remaining unpriced. Prices marked reported
           have a stated source but have not been independently verified.
         </InfoCallout>
 
@@ -471,7 +509,7 @@ export default function MaterialPriceIndex() {
                   <span>Evidence</span>
                 </div>
                 <ul className="divide-y">
-                  {rows.map((row) => (
+                  {paged.items.map((row) => (
                     <li key={row.materialId}>
                       <button
                         onClick={() => setSelectedMaterial(row.materialId)}
@@ -550,6 +588,76 @@ export default function MaterialPriceIndex() {
                     </li>
                   ))}
                 </ul>
+                {paged.pageCount > 1 && (
+                  <nav
+                    aria-label="Material price index pages"
+                    className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3"
+                  >
+                    <p className="text-xs text-muted-foreground">
+                      Showing {paged.firstItem} to {paged.lastItem} of{" "}
+                      {paged.total} priced materials
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1">
+                      {paged.hasPrev ? (
+                        <Link
+                          to={priceIndexPath(paged.page - 1)}
+                          rel="prev"
+                          className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted/60"
+                        >
+                          Previous
+                        </Link>
+                      ) : (
+                        <span className="rounded-md border border-border/50 px-3 py-1.5 text-sm text-muted-foreground/60">
+                          Previous
+                        </span>
+                      )}
+                      {Array.from({ length: paged.pageCount }, (_, i) => i + 1)
+                        .filter(
+                          (n) =>
+                            n === 1 ||
+                            n === paged.pageCount ||
+                            Math.abs(n - paged.page) <= 1,
+                        )
+                        .map((n, index, all) => (
+                          <span key={n} className="flex items-center gap-1">
+                            {index > 0 && all[index - 1] !== n - 1 && (
+                              <span className="px-1 text-xs text-muted-foreground">
+                                …
+                              </span>
+                            )}
+                            {n === paged.page ? (
+                              <span
+                                aria-current="page"
+                                className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
+                              >
+                                {n}
+                              </span>
+                            ) : (
+                              <Link
+                                to={priceIndexPath(n)}
+                                className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted/60"
+                              >
+                                {n}
+                              </Link>
+                            )}
+                          </span>
+                        ))}
+                      {paged.hasNext ? (
+                        <Link
+                          to={priceIndexPath(paged.page + 1)}
+                          rel="next"
+                          className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted/60"
+                        >
+                          Next
+                        </Link>
+                      ) : (
+                        <span className="rounded-md border border-border/50 px-3 py-1.5 text-sm text-muted-foreground/60">
+                          Next
+                        </span>
+                      )}
+                    </div>
+                  </nav>
+                )}
               </div>
             )}
 
@@ -570,7 +678,8 @@ export default function MaterialPriceIndex() {
                   <PriceHistoryChart
                     points={history}
                     currency={
-                      grouped.get(selectedMaterial)?.[0]?.currency ?? currencyCode
+                      grouped.get(selectedMaterial)?.[0]?.currency ??
+                      currencyCode
                     }
                   />
                 )}
@@ -598,7 +707,8 @@ export default function MaterialPriceIndex() {
                     rows={comparison.priced}
                     unpriced={comparison.unpriced}
                     currency={
-                      grouped.get(selectedMaterial)?.[0]?.currency ?? currencyCode
+                      grouped.get(selectedMaterial)?.[0]?.currency ??
+                      currencyCode
                     }
                   />
                 ) : null}

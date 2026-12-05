@@ -16,6 +16,16 @@ export interface DrywallCalculationInput {
   wallHeightM?: number;
   /** Optional total gross face area when length/height are not available. */
   wallAreaM2?: number;
+  /**
+   * Suspended ceiling boarded and framed on the same visit. A ceiling is one
+   * face of board over furring channels, so it is its own input rather than
+   * another wall: a partition run and a ceiling area are different takeoffs.
+   */
+  ceilingAreaM2?: number;
+  /** Furring channel spacing for the ceiling, typically 400 mm or 600 mm. */
+  channelSpacingMm?: number;
+  /** Stock length the local trade buys furring channel in. */
+  channelStockLengthM?: number;
   wallCount?: number;
   openings?: DrywallOpening[];
   boardWidthMm?: number;
@@ -35,6 +45,10 @@ export interface DrywallCalculationResult {
   openingsAreaM2: number;
   netWallAreaM2: number;
   boardAreaM2: number;
+  ceilingAreaM2: number;
+  ceilingChannelLinearMeters: number;
+  ceilingChannelPieces: number;
+  channelSpacingMm: number;
   boardSizeMm: { width: number; length: number };
   boardSheets: number;
   boardWastePercent: number;
@@ -407,7 +421,9 @@ export function calculateDrywallTakeoff(
   const boardLengthMm = input.boardLengthMm ?? profile.boardLengthMm;
   const boardLayers = Math.max(1, Math.floor(input.boardLayers ?? 1));
   const boardSides = input.boardSides ?? 2;
-  const boardAreaM2 = netWallAreaM2 * boardSides * boardLayers;
+  const ceilingAreaM2 = Math.max(0, Number(input.ceilingAreaM2) || 0);
+  const boardAreaM2 =
+    (netWallAreaM2 * boardSides + ceilingAreaM2) * boardLayers;
   const boardSheetAreaM2 = (boardWidthMm / 1000) * (boardLengthMm / 1000);
   const boardWastePercent = Math.max(0, input.wastePercent ?? 10);
   const boardSheets =
@@ -433,7 +449,8 @@ export function calculateDrywallTakeoff(
   // opening plus one header is the usual minimum; engineered lintels, cripples
   // and deflection heads remain outside this count and are stated as such.
   const openingCount = (input.openings ?? []).reduce(
-    (total, opening) => total + Math.max(0, Math.round(Number(opening.quantity) || 0)),
+    (total, opening) =>
+      total + Math.max(0, Math.round(Number(opening.quantity) || 0)),
     0,
   );
   const openingStudCount = openingCount * 3;
@@ -447,6 +464,23 @@ export function calculateDrywallTakeoff(
     input.trackStockLengthM ?? profile.trackStockLengthM,
   );
   const trackStockPieces = Math.ceil(trackLinearMeters / trackStockLengthM);
+
+  // A boarded ceiling hangs on furring channels at a fixed spacing, so its
+  // channel run is the area divided by that spacing, plus the same waste the
+  // boards carry. Zero ceiling area means no channel line at all.
+  const channelSpacingMm = Math.max(100, Number(input.channelSpacingMm) || 400);
+  const ceilingChannelLinearMeters =
+    ceilingAreaM2 > 0
+      ? (ceilingAreaM2 / (channelSpacingMm / 1000)) *
+        (1 + boardWastePercent / 100)
+      : 0;
+  const channelStockLengthM = Math.max(
+    0.1,
+    Number(input.channelStockLengthM) || profile.trackStockLengthM,
+  );
+  const ceilingChannelPieces = Math.ceil(
+    ceilingChannelLinearMeters / channelStockLengthM,
+  );
 
   const drywallScrews = Math.ceil(boardAreaM2 * profile.screwDensityPerM2);
   // Tape and compound finish the face you look at. On a double-layered wall the
@@ -475,6 +509,10 @@ export function calculateDrywallTakeoff(
     openingsAreaM2: Number(openingsAreaM2.toFixed(2)),
     netWallAreaM2: Number(netWallAreaM2.toFixed(2)),
     boardAreaM2: Number(boardAreaM2.toFixed(2)),
+    ceilingAreaM2: Number(ceilingAreaM2.toFixed(2)),
+    ceilingChannelLinearMeters: Number(ceilingChannelLinearMeters.toFixed(2)),
+    ceilingChannelPieces,
+    channelSpacingMm,
     boardSizeMm: { width: boardWidthMm, length: boardLengthMm },
     boardSheets,
     boardWastePercent,
@@ -488,6 +526,6 @@ export function calculateDrywallTakeoff(
     jointTapeLinearMeters,
     jointCompoundKg,
     insulationAreaM2,
-    marketNotes: `${DRYWALL_MARKET_PROFILES[marketCode] ? `Illustrative starting profile for ${marketCode}` : `No maintained profile for ${marketCode}; using generic editable dimensions`}. Not a verified national standard. Confirm product datasheets and local framing specification before procurement. Stud counts include two jamb studs and one header per opening, and exclude engineered lintels, cripple studs, bracing, services and deflection-head details. Tape and joint compound are counted once per finished face, not once per layer of board.`,
+    marketNotes: `${DRYWALL_MARKET_PROFILES[marketCode] ? `Illustrative starting profile for ${marketCode}` : `No maintained profile for ${marketCode}; using generic editable dimensions`}. Not a verified national standard. Confirm product datasheets and local framing specification before procurement. Stud counts include two jamb studs and one header per opening, and exclude engineered lintels, cripple studs, bracing, services and deflection-head details. Tape and joint compound are counted once per finished face, not once per layer of board.${ceilingAreaM2 > 0 ? ` The ceiling adds ${ceilingAreaM2.toFixed(2)} m2 of board and ${ceilingChannelLinearMeters.toFixed(1)} m of furring channel at ${channelSpacingMm} mm centres.` : ""}`,
   };
 }

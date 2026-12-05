@@ -54,6 +54,15 @@ export const MATERIAL_ROLES = [
   "fine-filler",
   "mist-coat",
   "sandpaper",
+  // Drywall, framing and ceiling roles. One trade, priced per market pack:
+  // a 4 ft x 8 ft sheet in the US is the same role as a 2400 x 1200 mm board
+  // in the UK, and the role is what the SKU layer asks for.
+  "gypsum-board",
+  "metal-stud",
+  "metal-track",
+  "furring-channel",
+  "drywall-screw",
+  "joint-compound",
   // ICF and EIFS are systems, not single materials: a form block, a pump mix,
   // a mesh and a base coat are each their own product with their own price.
   // Roles exist per family so a US block price can never answer a UK question.

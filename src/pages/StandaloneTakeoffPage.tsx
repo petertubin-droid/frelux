@@ -98,6 +98,7 @@ import {
   type SepticSizingResult,
 } from "@/lib/estimation/septic-sizing-engine";
 import { useAreaUnit, useMarketAreaUnit } from "@/lib/use-length-unit";
+import DrywallMaterialsTable from "@/components/tools/DrywallMaterialsTable";
 import OpeningsEditor, {
   rowsDeductionM2,
   type OpeningRow,
@@ -817,9 +818,13 @@ export default function StandaloneTakeoffPage({
                     id: row.id,
                     description: row.label || `Opening ${index + 1}`,
                     widthM:
-                      wallLengthUnit === "ft" ? row.widthM / 0.3048 : row.widthM,
+                      wallLengthUnit === "ft"
+                        ? row.widthM / 0.3048
+                        : row.widthM,
                     heightM:
-                      wallLengthUnit === "ft" ? row.heightM / 0.3048 : row.heightM,
+                      wallLengthUnit === "ft"
+                        ? row.heightM / 0.3048
+                        : row.heightM,
                     quantity: row.count,
                   }))
                 : undefined,
@@ -901,8 +906,7 @@ export default function StandaloneTakeoffPage({
                 : undefined,
           });
         }
-      }
-      else if (engine === "paving")
+      } else if (engine === "paving")
         next = calculatePavingTakeoff({
           marketCode,
           areaM2: areaM2("area"),
@@ -941,8 +945,7 @@ export default function StandaloneTakeoffPage({
           packCoverageM2: number("packCoverage", 0),
           wastePercent: number("waste", 5),
         });
-      }
-      else if (engine === "demolition")
+      } else if (engine === "demolition")
         next = calculateDemolitionTakeoff({
           marketCode,
           items: [
@@ -1624,6 +1627,11 @@ export default function StandaloneTakeoffPage({
                         hiddenLines={engineAccess.hiddenLines(rows.length)}
                       />
                     </div>
+                  )}
+                  {engine === "drywall" && (
+                    <DrywallMaterialsTable
+                      result={result as unknown as DrywallCalculationResult}
+                    />
                   )}
                   {"packagingEvidence" in result &&
                     result.packagingEvidence && (

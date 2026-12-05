@@ -8,7 +8,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 const queries = vi.hoisted(() => ({
   fetchCities: vi.fn(),
@@ -235,4 +235,72 @@ it("formats non-NGN rows with their actual currency", async () => {
   const rows = await screen.findAllByText(/Dangote 3X cement/);
   expect(rows.length).toBeGreaterThan(0);
   expect(screen.getAllByText(/\$125/).length).toBeGreaterThan(0);
+});
+
+describe("MaterialPriceIndex pagination", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queries.fetchCities.mockResolvedValue({ cities: [], error: null });
+    queries.fetchMaterialHistory.mockResolvedValue({ points: [], error: null });
+  });
+
+  /** Thirteen materials, each with three agreeing prices, so every one lists. */
+  const thirteenMaterials = () => {
+    const rows: Record<string, unknown>[] = [];
+    for (let m = 1; m <= 13; m += 1) {
+      for (let i = 0; i < 3; i += 1) {
+        rows.push(
+          listing({
+            material_id: `m-${m}`,
+            name: `Material ${String(m).padStart(2, "0")}`,
+            slug: `material-${m}`,
+            price: 1000 + m * 10 + i,
+          }),
+        );
+      }
+    }
+    return rows;
+  };
+
+  it("splits the book into pages of twelve with crawlable links", async () => {
+    queries.fetchListings.mockResolvedValue({
+      listings: thirteenMaterials(),
+      error: null,
+    });
+
+    renderPage();
+
+    expect(await screen.findByText(/Material 01/)).toBeInTheDocument();
+    expect(screen.queryByText(/Material 13/)).toBeNull();
+    expect(screen.getByText(/Showing 1 to 12 of 13/)).toBeInTheDocument();
+
+    const next = screen.getByRole("link", { name: "Next" });
+    expect(next).toHaveAttribute("href", "/material-price-index/page/2");
+  });
+
+  it("shows the last page at its own URL", async () => {
+    queries.fetchListings.mockResolvedValue({
+      listings: thirteenMaterials(),
+      error: null,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/material-price-index/page/2"]}>
+        <Routes>
+          <Route
+            path="/material-price-index/page/:page"
+            element={<MaterialPriceIndex />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/Material 13/)).toBeInTheDocument();
+    expect(screen.queryByText(/Material 01/)).toBeNull();
+    expect(screen.getByText(/Showing 13 to 13 of 13/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
+      "href",
+      "/material-price-index",
+    );
+  });
 });

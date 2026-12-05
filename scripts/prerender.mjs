@@ -22,6 +22,13 @@ import {
   noticeStripHtml,
 } from "./lib/notice-strip.mjs";
 import {
+  PRICE_INDEX_PAGE_SIZE,
+  loadIndexRows,
+  pagePath,
+  paginateRows,
+  renderIndexPage,
+} from "./lib/price-index-static.mjs";
+import {
   PRICING_SEO_TITLE,
   PRICING_SEO_DESCRIPTION,
   PRICING_STRUCTURED_DATA,
@@ -5516,6 +5523,7 @@ for (const route of routes) {
 }
 Object.assign(contentMap, dynamicFamilyContent);
 
+
 // Legal, company and account pages: their real text lives in React components, so
 // the served HTML carried a one-line stub. These bodies summarise the same
 // document and list its real section headings; the full text still renders.
@@ -6410,6 +6418,55 @@ for (const route of routes) {
   }
   console.log(
     `[prerender] SEO pass: ${aliasCount} aliases canonicalised to their target (noindex, follow), ${clamped} descriptions shortened, ${crumbs} breadcrumbs added, ${pages} page schemas added`,
+  );
+}
+
+// ── Material price index: one static page per page of figures (2026-12-05) ──
+// The index is a React page, so a crawler saw a shell. Each page is now written
+// as a real file with the published medians in plain HTML, and each carries its
+// own title and canonical so the pages never compete with one another.
+{
+  const MARKET = "NG";
+  const rows = await loadIndexRows({
+    supabaseUrl: SUPABASE_URL,
+    apiKey: SUPABASE_ANON_KEY,
+    market: MARKET,
+  });
+  const published = rows.filter((row) => row.published);
+  const paged = paginateRows(published, 1, PRICE_INDEX_PAGE_SIZE);
+  const marketFigures = published.filter((row) => row.marketFigure).length;
+  const updatedAt = new Date().toISOString().slice(0, 10);
+
+  for (let page = 1; page <= paged.pageCount; page += 1) {
+    const slice = paginateRows(published, page, PRICE_INDEX_PAGE_SIZE);
+    const path = pagePath(page);
+    contentMap[path] = renderIndexPage({
+      rows: slice.rows,
+      page,
+      pageCount: paged.pageCount,
+      market: MARKET,
+      updatedAt,
+    });
+
+    const existing = routes.find((route) => route.path === path);
+    const entry = {
+      path,
+      title:
+        page === 1
+          ? "Material Price Index: Nigeria | FRELUX SMART CALC"
+          : `Material Price Index: Nigeria, page ${page} of ${paged.pageCount} | FRELUX SMART CALC`,
+      description:
+        page === 1
+          ? "Construction material prices recorded in Nigeria: the median, the unit it is sold in, the number of independent sources behind it and the date it was last observed. A figure is published only when three independent prices agree."
+          : `Page ${page} of ${paged.pageCount} of recorded Nigerian construction material prices, each with its median, sale unit, independent source count and last observed date.`,
+      priority: page === 1 ? "0.7" : "0.4",
+      changefreq: "daily",
+    };
+    if (existing) Object.assign(existing, entry);
+    else routes.push(entry);
+  }
+  console.log(
+    `  ✅ Price index: ${published.length} prices (${marketFigures} market figures) across ${paged.pageCount} static page(s)`,
   );
 }
 

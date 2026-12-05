@@ -9,7 +9,13 @@
  * env vars), the sitemap falls back to the static route list so the build
  * never breaks.
  */
-import { writeFileSync, mkdirSync, readFileSync, existsSync } from "fs";
+import {
+  writeFileSync,
+  mkdirSync,
+  readFileSync,
+  existsSync,
+  readdirSync,
+} from "fs";
 import { createHash } from "crypto";
 import { marketLandingRoutes } from "./market-landing-data.mjs";
 import { TEMPLATE_CATALOG } from "./lib/template-catalog.mjs";
@@ -1138,6 +1144,30 @@ ${(opts.alternates ?? [])
     <priority>${opts.priority ?? "0.6"}</priority>
   </url>`;
 const localizedEntries = [];
+
+// Material price index pages 2..N. They exist as real prerendered files, each
+// with its own title and canonical, so they belong in the sitemap: page one
+// alone would leave the rest of the book unlisted.
+try {
+  const pageDirs = readdirSync("dist/material-price-index/page", {
+    withFileTypes: true,
+  })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => Number(entry.name))
+    .filter((n) => Number.isFinite(n) && n > 1)
+    .sort((a, b) => a - b);
+  for (const n of pageDirs) {
+    localizedEntries.push(
+      urlEntry(`/material-price-index/page/${n}`, {
+        priority: "0.4",
+        changefreq: "daily",
+      }),
+    );
+  }
+} catch {
+  // No paginated pages in this build: the index fits on one page.
+}
+
 for (const r of indexableRoutes) {
   localizedEntries.push(
     urlEntry(r.path, {

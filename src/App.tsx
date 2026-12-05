@@ -2236,6 +2236,10 @@ export default function App() {
                           element={<MaterialPriceIndex />}
                         />
                         <Route
+                          path="/material-price-index/page/:page"
+                          element={<MaterialPriceIndex />}
+                        />
+                        <Route
                           path="/circular-reuse"
                           element={<CircularReuse />}
                         />
