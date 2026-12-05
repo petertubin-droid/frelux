@@ -39,6 +39,137 @@ export interface BundledRoleMapping {
 }
 
 export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
+  // Six markets priced 2026-12-05 from live supplier pages, on the owner's
+  // blanket approval for price scans and updates. Each row carries the page it
+  // was read from, the day it was read and an evidence grade, which is also what
+  // makes it a scan target. A pack price converted to a unit rate shows the
+  // division, so the number can be re-derived rather than taken on trust.
+  "us-gypsum-board-1-2-4x8": {
+    name: 'Gypsum board 1/2" 4 x 8 ft (USG Sheetrock UltraLight)',
+    category: "ceiling_boards",
+    pack: 1,
+    markets: {
+      US: {
+        p: 14.98,
+        c: "USD",
+        v: "2026-12-05",
+        s: "Home Depot, USG Sheetrock Brand UltraLight 1/2 in. x 4 ft. x 8 ft., $14.98 a panel (47 cents/sq ft); https://www.homedepot.com/p/USG-Sheetrock-Brand-1-2-in-x-4-ft-x-8-ft-USG-Sheetrock-Brand-UltraLight-Drywall-Panels-14113411708/202530243",
+        f: "low",
+      },
+    },
+  },
+  "us-drywall-screw-1lb": {
+    name: "Drywall screws #6 x 1-1/4 in, 1 lb box (Grip-Rite)",
+    category: "fixings",
+    pack: 1,
+    markets: {
+      US: {
+        p: 5.97,
+        c: "USD",
+        v: "2026-12-05",
+        s: "Home Depot, Grip-Rite #6 x 1-1/4 in. coarse thread drywall screws, 1 lb box, $5.97 (about 238 screws a box); https://www.homedepot.com/p/Grip-Rite-6-x-1-1-4-in-2-Phillips-Bugle-Head-Coarse-Thread-Drywall-Screws-1-lb-Box-114CDWS1/100152392",
+        f: "low",
+      },
+    },
+  },
+  "gb-plasterboard-12-5-2400x1200": {
+    name: "Plasterboard 12.5 mm 2400 x 1200 mm, square edge",
+    category: "ceiling_boards",
+    pack: 1,
+    markets: {
+      GB: {
+        p: 17.64,
+        c: "GBP",
+        v: "2026-12-05",
+        s: "B&Q, 12.5 mm standard square edge plasterboard 2400 x 1200 mm sold as a pack of 4 at GBP70.56 (GBP6.13/m2); 70.56 / 4 = GBP17.64 a board; https://www.diy.com/departments/building-supplies/plastering-supplies/plasterboard/DIY570176.cat?Thickness+%28mm%29=12.5",
+        f: "low",
+      },
+    },
+  },
+  "gb-drywall-screw-25mm-200": {
+    name: "Drywall screws 3.5 x 25 mm, box of 200",
+    category: "fixings",
+    pack: 1,
+    markets: {
+      GB: {
+        p: 7.71,
+        c: "GBP",
+        v: "2026-12-05",
+        s: "B&Q, drywall screws 3.5 x 25 mm box of 200 at GBP7.71 (a box of 1000 is GBP10.30, which is the cheaper way to buy them); https://www.diy.com/departments/hardware/screws/DIY580655.cat?Length+%28mm%29=20..30&Navigation+type=Multi-purpose&Suitable+for=Plasterboard",
+        f: "low",
+      },
+    },
+  },
+  "ca-cgc-sheetrock-1-2-4x8": {
+    name: 'CGC Sheetrock 1/2" 4 x 8 ft UltraLight drywall panel',
+    category: "ceiling_boards",
+    pack: 1,
+    markets: {
+      CA: {
+        p: 16.75,
+        c: "CAD",
+        v: "2026-12-05",
+        s: "Home Depot Canada, CGC Sheetrock 1/2 in. x 4 ft. x 8 ft. UltraLight drywall panel, CAD16.75 each; https://www.homedepot.ca/en/home/categories/building-materials/drywall.html",
+        f: "low",
+      },
+    },
+  },
+  "mx-panel-yeso-3-8-122x244": {
+    name: 'Panel de yeso 3/8" 1.22 x 2.44 m (Panel Rey)',
+    category: "ceiling_boards",
+    pack: 1,
+    markets: {
+      MX: {
+        p: 221,
+        c: "MXN",
+        v: "2026-12-05",
+        s: "Home Depot Mexico, panel de yeso estandar para muros y plafones, 1.22 x 2.44 m, 3/8 in., SKU 433718, MXN221; https://www.homedepot.com.mx/b/materiales-de-construccion/sistema-ligero-de-construccion/panel-de-yeso-y-cemento",
+        f: "low",
+      },
+    },
+  },
+  "mx-panel-yeso-1-2-122x244": {
+    name: 'Panel de yeso 1/2" 1.22 x 2.44 m (USG UltraLight)',
+    category: "ceiling_boards",
+    pack: 1,
+    markets: {
+      MX: {
+        p: 248,
+        c: "MXN",
+        v: "2026-12-05",
+        s: "Home Depot Mexico, panel de yeso Ultralight para muros y plafones interiores, 122 x 244 cm, 1/2 in., MXN248; https://www.homedepot.com.mx/p/usg-panel-de-yeso-ultralight-para-muros-y-plafones-interior-122-x-244-cm-1-2-tbul13244-808745",
+        f: "low",
+      },
+    },
+  },
+  "ae-gypsum-board-12mm-1200x2400": {
+    name: "Gypsum board 12 mm 1200 x 2400 mm (UAE)",
+    category: "ceiling_boards",
+    pack: 1,
+    markets: {
+      AE: {
+        p: 35,
+        c: "AED",
+        v: "2026-12-05",
+        s: "Etihad Souq, UAE-made gypsum board 12 mm x 1200 mm x 2400 mm, AED35 (was AED40); https://etihadsouq.ae/product/uae-gypsum-board-12mm-thickness-4m-x-8m-size/",
+        f: "low",
+      },
+    },
+  },
+  "cn-gypsum-board-12mm-m2": {
+    name: "Gypsum board 12 mm 2400 x 1200 mm, per m2 (BNBM)",
+    category: "ceiling_boards",
+    pack: 1,
+    markets: {
+      CN: {
+        p: 18,
+        c: "CNY",
+        v: "2026-12-05",
+        s: "BNBM (Beixin) Kunming price list, 12 mm moisture-resistant paper-faced gypsum board 2400 x 1200 mm at CNY18.00 per m2; a 2.88 m2 sheet is therefore 18 x 2.88 = CNY51.84; http://www.gzszj.com/Upload/File/7c3035b3-9fb1-4c19-a2cf-3558f4f6db71/%E5%8C%97%E6%96%B0%E5%BB%BA%E6%9D%90%EF%BC%88%E6%98%86%E6%98%8E%EF%BC%89%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8.pdf",
+        f: "low",
+      },
+    },
+  },
   // ── The wall each market actually builds ────────────────────────────────
   // Read from live listings on 2026-12-03 and recorded with their source. One
   // store is not a national rate, so these are marked unverified (f: "low") and
