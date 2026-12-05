@@ -433,9 +433,16 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
   const verandas = rooms.filter(
     (room) => room.spaceType === "veranda" || room.spaceType === "balcony",
   );
-  const entry = verandas.find((room) => /entrance|sitout|sit-out/i.test(room.name));
+  const entry = verandas.find((room) =>
+    /entrance|sitout|sit-out/i.test(room.name),
+  );
   const rearVeranda = verandas.find((room) => room !== entry);
-  const store = rooms.find((room) => room.spaceType === "store");
+  // A walk-in wardrobe is storage, but it belongs beside the bedroom it serves,
+  // not in the service column with the kitchen store.
+  const wardrobes = rooms.filter((room) => /wardrobe/i.test(room.name));
+  const store = rooms.find(
+    (room) => room.spaceType === "store" && !/wardrobe/i.test(room.name),
+  );
 
   // The template needs a lobby spine to hang the private rooms off. A type
   // without one is packed by zone instead.
@@ -452,6 +459,7 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
     ...(dining ? [dining] : []),
     ...(kitchen ? [kitchen] : []),
     ...(store ? [store] : []),
+    ...wardrobes,
   ]);
   const others = rooms.filter((room) => !used.has(room));
 
@@ -472,8 +480,10 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
   const slots: Slot[] = [];
   const stairs = rooms.filter((room) => room.spaceType === "staircase");
   const privateWet = [...wet];
-  const pool = [store, ...others.filter((room) => !stairs.includes(room))]
-    .filter(Boolean) as PlanRoom[];
+  const pool = [
+    store,
+    ...others.filter((room) => !stairs.includes(room)),
+  ].filter(Boolean) as PlanRoom[];
 
   // Rows: a rear veranda, one band per bedroom, a wet band, then the entrance.
   let row = 1;
@@ -485,7 +495,7 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
   }
   // Wet rooms and the stair take one band each, stacked down the private
   // column, so every one of them has a wall on the lobby spine.
-  const privateRooms = [...privateWet, ...stairs];
+  const privateRooms = [...privateWet, ...wardrobes, ...stairs];
   const wetRow = row;
   for (const _room of privateRooms) row += 1;
   const privateEnd = row;
@@ -500,7 +510,12 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
   // wet room opens onto it, which is the whole point of having one.
   // The spine reaches the wet band too, or the bathrooms open onto a bedroom
   // instead of onto the passage that serves them.
-  slots.push({ room: lobby, col: 1, row: 1, rowSpan: Math.max(1, privateEnd - 1) });
+  slots.push({
+    room: lobby,
+    col: 1,
+    row: 1,
+    rowSpan: Math.max(1, privateEnd - 1),
+  });
 
   // Centre-right: dining at the rear, the living room running down to the front.
   if (dining) slots.push({ room: dining, col: 2, row: 1 });
@@ -565,7 +580,13 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
     const w = Math.round((x1 - x0) * 20) / 20;
     const h = Math.round((y1 - y0) * 20) / 20;
     return {
-      room: { ...slot.room, quantity: 1, lengthM: h, widthM: w, areaM2: Math.round(w * h * 100) / 100 },
+      room: {
+        ...slot.room,
+        quantity: 1,
+        lengthM: h,
+        widthM: w,
+        areaM2: Math.round(w * h * 100) / 100,
+      },
       x: x0,
       y: y0,
       w,
@@ -581,7 +602,13 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
     const w = Math.round((colX[1] - x0) * 20) / 20;
     const h = Math.round((rowY[bandRow + 1] - y0) * 20) / 20;
     placed.push({
-      room: { ...room, quantity: 1, lengthM: h, widthM: w, areaM2: Math.round(w * h * 100) / 100 },
+      room: {
+        ...room,
+        quantity: 1,
+        lengthM: h,
+        widthM: w,
+        areaM2: Math.round(w * h * 100) / 100,
+      },
       x: x0,
       y: y0,
       w,

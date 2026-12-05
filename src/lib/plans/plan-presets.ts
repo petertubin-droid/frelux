@@ -83,6 +83,8 @@ export interface PlanRoom {
   doors: number;
   windows: number;
   ensuite: boolean;
+  /** A fitted wardrobe in the room, or the master's walk-in. */
+  wardrobe: boolean;
 }
 
 export interface PlanWall {
@@ -208,6 +210,37 @@ function openingsFor(room: ProgrammeRoom): { doors: number; windows: number } {
   return { doors: doors * quantity, windows: windows * quantity };
 }
 
+/** Which wet rooms a brief gets at this tier. */
+export interface TierWetPlan {
+  /** Bedrooms with their own toilet and bath. */
+  ensuites: number;
+  /** Shared toilets; the last one sits at the end of the lobby. */
+  general: number;
+  /** A visitor's WC, kept out of the private side. */
+  visitor: boolean;
+}
+
+/**
+ * The wet-room programme per tier, as the owner specifies it.
+ *
+ * Economy: only the master is ensuite. Everyone else, and every visitor, uses
+ * the general toilet at the end of the lobby.
+ * Standard: two bedrooms are ensuite and the rest share a general toilet. The
+ * two bedroom brief is the exception: both rooms are ensuite and a visitor's WC
+ * takes the place of the general toilet.
+ * Luxury: every bedroom is ensuite, plus a visitor's WC.
+ */
+export function tierWetPlan(bedrooms: number, tier: PlanTier): TierWetPlan {
+  if (bedrooms <= 0) return { ensuites: 0, general: 1, visitor: false };
+  if (tier === "economy") return { ensuites: 1, general: 1, visitor: false };
+  if (tier === "standard") {
+    return bedrooms <= 2
+      ? { ensuites: bedrooms, general: 0, visitor: true }
+      : { ensuites: 2, general: 1, visitor: false };
+  }
+  return { ensuites: bedrooms, general: 0, visitor: true };
+}
+
 function planRooms(
   programme: BuildingTypeProgramme,
   tier: PlanTier,
@@ -215,7 +248,11 @@ function planRooms(
 ): PlanRoom[] {
   const scale = TIER_SCALE[tier] * VARIANT_SCALE[variant];
   const finishes = TIER_FINISHES[tier];
-  return programme.rooms.map((room) => {
+  const ceilingHeightM = round2(
+    programme.wallHeightM * (tier === "luxury" ? 1.05 : 1),
+  );
+
+  const rooms: PlanRoom[] = programme.rooms.map((room) => {
     const quantity = Math.max(1, room.quantity ?? 1);
     // Round to 50 mm so a plan reads like a drawing, and never below the
     // smallest room the engines will measure.
@@ -227,9 +264,7 @@ function planRooms(
       spaceType: room.spaceType,
       lengthM,
       widthM,
-      ceilingHeightM: round2(
-        programme.wallHeightM * (tier === "luxury" ? 1.05 : 1),
-      ),
+      ceilingHeightM,
       quantity,
       areaM2: round2(lengthM * widthM * quantity),
       floorFinish: finishes.floor,
@@ -237,9 +272,144 @@ function planRooms(
       wallTileHeightMm: isWet(room.spaceType) ? finishes.wallTileMm : null,
       doors,
       windows,
-      ensuite: room.label.toLowerCase().includes("ensuite"),
+      ensuite: false,
+      wardrobe: false,
     };
   });
+
+  if (!programme.residential) return rooms;
+
+  // Bedrooms are counted as rooms on the drawing, not as rows in the brief: a
+  // row with a count of two is two bedrooms, and each one needs its own ensuite
+  // when the tier says every room is ensuite.
+  const bedrooms: PlanRoom[] = [];
+  for (const room of rooms) {
+    if (room.spaceType !== "bedroom") continue;
+    if (room.quantity <= 1) {
+      room.quantity = 1;
+      bedrooms.push(room);
+      continue;
+    }
+    const baseName = room.name;
+    const count = room.quantity;
+    room.quantity = 1;
+    room.areaM2 = round2(room.lengthM * room.widthM);
+    room.name = `${baseName} 1`;
+    bedrooms.push(room);
+    for (let index = 2; index <= count; index += 1) {
+      bedrooms.push({ ...room, name: `${baseName} ${index}` });
+    }
+  }
+
+  // A brief row with a count of two became two rooms above; both have to reach
+  // the plan, not just the first.
+  for (const bedroom of bedrooms) {
+    if (!rooms.includes(bedroom)) rooms.push(bedroom);
+  }
+
+  const wet = tierWetPlan(bedrooms.length, tier);
+
+  // The catalogue's own wet rooms are replaced by the tier's programme, so no
+  // room is counted twice and the count is the one the owner specifies.
+  const kept = rooms.filter(
+    (room) => room.spaceType !== "toilet" && room.spaceType !== "bathroom",
+  );
+
+  const reference =
+    programme.rooms.find(
+      (room) => room.spaceType === "toilet" && /bath/i.test(room.label),
+    ) ?? programme.rooms.find((room) => room.spaceType === "toilet");
+  const wetLength = Math.max(1.5, round05((reference?.l ?? 2) * scale));
+  const wetWidth = Math.max(1.5, round05((reference?.w ?? 1.5) * scale));
+
+  const wetRoom = (
+    name: string,
+    ensuite: boolean,
+    lengthM = wetLength,
+    widthM = wetWidth,
+  ): PlanRoom => ({
+    name,
+    spaceType: "toilet",
+    lengthM,
+    widthM,
+    ceilingHeightM,
+    quantity: 1,
+    areaM2: round2(lengthM * widthM),
+    floorFinish: finishes.floor,
+    ceilingFinish: finishes.ceiling,
+    wallTileHeightMm: finishes.wallTileMm,
+    doors: 1,
+    windows: 0,
+    ensuite,
+    wardrobe: false,
+  });
+
+  // Ensuites in bedroom order, so the master keeps the first one.
+  for (
+    let index = 0;
+    index < Math.min(wet.ensuites, bedrooms.length);
+    index += 1
+  ) {
+    const bedroom = bedrooms[index];
+    bedroom.ensuite = true;
+    kept.push(
+      wetRoom(
+        /master/i.test(bedroom.name)
+          ? "Master Toilet & Bath"
+          : `${bedroom.name} Toilet & Bath`,
+        true,
+      ),
+    );
+  }
+  for (let index = 0; index < wet.general; index += 1) {
+    kept.push(
+      wetRoom(
+        wet.general > 1
+          ? `General Toilet & Bath ${index + 1}`
+          : "General Toilet & Bath",
+        false,
+      ),
+    );
+  }
+  if (wet.visitor) {
+    kept.push(
+      wetRoom(
+        "V.W.C.",
+        false,
+        Math.max(1.2, round05(1.4 * scale)),
+        Math.max(1.2, round05(1.2 * scale)),
+      ),
+    );
+  }
+
+  // Wardrobe space: every bedroom in standard and luxury, the master alone in
+  // economy, and the master always has a walk-in, which is why the economy
+  // master is the room that takes one side of the house.
+  for (const bedroom of bedrooms) {
+    bedroom.wardrobe = /master/i.test(bedroom.name) || tier !== "economy";
+  }
+  if (bedrooms.length > 0) {
+    const lengthM = Math.max(1.5, round05(2 * scale));
+    const widthM = Math.max(1.5, round05(1.6 * scale));
+    kept.push({
+      name: "Master Wardrobe",
+      spaceType: "store",
+      lengthM,
+      widthM,
+      ceilingHeightM,
+      quantity: 1,
+      areaM2: round2(lengthM * widthM),
+      floorFinish: finishes.floor,
+      ceilingFinish: finishes.ceiling,
+      wallTileHeightMm: null,
+      doors: 1,
+      windows: 0,
+      ensuite: false,
+      wardrobe: true,
+    });
+  }
+
+  return kept;
 }
 
 /**
