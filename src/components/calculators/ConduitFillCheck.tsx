@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { NumericInput } from "@/components/ui/NumericInput";
 import { Gauge, ShieldCheck, AlertTriangle, Plus, Trash2 } from "lucide-react";
 import {
   verifyConduitFill,
@@ -322,15 +323,14 @@ export default function ConduitFillCheck() {
                 <label htmlFor={`wire-count-${wire.id}`} className="sr-only">
                   Count
                 </label>
-                <input
+                <NumericInput
                   id={`wire-count-${wire.id}`}
-                  type="number"
                   min={1}
                   max={50}
                   value={wire.count}
-                  onChange={(e) =>
+                  onValueChange={(n) =>
                     updateWire(wire.id, {
-                      count: Math.max(1, parseInt(e.target.value) || 1),
+                      count: Math.max(1, Math.round(n) || 1),
                     })
                   }
                   className="w-full rounded-md border border-input bg-background px-2 py-1 text-xs text-center font-mono"

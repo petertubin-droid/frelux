@@ -632,16 +632,15 @@ export default function FinishEstimator({
                       >
                         {t("Number of Walls")}
                       </label>
-                      <input
+                      <NumericInput
                         id="finish-wall-count"
-                        type="number"
                         className="input-field"
                         value={areaInput.wallCount || ""}
-                        onChange={(e) =>
-                          updateArea("wallCount", parseInt(e.target.value) || 1)
+                        onValueChange={(n) =>
+                          updateArea("wallCount", Math.round(n) || 1)
                         }
                         placeholder="1"
-                        min="1"
+                        min={1}
                       />
                     </div>
                   </div>

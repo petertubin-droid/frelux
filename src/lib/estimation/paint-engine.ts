@@ -125,6 +125,13 @@ export interface PaintEngineRoomResult {
   // Theoretical
   theoretical_wall_litres: number;
   theoretical_ceiling_litres: number;
+  /**
+   * Unrounded litres. The figures above are rounded to 0.01 L per room for
+   * display; adding those up across many rooms can round a project down,
+   * so project aggregation sums these instead.
+   */
+  exact_wall_litres?: number;
+  exact_ceiling_litres?: number;
   theoretical_total_litres: number;
   theoretical_wall_buckets: number;
   theoretical_ceiling_buckets: number;
@@ -1300,6 +1307,14 @@ export function calculateRoom(
     effective_coats: effectiveCoats,
     theoretical_wall_litres: theoreticalWallLitres,
     theoretical_ceiling_litres: theoreticalCeilingLitres,
+    exact_wall_litres:
+      wallCoverageM2PerL > 0
+        ? (Math.max(0, netWallArea) * effectiveCoats) / wallCoverageM2PerL
+        : 0,
+    exact_ceiling_litres:
+      room.include_ceiling && ceilingCoverageM2PerL && ceilingCoverageM2PerL > 0
+        ? (ceilingArea * effectiveCoats) / ceilingCoverageM2PerL
+        : theoreticalCeilingLitres,
     theoretical_total_litres: theoreticalTotalLitres,
     theoretical_wall_buckets: theoreticalWallBuckets,
     theoretical_ceiling_buckets: theoreticalCeilingBuckets,

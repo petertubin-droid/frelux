@@ -340,6 +340,8 @@ export interface ProjectTotals {
   theoretical_wall_litres: number;
   theoretical_ceiling_litres: number;
   theoretical_total_litres: number;
+  /** Litres for the bare area, before the waste margin. */
+  bare_total_litres: number;
   practical_wall_buckets: number;
   practical_ceiling_buckets: number;
   practical_total_buckets: number;
@@ -366,6 +368,12 @@ export interface ProjectTotals {
 export function aggregateEngineRooms(
   roomResults: PaintEngineRoomResult[],
   roundingRule: EstimationCalcRule | null,
+  /**
+   * The waste margin the visitor picked, in percent. The paint engine
+   * itself has no waste step, so without this the page showed "5% waste
+   * margin" while the buckets were bought for the bare area.
+   */
+  wasteMarginPercent = 0,
 ): ProjectTotals {
   if (roomResults.length === 0) {
     return {
@@ -378,6 +386,7 @@ export function aggregateEngineRooms(
       theoretical_wall_litres: 0,
       theoretical_ceiling_litres: 0,
       theoretical_total_litres: 0,
+      bare_total_litres: 0,
       practical_wall_buckets: 0,
       practical_ceiling_buckets: 0,
       practical_total_buckets: 0,
@@ -401,9 +410,22 @@ export function aggregateEngineRooms(
   const sum = (f: (r: PaintEngineRoomResult) => number) =>
     roomResults.reduce((s, r) => s + f(r), 0);
 
-  const theoreticalWall = sum((r) => r.theoretical_wall_litres);
-  const theoreticalCeiling = sum((r) => r.theoretical_ceiling_litres);
+  const w = Number(wasteMarginPercent);
+  const wasteFactor =
+    Number.isFinite(w) && w > 0 ? 1 + Math.min(100, w) / 100 : 1;
+  const exact = (v: number | undefined, rounded: number) =>
+    Number.isFinite(v) ? (v as number) : rounded;
+  const bareWall = sum((r) =>
+    exact(r.exact_wall_litres, r.theoretical_wall_litres),
+  );
+  const bareCeiling = sum((r) =>
+    exact(r.exact_ceiling_litres, r.theoretical_ceiling_litres),
+  );
+  // Litres to buy include the waste margin; buckets are rounded from these.
+  const theoreticalWall = bareWall * wasteFactor;
+  const theoreticalCeiling = bareCeiling * wasteFactor;
   const theoreticalTotal = theoreticalWall + theoreticalCeiling;
+  const bareTotal = bareWall + bareCeiling;
 
   // Purchase rounding happens ONCE, on project totals.
   const practicalWallBuckets = roundUpToBuckets(theoreticalWall, packSize);
@@ -444,6 +466,7 @@ export function aggregateEngineRooms(
     theoretical_wall_litres: theoreticalWall,
     theoretical_ceiling_litres: theoreticalCeiling,
     theoretical_total_litres: theoreticalTotal,
+    bare_total_litres: bareTotal,
     practical_wall_buckets: practicalWallBuckets,
     practical_ceiling_buckets: practicalCeilingBuckets,
     practical_total_buckets: practicalTotalBuckets,

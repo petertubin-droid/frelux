@@ -929,7 +929,11 @@ export default function PaintCalculator({
       const roomResults = engineRooms.map((room) =>
         calculateRoom(room, engineConfig),
       );
-      const totals = aggregateEngineRooms(roomResults, roundingRule);
+      const totals = aggregateEngineRooms(
+        roomResults,
+        roundingRule,
+        input.wasteMargin,
+      );
 
       // Convert project totals to the CalculatorResult format
       const first = roomResults[0];
@@ -967,7 +971,7 @@ export default function PaintCalculator({
         surfaceCondition: (first?.surface_condition?.condition_key ??
           "smooth") as SurfaceCondition,
         surfaceConditionFactor: first?.surface_factor ?? 1,
-        paintRequiredLiters: totals.theoretical_total_litres,
+        paintRequiredLiters: totals.bare_total_litres,
         wasteMargin: input.wasteMargin,
         adjustedLiters: totals.theoretical_total_litres,
         recommendedContainers: containers,

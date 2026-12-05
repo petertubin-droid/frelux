@@ -2,6 +2,7 @@ import {
   FieldHelper,
   type GuidanceKey,
 } from "@/components/calculators/InputHelper";
+import { NumericInput } from "@/components/ui/NumericInput";
 import StandaloneEstimateAccuracyFeedback from "@/components/calculators/StandaloneEstimateAccuracyFeedback";
 import { methodologyText } from "@/lib/calculatorMethodology";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
@@ -559,16 +560,15 @@ export default function PopCeilingCostEstimator({
                   hint="Each fitter uses half an MDF plywood board"
                   help="workers-on-site"
                 >
-                  <input
-                    type="number"
+                  <NumericInput
                     min={1}
                     max={20}
                     step={1}
                     value={input.workers ?? 1}
-                    onChange={(e) =>
+                    onValueChange={(n) =>
                       update(
                         "workers",
-                        Math.max(1, Math.floor(Number(e.target.value) || 1)),
+                        Math.max(1, Math.floor(Math.round(n) || 1)),
                       )
                     }
                     className="input-field dark:bg-card dark:border-white/10"
@@ -585,16 +585,15 @@ export default function PopCeilingCostEstimator({
                   hint="Plant and tools are hired by the day"
                   help="days-on-site"
                 >
-                  <input
-                    type="number"
+                  <NumericInput
                     min={1}
                     max={365}
                     step={1}
                     value={input.days ?? 1}
-                    onChange={(e) =>
+                    onValueChange={(n) =>
                       update(
                         "days",
-                        Math.max(1, Math.floor(Number(e.target.value) || 1)),
+                        Math.max(1, Math.floor(Math.round(n) || 1)),
                       )
                     }
                     className="input-field dark:bg-card dark:border-white/10"

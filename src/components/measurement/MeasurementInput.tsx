@@ -271,13 +271,12 @@ function EntryCard({
               >
                 {t("Number of Partitions")}
               </label>
-              <input
+              <NumericInput
                 id={`mi-partitions-${entry.id}`}
-                type="number"
                 value={entry.partitionCount ?? 1}
                 min={1}
-                onChange={(e) =>
-                  onUpdate({ partitionCount: parseInt(e.target.value) || 1 })
+                onValueChange={(n) =>
+                  onUpdate({ partitionCount: Math.round(n) || 1 })
                 }
                 className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
               />

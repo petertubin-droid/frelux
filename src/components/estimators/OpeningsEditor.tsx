@@ -13,6 +13,7 @@
  *    inputs they replace.
  */
 
+import { NumericInput } from "@/components/ui/NumericInput";
 import { Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/shadcn/button";
@@ -281,16 +282,15 @@ export default function OpeningsEditor({
               )}
               <div className="flex items-center gap-1">
                 <span className="text-[10px] text-muted-foreground">Qty:</span>
-                <Input
-                  type="number"
-                  min="1"
-                  step="1"
+                <NumericInput
+                  min={1}
+                  step={1}
                   value={op.count}
-                  onChange={(e) =>
+                  onValueChange={(n) =>
                     update(op.id, {
                       count: Math.max(
                         1,
-                        Math.floor(Number(e.target.value) || 1),
+                        Math.floor(Math.round(n) || 1),
                       ),
                     })
                   }

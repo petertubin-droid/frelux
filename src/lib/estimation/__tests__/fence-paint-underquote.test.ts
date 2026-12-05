@@ -113,7 +113,7 @@ function fenceInput(
 
 function engineTotals(input: CalculatorInput) {
   const rooms = expandEngineRooms(input).map((r) => calculateRoom(r, config));
-  return aggregateEngineRooms(rooms, null);
+  return aggregateEngineRooms(rooms, null, input.wasteMargin);
 }
 
 function legacyTotals(input: CalculatorInput) {
@@ -325,5 +325,54 @@ describe("Grafitex: a bare partition count cannot under-quote a measured area", 
       grafitexBucketPrice: 1000,
     } as never);
     expect(r.grafitexBucketsPractical).toBe(2);
+  });
+});
+
+describe("the waste margin reaches the buckets on every path", () => {
+  // 1,500 ft² × 2 coats ÷ 10 m²/L = 27.87 L bare. With 50% waste that is
+  // 41.81 L: three 20 L buckets, not the two the bare area needs.
+  const bare = (1500 * SQFT_TO_M2 * 2) / 10;
+
+  it("engine path buys for area × (1 + waste)", () => {
+    const t = engineTotals(fenceInput({}, { wasteMargin: 50 }));
+    expect(t.bare_total_litres).toBeCloseTo(bare, 2);
+    expect(t.theoretical_total_litres).toBeCloseTo(bare * 1.5, 2);
+    expect(t.practical_total_buckets).toBe(3);
+  });
+
+  it("the legacy path applies the same waste factor", () => {
+    // The legacy path has its own surface-condition coverage factor, so
+    // compare the waste step itself: litres to buy ÷ bare litres.
+    const l = legacyTotals(fenceInput({}, { wasteMargin: 50 }));
+    expect(l.adjustedLiters / l.paintRequiredLiters).toBeCloseTo(1.5, 2);
+    expect(l.recommendedContainers[0].count).toBe(
+      Math.ceil(l.adjustedLiters / 20),
+    );
+  });
+
+  it("zero waste leaves the bare figure untouched", () => {
+    const t = engineTotals(fenceInput({}));
+    expect(t.theoretical_total_litres).toBeCloseTo(t.bare_total_litres, 6);
+  });
+});
+
+describe("many identical rooms never round the project down", () => {
+  it("sums unrounded litres, not litres rounded per room", () => {
+    // A room whose litres round DOWN at 0.01 L: 3.333 m × 3 m walls.
+    const room = expandEngineRooms({
+      ...fenceInput({}),
+      projectType: "room",
+      unit: "meters",
+      length: 1.1111,
+      width: 0.5,
+      wallHeight: 3,
+      roomCount: 200,
+      surfaceRuns: [],
+    }).map((r) => calculateRoom(r, config));
+    const t = aggregateEngineRooms(room, null);
+    const exactPerRoom = (2 * (1.1111 + 0.5) * 3 * 2) / 10;
+    expect(t.theoretical_total_litres).toBeGreaterThanOrEqual(
+      exactPerRoom * 200 - 1e-6,
+    );
   });
 });

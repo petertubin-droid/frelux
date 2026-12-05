@@ -596,20 +596,16 @@ export default function WindowBlindsEstimator() {
                           <span className="text-muted-foreground">
                             How many
                           </span>
-                          <input
-                            aria-label="Drop ()
-
-
-                              patch(row.id, )
-                            }
-                            className=
-                          />"
+                          <NumericInput
+                            aria-label="How many"
                             className={fieldClass}
                             inputMode="numeric"
+                            min={1}
+                            step={1}
                             value={row.quantity}
-                            onChange={(e) =>
+                            onValueChange={(n) =>
                               patch(row.id, {
-                                quantity: Number(e.target.value) || 1,
+                                quantity: Math.max(1, Math.round(n) || 1),
                               })
                             }
                           />

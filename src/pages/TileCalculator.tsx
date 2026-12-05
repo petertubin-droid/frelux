@@ -1092,15 +1092,14 @@ export default function TileCalculator({
                     label="Number of identical surfaces"
                     hint="Tiling 3 identical bedroom floors? Set 3 and buy for all at once."
                   >
-                    <input
-                      type="number"
+                    <NumericInput
                       min={1}
                       step={1}
                       value={input.quantity ?? 1}
-                      onChange={(e) =>
+                      onValueChange={(n) =>
                         update(
                           "quantity" as keyof typeof input,
-                          Math.max(1, Math.round(Number(e.target.value) || 1)),
+                          Math.max(1, Math.round(Math.round(n) || 1)),
                         )
                       }
                       className="input-field"
