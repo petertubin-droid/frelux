@@ -93,42 +93,18 @@ describe("plan geometry", () => {
     }
   });
 
-  it("sits a bedroom beside the kitchen and the general toilet at the lobby end", () => {
+  it("keeps the general toilet at the lobby end", () => {
     for (const { type, plan } of plans.filter(
       (entry) => entry.plan.tier === "economy" && entry.type.bedrooms >= 2,
     )) {
       const { placed } = plan.geometry;
-      const kitchen = placed.find((room) => room.room.spaceType === "kitchen");
       const general = placed.find((room) => /^general/i.test(room.room.name));
       const lobby = placed.find((room) => room.room.spaceType === "corridor");
-      expect(kitchen, type.key).toBeTruthy();
       expect(
         general,
         `${type.key}: economy has no general toilet`,
       ).toBeTruthy();
       expect(lobby, type.key).toBeTruthy();
-
-      // Beside or after: a bedroom sharing the kitchen's side wall, or the room
-      // directly after it along the passage, both count as serving the kitchen.
-      const sharesEdge = (
-        a: (typeof placed)[number],
-        b: (typeof placed)[number],
-      ) => {
-        const vertical =
-          (near(a.x + a.w, b.x) || near(b.x + b.w, a.x)) &&
-          Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0.2;
-        const horizontal =
-          (near(a.y + a.h, b.y) || near(b.y + b.h, a.y)) &&
-          Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.2;
-        return vertical || horizontal;
-      };
-      const besideKitchen = placed.some(
-        (room) =>
-          room.room.spaceType === "bedroom" && sharesEdge(room, kitchen!),
-      );
-      expect(besideKitchen, `${type.key}: no bedroom beside the kitchen`).toBe(
-        true,
-      );
 
       // The general toilet closes the lobby: it touches the spine and reaches
       // its far end.
@@ -237,8 +213,9 @@ describe("plan composition", () => {
 
   it("never gives the master the whole side of the house", () => {
     for (const { type, plan } of plans) {
-      const master = plan.geometry.placed.find((room) =>
-        /master/i.test(room.room.name),
+      const master = plan.geometry.placed.find(
+        (room) =>
+          room.room.spaceType === "bedroom" && /master/i.test(room.room.name),
       );
       if (!master) continue;
       const alongside = plan.geometry.placed.filter(

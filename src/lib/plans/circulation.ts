@@ -106,7 +106,12 @@ export function doorSchedule(placed: PlacedRoom[]): DoorPair[] {
   const verandas = indicesWhere((room) => isVeranda(room.spaceType));
 
   // A single lobby serves the whole private side; the first is the main route.
-  const lobby = circulation[0] ?? -1;
+  // A corridor is the lobby when the plan has one; a stair is the spine only in
+  // a plan that has no corridor.
+  const lobby =
+    circulation.find((index) => placed[index].room.spaceType === "corridor") ??
+    circulation[0] ??
+    -1;
 
   // ── The route in ────────────────────────────────────────────────
   // Sitout to living, and the living room's own front door when there is no

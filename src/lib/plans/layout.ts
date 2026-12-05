@@ -449,7 +449,11 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
   );
   const dining = rooms.find((room) => room.spaceType === "dining");
   const kitchen = rooms.find((room) => room.spaceType === "kitchen");
-  const lobby = rooms.find((room) => room.spaceType === "corridor");
+  // The spine the bedrooms open onto: a lobby, or in a house that climbs to its
+  // bedrooms, the stair hall, which does the same job on the ground floor.
+  const lobby =
+    rooms.find((room) => room.spaceType === "corridor") ??
+    rooms.find((room) => room.spaceType === "staircase");
   const verandas = rooms.filter(
     (room) => room.spaceType === "veranda" || room.spaceType === "balcony",
   );
@@ -460,9 +464,11 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
   const store = rooms.find(
     (room) => room.spaceType === "store" && !/wardrobe/i.test(room.name),
   );
-  const stairs = rooms.filter((room) => room.spaceType === "staircase");
+  const stairs = rooms.filter(
+    (room) => room.spaceType === "staircase" && room !== lobby,
+  );
 
-  if (!lobby || beds.length < 2 || !living) {
+  if (!lobby || beds.length < 1 || !living) {
     return layOut(rooms, recipeFor("linear", "A"));
   }
 
@@ -512,14 +518,12 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
     ensuite: ensuiteFor(leftBeds.length + index),
   }));
 
-  // Bands after the bedrooms: the wardrobe on the master's side, the general
-  // toilet closing the lobby, the kitchen and store on the service side.
+  // Bands after the bedrooms: the wardrobe on the master's side and the general
+  // toilet closing the lobby; on the other side the visitor's WC, which opens
+  // onto the lobby at its mouth, and the stair. The kitchen and its store are
+  // not here: they belong with the dining room, not at the end of the passage.
   const leftTail = [...wardrobes, ...general];
-  const rightTail = [
-    ...(kitchen ? [kitchen] : []),
-    ...(store ? [store] : []),
-    ...stairs,
-  ];
+  const rightTail = [...visitor, ...stairs];
 
   const leftW = Math.max(
     0,
@@ -551,22 +555,19 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
   let y = 0;
   for (const band of leftBands) {
     const depth = bandDepth(band.bed, band.ensuite);
+    // The bedroom stands against the lobby, so its door opens onto the spine
+    // even when a wider band above it set the width of this side.
+    const bedX = leftW - planW(band.bed);
     if (band.ensuite) {
       put(
         band.ensuite,
-        -PUSHOUT,
+        bedX - planW(band.ensuite) - PUSHOUT,
         y,
         planW(band.ensuite) + PUSHOUT,
         planD(band.ensuite),
       );
     }
-    put(
-      band.bed,
-      band.ensuite ? planW(band.ensuite) : 0,
-      y,
-      planW(band.bed),
-      planD(band.bed),
-    );
+    put(band.bed, bedX, y, planW(band.bed), planD(band.bed));
     y += depth;
   }
   // The tail of a side is one band, not one band per room: a wardrobe beside the
@@ -617,48 +618,91 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
   // The lobby runs the depth of the private side and opens onto the living room.
   put(lobby, leftW, 0, lobbyW, privateDepth);
 
-  // Public front: living and dining side by side, sharing one wall, so the
-  // dining table is never at the end of a corridor.
+  // Public front: living, dining and kitchen in one run, each sharing a wall
+  // with the next, the way a house is actually used: the front door opens into
+  // the living room, the dining table sits between it and the kitchen, and food
+  // never crosses the bedroom passage. The living room sits across the mouth of
+  // the lobby so the private side is reached from it, not through the kitchen.
   const publicY = privateDepth;
   const livingW = planW(living);
   const livingD = planD(living);
-  put(living, 0, publicY, livingW, livingD);
-  let publicRight = livingW;
+  const livingX = leftW + lobbyW - livingW;
+  put(living, livingX, publicY, livingW, livingD);
+  let publicRight = livingX + livingW;
   if (dining) {
     put(dining, publicRight, publicY, planW(dining), planD(dining));
     publicRight += planW(dining);
   }
-  for (const room of visitor) {
-    put(room, publicRight, publicY, planW(room), planD(room));
-    publicRight += planW(room);
+  let kitchenRect: Rect | undefined;
+  if (kitchen) {
+    put(kitchen, publicRight, publicY, planW(kitchen), planD(kitchen));
+    kitchenRect = placed[placed.length - 1];
+    publicRight += planW(kitchen);
   }
 
   const publicDepth = Math.max(
     livingD,
     ...(dining ? [planD(dining)] : []),
-    ...visitor.map((room) => planD(room)),
+    ...(kitchen ? [planD(kitchen)] : []),
   );
   // The sitout is the entrance: a porch in front of the front door, off the
   // living room, which is where a visitor actually arrives.
-  if (entry) put(entry, 0, publicY + publicDepth, livingW, planD(entry));
+  if (entry)
+    put(entry, livingX, publicY + publicDepth, livingW, planD(entry));
 
-  // A rear veranda, if the brief has one, sits behind the private side.
-  if (rearVeranda)
-    put(
-      rearVeranda,
-      leftW + lobbyW,
-      -planD(rearVeranda),
-      rightW,
-      planD(rearVeranda),
-    );
+  // The store is a pantry off the kitchen: it stands in front of the kitchen,
+  // sharing its wall, so its door opens from the kitchen and nowhere else.
+  if (store) {
+    if (kitchenRect) {
+      const storeW = Math.min(planW(store), kitchenRect.w);
+      const storeD = (planW(store) * planD(store)) / storeW;
+      put(
+        store,
+        kitchenRect.x + kitchenRect.w - storeW,
+        kitchenRect.y + kitchenRect.h,
+        storeW,
+        storeD,
+      );
+    } else {
+      put(store, publicRight, publicY, planW(store), planD(store));
+      publicRight += planW(store);
+    }
+  }
 
-  // Anything left over still gets a place rather than being dropped.
+  // A second veranda is the kitchen's back door: a covered yard on the side of
+  // the kitchen, where the cooking and washing spill out. Without a kitchen it
+  // sits behind the private side.
+  if (rearVeranda) {
+    const area = planW(rearVeranda) * planD(rearVeranda);
+    if (kitchenRect) {
+      put(
+        rearVeranda,
+        kitchenRect.x + kitchenRect.w,
+        kitchenRect.y,
+        area / kitchenRect.h,
+        kitchenRect.h,
+      );
+      publicRight = Math.max(publicRight, kitchenRect.x + kitchenRect.w + area / kitchenRect.h);
+    } else {
+      put(
+        rearVeranda,
+        leftW + lobbyW,
+        -area / Math.max(rightW, planW(rearVeranda)),
+        Math.max(rightW, planW(rearVeranda)),
+        area / Math.max(rightW, planW(rearVeranda)),
+      );
+    }
+  }
+
+  // Anything left over (a study, a garage) still gets a place rather than
+  // being dropped: on the front, to the side of the living room away from the
+  // kitchen, which is where a garage or a home office meets the street.
   const used = new Set(placed.map((rect) => rect.room));
   const leftovers = rooms.filter((room) => !used.has(room));
-  let extra = publicY + publicDepth;
+  let leftEdge = livingX;
   for (const room of leftovers) {
-    put(room, publicRight, extra, planW(room), planD(room));
-    extra += planD(room);
+    leftEdge -= planW(room);
+    put(room, leftEdge, publicY, planW(room), planD(room));
   }
 
   // Shift so the shell starts at the origin, then measure it.
