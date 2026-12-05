@@ -181,9 +181,10 @@ export const buildingTypeRoutes = [
     return {
       path: `/building-types/${type.key}`,
       title: summary?.title ?? `${type.label} | FRELUX`,
-      description:
+      description: `${
         summary?.description ??
-        `${type.label}: ${type.description}. Room schedule with length, width and height for each space.`,
+        `${type.label}: ${type.description}. Room schedule with length, width and height for each space.`
+      } Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.`,
       priority: "0.8",
       changefreq: "monthly",
       keywords: [

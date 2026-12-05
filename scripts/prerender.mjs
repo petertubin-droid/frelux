@@ -221,8 +221,7 @@ const routes = [
   },
   {
     path: "/learn/build-in-nigeria-from-abroad",
-    title:
-      "Budget a Nigeria Build from the US or UK | FRELUX",
+    title: "Budget a Nigeria Build from the US or UK | FRELUX",
     description:
       "A practical process for diaspora builders: measure in feet or metres, price quantities in naira, read costs in USD or GBP without mistaking a conversion for a local price, and send a builder a document.",
     priority: "0.8",
@@ -238,15 +237,13 @@ const routes = [
   },
   {
     path: "/market-intelligence",
-    title:
-      "Construction Market Data: Prices, Indices, Companies | FRELUX",
+    title: "Construction Market Data: Prices, Indices, Companies | FRELUX",
     description:
       "FRELUX market intelligence: construction material price indices by market, listed construction companies, and sourced industry news. Every figure carries its publisher and date.",
   },
   {
     path: "/market-intelligence/stocks",
-    title:
-      "Construction Stocks: Listed Builders and Materials Firms | FRELUX",
+    title: "Construction Stocks: Listed Builders and Materials Firms | FRELUX",
     description:
       "Track listed construction and infrastructure companies: quotes, daily change, market capitalisation and interactive charts, with the provider and delay shown on every price.",
   },
@@ -301,17 +298,18 @@ const routes = [
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        "name": "FRELUXTOOLS",
-        "url": "https://freluxtools.com",
-        "applicationCategory": "BusinessApplication",
-        "operatingSystem": "Web",
-        "description": "Global construction estimation platform offering localized material calculators, tamper-proof QR and Bitcoin blockchain-verified BOQs (FRELUX VERIFY), and borderless Bitcoin billing (FRELUX PAY).",
-        "featureList": [
+        name: "FRELUXTOOLS",
+        url: "https://freluxtools.com",
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web",
+        description:
+          "Global construction estimation platform offering localized material calculators, tamper-proof QR and Bitcoin blockchain-verified BOQs (FRELUX VERIFY), and borderless Bitcoin billing (FRELUX PAY).",
+        featureList: [
           "Multi-market construction material and cost calculators",
           "FRELUX VERIFY: QR-coded and Bitcoin-timestamped tamper-proof BOQs",
           "FRELUX PAY: Borderless multi-cryptocurrency subscription payments via NOWPayments & BTCPay Server",
-          "40+ localized project templates across global markets"
-        ]
+          "40+ localized project templates across global markets",
+        ],
       },
       {
         "@context": "https://schema.org",
@@ -397,7 +395,7 @@ const routes = [
       },
     ],
   },
-    {
+  {
     path: "/verify",
     title: "Verify Document: Cryptographic Proof & Bitcoin Timestamp",
     description:
@@ -2594,7 +2592,8 @@ const routes = [
   {
     path: "/marketplace/category/building-materials",
     title: "Building Materials & Masonry Suppliers | FRELUX Marketplace",
-    description: "Find blocks, bricks, stone, and foundation masonry supplies from local depots and manufacturers on FRELUX Marketplace.",
+    description:
+      "Find blocks, bricks, stone, and foundation masonry supplies from local depots and manufacturers on FRELUX Marketplace.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2602,15 +2601,31 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Building Materials & Masonry Suppliers",
-        description: "Building material supplier listings and prices on FRELUX.",
+        description:
+          "Building material supplier listings and prices on FRELUX.",
       },
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
-          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
-          { "@type": "ListItem", position: 3, name: "Building Materials", item: `${SITE_URL}/marketplace/category/building-materials` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `${SITE_URL}/marketplace`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Building Materials",
+            item: `${SITE_URL}/marketplace/category/building-materials`,
+          },
         ],
       },
     ],
@@ -2618,7 +2633,8 @@ const routes = [
   {
     path: "/marketplace/category/cement-aggregates",
     title: "Cement, Sand & Aggregates Suppliers | FRELUX Marketplace",
-    description: "Compare Portland cement, sharp sand, granite, and gravel rates with direct depot offloading and site haulage.",
+    description:
+      "Compare Portland cement, sharp sand, granite, and gravel rates with direct depot offloading and site haulage.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2632,9 +2648,24 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
-          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
-          { "@type": "ListItem", position: 3, name: "Cement & Aggregates", item: `${SITE_URL}/marketplace/category/cement-aggregates` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `${SITE_URL}/marketplace`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Cement & Aggregates",
+            item: `${SITE_URL}/marketplace/category/cement-aggregates`,
+          },
         ],
       },
     ],
@@ -2642,7 +2673,8 @@ const routes = [
   {
     path: "/marketplace/category/iron-steel",
     title: "Structural Steel & Iron Rods Suppliers | FRELUX Marketplace",
-    description: "High-tensile rebar, BRC wire mesh, structural steel H-beams, and binding wire from mills and distributors.",
+    description:
+      "High-tensile rebar, BRC wire mesh, structural steel H-beams, and binding wire from mills and distributors.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2650,15 +2682,31 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Structural Steel & Iron Rods Suppliers",
-        description: "Rebar, steel beam and iron rod supplier listings on FRELUX.",
+        description:
+          "Rebar, steel beam and iron rod supplier listings on FRELUX.",
       },
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
-          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
-          { "@type": "ListItem", position: 3, name: "Structural Steel", item: `${SITE_URL}/marketplace/category/iron-steel` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `${SITE_URL}/marketplace`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Structural Steel",
+            item: `${SITE_URL}/marketplace/category/iron-steel`,
+          },
         ],
       },
     ],
@@ -2666,7 +2714,8 @@ const routes = [
   {
     path: "/marketplace/category/sand-gravel",
     title: "Sand, Gravel & Aggregates Suppliers | FRELUX Marketplace",
-    description: "Quarry-direct tipper trips of sharp sand, plaster sand, granite gravel and hardcore filling. Compare supplier listings and request delivery.",
+    description:
+      "Quarry-direct tipper trips of sharp sand, plaster sand, granite gravel and hardcore filling. Compare supplier listings and request delivery.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2674,15 +2723,31 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Sand, Gravel & Aggregates Suppliers",
-        description: "Direct tipper haulage, sharp sand, granite, and filling supplies.",
+        description:
+          "Direct tipper haulage, sharp sand, granite, and filling supplies.",
       },
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
-          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
-          { "@type": "ListItem", position: 3, name: "Sand & Gravel", item: `${SITE_URL}/marketplace/category/sand-gravel` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `${SITE_URL}/marketplace`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Sand & Gravel",
+            item: `${SITE_URL}/marketplace/category/sand-gravel`,
+          },
         ],
       },
     ],
@@ -2690,7 +2755,8 @@ const routes = [
   {
     path: "/marketplace/category/painting-materials",
     title: "Paints, Primers & Wall Finishes Suppliers | FRELUX Marketplace",
-    description: "Premium emulsion, satin, gloss, screeding putty, and exterior textured finishes from top paint brands.",
+    description:
+      "Premium emulsion, satin, gloss, screeding putty, and exterior textured finishes from top paint brands.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2698,15 +2764,31 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Paints, Primers & Wall Finishes Suppliers",
-        description: "Direct paint distributor pricing and decorative finishes on FRELUX.",
+        description:
+          "Direct paint distributor pricing and decorative finishes on FRELUX.",
       },
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
-          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
-          { "@type": "ListItem", position: 3, name: "Painting Materials", item: `${SITE_URL}/marketplace/category/painting-materials` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `${SITE_URL}/marketplace`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Painting Materials",
+            item: `${SITE_URL}/marketplace/category/painting-materials`,
+          },
         ],
       },
     ],
@@ -2714,7 +2796,8 @@ const routes = [
   {
     path: "/marketplace/category/roofing",
     title: "Roofing Sheets & Gutters Suppliers | FRELUX Marketplace",
-    description: "Stone-coated metal tiles, aluminium corrugated sheets, timber trusses and rainwater guttering. Compare roofing suppliers in your city.",
+    description:
+      "Stone-coated metal tiles, aluminium corrugated sheets, timber trusses and rainwater guttering. Compare roofing suppliers in your city.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2722,15 +2805,31 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Roofing Sheets & Gutters Suppliers",
-        description: "Roofing sheets, aluminium gutters and trusses from listed suppliers.",
+        description:
+          "Roofing sheets, aluminium gutters and trusses from listed suppliers.",
       },
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
-          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
-          { "@type": "ListItem", position: 3, name: "Roofing", item: `${SITE_URL}/marketplace/category/roofing` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `${SITE_URL}/marketplace`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Roofing",
+            item: `${SITE_URL}/marketplace/category/roofing`,
+          },
         ],
       },
     ],
@@ -2738,7 +2837,8 @@ const routes = [
   {
     path: "/marketplace/category/flooring",
     title: "Tiles, Marble & Flooring Suppliers | FRELUX Marketplace",
-    description: "Vitrified porcelain floor tiles, ceramic wall tiles, granite slabs, tile adhesive, and epoxy grouts.",
+    description:
+      "Vitrified porcelain floor tiles, ceramic wall tiles, granite slabs, tile adhesive, and epoxy grouts.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2746,15 +2846,31 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Tiles, Marble & Flooring Suppliers",
-        description: "Porcelain tiles, marble slabs, and adhesives from listed distributors.",
+        description:
+          "Porcelain tiles, marble slabs, and adhesives from listed distributors.",
       },
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
-          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
-          { "@type": "ListItem", position: 3, name: "Tiles & Flooring", item: `${SITE_URL}/marketplace/category/flooring` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `${SITE_URL}/marketplace`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Tiles & Flooring",
+            item: `${SITE_URL}/marketplace/category/flooring`,
+          },
         ],
       },
     ],
@@ -2762,7 +2878,8 @@ const routes = [
   {
     path: "/marketplace/category/pop-ceiling",
     title: "POP & Suspended Ceilings Suppliers | FRELUX Marketplace",
-    description: "Plaster of Paris (POP) cement, gypsum plasterboards, suspended metal grid tees and cornices. Compare ceiling suppliers near your site.",
+    description:
+      "Plaster of Paris (POP) cement, gypsum plasterboards, suspended metal grid tees and cornices. Compare ceiling suppliers near your site.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2770,15 +2887,31 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "POP & Suspended Ceilings Suppliers",
-        description: "Gypsum plasterboards, POP cement, and metal framing accessories.",
+        description:
+          "Gypsum plasterboards, POP cement, and metal framing accessories.",
       },
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
-          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
-          { "@type": "ListItem", position: 3, name: "POP & Ceiling", item: `${SITE_URL}/marketplace/category/pop-ceiling` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `${SITE_URL}/marketplace`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "POP & Ceiling",
+            item: `${SITE_URL}/marketplace/category/pop-ceiling`,
+          },
         ],
       },
     ],
@@ -2786,7 +2919,8 @@ const routes = [
   {
     path: "/marketplace/category/plumbing",
     title: "Plumbing, Pipes & Sanitary Ware Suppliers | FRELUX Marketplace",
-    description: "PPR, PVC, and HDPE pressure pipes, brass fittings, borehole submersible pumps, and bathroom sanitary fixtures.",
+    description:
+      "PPR, PVC, and HDPE pressure pipes, brass fittings, borehole submersible pumps, and bathroom sanitary fixtures.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2794,15 +2928,31 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Plumbing & Sanitary Ware Suppliers",
-        description: "Pressure pipes, pumps, valves, and sanitary fixtures on FRELUX.",
+        description:
+          "Pressure pipes, pumps, valves, and sanitary fixtures on FRELUX.",
       },
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
-          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
-          { "@type": "ListItem", position: 3, name: "Plumbing", item: `${SITE_URL}/marketplace/category/plumbing` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `${SITE_URL}/marketplace`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Plumbing",
+            item: `${SITE_URL}/marketplace/category/plumbing`,
+          },
         ],
       },
     ],
@@ -2810,7 +2960,8 @@ const routes = [
   {
     path: "/marketplace/category/electrical",
     title: "Electrical, Cables & Solar Suppliers | FRELUX Marketplace",
-    description: "Pure copper building wiring cables, conduit pipes, distribution boards, inverters, and solar panels.",
+    description:
+      "Pure copper building wiring cables, conduit pipes, distribution boards, inverters, and solar panels.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2818,15 +2969,31 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Electrical & Solar Suppliers",
-        description: "Pure copper cables, switchgear, inverters, and solar systems.",
+        description:
+          "Pure copper cables, switchgear, inverters, and solar systems.",
       },
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
-          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
-          { "@type": "ListItem", position: 3, name: "Electrical & Solar", item: `${SITE_URL}/marketplace/category/electrical` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `${SITE_URL}/marketplace`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Electrical & Solar",
+            item: `${SITE_URL}/marketplace/category/electrical`,
+          },
         ],
       },
     ],
@@ -2834,7 +3001,8 @@ const routes = [
   {
     path: "/marketplace/category/doors-windows",
     title: "Doors, Windows & Glass Suppliers | FRELUX Marketplace",
-    description: "Armoured security steel doors, hardwood interior doors, aluminium casement windows, and architectural glass.",
+    description:
+      "Armoured security steel doors, hardwood interior doors, aluminium casement windows, and architectural glass.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2848,9 +3016,24 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
-          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
-          { "@type": "ListItem", position: 3, name: "Doors & Windows", item: `${SITE_URL}/marketplace/category/doors-windows` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `${SITE_URL}/marketplace`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Doors & Windows",
+            item: `${SITE_URL}/marketplace/category/doors-windows`,
+          },
         ],
       },
     ],
@@ -2858,7 +3041,8 @@ const routes = [
   {
     path: "/marketplace/category/tools-kits",
     title: "Construction Tools & Equipment Suppliers | FRELUX Marketplace",
-    description: "Concrete mixers, power tools, tile cutters, scaffolding and site safety equipment to buy or hire. Compare tool and equipment suppliers.",
+    description:
+      "Concrete mixers, power tools, tile cutters, scaffolding and site safety equipment to buy or hire. Compare tool and equipment suppliers.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2866,15 +3050,31 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         name: "Construction Tools & Equipment Suppliers",
-        description: "Concrete mixers, power tools, scaffolding, and site equipment.",
+        description:
+          "Concrete mixers, power tools, scaffolding, and site equipment.",
       },
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
-          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
-          { "@type": "ListItem", position: 3, name: "Tools & Equipment", item: `${SITE_URL}/marketplace/category/tools-kits` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `${SITE_URL}/marketplace`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Tools & Equipment",
+            item: `${SITE_URL}/marketplace/category/tools-kits`,
+          },
         ],
       },
     ],
@@ -2882,7 +3082,8 @@ const routes = [
   {
     path: "/marketplace/category/services",
     title: "Specialist Construction Services | FRELUX Marketplace",
-    description: "Contractors, equipment leasing, site soil testing and construction trade services. Compare providers and request quotes for your project.",
+    description:
+      "Contractors, equipment leasing, site soil testing and construction trade services. Compare providers and request quotes for your project.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -2896,9 +3097,24 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
-          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace` },
-          { "@type": "ListItem", position: 3, name: "Construction Services", item: `${SITE_URL}/marketplace/category/services` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `${SITE_URL}/marketplace`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Construction Services",
+            item: `${SITE_URL}/marketplace/category/services`,
+          },
         ],
       },
     ],
@@ -4662,7 +4878,9 @@ for (const tool of toolRegistry) {
 try {
   const appSrc = readFileSync("src/App.tsx", "utf8");
   const navMap = new Map();
-  for (const match of appSrc.matchAll(/path="(\/tools[^"]*)"\s+element=\{<Navigate to="([^"]+)"/g)) {
+  for (const match of appSrc.matchAll(
+    /path="(\/tools[^"]*)"\s+element=\{<Navigate to="([^"]+)"/g,
+  )) {
     navMap.set(match[1], match[2]);
   }
   for (const match of appSrc.matchAll(/path="(\/tools[^"]*)"/g)) {
@@ -4672,11 +4890,18 @@ try {
     if (!route) {
       const target = navMap.get(subPath);
       const targetTool = target ? toolByPath.get(target) : undefined;
-      const targetRoute = target ? routes.find((r) => r.path === target) : undefined;
+      const targetRoute = target
+        ? routes.find((r) => r.path === target)
+        : undefined;
       route = {
         path: subPath,
-        title: targetTool ? toolSeoTitle(targetTool) : (targetRoute?.title ?? "Construction Tools | FRELUX"),
-        description: targetTool ? toolSeoDescription(targetTool) : (targetRoute?.description ?? "Construction tools and estimators by FRELUX."),
+        title: targetTool
+          ? toolSeoTitle(targetTool)
+          : (targetRoute?.title ?? "Construction Tools | FRELUX"),
+        description: targetTool
+          ? toolSeoDescription(targetTool)
+          : (targetRoute?.description ??
+            "Construction tools and estimators by FRELUX."),
         priority: "0.8",
         changefreq: "monthly",
       };
@@ -4688,7 +4913,11 @@ try {
     const target = navMap.get(subPath);
     if (target && contentMap[target] && !contentMap[subPath]) {
       contentMap[subPath] = contentMap[target];
-    } else if (subPath === "/tools" && contentMap["/construction-tools"] && !contentMap["/tools"]) {
+    } else if (
+      subPath === "/tools" &&
+      contentMap["/construction-tools"] &&
+      !contentMap["/tools"]
+    ) {
       contentMap["/tools"] = contentMap["/construction-tools"];
     }
   }
@@ -5410,7 +5639,10 @@ for (const prod of marketplaceProducts) {
       .filter(Boolean)
       .join(" ")
   ).slice(0, 300);
-  const image = Array.isArray(prod.images) && prod.images[0] ? String(prod.images[0]) : null;
+  const image =
+    Array.isArray(prod.images) && prod.images[0]
+      ? String(prod.images[0])
+      : null;
 
   const offer = {
     "@type": "Offer",
@@ -5419,8 +5651,15 @@ for (const prod of marketplaceProducts) {
       Number(prod.quantity) > 0
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",
-    ...(priceText ? { price: Number(prod.price), priceCurrency: String(prod.currency).toUpperCase() } : {}),
-    ...(supplier ? { seller: { "@type": "Organization", name: supplier } } : {}),
+    ...(priceText
+      ? {
+          price: Number(prod.price),
+          priceCurrency: String(prod.currency).toUpperCase(),
+        }
+      : {}),
+    ...(supplier
+      ? { seller: { "@type": "Organization", name: supplier } }
+      : {}),
   };
 
   dynamicFamilyRoutes.push({
@@ -5434,8 +5673,12 @@ for (const prod of marketplaceProducts) {
         "@context": "https://schema.org",
         "@type": "Product",
         name: prod.title,
-        ...(prod.description ? { description: String(prod.description).slice(0, 5000) } : {}),
-        ...(prod.brand ? { brand: { "@type": "Brand", name: prod.brand } } : {}),
+        ...(prod.description
+          ? { description: String(prod.description).slice(0, 5000) }
+          : {}),
+        ...(prod.brand
+          ? { brand: { "@type": "Brand", name: prod.brand } }
+          : {}),
         ...(image ? { image: [image] } : {}),
         ...(category ? { category: category.name } : {}),
         offers: offer,
@@ -5444,29 +5687,58 @@ for (const prod of marketplaceProducts) {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
-          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/marketplace/` },
-          { "@type": "ListItem", position: 3, name: prod.title, item: `${SITE_URL}${path}/` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}/`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Marketplace",
+            item: `${SITE_URL}/marketplace/`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: prod.title,
+            item: `${SITE_URL}${path}/`,
+          },
         ],
       },
     ],
   });
 
   const facts = [
-    priceText ? `<li><strong>Listed price</strong>: ${escapeHtml(priceText)}${unit ? ` per ${escapeHtml(unit)}` : ""}</li>` : "",
-    supplier ? `<li><strong>Supplier</strong>: ${escapeHtml(supplier)}${reviewed ? " (documents reviewed by FRELUX)" : ""}</li>` : "",
+    priceText
+      ? `<li><strong>Listed price</strong>: ${escapeHtml(priceText)}${unit ? ` per ${escapeHtml(unit)}` : ""}</li>`
+      : "",
+    supplier
+      ? `<li><strong>Supplier</strong>: ${escapeHtml(supplier)}${reviewed ? " (documents reviewed by FRELUX)" : ""}</li>`
+      : "",
     place ? `<li><strong>Location</strong>: ${escapeHtml(place)}</li>` : "",
-    category ? `<li><strong>Category</strong>: ${escapeHtml(category.name)}</li>` : "",
-    prod.brand ? `<li><strong>Brand</strong>: ${escapeHtml(prod.brand)}</li>` : "",
-    specs.min_order_qty ? `<li><strong>Minimum order</strong>: ${escapeHtml(String(specs.min_order_qty))}</li>` : "",
-    specs.lead_time ? `<li><strong>Lead time</strong>: ${escapeHtml(String(specs.lead_time))}</li>` : "",
+    category
+      ? `<li><strong>Category</strong>: ${escapeHtml(category.name)}</li>`
+      : "",
+    prod.brand
+      ? `<li><strong>Brand</strong>: ${escapeHtml(prod.brand)}</li>`
+      : "",
+    specs.min_order_qty
+      ? `<li><strong>Minimum order</strong>: ${escapeHtml(String(specs.min_order_qty))}</li>`
+      : "",
+    specs.lead_time
+      ? `<li><strong>Lead time</strong>: ${escapeHtml(String(specs.lead_time))}</li>`
+      : "",
     `<li><strong>Delivery</strong>: ${prod.delivery_available ? "offered by the supplier" : "not offered"}${prod.pickup_available ? "; pickup available" : ""}</li>`,
   ].join("");
 
   dynamicFamilyContent[path] =
     `<main><h1>${escapeHtml(prod.title)}</h1>` +
     `<nav aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/marketplace/">Marketplace</a>` +
-    (category?.slug ? ` &rsaquo; <a href="/marketplace/category/${escapeHtml(category.slug)}/">${escapeHtml(category.name)}</a>` : "") +
+    (category?.slug
+      ? ` &rsaquo; <a href="/marketplace/category/${escapeHtml(category.slug)}/">${escapeHtml(category.name)}</a>`
+      : "") +
     ` &rsaquo; ${escapeHtml(prod.title)}</nav>` +
     (prod.description ? `<p>${escapeHtml(String(prod.description))}</p>` : "") +
     `<h2>Listing details</h2><ul>${facts}</ul>` +
@@ -5523,7 +5795,6 @@ for (const route of routes) {
   ]);
 }
 Object.assign(contentMap, dynamicFamilyContent);
-
 
 // Legal, company and account pages: their real text lives in React components, so
 // the served HTML carried a one-line stub. These bodies summarise the same
@@ -6227,7 +6498,9 @@ for (const route of routes) {
   for (const [path, html] of Object.entries(calculatorGuideHtml)) {
     const existing = contentMap[path];
     if (!existing || existing.includes(html.slice(0, 80))) continue;
-    contentMap[path] = existing.replace(/<\/main>\s*$/, "") + html +
+    contentMap[path] =
+      existing.replace(/<\/main>\s*$/, "") +
+      html +
       (/<\/main>\s*$/.test(existing) ? "</main>" : "");
     guided += 1;
     // The guide's questions join the route's single FAQPage (emitted as
@@ -6235,7 +6508,9 @@ for (const route of routes) {
     const faqs = calculatorGuideFaqs[path] ?? [];
     if (faqs.length === 0) continue;
     const existingQs = faqSchemaByPath[path] ?? [];
-    const asked = new Set(existingQs.map((q) => String(q.q).trim().toLowerCase()));
+    const asked = new Set(
+      existingQs.map((q) => String(q.q).trim().toLowerCase()),
+    );
     const merged = [...existingQs];
     for (const f of faqs) {
       const key = f.question.trim().toLowerCase();
@@ -6260,7 +6535,9 @@ for (const route of routes) {
       });
     }
   }
-  console.log(`[prerender] calculator guides added to static HTML: ${guided} pages`);
+  console.log(
+    `[prerender] calculator guides added to static HTML: ${guided} pages`,
+  );
 
   const registryByPath = new Map(loadToolRegistry().map((t) => [t.path, t]));
   const isArticle = (p) =>
@@ -6271,7 +6548,10 @@ for (const route of routes) {
     if (!isArticle(path) || typeof html !== "string") continue;
     if (html.includes('aria-label="Calculators for this topic"')) continue;
     const slug = path.split("/").pop();
-    const title = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "").replace(/<[^>]+>/g, "");
+    const title = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "").replace(
+      /<[^>]+>/g,
+      "",
+    );
     const tools = toolPathsForArticle({ slug, title })
       .map((p) => registryByPath.get(p))
       .filter(Boolean);
@@ -6295,7 +6575,9 @@ for (const route of routes) {
         : html + aside;
     linked += 1;
   }
-  console.log(`[prerender] learn articles linked to their calculators: ${linked} pages`);
+  console.log(
+    `[prerender] learn articles linked to their calculators: ${linked} pages`,
+  );
 }
 
 // Tool directory pages: the registry is the only honest source for what each
@@ -6340,7 +6622,9 @@ for (const route of routes) {
       .split(/\s+[|–—]\s+/)[0]
       .trim();
     if (raw) return raw;
-    return segment.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    return segment
+      .replace(/[-_]+/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
   };
   const COLLECTION =
     /^\/(construction-tools|tools|templates|marketplace|marketplace\/category\/[^/]+|guides|blog|articles|prices|colours|colors|palettes)$/;
@@ -6348,7 +6632,7 @@ for (const route of routes) {
     new Set(
       (sd || []).flatMap((x) => [
         ...[x?.["@type"]].flat(),
-        ...((x?.["@graph"] || []).flatMap((g) => [g?.["@type"]].flat())),
+        ...(x?.["@graph"] || []).flatMap((g) => [g?.["@type"]].flat()),
       ]),
     );
   let aliasCount = 0;
@@ -6380,13 +6664,27 @@ for (const route of routes) {
       route.description = clampDescription(route.description, 160);
       clamped += 1;
     }
-    if (target || String(route.robots ?? "").startsWith("noindex") || !p || p === "/" || p.includes(":")) continue;
+    if (
+      target ||
+      String(route.robots ?? "").startsWith("noindex") ||
+      !p ||
+      p === "/" ||
+      p.includes(":")
+    )
+      continue;
 
     const sd = route.structuredData ? [...route.structuredData] : [];
     const types = typesOf(sd);
     if (!types.has("BreadcrumbList")) {
       const segments = p.split("/").filter(Boolean);
-      const itemListElement = [{ "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` }];
+      const itemListElement = [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "Home",
+          item: `${SITE_URL}/`,
+        },
+      ];
       let acc = "";
       for (const seg of segments) {
         acc += `/${seg}`;
@@ -6400,10 +6698,24 @@ for (const route of routes) {
           item: canonicalFor(acc),
         });
       }
-      sd.push({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement });
+      sd.push({
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement,
+      });
       crumbs += 1;
     }
-    const pageTypes = ["WebPage", "CollectionPage", "Article", "BlogPosting", "FAQPage", "AboutPage", "ContactPage", "ItemPage", "ProfilePage"];
+    const pageTypes = [
+      "WebPage",
+      "CollectionPage",
+      "Article",
+      "BlogPosting",
+      "FAQPage",
+      "AboutPage",
+      "ContactPage",
+      "ItemPage",
+      "ProfilePage",
+    ];
     if (!pageTypes.some((t) => types.has(t))) {
       sd.push({
         "@context": "https://schema.org",
@@ -6512,6 +6824,23 @@ for (const route of routes) {
       "</head>",
       `  <meta name="description" content="${route.description}" />\n</head>`,
     );
+  }
+
+  // Keywords — a route that names its own search terms carries them into the
+  // head. The site default is broad, and a page about one building type should
+  // not compete with it on the same list.
+  if (route.keywords) {
+    if (html.includes('name="keywords"')) {
+      html = html.replace(
+        /<meta\s+name="keywords"\s+content="[^"]*"\s*\/?>/,
+        `<meta name="keywords" content="${route.keywords}" />`,
+      );
+    } else {
+      html = html.replace(
+        "</head>",
+        `  <meta name="keywords" content="${route.keywords}" />\n</head>`,
+      );
+    }
   }
 
   // Canonical — must match the URL Netlify actually serves. Prerendered
