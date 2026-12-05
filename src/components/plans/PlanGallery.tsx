@@ -29,6 +29,7 @@ import {
 } from "@/lib/plans/plan-presets";
 import { planPrices } from "@/lib/plans/plan-pricing";
 import { planSvg } from "@/lib/plans/plan-svg";
+import PlanEditor from "./PlanEditor";
 
 const TIER_STYLE: Record<PlanTier, string> = {
   economy:
@@ -242,6 +243,10 @@ export default function PlanGallery({ plans, typeKey }: Props) {
                         {plan.rooms[0]?.ceilingFinish}
                       </p>
                     </div>
+                  ) : null}
+
+                  {isOpen ? (
+                    <PlanEditor plan={plan} marketCode={marketCode} />
                   ) : null}
 
                   <Link

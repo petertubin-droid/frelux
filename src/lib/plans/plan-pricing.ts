@@ -28,10 +28,15 @@ const cache = new Map<string, PlanPrice | null>();
 export function planPrice(
   plan: PlanSpecification,
   marketCode: string,
+  /**
+   * Skip the cache. An edited plan keeps its id, so its price must be computed
+   * from the rooms in hand rather than served from the published plan's entry.
+   */
+  options: { fresh?: boolean } = {},
 ): PlanPrice | null {
   const market = (marketCode || "NG").toUpperCase();
   const key = `${market}:${plan.id}`;
-  if (cache.has(key)) return cache.get(key) ?? null;
+  if (!options.fresh && cache.has(key)) return cache.get(key) ?? null;
   let price: PlanPrice | null = null;
   try {
     const sample = buildFullBuildingSample(market, null, plan.preset);
@@ -49,7 +54,7 @@ export function planPrice(
   } catch {
     price = null;
   }
-  cache.set(key, price);
+  if (!options.fresh) cache.set(key, price);
   return price;
 }
 

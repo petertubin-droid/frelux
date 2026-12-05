@@ -20,12 +20,19 @@ import type {
   PresetRoom,
 } from "@/lib/measurement/building-presets";
 import {
+  findBuildingTypeProgramme,
   buildingTypeFloorAreaM2,
   type BuildingTypeProgramme,
   type ProgrammeRoom,
 } from "@/lib/measurement/building-type-catalogue";
 import type { SpaceType } from "@/lib/measurement/types";
-import { layOut, layOutBungalow, recipeFor, type PlanGeometry } from "./layout";
+import {
+  layOut,
+  layOutBungalow,
+  layOutExact,
+  recipeFor,
+  type PlanGeometry,
+} from "./layout";
 import { doorSchedule } from "./circulation";
 
 export type PlanTier = "economy" | "standard" | "luxury";
@@ -423,6 +430,137 @@ const COMMERCIAL_NAMES: Record<PlanTier, [string, string]> = {
 };
 
 /**
+ * Doors counted from the access rules.
+ *
+ * The schedule a contractor orders from is the same set of doors the drawing
+ * shows: a lobby with five rooms off it carries five doors, not the zero its
+ * room type used to assume. One leaf per pair, billed to the room that is not a
+ * porch, because the door between a sitout and the living room belongs to the
+ * living room.
+ */
+function withScheduledDoors(geometry: PlanGeometry): PlanRoom[] {
+  const schedule = doorSchedule(geometry.placed);
+  const isOpen = (index: number) => {
+    const type = geometry.placed[index]?.room.spaceType;
+    return type === "veranda" || type === "balcony";
+  };
+  const doorsByRoom = new Map<number, number>();
+  for (const pair of schedule) {
+    const openA = isOpen(pair.a);
+    const openB = isOpen(pair.b);
+    if (openA && openB) continue;
+    if (!openA) doorsByRoom.set(pair.a, (doorsByRoom.get(pair.a) ?? 0) + 1);
+    if (!openB) doorsByRoom.set(pair.b, (doorsByRoom.get(pair.b) ?? 0) + 1);
+  }
+  return geometry.placed.map((placed, index) => ({
+    ...placed.room,
+    doors: isOpen(index) ? 0 : Math.max(1, doorsByRoom.get(index) ?? 0),
+  }));
+}
+
+const CIRCULATION_TYPES = new Set([
+  "corridor",
+  "staircase",
+  "veranda",
+  "balcony",
+]);
+
+/**
+ * One plan, assembled from a room list.
+ *
+ * Every plan in the catalogue and every plan a visitor edits goes through this
+ * function, so an edited plan is measured, drawn and priced by exactly the same
+ * path as a published one: the geometry, the walls, the door schedule and the
+ * preset the engines read all come from the rooms handed in here.
+ */
+export function assemblePlan(args: {
+  programme: BuildingTypeProgramme;
+  rooms: PlanRoom[];
+  tier: PlanTier;
+  variant: "A" | "B";
+  layout: PlanLayout;
+  id: string;
+  name: string;
+  /**
+   * Honour the stated room dimensions instead of deriving them from area. Set
+   * for a plan a visitor has edited, where the numbers they typed are the plan.
+   */
+  honourDimensions?: boolean;
+}): PlanSpecification {
+  const { programme, tier, variant, layout, id, name } = args;
+  const geometry = args.honourDimensions
+    ? layOutExact(args.rooms)
+    : ((programme.key.endsWith("bungalow")
+        ? layOutBungalow(args.rooms)
+        : null) ?? layOut(args.rooms, recipeFor(layout, variant)));
+  const rooms = withScheduledDoors(geometry);
+  const floorAreaM2 = round2(
+    rooms.reduce((total, room) => total + room.areaM2, 0),
+  );
+  const circulationAreaM2 = round2(
+    rooms
+      .filter((room) => CIRCULATION_TYPES.has(room.spaceType))
+      .reduce((total, room) => total + room.areaM2, 0),
+  );
+  return {
+    id,
+    typeKey: programme.key,
+    typeLabel: programme.label,
+    tier,
+    variant,
+    name,
+    summary: `${rooms.length} spaces over ${floorAreaM2} m², ${PLAN_LAYOUT_LABELS[layout].toLowerCase()}, ${PLAN_ROOF_LABELS[ROOF_BY_TIER[tier][variant === "A" ? 0 : 1]].toLowerCase()}`,
+    layout,
+    roofStyle: ROOF_BY_TIER[tier][variant === "A" ? 0 : 1],
+    storeys: 1,
+    footprint: { lengthM: geometry.lengthM, widthM: geometry.widthM },
+    floorAreaM2,
+    wallAreaM2: round2(
+      rooms.reduce(
+        (total, room) =>
+          total + 2 * (room.lengthM + room.widthM) * room.quantity,
+        0,
+      ) * programme.wallHeightM,
+    ),
+    rooms,
+    roomCount: rooms.filter((room) => !CIRCULATION_TYPES.has(room.spaceType))
+      .length,
+    circulationAreaM2,
+    geometry,
+    walls: planWalls(rooms, geometry.internalWallM),
+    openings: planOpenings(rooms),
+    preset: planPreset(programme, rooms, id, `${programme.label} · ${name}`),
+  };
+}
+
+/**
+ * The same plan, re-measured from an edited room list.
+ *
+ * The visitor's edits replace the room dimensions and quantities; everything
+ * else (tier, layout, roof, finishes) is kept, so an edited plan is still the
+ * plan they were looking at, and the preset the engines read is rebuilt from
+ * their rooms rather than from the catalogue.
+ */
+export function rebuildPlan(
+  plan: PlanSpecification,
+  rooms: PlanRoom[],
+): PlanSpecification {
+  const programme = findBuildingTypeProgramme(plan.typeKey);
+  if (!programme) return plan;
+  return assemblePlan({
+    programme,
+    rooms,
+    tier: plan.tier,
+    variant: plan.variant,
+    layout: plan.layout,
+    id: plan.id,
+    name: plan.name,
+    // The visitor's numbers are the plan, so the drawing keeps them.
+    honourDimensions: true,
+  });
+}
+
+/**
  * The six plans for one building type: economy A and B, standard A and B,
  * luxury A and B, in that order.
  */
@@ -434,108 +572,22 @@ export function buildPlanSpecifications(
     for (const variant of ["A", "B"] as const) {
       const index = variant === "A" ? 0 : 1;
       const layout = LAYOUT_BY_TIER[tier][index];
-      // The layout decides the dimensions: rooms are measured from the cells
-      // they are drawn in, so the plan and the takeoff are the same building.
-      const roomsForPlan = planRooms(programme, tier, variant);
-      // The authored grid wins where a plan has been drawn and checked; the
-      // zoned packer lays out every other type.
-      const tierIndex = PLAN_TIERS.indexOf(tier) * 2 + index;
-      const geometry =
-        (programme.key.endsWith("bungalow")
-          ? layOutBungalow(roomsForPlan)
-          : null) ?? layOut(roomsForPlan, recipeFor(layout, variant));
-      // Doors are counted from the access rules, so the schedule a contractor
-      // orders from is the same set of doors the drawing shows: a lobby with
-      // five rooms off it carries five doors, not the zero its room type used
-      // to assume.
-      const schedule = doorSchedule(geometry.placed);
-      const isOpen = (index: number) => {
-        const type = geometry.placed[index]?.room.spaceType;
-        return type === "veranda" || type === "balcony";
-      };
-      // One leaf per pair, billed to the room that is not a porch: the door
-      // between a sitout and the living room belongs to the living room.
-      const doorsByRoom = new Map<number, number>();
-      for (const pair of schedule) {
-        const openA = isOpen(pair.a);
-        const openB = isOpen(pair.b);
-        if (openA && openB) continue;
-        if (!openA) doorsByRoom.set(pair.a, (doorsByRoom.get(pair.a) ?? 0) + 1);
-        if (!openB) doorsByRoom.set(pair.b, (doorsByRoom.get(pair.b) ?? 0) + 1);
-      }
-      const rooms = geometry.placed.map((placed, index) => {
-        // A veranda or sitout is open: the door belongs to the room inside, so
-        // the schedule must not bill a leaf for the porch itself.
-        const open =
-          placed.room.spaceType === "veranda" ||
-          placed.room.spaceType === "balcony";
-        return {
-          ...placed.room,
-          doors: open ? 0 : Math.max(1, doorsByRoom.get(index) ?? 0),
-        };
-      });
-      const floorAreaM2 = round2(
-        rooms.reduce((total, room) => total + room.areaM2, 0),
-      );
-      const footprint = {
-        lengthM: geometry.lengthM,
-        widthM: geometry.widthM,
-      };
-      const id = `${programme.key}-${tier}-${variant.toLowerCase()}`;
       const tierNames = programme.residential
         ? RESIDENTIAL_NAMES
         : COMMERCIAL_NAMES;
-      const name = `${PLAN_TIER_LABELS[tier]} ${variant} · ${tierNames[tier][index]}`;
-      const circulationAreaM2 = round2(
-        rooms
-          .filter(
-            (room) =>
-              room.spaceType === "corridor" ||
-              room.spaceType === "staircase" ||
-              room.spaceType === "veranda" ||
-              room.spaceType === "balcony",
-          )
-          .reduce((total, room) => total + room.areaM2, 0),
-      );
-      plans.push({
-        id,
-        typeKey: programme.key,
-        typeLabel: programme.label,
-        tier,
-        variant,
-        name,
-        summary: `${rooms.length} spaces over ${floorAreaM2} m², ${PLAN_LAYOUT_LABELS[LAYOUT_BY_TIER[tier][index]].toLowerCase()}, ${PLAN_ROOF_LABELS[ROOF_BY_TIER[tier][index]].toLowerCase()}.`,
-        layout,
-        roofStyle: ROOF_BY_TIER[tier][index],
-        storeys: 1,
-        footprint,
-        floorAreaM2,
-        wallAreaM2: round2(
-          rooms.reduce(
-            (total, room) =>
-              total + 2 * (room.lengthM + room.widthM) * room.quantity,
-            0,
-          ) * programme.wallHeightM,
-        ),
-        rooms,
-        roomCount: rooms.filter(
-          (room) =>
-            room.spaceType !== "corridor" &&
-            room.spaceType !== "staircase" &&
-            room.spaceType !== "veranda" &&
-            room.spaceType !== "balcony",
-        ).length,
-        circulationAreaM2,
-        geometry,
-        walls: planWalls(rooms, geometry.internalWallM),
-        openings: planOpenings(rooms),
-        preset: planPreset(
+      plans.push(
+        assemblePlan({
           programme,
-          rooms,
-          id,
-          `${programme.label} · ${name}`,
-        ),
-      });
+          // The layout decides the dimensions: rooms are measured from the cells
+          // they are drawn in, so the plan and the takeoff are the same building.
+          rooms: planRooms(programme, tier, variant),
+          tier,
+          variant,
+          layout,
+          id: `${programme.key}-${tier}-${variant.toLowerCase()}`,
+          name: `${PLAN_TIER_LABELS[tier]} ${variant} · ${tierNames[tier][index]}`,
+        }),
+      );
     }
   }
   return plans;

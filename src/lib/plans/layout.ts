@@ -313,6 +313,59 @@ export function layOut(rooms: PlanRoom[], recipe: LayoutRecipe): PlanGeometry {
 }
 
 /**
+ * A layout that honours the dimensions it is given.
+ *
+ * The zoned packer derives each room's shape from its area, which is right for
+ * a plan generated from a schedule and wrong for a plan a visitor is editing:
+ * a bedroom typed at 4.5 m wide must be drawn 4.5 m wide. So an edited plan is
+ * laid out by shelving the rooms at their stated size, front to back, and
+ * letting the footprint grow to fit. The outer edge can step, which is what a
+ * house does anyway; no room is stretched to make the rectangle tidy.
+ */
+export function layOutExact(rooms: PlanRoom[], aspect = 1.3): PlanGeometry {
+  // The order is the plan's own order, kept deliberately: the editor addresses
+  // rooms by position, so a rebuild must not reshuffle them under the visitor's
+  // cursor. A published plan is already zoned when it arrives here.
+  const queue = [...rooms];
+  const totalArea = queue.reduce(
+    (total, room) => total + room.lengthM * room.widthM,
+    0,
+  );
+  const targetWidth = Math.sqrt(totalArea * aspect);
+  const placed: PlacedRoom[] = [];
+  let x = 0;
+  let y = 0;
+  let rowHeight = 0;
+  let widest = 0;
+  for (const room of queue) {
+    const w = room.widthM;
+    const h = room.lengthM;
+    if (x > 0 && x + w > targetWidth + 0.05) {
+      x = 0;
+      y += rowHeight;
+      rowHeight = 0;
+    }
+    placed.push({
+      room: { ...room, areaM2: Math.round(w * h * 100) / 100 },
+      x,
+      y,
+      w,
+      h,
+    });
+    x += w;
+    rowHeight = Math.max(rowHeight, h);
+    widest = Math.max(widest, x);
+  }
+  const depth = y + rowHeight;
+  return {
+    placed,
+    lengthM: Math.round(widest * 100) / 100,
+    widthM: Math.round(depth * 100) / 100,
+    internalWallM: internalWallLength(placed, widest, depth),
+  };
+}
+
+/**
  * Partition length, measured as the shared edges inside the footprint: every
  * vertical and horizontal boundary between two rooms is a wall.
  */
