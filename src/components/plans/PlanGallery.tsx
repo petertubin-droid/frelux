@@ -145,8 +145,8 @@ export default function PlanGallery({ plans, typeKey }: Props) {
                     },
                     {
                       icon: BedDouble,
-                      label: "Spaces",
-                      value: `${plan.rooms.reduce((total, room) => total + room.quantity, 0)}`,
+                      label: "Rooms",
+                      value: `${plan.roomCount} + ${plan.circulationAreaM2} m² circulation`,
                     },
                     {
                       icon: DoorOpen,

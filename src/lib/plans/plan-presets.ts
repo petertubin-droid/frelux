@@ -26,6 +26,7 @@ import {
 } from "@/lib/measurement/building-type-catalogue";
 import type { SpaceType } from "@/lib/measurement/types";
 import { layOut, layOutBungalow, recipeFor, type PlanGeometry } from "./layout";
+import { doorSchedule } from "./circulation";
 
 export type PlanTier = "economy" | "standard" | "luxury";
 
@@ -115,6 +116,14 @@ export interface PlanSpecification {
   floorAreaM2: number;
   wallAreaM2: number;
   rooms: PlanRoom[];
+  /**
+   * Rooms a buyer counts as rooms. A lobby, a staircase and an open sitout are
+   * circulation, not accommodation, so they are not counted here even though
+   * their floor is measured and priced.
+   */
+  roomCount: number;
+  /** Floor given to circulation and porches, m². */
+  circulationAreaM2: number;
   /** Where each room sits, in metres from the footprint's corner. */
   geometry: PlanGeometry;
   walls: PlanWall[];
@@ -435,7 +444,36 @@ export function buildPlanSpecifications(
         (programme.key.endsWith("bungalow")
           ? layOutBungalow(roomsForPlan)
           : null) ?? layOut(roomsForPlan, recipeFor(layout, variant));
-      const rooms = geometry.placed.map((placed) => placed.room);
+      // Doors are counted from the access rules, so the schedule a contractor
+      // orders from is the same set of doors the drawing shows: a lobby with
+      // five rooms off it carries five doors, not the zero its room type used
+      // to assume.
+      const schedule = doorSchedule(geometry.placed);
+      const isOpen = (index: number) => {
+        const type = geometry.placed[index]?.room.spaceType;
+        return type === "veranda" || type === "balcony";
+      };
+      // One leaf per pair, billed to the room that is not a porch: the door
+      // between a sitout and the living room belongs to the living room.
+      const doorsByRoom = new Map<number, number>();
+      for (const pair of schedule) {
+        const openA = isOpen(pair.a);
+        const openB = isOpen(pair.b);
+        if (openA && openB) continue;
+        if (!openA) doorsByRoom.set(pair.a, (doorsByRoom.get(pair.a) ?? 0) + 1);
+        if (!openB) doorsByRoom.set(pair.b, (doorsByRoom.get(pair.b) ?? 0) + 1);
+      }
+      const rooms = geometry.placed.map((placed, index) => {
+        // A veranda or sitout is open: the door belongs to the room inside, so
+        // the schedule must not bill a leaf for the porch itself.
+        const open =
+          placed.room.spaceType === "veranda" ||
+          placed.room.spaceType === "balcony";
+        return {
+          ...placed.room,
+          doors: open ? 0 : Math.max(1, doorsByRoom.get(index) ?? 0),
+        };
+      });
       const floorAreaM2 = round2(
         rooms.reduce((total, room) => total + room.areaM2, 0),
       );
@@ -448,6 +486,17 @@ export function buildPlanSpecifications(
         ? RESIDENTIAL_NAMES
         : COMMERCIAL_NAMES;
       const name = `${PLAN_TIER_LABELS[tier]} ${variant} · ${tierNames[tier][index]}`;
+      const circulationAreaM2 = round2(
+        rooms
+          .filter(
+            (room) =>
+              room.spaceType === "corridor" ||
+              room.spaceType === "staircase" ||
+              room.spaceType === "veranda" ||
+              room.spaceType === "balcony",
+          )
+          .reduce((total, room) => total + room.areaM2, 0),
+      );
       plans.push({
         id,
         typeKey: programme.key,
@@ -469,6 +518,14 @@ export function buildPlanSpecifications(
           ) * programme.wallHeightM,
         ),
         rooms,
+        roomCount: rooms.filter(
+          (room) =>
+            room.spaceType !== "corridor" &&
+            room.spaceType !== "staircase" &&
+            room.spaceType !== "veranda" &&
+            room.spaceType !== "balcony",
+        ).length,
+        circulationAreaM2,
         geometry,
         walls: planWalls(rooms, geometry.internalWallM),
         openings: planOpenings(rooms),

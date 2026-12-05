@@ -13,6 +13,7 @@
  */
 
 import type { PlanGeometry, PlacedRoom } from "./layout";
+import { doorSchedule, doorsForRoom } from "./circulation";
 
 const PX_PER_M = 30;
 const WALL = 0.225; // external wall, metres
@@ -128,8 +129,17 @@ export function planSvg(
   const doors: string[] = [];
   const windows: string[] = [];
 
+  // Doors follow the access rules, not the longest shared wall: wet rooms open
+  // onto circulation, bedrooms onto the lobby, the entrance into the living
+  // room. See ./circulation for the rules themselves.
+  const schedule = doorSchedule(geometry.placed);
+
   for (const placed of geometry.placed) {
     const { room } = placed;
+    const roomIndex = geometry.placed.indexOf(placed);
+    const scheduled = doorsForRoom(schedule, roomIndex).map(
+      (door) => door.other,
+    );
     const left = px(placed.x);
     const top = py(placed.y);
     const right = px(placed.x + placed.w);
@@ -177,32 +187,42 @@ export function planSvg(
       side: "top" | "bottom" | "left" | "right";
       from: number;
       to: number;
+      /** Index of the room on the other side of this wall. */
+      neighbour: number;
     }[] = [];
     for (const other of geometry.placed) {
       if (other === placed) continue;
+      const neighbour = geometry.placed.indexOf(other);
       if (Math.abs(other.y + other.h - placed.y) < 0.01) {
         const from = Math.max(placed.x, other.x);
         const to = Math.min(placed.x + placed.w, other.x + other.w);
-        if (to - from > 0.7) shared.push({ side: "top", from, to });
+        if (to - from > 0.7) shared.push({ side: "top", from, to, neighbour });
       }
       if (Math.abs(other.y - (placed.y + placed.h)) < 0.01) {
         const from = Math.max(placed.x, other.x);
         const to = Math.min(placed.x + placed.w, other.x + other.w);
-        if (to - from > 0.7) shared.push({ side: "bottom", from, to });
+        if (to - from > 0.7) shared.push({ side: "bottom", from, to, neighbour });
       }
       if (Math.abs(other.x + other.w - placed.x) < 0.01) {
         const from = Math.max(placed.y, other.y);
         const to = Math.min(placed.y + placed.h, other.y + other.h);
-        if (to - from > 0.7) shared.push({ side: "left", from, to });
+        if (to - from > 0.7) shared.push({ side: "left", from, to, neighbour });
       }
       if (Math.abs(other.x - (placed.x + placed.w)) < 0.01) {
         const from = Math.max(placed.y, other.y);
         const to = Math.min(placed.y + placed.h, other.y + other.h);
-        if (to - from > 0.7) shared.push({ side: "right", from, to });
+        if (to - from > 0.7) shared.push({ side: "right", from, to, neighbour });
       }
     }
-    shared.sort((a, b) => b.to - b.from - (a.to - a.from));
-    const doorOn = shared[0];
+    // A wall shared with a room the access rules join to this one wins; only
+    // when no such wall exists does the longest shared wall stand in, so a room
+    // is never left sealed.
+    const scheduledShared = shared.filter((edge) =>
+      scheduled.includes(edge.neighbour),
+    );
+    const candidates = scheduledShared.length > 0 ? scheduledShared : shared;
+    candidates.sort((a, b) => b.to - b.from - (a.to - a.from));
+    const doorOn = candidates[0];
     if (doorOn) {
       const leafM =
         room.spaceType === "bathroom" || room.spaceType === "toilet"

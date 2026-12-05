@@ -258,6 +258,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
       r("kitchen", "kitchen", "Kitchen", 2.8, 2.2),
       r("wet", "toilet", "Toilet & Bath", 2.0, 1.5),
       r("service", "corridor", "Lobby", 2.4, 1.2, { doors: 0 }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -276,6 +281,36 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
       r("kitchen", "kitchen", "Kitchen", 3.0, 2.4),
       r("wet", "toilet", "Toilet & Bath", 2.0, 1.5, { quantity: 2 }),
       r("service", "corridor", "Lobby", 3.0, 1.4, { doors: 0 }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
+    ],
+  },
+  {
+    key: "3br-bungalow",
+    label: "3 Bedroom Bungalow",
+    description: "Three bedroom bungalow with a family dining",
+    bedrooms: 3,
+    residential: true,
+    category: "residential",
+    signature: "3|bungalow",
+    wallHeightM: 3.0,
+    rooms: [
+      r("bedroom", "bedroom", "Master Bedroom", 4.1, 3.8, { windows: 2 }),
+      r("bedroom", "bedroom", "Bedroom", 3.5, 3.3, { quantity: 2 }),
+      r("living", "parlour", "Living Room", 4.9, 4.3, { windows: 2 }),
+      r("living", "dining", "Dining", 3.2, 2.9),
+      r("kitchen", "kitchen", "Kitchen", 3.2, 2.6),
+      r("wet", "toilet", "Toilet & Bath", 2.0, 1.5, { quantity: 2 }),
+      r("service", "corridor", "Lobby", 3.6, 1.4, { doors: 0 }),
+      r("service", "store", "Store", 1.8, 1.4),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -296,6 +331,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
       r("wet", "toilet", "Toilet & Bath", 2.0, 1.5, { quantity: 3 }),
       r("service", "corridor", "Lobby", 4.0, 1.5, { doors: 0 }),
       r("service", "store", "Store", 1.8, 1.5),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -318,6 +358,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
         windows: 0,
       }),
       r("service", "balcony", "Balcony", 3.0, 1.2, { doors: 0 }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -341,6 +386,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
         doors: 0,
         windows: 0,
       }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -365,6 +415,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
         windows: 0,
       }),
       r("service", "store", "Store", 1.8, 1.5),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -384,6 +439,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
       r("wet", "toilet", "Toilet & Bath", 1.9, 1.5, { quantity: 2 }),
       r("service", "corridor", "Landing", 3.0, 1.2, { doors: 0 }),
       r("service", "balcony", "Balcony", 2.6, 1.2, { doors: 0 }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -403,6 +463,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
       r("bedroom", "bedroom", "Bedroom", 3.3, 3.1, { quantity: 2 }),
       r("wet", "toilet", "Toilet & Bath", 1.9, 1.5, { quantity: 2 }),
       r("service", "corridor", "Landing", 3.4, 1.2, { doors: 0 }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -425,6 +490,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
         doors: 0,
         windows: 0,
       }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -449,6 +519,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
         windows: 0,
       }),
       r("service", "garage", "Garage", 5.5, 3.0, { doors: 1, windows: 0 }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -473,6 +548,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
         doors: 0,
         windows: 0,
       }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -498,6 +578,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
         windows: 0,
       }),
       r("service", "garage", "Garage", 6.5, 3.2, { doors: 1, windows: 0 }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -517,6 +602,12 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
       r("bedroom", "bedroom", "Bedroom", 3.6, 3.4, { quantity: 2 }),
       r("wet", "toilet", "Toilet & Bath", 2.2, 1.6, { quantity: 3 }),
       r("service", "balcony", "Roof Terrace", 6.0, 3.0, { doors: 0 }),
+      r("service", "corridor", "Lobby", 3.2, 1.4, { doors: 0 }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -538,6 +629,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
         doors: 0,
         windows: 0,
       }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -555,6 +651,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
       r("bedroom", "bedroom", "Bedroom", 3.5, 3.2),
       r("wet", "toilet", "Toilet & Bath", 1.9, 1.4),
       r("service", "corridor", "Hallway", 2.6, 1.1, { doors: 0 }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -573,6 +674,12 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
       r("bedroom", "bedroom", "Bedroom", 3.2, 3.0),
       r("wet", "toilet", "Toilet & Bath", 1.9, 1.5, { quantity: 2 }),
       r("service", "balcony", "Balcony", 2.8, 1.2, { doors: 0 }),
+      r("service", "corridor", "Lobby", 3.2, 1.4, { doors: 0 }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -592,6 +699,12 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
       r("bedroom", "bedroom", "Bedroom", 3.4, 3.1, { quantity: 2 }),
       r("wet", "toilet", "Toilet & Bath", 2.0, 1.5, { quantity: 2 }),
       r("service", "balcony", "Balcony", 3.2, 1.2, { doors: 0 }),
+      r("service", "corridor", "Lobby", 3.2, 1.4, { doors: 0 }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -615,6 +728,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
         windows: 0,
       }),
       r("service", "garage", "Garage", 5.5, 3.0, { doors: 1, windows: 0 }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -634,6 +752,12 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
       }),
       r("kitchen", "kitchen", "Kitchenette", 2.2, 1.8),
       r("wet", "toilet", "Shower Room", 1.8, 1.4),
+      r("service", "corridor", "Lobby", 3.2, 1.4, { doors: 0 }),
+      r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
+        doors: 0,
+        windows: 0,
+      }),
+      r("service", "veranda", "Veranda", 2.8, 1.6, { doors: 0, windows: 0 }),
     ],
   },
 
