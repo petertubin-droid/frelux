@@ -21,6 +21,7 @@ import {
   noticeHeadTags,
   noticeStripHtml,
 } from "./lib/notice-strip.mjs";
+import { PACK_ROWS, renderDrywallPage } from "./lib/drywall-page.mjs";
 import {
   PRICE_INDEX_PAGE_SIZE,
   loadIndexRows,
@@ -6419,6 +6420,30 @@ for (const route of routes) {
   console.log(
     `[prerender] SEO pass: ${aliasCount} aliases canonicalised to their target (noindex, follow), ${clamped} descriptions shortened, ${crumbs} breadcrumbs added, ${pages} page schemas added`,
   );
+}
+
+// ── The drywall page states the trade it actually covers (2026-12-05) ──
+// The registry blurb described "partitions" only, so the prerendered copy never
+// mentioned the ceiling, the channels or the packs. One engine answers all of
+// it, and the page now says so, with the packs by market and the rule for a
+// missing rate.
+{
+  const path = "/drywall-calculator";
+  contentMap[path] = renderDrywallPage();
+  const existing = routes.find((route) => route.path === path);
+  const entry = {
+    path,
+    title: "Drywall and Ceiling Calculator: Boards, Studs, Channels | FRELUX",
+    description:
+      "One drywall, framing and ceiling calculator: boards, metal studs, track, furring channel, screws, tape and joint compound in your market's own packs, with rate pending shown instead of a zero when a price is missing.",
+    priority: "0.9",
+    changefreq: "monthly",
+    keywords:
+      "drywall calculator, gypsum partition calculator, ceiling furring channel calculator, metal stud calculator, joint compound calculator",
+  };
+  if (existing) Object.assign(existing, entry);
+  else routes.push(entry);
+  console.log(`  ✅ Drywall page copy: ${PACK_ROWS.length} market pack rows`);
 }
 
 // ── Material price index: one static page per page of figures (2026-12-05) ──
