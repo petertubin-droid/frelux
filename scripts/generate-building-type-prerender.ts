@@ -181,10 +181,13 @@ export const buildingTypeRoutes = [
     return {
       path: `/building-types/${type.key}`,
       title: summary?.title ?? `${type.label} | FRELUX`,
-      description: `${
-        summary?.description ??
-        `${type.label}: ${type.description}. Room schedule with length, width and height for each space.`
-      } Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.`,
+      // The plans lead the description: a search result is clamped to one
+      // sentence or two, and the six layouts are what this page adds.
+      description: `${type.label} design plans: six layouts, two economy, two standard and two luxury, from ${Math.round(
+        Math.min(...buildPlanSpecifications(type).map((p) => p.floorAreaM2)),
+      )} to ${Math.round(
+        Math.max(...buildPlanSpecifications(type).map((p) => p.floorAreaM2)),
+      )} m², each priced stage by stage.`,
       priority: "0.8",
       changefreq: "monthly",
       keywords: [

@@ -279,7 +279,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/office-suite",
     "title": "Office Suite Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Office Suite: open plan office with meeting rooms. About 102 m² of floor and 308 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Office Suite design plans: six layouts, two economy, two standard and two luxury, from 81 to 148 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "office suite design plans, office suite floor plan, office suite cost, office suite bill of quantities, building plan presets, room by room estimate",
@@ -326,7 +326,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/shop-unit",
     "title": "Shop Unit Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Shop Unit: retail floor with store and toilet. About 34 m² of floor and 134 m² of wall to finish. Room schedule with length, width and height for every space. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Shop Unit design plans: six layouts, two economy, two standard and two luxury, from 28 to 50 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "shop unit design plans, shop unit floor plan, shop unit cost, shop unit bill of quantities, building plan presets, room by room estimate",
@@ -373,7 +373,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/school-block",
     "title": "School Block Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "School Block: four classrooms with staff room. About 288 m² of floor and 673 m² of wall to finish. Room schedule with length, width and height for every space. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "School Block design plans: six layouts, two economy, two standard and two luxury, from 223 to 421 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "school block design plans, school block floor plan, school block cost, school block bill of quantities, building plan presets, room by room estimate",
@@ -420,7 +420,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/clinic",
     "title": "Clinic Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Clinic: consulting rooms, treatment and waiting area. About 85 m² of floor and 299 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Clinic design plans: six layouts, two economy, two standard and two luxury, from 66 to 124 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "clinic design plans, clinic floor plan, clinic cost, clinic bill of quantities, building plan presets, room by room estimate",
@@ -467,7 +467,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/warehouse",
     "title": "Warehouse Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Warehouse: storage floor with office and loading bay. About 217 m² of floor and 485 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Warehouse design plans: six layouts, two economy, two standard and two luxury, from 168 to 317 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "warehouse design plans, warehouse floor plan, warehouse cost, warehouse bill of quantities, building plan presets, room by room estimate",
@@ -514,7 +514,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/guest-house",
     "title": "Guest House Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Guest House: ten letting rooms with lobby and kitchen. About 208 m² of floor and 655 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Guest House design plans: six layouts, two economy, two standard and two luxury, from 161 to 305 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "guest house design plans, guest house floor plan, guest house cost, guest house bill of quantities, building plan presets, room by room estimate",
@@ -561,7 +561,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/place-of-worship",
     "title": "Place of Worship Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Place of Worship: auditorium with vestibule and offices. About 268 m² of floor and 608 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Place of Worship design plans: six layouts, two economy, two standard and two luxury, from 207 to 392 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "place of worship design plans, place of worship floor plan, place of worship cost, place of worship bill of quantities, building plan presets, room by room estimate",
@@ -608,7 +608,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/mixed-use-block",
     "title": "Mixed Use Block Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Mixed Use Block: shops below, two bedroom flat above. About 116 m² of floor and 416 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Mixed Use Block design plans: six layouts, two economy, two standard and two luxury, from 90 to 169 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "mixed use block design plans, mixed use block floor plan, mixed use block cost, mixed use block bill of quantities, building plan presets, room by room estimate",
@@ -655,7 +655,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/1br-bungalow",
     "title": "1 Bedroom Bungalow Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "1 Bedroom Bungalow: single bedroom starter bungalow. About 38 m² of floor and 154 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "1 Bedroom Bungalow design plans: six layouts, two economy, two standard and two luxury, from 31 to 56 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "1 bedroom bungalow design plans, 1 bedroom bungalow floor plan, 1 bedroom bungalow cost, 1 bedroom bungalow bill of quantities, building plan presets, room by room estimate",
@@ -702,7 +702,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/2br-bungalow",
     "title": "2 Bedroom Bungalow Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "2 Bedroom Bungalow: compact two bedroom bungalow. About 61 m² of floor and 237 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "2 Bedroom Bungalow design plans: six layouts, two economy, two standard and two luxury, from 48 to 89 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "2 bedroom bungalow design plans, 2 bedroom bungalow floor plan, 2 bedroom bungalow cost, 2 bedroom bungalow bill of quantities, building plan presets, room by room estimate",
@@ -749,7 +749,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/4br-bungalow",
     "title": "4 Bedroom Bungalow Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "4 Bedroom Bungalow: wide four bedroom family bungalow. About 121 m² of floor and 434 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "4 Bedroom Bungalow design plans: six layouts, two economy, two standard and two luxury, from 95 to 177 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "4 bedroom bungalow design plans, 4 bedroom bungalow floor plan, 4 bedroom bungalow cost, 4 bedroom bungalow bill of quantities, building plan presets, room by room estimate",
@@ -796,7 +796,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/2br-duplex",
     "title": "2 Bedroom Duplex Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "2 Bedroom Duplex: two bedroom home over two floors. About 71 m² of floor and 272 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "2 Bedroom Duplex design plans: six layouts, two economy, two standard and two luxury, from 57 to 104 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "2 bedroom duplex design plans, 2 bedroom duplex floor plan, 2 bedroom duplex cost, 2 bedroom duplex bill of quantities, building plan presets, room by room estimate",
@@ -843,7 +843,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/3br-duplex",
     "title": "3 Bedroom Duplex Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "3 Bedroom Duplex: three bedroom duplex with family lounge. About 109 m² of floor and 424 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "3 Bedroom Duplex design plans: six layouts, two economy, two standard and two luxury, from 86 to 159 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "3 bedroom duplex design plans, 3 bedroom duplex floor plan, 3 bedroom duplex cost, 3 bedroom duplex bill of quantities, building plan presets, room by room estimate",
@@ -890,7 +890,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/5br-duplex",
     "title": "5 Bedroom Duplex Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "5 Bedroom Duplex: large five bedroom duplex. About 159 m² of floor and 609 m² of wall to finish. Room schedule with length, width and height for every space. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "5 Bedroom Duplex design plans: six layouts, two economy, two standard and two luxury, from 126 to 233 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "5 bedroom duplex design plans, 5 bedroom duplex floor plan, 5 bedroom duplex cost, 5 bedroom duplex bill of quantities, building plan presets, room by room estimate",
@@ -937,7 +937,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/2br-terrace",
     "title": "2 Bedroom Terrace Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "2 Bedroom Terrace: narrow frontage terrace home. About 57 m² of floor and 231 m² of wall to finish. Room schedule with length, width and height for every space. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "2 Bedroom Terrace design plans: six layouts, two economy, two standard and two luxury, from 47 to 83 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "2 bedroom terrace design plans, 2 bedroom terrace floor plan, 2 bedroom terrace cost, 2 bedroom terrace bill of quantities, building plan presets, room by room estimate",
@@ -984,7 +984,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/3br-terrace",
     "title": "3 Bedroom Terrace Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "3 Bedroom Terrace: three bedroom terrace with study. About 78 m² of floor and 299 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "3 Bedroom Terrace design plans: six layouts, two economy, two standard and two luxury, from 63 to 115 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "3 bedroom terrace design plans, 3 bedroom terrace floor plan, 3 bedroom terrace cost, 3 bedroom terrace bill of quantities, building plan presets, room by room estimate",
@@ -1031,7 +1031,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/4br-terrace",
     "title": "4 Bedroom Terrace Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "4 Bedroom Terrace: four bedroom terrace over three floors. About 98 m² of floor and 367 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "4 Bedroom Terrace design plans: six layouts, two economy, two standard and two luxury, from 77 to 143 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "4 bedroom terrace design plans, 4 bedroom terrace floor plan, 4 bedroom terrace cost, 4 bedroom terrace bill of quantities, building plan presets, room by room estimate",
@@ -1078,7 +1078,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/4br-semi-detached",
     "title": "4 Bedroom Semi-Detached Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "4 Bedroom Semi-Detached: semi-detached family house with garage. About 149 m² of floor and 525 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "4 Bedroom Semi-Detached design plans: six layouts, two economy, two standard and two luxury, from 117 to 218 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "4 bedroom semi-detached design plans, 4 bedroom semi-detached floor plan, 4 bedroom semi-detached cost, 4 bedroom semi-detached bill of quantities, building plan presets, room by room estimate",
@@ -1125,7 +1125,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/5br-detached",
     "title": "5 Bedroom Detached House Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "5 Bedroom Detached House: detached five bedroom house with study. About 177 m² of floor and 633 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "5 Bedroom Detached House design plans: six layouts, two economy, two standard and two luxury, from 138 to 259 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "5 bedroom detached house design plans, 5 bedroom detached house floor plan, 5 bedroom detached house cost, 5 bedroom detached house bill of quantities, building plan presets, room by room estimate",
@@ -1172,7 +1172,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/6br-mansion",
     "title": "6 Bedroom Mansion Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "6 Bedroom Mansion: large detached home with guest wing. About 258 m² of floor and 891 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "6 Bedroom Mansion design plans: six layouts, two economy, two standard and two luxury, from 200 to 378 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "6 bedroom mansion design plans, 6 bedroom mansion floor plan, 6 bedroom mansion cost, 6 bedroom mansion bill of quantities, building plan presets, room by room estimate",
@@ -1219,7 +1219,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/3br-penthouse",
     "title": "3 Bedroom Penthouse Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "3 Bedroom Penthouse: top floor apartment with terrace. About 114 m² of floor and 378 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "3 Bedroom Penthouse design plans: six layouts, two economy, two standard and two luxury, from 89 to 167 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "3 bedroom penthouse design plans, 3 bedroom penthouse floor plan, 3 bedroom penthouse cost, 3 bedroom penthouse bill of quantities, building plan presets, room by room estimate",
@@ -1266,7 +1266,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/2br-maisonette",
     "title": "2 Bedroom Maisonette Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "2 Bedroom Maisonette: two bedroom home with rooms on both floors. About 58 m² of floor and 224 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "2 Bedroom Maisonette design plans: six layouts, two economy, two standard and two luxury, from 46 to 85 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "2 bedroom maisonette design plans, 2 bedroom maisonette floor plan, 2 bedroom maisonette cost, 2 bedroom maisonette bill of quantities, building plan presets, room by room estimate",
@@ -1313,7 +1313,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/1br-apartment",
     "title": "1 Bedroom Apartment Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "1 Bedroom Apartment: one bedroom flat in a block. About 36 m² of floor and 144 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "1 Bedroom Apartment design plans: six layouts, two economy, two standard and two luxury, from 29 to 53 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "1 bedroom apartment design plans, 1 bedroom apartment floor plan, 1 bedroom apartment cost, 1 bedroom apartment bill of quantities, building plan presets, room by room estimate",
@@ -1360,7 +1360,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/2br-apartment",
     "title": "2 Bedroom Apartment Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "2 Bedroom Apartment: two bedroom flat with balcony. About 55 m² of floor and 211 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "2 Bedroom Apartment design plans: six layouts, two economy, two standard and two luxury, from 44 to 81 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "2 bedroom apartment design plans, 2 bedroom apartment floor plan, 2 bedroom apartment cost, 2 bedroom apartment bill of quantities, building plan presets, room by room estimate",
@@ -1407,7 +1407,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/3br-apartment",
     "title": "3 Bedroom Apartment Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "3 Bedroom Apartment: three bedroom flat with two baths. About 83 m² of floor and 306 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "3 Bedroom Apartment design plans: six layouts, two economy, two standard and two luxury, from 66 to 121 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "3 bedroom apartment design plans, 3 bedroom apartment floor plan, 3 bedroom apartment cost, 3 bedroom apartment bill of quantities, building plan presets, room by room estimate",
@@ -1454,7 +1454,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/4br-townhouse",
     "title": "4 Bedroom Townhouse Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "4 Bedroom Townhouse: four bedroom townhouse on three floors. About 114 m² of floor and 414 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "4 Bedroom Townhouse design plans: six layouts, two economy, two standard and two luxury, from 90 to 166 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "4 bedroom townhouse design plans, 4 bedroom townhouse floor plan, 4 bedroom townhouse cost, 4 bedroom townhouse bill of quantities, building plan presets, room by room estimate",
@@ -1501,7 +1501,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/studio",
     "title": "Studio Apartment Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Studio Apartment: single room living with kitchenette. About 22 m² of floor and 84 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Studio Apartment design plans: six layouts, two economy, two standard and two luxury, from 17 to 32 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "studio apartment design plans, studio apartment floor plan, studio apartment cost, studio apartment bill of quantities, building plan presets, room by room estimate",
@@ -1548,7 +1548,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/restaurant",
     "title": "Restaurant Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Restaurant: dining floor with commercial kitchen. About 109 m² of floor and 282 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Restaurant design plans: six layouts, two economy, two standard and two luxury, from 85 to 159 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "restaurant design plans, restaurant floor plan, restaurant cost, restaurant bill of quantities, building plan presets, room by room estimate",
@@ -1595,7 +1595,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/supermarket",
     "title": "Supermarket Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Supermarket: retail floor with tills and cold store. About 261 m² of floor and 428 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Supermarket design plans: six layouts, two economy, two standard and two luxury, from 203 to 381 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "supermarket design plans, supermarket floor plan, supermarket cost, supermarket bill of quantities, building plan presets, room by room estimate",
@@ -1642,7 +1642,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/showroom",
     "title": "Showroom Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Showroom: display floor with sales office. About 118 m² of floor and 287 m² of wall to finish. Room schedule with length, width and height for every space. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Showroom design plans: six layouts, two economy, two standard and two luxury, from 92 to 173 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "showroom design plans, showroom floor plan, showroom cost, showroom bill of quantities, building plan presets, room by room estimate",
@@ -1689,7 +1689,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/pharmacy",
     "title": "Pharmacy Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Pharmacy: dispensary with counselling room. About 43 m² of floor and 140 m² of wall to finish. Room schedule with length, width and height for every space. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Pharmacy design plans: six layouts, two economy, two standard and two luxury, from 34 to 63 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "pharmacy design plans, pharmacy floor plan, pharmacy cost, pharmacy bill of quantities, building plan presets, room by room estimate",
@@ -1736,7 +1736,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/hotel",
     "title": "Hotel Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Hotel: thirty room hotel with lobby and kitchen. About 715 m² of floor and 1960 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Hotel design plans: six layouts, two economy, two standard and two luxury, from 553 to 1044 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "hotel design plans, hotel floor plan, hotel cost, hotel bill of quantities, building plan presets, room by room estimate",
@@ -1783,7 +1783,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/bar-lounge",
     "title": "Bar and Lounge Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Bar and Lounge: bar floor with outdoor terrace. About 117 m² of floor and 326 m² of wall to finish. Room schedule with length, width and height for every space. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Bar and Lounge design plans: six layouts, two economy, two standard and two luxury, from 91 to 171 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "bar and lounge design plans, bar and lounge floor plan, bar and lounge cost, bar and lounge bill of quantities, building plan presets, room by room estimate",
@@ -1830,7 +1830,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/event-hall",
     "title": "Event Hall Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Event Hall: banquet hall with stage and service rooms. About 428 m² of floor and 878 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Event Hall design plans: six layouts, two economy, two standard and two luxury, from 332 to 627 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "event hall design plans, event hall floor plan, event hall cost, event hall bill of quantities, building plan presets, room by room estimate",
@@ -1877,7 +1877,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/laboratory",
     "title": "Laboratory Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Laboratory: science laboratory with prep room. About 98 m² of floor and 249 m² of wall to finish. Room schedule with length, width and height for every space. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Laboratory design plans: six layouts, two economy, two standard and two luxury, from 76 to 143 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "laboratory design plans, laboratory floor plan, laboratory cost, laboratory bill of quantities, building plan presets, room by room estimate",
@@ -1924,7 +1924,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/library",
     "title": "Library Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Library: reading floor with stacks and office. About 177 m² of floor and 340 m² of wall to finish. Room schedule with length, width and height for every space. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Library design plans: six layouts, two economy, two standard and two luxury, from 137 to 260 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "library design plans, library floor plan, library cost, library bill of quantities, building plan presets, room by room estimate",
@@ -1971,7 +1971,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/hospital-ward",
     "title": "Hospital Ward Block Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Hospital Ward Block: twenty bed ward with nurses station. About 408 m² of floor and 713 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Hospital Ward Block design plans: six layouts, two economy, two standard and two luxury, from 316 to 594 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "hospital ward block design plans, hospital ward block floor plan, hospital ward block cost, hospital ward block bill of quantities, building plan presets, room by room estimate",
@@ -2018,7 +2018,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/hostel-block",
     "title": "Hostel Block Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Hostel Block: ten bunk rooms with shared facilities. About 289 m² of floor and 906 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Hostel Block design plans: six layouts, two economy, two standard and two luxury, from 223 to 423 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "hostel block design plans, hostel block floor plan, hostel block cost, hostel block bill of quantities, building plan presets, room by room estimate",
@@ -2065,7 +2065,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/community-hall",
     "title": "Community Hall Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Community Hall: open hall with kitchenette and offices. About 218 m² of floor and 502 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Community Hall design plans: six layouts, two economy, two standard and two luxury, from 169 to 319 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "community hall design plans, community hall floor plan, community hall cost, community hall bill of quantities, building plan presets, room by room estimate",
@@ -2112,7 +2112,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/workshop",
     "title": "Workshop Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Workshop: work bay with tool store and office. About 117 m² of floor and 320 m² of wall to finish. Room schedule with length, width and height for every space. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Workshop design plans: six layouts, two economy, two standard and two luxury, from 91 to 171 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "workshop design plans, workshop floor plan, workshop cost, workshop bill of quantities, building plan presets, room by room estimate",
@@ -2159,7 +2159,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/factory-shed",
     "title": "Factory Shed Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Factory Shed: production floor with stores and offices. About 664 m² of floor and 1164 m² of wall to finish. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Factory Shed design plans: six layouts, two economy, two standard and two luxury, from 514 to 970 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "factory shed design plans, factory shed floor plan, factory shed cost, factory shed bill of quantities, building plan presets, room by room estimate",
@@ -2206,7 +2206,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/cold-store",
     "title": "Cold Store Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Cold Store: insulated cold room with ante room. About 65 m² of floor and 204 m² of wall to finish. Room schedule with length, width and height for every space. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Cold Store design plans: six layouts, two economy, two standard and two luxury, from 51 to 95 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "cold store design plans, cold store floor plan, cold store cost, cold store bill of quantities, building plan presets, room by room estimate",
@@ -2253,7 +2253,7 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/poultry-pen",
     "title": "Poultry Pen Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Poultry Pen: deep litter pen with feed store. About 230 m² of floor and 268 m² of wall to finish. Room schedule with length, width and height for every space. Six design plans, two economy, two standard and two luxury, each with a floor plan and a whole-building price.",
+    "description": "Poultry Pen design plans: six layouts, two economy, two standard and two luxury, from 178 to 336 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
     "keywords": "poultry pen design plans, poultry pen floor plan, poultry pen cost, poultry pen bill of quantities, building plan presets, room by room estimate",

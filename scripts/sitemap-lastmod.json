@@ -61,175 +61,175 @@
   },
   "/building-types/1br-apartment": {
     "lastmod": "2026-12-05",
-    "hash": "b4b415d9e4aa9d5f"
+    "hash": "a29499737c210625"
   },
   "/building-types/1br-bungalow": {
     "lastmod": "2026-12-05",
-    "hash": "b4c749014d467377"
+    "hash": "d5e63c5a89061eed"
   },
   "/building-types/2br-apartment": {
     "lastmod": "2026-12-05",
-    "hash": "cb082d887be6d96b"
+    "hash": "11c25aa82241cf97"
   },
   "/building-types/2br-bungalow": {
     "lastmod": "2026-12-05",
-    "hash": "3c93823ce853db17"
+    "hash": "eb98025ba0d9ec2f"
   },
   "/building-types/2br-duplex": {
     "lastmod": "2026-12-05",
-    "hash": "39196efabe46f7bc"
+    "hash": "95049e5526a903c7"
   },
   "/building-types/2br-maisonette": {
     "lastmod": "2026-12-05",
-    "hash": "e721156c93f74f9b"
+    "hash": "f17842277e2c30c7"
   },
   "/building-types/2br-terrace": {
     "lastmod": "2026-12-05",
-    "hash": "345e7e20276d62da"
+    "hash": "01beb4f8f4f39896"
   },
   "/building-types/3br-apartment": {
     "lastmod": "2026-12-05",
-    "hash": "02ca5a2d49d75971"
+    "hash": "a5a82029c00ed58d"
   },
   "/building-types/3br-duplex": {
     "lastmod": "2026-12-05",
-    "hash": "159f15c520666fc9"
+    "hash": "5e00c7f940173123"
   },
   "/building-types/3br-penthouse": {
     "lastmod": "2026-12-05",
-    "hash": "16415893deee3727"
+    "hash": "f2e8381376c18186"
   },
   "/building-types/3br-terrace": {
     "lastmod": "2026-12-05",
-    "hash": "6dd48b8c3279b367"
+    "hash": "b721d495d94a2f61"
   },
   "/building-types/4br-bungalow": {
     "lastmod": "2026-12-05",
-    "hash": "f31a4f9ffe1b1d85"
+    "hash": "b5a862b07f415ba4"
   },
   "/building-types/4br-semi-detached": {
     "lastmod": "2026-12-05",
-    "hash": "039c0f3ff31a05bf"
+    "hash": "0861c3d776fe9748"
   },
   "/building-types/4br-terrace": {
     "lastmod": "2026-12-05",
-    "hash": "f5f9c81665ce1be8"
+    "hash": "3c3f22b6018066a4"
   },
   "/building-types/4br-townhouse": {
     "lastmod": "2026-12-05",
-    "hash": "10747344e9ff8508"
+    "hash": "6b9ef4e4285aceb6"
   },
   "/building-types/5br-detached": {
     "lastmod": "2026-12-05",
-    "hash": "87cc4dec5274d4ec"
+    "hash": "843f57a00075f6a0"
   },
   "/building-types/5br-duplex": {
     "lastmod": "2026-12-05",
-    "hash": "b6c550b97b0b629c"
+    "hash": "8a9cef60b784cb99"
   },
   "/building-types/6br-mansion": {
     "lastmod": "2026-12-05",
-    "hash": "76a28468d00ba9e5"
+    "hash": "1c135a5b9cbfab76"
   },
   "/building-types/bar-lounge": {
     "lastmod": "2026-12-05",
-    "hash": "0403b5d3615ff651"
+    "hash": "973fbb58a3cf3e19"
   },
   "/building-types/clinic": {
     "lastmod": "2026-12-05",
-    "hash": "658988cd7e3903d3"
+    "hash": "3a35d9f177426122"
   },
   "/building-types/cold-store": {
     "lastmod": "2026-12-05",
-    "hash": "93975d7576f04b4b"
+    "hash": "f6e4d9a1b80fe004"
   },
   "/building-types/community-hall": {
     "lastmod": "2026-12-05",
-    "hash": "ee5f75ea2b19946b"
+    "hash": "1ee95a9f06519feb"
   },
   "/building-types/event-hall": {
     "lastmod": "2026-12-05",
-    "hash": "2bd369661cc53506"
+    "hash": "0d841b82b610c39a"
   },
   "/building-types/factory-shed": {
     "lastmod": "2026-12-05",
-    "hash": "b17b2ab26168ec69"
+    "hash": "f6a63467365a29e4"
   },
   "/building-types/guest-house": {
     "lastmod": "2026-12-05",
-    "hash": "c371a6db99e7c390"
+    "hash": "8446b333882e37c2"
   },
   "/building-types/hospital-ward": {
     "lastmod": "2026-12-05",
-    "hash": "22765ab824a5f6d2"
+    "hash": "8878636fb9bd2ab7"
   },
   "/building-types/hostel-block": {
     "lastmod": "2026-12-05",
-    "hash": "74dbf78c3043794d"
+    "hash": "b63725b8df41db81"
   },
   "/building-types/hotel": {
     "lastmod": "2026-12-05",
-    "hash": "05592fc14948680d"
+    "hash": "8cc940a0a6ae5415"
   },
   "/building-types/laboratory": {
     "lastmod": "2026-12-05",
-    "hash": "5bbdf746cb20549e"
+    "hash": "be7cee99e201d796"
   },
   "/building-types/library": {
     "lastmod": "2026-12-05",
-    "hash": "6ca1fc1b336422aa"
+    "hash": "15a13af3fd01f0c4"
   },
   "/building-types/mixed-use-block": {
     "lastmod": "2026-12-05",
-    "hash": "0e32bcfe41282965"
+    "hash": "18d4a1e6bcb74b45"
   },
   "/building-types/office-suite": {
     "lastmod": "2026-12-05",
-    "hash": "f8c2b3b45213c3ad"
+    "hash": "20b7ab68346e1a6a"
   },
   "/building-types/pharmacy": {
     "lastmod": "2026-12-05",
-    "hash": "334c7672b2731f9c"
+    "hash": "70c82ad52164c659"
   },
   "/building-types/place-of-worship": {
     "lastmod": "2026-12-05",
-    "hash": "fc7d918db07104c9"
+    "hash": "c4f363edb36f9c06"
   },
   "/building-types/poultry-pen": {
     "lastmod": "2026-12-05",
-    "hash": "6b3de1895b7bf8b3"
+    "hash": "46c514e9ae30ae16"
   },
   "/building-types/restaurant": {
     "lastmod": "2026-12-05",
-    "hash": "75e1af5699e7e935"
+    "hash": "f19f9835bdce14c7"
   },
   "/building-types/school-block": {
     "lastmod": "2026-12-05",
-    "hash": "e5f33f11b1053258"
+    "hash": "e5536cb80e066e64"
   },
   "/building-types/shop-unit": {
     "lastmod": "2026-12-05",
-    "hash": "dd08a3362713f22b"
+    "hash": "99c0a3b8ef2d0a10"
   },
   "/building-types/showroom": {
     "lastmod": "2026-12-05",
-    "hash": "4146ea93f0d84e49"
+    "hash": "60e83a09ca65433b"
   },
   "/building-types/studio": {
     "lastmod": "2026-12-05",
-    "hash": "8c12e4faa0a5acb4"
+    "hash": "277f2be732012acf"
   },
   "/building-types/supermarket": {
     "lastmod": "2026-12-05",
-    "hash": "4233b8168a08c795"
+    "hash": "67ce521fcf3e0b40"
   },
   "/building-types/warehouse": {
     "lastmod": "2026-12-05",
-    "hash": "14974a50861714c8"
+    "hash": "dd4b5699c78da245"
   },
   "/building-types/workshop": {
     "lastmod": "2026-12-05",
-    "hash": "f8df6ac5c8b4c35a"
+    "hash": "c0d6f00a2351be0e"
   },
   "/building-typology-comparison": {
     "lastmod": "2026-12-05",
@@ -353,7 +353,7 @@
   },
   "/drywall-calculator": {
     "lastmod": "2026-12-05",
-    "hash": "51551336f15ca1ce"
+    "hash": "94f72ebce4c9a339"
   },
   "/earthworks-cut-fill": {
     "lastmod": "2026-12-05",
