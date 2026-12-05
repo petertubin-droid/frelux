@@ -58,9 +58,11 @@ describe("plan geometry", () => {
     }
   });
 
-  it("puts bedrooms on both sides of the lobby", () => {
+  // Two bedrooms sit at either end of a short lobby, the way the owner's
+  // reference plan has them; from three up they fold either side of it.
+  it("puts bedrooms on both sides of the lobby once there are three", () => {
     for (const { type, plan } of plans.filter(
-      (entry) => entry.type.bedrooms >= 2,
+      (entry) => entry.type.bedrooms >= 3,
     )) {
       const { placed } = plan.geometry;
       const lobby = placed.find((room) => room.room.spaceType === "corridor");
