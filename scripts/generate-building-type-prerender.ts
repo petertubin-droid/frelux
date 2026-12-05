@@ -16,6 +16,9 @@ import {
   buildingTypeWallAreaM2,
 } from "../src/lib/measurement/building-type-catalogue";
 import { SITE_URL } from "./lib/site-url.mjs";
+import { buildPlanSpecifications } from "../src/lib/plans/plan-presets";
+import { planSvg } from "../src/lib/plans/plan-svg";
+import { planPrices } from "../src/lib/plans/plan-pricing";
 
 const round = (value: number, digits = 1) =>
   Number.isFinite(value) ? value.toFixed(digits) : "0";
@@ -49,6 +52,57 @@ const calculatorLinks = [
 ]
   .map(([label, path]) => `<li><a href="${path}">${label}</a></li>`)
   .join("");
+
+/**
+ * The six design plans, written as plain HTML so a crawler reads the same house
+ * a visitor sees: the drawing, the schedule behind it and the price the
+ * estimator returns for it.
+ */
+function plansSection(type: (typeof BUILDING_TYPE_CATALOGUE)[number]): string {
+  const plans = buildPlanSpecifications(type);
+  // planPrices returns one entry per plan, in plan order, with a null price
+  // when a market cannot cost that plan.
+  const priced = new Map(
+    planPrices(plans, "NG").map((entry) => [entry.plan.id, entry.price]),
+  );
+  const cards = plans
+    .map((plan) => {
+      const price = priced.get(plan.id) ?? null;
+      const rooms = plan.rooms
+        .map((room) => `${room.label} ${room.lengthM} x ${room.widthM} m`)
+        .join(", ");
+      const openings = plan.openings
+        .map(
+          (o) =>
+            `${o.code} ${o.label} ${o.widthMm} x ${o.heightMm} mm x ${o.quantity}`,
+        )
+        .join("; ");
+      const openingCount = plan.openings.reduce((n, o) => n + o.quantity, 0);
+      return (
+        `<article id="plan-${plan.id}">` +
+        `<h3>${plan.name}</h3>` +
+        `<p>${plan.summary}</p>` +
+        planSvg(plan) +
+        `<p>${plan.floorAreaM2} m² of floor, ${plan.rooms.length} spaces, ` +
+        `${plan.walls.find((w) => w.kind === "external")?.lengthM ?? 0} m external wall and ` +
+        `${plan.walls.find((w) => w.kind === "internal")?.lengthM ?? 0} m of partitions, ` +
+        `${openingCount} openings.</p>` +
+        (price
+          ? `<p>Whole building, priced stage by stage: ${price.symbol}${Math.round(price.total).toLocaleString("en-NG")}.</p>`
+          : "") +
+        `<p>Rooms: ${rooms}.</p>` +
+        `<p>Openings: ${openings}.</p>` +
+        `</article>`
+      );
+    })
+    .join("");
+  return (
+    `<h2>Six design plans for a ${type.label.toLowerCase()}</h2>` +
+    `<p>Two economy, two standard and two luxury layouts, each a full room schedule that feeds every FRELUX calculator at once. ` +
+    `The prices are the whole building for the reference market, priced stage by stage from the same engines as the estimators.</p>` +
+    cards
+  );
+}
 
 function typeContent(type: (typeof BUILDING_TYPE_CATALOGUE)[number]): string {
   const floorArea = buildingTypeFloorAreaM2(type);
@@ -96,7 +150,7 @@ export const buildingTypeRoutes = [
     changefreq: "monthly",
     content:
       `<h1>Building types</h1>` +
-      `<p>${BUILDING_TYPE_CATALOGUE.length} building types with full room schedules for residential, commercial, hospitality, institutional and industrial buildings. Each type carries length, width and height for every room, so the calculators measure walls and floors the way the building is laid out. Sizes scale to the market you select.</p>` +
+      `<p>${BUILDING_TYPE_CATALOGUE.length} building types with full room schedules for residential, commercial, hospitality, institutional and industrial buildings. Each type carries length, width and height for every room, so the calculators measure walls and floors the way the building is laid out. Sizes scale to the market you select. Every type carries six design plans, two economy, two standard and two luxury, each with its own floor plan drawing and a whole-building price.</p>` +
       BUILDING_TYPE_CATALOGUE.map(
         (type) =>
           `<h2>${BUILDING_CATEGORY_LABELS[type.category]}</h2>` +
@@ -132,7 +186,15 @@ export const buildingTypeRoutes = [
         `${type.label}: ${type.description}. Room schedule with length, width and height for each space.`,
       priority: "0.8",
       changefreq: "monthly",
-      content: typeContent(type),
+      keywords: [
+        `${type.label.toLowerCase()} design plans`,
+        `${type.label.toLowerCase()} floor plan`,
+        `${type.label.toLowerCase()} cost`,
+        `${type.label.toLowerCase()} bill of quantities`,
+        "building plan presets",
+        "room by room estimate",
+      ].join(", "),
+      content: typeContent(type) + plansSection(type),
       structuredData: [
         {
           "@context": "https://schema.org",

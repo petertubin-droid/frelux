@@ -16,6 +16,8 @@ import {
 } from "@/lib/measurement/building-type-catalogue";
 import AdSlot from "@/components/ui/AdSlot";
 import { jsonLdScript } from "@/lib/structured-data";
+import PlanGallery from "@/components/plans/PlanGallery";
+import { buildPlanSpecifications } from "@/lib/plans/plan-presets";
 import { useAreaUnit, useMarketAreaUnit } from "@/lib/use-length-unit";
 
 const CALCULATORS = [
@@ -60,11 +62,22 @@ export default function BuildingTypeDetail() {
 
   const summary = type ? buildingTypeProgrammeSummary(type.key) : null;
 
+  const plans = type ? buildPlanSpecifications(type) : [];
+  const planAreas = plans.map((plan) => `${Math.round(plan.floorAreaM2)} m²`);
+
   useSeo(
     type && summary
       ? {
           title: summary.title,
-          description: summary.description,
+          description: `${summary.description} Six design plans, ${planAreas[0]} to ${planAreas[planAreas.length - 1]}, each priced stage by stage.`,
+          keywords: [
+            `${type.label.toLowerCase()} design plans`,
+            `${type.label.toLowerCase()} floor plan`,
+            `${type.label.toLowerCase()} cost`,
+            `${type.label.toLowerCase()} bill of quantities`,
+            "building plan presets",
+            "room by room estimate",
+          ].join(", "),
           canonicalPath: `/building-types/${type.key}`,
         }
       : {
@@ -260,6 +273,8 @@ export default function BuildingTypeDetail() {
             ))}
           </div>
         </section>
+
+        <PlanGallery plans={plans} typeKey={type.key} />
 
         <section className="mt-10">
           <h2 className="text-xl font-semibold text-foreground">

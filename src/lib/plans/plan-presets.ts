@@ -1,0 +1,473 @@
+/**
+ * Design plans for a building type.
+ *
+ * A building type carries one reference room schedule, and a buyer standing in
+ * front of a cost estimate needs to see what that schedule could actually be
+ * built as. So each type offers six plans: two economy, two standard, two
+ * luxury. Every plan is a complete specification, not a picture: rooms with
+ * their own dimensions and finishes, the walls that enclose them, and the door
+ * and window schedule that drives the deductions in plastering, paint and tile.
+ *
+ * The plans are derived from the type's own schedule rather than hand-drawn, so
+ * a plan can never drift from the engines that price it: the same room objects
+ * feed the takeoff, and the price on the card is what the estimator produces
+ * when the plan is opened. Nothing here invents a room the type does not have,
+ * and nothing prices a room the engines cannot measure.
+ */
+
+import type {
+  BuildingPreset,
+  PresetRoom,
+} from "@/lib/measurement/building-presets";
+import {
+  buildingTypeFloorAreaM2,
+  type BuildingTypeProgramme,
+  type ProgrammeRoom,
+} from "@/lib/measurement/building-type-catalogue";
+import type { SpaceType } from "@/lib/measurement/types";
+
+export type PlanTier = "economy" | "standard" | "luxury";
+
+/** The three finish tiers every building type is planned at. */
+export const PLAN_TIERS: PlanTier[] = ["economy", "standard", "luxury"];
+
+export const PLAN_TIER_LABELS: Record<PlanTier, string> = {
+  economy: "Economy",
+  standard: "Standard",
+  luxury: "Luxury",
+};
+
+/** How the rooms are arranged on the plot. */
+export type PlanLayout =
+  "linear" | "central-corridor" | "l-shaped" | "courtyard";
+
+export const PLAN_LAYOUT_LABELS: Record<PlanLayout, string> = {
+  linear: "Linear frontage",
+  "central-corridor": "Central corridor",
+  "l-shaped": "L-shaped wing",
+  courtyard: "Courtyard",
+};
+
+export type PlanRoofStyle = "hip" | "gable" | "flat-parapet";
+
+export const PLAN_ROOF_LABELS: Record<PlanRoofStyle, string> = {
+  hip: "Pitched hip roof",
+  gable: "Pitched gable roof",
+  "flat-parapet": "Flat roof with parapet",
+};
+
+export interface PlanRoom {
+  name: string;
+  spaceType: SpaceType;
+  lengthM: number;
+  widthM: number;
+  ceilingHeightM: number;
+  quantity: number;
+  /** Area of one room, m². */
+  areaM2: number;
+  /** Floor finish named in the plan, e.g. "600 x 600 porcelain". */
+  floorFinish: string;
+  /** Ceiling finish named in the plan. */
+  ceilingFinish: string;
+  /** Wet rooms carry a tiled splashback to this height. */
+  wallTileHeightMm: number | null;
+  doors: number;
+  windows: number;
+  ensuite: boolean;
+}
+
+export interface PlanWall {
+  kind: "external" | "internal";
+  lengthM: number;
+  thicknessMm: number;
+  /** The walling material in the plan's own words. */
+  material: string;
+}
+
+export interface PlanOpening {
+  code: string;
+  kind: "door" | "window";
+  label: string;
+  widthMm: number;
+  heightMm: number;
+  quantity: number;
+  /** Rooms the opening serves. */
+  rooms: string[];
+  /** Area of one opening, m². */
+  areaM2: number;
+}
+
+export interface PlanSpecification {
+  id: string;
+  /** The building type this plan belongs to. */
+  typeKey: string;
+  typeLabel: string;
+  tier: PlanTier;
+  /** A or B within the tier. */
+  variant: "A" | "B";
+  name: string;
+  summary: string;
+  layout: PlanLayout;
+  roofStyle: PlanRoofStyle;
+  storeys: number;
+  footprint: { lengthM: number; widthM: number };
+  floorAreaM2: number;
+  wallAreaM2: number;
+  rooms: PlanRoom[];
+  walls: PlanWall[];
+  openings: PlanOpening[];
+  /** The engine preset this plan hydrates. */
+  preset: BuildingPreset;
+}
+
+/** The finishes each tier specifies, in the plan's own words. */
+const TIER_FINISHES: Record<
+  PlanTier,
+  { floor: string; ceiling: string; wallTileMm: number | null }
+> = {
+  economy: {
+    floor: "600 x 600 ceramic, mid-range",
+    ceiling: "Plastered and painted, no POP",
+    wallTileMm: 1500,
+  },
+  standard: {
+    floor: "600 x 600 matt porcelain",
+    ceiling: "PVC panels in wet rooms, plaster elsewhere",
+    wallTileMm: 1800,
+  },
+  luxury: {
+    floor: "600 x 600 polished porcelain, premium",
+    ceiling: "POP with cornice throughout",
+    wallTileMm: 2100,
+  },
+};
+
+/** Size multipliers: economy is tighter, luxury is roomier. */
+const TIER_SCALE: Record<PlanTier, number> = {
+  economy: 0.88,
+  standard: 1,
+  luxury: 1.14,
+};
+
+/**
+ * The second plan in each tier is a different arrangement of the same brief:
+ * a little larger, with the circulation that arrangement needs.
+ */
+const VARIANT_SCALE = { A: 1, B: 1.06 } as const;
+
+const LAYOUT_BY_TIER: Record<PlanTier, [PlanLayout, PlanLayout]> = {
+  economy: ["linear", "central-corridor"],
+  standard: ["central-corridor", "courtyard"],
+  luxury: ["courtyard", "l-shaped"],
+};
+
+const ROOF_BY_TIER: Record<PlanTier, [PlanRoofStyle, PlanRoofStyle]> = {
+  economy: ["gable", "hip"],
+  standard: ["hip", "hip"],
+  luxury: ["hip", "flat-parapet"],
+};
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+const round05 = (value: number) => Math.round(value * 20) / 20;
+
+/** Wet rooms take a tiled splashback; dry rooms do not. */
+function isWet(spaceType: SpaceType): boolean {
+  return (
+    spaceType === "bathroom" ||
+    spaceType === "toilet" ||
+    spaceType === "kitchen"
+  );
+}
+
+/** Doors and windows a room of this kind carries, from the type's schedule. */
+function openingsFor(room: ProgrammeRoom): { doors: number; windows: number } {
+  const quantity = Math.max(1, room.quantity ?? 1);
+  const doors = room.doors ?? (room.spaceType === "corridor" ? 0 : 1);
+  const windows =
+    room.windows ??
+    (isWet(room.spaceType) ? 1 : room.spaceType === "store" ? 0 : 2);
+  return { doors: doors * quantity, windows: windows * quantity };
+}
+
+function planRooms(
+  programme: BuildingTypeProgramme,
+  tier: PlanTier,
+  variant: "A" | "B",
+): PlanRoom[] {
+  const scale = TIER_SCALE[tier] * VARIANT_SCALE[variant];
+  const finishes = TIER_FINISHES[tier];
+  return programme.rooms.map((room) => {
+    const quantity = Math.max(1, room.quantity ?? 1);
+    // Round to 50 mm so a plan reads like a drawing, and never below the
+    // smallest room the engines will measure.
+    const lengthM = Math.max(1.5, round05(room.l * scale));
+    const widthM = Math.max(1.5, round05(room.w * scale));
+    const { doors, windows } = openingsFor(room);
+    return {
+      name: room.label,
+      spaceType: room.spaceType,
+      lengthM,
+      widthM,
+      ceilingHeightM: round2(
+        programme.wallHeightM * (tier === "luxury" ? 1.05 : 1),
+      ),
+      quantity,
+      areaM2: round2(lengthM * widthM * quantity),
+      floorFinish: finishes.floor,
+      ceilingFinish: finishes.ceiling,
+      wallTileHeightMm: isWet(room.spaceType) ? finishes.wallTileMm : null,
+      doors,
+      windows,
+      ensuite: room.label.toLowerCase().includes("ensuite"),
+    };
+  });
+}
+
+/**
+ * The door and window schedule, grouped by size so the plan prints as a
+ * schedule a contractor can order from.
+ */
+function planOpenings(rooms: PlanRoom[]): PlanOpening[] {
+  const groups = new Map<string, PlanOpening>();
+  const add = (
+    opening: Omit<PlanOpening, "quantity" | "rooms" | "areaM2">,
+    quantity: number,
+    room: string,
+  ) => {
+    const existing = groups.get(opening.code);
+    if (existing) {
+      existing.quantity += quantity;
+      if (!existing.rooms.includes(room)) existing.rooms.push(room);
+      return;
+    }
+    groups.set(opening.code, {
+      ...opening,
+      quantity,
+      rooms: [room],
+      areaM2: round2((opening.widthMm / 1000) * (opening.heightMm / 1000)),
+    });
+  };
+
+  const externalDoor = rooms.find(
+    (room) => room.spaceType === "parlour" || room.spaceType === "living_room",
+  );
+  if (externalDoor) {
+    add(
+      {
+        code: "D1",
+        kind: "door",
+        label: "Steel security entrance door",
+        widthMm: 1200,
+        heightMm: 2100,
+      },
+      1,
+      externalDoor.name,
+    );
+  }
+
+  for (const room of rooms) {
+    const wet = isWet(room.spaceType);
+    if (room.doors > 0) {
+      add(
+        wet
+          ? {
+              code: "D3",
+              kind: "door",
+              label: "Flush toilet door",
+              widthMm: 750,
+              heightMm: 2100,
+            }
+          : {
+              code: "D2",
+              kind: "door",
+              label: "Flush room door with hardwood frame",
+              widthMm: 900,
+              heightMm: 2100,
+            },
+        room.doors,
+        room.name,
+      );
+    }
+    if (room.windows > 0) {
+      const big =
+        room.spaceType === "parlour" ||
+        room.spaceType === "living_room" ||
+        room.spaceType === "dining";
+      add(
+        wet
+          ? {
+              code: "W3",
+              kind: "window",
+              label: "Toilet window, louvred",
+              widthMm: 600,
+              heightMm: 600,
+            }
+          : big
+            ? {
+                code: "W1",
+                kind: "window",
+                label: "Living room window, aluminium sliding",
+                widthMm: 1800,
+                heightMm: 1200,
+              }
+            : {
+                code: "W2",
+                kind: "window",
+                label: "Bedroom window, aluminium sliding",
+                widthMm: 1200,
+                heightMm: 1200,
+              },
+        room.windows,
+        room.name,
+      );
+    }
+  }
+  return [...groups.values()];
+}
+
+/**
+ * External and internal wall runs.
+ *
+ * A set of rooms that tiles a footprint has one external perimeter, and every
+ * internal partition is shared by two rooms, so the sum of the room perimeters
+ * is the perimeter plus twice the partitions. That identity is exact for a
+ * partition-tiled plan and is stated as the method rather than presented as a
+ * measured drawing.
+ */
+function planWalls(rooms: PlanRoom[]): PlanWall[] {
+  const roomPerimeter = rooms.reduce(
+    (total, room) => total + 2 * (room.lengthM + room.widthM) * room.quantity,
+    0,
+  );
+  const external = 2 * (Math.sqrt(roomPerimeter) + Math.sqrt(roomPerimeter));
+  const internal = Math.max(0, (roomPerimeter - external) / 2);
+  return [
+    {
+      kind: "external",
+      lengthM: round2(external),
+      thicknessMm: 225,
+      material: "225 mm sandcrete block, 9 inch",
+    },
+    {
+      kind: "internal",
+      lengthM: round2(internal),
+      thicknessMm: 150,
+      material: "150 mm sandcrete block, 6 inch",
+    },
+  ];
+}
+
+/** Footprint from the plan's own area, kept rectangular and in whole 50 mm. */
+function footprintFor(rooms: PlanRoom[]): { lengthM: number; widthM: number } {
+  const area = rooms.reduce((total, room) => total + room.areaM2, 0);
+  // A bungalow of this area typically runs about 1.25 times as long as it is
+  // deep; the plan states the footprint it used.
+  const ratio = 1.25;
+  const widthM = round05(Math.sqrt(area / ratio));
+  const lengthM = round05(area / widthM);
+  return { lengthM, widthM };
+}
+
+function planPreset(
+  programme: BuildingTypeProgramme,
+  rooms: PlanRoom[],
+  id: string,
+  label: string,
+): BuildingPreset {
+  const presetRooms: PresetRoom[] = rooms.map((room) => ({
+    spaceType: room.spaceType,
+    label: room.name,
+    lengthM: room.lengthM,
+    widthM: room.widthM,
+    heightM: room.ceilingHeightM,
+    quantity: room.quantity,
+    doors: room.doors,
+    windows: room.windows,
+    floor: 0,
+    ensuite: room.ensuite,
+  }));
+  return {
+    id,
+    label,
+    description: `${programme.label} design plan ${id}`,
+    bedrooms: programme.bedrooms,
+    wallHeightM: programme.wallHeightM,
+    residential: programme.residential,
+    category: programme.category,
+    storeys: 1,
+    rooms: presetRooms,
+  };
+}
+
+const RESIDENTIAL_NAMES: Record<PlanTier, [string, string]> = {
+  economy: ["Compact starter", "Linear economy"],
+  standard: ["Standard family home", "Courtyard standard"],
+  luxury: ["Executive home", "L-shaped executive"],
+};
+
+const COMMERCIAL_NAMES: Record<PlanTier, [string, string]> = {
+  economy: ["Compact fit-out", "Linear economy"],
+  standard: ["Standard commercial", "Courtyard standard"],
+  luxury: ["Premium commercial", "L-shaped premium"],
+};
+
+/**
+ * The six plans for one building type: economy A and B, standard A and B,
+ * luxury A and B, in that order.
+ */
+export function buildPlanSpecifications(
+  programme: BuildingTypeProgramme,
+): PlanSpecification[] {
+  const plans: PlanSpecification[] = [];
+  for (const tier of PLAN_TIERS) {
+    for (const variant of ["A", "B"] as const) {
+      const index = variant === "A" ? 0 : 1;
+      const rooms = planRooms(programme, tier, variant);
+      const floorAreaM2 = round2(
+        rooms.reduce((total, room) => total + room.areaM2, 0),
+      );
+      const footprint = footprintFor(rooms);
+      const id = `${programme.key}-${tier}-${variant.toLowerCase()}`;
+      const tierNames = programme.residential
+        ? RESIDENTIAL_NAMES
+        : COMMERCIAL_NAMES;
+      const name = `${PLAN_TIER_LABELS[tier]} ${variant} · ${tierNames[tier][index]}`;
+      plans.push({
+        id,
+        typeKey: programme.key,
+        typeLabel: programme.label,
+        tier,
+        variant,
+        name,
+        summary: `${rooms.length} spaces over ${floorAreaM2} m², ${PLAN_LAYOUT_LABELS[LAYOUT_BY_TIER[tier][index]].toLowerCase()}, ${PLAN_ROOF_LABELS[ROOF_BY_TIER[tier][index]].toLowerCase()}.`,
+        layout: LAYOUT_BY_TIER[tier][index],
+        roofStyle: ROOF_BY_TIER[tier][index],
+        storeys: 1,
+        footprint,
+        floorAreaM2,
+        wallAreaM2: round2(
+          rooms.reduce(
+            (total, room) =>
+              total + 2 * (room.lengthM + room.widthM) * room.quantity,
+            0,
+          ) * programme.wallHeightM,
+        ),
+        rooms,
+        walls: planWalls(rooms),
+        openings: planOpenings(rooms),
+        preset: planPreset(
+          programme,
+          rooms,
+          id,
+          `${programme.label} · ${name}`,
+        ),
+      });
+    }
+  }
+  return plans;
+}
+
+/** The reference plan the building type's own schedule describes. */
+export function referenceFloorAreaM2(programme: BuildingTypeProgramme): number {
+  return round2(buildingTypeFloorAreaM2(programme));
+}

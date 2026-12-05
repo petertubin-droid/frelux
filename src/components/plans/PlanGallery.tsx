@@ -1,0 +1,262 @@
+/**
+ * The six design plans for a building type.
+ *
+ * Each card is a house, not a price: the drawing comes from the same room
+ * rectangles the engines measure, the schedule underneath names every space,
+ * and the figure is what the estimator returns when the plan is opened. A
+ * visitor who has no drawings yet can pick a size and see the cost of it before
+ * spending anything.
+ */
+
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  BedDouble,
+  DoorOpen,
+  Ruler,
+  SquareStack,
+} from "lucide-react";
+
+import { formatByCode } from "@/lib/international/currency-format";
+import { useMarket } from "@/lib/international/market-context";
+import {
+  PLAN_LAYOUT_LABELS,
+  PLAN_ROOF_LABELS,
+  PLAN_TIER_LABELS,
+  type PlanSpecification,
+  type PlanTier,
+} from "@/lib/plans/plan-presets";
+import { planPrices } from "@/lib/plans/plan-pricing";
+import { planSvg } from "@/lib/plans/plan-svg";
+
+const TIER_STYLE: Record<PlanTier, string> = {
+  economy:
+    "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  standard: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
+  luxury:
+    "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+};
+
+interface Props {
+  plans: PlanSpecification[];
+  /** The building type page this gallery sits on. */
+  typeKey: string;
+}
+
+export default function PlanGallery({ plans, typeKey }: Props) {
+  const { marketCode } = useMarket();
+  const priced = useMemo(
+    () => planPrices(plans, marketCode),
+    [plans, marketCode],
+  );
+  const [open, setOpen] = useState<string | null>(plans[0]?.id ?? null);
+
+  return (
+    <section
+      id="design-plans"
+      aria-labelledby="design-plans-heading"
+      className="mt-16"
+    >
+      <div className="mx-auto max-w-6xl">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-purple">
+          Six plans, one building type
+        </p>
+        <h2
+          id="design-plans-heading"
+          className="mt-2 font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+        >
+          Choose the layout you want to build
+        </h2>
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          Two economy layouts, two standard and two luxury. Every plan carries
+          its own room sizes, wall runs and door and window schedule, and every
+          price is the takeoff the estimator produces for that plan in your
+          market, not a rounded guess.
+        </p>
+
+        <div className="mt-8 grid gap-5 lg:grid-cols-2">
+          {priced.map(({ plan, price }) => {
+            const isOpen = open === plan.id;
+            const doors = plan.openings
+              .filter((opening) => opening.kind === "door")
+              .reduce((total, opening) => total + opening.quantity, 0);
+            const windows = plan.openings
+              .filter((opening) => opening.kind === "window")
+              .reduce((total, opening) => total + opening.quantity, 0);
+            return (
+              <article
+                key={plan.id}
+                id={plan.id}
+                className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md dark:border-white/10"
+              >
+                <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4 dark:border-white/10">
+                  <div>
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.1em] ${TIER_STYLE[plan.tier]}`}
+                    >
+                      {PLAN_TIER_LABELS[plan.tier]}
+                    </span>
+                    <h3 className="mt-2 font-display text-lg font-bold text-foreground">
+                      {plan.name}
+                    </h3>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {plan.summary}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-display text-xl font-bold tabular-nums text-foreground">
+                      {price
+                        ? formatByCode(price.total, price.currency)
+                        : "Pricing pending"}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {price
+                        ? `${formatByCode(price.perM2, price.currency)} per m²`
+                        : "this market has no book yet"}
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  className="bg-muted/30 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+                  dangerouslySetInnerHTML={{ __html: planSvg(plan) }}
+                />
+
+                <dl className="grid grid-cols-2 gap-px border-y border-border bg-border text-sm sm:grid-cols-4 dark:border-white/10">
+                  {[
+                    {
+                      icon: SquareStack,
+                      label: "Floor",
+                      value: `${plan.floorAreaM2} m²`,
+                    },
+                    {
+                      icon: Ruler,
+                      label: "Footprint",
+                      value: `${plan.footprint.lengthM} × ${plan.footprint.widthM} m`,
+                    },
+                    {
+                      icon: BedDouble,
+                      label: "Spaces",
+                      value: `${plan.rooms.reduce((total, room) => total + room.quantity, 0)}`,
+                    },
+                    {
+                      icon: DoorOpen,
+                      label: "Openings",
+                      value: `${doors} doors, ${windows} windows`,
+                    },
+                  ].map(({ icon: Icon, label, value }) => (
+                    <div key={label} className="bg-card px-4 py-3">
+                      <dt className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+                        <Icon className="h-3.5 w-3.5" aria-hidden />
+                        {label}
+                      </dt>
+                      <dd className="mt-1 font-semibold tabular-nums text-foreground">
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <div className="px-5 py-4">
+                  <button
+                    type="button"
+                    onClick={() => setOpen(isOpen ? null : plan.id)}
+                    aria-expanded={isOpen}
+                    aria-controls={`${plan.id}-schedule`}
+                    className="text-xs font-semibold uppercase tracking-[0.1em] text-brand-purple hover:underline"
+                  >
+                    {isOpen
+                      ? "Hide the schedule"
+                      : "Room, wall and opening schedule"}
+                  </button>
+
+                  {isOpen ? (
+                    <div
+                      id={`${plan.id}-schedule`}
+                      className="mt-4 space-y-4 text-sm"
+                    >
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                          Rooms
+                        </p>
+                        <ul className="mt-2 divide-y divide-border dark:divide-white/10">
+                          {plan.rooms.map((room) => (
+                            <li
+                              key={room.name}
+                              className="flex items-baseline justify-between gap-3 py-1.5"
+                            >
+                              <span className="text-foreground">
+                                {room.name}
+                                {room.quantity > 1 ? ` × ${room.quantity}` : ""}
+                              </span>
+                              <span className="tabular-nums text-muted-foreground">
+                                {room.lengthM} × {room.widthM} m · {room.areaM2}{" "}
+                                m²
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                            Walls
+                          </p>
+                          {plan.walls.map((wall) => (
+                            <p
+                              key={wall.kind}
+                              className="mt-1 text-muted-foreground"
+                            >
+                              {wall.lengthM} m {wall.kind}, {wall.material}
+                            </p>
+                          ))}
+                        </div>
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                            Openings
+                          </p>
+                          {plan.openings.map((opening) => (
+                            <p
+                              key={opening.code}
+                              className="mt-1 text-muted-foreground"
+                            >
+                              {opening.code} {opening.label}, {opening.widthMm}{" "}
+                              × {opening.heightMm} mm × {opening.quantity}
+                            </p>
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {PLAN_LAYOUT_LABELS[plan.layout]} ·{" "}
+                        {PLAN_ROOF_LABELS[plan.roofStyle]} ·{" "}
+                        {plan.rooms[0]?.floorFinish} ·{" "}
+                        {plan.rooms[0]?.ceilingFinish}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  <Link
+                    to={`/build-to-roof-estimator?plan=${plan.id}&type=${typeKey}`}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-brand-purple px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-purple/90"
+                  >
+                    Estimate this plan
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
+          Plans are derived from the building type's own room schedule, so the
+          drawing, the schedule and the price all describe the same house. Sizes
+          are a starting point: change any room in the estimator and the takeoff
+          follows. Need stamped architectural and structural drawings for the
+          plan you pick? Post the job to a verified architect.
+        </p>
+      </div>
+    </section>
+  );
+}
