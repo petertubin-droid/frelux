@@ -12,7 +12,11 @@ import { BUILDING_TYPE_CATALOGUE } from "@/lib/measurement/building-type-catalog
 import { buildPlanSpecifications, PLAN_TIERS } from "@/lib/plans/plan-presets";
 import { planSvg } from "@/lib/plans/plan-svg";
 import { planPrice } from "@/lib/plans/plan-pricing";
-import { resolvePlanFromQuery } from "@/lib/plans/plan-handoff";
+import {
+  planRoofInput,
+  planSeedFromQuery,
+  resolvePlanFromQuery,
+} from "@/lib/plans/plan-handoff";
 
 describe("design plans", () => {
   it("gives every building type six plans, two per tier", () => {
@@ -86,5 +90,29 @@ describe("design plans", () => {
     expect(resolvePlanFromQuery("2br-bungalow", plan.id)?.id).toBe(plan.id);
     expect(resolvePlanFromQuery("2br-bungalow", "not-a-plan")).toBeNull();
     expect(resolvePlanFromQuery(null, plan.id)).toBeNull();
+  });
+
+  it("seeds the estimator with the plan's own measurements", () => {
+    const plan = resolvePlanFromQuery(
+      "2br-bungalow",
+      "2br-bungalow-standard-b",
+    )!;
+    window.history.replaceState(
+      {},
+      "",
+      "/build-to-roof-estimator?plan=2br-bungalow-standard-b&type=2br-bungalow",
+    );
+    const seed = planSeedFromQuery();
+    expect(seed.building_length).toBeCloseTo(plan.footprint.lengthM, 0);
+    expect(seed.building_width).toBeCloseTo(plan.footprint.widthM, 0);
+    expect(seed.number_of_floors).toBe(plan.storeys);
+    expect(seed.floor_to_floor_height).toBeCloseTo(
+      plan.rooms[0].ceilingHeightM,
+      1,
+    );
+    expect(seed.roof_type).toBe(planRoofInput(plan).roofType);
+    window.history.replaceState({}, "", "/");
+    // No plan in the URL means no seed: the estimator keeps its own defaults.
+    expect(planSeedFromQuery()).toEqual({});
   });
 });
