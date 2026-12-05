@@ -136,10 +136,34 @@ const HEADLINE: StripSpec[] = [
     label: "Granite",
     unit: "per load",
   },
+  {
+    // Nigeria finishes ceilings in POP on metal channels. The price is the bag
+    // a buyer asks for at the merchant, not a per-square-metre rate.
+    slugs: ["pop-cement-per-bag"],
+    category: "ceiling",
+    match: /pop\s*cement|plaster of paris/i,
+    label: "POP cement",
+    unit: "per 25 kg bag",
+  },
+  {
+    // Polystyrene board is priced by the sheet as stocked (1.2 x 2.4 m, 20 mm),
+    // which is how a Nigerian supplier sells it.
+    slugs: ["polystyrene-ceiling-board"],
+    category: "ceiling",
+    match: /polystyrene|styrofoam/i,
+    label: "Polystyrene ceiling board",
+    unit: "per 1.2 x 2.4 m board",
+  },
 ];
 
-/** Six cards is the grid; a market with fewer priced materials shows fewer. */
-const MAX_CARDS = 6;
+/**
+ * Eight cards is the grid; a market with fewer priced materials shows fewer.
+ *
+ * Six carried the structure; two more carry the ceiling, because a Nigerian
+ * visitor buying a ceiling needs the POP cement and the polystyrene board the
+ * sample now quotes, and neither was on the strip.
+ */
+const MAX_CARDS = 8;
 
 /**
  * The pack basis printed on a catalogue row's own name, e.g. "Building Sand

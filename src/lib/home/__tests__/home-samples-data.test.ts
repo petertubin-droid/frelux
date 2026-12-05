@@ -7,6 +7,7 @@ import {
 // The generated module is plain JavaScript the build scripts read; it resolves
 // without type declarations, so no suppression is needed here.
 import {
+  HOME_PRICE_STRIP_HTML,
   HOME_SAMPLES,
   HOME_SAMPLES_HTML,
 } from "../../../../scripts/lib/home-samples.mjs";
@@ -38,6 +39,12 @@ describe("homepage sample data matches the engines", () => {
     expect(generated.blockwork.blocks).toBe(sample.blockwork.blocks);
     expect(generated.blockwork.cementBags).toBe(sample.blockwork.cementBags);
     expect(generated.ceiling.boards).toBe(sample.ceiling.boards);
+    // The prerendered copy names the purchase this market buys, so a crawler
+    // and a reader are told the same thing.
+    expect(generated.ceiling.system).toBe(sample.ceiling.system);
+    expect(generated.ceiling.headline.label).toBe(
+      sample.ceiling.headline.label,
+    );
     expect(generated.paint.pails).toBe(sample.paint.pails);
   });
 
@@ -97,5 +104,21 @@ describe("homepage sample data matches the engines", () => {
       );
     }
     expect(html).not.toContain("rate required");
+  });
+});
+
+describe("the prerendered ceiling copy is the market's own", () => {
+  it("never sells a Nigerian reader a gypsum board ceiling", () => {
+    expect(sample.ceiling.system).toBe("pop");
+    expect(HOME_SAMPLES_HTML).not.toMatch(/gypsum boards/i);
+    expect(HOME_SAMPLES_HTML).toMatch(/POP cement/);
+  });
+
+  it("keeps the POP and polystyrene prices in the prerendered index", () => {
+    // A crawler must see the ceiling materials the sample quotes, priced.
+    expect(HOME_PRICE_STRIP_HTML).toMatch(/POP cement/);
+    expect(HOME_PRICE_STRIP_HTML).toMatch(/Polystyrene ceiling board/);
+    expect(HOME_PRICE_STRIP_HTML).toMatch(/8,500/);
+    expect(HOME_PRICE_STRIP_HTML).toMatch(/11,500/);
   });
 });

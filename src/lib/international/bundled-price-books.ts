@@ -6017,6 +6017,41 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
       },
     },
   },
+  // ── The ceiling a market actually builds ────────────────────────────────
+  // Nigeria finishes ceilings in POP (plaster of Paris) on metal channels, and
+  // a growing share in polystyrene board; gypsum drywall is the US/UK/EU
+  // method and was being shown to Nigerian visitors by mistake. These two rows
+  // are read from live retail listings on 2026-12-05, marked low confidence
+  // because one store is not a national rate, and a recorded market price in
+  // the database overrides them.
+  "pop-cement-per-bag": {
+    name: "POP cement (plaster of Paris), 25 kg bag",
+    category: "ceiling",
+    pack: null,
+    markets: {
+      NG: {
+        p: 8500,
+        c: "NGN",
+        v: "2026-12-05",
+        s: "Jiji.ng Lagos listings, Turkpop white POP cement 25 kg bag",
+        f: "low",
+      },
+    },
+  },
+  "polystyrene-ceiling-board": {
+    name: "Polystyrene ceiling board, 20 mm, 1.2 x 2.4 m",
+    category: "ceiling",
+    pack: null,
+    markets: {
+      NG: {
+        p: 11500,
+        c: "NGN",
+        v: "2026-12-05",
+        s: "Jiji.ng Lagos Island listing, 2 cm 4 ft x 8 ft polystyrene ceiling board",
+        f: "low",
+      },
+    },
+  },
   "ci-joint-compound-20kg": {
     name: "Joint compound 20 kg (ci)",
     category: "filler",

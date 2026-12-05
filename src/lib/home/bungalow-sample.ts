@@ -184,6 +184,11 @@ export interface HomeSamples {
   };
   ceiling: {
     areaM2: number;
+    /** The method this market builds: POP in Nigeria, gypsum drywall elsewhere. */
+    system: "pop" | "gypsum";
+    /** The purchase a buyer counts first: bags of POP cement, or boards. */
+    headline: { label: string; quantity: number; unit: string };
+    /** Boards ordered. Zero on a POP ceiling, which is bought by the bag. */
     boards: number;
     cost: number;
     lines: SampleLine[];
@@ -469,6 +474,98 @@ const TIER_SPECS: Array<{
 ];
 
 /**
+ * The ceiling Nigeria actually builds.
+ *
+ * Nigeria finishes ceilings in POP (plaster of Paris) over main and furring
+ * channels, with PVC panels on the economy tier and decorative troughs and
+ * roses on the luxury one. Gypsum drywall is the US/UK/EU method: it is priced
+ * in those markets' rows and was, by mistake, what a Nigerian visitor was
+ * shown, because the tier specs above name gypsum boards for every market.
+ *
+ * A market whose catalogue prices POP cement is a POP market. The test suite
+ * pins that rule so a gypsum board cannot reappear in a Nigerian ceiling.
+ */
+const POP_CEILING_SPECS: Record<
+  SampleTierKey,
+  { materials: string[]; includeDecorative: boolean; note: string }
+> = {
+  economy: {
+    materials: [
+      POP_MATERIAL_NAMES.pvcPanels,
+      POP_MATERIAL_NAMES.wallAngles,
+      POP_MATERIAL_NAMES.nails,
+      POP_MATERIAL_NAMES.installer,
+      POP_MATERIAL_NAMES.helper,
+    ],
+    includeDecorative: false,
+    note: "PVC ceiling panels on wall angles, alkali-resistant primer, and two coats of economy acrylic emulsion. No cornice, no decorative trim.",
+  },
+  standard: {
+    materials: [
+      POP_MATERIAL_NAMES.popCement,
+      POP_MATERIAL_NAMES.gypsumPowder,
+      POP_MATERIAL_NAMES.mainChannels,
+      POP_MATERIAL_NAMES.furringChannels,
+      POP_MATERIAL_NAMES.screws,
+      POP_MATERIAL_NAMES.water,
+      POP_MATERIAL_NAMES.cornices,
+      POP_MATERIAL_NAMES.installer,
+      POP_MATERIAL_NAMES.helper,
+    ],
+    includeDecorative: true,
+    note: "POP (plaster of Paris) ceiling on main and furring channels, skimmed with gypsum powder, cornice at the wall line, alkali-resistant primer plus two coats of FRELUX Matt paint on the walls. Paint coverage is an estimate and must be confirmed with the product data sheet.",
+  },
+  luxury: {
+    materials: [
+      POP_MATERIAL_NAMES.popCement,
+      POP_MATERIAL_NAMES.gypsumPowder,
+      POP_MATERIAL_NAMES.mainChannels,
+      POP_MATERIAL_NAMES.furringChannels,
+      POP_MATERIAL_NAMES.screws,
+      POP_MATERIAL_NAMES.water,
+      POP_MATERIAL_NAMES.cornices,
+      POP_MATERIAL_NAMES.troughs,
+      POP_MATERIAL_NAMES.roses,
+      POP_MATERIAL_NAMES.installer,
+      POP_MATERIAL_NAMES.helper,
+    ],
+    includeDecorative: true,
+    note: "The standard POP ceiling plus light troughs and ceiling roses, with two coats of FRELUX Satin paint on the walls. Paint coverage is an estimate and must be confirmed with the product data sheet.",
+  },
+};
+
+/** The ceiling method a market builds, decided by what its catalogue prices. */
+export function ceilingSystemFor(marketCode: string): "pop" | "gypsum" {
+  const market = (marketCode || "").toUpperCase();
+  return BUNDLED_POP_MATERIALS.some(
+    (row: { name?: string; market?: string }) =>
+      String(row.market ?? "").toUpperCase() === market &&
+      /^pop cement$/i.test(String(row.name ?? "").trim()),
+  )
+    ? "pop"
+    : "gypsum";
+}
+
+/**
+ * The tier spec for this market's ceiling method.
+ *
+ * Only the ceiling half changes: paint, primer and coverage are market-neutral
+ * here, so they stay on the base spec.
+ */
+function ceilingSpecFor(market: string, tier: SampleTierKey) {
+  const base = TIER_SPECS.find((spec) => spec.key === tier);
+  if (!base) throw new Error(`No sample tier spec for ${tier}`);
+  if (ceilingSystemFor(market) === "gypsum") return base;
+  const pop = POP_CEILING_SPECS[tier];
+  return {
+    ...base,
+    popMaterials: pop.materials,
+    includeDecorative: pop.includeDecorative,
+    note: pop.note,
+  };
+}
+
+/**
  * Which paint to price. Nigeria has its own named products in the book, and the
  * sample keeps naming them there. Everywhere else the sample asks for the trade
  * role, which the price book maps to that market's own product, because a
@@ -526,6 +623,31 @@ function paintPackage(
     lines,
     total: sumCost(lines),
   };
+}
+
+/**
+ * The purchase a ceiling buyer counts first.
+ *
+ * A POP ceiling is bought by the bag of POP cement; a drywall ceiling by the
+ * board. The card used to say "Gypsum boards: 0" on a POP job, which told a
+ * Nigerian reader the sample was not about their house.
+ */
+function ceilingHeadline(
+  lines: SampleLine[],
+  boards: number,
+  system: "pop" | "gypsum",
+): { label: string; quantity: number; unit: string } {
+  if (system === "pop") {
+    const cement = lines.find((line) => /^pop cement$/i.test(line.label));
+    if (cement) {
+      return {
+        label: "POP cement",
+        quantity: cement.quantity,
+        unit: "bags",
+      };
+    }
+  }
+  return { label: "Gypsum boards", quantity: boards, unit: "boards" };
 }
 
 /** POP ceiling for the floor area at the tier's specification. */
@@ -603,7 +725,10 @@ function ceilingPackage(
     lines.push({
       label: isLabour ? `${name} labour` : name,
       quantity,
-      unit: isLabour ? "m²" : (row?.packageUnit ?? totals.unit),
+      // The quantity is counted in purchase packs, so the unit is the sale
+      // unit (bag, board, box), never the pack's inner measure: 10 bags of POP
+      // cement was printing as "10 kg".
+      unit: isLabour ? "m²" : (row?.unit ?? totals.unit),
       rate,
       cost,
       source: row
@@ -733,7 +858,10 @@ export function buildHomeSamples(
   const floorCost = sumCost(floorLines);
 
   // ── Tiers ──────────────────────────────────────────────────────────────
-  const tiers: SampleTier[] = TIER_SPECS.map((spec) => {
+  const tiers: SampleTier[] = TIER_SPECS.map((baseSpec) => {
+    // The ceiling follows the market's own method: POP in Nigeria, gypsum
+    // drywall where the catalogue prices it.
+    const spec = ceilingSpecFor(activeMarket, baseSpec.key);
     const ceiling = ceilingPackage(preset.rooms, spec);
     const walls = paintPackage(wallAreaM2, spec);
     const structure: SamplePackage = {
@@ -752,7 +880,7 @@ export function buildHomeSamples(
   });
 
   // The standard tier is the one the zoomed takeoffs describe.
-  const standardSpec = TIER_SPECS[1];
+  const standardSpec = ceilingSpecFor(activeMarket, TIER_SPECS[1].key);
   const standardCeiling = ceilingPackage(preset.rooms, standardSpec);
   const paintLitres = calculateTheoreticalLitres(
     wallAreaM2,
@@ -798,6 +926,12 @@ export function buildHomeSamples(
     },
     ceiling: {
       areaM2: floorAreaM2,
+      system: ceilingSystemFor(activeMarket),
+      headline: ceilingHeadline(
+        standardCeiling.pkg.lines,
+        standardCeiling.boards,
+        ceilingSystemFor(activeMarket),
+      ),
       boards: standardCeiling.boards,
       cost: standardCeiling.cost,
       lines: standardCeiling.pkg.lines,
@@ -1757,7 +1891,10 @@ export function buildFullBuildingSample(
   };
 
   const tiers: FullBuildingTier[] = TIER_SPECS.map((spec) => {
-    const ceiling = ceilingPackage(preset.rooms, spec);
+    const ceiling = ceilingPackage(
+      preset.rooms,
+      ceilingSpecFor(activeMarket, spec.key),
+    );
     const walls = paintPackage(wallAreaM2, spec);
     const ceilingStage: FullBuildingStage = {
       key: "ceiling",

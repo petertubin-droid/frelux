@@ -561,7 +561,9 @@ export default function WorkedSamples() {
 
           <div className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10 dark:bg-background">
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              {t("Sample 3 · POP ceiling")}
+              {sample.ceiling.system === "pop"
+                ? t("Sample 3 · POP ceiling")
+                : t("Sample 3 · Ceiling")}
             </p>
             <h3 className="mt-1 font-display text-lg font-bold text-foreground dark:text-primary-foreground">
               {t("Standard ceiling over")} {area(sample.ceiling.areaM2).value}{" "}
@@ -569,8 +571,13 @@ export default function WorkedSamples() {
             </h3>
             <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
               <div>
-                <dt className="text-muted-foreground">{t("Gypsum boards")}</dt>
-                <dd className="font-bold">{sample.ceiling.boards}</dd>
+                <dt className="text-muted-foreground">
+                  {t(sample.ceiling.headline.label)}
+                </dt>
+                <dd className="font-bold">
+                  {sample.ceiling.headline.quantity}{" "}
+                  {t(sample.ceiling.headline.unit)}
+                </dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">{t("Ceiling total")}</dt>

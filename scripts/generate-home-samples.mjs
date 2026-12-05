@@ -193,8 +193,10 @@ const html = `<h2>What a 2 bedroom bungalow costs: worked examples</h2>
 <p>${escape(sample.blockwork.blockName)}: ${sample.blockwork.blocks.toLocaleString("en-NG")} blocks at ${sample.blockwork.blocksPerM2} per m² of wall (10 mm joint, 5% waste), ${sample.blockwork.cementBags} bags of cement and ${sample.blockwork.sandM3} m³ of sand, ${escape(
   money(sample.blockwork.cost),
 )}.</p>
-<h3>Sample 3: POP ceiling over ${sample.ceiling.areaM2} m²</h3>
-<p>${sample.ceiling.boards} gypsum boards with channels, screws, cornice and labour, ${escape(
+<h3>Sample 3: ${sample.ceiling.system === "pop" ? "POP ceiling" : "Ceiling"} over ${sample.ceiling.areaM2} m²</h3>
+<p>${sample.ceiling.headline.quantity} ${escape(sample.ceiling.headline.unit)} of ${escape(
+  sample.ceiling.headline.label,
+)} with channels, cornice and labour, ${escape(
   money(sample.ceiling.cost),
 )} for the standard ceiling.</p>
 <h3>Sample 4: paint for the same walls</h3>
@@ -211,6 +213,10 @@ const data = {
   floor: sample.floor,
   ceiling: {
     areaM2: sample.ceiling.areaM2,
+    // The method and the purchase a buyer counts first: POP cement by the bag
+    // in Nigeria, boards where the market builds drywall.
+    system: sample.ceiling.system,
+    headline: sample.ceiling.headline,
     boards: sample.ceiling.boards,
     cost: sample.ceiling.cost,
   },

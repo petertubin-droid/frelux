@@ -61,7 +61,7 @@ export default function PriceIndexStrip() {
           </Link>
         </div>
 
-        <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-4">
           {strip.materials.map((material) => (
             <li
               key={material.slug}

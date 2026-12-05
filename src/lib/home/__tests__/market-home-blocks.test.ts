@@ -17,7 +17,9 @@ describe("homepage price strip", () => {
     const strip = buildPriceStrip("NG");
     expect(strip.market).toBe("NG");
     expect(strip.currency).toBe("NGN");
-    expect(strip.materials.length).toBe(6);
+    // Six structure cards plus the two ceiling materials a Nigerian buyer
+    // asks for: POP cement by the bag and polystyrene board by the sheet.
+    expect(strip.materials.length).toBe(8);
     for (const material of strip.materials) {
       const row = getBundledPrice(material.slug, "NG");
       expect(row).not.toBeNull();
@@ -28,6 +30,9 @@ describe("homepage price strip", () => {
       expect(Number.isFinite(material.price)).toBe(true);
       expect(material.price).toBeGreaterThan(0);
     }
+    const labels = strip.materials.map((material) => material.label);
+    expect(labels).toContain("POP cement");
+    expect(labels).toContain("Polystyrene ceiling board");
   });
 
   it("shows another market that market's own currency and prices", () => {

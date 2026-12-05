@@ -415,10 +415,14 @@ describe("homepage sample: ceiling from the room schedule", () => {
     const home = buildHomeSamples();
     const standard = home.tiers.find((entry) => entry.key === "standard")!;
     const ceiling = standard.packages.find((entry) => entry.key === "ceiling")!;
-    const boards = ceiling.lines.find((line) =>
-      /boards|panels/i.test(line.label),
+    // Nigeria builds POP ceilings: the material a buyer counts is the bag of
+    // POP cement, not a gypsum board. The old assertion asked for boards and
+    // only passed because the sample was shipping a drywall ceiling to Lagos.
+    const cement = ceiling.lines.find((line) =>
+      /^pop cement$/i.test(line.label),
     )!;
-    expect(boards.quantity).toBeGreaterThan(10);
+    expect(cement).toBeTruthy();
+    expect(cement.quantity).toBeGreaterThan(1);
     expect(ceiling.lines.some((line) => /labour/i.test(line.label))).toBe(true);
     expect(ceiling.lines.every((line) => line.quantity > 0)).toBe(true);
   });
@@ -617,5 +621,41 @@ describe("the sample reads the way a buyer orders", () => {
       labels.some((label) => /^site labour, supervision/i.test(label)),
     ).toBe(true);
     expect(labels.some((label) => /^role labour/i.test(label))).toBe(false);
+  });
+});
+
+describe("the ceiling is the market's own method", () => {
+  it("gives Nigeria a POP ceiling, never a gypsum drywall one", () => {
+    const home = buildHomeSamples("NG", null);
+    expect(home.ceiling.system).toBe("pop");
+    expect(home.ceiling.headline.label).toBe("POP cement");
+    expect(home.ceiling.headline.quantity).toBeGreaterThan(1);
+    expect(home.ceiling.headline.unit).toBe("bags");
+    for (const tier of home.tiers) {
+      const ceiling = tier.packages.find((entry) => entry.key === "ceiling")!;
+      const labels = ceiling.lines.map((line) => line.label);
+      // Drywall screws are legitimate on a POP frame; a drywall board is not.
+      expect(
+        labels.some((label) =>
+          /gypsum board|plasterboard|sheetrock|drywall panel/i.test(label),
+        ),
+      ).toBe(false);
+    }
+    // The economy tier is PVC panelling, which is a Nigerian ceiling too.
+    const economy = home.tiers[0].packages.find(
+      (entry) => entry.key === "ceiling",
+    )!;
+    expect(economy.lines.some((line) => /pvc/i.test(line.label))).toBe(true);
+  });
+
+  it("keeps the drywall method where the market prices it", () => {
+    const us = buildHomeSamples("US", null);
+    expect(us.ceiling.system).toBe("gypsum");
+    for (const tier of us.tiers) {
+      const ceiling = tier.packages.find((entry) => entry.key === "ceiling")!;
+      expect(
+        ceiling.lines.some((line) => /^pop cement$/i.test(line.label)),
+      ).toBe(false);
+    }
   });
 });
