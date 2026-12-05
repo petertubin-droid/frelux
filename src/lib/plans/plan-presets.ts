@@ -25,6 +25,7 @@ import {
   type ProgrammeRoom,
 } from "@/lib/measurement/building-type-catalogue";
 import type { SpaceType } from "@/lib/measurement/types";
+import { layOut, layOutBungalow, recipeFor, type PlanGeometry } from "./layout";
 
 export type PlanTier = "economy" | "standard" | "luxury";
 
@@ -114,6 +115,8 @@ export interface PlanSpecification {
   floorAreaM2: number;
   wallAreaM2: number;
   rooms: PlanRoom[];
+  /** Where each room sits, in metres from the footprint's corner. */
+  geometry: PlanGeometry;
   walls: PlanWall[];
   openings: PlanOpening[];
   /** The engine preset this plan hydrates. */
@@ -334,13 +337,12 @@ function planOpenings(rooms: PlanRoom[]): PlanOpening[] {
  * partition-tiled plan and is stated as the method rather than presented as a
  * measured drawing.
  */
-function planWalls(rooms: PlanRoom[]): PlanWall[] {
-  const roomPerimeter = rooms.reduce(
-    (total, room) => total + 2 * (room.lengthM + room.widthM) * room.quantity,
-    0,
-  );
-  const external = 2 * (Math.sqrt(roomPerimeter) + Math.sqrt(roomPerimeter));
-  const internal = Math.max(0, (roomPerimeter - external) / 2);
+function planWalls(rooms: PlanRoom[], internalWallM: number): PlanWall[] {
+  // The external run is the footprint the drawing uses, and the partitions are
+  // the shared edges the layout measured, not an estimate from room perimeters.
+  const external = rooms.length
+    ? 2 * (footprintFor(rooms).lengthM + footprintFor(rooms).widthM)
+    : 0;
   return [
     {
       kind: "external",
@@ -350,7 +352,7 @@ function planWalls(rooms: PlanRoom[]): PlanWall[] {
     },
     {
       kind: "internal",
-      lengthM: round2(internal),
+      lengthM: round2(internalWallM),
       thicknessMm: 150,
       material: "150 mm sandcrete block, 6 inch",
     },
@@ -422,11 +424,25 @@ export function buildPlanSpecifications(
   for (const tier of PLAN_TIERS) {
     for (const variant of ["A", "B"] as const) {
       const index = variant === "A" ? 0 : 1;
-      const rooms = planRooms(programme, tier, variant);
+      const layout = LAYOUT_BY_TIER[tier][index];
+      // The layout decides the dimensions: rooms are measured from the cells
+      // they are drawn in, so the plan and the takeoff are the same building.
+      const roomsForPlan = planRooms(programme, tier, variant);
+      // The authored grid wins where a plan has been drawn and checked; the
+      // zoned packer lays out every other type.
+      const tierIndex = PLAN_TIERS.indexOf(tier) * 2 + index;
+      const geometry =
+        (programme.key.endsWith("bungalow")
+          ? layOutBungalow(roomsForPlan)
+          : null) ?? layOut(roomsForPlan, recipeFor(layout, variant));
+      const rooms = geometry.placed.map((placed) => placed.room);
       const floorAreaM2 = round2(
         rooms.reduce((total, room) => total + room.areaM2, 0),
       );
-      const footprint = footprintFor(rooms);
+      const footprint = {
+        lengthM: geometry.lengthM,
+        widthM: geometry.widthM,
+      };
       const id = `${programme.key}-${tier}-${variant.toLowerCase()}`;
       const tierNames = programme.residential
         ? RESIDENTIAL_NAMES
@@ -440,7 +456,7 @@ export function buildPlanSpecifications(
         variant,
         name,
         summary: `${rooms.length} spaces over ${floorAreaM2} m², ${PLAN_LAYOUT_LABELS[LAYOUT_BY_TIER[tier][index]].toLowerCase()}, ${PLAN_ROOF_LABELS[ROOF_BY_TIER[tier][index]].toLowerCase()}.`,
-        layout: LAYOUT_BY_TIER[tier][index],
+        layout,
         roofStyle: ROOF_BY_TIER[tier][index],
         storeys: 1,
         footprint,
@@ -453,7 +469,8 @@ export function buildPlanSpecifications(
           ) * programme.wallHeightM,
         ),
         rooms,
-        walls: planWalls(rooms),
+        geometry,
+        walls: planWalls(rooms, geometry.internalWallM),
         openings: planOpenings(rooms),
         preset: planPreset(
           programme,

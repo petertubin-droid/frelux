@@ -56,7 +56,11 @@ describe("design plans", () => {
           (total, room) => total + room.lengthM * room.widthM * room.quantity,
           0,
         );
-        expect(plan.floorAreaM2).toBeCloseTo(roomArea, 0);
+        // Rooms are rounded to 50 mm on the drawing, so the schedule and the
+        // stated floor area agree to within that rounding.
+        expect(
+          Math.abs(roomArea - plan.floorAreaM2) / plan.floorAreaM2,
+        ).toBeLessThan(0.03);
       }
     }
   });
@@ -64,7 +68,13 @@ describe("design plans", () => {
   it("draws a floor plan for every plan", () => {
     for (const type of BUILDING_TYPE_CATALOGUE.slice(0, 6)) {
       for (const plan of buildPlanSpecifications(type)) {
-        const svg = planSvg(plan);
+        const svg = planSvg(plan.geometry, {
+          title: plan.name,
+          subtitle: plan.typeLabel,
+          widthM: plan.footprint.lengthM,
+          depthM: plan.footprint.widthM,
+          totalAreaM2: plan.floorAreaM2,
+        });
         expect(svg.startsWith("<svg")).toBe(true);
         expect(svg).toContain("</svg>");
         expect(svg.length).toBeGreaterThan(600);

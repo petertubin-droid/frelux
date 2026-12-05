@@ -82,7 +82,13 @@ function plansSection(type: (typeof BUILDING_TYPE_CATALOGUE)[number]): string {
         `<article id="plan-${plan.id}">` +
         `<h3>${plan.name}</h3>` +
         `<p>${plan.summary}</p>` +
-        planSvg(plan) +
+        planSvg(plan.geometry, {
+          title: plan.name,
+          subtitle: plan.typeLabel,
+          widthM: plan.footprint.lengthM,
+          depthM: plan.footprint.widthM,
+          totalAreaM2: plan.floorAreaM2,
+        }) +
         `<p>${plan.floorAreaM2} m² of floor, ${plan.rooms.length} spaces, ` +
         `${plan.walls.find((w) => w.kind === "external")?.lengthM ?? 0} m external wall and ` +
         `${plan.walls.find((w) => w.kind === "internal")?.lengthM ?? 0} m of partitions, ` +

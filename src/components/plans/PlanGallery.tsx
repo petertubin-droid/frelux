@@ -120,7 +120,15 @@ export default function PlanGallery({ plans, typeKey }: Props) {
 
                 <div
                   className="bg-muted/30 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
-                  dangerouslySetInnerHTML={{ __html: planSvg(plan) }}
+                  dangerouslySetInnerHTML={{
+                    __html: planSvg(plan.geometry, {
+                      title: plan.name,
+                      subtitle: plan.typeLabel,
+                      widthM: plan.footprint.lengthM,
+                      depthM: plan.footprint.widthM,
+                      totalAreaM2: plan.floorAreaM2,
+                    }),
+                  }}
                 />
 
                 <dl className="grid grid-cols-2 gap-px border-y border-border bg-border text-sm sm:grid-cols-4 dark:border-white/10">
