@@ -407,8 +407,27 @@ function internalWallLength(
  * right. Every room the type carries finds a place, and the living room keeps
  * the centre of the house rather than being packed by area.
  */
+/**
+ * The bungalow, composed the way an architect sets one out.
+ *
+ * The shell is the union of the rooms, not a rectangle they are forced into, so
+ * the plan can step. Three things make it step, and all three are the owner's
+ * points: an ensuite projects out of the bedroom it serves (the push-out that
+ * exists because the toilet is inside the room), the public front is a
+ * different width from the private rear, and where one side runs out of rooms
+ * before the other, the difference is a recess rather than a stretched room.
+ */
+/**
+ * The bungalow, composed the way an architect sets one out.
+ *
+ * The shell is the union of the rooms, not a rectangle they are forced into, so
+ * the plan steps. The step is not decoration: an ensuite sits beside the bedroom
+ * it serves and stands proud of that bedroom's outer wall, which is the push-out
+ * a toilet inside a room creates. Where one side runs out of rooms before the
+ * other, the difference is a recess, not a stretched room, so the master takes a
+ * band and never the whole side of the house.
+ */
 export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
-  // A room with a count of two is two rooms on the drawing.
   const rooms = allRooms.flatMap((room) =>
     Array.from({ length: Math.max(1, room.quantity) }, (_, index) => ({
       ...room,
@@ -443,180 +462,227 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
   );
   const stairs = rooms.filter((room) => room.spaceType === "staircase");
 
-  // The template needs a lobby spine to hang the private rooms off. A type
-  // without one is packed by zone instead.
   if (!lobby || beds.length < 2 || !living) {
     return layOut(rooms, recipeFor("linear", "A"));
   }
 
-  /**
-   * The grid, as an architect sets it out. Bedrooms run down both sides of the
-   * lobby, not down one: a house whose bedrooms are all on one side has to grow
-   * a corridor as long as the house, which is why a four bedroom bungalow came
-   * out 36 m deep. The master takes the left, the second bedroom the right
-   * beside the kitchen, and the wet rooms and wardrobes stack at the end of each
-   * side, with the general toilet on the last band of the lobby.
-   */
-  type Slot = {
-    room: PlanRoom;
-    col: number;
-    row: number;
-    colSpan?: number;
-    rowSpan?: number;
-    /** Drawn with its width across the plan, which keeps wet bands shallow. */
-    rotated?: boolean;
+  /** How far an ensuite stands proud of the wall it serves, in metres. */
+  const PUSHOUT = 0.6;
+
+  type Rect = { room: PlanRoom; x: number; y: number; w: number; h: number };
+  const placed: Rect[] = [];
+  const put = (room: PlanRoom, x: number, y: number, w: number, h: number) => {
+    placed.push({ room, x, y, w, h });
   };
-  const slots: Slot[] = [];
+  // Wet rooms are drawn with their width across the plan, so a bathroom takes a
+  // shallow band rather than a deep one.
+  const isWetRoom = (room: PlanRoom) =>
+    room.spaceType === "toilet" || room.spaceType === "bathroom";
+  const planW = (room: PlanRoom) =>
+    isWetRoom(room) ? room.lengthM : room.widthM;
+  const planD = (room: PlanRoom) =>
+    isWetRoom(room) ? room.widthM : room.lengthM;
 
   const half = Math.ceil(beds.length / 2);
   const leftBeds = beds.slice(0, half);
   const rightBeds = beds.slice(half);
 
-  // Ensuites are created in bedroom order, so the i-th ensuite belongs to the
-  // i-th bedroom and follows it to whichever side that bedroom sits on.
+  // Ensuites follow their bedroom: they are created in bedroom order.
   const ensuites = wet.filter((room) => room.ensuite);
   const general = wet.filter(
     (room) => !room.ensuite && !/v\.?w\.?c/i.test(room.name),
   );
   const visitor = wet.filter((room) => /v\.?w\.?c/i.test(room.name));
 
-  const leftWet: PlanRoom[] = [];
-  const rightWet: PlanRoom[] = [];
-  beds.forEach((bedroom, index) => {
-    const ensuite = ensuites[index];
-    if (!ensuite) return;
-    if (index < leftBeds.length) leftWet.push(ensuite);
-    else rightWet.push(ensuite);
-  });
-  // The master's walk-in sits with the master; the general toilet closes the
-  // lobby, which is the end of the left side.
-  leftWet.push(...wardrobes, ...general);
+  const ensuiteFor = (bedIndex: number) => ensuites[bedIndex];
 
-  const bedBands = Math.max(leftBeds.length, rightBeds.length);
-  const wetBands = Math.max(leftWet.length, rightWet.length);
+  // A bedroom band is the bedroom and its ensuite side by side: the ensuite on
+  // the outside, standing proud, so the master is never the whole side.
+  const bandWidth = (bed: PlanRoom, ensuite?: PlanRoom) =>
+    planW(bed) + (ensuite ? planW(ensuite) : 0);
+  const bandDepth = (bed: PlanRoom, ensuite?: PlanRoom) =>
+    Math.max(planD(bed), ensuite ? planD(ensuite) : 0);
 
-  // Rear veranda across the living and service columns.
-  if (rearVeranda)
-    slots.push({ room: rearVeranda, col: 2, row: 0, colSpan: 2 });
+  const leftBands = leftBeds.map((bed, index) => ({
+    bed,
+    ensuite: ensuiteFor(index),
+  }));
+  const rightBands = rightBeds.map((bed, index) => ({
+    bed,
+    ensuite: ensuiteFor(leftBeds.length + index),
+  }));
 
-  leftBeds.forEach((room, index) =>
-    slots.push({ room, col: 0, row: 1 + index }),
-  );
-  rightBeds.forEach((room, index) =>
-    slots.push({ room, col: 2, row: 1 + index }),
-  );
-
-  leftWet.forEach((room, index) =>
-    slots.push({ room, col: 0, row: 1 + bedBands + index, rotated: true }),
-  );
-  rightWet.forEach((room, index) =>
-    slots.push({ room, col: 2, row: 1 + bedBands + index, rotated: true }),
-  );
-
-  // The spine reaches every private door, the wet bands included, or the
-  // bathrooms open onto a bedroom instead of onto the passage that serves them.
-  slots.push({
-    room: lobby,
-    col: 1,
-    row: 1,
-    rowSpan: bedBands + wetBands,
-  });
-
-  // Public side across the front, so the house is wide rather than long.
-  const publicRow = 1 + bedBands + wetBands;
-  slots.push({ room: living, col: 0, row: publicRow, rowSpan: 2 });
-  if (dining) slots.push({ room: dining, col: 2, row: publicRow });
-  if (kitchen) slots.push({ room: kitchen, col: 3, row: publicRow });
-  if (store) slots.push({ room: store, col: 3, row: publicRow + 1 });
-  for (const room of visitor)
-    slots.push({ room, col: 2, row: publicRow + 1, rotated: true });
-  for (const room of stairs) slots.push({ room, col: 3, row: publicRow + 2 });
-  if (entry) slots.push({ room: entry, col: 1, row: publicRow });
-
-  // Anything the brief has that the grid has no slot for still gets a place.
-  const used = new Set<PlanRoom>([
-    ...beds,
-    ...wet,
-    ...wardrobes,
-    living,
-    lobby,
-    ...verandas,
-    ...(dining ? [dining] : []),
+  // Bands after the bedrooms: the wardrobe on the master's side, the general
+  // toilet closing the lobby, the kitchen and store on the service side.
+  const leftTail = [...wardrobes, ...general];
+  const rightTail = [
     ...(kitchen ? [kitchen] : []),
     ...(store ? [store] : []),
     ...stairs,
-  ]);
-  const others = rooms.filter((room) => !used.has(room));
-  let extraRow = publicRow + 2;
-  for (const room of others) slots.push({ room, col: 3, row: extraRow++ });
+  ];
 
-  // Column widths and row depths come from the rooms themselves, so the walls
-  // line up on the dimensions the schedule states.
-  const cols = [0, 0, 0, 0];
-  const rows: number[] = [];
-  for (const slot of slots) {
-    const across = slot.rotated ? slot.room.lengthM : slot.room.widthM;
-    const deep = slot.rotated ? slot.room.widthM : slot.room.lengthM;
-    if (!slot.colSpan) {
-      cols[slot.col] = Math.max(cols[slot.col], Math.round(across * 20) / 20);
-    }
-    if (!slot.rowSpan) {
-      rows[slot.row] = Math.max(
-        rows[slot.row] ?? 0,
-        Math.round(deep * 20) / 20,
+  const leftW = Math.max(
+    0,
+    ...leftBands.map((band) => bandWidth(band.bed, band.ensuite)),
+    ...leftTail.map((room) => planW(room)),
+  );
+  const rightW = Math.max(
+    0,
+    ...rightBands.map((band) => bandWidth(band.bed, band.ensuite)),
+    ...rightTail.map((room) => planW(room)),
+  );
+  const lobbyW = planW(lobby);
+
+  const tailDepth = (tail: PlanRoom[]) =>
+    tail.reduce((deepest, room) => Math.max(deepest, planD(room)), 0);
+  const leftDepth =
+    leftBands.reduce(
+      (total, band) => total + bandDepth(band.bed, band.ensuite),
+      0,
+    ) + tailDepth(leftTail);
+  const rightDepth =
+    rightBands.reduce(
+      (total, band) => total + bandDepth(band.bed, band.ensuite),
+      0,
+    ) + tailDepth(rightTail);
+  const privateDepth = Math.max(leftDepth, rightDepth);
+
+  // Left side, rear to front. The ensuite sits on the outer edge, pushed out.
+  let y = 0;
+  for (const band of leftBands) {
+    const depth = bandDepth(band.bed, band.ensuite);
+    if (band.ensuite) {
+      put(
+        band.ensuite,
+        -PUSHOUT,
+        y,
+        planW(band.ensuite) + PUSHOUT,
+        planD(band.ensuite),
       );
     }
-  }
-  if (rearVeranda) rows[0] = Math.round(rearVeranda.widthM * 20) / 20;
-  if (entry)
-    rows[publicRow] = Math.max(
-      rows[publicRow] ?? 0,
-      Math.round(entry.widthM * 20) / 20,
+    put(
+      band.bed,
+      band.ensuite ? planW(band.ensuite) : 0,
+      y,
+      planW(band.bed),
+      planD(band.bed),
     );
-  for (let index = 0; index <= extraRow; index += 1)
-    if (!rows[index]) rows[index] = 1.5;
-  if (!cols[0]) cols[0] = 3.6;
-  if (!cols[1]) cols[1] = 1.4;
-  if (!cols[2]) cols[2] = 3.6;
-  if (!cols[3]) cols[3] = 2.8;
+    y += depth;
+  }
+  // The tail of a side is one band, not one band per room: a wardrobe beside the
+  // general toilet, a store beside the kitchen. Stacking them is what made the
+  // house run deep.
+  if (leftTail.length) {
+    // Right-aligned against the lobby, so the general toilet, which is last,
+    // opens onto the spine at the end of the passage.
+    let tailX =
+      leftW - leftTail.reduce((total, room) => total + planW(room), 0);
+    let tailDepth = 0;
+    for (const room of leftTail) {
+      put(room, tailX, y, planW(room), planD(room));
+      tailX += planW(room);
+      tailDepth = Math.max(tailDepth, planD(room));
+    }
+    y += tailDepth;
+  }
 
-  const colX = cols.reduce<number[]>(
-    (acc, width) => [...acc, acc[acc.length - 1] + width],
-    [0],
+  // Right side, the mirror: bedroom inside, ensuite on the outer edge.
+  const rightX = leftW + lobbyW;
+  y = 0;
+  for (const band of rightBands) {
+    const depth = bandDepth(band.bed, band.ensuite);
+    put(band.bed, rightX, y, planW(band.bed), planD(band.bed));
+    if (band.ensuite) {
+      put(
+        band.ensuite,
+        rightX + planW(band.bed),
+        y,
+        planW(band.ensuite) + PUSHOUT,
+        planD(band.ensuite),
+      );
+    }
+    y += depth;
+  }
+  if (rightTail.length) {
+    let tailX = rightX;
+    let tailDepth = 0;
+    for (const room of rightTail) {
+      put(room, tailX, y, planW(room), planD(room));
+      tailX += planW(room);
+      tailDepth = Math.max(tailDepth, planD(room));
+    }
+    y += tailDepth;
+  }
+
+  // The lobby runs the depth of the private side and opens onto the living room.
+  put(lobby, leftW, 0, lobbyW, privateDepth);
+
+  // Public front: living and dining side by side, sharing one wall, so the
+  // dining table is never at the end of a corridor.
+  const publicY = privateDepth;
+  const livingW = planW(living);
+  const livingD = planD(living);
+  put(living, 0, publicY, livingW, livingD);
+  let publicRight = livingW;
+  if (dining) {
+    put(dining, publicRight, publicY, planW(dining), planD(dining));
+    publicRight += planW(dining);
+  }
+  for (const room of visitor) {
+    put(room, publicRight, publicY, planW(room), planD(room));
+    publicRight += planW(room);
+  }
+
+  const publicDepth = Math.max(
+    livingD,
+    ...(dining ? [planD(dining)] : []),
+    ...visitor.map((room) => planD(room)),
   );
-  const rowY = rows.reduce<number[]>(
-    (acc, depth) => [...acc, acc[acc.length - 1] + depth],
-    [0],
-  );
+  // The sitout is the entrance: a porch in front of the front door, off the
+  // living room, which is where a visitor actually arrives.
+  if (entry) put(entry, 0, publicY + publicDepth, livingW, planD(entry));
 
-  const placed: PlacedRoom[] = slots.map((slot) => {
-    const x0 = colX[slot.col];
-    const x1 = colX[slot.col + (slot.colSpan ?? 1)];
-    const y0 = rowY[slot.row];
-    const y1 = rowY[slot.row + (slot.rowSpan ?? 1)];
-    const w = Math.round((x1 - x0) * 20) / 20;
-    const h = Math.round((y1 - y0) * 20) / 20;
-    return {
-      room: {
-        ...slot.room,
-        quantity: 1,
-        lengthM: h,
-        widthM: w,
-        areaM2: Math.round(w * h * 100) / 100,
-      },
-      x: x0,
-      y: y0,
-      w,
-      h,
-    };
-  });
+  // A rear veranda, if the brief has one, sits behind the private side.
+  if (rearVeranda)
+    put(
+      rearVeranda,
+      leftW + lobbyW,
+      -planD(rearVeranda),
+      rightW,
+      planD(rearVeranda),
+    );
 
-  const width = colX[colX.length - 1];
-  const depth = rowY[rowY.length - 1];
+  // Anything left over still gets a place rather than being dropped.
+  const used = new Set(placed.map((rect) => rect.room));
+  const leftovers = rooms.filter((room) => !used.has(room));
+  let extra = publicY + publicDepth;
+  for (const room of leftovers) {
+    put(room, publicRight, extra, planW(room), planD(room));
+    extra += planD(room);
+  }
+
+  // Shift so the shell starts at the origin, then measure it.
+  const minX = Math.min(...placed.map((rect) => rect.x));
+  const minY = Math.min(...placed.map((rect) => rect.y));
+  const out: PlacedRoom[] = placed.map((rect) => ({
+    room: {
+      ...rect.room,
+      quantity: 1,
+      lengthM: Math.round(rect.h * 20) / 20,
+      widthM: Math.round(rect.w * 20) / 20,
+      areaM2: Math.round(rect.w * rect.h * 100) / 100,
+    },
+    x: Math.round((rect.x - minX) * 20) / 20,
+    y: Math.round((rect.y - minY) * 20) / 20,
+    w: Math.round(rect.w * 20) / 20,
+    h: Math.round(rect.h * 20) / 20,
+  }));
+  const width = Math.max(...out.map((room) => room.x + room.w));
+  const depth = Math.max(...out.map((room) => room.y + room.h));
   return {
-    placed,
+    placed: out,
     lengthM: Math.round(width * 100) / 100,
     widthM: Math.round(depth * 100) / 100,
-    internalWallM: internalWallLength(placed, width, depth),
+    internalWallM: internalWallLength(out, width, depth),
   };
 }

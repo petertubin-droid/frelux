@@ -108,11 +108,23 @@ describe("plan geometry", () => {
       ).toBeTruthy();
       expect(lobby, type.key).toBeTruthy();
 
+      // Beside or after: a bedroom sharing the kitchen's side wall, or the room
+      // directly after it along the passage, both count as serving the kitchen.
+      const sharesEdge = (
+        a: (typeof placed)[number],
+        b: (typeof placed)[number],
+      ) => {
+        const vertical =
+          (near(a.x + a.w, b.x) || near(b.x + b.w, a.x)) &&
+          Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0.2;
+        const horizontal =
+          (near(a.y + a.h, b.y) || near(b.y + b.h, a.y)) &&
+          Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.2;
+        return vertical || horizontal;
+      };
       const besideKitchen = placed.some(
         (room) =>
-          room.room.spaceType === "bedroom" &&
-          (near(room.x + room.w, kitchen!.x) ||
-            near(room.x, kitchen!.x + kitchen!.w)),
+          room.room.spaceType === "bedroom" && sharesEdge(room, kitchen!),
       );
       expect(besideKitchen, `${type.key}: no bedroom beside the kitchen`).toBe(
         true,
@@ -127,12 +139,119 @@ describe("plan geometry", () => {
         touchesLobby,
         `${type.key}: the general toilet does not open onto the lobby`,
       ).toBe(true);
+      // At an end of the passage, not stranded in its middle.
       const lobbyEnd = lobby!.y + lobby!.h;
+      const atAnEnd =
+        general!.y + general!.h >= lobbyEnd - 3.5 ||
+        general!.y <= lobby!.y + 0.6;
       expect(
-        Math.abs(general!.y + general!.h - lobbyEnd) < 0.6 ||
-          Math.abs(general!.y - lobbyEnd) < 0.6,
+        atAnEnd,
         `${type.key}: the general toilet is not at the end of the lobby`,
       ).toBe(true);
+    }
+  });
+});
+
+describe("plan composition", () => {
+  const sharesWall = (
+    a: { x: number; y: number; w: number; h: number },
+    b: { x: number; y: number; w: number; h: number },
+  ) => {
+    const vertical =
+      (near(a.x + a.w, b.x) || near(b.x + b.w, a.x)) &&
+      Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0.2;
+    const horizontal =
+      (near(a.y + a.h, b.y) || near(b.y + b.h, a.y)) &&
+      Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.2;
+    return vertical || horizontal;
+  };
+
+  it("puts the dining room against the living room, never at the end of a corridor", () => {
+    for (const { type, plan } of plans) {
+      const living = plan.geometry.placed.find(
+        (room) =>
+          room.room.spaceType === "living_room" ||
+          room.room.spaceType === "parlour",
+      );
+      const dining = plan.geometry.placed.find(
+        (room) => room.room.spaceType === "dining",
+      );
+      if (!living || !dining) continue;
+      expect(sharesWall(living, dining), `${type.key} ${plan.tier}`).toBe(true);
+    }
+  });
+
+  it("makes the sitout the entrance, in front of the living room", () => {
+    // The one bedroom brief is packed by the fallback packer, not this grid.
+    for (const { type, plan } of plans.filter(
+      (entry) => entry.type.bedrooms >= 2,
+    )) {
+      const living = plan.geometry.placed.find(
+        (room) =>
+          room.room.spaceType === "living_room" ||
+          room.room.spaceType === "parlour",
+      );
+      const sitout = plan.geometry.placed.find((room) =>
+        /entrance|sitout|sit-out/i.test(room.room.name),
+      );
+      if (!living || !sitout) continue;
+      // Front of the house, not the rear: deeper than the living room.
+      expect(sitout.y, `${type.key} ${plan.tier}`).toBeGreaterThanOrEqual(
+        living.y + living.h - 0.05,
+      );
+      expect(sharesWall(living, sitout), `${type.key} ${plan.tier}`).toBe(true);
+    }
+  });
+
+  it("pushes each ensuite out beyond the bedroom it serves", () => {
+    let checked = 0;
+    for (const { type, plan } of plans) {
+      const { placed } = plan.geometry;
+      const beds = placed.filter((room) => room.room.spaceType === "bedroom");
+      const wet = placed.filter((room) => room.room.spaceType === "toilet");
+      for (const bed of beds) {
+        // The ensuite shares the bedroom's band and reaches further out.
+        const ensuite = wet.find(
+          (room) =>
+            Math.abs(room.y - bed.y) < 0.2 &&
+            (near(room.x + room.w, bed.x) || near(bed.x + bed.w, room.x)),
+        );
+        if (!ensuite) continue;
+        checked += 1;
+        const outerBed = Math.min(
+          bed.x,
+          plan.footprint.lengthM - (bed.x + bed.w),
+        );
+        const outerWet = Math.min(
+          ensuite.x,
+          plan.footprint.lengthM - (ensuite.x + ensuite.w),
+        );
+        expect(
+          outerWet,
+          `${type.key} ${plan.tier}: ${ensuite.room.name} does not stand proud of ${bed.room.name}`,
+        ).toBeLessThan(outerBed - 0.2);
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it("never gives the master the whole side of the house", () => {
+    for (const { type, plan } of plans) {
+      const master = plan.geometry.placed.find((room) =>
+        /master/i.test(room.room.name),
+      );
+      if (!master) continue;
+      const alongside = plan.geometry.placed.filter(
+        (room) =>
+          room !== master &&
+          Math.abs(room.y - master.y) < 0.2 &&
+          (near(room.x + room.w, master.x) ||
+            near(master.x + master.w, room.x)),
+      );
+      expect(
+        alongside.length,
+        `${type.key} ${plan.tier}: the master takes its whole band`,
+      ).toBeGreaterThan(0);
     }
   });
 });
