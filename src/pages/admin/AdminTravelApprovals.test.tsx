@@ -38,7 +38,9 @@ const mockApprovals = [
     buyer_user_id: "client-2",
     job_state: "Rivers",
     approved_at: "2026-11-21T14:00:00Z",
-    expires_at: "2026-12-05T14:00:00Z",
+    // Relative to now: a fixed date here expired on 5 Dec 2026 and the
+    // active approval silently became an expired one, failing CI.
+    expires_at: new Date(Date.now() + 14 * 86_400_000).toISOString(),
     note: "Verified travel allowance provided",
   },
 ];
