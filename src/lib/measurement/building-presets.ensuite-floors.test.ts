@@ -185,7 +185,9 @@ describe("tenant house blocks", () => {
     expect(ensuiteCount).toBe(12); // two bedrooms, six flats
 
     const staircase = drafts.find((d) => d.label.startsWith("Staircase"))!;
-    expect(staircase.quantity).toBe(1); // shared rows are not multiplied
+    // Shared rows are not multiplied by flats, but the stairwell repeats on
+    // each of the three floors, as the floor breakdown already counts it.
+    expect(staircase.quantity).toBe(3);
     expect(staircase.label).toContain("shared");
   });
 

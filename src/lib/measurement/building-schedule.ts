@@ -14,7 +14,13 @@
  * as an assumption.
  */
 
-import { presetToRoomDrafts, type RoomUnitChoice, type RoomDraft, type BuildingPreset } from "./building-presets";
+import {
+  presetFootprint,
+  presetToRoomDrafts,
+  type RoomUnitChoice,
+  type RoomDraft,
+  type BuildingPreset,
+} from "./building-presets";
 import { LENGTH_TO_M } from "@/lib/convert/units";
 import {
   openingDefaultsForMarket,
@@ -370,8 +376,12 @@ export function groupWallsByHeight(
       const height = Number(wall.height) || 0;
       if (length <= 0 || height <= 0) continue;
       const key = Number(height.toFixed(3));
-      const group =
-        groups.get(key) ?? { heightM: key, wallRunM: 0, openingsAreaM2: 0, grossWallAreaM2: 0 };
+      const group = groups.get(key) ?? {
+        heightM: key,
+        wallRunM: 0,
+        openingsAreaM2: 0,
+        grossWallAreaM2: 0,
+      };
       group.wallRunM += length;
       group.grossWallAreaM2 += length * height;
       group.openingsAreaM2 += wallDeductionM2(
@@ -392,12 +402,35 @@ export function groupWallsByHeight(
  * The drafts travel with it so the editor can reopen on the same rooms instead
  * of starting over, which is what makes one shared building usable across tools.
  */
+/**
+ * What a building template states about the whole building, kept with the
+ * applied schedule so every tool reads the same storeys and envelope instead
+ * of re-deriving them from a label.
+ */
+export interface AppliedTemplateGeometry {
+  presetId: string;
+  storeys: number;
+  units: number;
+  /** Overall envelope holding the largest floor, metres. */
+  lengthM: number;
+  widthM: number;
+  /** Storey (floor-to-ceiling) height stated by the template, metres. */
+  wallHeightM: number;
+  /** Partition run per storey, metres, and how it was measured. */
+  internalWallLengthM: number;
+  partitionBasis: "room_schedule" | "minimum_enclosure";
+  /** Net floor area per storey, ground first, m². */
+  floorAreasM2: number[];
+}
+
 export interface AppliedBuilding {
   schedule: ScheduleInput;
   totals: ScheduleTotals;
   label: string;
   unit: RoomUnitChoice;
   drafts: RoomDraft[];
+  /** Present when the building came from a template. */
+  template?: AppliedTemplateGeometry;
 }
 
 /** The measured area a finish tool needs, from the shared building. */
@@ -406,7 +439,9 @@ export function buildingAreaM2(
   surface: "wall" | "floor",
 ): number {
   if (!building) return 0;
-  return surface === "wall" ? building.totals.netWallAreaM2 : building.totals.floorAreaM2;
+  return surface === "wall"
+    ? building.totals.netWallAreaM2
+    : building.totals.floorAreaM2;
 }
 
 /**
@@ -469,6 +504,10 @@ export interface BuildingEnvelope {
   planAreaM2: number;
   heightM: number | null;
   heightReason?: string;
+  /** Storeys, when the building states them (template or floor-placed rooms). */
+  storeys?: number;
+  /** Where the storeys came from. */
+  storeysSource?: "template" | "room_floors" | "staircase" | "single_storey";
 }
 
 export function buildingEnvelope(
@@ -531,33 +570,48 @@ export function derivedBuildingEnvelope(
     return { reason: "The measured building has zero floor area." };
   }
 
+  // A template states its own storeys and envelope: read them, never re-derive.
+  const t = source.template;
+  if (
+    t &&
+    t.storeys > 0 &&
+    t.lengthM > 0 &&
+    t.widthM > 0 &&
+    Number.isFinite(t.wallHeightM)
+  ) {
+    return {
+      lengthM: t.lengthM,
+      widthM: t.widthM,
+      perimeterM: Math.round(2 * (t.lengthM + t.widthM) * 100) / 100,
+      planAreaM2: totalFloorAreaM2,
+      heightM: t.wallHeightM,
+      storeys: t.storeys,
+      storeysSource: "template",
+      heightReason:
+        t.storeys > 1
+          ? `${t.storeys} storeys stated by the template; the envelope holds the largest floor.`
+          : undefined,
+    };
+  }
+
+  // An edited schedule: storeys only from what the rooms say. Rooms placed on
+  // floors give the count; a staircase means at least two; otherwise one. A
+  // label such as "flat" or "apartment" describes one dwelling on one level and
+  // is never read as two storeys.
+  const placedFloors = source.drafts
+    .map((d) => d.floor)
+    .filter((f): f is number => typeof f === "number" && Number.isFinite(f));
   const hasStairs = source.drafts.some(
     (d) => d.spaceType === "staircase" || /stair/i.test(d.label),
   );
-  const lowerLabel = source.label.toLowerCase();
   let storeys = 1;
-  if (
-    lowerLabel.includes("3-storey") ||
-    lowerLabel.includes("three-storey") ||
-    lowerLabel.includes("3 storey")
-  ) {
-    storeys = 3;
-  } else if (
-    lowerLabel.includes("4-storey") ||
-    lowerLabel.includes("four-storey") ||
-    lowerLabel.includes("4 storey")
-  ) {
-    storeys = 4;
-  } else if (
-    hasStairs ||
-    lowerLabel.includes("duplex") ||
-    lowerLabel.includes("two-storey") ||
-    lowerLabel.includes("2-storey") ||
-    lowerLabel.includes("two storey") ||
-    lowerLabel.includes("flats") ||
-    lowerLabel.includes("apartment")
-  ) {
+  let storeysSource: BuildingEnvelope["storeysSource"] = "single_storey";
+  if (placedFloors.length > 0 && Math.max(...placedFloors) > 0) {
+    storeys = Math.floor(Math.max(...placedFloors)) + 1;
+    storeysSource = "room_floors";
+  } else if (hasStairs) {
     storeys = 2;
+    storeysSource = "staircase";
   }
 
   const footprintAreaM2 = Math.max(10, totalFloorAreaM2 / storeys);
@@ -591,9 +645,11 @@ export function derivedBuildingEnvelope(
     perimeterM: 2 * (lengthM + widthM),
     planAreaM2: totalFloorAreaM2,
     heightM: Math.round(avgHeightM * 100) / 100,
+    storeys,
+    storeysSource,
     heightReason:
       storeys > 1
-        ? `${storeys} storeys derived from template (${source.drafts.length} rooms).`
+        ? `${storeys} storeys read from the ${storeysSource === "room_floors" ? "rooms' floor placement" : "staircase in the schedule"} (${source.drafts.length} rooms); confirm.`
         : undefined,
   };
 }
@@ -607,16 +663,29 @@ export function createAppliedBuildingFromPreset(
   unitChoice: RoomUnitChoice = "meters",
 ): AppliedBuilding {
   const drafts = presetToRoomDrafts(preset, unitChoice);
-  const schedule = draftsToSchedule(drafts, unitChoice, { label: preset.label });
+  const schedule = draftsToSchedule(drafts, unitChoice, {
+    label: preset.label,
+  });
+  const fp = presetFootprint(preset);
   return {
     schedule,
     totals: scheduleTotals(schedule),
     label: preset.label,
     unit: unitChoice,
     drafts,
+    template: {
+      presetId: preset.id,
+      storeys: fp.storeys,
+      units: fp.units,
+      lengthM: fp.lengthM,
+      widthM: fp.widthM,
+      wallHeightM: fp.wallHeightM,
+      internalWallLengthM: fp.internalWallLengthM,
+      partitionBasis: fp.partitionBasis,
+      floorAreasM2: fp.floorAreasM2,
+    },
   };
 }
-
 
 /**
  * Per-room clear spans from the measured building.

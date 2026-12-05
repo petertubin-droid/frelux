@@ -435,7 +435,16 @@ describe("presetFootprint", () => {
     const fp = presetFootprint(preset);
     expect(fp.storeys).toBe(2);
     expect(fp.buildingType).toBe("duplex");
-    expect(fp.footprintAreaM2).toBeCloseTo(fp.floorAreaM2 / 2, 1);
+    // The footprint is the larger floor (the ground floor of a duplex carries
+    // the parlour, kitchen and stair), so it is at least the average floor and
+    // the floors still add up to the whole house.
+    expect(fp.floorAreasM2).toHaveLength(2);
+    expect(fp.footprintAreaM2).toBeCloseTo(Math.max(...fp.floorAreasM2), 1);
+    expect(fp.footprintAreaM2).toBeGreaterThanOrEqual(fp.floorAreaM2 / 2);
+    expect(fp.floorAreasM2[0] + fp.floorAreasM2[1]).toBeCloseTo(
+      fp.floorAreaM2,
+      0,
+    );
     expect(fp.bedroomCount).toBe(4);
   });
 

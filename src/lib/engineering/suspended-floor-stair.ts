@@ -531,8 +531,11 @@ export function calculateSuspendedFloorAndStair(
   const warnings: string[] = [];
 
   // ── Slab ──
-  const alongLength = Math.max(1, Math.ceil(L / maxSpan));
-  const alongWidth = Math.max(1, Math.ceil(W / maxSpan));
+  // A 9 m slab typed as 29.53 ft is 9.0007 m; unit rounding below 5 mm must
+  // not add a whole extra beam line and panel.
+  const PANEL_TOLERANCE_M = 0.005;
+  const alongLength = Math.max(1, Math.ceil((L - PANEL_TOLERANCE_M) / maxSpan));
+  const alongWidth = Math.max(1, Math.ceil((W - PANEL_TOLERANCE_M) / maxSpan));
   const px = L / alongLength;
   const py = W / alongWidth;
   const shortSpan = Math.min(px, py);

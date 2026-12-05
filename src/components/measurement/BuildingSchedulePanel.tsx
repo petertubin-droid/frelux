@@ -8,6 +8,7 @@ import {
   type RoomUnitChoice,
 } from "@/lib/measurement/building-presets";
 import {
+  createAppliedBuildingFromPreset,
   draftsToSchedule,
   scheduleTotals,
   type AppliedBuilding,
@@ -80,7 +81,16 @@ export function BuildingSchedulePanel({
     }
     const drafts = presetToRoomDrafts(preset, unit);
     setRooms(drafts);
-    emit(drafts, preset.label);
+    setLabel(preset.label);
+    // An unedited template carries its stated storeys and envelope, so the
+    // whole-building tools read them instead of re-deriving. Any edit below
+    // re-emits without them: the rooms' own floors then decide.
+    const applied = createAppliedBuildingFromPreset(preset, unit);
+    const schedule = draftsToSchedule(drafts, unit, {
+      label: preset.label,
+      marketCode,
+    });
+    onChange({ ...applied, schedule, totals: scheduleTotals(schedule) });
   };
 
   const updateRoom = (id: string, patch: Partial<RoomDraft>) => {

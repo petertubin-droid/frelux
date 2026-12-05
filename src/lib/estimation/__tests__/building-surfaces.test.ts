@@ -499,12 +499,13 @@ describe("building templates: partition run per storey", () => {
       0,
     );
     const floorPerim = 2 * (fp.lengthM + fp.widthM);
-    const expected = Math.round(
-      (flatRoomWall * (preset.unitsPerFloor ?? 1) - floorPerim) / 2,
-    );
-    expect(fp.internalWallLengthM).toBe(
-      expected > 5 ? expected : Math.round(fp.footprintAreaM2 * 0.28),
-    );
+    // Measured from the schedule (to 0.1 m), not an area rule of thumb.
+    const expected =
+      Math.round(
+        ((flatRoomWall * (preset.unitsPerFloor ?? 1) - floorPerim) / 2) * 10,
+      ) / 10;
+    expect(fp.partitionBasis).toBe("room_schedule");
+    expect(fp.internalWallLengthM).toBe(expected);
     // One floor's partitions can never exceed every room wall on that floor.
     expect(fp.internalWallLengthM).toBeLessThan(
       flatRoomWall * (preset.unitsPerFloor ?? 1),

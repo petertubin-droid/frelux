@@ -1,9 +1,17 @@
 import { useMemo } from "react";
-import { Home, Building2, Warehouse, Store, Check, Building } from "lucide-react";
+import {
+  Home,
+  Building2,
+  Warehouse,
+  Store,
+  Check,
+  Building,
+} from "lucide-react";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { classNames } from "@/lib/utils";
 import type { PlanElevationInput } from "@/lib/engineering/mathematical-elevation-engine";
+import { presetElevationPatch } from "@/lib/measurement/template-engine-inputs";
 import {
   getBuildingPresets,
   findBuildingPreset,
@@ -164,16 +172,7 @@ export function ElevationQuickStart({
           : found.category === "commercial"
             ? Store
             : Home,
-      patch: {
-        building_length: footprint.lengthM,
-        building_width: footprint.widthM,
-        storeys: footprint.storeys,
-        floor_to_floor_height: footprint.wallHeightM,
-        roof_pitch_deg: footprint.roofPitchDeg,
-        roof_type: footprint.roofType,
-        wall_thickness: footprint.wallThicknessM,
-        internal_wall_length: footprint.internalWallLengthM,
-      },
+      patch: presetElevationPatch(found),
     };
     onPreset(elevationPreset);
     onPresetSelect?.(found, footprint);
@@ -274,17 +273,26 @@ export function ElevationQuickStart({
             className="flex items-center gap-1.5 text-xs font-medium text-foreground"
           >
             <Building className="h-3.5 w-3.5 text-brand-purple" aria-hidden />
-            <span>Website building templates ({marketPresets.length} available in this market)</span>
+            <span>
+              Website building templates ({marketPresets.length} available in
+              this market)
+            </span>
           </Label>
         </div>
         <select
           id="elevation-template-select"
           aria-label="Website Building Template"
-          value={marketPresets.some((p) => p.id === activePreset) ? activePreset ?? "" : ""}
+          value={
+            marketPresets.some((p) => p.id === activePreset)
+              ? (activePreset ?? "")
+              : ""
+          }
           onChange={(e) => handleSelectTemplate(e.target.value)}
           className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand-purple/50"
         >
-          <option value="">Or select from all market building templates...</option>
+          <option value="">
+            Or select from all market building templates...
+          </option>
           {groupedPresets.map((group) => (
             <optgroup key={group.category} label={group.label}>
               {group.presets.map((preset) => (

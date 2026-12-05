@@ -25,7 +25,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
-import { derivedBuildingEnvelope, createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
+import {
+  derivedBuildingEnvelope,
+  createAppliedBuildingFromPreset,
+} from "@/lib/measurement/building-schedule";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { Badge } from "@/components/ui/shadcn/badge";
@@ -115,6 +118,13 @@ export function MathematicalElevationPanel({
       ...(envelope.heightM !== null
         ? { floor_to_floor_height: envelope.heightM }
         : {}),
+      // Storeys are filled only when the building states them (a template or
+      // rooms placed on floors), never guessed from a label.
+      ...(envelope.storeys &&
+      (envelope.storeysSource === "template" ||
+        envelope.storeysSource === "room_floors")
+        ? { storeys: envelope.storeys }
+        : {}),
     }));
     setPlanOrigin("plan");
     const parts = [
@@ -125,7 +135,13 @@ export function MathematicalElevationPanel({
     if (envelope.heightM !== null) {
       parts.push(`storey height ${envelope.heightM.toFixed(2)} m`);
     }
-    const baseNote = `Read from the measured building: ${parts.join(", ")}${building?.label ? ` (${building.label})` : ""}. Storeys are not read from the schedule, so confirm them.`;
+    const baseNote = `Read from the measured building: ${parts.join(", ")}${building?.label ? ` (${building.label})` : ""}. ${
+      envelope.storeys &&
+      (envelope.storeysSource === "template" ||
+        envelope.storeysSource === "room_floors")
+        ? `Storeys: ${envelope.storeys}, as the ${envelope.storeysSource === "template" ? "template states" : "rooms are placed"}; confirm them.`
+        : "Storeys are not read from the schedule, so confirm them."
+    }`;
     const note =
       envelope.heightM === null && envelope.heightReason
         ? `${baseNote} ${envelope.heightReason}`

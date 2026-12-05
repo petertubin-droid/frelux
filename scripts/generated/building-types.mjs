@@ -1475,10 +1475,10 @@ export const buildingTypeRoutes = [
   {
     "path": "/building-types/studio",
     "title": "Studio Apartment Room Sizes, Floor Area and Wall Area | FRELUX",
-    "description": "Studio Apartment: single room living with kitchenette. About 22 m² of floor and 81 m² of wall to finish.",
+    "description": "Studio Apartment: single room living with kitchenette. About 22 m² of floor and 84 m² of wall to finish.",
     "priority": "0.8",
     "changefreq": "monthly",
-    "content": "<h1>Studio Apartment room sizes, floor area and wall area</h1><p>Single room living with kitchenette. Residential building type with a full room schedule: length, width and height for every space, about 22 m² of floor and 81 m² of wall.</p><h2>Room schedule</h2><table><thead><tr><th>Room</th><th>Length (m)</th><th>Width (m)</th><th>Height (m)</th><th>Count</th><th>Floor (m²)</th><th>Wall (m²)</th></tr></thead><tbody><tr><td>Living / Sleeping Area</td><td>4.2</td><td>3.6</td><td>2.7</td><td>1</td><td>15.1</td><td>42.1</td></tr><tr><td>Kitchenette</td><td>2.2</td><td>1.8</td><td>2.7</td><td>1</td><td>4.0</td><td>21.6</td></tr><tr><td>Shower Room</td><td>1.8</td><td>1.4</td><td>2.7</td><td>1</td><td>2.5</td><td>17.3</td></tr></tbody></table><h2>Estimate a studio apartment</h2><p>Choose a calculator and select Studio Apartment as the building type. The schedule loads as editable rooms and the deterministic engine produces quantities, coverage, waste and current market prices.</p><ul><li><a href=\"/paint-calculator\">Paint calculator</a></li><li><a href=\"/screeding-calculator\">Screeding calculator</a></li><li><a href=\"/tile-calculator\">Tile calculator</a></li><li><a href=\"/pop-ceiling-calculator\">POP ceiling calculator</a></li><li><a href=\"/finish-estimator\">Finish estimator</a></li></ul><h2>Studio Apartment questions</h2><h3>How big is a studio apartment?</h3><p>About 22 m² of floor across 3 spaces with a 2.7 m wall height. That is the reference layout; your market profile scales each space family and every room stays editable in the calculator.</p><h3>How much wall area does a studio apartment have?</h3><p>About 81 m² of gross wall area before doors and windows are deducted. The paint and screeding calculators deduct the openings you enter room by room.</p><h3>Do I have to use these sizes exactly?</h3><p>No. Load the type, then change any room's length, width, height or count, and add or remove rooms. The estimate follows your measurements.</p><p><a href=\"/building-types\">All building types</a></p>",
+    "content": "<h1>Studio Apartment room sizes, floor area and wall area</h1><p>Single room living with kitchenette. Residential building type with a full room schedule: length, width and height for every space, about 22 m² of floor and 84 m² of wall.</p><h2>Room schedule</h2><table><thead><tr><th>Room</th><th>Length (m)</th><th>Width (m)</th><th>Height (m)</th><th>Count</th><th>Floor (m²)</th><th>Wall (m²)</th></tr></thead><tbody><tr><td>Living / Sleeping Area</td><td>4.2</td><td>3.6</td><td>2.8</td><td>1</td><td>15.1</td><td>43.7</td></tr><tr><td>Kitchenette</td><td>2.2</td><td>1.8</td><td>2.8</td><td>1</td><td>4.0</td><td>22.4</td></tr><tr><td>Shower Room</td><td>1.8</td><td>1.4</td><td>2.8</td><td>1</td><td>2.5</td><td>17.9</td></tr></tbody></table><h2>Estimate a studio apartment</h2><p>Choose a calculator and select Studio Apartment as the building type. The schedule loads as editable rooms and the deterministic engine produces quantities, coverage, waste and current market prices.</p><ul><li><a href=\"/paint-calculator\">Paint calculator</a></li><li><a href=\"/screeding-calculator\">Screeding calculator</a></li><li><a href=\"/tile-calculator\">Tile calculator</a></li><li><a href=\"/pop-ceiling-calculator\">POP ceiling calculator</a></li><li><a href=\"/finish-estimator\">Finish estimator</a></li></ul><h2>Studio Apartment questions</h2><h3>How big is a studio apartment?</h3><p>About 22 m² of floor across 3 spaces with a 2.8 m wall height. That is the reference layout; your market profile scales each space family and every room stays editable in the calculator.</p><h3>How much wall area does a studio apartment have?</h3><p>About 84 m² of gross wall area before doors and windows are deducted. The paint and screeding calculators deduct the openings you enter room by room.</p><h3>Do I have to use these sizes exactly?</h3><p>No. Load the type, then change any room's length, width, height or count, and add or remove rooms. The estimate follows your measurements.</p><p><a href=\"/building-types\">All building types</a></p>",
     "structuredData": [
       {
         "@context": "https://schema.org",
@@ -1503,7 +1503,7 @@ export const buildingTypeRoutes = [
             "name": "How big is a studio apartment?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "About 22 m² of floor with a 2.7 m wall height in the reference layout."
+              "text": "About 22 m² of floor with a 2.8 m wall height in the reference layout."
             }
           },
           {
@@ -1511,7 +1511,7 @@ export const buildingTypeRoutes = [
             "name": "How much wall area does a studio apartment have?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "About 81 m² of gross wall area before doors and windows are deducted."
+              "text": "About 84 m² of gross wall area before doors and windows are deducted."
             }
           }
         ]

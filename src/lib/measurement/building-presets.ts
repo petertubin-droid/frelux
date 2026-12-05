@@ -412,6 +412,12 @@ const WEST_AFRICA: BuildingPreset[] = [
         doors: 0,
         shared: true,
       }),
+      // Two storeys need a way up: one shared stair serves the upper floor.
+      room("staircase", "Shared Staircase", 3.0, 2.4, {
+        doors: 0,
+        windows: 0,
+        shared: true,
+      }),
     ],
   },
   {
@@ -655,15 +661,17 @@ const SOUTHERN_AFRICA: BuildingPreset[] = [
   {
     id: "sa-3br-townhouse",
     label: "3 Bedroom Townhouse",
-    description: "Cluster / complex unit",
+    description: "Two-storey cluster / complex unit",
     bedrooms: 3,
     wallHeightM: 2.7,
+    storeys: 2,
     rooms: [
       room("bedroom", "Master Bedroom", 3.3, 3.0),
       room("bedroom", "Bedroom", 3.0, 2.7, { quantity: 2 }),
       room("living_room", "Lounge / Dining", 4.0, 3.5, { windows: 2 }),
       room("kitchen", "Kitchen", 3.0, 2.7),
       room("bathroom", "Bathroom", 2.0, 1.6, { quantity: 2 }),
+      room("staircase", "Staircase", 2.7, 1.0, { doors: 0, windows: 0 }),
     ],
   },
   {
@@ -1585,6 +1593,8 @@ export function withEnsuiteBaths(preset: BuildingPreset): BuildingPreset {
 
   // A visitors' toilet belongs to homes that receive guests, which is to say
   // the ones with a parlour, living room or dining space.
+  // In a block the listed flat repeats, so each flat keeps its own visitors'
+  // toilet, as a West African flat with a parlour normally has.
   const hasReception = preset.rooms.some((r) =>
     ["parlour", "living_room", "dining"].includes(r.spaceType),
   );
@@ -1643,12 +1653,16 @@ export function assignFloors(preset: BuildingPreset): BuildingPreset {
     "corridor",
   ];
 
-  const upper = preset.rooms.filter(
-    (r) => r.spaceType === "bedroom" || r.ensuite,
-  );
-  const ground = preset.rooms.filter(
-    (r) => !(r.spaceType === "bedroom" || r.ensuite),
-  );
+  // Shops below, a flat above: in a mixed-use building the whole dwelling sits
+  // upstairs, not only its bedrooms, so the trading floor keeps the ground.
+  const mixedUse = preset.residential === false && preset.bedrooms > 0;
+  const dwellingTypes: SpaceType[] = ["living_room", "kitchen", "dining"];
+  const goesUp = (r: PresetRoom) =>
+    r.spaceType === "bedroom" ||
+    Boolean(r.ensuite) ||
+    (mixedUse && dwellingTypes.includes(r.spaceType));
+  const upper = preset.rooms.filter(goesUp);
+  const ground = preset.rooms.filter((r) => !goesUp(r));
 
   // Spread the upper rooms evenly across the storeys above ground.
   const upperStoreys = storeys - 1;
@@ -1667,18 +1681,56 @@ export function assignFloors(preset: BuildingPreset): BuildingPreset {
 }
 
 /**
- * Storeys for the presets that already existed. A duplex, maisonette or
- * two-storey house is a two-storey building by definition; the label is the
- * only signal those tables carry, and a preset that states its own storeys
- * keeps them.
+ * How many storeys a template has, read from its own data in this order:
+ *
+ * 1. `storeys` stated on the template
+ * 2. a block of flats: flats / flats per floor
+ * 3. the highest `floor` a room is placed on
+ * 4. an explicit storey count in the label or description ("3-storey")
+ * 5. a two-storey building type by definition (duplex, maisonette, townhouse,
+ *    "two-storey")
+ * 6. a staircase in the room list, which only a building of two or more
+ *    storeys has
+ * 7. otherwise one storey
+ *
+ * A flat, apartment, condo, studio or penthouse is ONE dwelling on one level;
+ * the block it sits in has storeys, the dwelling does not. The earlier rule
+ * that read "apartment" or "flat" as two storeys halved the footprint of 122
+ * templates, so it is gone.
  */
+export function resolvePresetStoreys(preset: BuildingPreset): number {
+  if (preset.storeys && preset.storeys > 0) return Math.floor(preset.storeys);
+  const units = Math.max(1, Math.floor(preset.units ?? 1));
+  if (units > 1) {
+    const perFloor = Math.max(1, Math.floor(preset.unitsPerFloor ?? units));
+    return Math.max(1, Math.ceil(units / perFloor));
+  }
+  const floors = preset.rooms
+    .map((r) => r.floor)
+    .filter((f): f is number => typeof f === "number" && Number.isFinite(f));
+  if (floors.length > 0 && Math.max(...floors) > 0) {
+    return Math.floor(Math.max(...floors)) + 1;
+  }
+  const text = `${preset.label} ${preset.description}`.toLowerCase();
+  const numeric = text.match(/\b(\d{1,3})[- ]stor(?:e)?y\b/);
+  if (numeric) return Math.max(1, Number(numeric[1]));
+  const words: Record<string, number> = { three: 3, four: 4, five: 5 };
+  const worded = text.match(/\b(three|four|five)[- ]stor(?:e)?y\b/);
+  if (worded) return words[worded[1]];
+  if (
+    /duplex|maisonette|double[- ]stor(?:e)?y|two[- ]stor(?:e)?y|town ?house/.test(
+      text,
+    )
+  ) {
+    return 2;
+  }
+  if (preset.rooms.some((r) => r.spaceType === "staircase")) return 2;
+  return 1;
+}
+
+/** Every template states its storeys, so no tool has to guess them. */
 function inferStoreys(preset: BuildingPreset): BuildingPreset {
-  if (preset.storeys) return preset;
-  const twoStorey =
-    /duplex|maisonette|double[- ]storey|two[- ]storey|2[- ]storey|townhouse/i.test(
-      preset.label,
-    );
-  return twoStorey ? { ...preset, storeys: 2 } : preset;
+  return { ...preset, storeys: resolvePresetStoreys(preset) };
 }
 
 /** Apply the upgrades to a profile's preset list. */
@@ -1938,6 +1990,7 @@ export function presetToRoomDrafts(
   unit: RoomUnitChoice,
 ): RoomDraft[] {
   const dwellings = presetDwellingUnits(preset);
+  const sharedFloors = dwellings > 1 ? resolvePresetStoreys(preset) : 1;
   return preset.rooms.map((r, i) => ({
     id: `${preset.id}-room-${i}`,
     spaceType: r.spaceType,
@@ -1953,8 +2006,9 @@ export function presetToRoomDrafts(
     length: displayDimension(r.lengthM, unit),
     width: displayDimension(r.widthM, unit),
     height: displayDimension(r.heightM ?? preset.wallHeightM, unit),
-    // Six flats cost six kitchens. Shared areas are counted once.
-    quantity: r.shared ? r.quantity : r.quantity * dwellings,
+    // Six flats cost six kitchens. Shared circulation repeats on every floor of
+    // the block (the label says "every floor"), so it is counted per storey.
+    quantity: r.shared ? r.quantity * sharedFloors : r.quantity * dwellings,
     doors: r.doors,
     windows: r.windows,
     floor: r.floor,
@@ -2015,6 +2069,18 @@ export interface PresetFootprint {
     | "custom";
   roomCount: number;
   bedroomCount: number;
+  /** Dwellings in the building (1 for a single home or a non-residential building). */
+  units: number;
+  /** Net floor area of each storey, ground first, in m². */
+  floorAreasM2: number[];
+  /**
+   * How the partition run was measured: from the room schedule (room
+   * perimeters less the envelope) or, where rooms add up to the envelope, the
+   * minimum enclosure the rooms need.
+   */
+  partitionBasis: "room_schedule" | "minimum_enclosure";
+  /** Values that are typical defaults, not read from the template, to confirm. */
+  assumptions: string[];
 }
 
 export function presetFootprint(preset: BuildingPreset): PresetFootprint {
@@ -2030,50 +2096,34 @@ export function presetFootprint(preset: BuildingPreset): PresetFootprint {
         0,
       ) * 10,
     ) / 10;
-  const floorAreaM2 = Math.round(perUnitAreaM2 * units * 10) / 10;
 
-  const hasStairs = preset.rooms.some(
-    (r) => r.spaceType === "staircase" || /stair/i.test(r.label),
-  );
+  const storeys = resolvePresetStoreys(preset);
   const lower = (preset.label + " " + preset.description).toLowerCase();
-  // A block of flats implies its floors from how many flats share a floor.
-  const impliedStoreys = units > 1 ? Math.ceil(units / unitsPerFloor) : 0;
-  let storeys =
-    preset.storeys && preset.storeys > 0
-      ? Math.floor(preset.storeys)
-      : impliedStoreys > 0
-        ? impliedStoreys
-        : 1;
-  if ((preset.storeys && preset.storeys > 0) || impliedStoreys > 0) {
-    // The template states its own storeys; the label is only a fallback.
-  } else if (
-    lower.includes("3-storey") ||
-    lower.includes("three-storey") ||
-    lower.includes("3 storey")
-  ) {
-    storeys = 3;
-  } else if (
-    lower.includes("4-storey") ||
-    lower.includes("four-storey") ||
-    lower.includes("4 storey")
-  ) {
-    storeys = 4;
-  } else if (
-    hasStairs ||
-    lower.includes("duplex") ||
-    lower.includes("two-storey") ||
-    lower.includes("2-storey") ||
-    lower.includes("two storey") ||
-    lower.includes("flats") ||
-    lower.includes("apartment")
-  ) {
-    storeys = 2;
-  }
 
+  // Floor-by-floor areas from the template's own floor assignment. Shared
+  // circulation in a block counts once per floor, a flat once per flat.
+  const floorAreasM2 = presetFloorBreakdown({ ...preset, storeys }).map(
+    (f) => Math.round(f.areaM2 * 10) / 10,
+  );
+  const floorAreaM2 =
+    Math.round(floorAreasM2.reduce((sum, a) => sum + a, 0) * 10) / 10;
+
+  // The envelope has to hold its largest floor: an upper floor does not
+  // overhang the one below it in these templates, so the footprint is the
+  // biggest floor plate, never the average.
+  // A template whose rooms are not yet placed on floors is spread evenly.
+  const placed = units > 1 || floorAreasM2.length >= storeys;
+  const largestFloorM2 = placed
+    ? floorAreasM2.length > 0
+      ? Math.max(...floorAreasM2)
+      : 0
+    : floorAreaM2 / storeys;
   const footprintAreaM2 = Math.max(
     10,
     Math.round(
-      (units > 1 ? perUnitAreaM2 * unitsPerFloor : floorAreaM2 / storeys) * 10,
+      (units > 1
+        ? Math.max(largestFloorM2, perUnitAreaM2 * unitsPerFloor)
+        : largestFloorM2) * 10,
     ) / 10,
   );
   const parlour = preset.rooms.find(
@@ -2118,15 +2168,35 @@ export function presetFootprint(preset: BuildingPreset): PresetFootprint {
   const floorPerim = 2 * (lengthM + widthM);
   const partitionEstimate =
     units > 1
-      ? Math.max(0, Math.round((sumRoomPerim * unitsPerFloor - floorPerim) / 2))
-      : Math.max(
-          0,
-          Math.round((sumRoomPerim - floorPerim * storeys) / 2 / storeys),
-        );
+      ? (sumRoomPerim * unitsPerFloor - floorPerim) / 2
+      : (sumRoomPerim - floorPerim * storeys) / 2 / storeys;
+  // Lower bound from enclosure: every room except the largest on a floor needs
+  // at least two internal sides, and a partition can serve two rooms, so the run
+  // is at least half of those rooms' (length + width), and never less than the
+  // biggest such room's own two internal sides. A studio, whose rooms add up to
+  // the envelope, is measured by this bound instead of a rule of thumb.
+  const instances: Array<{ l: number; w: number }> = [];
+  for (const r of preset.rooms) {
+    const copies =
+      units > 1 && !r.shared ? r.quantity * unitsPerFloor : r.quantity;
+    for (let i = 0; i < copies; i++)
+      instances.push({ l: r.lengthM, w: r.widthM });
+  }
+  instances.sort((x, y) => y.l * y.w - x.l * x.w);
+  const enclosed = instances.slice(1);
+  const halfSides = enclosed.reduce((sum, r) => sum + (r.l + r.w), 0) / 2;
+  const biggestEnclosed = enclosed.reduce((m, r) => Math.max(m, r.l + r.w), 0);
+  const perStoreyDivisor = units > 1 ? 1 : storeys;
+  const minimumEnclosure = Math.max(
+    halfSides / perStoreyDivisor,
+    biggestEnclosed,
+  );
+  const partitionBasis: PresetFootprint["partitionBasis"] =
+    partitionEstimate >= minimumEnclosure
+      ? "room_schedule"
+      : "minimum_enclosure";
   const internalWallLengthM =
-    partitionEstimate > 5
-      ? partitionEstimate
-      : Math.round(footprintAreaM2 * 0.28);
+    Math.round(Math.max(0, partitionEstimate, minimumEnclosure) * 10) / 10;
 
   let buildingType:
     | "bungalow"
@@ -2175,6 +2245,14 @@ export function presetFootprint(preset: BuildingPreset): PresetFootprint {
     buildingType,
     roomCount: preset.rooms.reduce((sum, r) => sum + r.quantity, 0),
     bedroomCount: preset.bedrooms,
+    units,
+    floorAreasM2,
+    partitionBasis,
+    assumptions: [
+      `Overall ${lengthM} m x ${widthM} m is a rectangle holding the largest floor (${footprintAreaM2} m²); the template records room sizes, not positions.`,
+      `Roof ${roofType} at ${roofPitchDeg}° is a typical default for this building type; confirm against the drawings.`,
+      `External wall ${wallThicknessM * 1000} mm is a typical default; enter the measured thickness.`,
+    ],
   };
 }
 

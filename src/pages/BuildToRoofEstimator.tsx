@@ -1,10 +1,8 @@
 import { BuildingTemplateSelector } from "@/components/measurement/BuildingTemplateSelector";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
-import {
-  findBuildingPreset,
-  presetFootprint,
-} from "@/lib/measurement/building-presets";
+import { findBuildingPreset } from "@/lib/measurement/building-presets";
 import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
+import { presetBuildToRoofPatch } from "@/lib/measurement/template-engine-inputs";
 import { supabase } from "@/lib/supabase";
 import type { OpeningGroup } from "@/lib/estimation/openings";
 import { methodologyText } from "@/lib/calculatorMethodology";
@@ -593,23 +591,18 @@ export default function BuildToRoofEstimator({
     if (state?.buildingPresetId) {
       const found = findBuildingPreset(marketCode, state.buildingPresetId);
       if (found) {
-        const fp = presetFootprint(found);
-        const perUnit = input.measurement_unit === "ft" ? 1 / 0.3048 : 1;
+        // One shared mapping: envelope, storeys, wall thickness, partition run,
+        // roof and the template's own opening schedule, in the form's unit.
+        const patch = presetBuildToRoofPatch(
+          found,
+          marketCode,
+          input.measurement_unit === "ft" ? "ft" : "m",
+        );
         setInput((prev) => ({
           ...prev,
           project_name: prev.project_name || found.label,
-          building_type: fp.buildingType as BuildingType,
-          building_length: parseFloat((fp.lengthM * perUnit).toFixed(1)),
-          building_width: parseFloat((fp.widthM * perUnit).toFixed(1)),
-          number_of_floors: fp.storeys,
-          floor_to_floor_height: parseFloat(
-            (fp.wallHeightM * perUnit).toFixed(1),
-          ),
-          external_wall_thickness: parseFloat(
-            (fp.wallThicknessM * perUnit).toFixed(2),
-          ),
-          roof_pitch: fp.roofPitchDeg,
-          roof_type: fp.roofType,
+          ...patch,
+          building_type: patch.building_type as BuildingType,
         }));
         setSelectedPresetId(found.id);
         const applied = createAppliedBuildingFromPreset(

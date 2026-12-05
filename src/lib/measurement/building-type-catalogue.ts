@@ -625,7 +625,9 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
     residential: true,
     category: "residential",
     signature: "1|studio",
-    wallHeightM: 2.7,
+    // 2.8 m reference: compact markets scale it to about 2.3 m, the least a
+    // habitable room is given in national space standards (2.3 m in the UK).
+    wallHeightM: 2.8,
     rooms: [
       r("living", "living_room", "Living / Sleeping Area", 4.2, 3.6, {
         windows: 2,
