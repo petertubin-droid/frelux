@@ -1,27 +1,21 @@
 /**
- * The floor plan drawing.
+ * A floor plan, drawn the way a draughtsman draws one.
  *
- * Drawn the way a draughtsman draws one: the walls are poché'd (the footprint is
- * filled and each room is cut out of it, so the wall between two rooms is the
- * wall), doors carry their swing, windows sit in the external wall as glazing
- * lines, every wet room has its fixtures, and each room is named with its size
- * and area. Overall dimensions, a north point, a scale bar and a title block
- * frame the sheet.
+ * The rooms come from the layout, the doors from the access rules, and this
+ * file is only the hand: walls are poched (solid, 150 mm), door leaves swing on
+ * an arc into the room they serve, windows are glazed in the external wall, wet
+ * rooms carry their fittings, a staircase shows its treads and direction, and
+ * circulation is hatched so a lobby reads as a passage rather than a room. The
+ * drawing is finished with overall dimensions, a north point, a scale and a
+ * title block, because that is what makes a sheet readable on site.
  *
- * The geometry comes from `layout.ts`, and the plan's room schedule is measured
- * from those same rectangles, so the drawing is the takeoff.
+ * Nothing here decides anything: it renders the geometry and the door schedule
+ * it is given, so a plan a visitor edits is drawn by the same hand as a
+ * published one.
  */
 
+import { doorSchedule, doorsForRoom, type DoorKind } from "./circulation";
 import type { PlanGeometry, PlacedRoom } from "./layout";
-import { doorSchedule, doorsForRoom } from "./circulation";
-
-const PX_PER_M = 30;
-const WALL = 0.225; // external wall, metres
-const PARTITION = 0.15; // internal partition, metres
-const INK = "#0f172a";
-const MUTED = "#64748b";
-const WALL_FILL = "#111827";
-const FIXTURE = "#94a3b8";
 
 export interface PlanDrawingOptions {
   title: string;
@@ -36,293 +30,383 @@ const esc = (v: string) =>
 const n = (v: number) => Math.round(v * 10) / 10;
 const FONT = "Inter, system-ui, -apple-system, sans-serif";
 
-const WET = new Set(["bathroom", "toilet", "kitchen"]);
+/** Wall thickness in metres, drawn as poche. */
+const WALL = 0.15;
+/** Door opening widths, in metres. */
+const DOOR_W: Record<DoorKind, number> = {
+  entrance: 1.0,
+  internal: 0.9,
+  wet: 0.75,
+  service: 0.85,
+  open: 1.4,
+};
 
-/** Where a room touches the outside, and how much of that edge it owns. */
-function exteriorEdges(room: PlacedRoom, width: number, depth: number) {
-  const edges: { side: "top" | "left" | "right" | "bottom"; length: number }[] =
-    [];
-  if (room.y < 0.01) edges.push({ side: "top", length: room.w });
-  if (room.x < 0.01) edges.push({ side: "left", length: room.h });
-  if (Math.abs(room.x + room.w - width) < 0.01)
-    edges.push({ side: "right", length: room.h });
-  if (Math.abs(room.y + room.h - depth) < 0.01)
-    edges.push({ side: "bottom", length: room.w });
-  return edges.sort((a, b) => b.length - a.length);
+const INK = "#111827";
+const HAIR = "#9ca3af";
+const FIXTURE = "#4b5563";
+
+const isCirculation = (t: string) => t === "corridor" || t === "staircase";
+const isWet = (t: string) => t === "bathroom" || t === "toilet";
+
+/** The shared boundary between two placed rooms, in metres. */
+function sharedEdge(a: PlacedRoom, b: PlacedRoom) {
+  const eps = 0.02;
+  // Vertical wall: a's right edge meets b's left edge, or the reverse.
+  for (const [left, right] of [
+    [a, b],
+    [b, a],
+  ]) {
+    if (Math.abs(left.x + left.w - right.x) < eps) {
+      const y0 = Math.max(left.y, right.y);
+      const y1 = Math.min(left.y + left.h, right.y + right.h);
+      if (y1 - y0 > 0.4)
+        return { axis: "v" as const, at: right.x, from: y0, to: y1 };
+    }
+    if (Math.abs(left.y + left.h - right.y) < eps) {
+      const x0 = Math.max(left.x, right.x);
+      const x1 = Math.min(left.x + left.w, right.x + right.w);
+      if (x1 - x0 > 0.4)
+        return { axis: "h" as const, at: right.y, from: x0, to: x1 };
+    }
+  }
+  return null;
 }
 
-/** Fixtures, in the room's own pixel frame. */
-function fixtures(room: PlacedRoom, w: number, h: number): string {
-  const stroke = `fill="none" stroke="${FIXTURE}" stroke-width="1"`;
-  const parts: string[] = [];
-  const type = room.room.spaceType;
-  if (type === "bathroom" || type === "toilet") {
-    const panW = Math.min(w * 0.3, 16);
-    const panH = Math.min(h * 0.34, 22);
-    parts.push(
-      `<rect x="${n(w * 0.1)}" y="${n(h * 0.12)}" width="${n(panW)}" height="${n(panH)}" rx="2" ${stroke} />`,
-      `<ellipse cx="${n(w * 0.1 + panW / 2)}" cy="${n(h * 0.12 + panH * 0.62)}" rx="${n(panW * 0.3)}" ry="${n(panH * 0.26)}" ${stroke} />`,
-      `<circle cx="${n(w * 0.62)}" cy="${n(h * 0.2)}" r="${n(Math.min(w, h) * 0.11)}" ${stroke} />`,
+/** Fittings a room of this kind actually has. */
+function fixtures(room: PlacedRoom, s: number): string {
+  const { room: r, w, h } = room;
+  const px = (m: number) => n(m * s);
+  const stroke = `stroke="${FIXTURE}" stroke-width="1.1" fill="none"`;
+  const out: string[] = [];
+  const box = (x: number, y: number, bw: number, bh: number, rx = 0) =>
+    `<rect x="${px(x)}" y="${px(y)}" width="${px(bw)}" height="${px(bh)}" rx="${rx}" ${stroke} />`;
+
+  if (r.spaceType === "toilet" || r.spaceType === "bathroom") {
+    // WC: cistern against the wall, pan in front of it.
+    out.push(box(w * 0.08, h * 0.1, 0.36, 0.18, 1));
+    out.push(
+      `<ellipse cx="${px(w * 0.08 + 0.18)}" cy="${px(h * 0.1 + 0.36)}" rx="${px(0.16)}" ry="${px(0.2)}" ${stroke} />`,
     );
-    if (w > 46 && h > 40) {
-      const s = Math.min(w * 0.4, h * 0.42);
-      parts.push(
-        `<rect x="${n(w * 0.5)}" y="${n(h * 0.52)}" width="${n(s)}" height="${n(s)}" ${stroke} />`,
-        `<line x1="${n(w * 0.5)}" y1="${n(h * 0.52)}" x2="${n(w * 0.5 + s)}" y2="${n(h * 0.52 + s)}" ${stroke} />`,
-        `<line x1="${n(w * 0.5 + s)}" y1="${n(h * 0.52)}" x2="${n(w * 0.5)}" y2="${n(h * 0.52 + s)}" ${stroke} />`,
+    // Basin.
+    out.push(box(w * 0.62, h * 0.08, 0.42, 0.34, 3));
+    out.push(
+      `<circle cx="${px(w * 0.62 + 0.21)}" cy="${px(h * 0.08 + 0.17)}" r="${px(0.09)}" ${stroke} />`,
+    );
+    // Shower tray with drain, where there is room for one.
+    if (r.spaceType === "bathroom" || w * h > 4.2) {
+      out.push(box(w * 0.5, h * 0.55, 0.8, 0.8));
+      out.push(
+        `<line x1="${px(w * 0.5)}" y1="${px(h * 0.55)}" x2="${px(w * 0.5 + 0.8)}" y2="${px(h * 0.55 + 0.8)}" ${stroke} />`,
+        `<circle cx="${px(w * 0.5 + 0.66)}" cy="${px(h * 0.55 + 0.66)}" r="2" fill="${FIXTURE}" />`,
       );
     }
-  } else if (type === "kitchen") {
-    const run = Math.min(h * 0.3, 20);
-    parts.push(
-      `<rect x="0" y="${n(h - run)}" width="${n(w)}" height="${n(run)}" ${stroke} />`,
-      `<circle cx="${n(w * 0.3)}" cy="${n(h - run / 2)}" r="${n(Math.min(run * 0.28, 6))}" ${stroke} />`,
-      `<rect x="${n(w * 0.55)}" y="${n(h - run * 0.85)}" width="${n(Math.min(w * 0.35, run * 2))}" height="${n(run * 0.7)}" ${stroke} />`,
+  } else if (r.spaceType === "kitchen") {
+    // Counter run along the back wall, sink and hob on it.
+    const run = Math.min(h * 0.55, 0.6);
+    out.push(box(0.05, 0.05, w - 0.1, run));
+    out.push(
+      `<rect x="${px(w * 0.14)}" y="${px(0.16)}" width="${px(0.5)}" height="${px(run - 0.22)}" rx="2" ${stroke} />`,
+      `<circle cx="${px(w * 0.28)}" cy="${px(0.16 + (run - 0.22) / 2)}" r="${px(0.09)}" ${stroke} />`,
+      `<circle cx="${px(w * 0.52)}" cy="${px(0.16 + (run - 0.22) / 2)}" r="${px(0.09)}" ${stroke} />`,
     );
-  } else if (type === "bedroom") {
-    const bw = Math.min(w * 0.55, 44);
-    const bh = Math.min(h * 0.5, 56);
-    parts.push(
-      `<rect x="${n((w - bw) / 2)}" y="${n(h * 0.16)}" width="${n(bw)}" height="${n(bh)}" rx="1.5" ${stroke} />`,
-      `<line x1="${n((w - bw) / 2)}" y1="${n(h * 0.16 + bh * 0.22)}" x2="${n((w + bw) / 2)}" y2="${n(h * 0.16 + bh * 0.22)}" ${stroke} />`,
-      `<line x1="${n((w - bw) / 2)}" y1="${n(h * 0.16 + bh * 0.22)}" x2="${n((w - bw) / 2)}" y2="${n(h * 0.16 + bh)}" ${stroke} />`,
-      `<line x1="${n((w + bw) / 2)}" y1="${n(h * 0.16 + bh * 0.22)}" x2="${n((w + bw) / 2)}" y2="${n(h * 0.16 + bh)}" ${stroke} />`,
+    // Hob: four burners.
+    const hx = w * 0.68;
+    const hy = 0.14;
+    for (const [dx, dy] of [
+      [0.06, 0.08],
+      [0.26, 0.08],
+      [0.06, 0.3],
+      [0.26, 0.3],
+    ])
+      out.push(
+        `<circle cx="${px(hx + dx)}" cy="${px(hy + dy)}" r="${px(0.07)}" ${stroke} />`,
+      );
+  } else if (r.spaceType === "bedroom") {
+    // Bed with pillows, wardrobe on the long wall.
+    const bw = Math.min(w * 0.62, 1.6);
+    const bh = Math.min(h * 0.72, 2.0);
+    out.push(box((w - bw) / 2, h - bh - 0.12, bw, bh, 2));
+    out.push(
+      `<line x1="${px((w - bw) / 2)}" y1="${px(h - bh + 0.32)}" x2="${px((w + bw) / 2)}" y2="${px(h - bh + 0.32)}" ${stroke} />`,
     );
-  } else if (type === "parlour" || type === "living_room") {
-    parts.push(
-      `<rect x="${n(w * 0.14)}" y="${n(h * 0.14)}" width="${n(Math.min(w * 0.42, 52))}" height="${n(Math.min(h * 0.22, 20))}" rx="2" ${stroke} />`,
-      `<rect x="${n(w * 0.14)}" y="${n(h * 0.62)}" width="${n(Math.min(w * 0.34, 40))}" height="${n(Math.min(h * 0.2, 18))}" rx="2" ${stroke} />`,
-      `<rect x="${n(w * 0.74)}" y="${n(h * 0.3)}" width="3" height="${n(Math.min(h * 0.3, 28))}" ${stroke} />`,
+    const wd = Math.min(w * 0.5, 1.4);
+    out.push(box(0.08, 0.08, wd, 0.55));
+    out.push(
+      `<line x1="${px(0.08)}" y1="${px(0.355)}" x2="${px(0.08 + wd)}" y2="${px(0.355)}" ${stroke} stroke-dasharray="2 2" />`,
     );
-  } else if (type === "dining") {
-    const tw = Math.min(w * 0.5, 44);
-    const th = Math.min(h * 0.34, 26);
-    parts.push(
-      `<rect x="${n((w - tw) / 2)}" y="${n(h * 0.3)}" width="${n(tw)}" height="${n(th)}" rx="2" ${stroke} />`,
-    );
-  } else if (type === "store") {
-    parts.push(
-      `<line x1="0" y1="${n(h * 0.3)}" x2="${n(w)}" y2="${n(h * 0.3)}" ${stroke} />`,
-      `<line x1="0" y1="${n(h * 0.6)}" x2="${n(w)}" y2="${n(h * 0.6)}" ${stroke} />`,
+  } else if (r.spaceType === "parlour" || r.spaceType === "living_room") {
+    // Sofa and a table, enough to read the room.
+    out.push(box(w * 0.1, h * 0.62, Math.min(w * 0.5, 2.0), 0.85, 3));
+    out.push(box(w * 0.62, h * 0.1, Math.min(w * 0.26, 0.9), Math.min(h * 0.3, 0.6), 2));
+  } else if (r.spaceType === "dining") {
+    const tw = Math.min(w * 0.44, 1.5);
+    const th = Math.min(h * 0.4, 0.9);
+    out.push(box((w - tw) / 2, (h - th) / 2, tw, th, 3));
+    for (let i = 0; i < 3; i += 1) {
+      const cx = (w - tw) / 2 + (tw / 3) * (i + 0.5);
+      out.push(
+        `<circle cx="${px(cx)}" cy="${px((h - th) / 2 - 0.22)}" r="${px(0.18)}" ${stroke} />`,
+        `<circle cx="${px(cx)}" cy="${px((h + th) / 2 + 0.22)}" r="${px(0.18)}" ${stroke} />`,
+      );
+    }
+  } else if (r.spaceType === "store") {
+    for (let i = 1; i <= 3; i += 1)
+      out.push(
+        `<line x1="${px(0.06)}" y1="${px((h / 4) * i)}" x2="${px(w - 0.06)}" y2="${px((h / 4) * i)}" ${stroke} stroke-dasharray="4 3" />`,
+      );
+  }
+  return out.join("");
+}
+
+/** Stair treads, direction arrow and the break line a plan shows. */
+function stairs(room: PlacedRoom, s: number): string {
+  const { w, h } = room;
+  const px = (m: number) => n(m * s);
+  const out: string[] = [];
+  const along = w >= h;
+  const span = along ? w : h;
+  const treads = Math.max(3, Math.round(span / 0.28));
+  for (let i = 1; i < treads; i += 1) {
+    const p = (span / treads) * i;
+    out.push(
+      along
+        ? `<line x1="${px(p)}" y1="${px(0.06)}" x2="${px(p)}" y2="${px(h - 0.06)}" stroke="${FIXTURE}" stroke-width="1" />`
+        : `<line x1="${px(0.06)}" y1="${px(p)}" x2="${px(w - 0.06)}" y2="${px(p)}" stroke="${FIXTURE}" stroke-width="1" />`,
     );
   }
-  return parts.join("");
+  // Direction of travel.
+  const arrow = along
+    ? `<line x1="${px(span * 0.2)}" y1="${px(h / 2)}" x2="${px(span * 0.78)}" y2="${px(h / 2)}" stroke="${INK}" stroke-width="1.2" marker-end="url(#up)" />`
+    : `<line x1="${px(w / 2)}" y1="${px(span * 0.78)}" x2="${px(w / 2)}" y2="${px(span * 0.2)}" stroke="${INK}" stroke-width="1.2" marker-end="url(#up)" />`;
+  out.push(arrow);
+  return out.join("");
+}
+
+/** 45 degree hatch, so circulation reads as a passage and not a room. */
+function hatch(room: PlacedRoom, s: number, id: string): string {
+  return `<rect x="${n(room.x * s)}" y="${n(room.y * s)}" width="${n(room.w * s)}" height="${n(room.h * s)}" fill="url(#${id})" />`;
 }
 
 export function planSvg(
   geometry: PlanGeometry,
   options: PlanDrawingOptions,
 ): string {
-  const scale = PX_PER_M;
-  const planW = options.widthM * scale;
-  const planH = options.depthM * scale;
-  const margin = { left: 64, top: 48, right: 54, bottom: 104 };
-  const sheetW = planW + margin.left + margin.right;
-  const sheetH = planH + margin.top + margin.bottom;
-  const ox = margin.left;
-  const oy = margin.top;
-  const px = (m: number) => ox + m * scale;
-  const py = (m: number) => oy + m * scale;
+  const W = options.widthM || geometry.lengthM;
+  const D = options.depthM || geometry.widthM;
+  const M = 54;
+  const TB = 74;
+  const scale = Math.min(760 / W, 560 / D);
+  const pxW = W * scale;
+  const pxD = D * scale;
+  const ox = M;
+  const oy = M;
+  const svgW = Math.round(pxW + M * 2);
+  const svgH = Math.round(pxD + M * 2 + TB);
+  const x = (m: number) => n(ox + m * scale);
+  const y = (m: number) => n(oy + m * scale);
+  const t = WALL * scale;
 
-  const rooms: string[] = [];
-  const fixturesLayer: string[] = [];
-  const doors: string[] = [];
-  const windows: string[] = [];
-
-  // Doors follow the access rules, not the longest shared wall: wet rooms open
-  // onto circulation, bedrooms onto the lobby, the entrance into the living
-  // room. See ./circulation for the rules themselves.
   const schedule = doorSchedule(geometry.placed);
+  const parts: string[] = [];
 
-  for (const placed of geometry.placed) {
-    const { room } = placed;
-    const roomIndex = geometry.placed.indexOf(placed);
-    const scheduled = doorsForRoom(schedule, roomIndex).map(
-      (door) => door.other,
-    );
-    const left = px(placed.x);
-    const top = py(placed.y);
-    const right = px(placed.x + placed.w);
-    const bottom = py(placed.y + placed.h);
-    // Each room is cut out of the poché, leaving the wall bands behind. The
-    // outer edge keeps the thicker external wall.
-    const insetLeft = placed.x < 0.01 ? WALL / 2 : PARTITION / 2;
-    const insetTop = placed.y < 0.01 ? WALL / 2 : PARTITION / 2;
-    const insetRight =
-      Math.abs(placed.x + placed.w - options.widthM) < 0.01
-        ? WALL / 2
-        : PARTITION / 2;
-    const insetBottom =
-      Math.abs(placed.y + placed.h - options.depthM) < 0.01
-        ? WALL / 2
-        : PARTITION / 2;
-    const fx = px(placed.x + insetLeft);
-    const fy = py(placed.y + insetTop);
-    const fw = Math.max(3, px(placed.x + placed.w - insetRight) - fx);
-    const fh = Math.max(3, py(placed.y + placed.h - insetBottom) - fy);
+  // ---- Walls: fill every cell solid, then cut the room interiors out. ----
+  const half = WALL / 2;
+  const black = geometry.placed
+    .map(
+      (room) =>
+        `<rect x="${x(room.x - half)}" y="${y(room.y - half)}" width="${n((room.w + WALL) * scale)}" height="${n((room.h + WALL) * scale)}" fill="${INK}" />`,
+    )
+    .join("");
+  const white = geometry.placed
+    .map(
+      (room) =>
+        `<rect x="${x(room.x + half)}" y="${y(room.y + half)}" width="${n((room.w - WALL) * scale)}" height="${n((room.h - WALL) * scale)}" fill="#ffffff" />`,
+    )
+    .join("");
+  parts.push(black, white);
 
-    rooms.push(
-      `<rect x="${n(fx)}" y="${n(fy)}" width="${n(fw)}" height="${n(fh)}" fill="#ffffff" />`,
-    );
-    fixturesLayer.push(
-      `<g transform="translate(${n(fx)} ${n(fy)})">${fixtures(placed, fw, fh)}</g>`,
-    );
+  // ---- Circulation floors. ----
+  geometry.placed.forEach((room, index) => {
+    if (isCirculation(room.room.spaceType))
+      parts.push(hatch(room, scale, `circ-${index % 2}`));
+  });
 
-    const label = esc(room.name);
-    const fit = Math.min(fw / Math.max(label.length, 6), fh / 3);
-    const nameSize = Math.max(7, Math.min(10.5, fit * 1.5));
-    const showDims = fw > 62 && fh > 46;
-    rooms.push(
-      `<text x="${n(fx + fw / 2)}" y="${n(fy + fh / 2 - (showDims ? 8 : 0) + nameSize / 3)}" text-anchor="middle" font-family="${FONT}" font-size="${n(nameSize)}" font-weight="600" fill="${INK}">${label}</text>`,
-    );
-    if (showDims) {
-      rooms.push(
-        `<text x="${n(fx + fw / 2)}" y="${n(fy + fh / 2 + 4)}" text-anchor="middle" font-family="${FONT}" font-size="7.5" fill="${MUTED}">${room.lengthM.toFixed(2)} × ${room.widthM.toFixed(2)} m</text>`,
-        `<text x="${n(fx + fw / 2)}" y="${n(fy + fh / 2 + 14)}" text-anchor="middle" font-family="${FONT}" font-size="7.5" fill="${MUTED}">${room.areaM2.toFixed(1)} m²</text>`,
+  // ---- Door openings, leaves and swings. ----
+  const openings: string[] = [];
+  for (const pair of schedule) {
+    const a = geometry.placed[pair.a];
+    const b = geometry.placed[pair.b];
+    const edge = sharedEdge(a, b);
+    if (!edge) continue;
+    const doorW = Math.min(DOOR_W[pair.kind], (edge.to - edge.from) * 0.9);
+    const mid = (edge.from + edge.to) / 2;
+    const from = mid - doorW / 2;
+    const to = mid + doorW / 2;
+    // Swing into the room the door serves: a bedroom or wet room, not the
+    // passage; between two rooms, into the larger one.
+    const serveB = isCirculation(a.room.spaceType)
+      ? true
+      : isCirculation(b.room.spaceType)
+        ? false
+        : b.w * b.h >= a.w * a.h;
+    const swing = serveB ? b : a;
+    const dir = edge.axis === "v" ? (swing.x >= edge.at ? 1 : -1) : swing.y >= edge.at ? 1 : -1;
+
+    if (edge.axis === "v") {
+      // Cut the wall.
+      openings.push(
+        `<rect x="${n(x(edge.at) - t / 2 - 1)}" y="${y(from)}" width="${n(t + 2)}" height="${n(doorW * scale)}" fill="#ffffff" />`,
       );
-    }
-
-    // A door on the longest wall this room shares with another room.
-    const shared: {
-      side: "top" | "bottom" | "left" | "right";
-      from: number;
-      to: number;
-      /** Index of the room on the other side of this wall. */
-      neighbour: number;
-    }[] = [];
-    for (const other of geometry.placed) {
-      if (other === placed) continue;
-      const neighbour = geometry.placed.indexOf(other);
-      if (Math.abs(other.y + other.h - placed.y) < 0.01) {
-        const from = Math.max(placed.x, other.x);
-        const to = Math.min(placed.x + placed.w, other.x + other.w);
-        if (to - from > 0.7) shared.push({ side: "top", from, to, neighbour });
-      }
-      if (Math.abs(other.y - (placed.y + placed.h)) < 0.01) {
-        const from = Math.max(placed.x, other.x);
-        const to = Math.min(placed.x + placed.w, other.x + other.w);
-        if (to - from > 0.7) shared.push({ side: "bottom", from, to, neighbour });
-      }
-      if (Math.abs(other.x + other.w - placed.x) < 0.01) {
-        const from = Math.max(placed.y, other.y);
-        const to = Math.min(placed.y + placed.h, other.y + other.h);
-        if (to - from > 0.7) shared.push({ side: "left", from, to, neighbour });
-      }
-      if (Math.abs(other.x - (placed.x + placed.w)) < 0.01) {
-        const from = Math.max(placed.y, other.y);
-        const to = Math.min(placed.y + placed.h, other.y + other.h);
-        if (to - from > 0.7) shared.push({ side: "right", from, to, neighbour });
-      }
-    }
-    // A wall shared with a room the access rules join to this one wins; only
-    // when no such wall exists does the longest shared wall stand in, so a room
-    // is never left sealed.
-    const scheduledShared = shared.filter((edge) =>
-      scheduled.includes(edge.neighbour),
-    );
-    const candidates = scheduledShared.length > 0 ? scheduledShared : shared;
-    candidates.sort((a, b) => b.to - b.from - (a.to - a.from));
-    const doorOn = candidates[0];
-    if (doorOn) {
-      const leafM =
-        room.spaceType === "bathroom" || room.spaceType === "toilet"
-          ? 0.75
-          : 0.9;
-      const leaf = leafM * scale;
-      const span = (doorOn.to - doorOn.from) * scale;
-      const along = (span - leaf) / 2;
-      if (doorOn.side === "top" || doorOn.side === "bottom") {
-        const x0 = px(doorOn.from) + along;
-        const yLine =
-          doorOn.side === "top" ? py(placed.y) : py(placed.y + placed.h);
-        doors.push(
-          `<rect x="${n(x0)}" y="${n(yLine - 2)}" width="${n(leaf)}" height="4" fill="#ffffff" />`,
-          `<path d="M ${n(x0)} ${n(yLine)} L ${n(x0)} ${n(doorOn.side === "top" ? yLine + leaf : yLine - leaf)}" stroke="${INK}" stroke-width="1" />`,
-          `<path d="M ${n(x0)} ${n(doorOn.side === "top" ? yLine + leaf : yLine - leaf)} A ${n(leaf)} ${n(leaf)} 0 0 ${doorOn.side === "top" ? 0 : 1} ${n(x0 + leaf)} ${n(yLine)}" fill="none" stroke="${INK}" stroke-width="0.7" stroke-dasharray="2 2" />`,
+      if (pair.kind === "open") {
+        // A cased opening: jambs only.
+        openings.push(
+          `<line x1="${x(edge.at)}" y1="${y(from)}" x2="${x(edge.at)}" y2="${y(to)}" stroke="${HAIR}" stroke-width="1" stroke-dasharray="3 3" />`,
         );
       } else {
-        const y0 = py(doorOn.from) + along;
-        const xLine =
-          doorOn.side === "left" ? px(placed.x) : px(placed.x + placed.w);
-        doors.push(
-          `<rect x="${n(xLine - 2)}" y="${n(y0)}" width="4" height="${n(leaf)}" fill="#ffffff" />`,
-          `<path d="M ${n(xLine)} ${n(y0)} L ${n(doorOn.side === "left" ? xLine + leaf : xLine - leaf)} ${n(y0)}" stroke="${INK}" stroke-width="1" />`,
-          `<path d="M ${n(doorOn.side === "left" ? xLine + leaf : xLine - leaf)} ${n(y0)} A ${n(leaf)} ${n(leaf)} 0 0 ${doorOn.side === "left" ? 1 : 0} ${n(xLine)} ${n(y0 + leaf)}" fill="none" stroke="${INK}" stroke-width="0.7" stroke-dasharray="2 2" />`,
+        const hx = x(edge.at);
+        const hy = y(from);
+        openings.push(
+          `<line x1="${hx}" y1="${hy}" x2="${hx}" y2="${y(to)}" stroke="#ffffff" stroke-width="1" />`,
+          `<line x1="${hx}" y1="${hy}" x2="${n(hx + dir * doorW * scale)}" y2="${hy}" stroke="${INK}" stroke-width="1.3" />`,
+          `<path d="M ${n(hx + dir * doorW * scale)} ${hy} A ${n(doorW * scale)} ${n(doorW * scale)} 0 0 ${dir > 0 ? 1 : 0} ${hx} ${y(to)}" fill="none" stroke="${HAIR}" stroke-width="1" />`,
         );
       }
-    }
-
-    // A window on the longest external edge, if the room has one.
-    const edge = exteriorEdges(placed, options.widthM, options.depthM)[0];
-    if (
-      edge && !WET.has(room.spaceType)
-        ? edge.length > 1.2
-        : edge && edge.length > 0.9
-    ) {
-      const spanM = Math.min(1.8, edge.length * 0.55);
-      if (edge.side === "top" || edge.side === "bottom") {
-        const x0 = px(placed.x + (placed.w - spanM) / 2);
-        const yLine =
-          edge.side === "top" ? py(placed.y) : py(placed.y + placed.h);
-        windows.push(
-          `<rect x="${n(x0)}" y="${n(yLine - WALL * scale * 0.5)}" width="${n(spanM * scale)}" height="${n(WALL * scale)}" fill="#ffffff" />`,
-          `<line x1="${n(x0)}" y1="${n(yLine - 2)}" x2="${n(x0 + spanM * scale)}" y2="${n(yLine - 2)}" stroke="${INK}" stroke-width="1" />`,
-          `<line x1="${n(x0)}" y1="${n(yLine + 2)}" x2="${n(x0 + spanM * scale)}" y2="${n(yLine + 2)}" stroke="${INK}" stroke-width="1" />`,
+    } else {
+      openings.push(
+        `<rect x="${x(from)}" y="${n(y(edge.at) - t / 2 - 1)}" width="${n(doorW * scale)}" height="${n(t + 2)}" fill="#ffffff" />`,
+      );
+      if (pair.kind === "open") {
+        openings.push(
+          `<line x1="${x(from)}" y1="${y(edge.at)}" x2="${x(to)}" y2="${y(edge.at)}" stroke="${HAIR}" stroke-width="1" stroke-dasharray="3 3" />`,
         );
       } else {
-        const y0 = py(placed.y + (placed.h - spanM) / 2);
-        const xLine =
-          edge.side === "left" ? px(placed.x) : px(placed.x + placed.w);
-        windows.push(
-          `<rect x="${n(xLine - WALL * scale * 0.5)}" y="${n(y0)}" width="${n(WALL * scale)}" height="${n(spanM * scale)}" fill="#ffffff" />`,
-          `<line x1="${n(xLine - 2)}" y1="${n(y0)}" x2="${n(xLine - 2)}" y2="${n(y0 + spanM * scale)}" stroke="${INK}" stroke-width="1" />`,
-          `<line x1="${n(xLine + 2)}" y1="${n(y0)}" x2="${n(xLine + 2)}" y2="${n(y0 + spanM * scale)}" stroke="${INK}" stroke-width="1" />`,
+        const hx = x(from);
+        const hy = y(edge.at);
+        openings.push(
+          `<line x1="${hx}" y1="${hy}" x2="${hx}" y2="${n(hy + dir * doorW * scale)}" stroke="${INK}" stroke-width="1.3" />`,
+          `<path d="M ${hx} ${n(hy + dir * doorW * scale)} A ${n(doorW * scale)} ${n(doorW * scale)} 0 0 ${dir > 0 ? 0 : 1} ${x(to)} ${hy}" fill="none" stroke="${HAIR}" stroke-width="1" />`,
         );
       }
     }
   }
+  parts.push(...openings);
 
-  const dimLine = (
-    x1: number,
-    y1: number,
-    x2: number,
-    y2: number,
-    label: string,
-    vertical: boolean,
-  ) => `<g stroke="${INK}" stroke-width="0.6" fill="none">
-    <line x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}" />
-    <line x1="${n(x1 - 3)}" y1="${n(y1 - 3)}" x2="${n(x1 + 3)}" y2="${n(y1 + 3)}" />
-    <line x1="${n(x2 - 3)}" y1="${n(y2 - 3)}" x2="${n(x2 + 3)}" y2="${n(y2 + 3)}" />
-  </g>
-  <text ${
-    vertical
-      ? `x="${n(x1 - 8)}" y="${n((y1 + y2) / 2)}" transform="rotate(-90 ${n(x1 - 8)} ${n((y1 + y2) / 2)})"`
-      : `x="${n((x1 + x2) / 2)}" y="${n(y1 + 14)}"`
-  } text-anchor="middle" font-family="${FONT}" font-size="9" fill="${INK}">${label}</text>`;
+  // ---- Windows in the external walls. ----
+  const windows: string[] = [];
+  geometry.placed.forEach((room) => {
+    const edges: Array<{ axis: "v" | "h"; at: number; from: number; to: number }> = [];
+    if (Math.abs(room.x) < 0.02)
+      edges.push({ axis: "v", at: room.x, from: room.y, to: room.y + room.h });
+    if (Math.abs(room.x + room.w - W) < 0.02)
+      edges.push({ axis: "v", at: W, from: room.y, to: room.y + room.h });
+    if (Math.abs(room.y) < 0.02)
+      edges.push({ axis: "h", at: room.y, from: room.x, to: room.x + room.w });
+    if (Math.abs(room.y + room.h - D) < 0.02)
+      edges.push({ axis: "h", at: D, from: room.x, to: room.x + room.w });
+    const count = room.room.windows ?? 0;
+    if (!count || !edges.length) return;
+    const perEdge = Math.min(count, edges.length);
+    for (let i = 0; i < perEdge; i += 1) {
+      const edge = edges[i % edges.length];
+      const span = edge.to - edge.from;
+      const winW = Math.min(1.5, Math.max(0.8, span * 0.45));
+      const centre = edge.from + span * ((i + 1) / (perEdge + 1));
+      const from = centre - winW / 2;
+      const to = centre + winW / 2;
+      if (edge.axis === "v") {
+        windows.push(
+          `<rect x="${n(x(edge.at) - t / 2)}" y="${y(from)}" width="${n(t)}" height="${n(winW * scale)}" fill="#ffffff" />`,
+          `<line x1="${x(edge.at)}" y1="${y(from)}" x2="${x(edge.at)}" y2="${y(to)}" stroke="${INK}" stroke-width="1" />`,
+          `<line x1="${n(x(edge.at) - t / 4)}" y1="${y(from)}" x2="${n(x(edge.at) - t / 4)}" y2="${y(to)}" stroke="${HAIR}" stroke-width="0.9" />`,
+          `<line x1="${n(x(edge.at) + t / 4)}" y1="${y(from)}" x2="${n(x(edge.at) + t / 4)}" y2="${y(to)}" stroke="${HAIR}" stroke-width="0.9" />`,
+        );
+      } else {
+        windows.push(
+          `<rect x="${x(from)}" y="${n(y(edge.at) - t / 2)}" width="${n(winW * scale)}" height="${n(t)}" fill="#ffffff" />`,
+          `<line x1="${x(from)}" y1="${y(edge.at)}" x2="${x(to)}" y2="${y(edge.at)}" stroke="${INK}" stroke-width="1" />`,
+          `<line x1="${x(from)}" y1="${n(y(edge.at) - t / 4)}" x2="${x(to)}" y2="${n(y(edge.at) - t / 4)}" stroke="${HAIR}" stroke-width="0.9" />`,
+          `<line x1="${x(from)}" y1="${n(y(edge.at) + t / 4)}" x2="${x(to)}" y2="${n(y(edge.at) + t / 4)}" stroke="${HAIR}" stroke-width="0.9" />`,
+        );
+      }
+    }
+  });
+  parts.push(...windows);
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(sheetW)} ${n(sheetH)}" width="100%" role="img" aria-label="${esc(options.title)} floor plan, ${options.widthM.toFixed(2)} by ${options.depthM.toFixed(2)} metres">
-  <rect x="0" y="0" width="${n(sheetW)}" height="${n(sheetH)}" fill="#f8fafc" />
-  <rect x="${n(ox)}" y="${n(oy)}" width="${n(planW)}" height="${n(planH)}" fill="${WALL_FILL}" />
-  <g>${rooms.join("")}</g>
-  <g>${fixturesLayer.join("")}</g>
-  <g>${doors.join("")}</g>
-  <g>${windows.join("")}</g>
-  <rect x="${n(ox)}" y="${n(oy)}" width="${n(planW)}" height="${n(planH)}" fill="none" stroke="${INK}" stroke-width="1.6" />
-  ${dimLine(ox, oy + planH + 26, ox + planW, oy + planH + 26, `${options.widthM.toFixed(2)} m`, false)}
-  ${dimLine(ox - 28, oy, ox - 28, oy + planH, `${options.depthM.toFixed(2)} m`, true)}
-  <g transform="translate(${n(sheetW - 30)} ${n(oy + 4)})">
-    <circle cx="0" cy="0" r="11" fill="#ffffff" stroke="${INK}" stroke-width="0.8" />
-    <path d="M 0 -8 L 3.5 4 L 0 1.5 L -3.5 4 Z" fill="${INK}" />
-    <text x="0" y="21" text-anchor="middle" font-family="${FONT}" font-size="8" font-weight="600" fill="${INK}">N</text>
-  </g>
-  <g transform="translate(${n(ox)} ${n(sheetH - 66)})" font-family="${FONT}">
-    <line x1="0" y1="0" x2="${n(2 * scale)}" y2="0" stroke="${INK}" stroke-width="1.4" />
-    <line x1="0" y1="-4" x2="0" y2="4" stroke="${INK}" stroke-width="1" />
-    <line x1="${n(scale)}" y1="-2.5" x2="${n(scale)}" y2="2.5" stroke="${INK}" stroke-width="1" />
-    <line x1="${n(2 * scale)}" y1="-4" x2="${n(2 * scale)}" y2="4" stroke="${INK}" stroke-width="1" />
-    <text x="${n(2 * scale + 8)}" y="3" font-size="8" fill="${MUTED}">0 — 2 m</text>
-    <text x="0" y="28" font-size="11.5" font-weight="700" fill="${INK}">${esc(options.title)}</text>
-    <text x="0" y="42" font-size="8.5" fill="${MUTED}">${esc(options.subtitle)} · ${options.totalAreaM2.toFixed(1)} m² gross · 225 mm external walls · scale 1:100 at A3</text>
-  </g>
-</svg>`;
+  // ---- Fittings and stairs. ----
+  geometry.placed.forEach((room, index) => {
+    const group = `<g transform="translate(${x(room.x + half)}, ${y(room.y + half)})">`;
+    if (room.room.spaceType === "staircase")
+      parts.push(group + stairs(room, scale) + "</g>");
+    else parts.push(group + fixtures(room, scale) + "</g>");
+    void index;
+  });
+
+  // ---- Room labels: name, dimensions, area. ----
+  const labels: string[] = [];
+  geometry.placed.forEach((room) => {
+    const cx = x(room.x + room.w / 2);
+    const cy = y(room.y + room.h / 2);
+    const big = room.w * scale > 92 && room.h * scale > 54;
+    const name = room.room.name.toUpperCase();
+    const size = big ? 9.5 : 8;
+    labels.push(
+      `<text x="${cx}" y="${n(cy - (big ? 7 : 3))}" text-anchor="middle" font-family="${FONT}" font-size="${size}" font-weight="600" letter-spacing="0.4" fill="${INK}">${esc(name)}</text>`,
+      `<text x="${cx}" y="${n(cy + (big ? 6 : 8))}" text-anchor="middle" font-family="${FONT}" font-size="${big ? 8 : 7}" fill="${FIXTURE}">${room.w.toFixed(2)} × ${room.h.toFixed(2)} m</text>`,
+    );
+    if (big)
+      labels.push(
+        `<text x="${cx}" y="${n(cy + 18)}" text-anchor="middle" font-family="${FONT}" font-size="8" fill="${FIXTURE}">${(room.w * room.h).toFixed(1)} m²</text>`,
+      );
+  });
+  parts.push(...labels);
+
+  // ---- Overall dimensions. ----
+  const dims: string[] = [];
+  const dimY = n(oy - 26);
+  const dimX = n(ox - 26);
+  dims.push(
+    `<line x1="${x(0)}" y1="${dimY}" x2="${x(W)}" y2="${dimY}" stroke="${HAIR}" stroke-width="1" />`,
+    `<line x1="${x(0)}" y1="${n(dimY - 4)}" x2="${x(0)}" y2="${n(dimY + 4)}" stroke="${HAIR}" stroke-width="1" />`,
+    `<line x1="${x(W)}" y1="${n(dimY - 4)}" x2="${x(W)}" y2="${n(dimY + 4)}" stroke="${HAIR}" stroke-width="1" />`,
+    `<text x="${n((x(0) + x(W)) / 2)}" y="${n(dimY - 7)}" text-anchor="middle" font-family="${FONT}" font-size="9.5" fill="${INK}">${W.toFixed(2)} m</text>`,
+    `<line x1="${dimX}" y1="${y(0)}" x2="${dimX}" y2="${y(D)}" stroke="${HAIR}" stroke-width="1" />`,
+    `<line x1="${n(dimX - 4)}" y1="${y(0)}" x2="${n(dimX + 4)}" y2="${y(0)}" stroke="${HAIR}" stroke-width="1" />`,
+    `<line x1="${n(dimX - 4)}" y1="${y(D)}" x2="${n(dimX + 4)}" y2="${y(D)}" stroke="${HAIR}" stroke-width="1" />`,
+    `<text x="${n(dimX - 8)}" y="${n((y(0) + y(D)) / 2)}" text-anchor="middle" transform="rotate(-90 ${n(dimX - 8)} ${n((y(0) + y(D)) / 2)})" font-family="${FONT}" font-size="9.5" fill="${INK}">${D.toFixed(2)} m</text>`,
+  );
+  parts.push(...dims);
+
+  // ---- North point. ----
+  const nx = n(svgW - 34);
+  const ny = n(34);
+  parts.push(
+    `<g transform="translate(${nx}, ${ny})"><circle r="13" fill="none" stroke="${HAIR}" stroke-width="1" /><path d="M 0 -10 L 4 4 L 0 1 L -4 4 Z" fill="${INK}" /><text y="-16" text-anchor="middle" font-family="${FONT}" font-size="9" font-weight="600" fill="${INK}">N</text></g>`,
+  );
+
+  // ---- Title block. ----
+  const tbY = n(oy + pxD + 22);
+  parts.push(
+    `<line x1="${M}" y1="${tbY}" x2="${n(svgW - M)}" y2="${tbY}" stroke="${INK}" stroke-width="1" />`,
+    `<text x="${M}" y="${n(tbY + 22)}" font-family="${FONT}" font-size="14" font-weight="600" fill="${INK}">${esc(options.title)}</text>`,
+    `<text x="${M}" y="${n(tbY + 38)}" font-family="${FONT}" font-size="10" fill="${FIXTURE}">${esc(options.subtitle)}</text>`,
+    `<text x="${n(svgW - M)}" y="${n(tbY + 22)}" text-anchor="end" font-family="${FONT}" font-size="10" fill="${FIXTURE}">GROUND FLOOR PLAN · SCALE 1:100</text>`,
+    `<text x="${n(svgW - M)}" y="${n(tbY + 38)}" text-anchor="end" font-family="${FONT}" font-size="10" fill="${FIXTURE}">${options.totalAreaM2.toFixed(2)} m² GROSS · ${geometry.placed.length} SPACES</text>`,
+  );
+
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgW} ${svgH}" width="${svgW}" height="${svgH}" role="img" aria-label="${esc(options.title)} floor plan">`,
+    `<defs>`,
+    `<pattern id="circ-0" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="7" stroke="#e5e7eb" stroke-width="1" /></pattern>`,
+    `<pattern id="circ-1" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="7" stroke="#e5e7eb" stroke-width="1" /></pattern>`,
+    `<marker id="up" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="${INK}" /></marker>`,
+    `</defs>`,
+    `<rect width="${svgW}" height="${svgH}" fill="#ffffff" />`,
+    ...parts,
+    `</svg>`,
+  ].join("");
+}
+
+/** The doors of one room, for a schedule table under a plan. */
+export function planDoors(geometry: PlanGeometry, index: number) {
+  return doorsForRoom(doorSchedule(geometry.placed), index);
 }

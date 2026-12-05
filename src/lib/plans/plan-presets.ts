@@ -490,9 +490,8 @@ export function assemblePlan(args: {
   const { programme, tier, variant, layout, id, name } = args;
   const geometry = args.honourDimensions
     ? layOutExact(args.rooms)
-    : ((programme.key.endsWith("bungalow")
-        ? layOutBungalow(args.rooms)
-        : null) ?? layOut(args.rooms, recipeFor(layout, variant)));
+    : (layOutBungalow(args.rooms) ??
+      layOut(args.rooms, recipeFor(layout, variant)));
   const rooms = withScheduledDoors(geometry);
   const floorAreaM2 = round2(
     rooms.reduce((total, room) => total + room.areaM2, 0),

@@ -408,7 +408,6 @@ function internalWallLength(
  * the centre of the house rather than being packed by area.
  */
 export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
-  const isWet = (t: string) => t === "bathroom" || t === "toilet";
   // A room with a count of two is two rooms on the drawing.
   const rooms = allRooms.flatMap((room) =>
     Array.from({ length: Math.max(1, room.quantity) }, (_, index) => ({
@@ -420,27 +419,49 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
           : room.name,
     })),
   );
-  const beds = rooms.filter((r) => r.spaceType === "bedroom");
-  const living =
-    rooms.find((r) => r.spaceType === "living_room") ??
-    rooms.find((r) => r.spaceType === "parlour");
-  const kitchen = rooms.find((r) => r.spaceType === "kitchen");
-  const entry = rooms.find(
-    (r) =>
-      r.spaceType === "veranda" ||
-      r.spaceType === "corridor" ||
-      r.spaceType === "balcony",
-  );
-  const wet = rooms.filter((r) => isWet(r.spaceType));
-  const rest = rooms.filter(
-    (r) =>
-      !beds.includes(r) &&
-      r !== living &&
-      r !== kitchen &&
-      r !== entry &&
-      !wet.includes(r),
-  );
 
+  const beds = rooms.filter((room) => room.spaceType === "bedroom");
+  const wet = rooms.filter(
+    (room) => room.spaceType === "bathroom" || room.spaceType === "toilet",
+  );
+  const living = rooms.find(
+    (room) => room.spaceType === "living_room" || room.spaceType === "parlour",
+  );
+  const dining = rooms.find((room) => room.spaceType === "dining");
+  const kitchen = rooms.find((room) => room.spaceType === "kitchen");
+  const lobby = rooms.find((room) => room.spaceType === "corridor");
+  const verandas = rooms.filter(
+    (room) => room.spaceType === "veranda" || room.spaceType === "balcony",
+  );
+  const entry = verandas.find((room) => /entrance|sitout|sit-out/i.test(room.name));
+  const rearVeranda = verandas.find((room) => room !== entry);
+  const store = rooms.find((room) => room.spaceType === "store");
+
+  // The template needs a lobby spine to hang the private rooms off. A type
+  // without one is packed by zone instead.
+  if (!lobby || beds.length < 2 || !living) {
+    return layOut(rooms, recipeFor("linear", "A"));
+  }
+
+  const used = new Set<PlanRoom>([
+    ...beds,
+    ...wet,
+    living,
+    lobby,
+    ...verandas,
+    ...(dining ? [dining] : []),
+    ...(kitchen ? [kitchen] : []),
+    ...(store ? [store] : []),
+  ]);
+  const others = rooms.filter((room) => !used.has(room));
+
+  /**
+   * The grid, as an architect sets it out: a bedroom column, a lobby spine, a
+   * living column, and a service column of kitchen, store and the visitor's WC.
+   * Rows are bands across the house; a room that spans bands keeps its wall on
+   * the band lines, which is what makes the drawing read as a building rather
+   * than as boxes that happen to touch.
+   */
   type Slot = {
     room: PlanRoom;
     col: number;
@@ -449,90 +470,127 @@ export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
     rowSpan?: number;
   };
   const slots: Slot[] = [];
-  const rearRight: PlanRoom[] = [];
+  const stairs = rooms.filter((room) => room.spaceType === "staircase");
+  const privateWet = [...wet];
+  const pool = [store, ...others.filter((room) => !stairs.includes(room))]
+    .filter(Boolean) as PlanRoom[];
 
-  // Front band.
-  if (beds[0]) slots.push({ room: beds[0], col: 0, row: 0 });
-  if (entry) slots.push({ room: entry, col: 1, row: 0 });
-  if (kitchen) slots.push({ room: kitchen, col: 2, row: 0 });
-  else if (wet[0]) {
-    slots.push({ room: wet[0], col: 2, row: 0 });
-    wet.shift();
+  // Rows: a rear veranda, one band per bedroom, a wet band, then the entrance.
+  let row = 1;
+  const bedroomRows: number[] = [];
+  for (const bed of beds) {
+    slots.push({ room: bed, col: 0, row });
+    bedroomRows.push(row);
+    row += 1;
   }
+  // Wet rooms and the stair take one band each, stacked down the private
+  // column, so every one of them has a wall on the lobby spine.
+  const privateRooms = [...privateWet, ...stairs];
+  const wetRow = row;
+  for (const _room of privateRooms) row += 1;
+  const privateEnd = row;
+  let serviceRow = 2;
+  const entranceRow = Math.max(privateEnd, serviceRow - 1) + 1;
 
-  // Rear band.
-  if (beds[1]) slots.push({ room: beds[1], col: 0, row: 1 });
-  if (beds[2]) slots.push({ room: beds[2], col: 0, row: 2 });
-  if (living)
-    slots.push({ room: living, col: 1, row: 1, rowSpan: entry ? 1 : 2 });
-  const rearWet = wet.slice(0, 2);
-  rearWet.forEach((room, i) => rearRight.push(room));
-  const leftovers = [...rest, ...wet.slice(2)];
-  leftovers.forEach((room) => rearRight.push(room));
+  // Rear veranda across the living and service columns.
+  if (rearVeranda)
+    slots.push({ room: rearVeranda, col: 2, row: 0, colSpan: 2 });
 
-  const rows = beds[2] ? 3 : 2;
-  const colWeights = [0.33, 0.36, 0.31];
-  const rowWeights = rows === 3 ? [0.34, 0.33, 0.33] : [0.42, 0.58];
+  // The lobby spine runs the depth of the private side: every bedroom and every
+  // wet room opens onto it, which is the whole point of having one.
+  // The spine reaches the wet band too, or the bathrooms open onto a bedroom
+  // instead of onto the passage that serves them.
+  slots.push({ room: lobby, col: 1, row: 1, rowSpan: Math.max(1, privateEnd - 1) });
 
-  const colEdges = colWeights.reduce<number[]>(
-    (edges, share) => [...edges, edges[edges.length - 1] + share],
-    [0],
-  );
-  const rowEdges = rowWeights.reduce<number[]>(
-    (edges, share) => [...edges, edges[edges.length - 1] + share],
-    [0],
-  );
-
-  const area = rooms.reduce(
-    (total, room) => total + room.lengthM * room.widthM,
-    0,
-  );
-  const width = Math.sqrt(area * 1.32);
-  const depth = area / width;
-
-  // The right column stacks whatever wet rooms and stores the type carries.
-  rearRight.forEach((room, index) => {
-    const span = 1 / rearRight.length;
-    slots.push({
-      room,
-      col: 2,
-      row: rows === 3 ? 1 : 1,
-      rowSpan: 0,
-      ...(rearRight.length > 1 ? { __split: index } : {}),
-    } as Slot);
+  // Centre-right: dining at the rear, the living room running down to the front.
+  if (dining) slots.push({ room: dining, col: 2, row: 1 });
+  slots.push({
+    room: living,
+    col: 2,
+    row: dining ? 2 : 1,
+    // The living room reaches the entrance, or the front door opens onto
+    // nothing.
+    rowSpan: Math.max(1, entranceRow - (dining ? 2 : 1)),
   });
 
-  const placed: PlacedRoom[] = slots.map((slot, index) => {
-    const splitIndex = (slot as unknown as { __split?: number }).__split;
-    let y0: number;
-    let y1: number;
-    if (splitIndex !== undefined && rearRight.length > 1) {
-      const share = 1 / rearRight.length;
-      const top = rows === 3 ? rowEdges[1] : rowEdges[1];
-      const bottom = rows === 3 ? rowEdges[rows] : rowEdges[rows];
-      y0 = (top + (bottom - top) * share * splitIndex) * depth;
-      y1 = (top + (bottom - top) * share * (splitIndex + 1)) * depth;
-    } else {
-      y0 = rowEdges[slot.row] * depth;
-      y1 = rowEdges[slot.row + (slot.rowSpan || 1)] * depth;
+  // Service column: kitchen at the rear, store and anything else below it.
+  if (kitchen) slots.push({ room: kitchen, col: 3, row: 1 });
+  for (const room of pool) slots.push({ room, col: 3, row: serviceRow++ });
+
+  // The entrance sits at the foot of the house, off the living room and lobby.
+  if (entry) slots.push({ room: entry, col: 1, row: entranceRow, colSpan: 2 });
+
+  // Column widths and row heights come from the rooms themselves, so the walls
+  // line up on the dimensions the schedule states.
+  const cols = [0, 0, 0, 0];
+  const rows: number[] = [];
+  for (const slot of slots) {
+    if (!slot.colSpan) {
+      cols[slot.col] = Math.max(
+        cols[slot.col],
+        Math.round(slot.room.widthM * 20) / 20,
+      );
     }
-    const x0 = colEdges[slot.col] * width;
-    const x1 = colEdges[slot.col + (slot.colSpan ?? 1)] * width;
+    if (!slot.rowSpan)
+      rows[slot.row] = Math.max(
+        rows[slot.row] ?? 0,
+        Math.round(slot.room.lengthM * 20) / 20,
+      );
+  }
+  privateRooms.forEach((room, index) => {
+    rows[wetRow + index] = Math.round(room.lengthM * 20) / 20;
+  });
+  if (rearVeranda) rows[0] = Math.round(rearVeranda.widthM * 20) / 20;
+  if (entry) rows[entranceRow] = Math.round(entry.widthM * 20) / 20;
+  for (let r = 0; r <= entranceRow; r += 1) if (!rows[r]) rows[r] = 1.5;
+  if (!cols[0]) cols[0] = 3.6;
+  if (!cols[1]) cols[1] = 1.4;
+  if (!cols[2]) cols[2] = 4.2;
+  if (!cols[3]) cols[3] = 2.8;
+
+  const colX = cols.reduce<number[]>(
+    (acc, width) => [...acc, acc[acc.length - 1] + width],
+    [0],
+  );
+  const rowY = rows.reduce<number[]>(
+    (acc, depth) => [...acc, acc[acc.length - 1] + depth],
+    [0],
+  );
+
+  const placed: PlacedRoom[] = slots.map((slot) => {
+    const x0 = colX[slot.col];
+    const x1 = colX[slot.col + (slot.colSpan ?? 1)];
+    const y0 = rowY[slot.row];
+    const y1 = rowY[slot.row + (slot.rowSpan ?? 1)];
+    const w = Math.round((x1 - x0) * 20) / 20;
+    const h = Math.round((y1 - y0) * 20) / 20;
     return {
-      room: {
-        ...slot.room,
-        quantity: 1,
-        lengthM: Math.round((x1 - x0) * 20) / 20,
-        widthM: Math.round((y1 - y0) * 20) / 20,
-        areaM2: Math.round((x1 - x0) * (y1 - y0) * 100) / 100,
-      },
+      room: { ...slot.room, quantity: 1, lengthM: h, widthM: w, areaM2: Math.round(w * h * 100) / 100 },
       x: x0,
       y: y0,
-      w: x1 - x0,
-      h: y1 - y0,
+      w,
+      h,
     };
   });
 
+  // One band each, the full width of the private column.
+  privateRooms.forEach((room, index) => {
+    const bandRow = wetRow + index;
+    const x0 = colX[0];
+    const y0 = rowY[bandRow];
+    const w = Math.round((colX[1] - x0) * 20) / 20;
+    const h = Math.round((rowY[bandRow + 1] - y0) * 20) / 20;
+    placed.push({
+      room: { ...room, quantity: 1, lengthM: h, widthM: w, areaM2: Math.round(w * h * 100) / 100 },
+      x: x0,
+      y: y0,
+      w,
+      h,
+    });
+  });
+
+  const width = colX[colX.length - 1];
+  const depth = rowY[rowY.length - 1];
   return {
     placed,
     lengthM: Math.round(width * 100) / 100,

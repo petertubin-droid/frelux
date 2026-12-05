@@ -279,8 +279,11 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
       r("bedroom", "bedroom", "Bedroom", 3.4, 3.2),
       r("living", "parlour", "Living Room", 4.6, 4.0, { windows: 2 }),
       r("kitchen", "kitchen", "Kitchen", 3.0, 2.4),
+      r("living", "dining", "Dining", 3.0, 2.6),
       r("wet", "toilet", "Toilet & Bath", 2.0, 1.5, { quantity: 2 }),
-      r("service", "corridor", "Lobby", 3.0, 1.4, { doors: 0 }),
+      r("wet", "toilet", "V.W.C.", 1.4, 1.2),
+      r("service", "store", "Store", 1.8, 1.5),
+      r("service", "corridor", "Lobby", 5.0, 1.4, { doors: 0 }),
       r("service", "veranda", "Entrance / Sitout", 2.4, 1.6, {
         doors: 0,
         windows: 0,

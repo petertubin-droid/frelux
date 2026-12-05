@@ -111,11 +111,27 @@ export function doorSchedule(placed: PlacedRoom[]): DoorPair[] {
   // ── The route in ────────────────────────────────────────────────
   // Sitout to living, and the living room's own front door when there is no
   // sitout to hold it.
-  for (const v of verandas) {
+  // Only the sitout is the way in. A rear veranda is a service door, and
+  // giving it an entrance into the living room would draw two front doors.
+  const entranceVeranda =
+    verandas.find((index) =>
+      /entrance|sitout|sit-out|porch/i.test(placed[index].room.name),
+    ) ?? (verandas.length === 1 ? verandas[0] : -1);
+  if (entranceVeranda >= 0) {
     if (living.length > 0) {
-      link(v, living[0], "entrance", "Entrance route into the living room");
+      link(
+        entranceVeranda,
+        living[0],
+        "entrance",
+        "Entrance route into the living room",
+      );
     } else if (lobby >= 0) {
-      link(v, lobby, "entrance", "Entrance route into the lobby");
+      link(
+        entranceVeranda,
+        lobby,
+        "entrance",
+        "Entrance route into the lobby",
+      );
     }
   }
 
