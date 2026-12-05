@@ -17,6 +17,10 @@ import {
   toolOfferedInMarket,
 } from "@/config/construction-tools";
 import { BUNDLED_POP_MATERIALS } from "@/lib/international/bundled-price-books";
+import {
+  collectScanSources,
+  scanSourcesForMarket,
+} from "@/lib/international/scan-sources";
 
 /**
  * No engine may price another method's material, and no market may be handed
@@ -103,6 +107,16 @@ describe("market builds its own ceiling method", () => {
     }
   });
 
+  it("resolves Ghana to POP now that its POP cement is priced", () => {
+    // Seeded 2026-12-05 on the owner's blanket approval of price updates. The
+    // method follows the price, so the calculator Ghana is offered and the method
+    // its book resolves to agree.
+    expect(ceilingMethodForMarket("GH")).toBe("pop");
+    expect(ceilingSystemFor("GH")).toBe("pop");
+    // Kenya's POP cement is still unpriced, so it still resolves to a board.
+    expect(ceilingMethodForMarket("KE")).toBe("gypsum");
+  });
+
   it("does not offer the POP tool to a market that builds a board ceiling", () => {
     const pop = CONSTRUCTION_TOOLS.find((tool) => tool.slug === "pop-ceiling");
     expect(pop).toBeTruthy();
@@ -111,6 +125,28 @@ describe("market builds its own ceiling method", () => {
     }
     for (const market of ["US", "GB", "CA", "DE", "AU", "FR", "JP"]) {
       expect(toolOfferedInMarket(pop!, market), market).toBe(false);
+    }
+  });
+});
+
+describe("a seeded price carries the page it came from", () => {
+  it("registers the Ghana and Kenya rows as scan targets", () => {
+    const gh = scanSourcesForMarket("GH");
+    const ke = scanSourcesForMarket("KE");
+    expect(gh.some((s) => /pop/i.test(s.materialName))).toBe(true);
+    expect(gh.some((s) => /cornice/i.test(s.materialName))).toBe(true);
+    expect(ke.some((s) => /furring/i.test(s.materialName))).toBe(true);
+    for (const source of [...gh, ...ke]) {
+      expect(source.url).toMatch(/^https:\/\//);
+      expect(source.observedAt).toBe("2026-12-05");
+      expect(source.evidence).toBe("low");
+    }
+  });
+
+  it("keeps every scan target on a market that owns it", () => {
+    for (const source of collectScanSources()) {
+      expect(source.market).toMatch(/^[A-Z]{2}$/);
+      expect(source.materialName.length).toBeGreaterThan(0);
     }
   });
 });

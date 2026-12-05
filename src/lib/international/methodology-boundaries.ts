@@ -121,6 +121,20 @@ export function ceilingMethodForMarket(marketCode: string): "pop" | "gypsum" {
     const price = material.markets?.[code];
     if (price && price.p > 0) return "pop";
   }
+  // The ceiling catalogue carries the same fact one row per market, and a market
+  // priced there must resolve the same way as one priced in the book.
+  for (const row of BUNDLED_POP_MATERIALS) {
+    const record = row as {
+      name?: string;
+      market?: string;
+      category?: string;
+      unitPrice?: number;
+    };
+    if (String(record.market ?? "").toUpperCase() !== code) continue;
+    const definesPop = methodologyForMaterial("", record.category, record.name);
+    if (definesPop?.methodology !== "pop_ceiling") continue;
+    if (Number(record.unitPrice ?? 0) > 0) return "pop";
+  }
   return "gypsum";
 }
 

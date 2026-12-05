@@ -22,15 +22,13 @@ before they reach the book.
 
 ## GH · POP ceiling
 
-Its book currently resolves to a board method because no POP cement is priced; pricing the rows below fixes the method with it.
+
 
 | Material | Status |
 | --- | --- |
-| POP Cement | no price recorded for this market |
 | Gypsum Powder | no price recorded for this market |
 | Main Channels | no price recorded for this market |
 | Furring Channels | no price recorded for this market |
-| Cornices | no price recorded for this market |
 | Ceiling Roses | no price recorded for this market |
 | Light Troughs | no price recorded for this market |
 | PVC Ceiling Panels | no price recorded for this market |
@@ -48,7 +46,6 @@ Its book currently resolves to a board method because no POP cement is priced; p
 | POP Cement | no price recorded for this market |
 | Gypsum Powder | no price recorded for this market |
 | Main Channels | no price recorded for this market |
-| Furring Channels | no price recorded for this market |
 | Cornices | no price recorded for this market |
 | Ceiling Roses | no price recorded for this market |
 | Light Troughs | no price recorded for this market |

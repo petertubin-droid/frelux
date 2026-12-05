@@ -17,7 +17,10 @@
  * itself.
  */
 
-import { BUNDLED_PRICE_BOOK } from "./bundled-price-books";
+import {
+  BUNDLED_POP_MATERIALS,
+  BUNDLED_PRICE_BOOK,
+} from "./bundled-price-books";
 
 export interface ScanSource {
   /** ISO market code the price belongs to. */
@@ -75,6 +78,38 @@ export function collectScanSources(
           recordedSource: price.s ?? "",
         });
       }
+    }
+  }
+  // The ceiling catalogue is a second book: one row per material per market,
+  // with its source, date and evidence on the row rather than nested under a
+  // market. A row seeded there carries the same obligation to be re-checkable.
+  for (const row of BUNDLED_POP_MATERIALS) {
+    const record = row as {
+      id?: string;
+      name?: string;
+      market?: string;
+      currency?: string;
+      unitPrice?: number;
+      source?: string;
+      observedAt?: string;
+      evidence?: string;
+    };
+    if (!record.name || !record.market) continue;
+    if (!(Number(record.unitPrice ?? 0) > 0)) continue;
+    for (const url of urlsInSource(record.source)) {
+      const key = `${record.market.toUpperCase()}|${record.id ?? record.name}|${url}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      sources.push({
+        market: record.market.toUpperCase(),
+        materialSlug: record.id ?? record.name,
+        materialName: record.name,
+        url,
+        observedAt: record.observedAt ?? "",
+        currency: record.currency ?? "",
+        evidence: record.evidence ?? null,
+        recordedSource: record.source ?? "",
+      });
     }
   }
   return sources.sort(
