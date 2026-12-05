@@ -1267,9 +1267,20 @@ export interface PriceScanReport {
   results: PriceScanResultItem[];
   currency: string;
   market_region: string;
+  /**
+   * The pages the book records as this market's price sources. These are the
+   * prices the scan can actually refresh: everything else was recorded from a
+   * survey note, and saying so is better than implying it re-checks itself.
+   */
+  recorded_sources?: ScanSource[];
   /** Set when the scan could not run, e.g. no market was supplied. */
   error?: string;
 }
+
+import {
+  scanSourcesForMarket,
+  type ScanSource,
+} from "@/lib/international/scan-sources";
 
 export interface ScanOptions {
   region?: string;
@@ -1415,5 +1426,6 @@ export async function scanMaterialPrices(
     results,
     currency: effCurrency,
     market_region: effRegion,
+    recorded_sources: scanSourcesForMarket(market),
   };
 }

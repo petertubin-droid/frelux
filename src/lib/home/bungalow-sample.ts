@@ -485,7 +485,7 @@ const TIER_SPECS: Array<{
  * A market whose catalogue prices POP cement is a POP market. The test suite
  * pins that rule so a gypsum board cannot reappear in a Nigerian ceiling.
  */
-const POP_CEILING_SPECS: Record<
+export const POP_CEILING_SPECS: Record<
   SampleTierKey,
   { materials: string[]; includeDecorative: boolean; note: string }
 > = {

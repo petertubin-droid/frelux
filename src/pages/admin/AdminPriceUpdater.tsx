@@ -99,6 +99,14 @@ export default function AdminPriceUpdater() {
   const [market, setMarket] = useState<Market>("NG");
   const [scanning, setScanning] = useState(false);
   const [rows, setRows] = useState<RowState[]>([]);
+  /**
+   * The pages the book records as this market's sources. These are the prices
+   * the scan can refresh by itself; the rest were recorded from survey notes and
+   * are listed as such rather than implied to re-check.
+   */
+  const [sources, setSources] = useState<
+    Array<{ url: string; materialName: string; observedAt: string }>
+  >([]);
   const [applyStatus, setApplyStatus] = useState<ApplyStatus | null>(null);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -166,6 +174,7 @@ export default function AdminPriceUpdater() {
         selected: false,
       }));
       setRows(nextRows);
+      setSources(report.recorded_sources ?? []);
       setLoaded(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Review failed");
@@ -271,6 +280,37 @@ export default function AdminPriceUpdater() {
       />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+        {/* Recorded scan targets: the pages this market's prices came from. */}
+        {sources.length > 0 && (
+          <section className="mb-6 rounded-xl border border-border bg-card p-4">
+            <h2 className="text-sm font-semibold text-foreground">
+              {t("Recorded sources")} ({sources.length})
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t(
+                "Every price in this market whose source is a page the updater can re-scan.",
+              )}
+            </p>
+            <ul className="mt-3 space-y-1 text-xs">
+              {sources.slice(0, 12).map((source) => (
+                <li key={`${source.materialName}-${source.url}`}>
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="text-primary underline"
+                  >
+                    {source.materialName}
+                  </a>{" "}
+                  <span className="text-muted-foreground">
+                    {source.observedAt}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {/* Controls */}
         <div className="mb-6 flex flex-wrap items-center gap-4">
           <label

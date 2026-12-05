@@ -46,7 +46,8 @@
     "prices:scan": "node scripts/price-scan/scan.mjs --fetch",
     "prices:apply": "node scripts/price-scan/scan.mjs --fetch --apply",
     "prices:notice": "tsx --tsconfig tsconfig.app.json scripts/price-scan/publish-notice.ts",
-    "prices:notice:dry": "tsx --tsconfig tsconfig.app.json scripts/price-scan/publish-notice.ts --dry-run"
+    "prices:notice:dry": "tsx --tsconfig tsconfig.app.json scripts/price-scan/publish-notice.ts --dry-run",
+    "price-index:coverage": "tsx --tsconfig tsconfig.app.json scripts/price-index-coverage.ts"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
