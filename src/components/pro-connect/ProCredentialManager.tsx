@@ -20,7 +20,7 @@ import type {
 } from "@/types/pro-connect";
 
 // =========================================================
-// FRELUX Pro Connect — Worker credential manager (Phase 2)
+// FRELUX Pro Connect, Worker credential manager (Phase 2)
 //
 // Guided submission and honest status display for the
 // worker's own professional credentials. Verification is
@@ -536,7 +536,7 @@ export function ProCredentialManager({ profileId }: ProCredentialManagerProps) {
                         >
                           <span>
                             {ev.event_type.replace(/_/g, " ")}
-                            {ev.reason ? ` — ${ev.reason}` : ""}
+                            {ev.reason ? `: ${ev.reason}` : ""}
                           </span>
                           <span>
                             {new Date(ev.occurred_at).toLocaleDateString()}

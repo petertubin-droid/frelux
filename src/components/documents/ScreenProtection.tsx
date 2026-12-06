@@ -195,7 +195,7 @@ export function ScreenProtection({
           <Shield className="h-4 w-4 text-emerald-600 shrink-0" />
           <span className="font-medium">Protected Document View</span>
           <span className="text-emerald-600/80 hidden sm:inline">
-            — Anti-screenshot & screen recording protection active
+           : Anti-screenshot & screen recording protection active
           </span>
         </div>
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">

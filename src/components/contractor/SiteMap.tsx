@@ -1,5 +1,5 @@
 /**
- * SiteMap — deterministic provider-backed map preview for a
+ * SiteMap: deterministic provider-backed map preview for a
  * project site (FRELUX engine-1A GIS milestone 3, 2026-10-15;
  * milestone 4 upgrade: licensed satellite imagery providers).
  *
@@ -9,7 +9,7 @@
  * render when the project has a registered, unexpired license
  * record, and every map carries the provider's required
  * attribution plus its honest source/coverage disclosure.
- * Refusals render an honest error state — no fallback imagery
+ * Refusals render an honest error state, no fallback imagery
  * is ever substituted. Zoom is explicit client state; tile math
  * is the tested tiles.ts module.
  */
@@ -50,7 +50,7 @@ export default function SiteMap({
   const { layout, disclosure, attribution, error } = useMemo(() => {
     try {
       // Custom (drone/hosted) imagery resolves from its registered
-      // license record — never from the basemap registry.
+      // license record, never from the basemap registry.
       const provider =
         providerId === "custom"
           ? imageryRecord

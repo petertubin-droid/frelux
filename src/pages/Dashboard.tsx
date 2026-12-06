@@ -621,7 +621,7 @@ export default function Dashboard() {
               </section>
             </div>
 
-            {/* FRELUX VERIFY — Blockchain Document Records */}
+            {/* FRELUX VERIFY, Blockchain Document Records */}
             <section
               className="animate-fade-in-up"
               style={{ animationDelay: "0.15s" }}
@@ -698,7 +698,7 @@ export default function Dashboard() {
               )}
             </section>
 
-            {/* FRELUX PAY — Bitcoin Payment Invoices */}
+            {/* FRELUX PAY: Bitcoin Payment Invoices */}
             <section
               className="animate-fade-in-up"
               style={{ animationDelay: "0.18s" }}

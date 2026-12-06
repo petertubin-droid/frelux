@@ -78,7 +78,7 @@ export default function ConversationalEstimator() {
           }),
         ]);
         if (!alive) return;
-        // The price row references its retail pack by id — resolve the
+        // The price row references its retail pack by id, resolve the
         // litres through the estimation_pack_sizes join.
         let packLitres: number | null = null;
         const packSizeId = roleRes?.provenance?.packSizeId ?? null;
@@ -110,7 +110,7 @@ export default function ConversationalEstimator() {
           );
         } else {
           setMarketPackNote(
-            "Interior paint prices are not yet verified in this market — quantities only, no price implied.",
+            "Interior paint prices are not yet verified in this market, quantities only, no price implied.",
           );
         }
         setMarketCalcConfig(Object.keys(config).length > 0 ? config : null);

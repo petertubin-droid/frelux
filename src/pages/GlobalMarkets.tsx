@@ -59,7 +59,7 @@ export default function GlobalMarkets() {
   ]);
   useSeo({
     title: "Global Markets: Construction Data & Coverage | FRELUX",
-    description: `FRELUX serves ${BUILTIN_MARKET_PROFILES.length} markets with market-aware calculators, local currency and units, and a bundled price book. Every figure shows what it is — verified, indicative or not yet sourced — never invented.`,
+    description: `FRELUX serves ${BUILTIN_MARKET_PROFILES.length} markets with market-aware calculators, local currency and units, and a bundled price book. Every figure shows what it is, verified, indicative or not yet sourced, never invented.`,
   });
 
   const [ready, setReady] = useState(false);
@@ -92,7 +92,7 @@ export default function GlobalMarkets() {
           <PageHeader
             variant="data"
             title={t("Global Markets")}
-            subtitle={`${BUILTIN_MARKET_PROFILES.length} markets, market-aware calculators, and a bundled offline price book. Coverage counts come from FRELUX's own production catalog — external market-size figures are only published when they can be cited.`}
+            subtitle={`${BUILTIN_MARKET_PROFILES.length} markets, market-aware calculators, and a bundled offline price book. Coverage counts come from FRELUX's own production catalog, external market-size figures are only published when they can be cited.`}
           />
         </Container>
       </div>
@@ -220,7 +220,7 @@ export default function GlobalMarkets() {
         <p className="mt-8 text-xs text-muted-foreground">
           Coverage counts are computed from FRELUX's bundled production price
           book ({BUNDLED_BOOK_VERSION}). Prices carry their recorded retailer
-          and confidence — rows marked indicative remain adjustable, and nothing
+          and confidence: rows marked indicative remain adjustable, and nothing
           is presented as verified that is not.
         </p>
       </Container>

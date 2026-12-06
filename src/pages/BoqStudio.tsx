@@ -140,7 +140,7 @@ export default function BoqStudio() {
   // FRELUX VERIFY toggle: on by default, matching the existing export
   // behaviour; switching it off exports without the seal and without a
   // blockchain registration.
-  // The seal is the user's decision at export time — off until they opt in.
+  // The seal is the user's decision at export time, off until they opt in.
   // Verified by default: an exported BOQ without its QR is a document a client
   // cannot check. The toggle still lets the user turn the seal off.
   const [busy, setBusy] = useState(false);

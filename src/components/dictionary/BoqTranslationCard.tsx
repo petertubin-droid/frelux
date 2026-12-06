@@ -1,5 +1,5 @@
 // =========================================================
-// FRELUX ENGINE #6 M3 — BOQ TECHNICAL LABEL TRANSLATION
+// FRELUX ENGINE #6 M3: BOQ TECHNICAL LABEL TRANSLATION
 //
 // Dictionary-backed translated preview of the BOQ schedule
 // of items in the user's UI language. Read-only preview:

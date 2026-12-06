@@ -171,7 +171,7 @@ export function BarBendingSchedulePanel() {
               >
                 {SHAPE_CODES.map((code) => (
                   <option key={code} value={code}>
-                    {code} — {BS8666_SHAPES[code].name}
+                    {code}: {BS8666_SHAPES[code].name}
                   </option>
                 ))}
               </select>

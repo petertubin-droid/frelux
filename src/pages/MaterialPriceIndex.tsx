@@ -422,7 +422,7 @@ export default function MaterialPriceIndex() {
                   onChange={(event) => setCity(event.target.value)}
                   className={filterControlClass}
                 >
-                  <option value={NATIONAL}>National — {countryName}</option>
+                  <option value={NATIONAL}>National, {countryName}</option>
                   {cities.map((entry) => (
                     <option key={entry.slug} value={entry.slug}>
                       {entry.name}

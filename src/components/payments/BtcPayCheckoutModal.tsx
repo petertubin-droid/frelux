@@ -1,5 +1,5 @@
 // =========================================================
-// FRELUX PAY — Interactive Bitcoin Checkout Modal
+// FRELUX PAY: Interactive Bitcoin Checkout Modal
 // Displays live BTC address, Satoshis, QR code, and real-time status polling
 // =========================================================
 

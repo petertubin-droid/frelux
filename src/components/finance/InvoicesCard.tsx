@@ -1,5 +1,5 @@
 /**
- * InvoicesCard (Wave 1.3 — Click-to-Invoice)
+ * InvoicesCard (Wave 1.3: Click-to-Invoice)
  *
  * One-click BOQ quotation → invoice, with the honesty laws surfaced in
  * the UI: paid/overdue/partially-paid are DERIVED from recorded
@@ -42,7 +42,7 @@ export interface InvoiceQuoteSource {
   /**
    * The quote's totals are snapshotted VERBATIM into the invoice
    * (createInvoiceFromQuote), and the PDF renders subtotal + VAT lines
-   * from them — so the honest type is the snapshot shape, not a narrow
+   * from them: so the honest type is the snapshot shape, not a narrow
    * grand_total-only pick.
    */
   totals: InvoiceSnapshotTotals;
@@ -89,7 +89,7 @@ export function InvoicesCard({
       return;
     }
     setInvoices(data);
-    // Success/failure messages stay until the next action — clearing
+    // Success/failure messages stay until the next action, clearing
     // them here would erase "created as draft" the instant it shows.
   }, []);
 
@@ -184,7 +184,7 @@ export function InvoicesCard({
           <h3 className="text-sm font-semibold">{t("Invoices")}</h3>
           <p className="text-xs text-muted-foreground">
             One-click quotation → invoice. Paid / overdue statuses come from
-            recorded payments only — never assumed.
+            recorded payments only, never assumed.
           </p>
         </div>
         <button

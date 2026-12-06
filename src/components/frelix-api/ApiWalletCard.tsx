@@ -1,5 +1,5 @@
 // =========================================================
-// API wallet card — balance and top-up for metered overage.
+// API wallet card, balance and top-up for metered overage.
 //
 // The prepaid wallet pays for requests beyond a plan's included
 // allowance. This card states the balance and opens a hosted

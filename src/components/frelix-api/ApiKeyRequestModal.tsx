@@ -1,5 +1,5 @@
 // =========================================================
-// API Key Request Modal — Transaction & Guided Generation
+// API Key Request Modal, Transaction & Guided Generation
 //
 // A guided, transaction-style modal for developers to create
 // production or sandbox API keys with fine-grained scopes,

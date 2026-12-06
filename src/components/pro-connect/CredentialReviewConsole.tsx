@@ -352,7 +352,7 @@ export function CredentialReviewConsole() {
                         >
                           <span>
                             {ev.event_type.replace(/_/g, " ")}
-                            {ev.reason ? ` — ${ev.reason}` : ""}
+                            {ev.reason ? `: ${ev.reason}` : ""}
                             {ev.actor_role ? ` (${ev.actor_role})` : ""}
                           </span>
                           <span>

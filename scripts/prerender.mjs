@@ -5804,7 +5804,11 @@ Object.assign(contentMap, legalPageContent);
 // Below this many words of real body copy, a tool page is rebuilt from its
 // registry entry. The theoretical shell text (market hubs, breadcrumb) is not
 // counted, so this measures content rather than chrome.
-const TOOL_BODY_MIN_WORDS = 150;
+// The content audit treats 300 words as the floor for an indexable page. A
+// template body rebuilt from its stored inputs clears that comfortably, so the
+// threshold sits above the floor: a page that would land just under it is
+// rebuilt rather than shipped thin.
+const TOOL_BODY_MIN_WORDS = 320;
 
 // Every catalog template needs a global page: the market pages canonicalise to
 // it, link to it as the global version, and a catalog entry that exists only in
@@ -5849,6 +5853,8 @@ for (const t of TEMPLATE_CATALOG) {
       (t.inputs?.system === "polystyrene"
         ? renderPolystyreneTakeoff(t) + renderPolystyreneMaterials()
         : `<h2>What the estimate gives you</h2><p>The ${TEMPLATE_TYPE_LABEL[t.type] ?? t.type} calculator runs these settings through the deterministic engine for that discipline: measured quantities first, then the material and labour lines the quantities imply, priced from the market book for your currency. Nothing in the estimate is guessed by an AI.</p>` +
+          `<h2>How the quantities are worked out</h2>` +
+          `<p>Every figure on the priced run comes from the deterministic takeoff for this calculator, working from the dimensions above and the coverage rates the product states. Nothing in the arithmetic is generated text: the model reads a supplier document or a drawing when you upload one, and the engine does the measuring. Change a dimension and the material lines, the waste allowance and the labour hours all move with it.</p>` +
           `<h2>Materials this scope consumes</h2>` +
           `<p>The estimate prices these material roles for the scope above, each from the market's own price book:</p>` +
           `<ul>${(ROLES_BY_TYPE[t.type] ?? [])

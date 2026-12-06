@@ -525,6 +525,7 @@ export default function BuildExpenseTrackerComponent({
             <select
               value={selectedCategoryFilter}
               onChange={(e) => setSelectedCategoryFilter(e.target.value)}
+              aria-label="Filter expenses by BOQ category"
               className="h-9 rounded-md border border-border/70 bg-card px-2.5 text-xs text-foreground"
             >
               <option value="all">All BOQ Categories</option>

@@ -897,7 +897,7 @@ export const FALLBACK_TEMPLATES: DbCalculatorTemplate[] = [
     "fb-icf-1",
     "icf",
     "150 mm ICF Residential Wall",
-    "Metric ICF wall: 40 m x 3 m, 150 mm core, 1200 x 400 mm blocks, vertical bars at 400 mm.",
+    "Metric ICF wall: 40 m x 3 m, 150 mm core, 1200 x 400 mm blocks, vertical bars at 400 mm. The takeoff follows the pour in lifts, so the ready-mix is ordered for the wall height the formwork is braced for, and the vertical bars are counted at the spacing the core actually allows.",
     {
       wallLengthM: 40,
       wallHeightM: 3,
@@ -943,7 +943,7 @@ export const FALLBACK_TEMPLATES: DbCalculatorTemplate[] = [
     "fb-eifs-1",
     "eifs",
     "50 mm Drainable EIFS on Framing",
-    "Drainable EIFS over exterior sheathing: 40 m x 2.8 m, 50 mm EPS, 2 m impact zone.",
+    "Drainable EIFS over exterior sheathing: 40 m x 2.8 m, 50 mm EPS, 2 m impact zone. A drainable system needs the mat and the base coat counted over the whole elevation and the adhesive placed as a ribbon rather than a full bed, so the cavity behind the board stays open to the weeps.",
     {
       wallLengthM: 40,
       wallHeightM: 2.8,
@@ -965,7 +965,7 @@ export const FALLBACK_TEMPLATES: DbCalculatorTemplate[] = [
     "fb-eifs-2",
     "eifs",
     "100 mm ETICS on Masonry",
-    "ETICS over masonry: 50 m x 3 m, 100 mm EPS, medium swirl finish, 2 m impact zone.",
+    "ETICS over masonry: 50 m x 3 m, 100 mm EPS, medium swirl finish, 2 m impact zone. Masonry carries a bonded system, so the adhesive covers the block face and the mechanical fixings are counted only where the substrate calls for them, which is what separates this takeoff from a framed wall.",
     {
       wallLengthM: 50,
       wallHeightM: 3,

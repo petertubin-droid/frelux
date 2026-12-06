@@ -6,6 +6,8 @@ import { printQuote } from "@/lib/estimation/quote-export";
 import { drywall, shingleRoof, studWall } from "@/lib/us-market/assemblies";
 import { zipLaborRate } from "@/lib/us-market/zip-labor";
 import { ShareEstimateButton } from "@/components/ShareEstimateButton";
+import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
+import AdSlot from "@/components/ui/AdSlot";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
 
 /**
@@ -65,6 +67,23 @@ export default function UsFramingTakeoff() {
   const [ridge, setRidge] = useState("40");
   const [zip, setZip] = useState("");
   const [baseRate, setBaseRate] = useState("65");
+  /**
+   * Back to the page's own starting figures. Every input on this page is a
+   * string in state, so the reset restores the values the page opened with
+   * rather than clearing the form to zeros the engines cannot price.
+   */
+  const resetInputs = () => {
+    setLength("20");
+    setHeight("8");
+    setSpacing("16");
+    setWaste("10");
+    setExtraStuds("0");
+    setSides("1");
+    setRoofArea("1200");
+    setRidge("40");
+    setZip("");
+    setBaseRate("65");
+  };
 
   const wall = useMemo(() => {
     try {
@@ -303,6 +322,9 @@ export default function UsFramingTakeoff() {
             aria-labelledby="inputs"
             className="rounded-2xl border border-border/60 bg-card p-5"
           >
+            <div className="mb-2 flex justify-end">
+              <CalculatorResetButton onReset={resetInputs} />
+            </div>
             <h2 id="inputs" className="text-lg font-bold text-foreground">
               Wall, in feet and inches
             </h2>
@@ -622,6 +644,7 @@ export default function UsFramingTakeoff() {
             </p>
           </section>
         </div>
+        <AdSlot slotKey="us_framing_takeoff" className="mt-8" />
       </Container>
     </ToolShell>
   );

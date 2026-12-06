@@ -214,7 +214,7 @@ export default function FieldSync() {
     }
   }, [refreshQueue, rules, syncing, user]);
 
-  // Auto-sync (engine #11): scheduler decides — configured rules, connectivity,
+  // Auto-sync (engine #11): scheduler decides, configured rules, connectivity,
   // queue state and honest retry backoff. Every decision states its reason.
   const runSyncRef = useRef(runSync);
   useEffect(() => {
@@ -406,7 +406,7 @@ export default function FieldSync() {
         <div className="mb-6 rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground">
           <p>
             Un-synced captures live only in this browser's storage. Reinstalling,
-            clearing browser data or losing this device loses them — sync before
+            clearing browser data or losing this device loses them, sync before
             that happens, or keep a backup file. Already-synced captures are
             durable on the server and tied to your account.
           </p>

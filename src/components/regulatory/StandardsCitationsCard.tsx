@@ -5,7 +5,7 @@
  * line items (source_calculator_type), this card shows the exact
  * registry standard(s) that apply, with verbatim citations and the
  * never-certify disclaimer. Engines with no standard on file are
- * disclosed as unknowns — nothing is invented.
+ * disclosed as unknowns, nothing is invented.
  */
 
 import { useEffect, useState } from "react";
@@ -45,7 +45,7 @@ export default function StandardsCitationsCard({
   return (
     <details className="rounded-xl border border-border bg-card p-4 text-sm shadow-sm dark:border-white/5">
       <summary className="cursor-pointer font-medium">
-        Applicable standards — {marketCode.toUpperCase()}
+        Applicable standards, {marketCode.toUpperCase()}
       </summary>
 
       {!flags && !failed && (
@@ -74,7 +74,7 @@ export default function StandardsCitationsCard({
               <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
                 {f.engine}
               </span>{" "}
-              <span className="font-medium">{f.ref}</span> — {f.citation}
+              <span className="font-medium">{f.ref}</span>, {f.citation}
               {f.evidenceUrl ? (
                 <>
                   {" "}

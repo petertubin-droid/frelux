@@ -6,7 +6,7 @@
 // calculator config seeds depend on.
 //
 // Honesty rules (mirrored from the registry):
-//   * "Verified" is EVIDENCE, not a claim — every engine
+//   * "Verified" is EVIDENCE, not a claim, every engine
 //     row carries its registry citation, and unverified
 //     markets show the registry's unverified reason, never
 //     a made-up excuse
@@ -219,8 +219,8 @@ export function AdminCapabilityAvailability() {
                       key={m}
                       title={
                         ok
-                          ? `${m}: verified — ${e.evidence}`
-                          : `${m}: not verified — ${e.unverifiedReason}`
+                          ? `${m}: verified, ${e.evidence}`
+                          : `${m}: not verified, ${e.unverifiedReason}`
                       }
                       className={
                         ok
@@ -266,7 +266,7 @@ export function AdminCapabilityAvailability() {
         Verified means evidence-cited coverage in the canonical registry
         (assemblies + material role mappings + pricebooks). A database
         availability row can disclose or disable an engine, but it can never
-        manufacture capability — unverified pairs stay unverified until the
+        manufacture capability, unverified pairs stay unverified until the
         registry is extended.
       </p>
     </div>

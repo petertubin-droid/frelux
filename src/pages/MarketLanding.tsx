@@ -131,7 +131,7 @@ export default function MarketLanding() {
               {bundle.wallFinishing.currencySymbol})
             </Row>
             <Row label="Default wall unit">
-              {du.name} — {du.lengthMm} × {du.heightMm} × {du.widthMm} mm,{" "}
+              {du.name}: {du.lengthMm} × {du.heightMm} × {du.widthMm} mm,{" "}
               {du.isHollow ? "hollow" : "solid"}, {du.standardJointMm} mm
               standard joint
             </Row>

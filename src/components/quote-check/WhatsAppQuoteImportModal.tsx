@@ -180,9 +180,10 @@ export default function WhatsAppQuoteImportModal({
           </div>
           <button
             onClick={onClose}
+            aria-label="Close the quote importer"
             className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 

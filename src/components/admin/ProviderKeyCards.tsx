@@ -4,7 +4,7 @@
 // Rendered at the top of Admin → Integration Center. Each
 // card is one provider from PROVIDER_REGISTRY: paste a key,
 // it activates that provider (stored in integration_secrets,
-// admin-only RLS — see the migration and provider-keys lib).
+// admin-only RLS, see the migration and provider-keys lib).
 //
 // Security UX:
 //   * Raw keys are write-only here: the masked list query
@@ -102,7 +102,7 @@ export function ProviderKeyCards() {
         () => setJustSaved((j) => (j === providerId ? null : j)),
         2500,
       );
-      success("Key saved — provider activated.");
+      success("Key saved, provider activated.");
     } catch (e) {
       toastError(e instanceof Error ? e.message : "Failed to save key.");
     } finally {
@@ -135,7 +135,7 @@ export function ProviderKeyCards() {
             {t("Provider API Keys")}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Paste a key to activate a provider — no redeploy needed. Keys are
+            Paste a key to activate a provider, no redeploy needed. Keys are
             stored server-side with admin-only access; saved values can never be
             read back from this page.
           </p>

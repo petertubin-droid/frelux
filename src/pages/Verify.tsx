@@ -1,5 +1,5 @@
 // =========================================================
-// FRELUX VERIFY — Blockchain Document Verification Portal
+// FRELUX VERIFY, Blockchain Document Verification Portal
 // =========================================================
 
 import React, { useEffect, useState, useRef } from "react";
@@ -60,7 +60,7 @@ const VERIFY_FAQS = [
   {
     question: "How does FRELUX PAY work for global subscriptions?",
     answer:
-      "FRELUX PAY lets builders, contractors, and firms anywhere in the world pay for Pro plans and digital tools directly in Bitcoin and 200+ cryptocurrencies via NOWPayments—eliminating cross-border card declines, currency conversion hurdles, and third-party payment delays.",
+      "FRELUX PAY lets builders, contractors, and firms anywhere in the world pay for Pro plans and digital tools directly in Bitcoin and 200+ cryptocurrencies via NOWPayments, eliminating cross-border card declines, currency conversion hurdles, and third-party payment delays.",
   },
   {
     question:
@@ -72,7 +72,7 @@ const VERIFY_FAQS = [
 
 export default function Verify() {
   useSeo({
-    title: "FRELUX VERIFY — Blockchain Document Integrity Portal",
+    title: "FRELUX VERIFY, Blockchain Document Integrity Portal",
     description:
       "Verify the authenticity, cryptographic SHA-256 fingerprint, and Bitcoin blockchain timestamp of any FRELUX construction document or Bill of Quantities.",
   });
@@ -302,7 +302,7 @@ export default function Verify() {
 
               {copy?.reason === "expired" && copy.expired_at && (
                 <p className="text-xs text-muted-foreground">
-                  Copy deleted {new Date(copy.expired_at).toLocaleString()} —
+                  Copy deleted {new Date(copy.expired_at).toLocaleString()}, 
                   three days after export, as printed on the document.
                 </p>
               )}

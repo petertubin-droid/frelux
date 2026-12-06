@@ -886,7 +886,7 @@ export default function PaintCalculator({
         estCalcRules.get("frelux_calibration_references") ?? null;
 
       // ── Multi-unit project expansion (Room count / House preset /
-      // Exterior runs / Fence partitions — all 32 markets) ──
+      // Exterior runs / Fence partitions, all 32 markets) ──
       const engineRooms = expandEngineRooms({
         ...input,
         paintType: matchedProduct.id,
@@ -1725,7 +1725,7 @@ function Step2({
                   {p.label}
                 </option>
               ))}
-              <option value="custom">Custom — build my own room list</option>
+              <option value="custom">Custom, build my own room list</option>
             </select>
             {errors.houseRooms && (
               <p className="mt-1 text-xs text-destructive">

@@ -217,7 +217,7 @@ describe("TaxAndFxCard", () => {
       <TaxAndFxCard marketCode="NG" quoteCurrency="NGN" grandTotal={50} />,
     );
     const badge = await screen.findByTestId("wh-pending");
-    expect(badge).toHaveTextContent(/pending legal review — informational/);
+    expect(badge).toHaveTextContent(/pending legal review, informational/);
     expect(
       screen.getByText(/Construction contract WHT \(companies\)/),
     ).toBeInTheDocument();

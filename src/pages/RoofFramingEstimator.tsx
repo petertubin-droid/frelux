@@ -885,7 +885,7 @@ export default function RoofFramingEstimator() {
                           <optgroup key={group.group} label={group.group}>
                             {markets.map((country) => (
                               <option key={country.code} value={country.code}>
-                                {country.name} — not enabled for code design
+                                {country.name}: not enabled for code design
                               </option>
                             ))}
                           </optgroup>

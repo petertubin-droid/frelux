@@ -772,7 +772,7 @@ export default function Register() {
                   </span>
                   <div>
                     <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-                      Federal Republic of Nigeria — NIMC Standard
+                      Federal Republic of Nigeria, NIMC Standard
                     </span>
                     <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">
                       National Identification Number (NIN) is mandatory for all
@@ -853,7 +853,7 @@ export default function Register() {
                   </span>
                   <div>
                     <span className="text-xs font-bold uppercase tracking-wider text-indigo-800 dark:text-indigo-300">
-                      {selectedCountry.name} — Government Identity Document
+                      {selectedCountry.name}, Government Identity Document
                     </span>
                     <p className="text-[11px] text-indigo-700/80 dark:text-indigo-400/80">
                       Official government-issued identity document for

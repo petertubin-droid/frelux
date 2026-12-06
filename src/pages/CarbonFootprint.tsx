@@ -61,7 +61,7 @@ export default function CarbonFootprint() {
   const [epdNotice, setEpdNotice] = useState<string | null>(null);
 
   // EC3 lookup: plant-specific verified EPDs for the categories on screen.
-  // Refusal is expected and honest (no key configured yet) — the assessment
+  // Refusal is expected and honest (no key configured yet), the assessment
   // then runs on admin factors and says exactly that.
   useEffect(() => {
     let cancelled = false;

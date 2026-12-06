@@ -81,7 +81,7 @@ describe("Register Component - Premium Google Form", () => {
     renderRegister();
 
     expect(
-      screen.getByText(/Federal Republic of Nigeria — NIMC Standard/i),
+      screen.getByText(/Federal Republic of Nigeria, NIMC Standard/i),
     ).toBeInTheDocument();
     expect(
       screen.getByLabelText(/National Identification Number \(NIN\)/i),
@@ -113,7 +113,7 @@ describe("Register Component - Premium Google Form", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/United States — Government Identity Document/i),
+        screen.getByText(/United States, Government Identity Document/i),
       ).toBeInTheDocument();
       expect(screen.getByLabelText(/Document Type/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/Document Number/i)).toBeInTheDocument();

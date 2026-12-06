@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/shadcn/button";
  *
  * When the visitor's location (timezone) or browser language maps to
  * a supported FRELUX language that differs from the current one, a
- * small bilingual card asks — with explicit consent — whether to
+ * small bilingual card asks, with explicit consent — whether to
  * switch. Never applies a language silently:
  *  - Accept → switches to the language and navigates to its locale
  *    URL (/fr/... etc.), the SEO-language surface.
@@ -121,7 +121,7 @@ function recordOutcome(lang: Language, outcome: "accepted" | "dismissed") {
     history[lang] = outcome;
     localStorage.setItem(PROMPT_STORAGE_KEY, JSON.stringify(history));
   } catch {
-    // storage unavailable (private mode) — the prompt just stays inert
+    // storage unavailable (private mode), the prompt just stays inert
   }
 }
 

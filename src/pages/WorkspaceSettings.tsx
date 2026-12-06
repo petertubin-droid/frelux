@@ -686,7 +686,7 @@ export default function WorkspaceSettings() {
           </TabsContent>
         </Tabs>
 
-        {/* ENGINE #12: SECURITY REVIEW STATUS — honest disclosure, never
+        {/* ENGINE #12: SECURITY REVIEW STATUS, honest disclosure, never
           self-certified; approved claims can only come from an
           admin-written review record. */}
         <div className="mt-8 rounded-lg border bg-card p-5">

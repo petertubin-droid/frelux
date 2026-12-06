@@ -128,7 +128,9 @@ function pageFeatures(file) {
     share: hit(/QuoteShareButton|ShareRow|shareEstimate|WhatsAppShare|ShareBar|buildShareMessage|shareQuote/),
     pdf: hit(/pdf|PDF|Pdf/),
     reset: hit(
-      /CalculatorResetButton|ResetButton|onReset|handleReset|resetForm|StartOver|startOver|Start fresh|startFresh|clearAll|Clear all/i,
+      // A page may own its reset or inherit the shared specialist shell, which
+      // renders one and restores config.defaults; both are a reset affordance.
+      /CalculatorResetButton|ResetButton|onReset|handleReset|resetForm|setValues\(config\.defaults\)|t\("Reset"\)|StartOver|startOver|Start fresh|startFresh|clearAll|Clear all/i,
     ),
     disclaimer: hit(/Disclaimer|disclaimer/),
     methodology: hit(
@@ -172,7 +174,11 @@ function importGraph() {
   return imported;
 }
 const composedPages = importGraph();
-const EMDASH = /[–—]/;
+// An em dash between words is prose punctuation and the house style forbids it.
+// A lone em dash is a placeholder for a value the engine does not have, and an
+// en dash between digits is a numeric range; neither is prose, so neither is
+// flagged.
+const EMDASH = /[\p{L}]\s*—|—\s*[\p{L}]/u;
 
 function auditPage(name, route) {
   const file = `src/pages/${name}.tsx`;

@@ -53,6 +53,20 @@ function walk(dir, out = []) {
   return out;
 }
 
+/**
+ * Markup with scripts and styles removed.
+ *
+ * Every prerendered page carries an inline analytics script that mentions
+ * name="robots" and noindex, and whose source counts as prose if it is left in.
+ * Both the noindex test and the word count must read the document, not the code
+ * inside it.
+ */
+function markup(html) {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ");
+}
+
 function visibleText(html) {
   return html
     .replace(/<(script|style|noscript)[^>]*>[\s\S]*?<\/\1>/gi, " ")
@@ -97,12 +111,15 @@ const pages = walk(ROOT)
     const clean = route.replace(/\/$/, "") || "/";
     if (IGNORED_PATHS.some((re) => re.test(clean))) return null;
     const html = readFileSync(file, "utf8");
-    const text = visibleText(html);
+    const document = markup(html);
+    const text = visibleText(document);
     return {
       route: clean,
       words: text.split(" ").filter(Boolean).length,
       text,
-      noindex: noindex.has(clean) || /name="robots"[^>]*noindex/i.test(html),
+      noindex:
+        noindex.has(clean) ||
+        /<meta[^>]+name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(document),
     };
   })
   .filter(Boolean);

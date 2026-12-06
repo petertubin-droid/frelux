@@ -256,7 +256,7 @@ export const ProjectTeamTab: React.FC<Props> = ({ project }) => {
               <span className="font-semibold text-foreground">
                 {WORKSPACE_ROLES[inviteRole].label}
               </span>{" "}
-              — {WORKSPACE_ROLES[inviteRole].description}
+             : {WORKSPACE_ROLES[inviteRole].description}
             </p>
             <Button type="submit" size="sm" disabled={isInviting}>
               {isInviting ? t("Generating...") : t("Send / Create Invite")}

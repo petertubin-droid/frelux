@@ -301,6 +301,7 @@ function adsenseOnlyPlacement(key: string): DbAdPlacement {
 }
 
 export const CODE_DEFINED_ACTIVE_PLACEMENT_KEYS = [
+  "us_framing_takeoff",
   "ai_feature",
   "ai_assistant_native",
   "calculator_mid",

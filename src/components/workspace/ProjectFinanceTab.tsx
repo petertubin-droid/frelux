@@ -196,7 +196,7 @@ export const ProjectFinanceTab: React.FC<Props> = ({ project }) => {
             items: [
               {
                 itemNumber: `${tpl.code}.1.01`,
-                description: `${tpl.title} — Primary civil & architectural execution`,
+                description: `${tpl.title}, Primary civil & architectural execution`,
                 quantity: 1,
                 unit: "item",
                 materialRate: Math.round((baseProjectAmount / 4) * 0.6),
@@ -580,7 +580,7 @@ export const ProjectFinanceTab: React.FC<Props> = ({ project }) => {
                             value={c.code}
                             className="text-xs"
                           >
-                            {c.code} — {c.name}
+                            {c.code}: {c.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -622,7 +622,7 @@ export const ProjectFinanceTab: React.FC<Props> = ({ project }) => {
                             value={c.code}
                             className="text-xs"
                           >
-                            {c.code} — {c.name}
+                            {c.code}: {c.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -666,7 +666,7 @@ export const ProjectFinanceTab: React.FC<Props> = ({ project }) => {
                             value={c.code}
                             className="text-xs"
                           >
-                            {c.code} — {c.name}
+                            {c.code}: {c.name}
                           </SelectItem>
                         ))}
                       </SelectContent>

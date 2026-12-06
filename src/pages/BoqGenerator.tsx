@@ -160,7 +160,7 @@ export default function BoqGenerator() {
   const [volatilityPct, setVolatilityPct] = useState(0);
   const [quoteRef, setQuoteRef] = useState<string | null>(null);
   const [savedRef, setSavedRef] = useState<string | null>(null);
-  /** Row id (uuid) of the saved quote — revisions reference this, not the ref string. */
+  /** Row id (uuid) of the saved quote, revisions reference this, not the ref string. */
   const [savedId, setSavedId] = useState<string | null>(null);
 
   /** Start over returns the page to an empty bill. The generated document,
@@ -237,7 +237,7 @@ export default function BoqGenerator() {
   const [pendingPrintKind, setPendingPrintKind] = useState<"quote" | "standard" | "bank">("quote");
 
   const tax = useMemo(() => boqTaxLabel(marketCode), [marketCode]);
-  /** Engine ids used by the quote's line items — drives the standards card. */
+  /** Engine ids used by the quote's line items, drives the standards card. */
   const quoteEngines = useMemo(
     () =>
       Array.from(
@@ -383,7 +383,7 @@ export default function BoqGenerator() {
       await snapshotRevision(savedId, nextRev);
       await refreshRevisions(savedId);
       setSaveMsg(
-        `Quote updated — revision v${nextRev} saved to your BOQ history.`,
+        `Quote updated: revision v${nextRev} saved to your BOQ history.`,
       );
       return;
     }
@@ -738,7 +738,7 @@ export default function BoqGenerator() {
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
               The market selects the document's tax naming only ({tax.long},{" "}
-              {tax.short}). Rates always come from your configured rules — never
+              {tax.short}). Rates always come from your configured rules, never
               from the market.
             </p>
           </div>
@@ -1058,7 +1058,7 @@ export default function BoqGenerator() {
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       {result.price_staleness.label}
                       {result.price_staleness.advisory
-                        ? ` — ${result.price_staleness.advisory}`
+                        ? `: ${result.price_staleness.advisory}`
                         : ""}
                     </p>
                   </div>

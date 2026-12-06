@@ -230,7 +230,7 @@ export function MixRatioField({
         >
           {MIX_PRESETS.map((p) => (
             <option key={p.key} value={p.key}>
-              {p.ratio} — {p.use.split(":")[0]}
+              {p.ratio}: {p.use.split(":")[0]}
             </option>
           ))}
           <option value="custom">Custom mix (enter the parts)</option>

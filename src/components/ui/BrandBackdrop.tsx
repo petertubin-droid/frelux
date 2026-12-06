@@ -2,7 +2,7 @@ import { useState } from "react";
 
 /**
  * Brand architectural backdrop, shared by the hero, the footer and the
- * page body — the same layered background the first-visit Entry
+ * page body: the same layered background the first-visit Entry
  * Experience shows: the architectural image, the blueprint grid and the
  * brand glows, faded to stay behind content.
  *
@@ -120,7 +120,7 @@ export default function BrandBackdrop({
 
       {/* Readability scrim (footer/page only, light mode only): lift the
           image toward the background so muted text keeps its contrast.
-          Dark mode keeps the image visible — the dark scrim below just
+          Dark mode keeps the image visible, the dark scrim below just
           softens the grid toward the bottom edge. */}
       {config.scrim && (
         <>

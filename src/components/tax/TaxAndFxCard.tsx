@@ -3,7 +3,7 @@
  *
  * Three honest sections:
  *  1. The market's VERIFIED consumption tax (catalog citation included).
- *  2. FX conversion of the quote total with full provenance — direct
+ *  2. FX conversion of the quote total with full provenance, direct
  *     recorded rate or an explicitly disclosed bridge; refusals are
  *     shown as refusals, never as invented numbers.
  *  3. Withholding/settlement rules behind the legal-review gate: pending
@@ -134,7 +134,7 @@ export default function TaxAndFxCard({
   return (
     <details className="rounded-xl border border-border bg-card p-4 text-sm shadow-sm dark:border-white/5">
       <summary className="cursor-pointer font-medium">
-        Tax &amp; currency reference — {marketCode.toUpperCase()}
+        Tax &amp; currency reference, {marketCode.toUpperCase()}
       </summary>
 
       {/* ── 1. Verified consumption tax ── */}
@@ -266,7 +266,7 @@ export default function TaxAndFxCard({
                   data-testid="wh-pending"
                   className="rounded bg-amber-500/10 px-1.5 py-0.5 text-xs font-medium text-amber-600"
                 >
-                  pending legal review — informational
+                  pending legal review, informational
                 </span>{" "}
                 <span className="font-medium">{r.rule_name}</span> —{" "}
                 {r.rate_pct}% ·{" "}

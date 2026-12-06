@@ -1146,7 +1146,7 @@ export const ProjectSiteLogsTab: React.FC<Props> = ({
                             {m.material_name}
                           </span>
                           <span className="text-muted-foreground">
-                            — {m.quantity} {m.unit}
+                           : {m.quantity} {m.unit}
                           </span>
                           {m.purpose && (
                             <span className="text-muted-foreground italic">

@@ -177,7 +177,7 @@ function AdviceCard({ advice }: { advice: CategoryAdvice }) {
                 className="rounded-lg bg-muted/50 p-3"
               >
                 <p className="text-sm font-semibold text-foreground">
-                  {standard.code} — {standard.name}
+                  {standard.code}, {standard.name}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {standard.applies}
@@ -402,7 +402,7 @@ export default function MaterialAdvisor() {
           icon: ShieldCheck,
           label: "Corrosion (indicative)",
           value: factors.corrosionIndicative.replace(/_/g, " "),
-          hint: "Climate proxy — not an ISO 9223 classification",
+          hint: "Climate proxy, not an ISO 9223 classification",
         },
         {
           icon: Factory,
@@ -413,8 +413,8 @@ export default function MaterialAdvisor() {
               : "Not available",
           hint:
             factors.floodProxy === "not_assessed"
-              ? "Elevation unavailable — flood exposure not assessed"
-              : "Drainage-attention proxy — not a flood map",
+              ? "Elevation unavailable, flood exposure not assessed"
+              : "Drainage-attention proxy, not a flood map",
         },
       ]
     : [];
@@ -637,7 +637,7 @@ export default function MaterialAdvisor() {
                       item.replace(/_/g, " ").replace(/^power:/, ""),
                     )
                     .join(", ")}
-                  . Nothing is guessed for these — they stay blank and the
+                  . Nothing is guessed for these, they stay blank and the
                   guidance says so.
                 </p>
               )}
@@ -659,7 +659,7 @@ export default function MaterialAdvisor() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     {envState.result?.reason ??
                       "The climate data source did not answer."}{" "}
-                    You still get general guidance below, clearly labelled — it
+                    You still get general guidance below, clearly labelled, it
                     is not tailored to this site.
                   </p>
                   <Button
@@ -701,7 +701,7 @@ export default function MaterialAdvisor() {
                 3. General material guidance
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                General starting points only — no climate matching was possible.
+                General starting points only, no climate matching was possible.
               </p>
               <div className="mt-4 grid gap-4 lg:grid-cols-2">
                 {advisor.categories.map((advice) => (

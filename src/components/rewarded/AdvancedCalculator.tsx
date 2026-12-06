@@ -116,7 +116,7 @@ export function AdvancedCalculator({
   const { isPaid } = useAuth();
 
   // Stability: the AI breakdown is a PAID ai-studio call. It is
-  // fetched lazily — when the AI Analysis tab is first opened —
+  // fetched lazily, when the AI Analysis tab is first opened —
   // and only once per unique contextSummary, never on mount and
   // never once per re-render (the inline template-literal prop
   // changes identity every render, which used to retrigger the
@@ -279,7 +279,7 @@ Use ${currencySymbol} (${currencyCode}) for all currency. Be specific with numbe
 
   async function handleDelete(id: string) {
     // Stability: a failed delete (offline, RLS) must NOT silently
-    // remove the row from the list — the estimate still exists
+    // remove the row from the list, the estimate still exists
     // server-side. Surface the error and keep the row.
     const { error } = await deleteAdvancedEstimate(id, clientHash);
     if (error) {
@@ -324,7 +324,7 @@ Use ${currencySymbol} (${currencyCode}) for all currency. Be specific with numbe
   }
 
   // Stability: exporting from the SAVED tab must print the row
-  // the user clicked — previously it silently printed whatever
+  // the user clicked, previously it silently printed whatever
   // was currently loaded in the calculator, a wrong-document bug.
   function handleExportSavedPDF(e: (typeof savedEstimates)[number]) {
     if (!isPaid && !pdfUnlocked) {
@@ -979,7 +979,7 @@ function SavedTab({
             <p className="text-xs text-muted-foreground">
               {new Date(e.createdAt).toLocaleDateString()} ·{" "}
               {/* AI estimates store the analysis text, not a
-                  computed numeric total — never display a fake
+                  computed numeric total, never display a fake
                   "0" as if it were a real cost. */}
               {e.totalCost > 0
                 ? `${e.currency} ${formatNumber(e.totalCost)}`

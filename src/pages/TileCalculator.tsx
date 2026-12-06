@@ -2412,10 +2412,10 @@ function TileHouseEditor({
           <option value="">{tx("Select a house type...")}</option>
           {marketPresets.map((preset) => (
             <option key={preset.id} value={preset.id}>
-              {preset.label} — {preset.description}
+              {preset.label}: {preset.description}
             </option>
           ))}
-          <option value="custom">Custom — build my own room list</option>
+          <option value="custom">Custom, build my own room list</option>
         </select>
         {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
         <p className="mt-1 text-xs text-muted-foreground">
