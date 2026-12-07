@@ -1,4 +1,5 @@
 import { test } from "@playwright/test";
+import { dismissCookieBanner } from "./helpers";
 
 const PAGES = [
   "/pop-ceiling-calculator?mode=cost",
@@ -11,6 +12,10 @@ test("no horizontal overflow with labour section expanded (mobile)", async ({
   page,
 }) => {
   test.setTimeout(120000);
+  // The consent banner is a full-screen backdrop at z-90 on a fresh browser
+  // context, so it swallows every switch click. Without this the spec waits
+  // out its whole timeout on the first page.
+  await dismissCookieBanner(page);
   for (const path of PAGES) {
     await page.goto(path, { waitUntil: "networkidle" });
     const switches = page.getByRole("switch");

@@ -19,28 +19,29 @@ test.describe("Calculators legacy route", () => {
     // The legacy URL must redirect to the unified tool library.
     expect(page.url()).toContain("/construction-tools");
 
-    // Card titles from the CONSTRUCTION_TOOLS registry (finishes group).
-    // The library pages the registry ten cards at a time, so only the first
-    // ten tools are on the opening page.
-    const firstPageTools = [
-      "Paint Calculator",
-      "Wall Screeding",
-      "Tile Calculator",
-    ];
+    // Scope every assertion to the page body. The shell's own navigation
+    // carries tool links (the sidebar lists "Wall Screeding"), so an
+    // unscoped locator can be satisfied by the menu while the card grid is
+    // empty. That is exactly how this spec went green while the grid broke.
+    const library = page.getByRole("main");
 
-    for (const tool of firstPageTools) {
-      await expect(
-        page.getByRole("link", { name: new RegExp(tool) }).first(),
-      ).toBeVisible();
+    // Titles that do not change with the market. A US visitor sees the
+    // screeding tool as "Wall Mudding / Skim Coat" (construction-terminology
+    // renames it per market), so it is matched under either name below.
+    for (const name of [/Paint Calculator/, /Tile Calculator/]) {
+      await expect(library.getByRole("link", { name }).first()).toBeVisible();
     }
-
-    // Wall Finish Estimator is the eleventh tool in registry order, so it is
-    // the first card on page two.
-    await page.goto("/construction-tools?page=2");
-    await page.waitForLoadState("networkidle");
     await expect(
-      page.getByRole("link", { name: /Wall Finish Estimator/ }).first(),
+      library.getByRole("link", { name: /Screeding|Mudding|Skim Coat/ }).first(),
     ).toBeVisible();
+
+    // The library shows the whole registry on one page since 6b84c725, so a
+    // tool that used to sit on page two must now be on the opening page.
+    await expect(
+      library.getByRole("link", { name: /Wall Finish Estimator/ }).first(),
+    ).toBeVisible();
+    await expect(library.getByRole("link").first()).toBeVisible();
+    expect(await library.getByRole("link").count()).toBeGreaterThan(40);
   });
 
   test("navigates to the paint calculator", async ({ page }) => {
