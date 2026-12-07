@@ -13,6 +13,7 @@
  */
 
 import type { PlanRoom } from "./plan-presets";
+import { measureWalls } from "./plan-walls";
 
 /** What a room is for, which decides where it sits in the plan. */
 export type Zone = "entry" | "public" | "service" | "private" | "wet" | "other";
@@ -24,14 +25,62 @@ export interface PlacedRoom {
   y: number;
   w: number;
   h: number;
+  /** 0 for the ground floor, 1 for the first floor. Omitted means ground. */
+  floor?: number;
+}
+
+/**
+ * A splayed bay window: a three-sided projection with 45 degree cheeks,
+ * standing out from one wall of a room. `x`/`y` is where it leaves the wall,
+ * `w` its width along the wall and `depth` how far it stands out.
+ */
+export interface PlanBay {
+  floor: number;
+  /** The room the bay belongs to, by name. */
+  room: string;
+  side: "front" | "rear" | "left" | "right";
+  x: number;
+  y: number;
+  w: number;
+  depth: number;
+}
+
+/** Open floor on an upper level, such as the stair well. */
+export interface PlanVoid {
+  floor: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  label: string;
 }
 
 export interface PlanGeometry {
   placed: PlacedRoom[];
+  /** Overall width of the drawing, bays included. */
   lengthM: number;
+  /** Overall depth of the drawing, bays included. */
   widthM: number;
   /** Internal partition length, measured from the shared edges. */
   internalWallM: number;
+  /**
+   * External wall run, measured along the outline of every floor: each step
+   * and recess is counted. Absent on plans laid out by the general packer,
+   * whose outline is the rectangle.
+   */
+  externalWallM?: number;
+  bays?: PlanBay[];
+  voids?: PlanVoid[];
+  /** Floors the plan is drawn over. Omitted means one. */
+  storeys?: number;
+}
+
+/**
+ * Floor a splayed bay adds: a trapezium as wide as the bay at the wall and
+ * narrower by twice its depth at the front, since the cheeks are at 45°.
+ */
+export function bayAreaM2(bay: Pick<PlanBay, "w" | "depth">): number {
+  return Math.max(0, (bay.w - bay.depth) * bay.depth);
 }
 
 /** A band across the footprint: rooms side by side, front to back. */
@@ -325,43 +374,58 @@ export function layOut(rooms: PlanRoom[], recipe: LayoutRecipe): PlanGeometry {
 export function layOutExact(rooms: PlanRoom[], aspect = 1.3): PlanGeometry {
   // The order is the plan's own order, kept deliberately: the editor addresses
   // rooms by position, so a rebuild must not reshuffle them under the visitor's
-  // cursor. A published plan is already zoned when it arrives here.
-  const queue = [...rooms];
-  const totalArea = queue.reduce(
-    (total, room) => total + room.lengthM * room.widthM,
-    0,
-  );
-  const targetWidth = Math.sqrt(totalArea * aspect);
-  const placed: PlacedRoom[] = [];
-  let x = 0;
-  let y = 0;
-  let rowHeight = 0;
+  // cursor. A published plan is already zoned when it arrives here. Each floor
+  // is shelved on its own, so an upper floor stays an upper floor.
+  const floors = [...new Set(rooms.map((room) => room.floor ?? 0))].sort();
+  const placedByIndex = new Map<number, PlacedRoom>();
   let widest = 0;
-  for (const room of queue) {
-    const w = room.widthM;
-    const h = room.lengthM;
-    if (x > 0 && x + w > targetWidth + 0.05) {
-      x = 0;
-      y += rowHeight;
-      rowHeight = 0;
+  let deepest = 0;
+  for (const floor of floors) {
+    const queue = rooms
+      .map((room, index) => ({ room, index }))
+      .filter(({ room }) => (room.floor ?? 0) === floor);
+    const totalArea = queue.reduce(
+      (total, { room }) => total + room.lengthM * room.widthM,
+      0,
+    );
+    const targetWidth = Math.sqrt(totalArea * aspect);
+    let x = 0;
+    let y = 0;
+    let rowHeight = 0;
+    for (const { room, index } of queue) {
+      const w = room.widthM;
+      const h = room.lengthM;
+      if (x > 0 && x + w > targetWidth + 0.05) {
+        x = 0;
+        y += rowHeight;
+        rowHeight = 0;
+      }
+      placedByIndex.set(index, {
+        room: {
+          ...room,
+          areaM2: Math.round((w * h + (room.bayAreaM2 ?? 0)) * 100) / 100,
+        },
+        x,
+        y,
+        w,
+        h,
+        floor,
+      });
+      x += w;
+      rowHeight = Math.max(rowHeight, h);
+      widest = Math.max(widest, x);
     }
-    placed.push({
-      room: { ...room, areaM2: Math.round(w * h * 100) / 100 },
-      x,
-      y,
-      w,
-      h,
-    });
-    x += w;
-    rowHeight = Math.max(rowHeight, h);
-    widest = Math.max(widest, x);
+    deepest = Math.max(deepest, y + rowHeight);
   }
-  const depth = y + rowHeight;
+  const placed = rooms.map((_, index) => placedByIndex.get(index)!);
+  const walls = measureWalls(placed);
   return {
     placed,
     lengthM: Math.round(widest * 100) / 100,
-    widthM: Math.round(depth * 100) / 100,
-    internalWallM: internalWallLength(placed, widest, depth),
+    widthM: Math.round(deepest * 100) / 100,
+    internalWallM: walls.internalM,
+    externalWallM: walls.externalM,
+    storeys: floors.length,
   };
 }
 
@@ -383,511 +447,4 @@ function internalWallLength(
     if (Math.abs(a.y + a.h - depth) > 0.01) total += a.w;
   }
   return Math.round(total * 10) / 10;
-}
-
-/**
- * Authored layouts.
- *
- * A draughtsman does not pack rooms by area alone: the parlour sits behind the
- * entrance, the kitchen next to the dining, the bedrooms away from the door.
- * Where a layout has been drawn and checked against a published plan it is
- * authored here as a grid, and every other type falls back to the zoned packer.
- *
- * The 2 bedroom bungalow follows the plan the owner supplied: bedroom 2, the
- * veranda and the kitchen across the front; dining, the shared WC and the store
- * behind them; bedroom 1, the living room and the visitor's WC on the third
- * band; the entrance sit-out at the foot of the living room.
- */
-/**
- * The bungalow plan, drawn the way the owner's sample is drawn.
- *
- * Front band: a bedroom on the left, the entry veranda in the middle, the
- * kitchen on the right. Rear band: the second bedroom, the living room on the
- * centre line running through to the front, and the wet rooms stacked on the
- * right. Every room the type carries finds a place, and the living room keeps
- * the centre of the house rather than being packed by area.
- */
-/**
- * The bungalow, composed the way an architect sets one out.
- *
- * The shell is the union of the rooms, not a rectangle they are forced into, so
- * the plan can step. Three things make it step, and all three are the owner's
- * points: an ensuite projects out of the bedroom it serves (the push-out that
- * exists because the toilet is inside the room), the public front is a
- * different width from the private rear, and where one side runs out of rooms
- * before the other, the difference is a recess rather than a stretched room.
- */
-/**
- * The bungalow, composed the way an architect sets one out.
- *
- * The shell is the union of the rooms, not a rectangle they are forced into, so
- * the plan steps. The step is not decoration: an ensuite sits beside the bedroom
- * it serves and stands proud of that bedroom's outer wall, which is the push-out
- * a toilet inside a room creates. Where one side runs out of rooms before the
- * other, the difference is a recess, not a stretched room, so the master takes a
- * band and never the whole side of the house.
- */
-export function layOutBungalow(allRooms: PlanRoom[]): PlanGeometry {
-  const rooms = allRooms.flatMap((room) =>
-    Array.from({ length: Math.max(1, room.quantity) }, (_, index) => ({
-      ...room,
-      quantity: 1,
-      name:
-        room.quantity > 1 && !/\d/.test(room.name)
-          ? `${room.name} ${index + 1}`
-          : room.name,
-    })),
-  );
-
-  const beds = rooms.filter((room) => room.spaceType === "bedroom");
-  const wet = rooms.filter(
-    (room) => room.spaceType === "bathroom" || room.spaceType === "toilet",
-  );
-  const wardrobes = rooms.filter((room) => /wardrobe/i.test(room.name));
-  const living = rooms.find(
-    (room) => room.spaceType === "living_room" || room.spaceType === "parlour",
-  );
-  const dining = rooms.find((room) => room.spaceType === "dining");
-  const kitchen = rooms.find((room) => room.spaceType === "kitchen");
-  // The spine the bedrooms open onto: a lobby, or in a house that climbs to its
-  // bedrooms, the stair hall, which does the same job on the ground floor.
-  const lobby =
-    rooms.find((room) => room.spaceType === "corridor") ??
-    rooms.find((room) => room.spaceType === "staircase");
-  const verandas = rooms.filter(
-    (room) => room.spaceType === "veranda" || room.spaceType === "balcony",
-  );
-  const entry = verandas.find((room) =>
-    /entrance|sitout|sit-out/i.test(room.name),
-  );
-  const rearVeranda = verandas.find((room) => room !== entry);
-  const store = rooms.find(
-    (room) => room.spaceType === "store" && !/wardrobe/i.test(room.name),
-  );
-  const stairs = rooms.filter(
-    (room) => room.spaceType === "staircase" && room !== lobby,
-  );
-
-  if (!lobby || beds.length < 1 || !living) {
-    return layOut(rooms, recipeFor("linear", "A"));
-  }
-
-  type Rect = { room: PlanRoom; x: number; y: number; w: number; h: number };
-  const placed: Rect[] = [];
-  const put = (room: PlanRoom, x: number, y: number, w: number, h: number) => {
-    placed.push({ room, x, y, w, h });
-  };
-  // Wet rooms are drawn with their width across the plan, so a bathroom takes a
-  // shallow band rather than a deep one.
-  const isWetRoom = (room: PlanRoom) =>
-    room.spaceType === "toilet" || room.spaceType === "bathroom";
-  const planW = (room: PlanRoom) =>
-    isWetRoom(room) ? room.lengthM : room.widthM;
-  const planD = (room: PlanRoom) =>
-    isWetRoom(room) ? room.widthM : room.lengthM;
-  const areaOf = (room: PlanRoom) => planW(room) * planD(room);
-  /** Depth a room needs to keep its floor area at a given width. */
-  const depthAt = (room: PlanRoom, width: number, min = 1.2) =>
-    Math.max(min, areaOf(room) / Math.max(width, 0.1));
-
-  // Ensuites follow their bedroom: they are created in bedroom order.
-  const ensuites = wet.filter((room) => room.ensuite);
-  const visitor = wet.filter((room) => /v\.?w\.?c/i.test(room.name));
-  const general = wet.filter(
-    (room) => !room.ensuite && !/v\.?w\.?c/i.test(room.name),
-  );
-  const lobbyW = Math.max(1.2, planW(lobby));
-
-  /**
-   * A bedroom band: the bedroom against the lobby, its ensuite on the outer
-   * wall, both the full depth of the band. A long, narrow ensuite beside the
-   * bed is how a toilet inside a room is actually drawn, and it leaves no
-   * dead corner behind it.
-   */
-  type BedBand = { bed: PlanRoom; ensuite?: PlanRoom; depth: number; ensW: number };
-  const bedBand = (bed: PlanRoom, ensuite?: PlanRoom): BedBand => {
-    const depth = planD(bed);
-    const ensW = ensuite ? Math.max(1.5, areaOf(ensuite) / depth) : 0;
-    return { bed, ensuite, depth, ensW };
-  };
-  const bandW = (band: BedBand) => planW(band.bed) + band.ensW;
-
-  /**
-   * The service block, the heart of the reference plan: dining and kitchen
-   * side by side so the table is one step from the cooker, the store behind
-   * the kitchen, the back veranda over the dining when the block reaches the
-   * rear wall. It sits directly on the living room, so the three rooms read as
-   * one cluster rather than a run down the house.
-   */
-  const serviceBlock = (
-    x0: number,
-    y0: number,
-    width: number,
-    verandaInside: boolean,
-    minDepth = 0,
-  ): number => {
-    // Too narrow for the table and the worktop side by side: the dining sits
-    // on the living room and the kitchen behind it, store at the back.
-    if (width < 5.0 && dining && kitchen) {
-      const list = [dining, kitchen, ...(store ? [store] : [])];
-      const d = list.map((room) =>
-        depthAt(room, width, room === store ? 1.2 : 2.6),
-      );
-      const total = d.reduce((t, v) => t + v, 0);
-      if (total < minDepth) d[0] += minDepth - total;
-      let y = y0;
-      list.forEach((room, i) => {
-        put(room, x0, y, width, d[i]);
-        y += d[i];
-      });
-      if (rearVeranda) {
-        const k = placed.find((rect) => rect.room === kitchen)!;
-        put(rearVeranda, x0 + width, k.y, Math.max(1.2, areaOf(rearVeranda) / k.h), k.h);
-      }
-      return Math.max(total, minDepth);
-    }
-    const left: PlanRoom[] = [];
-    if (verandaInside && rearVeranda) left.push(rearVeranda);
-    if (dining) left.push(dining);
-    const right: PlanRoom[] = [];
-    if (kitchen) right.push(kitchen);
-    if (store) right.push(store);
-    if (!left.length && !right.length) return 0;
-    let kitchenW = kitchen ? planW(kitchen) : store ? planW(store) : 0;
-    if (!left.length) kitchenW = width;
-    else if (!right.length) kitchenW = 0;
-    else kitchenW = Math.min(Math.max(kitchenW, 2.4), width - 2.4);
-    const leftW = width - kitchenW;
-    const leftD = left.map((room) => depthAt(room, leftW, room === dining ? 2.6 : 1.5));
-    const rightD = right.map((room) =>
-      depthAt(room, kitchenW, room === kitchen ? 2.6 : 1.2),
-    );
-    const sum = (list: number[]) => list.reduce((total, d) => total + d, 0);
-    const depth = Math.max(sum(leftD), sum(rightD), minDepth);
-    // The shorter side grows to meet the other: the dining on the left, the
-    // kitchen (not the store) on the right.
-    if (left.length) leftD[leftD.length - 1] += depth - sum(leftD);
-    if (right.length) rightD[0] += depth - sum(rightD);
-    let y = y0;
-    left.forEach((room, index) => {
-      put(room, x0, y, leftW, leftD[index]);
-      y += leftD[index];
-    });
-    y = y0;
-    right.forEach((room, index) => {
-      put(room, x0 + leftW, y, kitchenW, rightD[index]);
-      y += rightD[index];
-    });
-    // Outside the block, the back veranda is the kitchen's back door: it stands
-    // on the outer wall beside the kitchen.
-    if (!verandaInside && rearVeranda && kitchen) {
-      const k = placed.find((rect) => rect.room === kitchen)!;
-      put(rearVeranda, x0 + width, k.y, Math.max(1.2, areaOf(rearVeranda) / k.h), k.h);
-    }
-    return depth;
-  };
-
-  /** The front row: the entrance sitout with the visitor's WC beside it. */
-  const frontRow = (x0: number, y0: number, width: number) => {
-    const vwc = visitor[0];
-    const vwcW = vwc ? Math.min(planW(vwc), width / 3) : 0;
-    const entryW = width - vwcW;
-    const depth = Math.max(
-      entry ? depthAt(entry, entryW, 1.8) : 0,
-      vwc ? Math.max(planD(vwc), 1.5) : 0,
-    );
-    if (entry) put(entry, x0, y0, entryW, depth);
-    if (vwc) put(vwc, x0 + entryW, y0, vwcW, depth);
-    // Any further visitor's WC opens off the living room beside the first.
-    let x = x0 + width;
-    for (const extra of visitor.slice(1)) {
-      put(extra, x, y0, planW(extra), depth);
-      x += planW(extra);
-    }
-    return depth;
-  };
-
-  if (beds.length <= 2) {
-    /*
-     * One private wing beside the public column: the owner's reference plan.
-     * The master band at the rear, the second bedroom band at the front, and
-     * between them a short lobby with the wardrobe and the shared wet rooms
-     * stacked beside it, so every door opens onto a few square metres of
-     * passage rather than a corridor. The lobby stands against the living
-     * room, which is how the private side is reached.
-     */
-    // A one-bedroom home has the bedroom at the rear and the lobby, with
-    // its wardrobe and shared toilet, in front of it beside the living room.
-    const topBand: BedBand = bedBand(beds[0], ensuites[0]);
-    const bottomBand: BedBand | undefined =
-      beds.length === 2 ? bedBand(beds[1], ensuites[1]) : undefined;
-    const core = [...wardrobes, ...general];
-    const coreStackW = core.length
-      ? Math.max(...core.map((room) => planW(room)))
-      : 0;
-    const stairsW = stairs.reduce((total, room) => total + planW(room), 0);
-    const wingW = Math.max(
-      bandW(topBand),
-      bottomBand ? bandW(bottomBand) : 0,
-      coreStackW + stairsW + lobbyW,
-    );
-    // Without a wet stack the lobby is the hall across the wing.
-    const stackW = core.length ? wingW - stairsW - lobbyW : 0;
-    const hallW = wingW - stairsW - stackW;
-    const coreD = core.map((room) => depthAt(room, stackW, 1.2));
-    let coreDepth = Math.max(
-      coreD.reduce((total, d) => total + d, 0),
-      lobby.spaceType === "staircase" ? planD(lobby) : 1.8,
-      ...stairs.map((room) => planD(room)),
-    );
-
-    // The public column: service block, living room, entrance row.
-    const publicW = Math.max(
-      planW(living),
-      (dining ? planW(dining) : 0) + (kitchen ? planW(kitchen) : 0),
-      5.4,
-    );
-    const publicX = wingW;
-    const serviceD = serviceBlock(publicX, 0, publicW, true);
-    let livingD = depthAt(living, publicW, 3.3);
-
-    // The lobby must meet the living room along a door's width.
-    // The master grows rather than the passage: a bigger bedroom is worth
-    // having, a longer lobby is not.
-    if (topBand.depth + coreDepth < serviceD + 1.0)
-      topBand.depth = serviceD + 1.0 - coreDepth;
-    const topD = topBand.depth;
-    if (topD > serviceD + livingD - 1.0) livingD = topD - serviceD + 1.0;
-
-    const frontY = () => serviceD + livingD;
-    const privateD = topD + coreDepth + (bottomBand ? bottomBand.depth : 0);
-    const vwcProbe = visitor[0];
-    const frontD =
-      entry || vwcProbe
-        ? Math.max(
-            entry ? depthAt(entry, publicW - (vwcProbe ? Math.min(planW(vwcProbe), publicW / 3) : 0), 1.8) : 0,
-            vwcProbe ? Math.max(planD(vwcProbe), 1.5) : 0,
-          )
-        : 0;
-    // The house is one rectangle: the shorter side grows, the second bedroom
-    // on the private side, the living room on the public side.
-    const depth = Math.max(privateD, serviceD + livingD + frontD);
-    if (privateD < depth) {
-      const extra = depth - privateD;
-      if (bottomBand) bottomBand.depth += extra;
-      else {
-        // The bedroom takes what it can while the lobby still meets the
-        // living room; only the remainder lengthens the lobby.
-        const room = Math.max(0, Math.min(extra, serviceD + livingD - 1.0 - topBand.depth));
-        topBand.depth += room;
-        coreDepth += extra - room;
-      }
-    } else livingD += depth - (serviceD + livingD + frontD);
-
-    put(living, publicX, serviceD, publicW, livingD);
-    frontRow(publicX, frontY(), publicW);
-
-    let y = 0;
-    const placeBand = (band: BedBand) => {
-      if (band.ensuite) put(band.ensuite, 0, y, band.ensW, band.depth);
-      put(band.bed, band.ensW, y, wingW - band.ensW, band.depth);
-      y += band.depth;
-    };
-    placeBand(topBand);
-    const extra = coreDepth - coreD.reduce((total, d) => total + d, 0);
-    if (core.length) coreD[coreD.length - 1] += extra;
-    let cy = y;
-    core.forEach((room, index) => {
-      put(room, 0, cy, stackW, coreD[index]);
-      cy += coreD[index];
-    });
-    let sx = stackW;
-    for (const stair of stairs) {
-      put(stair, sx, y, planW(stair), coreDepth);
-      sx += planW(stair);
-    }
-    put(lobby, sx, y, hallW, coreDepth);
-    y += coreDepth;
-    if (bottomBand) placeBand(bottomBand);
-
-    // A study or garage stands on the outer side of the public column, its
-    // front on the street line.
-    const used = new Set(placed.map((rect) => rect.room));
-    let ly = depth;
-    for (const room of rooms.filter((r) => !used.has(r))) {
-      ly -= planD(room);
-      put(room, publicX + publicW, ly, planW(room), planD(room));
-    }
-  } else {
-    /*
-     * A larger house folds its bedrooms either side of the lobby, and the
-     * public band sits across the front: the living room under the mouth of
-     * the lobby, the dining and kitchen block beside it on the same band, so
-     * the kitchen is never more than the dining table away from the sitting
-     * room. Every band is stretched to its side's width, so there are no
-     * notches between bedrooms of different sizes.
-     */
-    const half = Math.ceil(beds.length / 2);
-    const leftBands = beds.slice(0, half).map((bed, i) => bedBand(bed, ensuites[i]));
-    const rightBands = beds
-      .slice(half)
-      .map((bed, i) => bedBand(bed, ensuites[half + i]));
-
-    type Tail = PlanRoom[];
-    const leftTail: Tail = [];
-    const rightTail: Tail = [];
-    // A tail is one row across its side; on a side that runs short of the
-    // other it stacks instead, one room per row, so the side fills with
-    // rooms rather than with a stretched bedroom.
-    const stacked = new Set<Tail>();
-    const rowD = (room: PlanRoom) => Math.max(planD(room), 1.5);
-    const tailDepth = (tail: Tail) =>
-      !tail.length
-        ? 0
-        : stacked.has(tail)
-          ? tail.reduce((total, room) => total + rowD(room), 0)
-          : Math.max(...tail.map(rowD));
-    const sideDepth = (bands: BedBand[], tail: Tail) =>
-      bands.reduce((total, band) => total + band.depth, 0) + tailDepth(tail);
-    // The shared toilet and the stair go to the shorter side.
-    for (const room of [...wardrobes, ...general, ...stairs]) {
-      if (sideDepth(leftBands, leftTail) <= sideDepth(rightBands, rightTail))
-        leftTail.push(room);
-      else rightTail.push(room);
-    }
-    for (const [tail, bands, other, otherTail] of [
-      [leftTail, leftBands, rightBands, rightTail],
-      [rightTail, rightBands, leftBands, leftTail],
-    ] as const) {
-      if (tail.length > 1 && sideDepth(bands, tail) < sideDepth(other, otherTail) - 1.0) {
-        stacked.add(tail);
-        // Never overshoot the other side by stacking.
-        if (sideDepth(bands, tail) > sideDepth(other, otherTail) + 0.5)
-          stacked.delete(tail);
-      }
-    }
-    const tailW = (tail: Tail) =>
-      stacked.has(tail)
-        ? Math.max(...tail.map((room) => planW(room)))
-        : tail.reduce((total, room) => total + planW(room), 0);
-    const leftW = Math.max(...leftBands.map(bandW), tailW(leftTail));
-    const rightW = Math.max(...rightBands.map(bandW), tailW(rightTail), 3.6);
-    const privateD = Math.max(
-      sideDepth(leftBands, leftTail),
-      sideDepth(rightBands, rightTail),
-    );
-    // The shorter side's last bedroom takes up the difference.
-    for (const [bands, tail] of [
-      [leftBands, leftTail],
-      [rightBands, rightTail],
-    ] as const) {
-      const gap = privateD - sideDepth(bands, tail);
-      if (gap > 0 && bands.length) bands[bands.length - 1].depth += gap;
-    }
-
-    const rightX = leftW + lobbyW;
-    const placeSide = (
-      bands: BedBand[],
-      tail: Tail,
-      x0: number,
-      width: number,
-      lobbySide: "left" | "right",
-    ) => {
-      let y = 0;
-      for (const band of bands) {
-        const bedW = width - band.ensW;
-        if (lobbySide === "right") {
-          if (band.ensuite) put(band.ensuite, x0, y, band.ensW, band.depth);
-          put(band.bed, x0 + band.ensW, y, bedW, band.depth);
-        } else {
-          put(band.bed, x0, y, bedW, band.depth);
-          if (band.ensuite) put(band.ensuite, x0 + bedW, y, band.ensW, band.depth);
-        }
-        y += band.depth;
-      }
-      if (!tail.length) return;
-      const depth = privateD - y;
-      // The shared toilet stands against the lobby; the others take the rest.
-      const ordered = [...tail].sort((a, b) => {
-        const rank = (room: PlanRoom) => (general.includes(room) ? 1 : 0);
-        return lobbySide === "right" ? rank(a) - rank(b) : rank(b) - rank(a);
-      });
-      if (stacked.has(tail)) {
-        // One room per row, the shared toilet last, at the lobby's mouth.
-        const rows = [...tail].sort(
-          (a, b) => (general.includes(a) ? 1 : 0) - (general.includes(b) ? 1 : 0),
-        );
-        const natural = rows.reduce((t, room) => t + rowD(room), 0);
-        let ry = y;
-        rows.forEach((room) => {
-          const h = (rowD(room) / natural) * depth;
-          put(room, x0, ry, width, h);
-          ry += h;
-        });
-        return;
-      }
-      const natural = tailW(ordered);
-      let x = x0;
-      ordered.forEach((room) => {
-        const w = (planW(room) / natural) * width;
-        put(room, x, y, w, depth);
-        x += w;
-      });
-    };
-    placeSide(leftBands, leftTail, 0, leftW, "right");
-    placeSide(rightBands, rightTail, rightX, rightW, "left");
-    put(lobby, leftW, 0, lobbyW, privateD);
-
-    // The public band: the living room under the mouth of the lobby, the
-    // dining and kitchen beside it, sharing the band and its depth.
-    const houseW = leftW + lobbyW + rightW;
-    const livingW = Math.min(
-      Math.max(planW(living), leftW + 1.0),
-      houseW - 4.2,
-    );
-    const serviceW = houseW - livingW;
-    const livingD = Math.max(depthAt(living, livingW, 3.6), 3.6);
-    const mark = placed.length;
-    const probeD = serviceBlock(livingW, privateD, serviceW, false);
-    if (probeD < livingD) {
-      placed.splice(mark);
-      serviceBlock(livingW, privateD, serviceW, false, livingD);
-    }
-    const bandD = Math.max(livingD, probeD);
-    put(living, 0, privateD, livingW, bandD);
-    frontRow(0, privateD + bandD, livingW);
-
-    // A study or garage meets the street beside the living room.
-    const used = new Set(placed.map((rect) => rect.room));
-    let lx = 0;
-    for (const room of rooms.filter((r) => !used.has(r))) {
-      lx -= planW(room);
-      put(room, lx, privateD, planW(room), Math.max(planD(room), bandD));
-    }
-  }
-
-  // Shift so the shell starts at the origin, then measure it.
-  const minX = Math.min(...placed.map((rect) => rect.x));
-  const minY = Math.min(...placed.map((rect) => rect.y));
-  const out: PlacedRoom[] = placed.map((rect) => ({
-    room: {
-      ...rect.room,
-      quantity: 1,
-      lengthM: Math.round(rect.h * 20) / 20,
-      widthM: Math.round(rect.w * 20) / 20,
-      areaM2: Math.round(rect.w * rect.h * 100) / 100,
-    },
-    x: Math.round((rect.x - minX) * 20) / 20,
-    y: Math.round((rect.y - minY) * 20) / 20,
-    w: Math.round(rect.w * 20) / 20,
-    h: Math.round(rect.h * 20) / 20,
-  }));
-  const width = Math.max(...out.map((room) => room.x + room.w));
-  const depth = Math.max(...out.map((room) => room.y + room.h));
-  return {
-    placed: out,
-    lengthM: Math.round(width * 100) / 100,
-    widthM: Math.round(depth * 100) / 100,
-    internalWallM: internalWallLength(out, width, depth),
-  };
 }

@@ -27,13 +27,14 @@ import {
 } from "@/lib/measurement/building-type-catalogue";
 import type { SpaceType } from "@/lib/measurement/types";
 import {
+  bayAreaM2,
   layOut,
-  layOutBungalow,
   layOutExact,
   recipeFor,
   type PlanGeometry,
 } from "./layout";
 import { doorSchedule } from "./circulation";
+import { layOutCorridor, layOutHouse } from "./architect";
 
 export type PlanTier = "economy" | "standard" | "luxury";
 
@@ -85,6 +86,13 @@ export interface PlanRoom {
   ensuite: boolean;
   /** A fitted wardrobe in the room, or the master's walk-in. */
   wardrobe: boolean;
+  /** 0 for the ground floor, 1 for the first floor. Omitted means ground. */
+  floor?: number;
+  /**
+   * Floor a bay window adds to the room, m². Already included in `areaM2`;
+   * kept separately so an edited plan keeps it.
+   */
+  bayAreaM2?: number;
 }
 
 export interface PlanWall {
@@ -239,6 +247,159 @@ export function tierWetPlan(bedrooms: number, tier: PlanTier): TierWetPlan {
       : { ensuites: 2, general: 1, visitor: false };
   }
   return { ensuites: bedrooms, general: 0, visitor: true };
+}
+
+/** How a house type stands: its storeys and the walls it shares. */
+export interface HouseProfile {
+  storeys: number;
+  /** Party walls shared with the next dwelling; nothing projects through one. */
+  partyWalls: { left: boolean; right: boolean };
+}
+
+/**
+ * Storeys and party walls by house type. A duplex, detached house, mansion,
+ * maisonette, townhouse, terrace or semi-detached house has its bedrooms
+ * upstairs; a bungalow, flat, studio or penthouse is one level. A terrace
+ * shares both side walls, a semi-detached house one, a flat both.
+ */
+export function houseProfile(programme: BuildingTypeProgramme): HouseProfile {
+  const key = programme.key;
+  const twoStorey =
+    /duplex|detached|mansion|maisonette|townhouse|terrace|semi/.test(key);
+  const terrace = /terrace|townhouse/.test(key);
+  const semi = /semi/.test(key);
+  const flat = /apartment|studio/.test(key);
+  return {
+    storeys: twoStorey ? 2 : 1,
+    partyWalls: {
+      left: terrace || semi || flat,
+      right: terrace || flat,
+    },
+  };
+}
+
+/**
+ * The house the reference plan describes, from the type's brief.
+ *
+ * The owner's reference plan enters through a porch into an ante room, so a
+ * visitor waits in a room of their own instead of walking straight into the
+ * lounge; standard and luxury homes get one, economy keeps the compact entry.
+ * The lobby is the spine every bedroom opens onto. A house of two storeys
+ * takes its bedrooms, their bathrooms and the walk-in upstairs around a
+ * landing, keeps the living rooms below, and always leaves a toilet on the
+ * ground floor for guests.
+ */
+function arrangeHouse(
+  rooms: PlanRoom[],
+  programme: BuildingTypeProgramme,
+  tier: PlanTier,
+  scale: number,
+): PlanRoom[] {
+  const profile = houseProfile(programme);
+  const template = rooms[0];
+  const make = (
+    name: string,
+    spaceType: SpaceType,
+    lengthM: number,
+    widthM: number,
+    extra: Partial<PlanRoom> = {},
+  ): PlanRoom => {
+    const l = Math.max(1.2, round05(lengthM * scale));
+    const w = Math.max(1.2, round05(widthM * scale));
+    return {
+      ...template,
+      name,
+      spaceType,
+      lengthM: l,
+      widthM: w,
+      quantity: 1,
+      areaM2: round2(l * w),
+      wallTileHeightMm: null,
+      doors: 1,
+      windows: 0,
+      ensuite: false,
+      wardrobe: false,
+      ...extra,
+    };
+  };
+
+  for (const room of rooms) {
+    if (room.spaceType !== "veranda") continue;
+    if (/entrance|sitout|sit-out/i.test(room.name))
+      room.name = "Entrance Porch";
+    else if (/^veranda$/i.test(room.name)) room.name = "Back Veranda";
+  }
+
+  const out = [...rooms];
+  const hasLobby = out.some(
+    (room) => room.spaceType === "corridor" && !/ante/i.test(room.name),
+  );
+  if (!hasLobby) out.push(make("Lobby", "corridor", 3.0, 1.4, { doors: 0 }));
+  // A terrace calls its hall the landing; downstairs it is the lobby.
+  if (profile.storeys > 1)
+    for (const room of out)
+      if (room.spaceType === "corridor" && /landing/i.test(room.name))
+        room.name = "Lobby";
+
+  if (tier !== "economy" && programme.bedrooms > 0)
+    out.push(make("Ante Room", "corridor", 3.0, 2.6, { doors: 1 }));
+
+  if (profile.storeys <= 1) return out;
+
+  if (!out.some((room) => room.spaceType === "staircase"))
+    out.push(make("Staircase", "staircase", 3.0, 1.8, { doors: 0 }));
+  out.push(make("Landing", "corridor", 3.0, 1.4, { doors: 0, floor: 1 }));
+
+  const beds = out.filter((room) => room.spaceType === "bedroom");
+  // From three bedrooms the last one stays downstairs as the guest room.
+  const groundGuest = beds.length >= 3 ? beds[beds.length - 1] : undefined;
+  const upperBeds = beds.filter((bed) => bed !== groundGuest);
+  const ensuiteName = (bed: PlanRoom) =>
+    /master/i.test(bed.name)
+      ? "master toilet & bath"
+      : `${bed.name.toLowerCase()} toilet & bath`;
+  const upperEnsuites = new Set(upperBeds.map(ensuiteName));
+  for (const room of out) {
+    const upstairs =
+      upperBeds.includes(room) ||
+      (room.ensuite &&
+        (room.spaceType === "toilet" || room.spaceType === "bathroom") &&
+        upperEnsuites.has(room.name.toLowerCase())) ||
+      (room.spaceType === "store" && /wardrobe/i.test(room.name)) ||
+      room.spaceType === "balcony" ||
+      room.floor === 1;
+    room.floor = upstairs ? 1 : 0;
+  }
+  const general = out.filter(
+    (room) =>
+      (room.spaceType === "toilet" || room.spaceType === "bathroom") &&
+      !room.ensuite &&
+      !/v\.?w\.?c/i.test(room.name),
+  );
+  for (const room of general) room.floor = 1;
+
+  // A toilet downstairs: the visitor's WC when the tier has one, the guest
+  // room's ensuite, or else the shared toilet when every bedroom upstairs has
+  // its own, or a WC added for the ground floor.
+  const groundWet = out.some(
+    (room) =>
+      (room.spaceType === "toilet" || room.spaceType === "bathroom") &&
+      room.floor === 0,
+  );
+  if (!groundWet) {
+    const allEnsuite = upperBeds.every((bed) => bed.ensuite);
+    if (allEnsuite && general.length) general[0].floor = 0;
+    else
+      out.push(
+        make("V.W.C.", "toilet", 1.4, 1.2, {
+          wallTileHeightMm: template.wallTileHeightMm,
+          floorFinish: template.floorFinish,
+          ceilingFinish: template.ceilingFinish,
+          floor: 0,
+        }),
+      );
+  }
+  return out;
 }
 
 function planRooms(
@@ -409,7 +570,7 @@ function planRooms(
     });
   }
 
-  return kept;
+  return arrangeHouse(kept, programme, tier, scale);
 }
 
 /**
@@ -523,12 +684,17 @@ function planOpenings(rooms: PlanRoom[]): PlanOpening[] {
  * partition-tiled plan and is stated as the method rather than presented as a
  * measured drawing.
  */
-function planWalls(rooms: PlanRoom[], internalWallM: number): PlanWall[] {
-  // The external run is the footprint the drawing uses, and the partitions are
-  // the shared edges the layout measured, not an estimate from room perimeters.
-  const external = rooms.length
-    ? 2 * (footprintFor(rooms).lengthM + footprintFor(rooms).widthM)
-    : 0;
+function planWalls(rooms: PlanRoom[], geometry: PlanGeometry): PlanWall[] {
+  // The external run is measured along the drawn outline, every step and
+  // recess included, and the partitions are the shared edges the layout
+  // measured. A plan from the general packer is a rectangle, so its outline is
+  // the footprint.
+  const internalWallM = geometry.internalWallM;
+  const external =
+    geometry.externalWallM ??
+    (rooms.length
+      ? 2 * (footprintFor(rooms).lengthM + footprintFor(rooms).widthM)
+      : 0);
   return [
     {
       kind: "external",
@@ -561,17 +727,21 @@ function planPreset(
   rooms: PlanRoom[],
   id: string,
   label: string,
+  storeys: number,
 ): BuildingPreset {
   const presetRooms: PresetRoom[] = rooms.map((room) => ({
     spaceType: room.spaceType,
     label: room.name,
-    lengthM: room.lengthM,
+    // A bay's floor is priced with its room: the length carries it.
+    lengthM: room.bayAreaM2
+      ? round2(room.areaM2 / Math.max(room.widthM, 0.1))
+      : room.lengthM,
     widthM: room.widthM,
     heightM: room.ceilingHeightM,
     quantity: room.quantity,
     doors: room.doors,
     windows: room.windows,
-    floor: 0,
+    floor: room.floor ?? 0,
     ensuite: room.ensuite,
   }));
   return {
@@ -582,7 +752,7 @@ function planPreset(
     wallHeightM: programme.wallHeightM,
     residential: programme.residential,
     category: programme.category,
-    storeys: 1,
+    storeys,
     rooms: presetRooms,
   };
 }
@@ -658,10 +828,42 @@ export function assemblePlan(args: {
   honourDimensions?: boolean;
 }): PlanSpecification {
   const { programme, tier, variant, layout, id, name } = args;
+  const profile = houseProfile(programme);
+  // A house is composed around its ante room and lobby; anything else with a
+  // run of bedrooms (a hostel, a guest house) is set off a double-loaded
+  // corridor, so no bedroom is reached through another.
+  const composed = args.honourDimensions
+    ? null
+    : ((programme.residential
+        ? layOutHouse(args.rooms, {
+            tier,
+            variant,
+            storeys: profile.storeys,
+            partyWalls: profile.partyWalls,
+          })
+        : null) ?? layOutCorridor(args.rooms, variant));
   const geometry = args.honourDimensions
     ? layOutExact(args.rooms)
-    : (layOutBungalow(args.rooms) ??
-      layOut(args.rooms, recipeFor(layout, variant)));
+    : (composed ?? layOut(args.rooms, recipeFor(layout, variant)));
+  // A bay window's floor belongs to the room it opens from, so it is priced.
+  for (const bay of geometry.bays ?? []) {
+    const host = geometry.placed.find(
+      (entry) =>
+        entry.room.name === bay.room && (entry.floor ?? 0) === bay.floor,
+    );
+    if (!host) continue;
+    const extra = round2(bayAreaM2(bay));
+    host.room = {
+      ...host.room,
+      bayAreaM2: round2((host.room.bayAreaM2 ?? 0) + extra),
+      areaM2: round2(host.room.areaM2 + extra),
+    };
+  }
+  const storeys = Math.max(
+    1,
+    geometry.storeys ??
+      1 + Math.max(0, ...geometry.placed.map((entry) => entry.floor ?? 0)),
+  );
   const rooms = withScheduledDoors(geometry);
   const floorAreaM2 = round2(
     rooms.reduce((total, room) => total + room.areaM2, 0),
@@ -681,7 +883,7 @@ export function assemblePlan(args: {
     summary: `${rooms.length} spaces over ${floorAreaM2} m², ${PLAN_LAYOUT_LABELS[layout].toLowerCase()}, ${PLAN_ROOF_LABELS[ROOF_BY_TIER[tier][variant === "A" ? 0 : 1]].toLowerCase()}`,
     layout,
     roofStyle: ROOF_BY_TIER[tier][variant === "A" ? 0 : 1],
-    storeys: 1,
+    storeys,
     footprint: { lengthM: geometry.lengthM, widthM: geometry.widthM },
     floorAreaM2,
     wallAreaM2: round2(
@@ -696,9 +898,15 @@ export function assemblePlan(args: {
       .length,
     circulationAreaM2,
     geometry,
-    walls: planWalls(rooms, geometry.internalWallM),
+    walls: planWalls(rooms, geometry),
     openings: planOpenings(rooms),
-    preset: planPreset(programme, rooms, id, `${programme.label} · ${name}`),
+    preset: planPreset(
+      programme,
+      rooms,
+      id,
+      `${programme.label} · ${name}`,
+      storeys,
+    ),
   };
 }
 

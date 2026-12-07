@@ -9,8 +9,10 @@ import type { PlacedRoom } from "@/lib/plans/layout";
  * checks read the drawn rectangles, so a plan that prices right but puts the
  * kitchen at the end of the bedroom passage fails here.
  */
-const plans = BUILDING_TYPE_CATALOGUE.filter((type) => type.residential).flatMap(
-  (type) => buildPlanSpecifications(type).map((plan) => ({ type, plan })),
+const plans = BUILDING_TYPE_CATALOGUE.filter(
+  (type) => type.residential,
+).flatMap((type) =>
+  buildPlanSpecifications(type).map((plan) => ({ type, plan })),
 );
 
 /** Two rooms share a wall long enough to hang a door in. */
@@ -47,7 +49,10 @@ describe("kitchen, dining and living", () => {
         (type) => type === "living_room" || type === "parlour",
       );
       const partner = dining ?? living;
-      expect(partner, `${plan.id}: kitchen with no dining or living`).toBeTruthy();
+      expect(
+        partner,
+        `${plan.id}: kitchen with no dining or living`,
+      ).toBeTruthy();
       expect(
         shareWall(kitchen, partner!),
         `${plan.id}: the kitchen is not beside the ${partner!.room.name}`,
@@ -77,15 +82,22 @@ describe("kitchen, dining and living", () => {
       const placed = plan.geometry.placed;
       const kitchen = find(placed, (type) => type === "kitchen");
       if (!kitchen) continue;
-      const lobby =
-        find(placed, (type) => type === "corridor") ??
-        find(placed, (type) => type === "staircase");
-      if (!lobby) continue;
+      const circulation = placed.filter(
+        (room) =>
+          room.room.spaceType === "corridor" ||
+          room.room.spaceType === "staircase",
+      );
+      if (!circulation.length) continue;
       for (const bed of placed.filter(
         (room) => room.room.spaceType === "bedroom",
       )) {
+        // The lobby on the ground floor, the landing upstairs: a bedroom opens
+        // onto the circulation of its own floor.
+        const ownFloor = circulation.filter(
+          (room) => (room.floor ?? 0) === (bed.floor ?? 0),
+        );
         expect(
-          shareWall(bed, lobby, 0.75),
+          ownFloor.some((lobby) => shareWall(bed, lobby, 0.75)),
           `${plan.id}: ${bed.room.name} is not reached from the lobby`,
         ).toBe(true);
       }

@@ -173,11 +173,31 @@ describe("plan composition", () => {
         /entrance|sitout|sit-out/i.test(room.room.name),
       );
       if (!living || !sitout) continue;
-      // Front of the house, not the rear: deeper than the living room.
-      expect(sitout.y, `${type.key} ${plan.tier}`).toBeGreaterThanOrEqual(
-        living.y + living.h - 0.05,
+      // Front of the house, not the rear: in front of the living room's
+      // back wall, and open to the outside with nothing built before it.
+      expect(sitout.y, `${type.key} ${plan.tier}`).toBeGreaterThan(living.y);
+      const blocked = plan.geometry.placed.some(
+        (room) =>
+          room !== sitout &&
+          (room.floor ?? 0) === (sitout.floor ?? 0) &&
+          room.y >= sitout.y + sitout.h - 0.05 &&
+          Math.min(room.x + room.w, sitout.x + sitout.w) -
+            Math.max(room.x, sitout.x) >
+            0.05,
       );
-      expect(sharesWall(living, sitout), `${type.key} ${plan.tier}`).toBe(true);
+      expect(blocked, `${type.key} ${plan.tier}: porch is closed in`).toBe(
+        false,
+      );
+      // It opens into the ante room where the plan has one, which leads to
+      // the living room; otherwise straight into the living room.
+      const ante = plan.geometry.placed.find((room) =>
+        /ante/i.test(room.room.name),
+      );
+      expect(
+        sharesWall(ante ?? living, sitout),
+        `${type.key} ${plan.tier}`,
+      ).toBe(true);
+      if (ante) expect(sharesWall(ante, living)).toBe(true);
     }
   });
 

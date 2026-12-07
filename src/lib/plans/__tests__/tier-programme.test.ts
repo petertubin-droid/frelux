@@ -50,7 +50,12 @@ describe("tier wet-room programme", () => {
         `${type.key}: the master is the ensuite`,
       ).toBe(true);
       expect(generalOf(plan), type.key).toHaveLength(1);
-      expect(visitorOf(plan), type.key).toHaveLength(0);
+      // A house of two storeys keeps a WC on the floor where visitors are
+      // received when its bedrooms and their toilets are all upstairs.
+      const storeys = plan.geometry.storeys ?? 1;
+      expect(visitorOf(plan).length, type.key).toBeLessThanOrEqual(
+        storeys > 1 ? 1 : 0,
+      );
     }
   });
 

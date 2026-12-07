@@ -68,8 +68,15 @@ function plansSection(type: (typeof BUILDING_TYPE_CATALOGUE)[number]): string {
   const cards = plans
     .map((plan) => {
       const price = priced.get(plan.id) ?? null;
+      const floorName = ["ground floor", "first floor", "second floor"];
       const rooms = plan.rooms
-        .map((room) => `${room.label} ${room.lengthM} x ${room.widthM} m`)
+        .map(
+          (room) =>
+            `${room.name} ${room.lengthM} x ${room.widthM} m` +
+            ((plan.geometry.storeys ?? 1) > 1
+              ? ` (${floorName[room.floor ?? 0] ?? `floor ${room.floor}`})`
+              : ""),
+        )
         .join(", ");
       const openings = plan.openings
         .map(
@@ -89,7 +96,11 @@ function plansSection(type: (typeof BUILDING_TYPE_CATALOGUE)[number]): string {
           depthM: plan.footprint.widthM,
           totalAreaM2: plan.floorAreaM2,
         }) +
-        `<p>${plan.floorAreaM2} m² of floor, ${plan.rooms.length} spaces, ` +
+        `<p>${plan.floorAreaM2} m² of floor` +
+        ((plan.geometry.storeys ?? 1) > 1
+          ? ` over ${plan.geometry.storeys} storeys`
+          : "") +
+        `, ${plan.rooms.length} spaces, ` +
         `${plan.walls.find((w) => w.kind === "external")?.lengthM ?? 0} m external wall and ` +
         `${plan.walls.find((w) => w.kind === "internal")?.lengthM ?? 0} m of partitions, ` +
         `${openingCount} openings.</p>` +

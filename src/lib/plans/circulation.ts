@@ -23,9 +23,12 @@
  *   - A veranda is a service door from the kitchen or the dining; a sitout is
  *     the entrance route to the living room.
  *
- * Every room still gets at least one door. When a plan has no lobby at all the
- * fallback is the living room, which is the honest reading of that plan: the
- * rooms really are reached through it, and the drawing should say so.
+ * Every door joins two rooms on the same floor that actually share a wall: a
+ * door the drawing cannot hang is a door the schedule must not bill. Where the
+ * plan has an ante room the porch opens into it, and the ante room leads to
+ * the living room and the lobby, so the private side is reached without
+ * crossing the lounge. The kitchen has two doors: to the dining room and to
+ * the lobby.
  */
 
 import type { PlacedRoom } from "./layout";
@@ -52,11 +55,31 @@ export interface DoorPair {
   reason: string;
 }
 
+/** Narrowest shared wall a door is hung in, metres. */
+const DOOR_WALL_M = 0.75;
+
+/**
+ * Two placed rooms on the same floor share a wall long enough to hang a door
+ * in. Rooms on different floors never do: a stair joins floors, not a door.
+ */
+export function shareDoorWall(
+  a: PlacedRoom,
+  b: PlacedRoom,
+  min = DOOR_WALL_M,
+): boolean {
+  if ((a.floor ?? 0) !== (b.floor ?? 0)) return false;
+  const eps = 0.06;
+  const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  const touchX =
+    Math.abs(a.x + a.w - b.x) < eps || Math.abs(b.x + b.w - a.x) < eps;
+  const touchY =
+    Math.abs(a.y + a.h - b.y) < eps || Math.abs(b.y + b.h - a.y) < eps;
+  return (touchX && overlapY >= min) || (touchY && overlapX >= min);
+}
+
 const isWet = (spaceType: string) =>
   spaceType === "bathroom" || spaceType === "toilet";
-
-const isCirculation = (spaceType: string) =>
-  spaceType === "corridor" || spaceType === "staircase";
 
 const isLiving = (spaceType: string) =>
   spaceType === "parlour" || spaceType === "living_room";
@@ -64,164 +87,278 @@ const isLiving = (spaceType: string) =>
 const isVeranda = (spaceType: string) =>
   spaceType === "veranda" || spaceType === "balcony";
 
-const isKitchen = (spaceType: string) => spaceType === "kitchen";
+const isAnteName = (name: string) => /ante/i.test(name);
+const isEntryName = (name: string) =>
+  /entrance|sitout|sit-out|porch/i.test(name);
 
-const isDining = (spaceType: string) => spaceType === "dining";
+/** The bedroom an ensuite belongs to, matched on the names the plan uses. */
+function ownerOf(
+  placed: PlacedRoom[],
+  wet: number,
+  bedrooms: number[],
+): number | undefined {
+  const name = placed[wet].room.name.toLowerCase();
+  if (/^master/.test(name)) {
+    return (
+      bedrooms.find((bed) => /master/i.test(placed[bed].room.name)) ??
+      bedrooms[0]
+    );
+  }
+  const exact = bedrooms.find(
+    (bed) => `${placed[bed].room.name.toLowerCase()} toilet & bath` === name,
+  );
+  if (exact !== undefined) return exact;
+  // Plans edited or packed by older rules: match on the first word.
+  return bedrooms.find(
+    (bed) =>
+      placed[bed].room.name.split(" ")[0].toLowerCase() === name.split(" ")[0],
+  );
+}
 
 /**
  * The door schedule for a placed plan.
  *
- * Indices refer to the array passed in, so the drawing can pair each door with
- * the wall the two rooms actually share.
+ * Indices refer to the array passed in. A door is only scheduled between two
+ * rooms on the same floor that share a wall it can hang in, so the drawing can
+ * show every door the schedule bills.
  */
 export function doorSchedule(placed: PlacedRoom[]): DoorPair[] {
   const pairs: DoorPair[] = [];
   const seen = new Set<string>();
+  const adjacent = (a: number, b: number) =>
+    a >= 0 && b >= 0 && a !== b && shareDoorWall(placed[a], placed[b]);
 
+  const has = (a: number, b: number) =>
+    seen.has(a < b ? `${a}:${b}` : `${b}:${a}`);
   const link = (
     a: number,
     b: number,
     kind: DoorKind,
     reason: string,
-  ): void => {
-    if (a === b || a < 0 || b < 0) return;
+  ): boolean => {
+    if (!adjacent(a, b)) return false;
     const key = a < b ? `${a}:${b}` : `${b}:${a}`;
-    if (seen.has(key)) return;
+    if (seen.has(key)) return true;
     seen.add(key);
     pairs.push({ a, b, kind, reason });
+    return true;
   };
+  /** Link to the first candidate that shares a wall. */
+  const linkFirst = (
+    a: number,
+    candidates: number[],
+    kind: DoorKind,
+    reason: string,
+  ) => candidates.some((b) => link(a, b, kind, reason));
 
   const indicesWhere = (test: (room: PlacedRoom["room"]) => boolean) =>
     placed
       .map((entry, index) => ({ entry, index }))
       .filter(({ entry }) => test(entry.room))
       .map(({ index }) => index);
+  const floorOf = (index: number) => placed[index].floor ?? 0;
+  const sameFloor = (index: number, list: number[]) =>
+    list.filter((other) => floorOf(other) === floorOf(index));
 
   const living = indicesWhere((room) => isLiving(room.spaceType));
-  const dining = indicesWhere((room) => isDining(room.spaceType));
-  const kitchen = indicesWhere((room) => isKitchen(room.spaceType));
-  const circulation = indicesWhere((room) => isCirculation(room.spaceType));
+  const dining = indicesWhere((room) => room.spaceType === "dining");
+  const kitchen = indicesWhere((room) => room.spaceType === "kitchen");
+  const corridors = indicesWhere((room) => room.spaceType === "corridor");
+  const ante = corridors.filter((index) => isAnteName(placed[index].room.name));
+  const lobbies = corridors.filter((index) => !ante.includes(index));
+  const stairs = indicesWhere((room) => room.spaceType === "staircase");
   const wet = indicesWhere((room) => isWet(room.spaceType));
   const bedrooms = indicesWhere((room) => room.spaceType === "bedroom");
   const verandas = indicesWhere((room) => isVeranda(room.spaceType));
+  const stores = indicesWhere((room) => room.spaceType === "store");
 
-  // A single lobby serves the whole private side; the first is the main route.
-  // A corridor is the lobby when the plan has one; a stair is the spine only in
-  // a plan that has no corridor.
-  const lobby =
-    circulation.find((index) => placed[index].room.spaceType === "corridor") ??
-    circulation[0] ??
-    -1;
+  /** Circulation on a room's floor, the lobby or landing first. */
+  const circulationFor = (index: number) =>
+    sameFloor(index, [...lobbies, ...ante, ...stairs]);
 
   // ── The route in ────────────────────────────────────────────────
-  // Sitout to living, and the living room's own front door when there is no
-  // sitout to hold it.
-  // Only the sitout is the way in. A rear veranda is a service door, and
-  // giving it an entrance into the living room would draw two front doors.
-  const entranceVeranda =
-    verandas.find((index) =>
-      /entrance|sitout|sit-out|porch/i.test(placed[index].room.name),
-    ) ?? (verandas.length === 1 ? verandas[0] : -1);
-  if (entranceVeranda >= 0) {
-    if (living.length > 0) {
-      link(
-        entranceVeranda,
-        living[0],
-        "entrance",
-        "Entrance route into the living room",
-      );
-    } else if (lobby >= 0) {
-      link(
-        entranceVeranda,
-        lobby,
-        "entrance",
-        "Entrance route into the lobby",
-      );
-    }
+  // The porch opens into the ante room when there is one, otherwise into the
+  // living room; only the porch is the way in.
+  const entrance =
+    verandas.find((index) => isEntryName(placed[index].room.name)) ??
+    (verandas.length === 1 ? verandas[0] : -1);
+  if (entrance >= 0) {
+    linkFirst(
+      entrance,
+      [...ante, ...living, ...lobbies],
+      "entrance",
+      "Entrance route into the house",
+    );
+  }
+  for (const a of ante) {
+    linkFirst(a, living, "internal", "Ante room to the living room");
+    linkFirst(a, sameFloor(a, lobbies), "internal", "Ante room to the lobby");
   }
 
   // Living opens to the dining, and the dining to the kitchen.
-  if (living.length > 0) {
-    for (const d of dining) link(living[0], d, "open", "Living opens to the dining");
-    if (dining.length === 0) {
-      for (const k of kitchen) {
-        link(living[0], k, "open", "Living opens to the kitchen");
-      }
-    }
+  for (const l of living.slice(0, 1)) {
+    for (const d of dining) link(l, d, "open", "Living opens to the dining");
+    if (!dining.length)
+      for (const k of kitchen)
+        link(l, k, "open", "Living opens to the kitchen");
   }
-  for (const d of dining) {
+  for (const d of dining)
     for (const k of kitchen) link(d, k, "open", "Dining opens to the kitchen");
-  }
 
   // ── The private side ────────────────────────────────────────────
-  // The lobby is reached from the living room, never through the kitchen.
-  if (lobby >= 0 && living.length > 0) {
-    link(living[0], lobby, "internal", "Living room to the lobby");
+  // Without an ante room the lobby is reached from the living room.
+  for (const lobby of lobbies) {
+    if (floorOf(lobby) !== 0) continue;
+    if (!ante.some((a) => has(a, lobby)))
+      linkFirst(lobby, living, "internal", "Living room to the lobby");
   }
+  // The kitchen's second door, onto the lobby, so food reaches the house
+  // without crossing the dining table.
+  for (const k of kitchen)
+    linkFirst(k, sameFloor(k, lobbies), "internal", "Kitchen to the lobby");
+  // The foot of the stair is in the lobby.
+  for (const st of stairs)
+    linkFirst(
+      st,
+      [...sameFloor(st, lobbies), ...ante, ...living],
+      "open",
+      "Stair rises from the lobby",
+    );
 
   for (const bedroom of bedrooms) {
-    if (lobby >= 0) {
-      link(bedroom, lobby, "internal", "Bedroom opens onto the lobby");
-    } else if (living.length > 0) {
-      link(bedroom, living[0], "internal", "Bedroom opens onto the living room");
-    }
+    linkFirst(
+      bedroom,
+      circulationFor(bedroom),
+      "internal",
+      "Bedroom opens onto the lobby",
+    );
   }
 
   for (const room of wet) {
-    // An ensuite belongs to its bedroom; everything else belongs to the lobby.
-    const ensuiteOf = placed[room].room.ensuite
-      ? bedrooms.find(
-          (bedroom) =>
-            placed[bedroom].room.name.split(" ")[0] ===
-            placed[room].room.name.split(" ")[0],
-        )
-      : undefined;
-    if (ensuiteOf !== undefined) {
-      link(room, ensuiteOf, "wet", "Ensuite opens onto its bedroom");
-    } else if (lobby >= 0) {
-      link(room, lobby, "wet", "Bathroom opens onto the lobby");
-    } else if (living.length > 0) {
-      link(room, living[0], "wet", "Bathroom opens onto the living room");
-    } else if (bedrooms.length > 0) {
-      link(room, bedrooms[0], "wet", "Bathroom opens onto the bedroom it serves");
+    // An ensuite belongs to its bedroom; everything else to circulation.
+    if (placed[room].room.ensuite) {
+      const owner = ownerOf(placed, room, bedrooms);
+      if (
+        owner !== undefined &&
+        link(room, owner, "wet", "Ensuite opens onto its bedroom")
+      )
+        continue;
     }
+    linkFirst(room, circulationFor(room), "wet", "Toilet opens onto the lobby");
   }
 
   // ── Service doors ───────────────────────────────────────────────
-  // A veranda that is not the entrance is the kitchen's back door.
   for (const v of verandas) {
-    const alreadyEntrance = pairs.some(
-      (pair) => (pair.a === v || pair.b === v) && pair.kind === "entrance",
-    );
-    if (alreadyEntrance) continue;
-    const host = kitchen[0] ?? dining[0] ?? lobby;
-    if (host >= 0) link(v, host, "service", "Service door to the veranda");
+    if (v === entrance) continue;
+    const name = placed[v].room.name;
+    if (/back|veranda/i.test(name) && placed[v].room.spaceType === "veranda") {
+      linkFirst(
+        v,
+        [...kitchen, ...dining, ...living],
+        "service",
+        "Back door to the veranda",
+      );
+    } else {
+      // A balcony opens off the living room, or upstairs off the landing.
+      linkFirst(
+        v,
+        [...sameFloor(v, lobbies), ...living, ...bedrooms, ...kitchen],
+        "service",
+        "Door to the balcony",
+      );
+    }
   }
-
-  // A store is reached from the kitchen, which is where it always sits.
-  for (const store of indicesWhere((room) => room.spaceType === "store")) {
-    const host = kitchen[0] ?? lobby ?? dining[0] ?? -1;
-    if (host >= 0) link(store, host, "service", "Store opens off the kitchen");
+  for (const store of stores) {
+    if (/wardrobe/i.test(placed[store].room.name)) {
+      const master = bedrooms.filter((bed) =>
+        /master/i.test(placed[bed].room.name),
+      );
+      linkFirst(
+        store,
+        [...master, ...circulationFor(store)],
+        "internal",
+        "Walk-in wardrobe off the master bedroom",
+      );
+    } else {
+      linkFirst(
+        store,
+        [...kitchen, ...circulationFor(store)],
+        "service",
+        "Store opens off the kitchen",
+      );
+    }
+  }
+  for (const room of indicesWhere(
+    (r) => r.spaceType === "office" || r.spaceType === "garage",
+  )) {
+    const garage = placed[room].room.spaceType === "garage";
+    linkFirst(
+      room,
+      garage
+        ? [...kitchen, ...circulationFor(room), ...stores]
+        : [...circulationFor(room), ...living],
+      "internal",
+      garage ? "Garage into the house" : "Study off the lobby",
+    );
   }
 
   // ── Nothing is sealed off ───────────────────────────────────────
-  // Any room the rules above did not reach still gets a door, to the room it
-  // most plausibly belongs to, so no plan draws a sealed room.
+  // A room the rules above did not reach takes a door to a neighbour it
+  // actually shares a wall with: circulation first, then the living room. A
+  // toilet never takes one onto a kitchen, dining room or bedroom.
   placed.forEach((entry, index) => {
-    const hasDoor = pairs.some((pair) => pair.a === index || pair.b === index);
-    if (hasDoor) return;
-    const host =
-      circulation.find((c) => c !== index) ??
-      living.find((l) => l !== index) ??
-      dining.find((d) => d !== index) ??
-      placed.findIndex((_, other) => other !== index);
-    if (host >= 0) {
-      link(
+    if (pairs.some((pair) => pair.a === index || pair.b === index)) return;
+    const wetRoom = isWet(entry.room.spaceType);
+    const ok = (other: number) => {
+      if (other === index) return false;
+      const type = placed[other].room.spaceType;
+      if (wetRoom)
+        return (
+          type !== "kitchen" &&
+          type !== "dining" &&
+          type !== "bedroom" &&
+          !isWet(type)
+        );
+      return true;
+    };
+    const ranked = [
+      ...corridors,
+      ...stairs,
+      ...living,
+      ...dining,
+      ...kitchen,
+      ...placed.map((_, other) => other),
+    ].filter(ok);
+    if (
+      linkFirst(
         index,
-        host,
-        isWet(entry.room.spaceType) ? "wet" : "internal",
-        "Reached from the circulation the plan provides",
-      );
+        ranked,
+        wetRoom ? "wet" : "internal",
+        "Reached from the room beside it",
+      )
+    )
+      return;
+    // A plan a visitor has edited is shelved, not composed, and a room can
+    // end up with no suitable neighbour. It still gets its door in the
+    // schedule, to the circulation the plan provides, so nothing is billed
+    // short; the drawing omits a door it has no wall for.
+    const host = [
+      ...corridors,
+      ...stairs,
+      ...living,
+      ...placed.map((_, other) => other),
+    ].find(ok);
+    if (host !== undefined) {
+      const key = index < host ? `${index}:${host}` : `${host}:${index}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        pairs.push({
+          a: index,
+          b: host,
+          kind: wetRoom ? "wet" : "internal",
+          reason: "Reached from the circulation the plan provides",
+        });
+      }
     }
   });
 

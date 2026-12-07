@@ -20,16 +20,16 @@
     "hash": "22c712461768918a"
   },
   "/beam-analysis": {
-    "lastmod": "2026-12-05",
-    "hash": "dc00bbb6b9f16fdb"
+    "lastmod": "2026-12-07",
+    "hash": "7f8b32b9a5baa77c"
   },
   "/bim-ifc-import": {
     "lastmod": "2026-12-05",
     "hash": "24534db5d9c0a31b"
   },
   "/blueprint-takeoff": {
-    "lastmod": "2026-12-05",
-    "hash": "27c898b253fc6f76"
+    "lastmod": "2026-12-07",
+    "hash": "6385416b2f4ffe90"
   },
   "/boq-generator": {
     "lastmod": "2026-12-05",
@@ -56,180 +56,184 @@
     "hash": "c153e8be442b73b1"
   },
   "/building-types": {
-    "lastmod": "2026-12-05",
-    "hash": "cf98d18a21a4acc8"
+    "lastmod": "2026-12-07",
+    "hash": "ab51f0177339fb0c"
   },
   "/building-types/1br-apartment": {
-    "lastmod": "2026-12-05",
-    "hash": "2facd36483d8283e"
+    "lastmod": "2026-12-07",
+    "hash": "7ec3c98a1b1b670e"
   },
   "/building-types/1br-bungalow": {
-    "lastmod": "2026-12-05",
-    "hash": "5e8fa516d1deb287"
+    "lastmod": "2026-12-07",
+    "hash": "c2919f940a9e0ce1"
   },
   "/building-types/2br-apartment": {
-    "lastmod": "2026-12-05",
-    "hash": "1fad950ce98ed9e8"
+    "lastmod": "2026-12-07",
+    "hash": "be6413da5cfee538"
   },
   "/building-types/2br-bungalow": {
-    "lastmod": "2026-12-05",
-    "hash": "31b94ae21511bd91"
+    "lastmod": "2026-12-07",
+    "hash": "6dc4f6c304835d76"
   },
   "/building-types/2br-duplex": {
-    "lastmod": "2026-12-05",
-    "hash": "609585cf49eb91f5"
+    "lastmod": "2026-12-07",
+    "hash": "a5744fa5aef710cd"
   },
   "/building-types/2br-maisonette": {
-    "lastmod": "2026-12-05",
-    "hash": "fe0906a0d717b5e1"
+    "lastmod": "2026-12-07",
+    "hash": "f858acfff625bfc7"
   },
   "/building-types/2br-terrace": {
-    "lastmod": "2026-12-05",
-    "hash": "5d8d4fbafb720677"
+    "lastmod": "2026-12-07",
+    "hash": "834d1089a8f4dafc"
   },
   "/building-types/3br-apartment": {
-    "lastmod": "2026-12-05",
-    "hash": "500e55293c34b8a3"
+    "lastmod": "2026-12-07",
+    "hash": "3689cd086ca8dce7"
+  },
+  "/building-types/3br-bungalow": {
+    "lastmod": "2026-12-07",
+    "hash": "4e621937465d8264"
   },
   "/building-types/3br-duplex": {
-    "lastmod": "2026-12-05",
-    "hash": "1a02d87199c693a2"
+    "lastmod": "2026-12-07",
+    "hash": "95eb0964dcb83dd8"
   },
   "/building-types/3br-penthouse": {
-    "lastmod": "2026-12-05",
-    "hash": "e39e757d39954b75"
+    "lastmod": "2026-12-07",
+    "hash": "48c5e081dc088dd6"
   },
   "/building-types/3br-terrace": {
-    "lastmod": "2026-12-05",
-    "hash": "b6bf7271f8c24b0c"
+    "lastmod": "2026-12-07",
+    "hash": "e5cf95a9f42f21c1"
   },
   "/building-types/4br-bungalow": {
-    "lastmod": "2026-12-05",
-    "hash": "8debb9ec8955846b"
+    "lastmod": "2026-12-07",
+    "hash": "8d990ec2a130b5da"
   },
   "/building-types/4br-semi-detached": {
-    "lastmod": "2026-12-05",
-    "hash": "259aab24910671a6"
+    "lastmod": "2026-12-07",
+    "hash": "eaf3b7976a08e36b"
   },
   "/building-types/4br-terrace": {
-    "lastmod": "2026-12-05",
-    "hash": "c5607fedd81c12d4"
+    "lastmod": "2026-12-07",
+    "hash": "2ff8be5ebbf75065"
   },
   "/building-types/4br-townhouse": {
-    "lastmod": "2026-12-05",
-    "hash": "ed8bb64327fb01df"
+    "lastmod": "2026-12-07",
+    "hash": "85a7f74d1e4eeda8"
   },
   "/building-types/5br-detached": {
-    "lastmod": "2026-12-05",
-    "hash": "d840b21c2e88525f"
+    "lastmod": "2026-12-07",
+    "hash": "9026d2ca453bf7ba"
   },
   "/building-types/5br-duplex": {
-    "lastmod": "2026-12-05",
-    "hash": "d60031952821caac"
+    "lastmod": "2026-12-07",
+    "hash": "2ca768dff2a91046"
   },
   "/building-types/6br-mansion": {
-    "lastmod": "2026-12-05",
-    "hash": "a58b4b0ff2baeb74"
+    "lastmod": "2026-12-07",
+    "hash": "b0abd57eaa25f5e0"
   },
   "/building-types/bar-lounge": {
-    "lastmod": "2026-12-05",
-    "hash": "82caccaebb25aba4"
+    "lastmod": "2026-12-07",
+    "hash": "bbdded698d6d45f7"
   },
   "/building-types/clinic": {
-    "lastmod": "2026-12-05",
-    "hash": "cbf7a832645c2415"
+    "lastmod": "2026-12-07",
+    "hash": "2b67d40d2a339407"
   },
   "/building-types/cold-store": {
-    "lastmod": "2026-12-05",
-    "hash": "76b4ba7b5b9fd334"
+    "lastmod": "2026-12-07",
+    "hash": "d0cc761f9332f91e"
   },
   "/building-types/community-hall": {
-    "lastmod": "2026-12-05",
-    "hash": "12f126e89397e2e8"
+    "lastmod": "2026-12-07",
+    "hash": "66f8adc457a44b8b"
   },
   "/building-types/event-hall": {
-    "lastmod": "2026-12-05",
-    "hash": "b68a789dccfec16f"
+    "lastmod": "2026-12-07",
+    "hash": "acf2d0242adb5aaf"
   },
   "/building-types/factory-shed": {
-    "lastmod": "2026-12-05",
-    "hash": "684f4da60fe7857c"
+    "lastmod": "2026-12-07",
+    "hash": "359f2f1e8655248c"
   },
   "/building-types/guest-house": {
-    "lastmod": "2026-12-05",
-    "hash": "aef9f1364327afb6"
+    "lastmod": "2026-12-07",
+    "hash": "64fed9a933a2a28f"
   },
   "/building-types/hospital-ward": {
-    "lastmod": "2026-12-05",
-    "hash": "e55609e8c3906d54"
+    "lastmod": "2026-12-07",
+    "hash": "efe076bb029453c8"
   },
   "/building-types/hostel-block": {
-    "lastmod": "2026-12-05",
-    "hash": "aaef922843d17f20"
+    "lastmod": "2026-12-07",
+    "hash": "fae0e1d003d76e52"
   },
   "/building-types/hotel": {
-    "lastmod": "2026-12-05",
-    "hash": "6d86aaabd0298956"
+    "lastmod": "2026-12-07",
+    "hash": "2e9829aa24dc6256"
   },
   "/building-types/laboratory": {
-    "lastmod": "2026-12-05",
-    "hash": "2fcda245cdb03ff7"
+    "lastmod": "2026-12-07",
+    "hash": "798fddd4a3ca5873"
   },
   "/building-types/library": {
-    "lastmod": "2026-12-05",
-    "hash": "2d8ca8466b1a91e9"
+    "lastmod": "2026-12-07",
+    "hash": "7631e9cbf09acd46"
   },
   "/building-types/mixed-use-block": {
-    "lastmod": "2026-12-05",
-    "hash": "a981667a0d0b28ff"
+    "lastmod": "2026-12-07",
+    "hash": "93fdb9f564b41007"
   },
   "/building-types/office-suite": {
-    "lastmod": "2026-12-05",
-    "hash": "213db67d6d2b6a5e"
+    "lastmod": "2026-12-07",
+    "hash": "24bfa88900ade06c"
   },
   "/building-types/pharmacy": {
-    "lastmod": "2026-12-05",
-    "hash": "05ca54ceb2da0e9e"
+    "lastmod": "2026-12-07",
+    "hash": "4f90e11807e1e6ed"
   },
   "/building-types/place-of-worship": {
-    "lastmod": "2026-12-05",
-    "hash": "da9d5fb73e65ca6b"
+    "lastmod": "2026-12-07",
+    "hash": "44754c2fe390668b"
   },
   "/building-types/poultry-pen": {
-    "lastmod": "2026-12-05",
-    "hash": "4b17ed21c1c5420c"
+    "lastmod": "2026-12-07",
+    "hash": "3460c349e5baad7b"
   },
   "/building-types/restaurant": {
-    "lastmod": "2026-12-05",
-    "hash": "b9ad09da5f1fb75c"
+    "lastmod": "2026-12-07",
+    "hash": "ddcd5bf3ac3225eb"
   },
   "/building-types/school-block": {
-    "lastmod": "2026-12-05",
-    "hash": "3a02240c4f37d4da"
+    "lastmod": "2026-12-07",
+    "hash": "3564dea7a9aa1321"
   },
   "/building-types/shop-unit": {
-    "lastmod": "2026-12-05",
-    "hash": "a2d2a48302437c70"
+    "lastmod": "2026-12-07",
+    "hash": "2e228562165d7a16"
   },
   "/building-types/showroom": {
-    "lastmod": "2026-12-05",
-    "hash": "5a625516511c7c9d"
+    "lastmod": "2026-12-07",
+    "hash": "8c6eab0b12bc612b"
   },
   "/building-types/studio": {
-    "lastmod": "2026-12-05",
-    "hash": "7248847123e22d01"
+    "lastmod": "2026-12-07",
+    "hash": "9dbe90b8c8172c6c"
   },
   "/building-types/supermarket": {
-    "lastmod": "2026-12-05",
-    "hash": "1fca7f38facd7525"
+    "lastmod": "2026-12-07",
+    "hash": "cf8115484a2642f6"
   },
   "/building-types/warehouse": {
-    "lastmod": "2026-12-05",
-    "hash": "485f42c916abcd0a"
+    "lastmod": "2026-12-07",
+    "hash": "8ac28ddbd1087cbd"
   },
   "/building-types/workshop": {
-    "lastmod": "2026-12-05",
-    "hash": "c895a8085ddbdb65"
+    "lastmod": "2026-12-07",
+    "hash": "090c19e04db66dd1"
   },
   "/building-typology-comparison": {
     "lastmod": "2026-12-05",
@@ -268,8 +272,8 @@
     "hash": "b540b25cd3f443a3"
   },
   "/concrete-takeoff-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "4c276c27665e1255"
+    "lastmod": "2026-12-07",
+    "hash": "f5c9044509103e22"
   },
   "/construction-sequence": {
     "lastmod": "2026-12-05",
@@ -316,8 +320,8 @@
     "hash": "59ea8dc895b1bb94"
   },
   "/demolition-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "fc40c0da4c596542"
+    "lastmod": "2026-12-07",
+    "hash": "87269612d192ff57"
   },
   "/developers": {
     "lastmod": "2026-12-05",
@@ -328,8 +332,8 @@
     "hash": "05e6d7fa1f2696da"
   },
   "/diaspora-budget-tracker": {
-    "lastmod": "2026-12-05",
-    "hash": "436eb3bb49f1badc"
+    "lastmod": "2026-12-07",
+    "hash": "2c7cbafaca2cddb3"
   },
   "/diaspora-tracker": {
     "lastmod": "2026-12-05",
@@ -344,12 +348,12 @@
     "hash": "a6dc0e5fcca13859"
   },
   "/doors-windows": {
-    "lastmod": "2026-12-05",
-    "hash": "14cc893f339bbbfd"
+    "lastmod": "2026-12-07",
+    "hash": "d29338efc963910c"
   },
   "/drainage-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "416a0396d845a753"
+    "lastmod": "2026-12-07",
+    "hash": "6dbaa61fe87ba7bd"
   },
   "/drywall-calculator": {
     "lastmod": "2026-12-05",
@@ -368,8 +372,8 @@
     "hash": "cf759cf61d63b9b7"
   },
   "/electrical-conduit-wiring-estimator": {
-    "lastmod": "2026-12-05",
-    "hash": "45619eb7c32d4b9d"
+    "lastmod": "2026-12-07",
+    "hash": "4fba0017eb438a86"
   },
   "/engineering-standards": {
     "lastmod": "2026-12-05",
@@ -988,8 +992,8 @@
     "hash": "cba053ad08da2086"
   },
   "/external-scaffolding-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "5ef4e2233a5e1f50"
+    "lastmod": "2026-12-07",
+    "hash": "84779ba238d38a10"
   },
   "/faq": {
     "lastmod": "2026-12-05",
@@ -1500,8 +1504,8 @@
     "hash": "f6bce69adc616030"
   },
   "/four-view-envelope": {
-    "lastmod": "2026-12-05",
-    "hash": "8d0c5a68644363a1"
+    "lastmod": "2026-12-07",
+    "hash": "42dd4490a8ee8140"
   },
   "/gallery": {
     "lastmod": "2026-12-05",
@@ -1540,16 +1544,16 @@
     "hash": "306f0431928b309e"
   },
   "/increte-flooring-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "3c97921b876155b3"
+    "lastmod": "2026-12-07",
+    "hash": "67de4c0f8855bf21"
   },
   "/insulation-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "9e176bbd9eb93d46"
+    "lastmod": "2026-12-07",
+    "hash": "97604727a20553df"
   },
   "/joinery-metalwork": {
-    "lastmod": "2026-12-05",
-    "hash": "664bddfd58bfd5bc"
+    "lastmod": "2026-12-07",
+    "hash": "27ceb6892fa0025f"
   },
   "/labour-estimator": {
     "lastmod": "2026-12-05",
@@ -5172,32 +5176,32 @@
     "hash": "45407fe3d293a578"
   },
   "/masonry-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "dacc055273f01417"
+    "lastmod": "2026-12-07",
+    "hash": "d07293c96379fc6c"
   },
   "/material-advisor": {
-    "lastmod": "2026-12-05",
-    "hash": "728e5f75b1ac96a4"
+    "lastmod": "2026-12-07",
+    "hash": "88f1f4e47364ff92"
   },
   "/material-price-index": {
-    "lastmod": "2026-12-05",
-    "hash": "3e0e840579960070"
+    "lastmod": "2026-12-07",
+    "hash": "7c6ee66012cdc92e"
   },
   "/material-prices": {
     "lastmod": "2026-12-05",
     "hash": "2a8fe55b1ee54d82"
   },
   "/mathematical-plan-elevation": {
-    "lastmod": "2026-12-05",
-    "hash": "f7264f876fae9a44"
+    "lastmod": "2026-12-07",
+    "hash": "67787cf76cac8f2e"
   },
   "/mineral-stone-calculator": {
     "lastmod": "2026-12-05",
     "hash": "b6f3ef1979417264"
   },
   "/mobilisation": {
-    "lastmod": "2026-12-05",
-    "hash": "55bb913746f3101a"
+    "lastmod": "2026-12-07",
+    "hash": "b7a5faee5e65012c"
   },
   "/paint-calculator": {
     "lastmod": "2026-12-05",
@@ -5208,16 +5212,16 @@
     "hash": "8848f8d40a29d3ec"
   },
   "/parapet-fascia-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "6e13fadf4f45fb4c"
+    "lastmod": "2026-12-07",
+    "hash": "4f42cd509e255d84"
   },
   "/partners": {
     "lastmod": "2026-12-05",
     "hash": "8992e7630c77ea01"
   },
   "/paving-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "b97e4cfa6db5c8fe"
+    "lastmod": "2026-12-07",
+    "hash": "a17dc902c5670183"
   },
   "/planning-approvals": {
     "lastmod": "2026-12-05",
@@ -5228,16 +5232,16 @@
     "hash": "c97c52f77816a7b5"
   },
   "/plastering-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "9163fcf716c3b618"
+    "lastmod": "2026-12-07",
+    "hash": "f64b5217ee552a3c"
   },
   "/plumbing": {
     "lastmod": "2026-12-05",
     "hash": "fd743403dd919e4a"
   },
   "/pop-ceiling-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "6c011f37f22b3049"
+    "lastmod": "2026-12-07",
+    "hash": "a796c43bfbd940eb"
   },
   "/preliminaries": {
     "lastmod": "2026-12-05",
@@ -5276,24 +5280,24 @@
     "hash": "6e6e812e4404551e"
   },
   "/rainwater-gutter-soffit-cost-estimator": {
-    "lastmod": "2026-12-05",
-    "hash": "6d1488bd4a6ba1d4"
+    "lastmod": "2026-12-07",
+    "hash": "68f8068de261b87f"
   },
   "/regional-cost-index": {
     "lastmod": "2026-12-05",
     "hash": "925c6fba33dad40b"
   },
   "/reinforcement": {
-    "lastmod": "2026-12-05",
-    "hash": "c6ccd9c378a15a17"
+    "lastmod": "2026-12-07",
+    "hash": "59fb7c90c4a3c3f3"
   },
   "/renovation-estimator": {
-    "lastmod": "2026-12-05",
-    "hash": "d1825b62f344bf55"
+    "lastmod": "2026-12-07",
+    "hash": "bfdffc7da0c1b2d0"
   },
   "/retaining-wall-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "4e8ee04af5f0ce3e"
+    "lastmod": "2026-12-07",
+    "hash": "36d3f81d65a73a66"
   },
   "/rewards": {
     "lastmod": "2026-12-05",
@@ -5312,32 +5316,32 @@
     "hash": "2168edefc55ccd77"
   },
   "/scaffolding": {
-    "lastmod": "2026-12-05",
-    "hash": "ec9823fc37f820cf"
+    "lastmod": "2026-12-07",
+    "hash": "4a96537b6d98e4c4"
   },
   "/screeding-calculator": {
     "lastmod": "2026-12-05",
     "hash": "3bf775347fc08c18"
   },
   "/section-properties": {
-    "lastmod": "2026-12-05",
-    "hash": "16ef972833b4057a"
+    "lastmod": "2026-12-07",
+    "hash": "a3c5661530b2466c"
   },
   "/septic-sizing-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "93296dbd7875dc8b"
+    "lastmod": "2026-12-07",
+    "hash": "ac1071a38949d732"
   },
   "/site-clearance": {
-    "lastmod": "2026-12-05",
-    "hash": "84ee1eb05fbd29b4"
+    "lastmod": "2026-12-07",
+    "hash": "9d9b9fff5f373590"
   },
   "/site-intelligence": {
     "lastmod": "2026-12-05",
     "hash": "bf0595f8f532e937"
   },
   "/slab-prop-formwork-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "9de5cd2548ba48da"
+    "lastmod": "2026-12-07",
+    "hash": "825f7ccbd5e9d86d"
   },
   "/smart-calculator": {
     "lastmod": "2026-12-05",
@@ -5352,8 +5356,8 @@
     "hash": "cbed93402cbc15ac"
   },
   "/steel-weight": {
-    "lastmod": "2026-12-05",
-    "hash": "9920e587a93c4cfa"
+    "lastmod": "2026-12-07",
+    "hash": "e77f83a39d95eba7"
   },
   "/stormwater-soakaway": {
     "lastmod": "2026-12-05",
@@ -5364,8 +5368,8 @@
     "hash": "ee05257864205215"
   },
   "/structural-steel-i-beam-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "2d84649eaf3a0c00"
+    "lastmod": "2026-12-07",
+    "hash": "716aee97a43f55d6"
   },
   "/stucco-calculator": {
     "lastmod": "2026-12-05",
@@ -5392,216 +5396,216 @@
     "hash": "39a5a9ad60daccaa"
   },
   "/tall-building-structure": {
-    "lastmod": "2026-12-05",
-    "hash": "e94a0e90e11b591d"
+    "lastmod": "2026-12-07",
+    "hash": "537182b63d4dfa98"
   },
   "/templates": {
     "lastmod": "2026-12-05",
     "hash": "2751aa961141630b"
   },
   "/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-05",
-    "hash": "28ce2f8ec1acfa87"
+    "lastmod": "2026-12-07",
+    "hash": "5d20357427fce17a"
   },
   "/templates/balcony-floor-tiling": {
-    "lastmod": "2026-12-05",
-    "hash": "907d4fb96b508116"
+    "lastmod": "2026-12-07",
+    "hash": "67e384f8c721270b"
   },
   "/templates/bathroom-wall-tiling": {
-    "lastmod": "2026-12-05",
-    "hash": "ea51773a6c2069fe"
+    "lastmod": "2026-12-07",
+    "hash": "07301cf22d8a75a9"
   },
   "/templates/childrens-room-painting": {
-    "lastmod": "2026-12-05",
-    "hash": "239c4b1b43c6ae24"
+    "lastmod": "2026-12-07",
+    "hash": "770193f87d6c9fa5"
   },
   "/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-05",
-    "hash": "b89a6ad4c501ab19"
+    "lastmod": "2026-12-07",
+    "hash": "4dd76bb331ce415d"
   },
   "/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-05",
-    "hash": "f30c5ebb5c76af94"
+    "lastmod": "2026-12-07",
+    "hash": "97a92569cd80cd6c"
   },
   "/templates/corridor-screeding": {
-    "lastmod": "2026-12-05",
-    "hash": "4a4c6634ebca2724"
+    "lastmod": "2026-12-07",
+    "hash": "853daa3f1794bbaa"
   },
   "/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-05",
-    "hash": "db85ebe73427a44b"
+    "lastmod": "2026-12-07",
+    "hash": "230744868c425cf2"
   },
   "/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-05",
-    "hash": "c84db3a2f5670524"
+    "lastmod": "2026-12-07",
+    "hash": "b256dbc08cd58587"
   },
   "/templates/dining-room-painting": {
-    "lastmod": "2026-12-05",
-    "hash": "e17aed82cd3d1e1a"
+    "lastmod": "2026-12-07",
+    "hash": "3763fdf05ff91eca"
   },
   "/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-05",
-    "hash": "e235731a3fd8abc3"
+    "lastmod": "2026-12-07",
+    "hash": "85f02cd2e5dea03c"
   },
   "/templates/dining-room-screeding": {
-    "lastmod": "2026-12-05",
-    "hash": "189045273e8fc7dd"
+    "lastmod": "2026-12-07",
+    "hash": "143814bb42e7f355"
   },
   "/templates/eifs-100mm-masonry-etics": {
-    "lastmod": "2026-12-05",
-    "hash": "4cbc350974c1d239"
+    "lastmod": "2026-12-07",
+    "hash": "b23ba123e8b9dcff"
   },
   "/templates/eifs-50mm-drainable-framing": {
-    "lastmod": "2026-12-05",
-    "hash": "c3b2660ba210c95d"
+    "lastmod": "2026-12-07",
+    "hash": "b27b9dd0c3687105"
   },
   "/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-05",
-    "hash": "9546fb304bc3aff8"
+    "lastmod": "2026-12-07",
+    "hash": "d121676d3ec09cf0"
   },
   "/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-05",
-    "hash": "5a406ff8433fe34d"
+    "lastmod": "2026-12-07",
+    "hash": "6504e169301f126d"
   },
   "/templates/guest-toilet-wall-tiling": {
-    "lastmod": "2026-12-05",
-    "hash": "e4065d98473905ad"
+    "lastmod": "2026-12-07",
+    "hash": "bfffc07844f08ce4"
   },
   "/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-05",
-    "hash": "bee9174b7129a451"
+    "lastmod": "2026-12-07",
+    "hash": "87d71809440fbd6a"
   },
   "/templates/icf-150mm-residential-wall": {
-    "lastmod": "2026-12-05",
-    "hash": "1204db58c9e7e612"
+    "lastmod": "2026-12-07",
+    "hash": "3bb4dce9c39ace3f"
   },
   "/templates/icf-200mm-basement-wall-north-america": {
-    "lastmod": "2026-12-05",
-    "hash": "2a0654ee660e868e"
+    "lastmod": "2026-12-07",
+    "hash": "3652084f0b7e07f4"
   },
   "/templates/kitchen-backsplash-tiling": {
-    "lastmod": "2026-12-05",
-    "hash": "2638006b93270212"
+    "lastmod": "2026-12-07",
+    "hash": "f90933c49811816b"
   },
   "/templates/kitchen-floor-tiling": {
-    "lastmod": "2026-12-05",
-    "hash": "f1b90af7293a1b06"
+    "lastmod": "2026-12-07",
+    "hash": "f295af1d02769ec1"
   },
   "/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-05",
-    "hash": "d2ec229609f8d61e"
+    "lastmod": "2026-12-07",
+    "hash": "e8ec8edf8c63de06"
   },
   "/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-05",
-    "hash": "1c82bb644700891b"
+    "lastmod": "2026-12-07",
+    "hash": "67f4a4decf5ac56f"
   },
   "/templates/large-hall-floor-tiling": {
-    "lastmod": "2026-12-05",
-    "hash": "421eaff09da06896"
+    "lastmod": "2026-12-07",
+    "hash": "ba995c7bbc15dbb3"
   },
   "/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-05",
-    "hash": "95573771ae0e0f1e"
+    "lastmod": "2026-12-07",
+    "hash": "a324a00c1e20129d"
   },
   "/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-05",
-    "hash": "194948a05b795f27"
+    "lastmod": "2026-12-07",
+    "hash": "310e4de96ae05795"
   },
   "/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-05",
-    "hash": "7cc0f0ad20c46142"
+    "lastmod": "2026-12-07",
+    "hash": "f153b2b1eb8e3114"
   },
   "/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-05",
-    "hash": "1f092d750daec86f"
+    "lastmod": "2026-12-07",
+    "hash": "37796a822222ac76"
   },
   "/templates/office-screeding": {
-    "lastmod": "2026-12-05",
-    "hash": "6bb87e858cf1b8f6"
+    "lastmod": "2026-12-07",
+    "hash": "b577f8463e06ff42"
   },
   "/templates/office-space-painting": {
-    "lastmod": "2026-12-05",
-    "hash": "aa78fe11b1e51722"
+    "lastmod": "2026-12-07",
+    "hash": "53764ba79e9849cf"
   },
   "/templates/shop-front-screeding": {
-    "lastmod": "2026-12-05",
-    "hash": "beb281f69f983d9c"
+    "lastmod": "2026-12-07",
+    "hash": "df2c7c9f31124d43"
   },
   "/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-05",
-    "hash": "79161c4ca8acb9f0"
+    "lastmod": "2026-12-07",
+    "hash": "95e3886a07077cf9"
   },
   "/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-05",
-    "hash": "ee296860f382f9b0"
+    "lastmod": "2026-12-07",
+    "hash": "4f90b6cdbc1283a9"
   },
   "/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-05",
-    "hash": "523effbb253ac3df"
+    "lastmod": "2026-12-07",
+    "hash": "d5815ceb8fb8982b"
   },
   "/templates/single-wall-screeding": {
-    "lastmod": "2026-12-05",
-    "hash": "fbf8efeb5916d8f8"
+    "lastmod": "2026-12-07",
+    "hash": "887de4a2fabff966"
   },
   "/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-05",
-    "hash": "fb057a51a8368e3b"
+    "lastmod": "2026-12-07",
+    "hash": "51b5eb1559b3410c"
   },
   "/templates/staircase-tiling": {
-    "lastmod": "2026-12-05",
-    "hash": "3522e8344549a443"
+    "lastmod": "2026-12-07",
+    "hash": "17dad874e0876ee6"
   },
   "/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-05",
-    "hash": "72f9c370c2e7770f"
+    "lastmod": "2026-12-07",
+    "hash": "82670b0a70a73557"
   },
   "/templates/standard-floor-tiling": {
-    "lastmod": "2026-12-05",
-    "hash": "574201518c78e50a"
+    "lastmod": "2026-12-07",
+    "hash": "bb1ee2d4dca1375e"
   },
   "/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-05",
-    "hash": "4201877bcf393ec6"
+    "lastmod": "2026-12-07",
+    "hash": "2e38aec116de9bbb"
   },
   "/templates/standard-room-screeding": {
-    "lastmod": "2026-12-05",
-    "hash": "9ad04f66636b45e8"
+    "lastmod": "2026-12-07",
+    "hash": "7a5a474baa68951a"
   },
   "/templates/terrazzo-porcelain-floor-tiling": {
-    "lastmod": "2026-12-05",
-    "hash": "adb35ba89901835f"
+    "lastmod": "2026-12-07",
+    "hash": "8f4cea6e4f9a87d7"
   },
   "/templates/three-bedroom-bungalow-build-to-roof": {
-    "lastmod": "2026-12-05",
-    "hash": "7f4d509eb94f7c68"
+    "lastmod": "2026-12-07",
+    "hash": "c76c33ece7ae244f"
   },
   "/templates/two-storey-duplex-build-to-roof": {
-    "lastmod": "2026-12-05",
-    "hash": "22e4dbfaec747898"
+    "lastmod": "2026-12-07",
+    "hash": "b132fa08884135f1"
   },
   "/templates/us-single-family-build-to-roof": {
-    "lastmod": "2026-12-05",
-    "hash": "ac1301e8a4b76abb"
+    "lastmod": "2026-12-07",
+    "hash": "ca790a0caca28452"
   },
   "/templates/wall-feature-strip-tiling": {
-    "lastmod": "2026-12-05",
-    "hash": "91e1769525597442"
+    "lastmod": "2026-12-07",
+    "hash": "5b3f747557b7e9ff"
   },
   "/temporary-works-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "a4bb16f3c69ad0c7"
+    "lastmod": "2026-12-07",
+    "hash": "3d3dc606789d09c9"
   },
   "/terms": {
     "lastmod": "2026-12-05",
     "hash": "848898b593b14f6f"
   },
   "/tile-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "e6026faa8f38a74b"
+    "lastmod": "2026-12-07",
+    "hash": "070dcf4b37982d34"
   },
   "/timber-frame": {
-    "lastmod": "2026-12-05",
-    "hash": "38ca69d157b1098d"
+    "lastmod": "2026-12-07",
+    "hash": "ff648033e16b3374"
   },
   "/tools/ai": {
     "lastmod": "2026-12-05",
@@ -5640,8 +5644,8 @@
     "hash": "623d2aae0cd795f6"
   },
   "/tv-console-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "9d7a39e1ea4f3648"
+    "lastmod": "2026-12-07",
+    "hash": "1f3c64d21e730eff"
   },
   "/unit-converter": {
     "lastmod": "2026-12-05",
@@ -5664,8 +5668,8 @@
     "hash": "5e58c3e7583c32fd"
   },
   "/wallpaper-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "1ba6c8655cc1d032"
+    "lastmod": "2026-12-07",
+    "hash": "7bbce3b4f4a53b2a"
   },
   "/warranty-certificate": {
     "lastmod": "2026-12-05",
@@ -5680,7 +5684,7 @@
     "hash": "40aa1a6e6c930a38"
   },
   "/window-blind-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "2fbc9b8795b3c30e"
+    "lastmod": "2026-12-07",
+    "hash": "48fe5588c3100eb0"
   }
 }
