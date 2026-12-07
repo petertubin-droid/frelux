@@ -8,6 +8,8 @@ import SaveToProjectButton from "@/components/calculators/SaveToProjectButton";
 import CopyResultsButton from "@/components/calculators/CopyResultsButton";
 import { useState, useCallback } from "react";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
+import { useAutoApplyBuilding } from "@/lib/measurement/use-auto-apply-building";
+import { InlinePlanPicker } from "@/components/measurement/InlinePlanPicker";
 import { singleRoomFootprint } from "@/lib/measurement/building-schedule";
 import {} from "@/lib/seo";
 import EngineerReviewBadge from "@/components/EngineerReviewBadge";
@@ -141,6 +143,28 @@ export default function FoundationCalculator() {
     typeof designFoundation
   > | null>(null);
   const [showFormulas, setShowFormulas] = useState(false);
+
+  /**
+   * Fill length and width from the shared building. A single-room schedule has
+   * one unambiguous footprint; anything else is refused with the reason rather
+   * than guessed.
+   */
+  const applyBuildingFootprint = useCallback(() => {
+    const footprint = singleRoomFootprint(building);
+    if ("reason" in footprint) {
+      setFootprintNote(footprint.reason);
+      return;
+    }
+    const perUnit = measurementUnit === "ft" ? 1 / 0.3048 : 1;
+    setBuildingLength(parseFloat((footprint.lengthM * perUnit).toFixed(2)));
+    setBuildingWidth(parseFloat((footprint.widthM * perUnit).toFixed(2)));
+    setFootprintNote(
+      `Length and width read from the measured building: ${footprint.lengthM.toFixed(2)} m x ${footprint.widthM.toFixed(2)} m.`,
+    );
+  }, [building, measurementUnit]);
+
+  // A plan chosen anywhere in the app fills these fields in the same click.
+  useAutoApplyBuilding(applyBuildingFootprint);
 
   const calculate = useCallback(() => {
     const mPerFt = 0.3048;
@@ -585,23 +609,7 @@ export default function FoundationCalculator() {
                     type="button"
                     variant="outline"
                     className="h-7 px-2 text-xs"
-                    onClick={() => {
-                      const footprint = singleRoomFootprint(building);
-                      if ("reason" in footprint) {
-                        setFootprintNote(footprint.reason);
-                        return;
-                      }
-                      const perUnit = measurementUnit === "ft" ? 1 / 0.3048 : 1;
-                      setBuildingLength(
-                        parseFloat((footprint.lengthM * perUnit).toFixed(2)),
-                      );
-                      setBuildingWidth(
-                        parseFloat((footprint.widthM * perUnit).toFixed(2)),
-                      );
-                      setFootprintNote(
-                        `Length and width read from the measured building: ${footprint.lengthM.toFixed(2)} m x ${footprint.widthM.toFixed(2)} m.`,
-                      );
-                    }}
+                    onClick={applyBuildingFootprint}
                   >
                     Use measured building
                   </Button>
@@ -614,6 +622,14 @@ export default function FoundationCalculator() {
                     </span>
                   )}
                 </div>
+                {/* The plans are reachable here, not only in the shared bar:
+                    a visitor on a foundation page should not have to open a
+                    strip above the header to find the house they are building. */}
+                <InlinePlanPicker
+                  unit={measurementUnit === "ft" ? "feet" : "meters"}
+                  onBuildingApplied={applyBuildingFootprint}
+                  className="mb-3"
+                />
                 <label
                   htmlFor="fnd-length"
                   className="text-xs font-medium text-muted-foreground mb-1.5 block"

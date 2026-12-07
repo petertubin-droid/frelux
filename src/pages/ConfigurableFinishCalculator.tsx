@@ -50,6 +50,8 @@ import { resolveMarketAreaUnit } from "@/lib/international/room-unit-defaults";
 import { BuildingTemplatePanel } from "@/components/measurement/BuildingTemplatePanel";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
 import { buildingAreaM2 } from "@/lib/measurement/building-schedule";
+import { useAutoApplyBuilding } from "@/lib/measurement/use-auto-apply-building";
+import { InlinePlanPicker } from "@/components/measurement/InlinePlanPicker";
 import { useCurrencySymbol } from "@/lib/international";
 import { calculateLabourCost } from "@/lib/labour";
 import PageHeader from "@/components/ui/PageHeader";
@@ -511,6 +513,21 @@ export default function ConfigurableFinishCalculator({
   // ─────────────────────────────────────────────────────────
 
   const sharedBuilding = useBuildingSize();
+
+  /**
+   * Fill the area from the shared building. Walls after openings is the surface
+   * a finish reads most often, so a plan chosen anywhere fills that area here in
+   * the same click; the floors figure stays one click away below.
+   */
+  const applyBuildingArea = useCallback(() => {
+    const building = sharedBuilding.building;
+    if (!building) return;
+    const areaM2 = buildingAreaM2(building, "wall");
+    setArea(areaM2 > 0 ? String(Math.round(areaM2 * 100) / 100) : "");
+    setAreaUnit("m2");
+  }, [sharedBuilding.building]);
+
+  useAutoApplyBuilding(applyBuildingArea);
   // Both surfaces are offered because paint, screed and tiling all read a
   // different face of the same rooms, and each figure is the measured one.
   const sharedAreaChoices = sharedBuilding.building
@@ -531,6 +548,10 @@ export default function ConfigurableFinishCalculator({
       <Container>
         {!embedded && <PageHeader title={title} subtitle={subtitle} />}
 
+        <InlinePlanPicker
+          onBuildingApplied={applyBuildingArea}
+          className="mb-6"
+        />
         {sharedAreaChoices.length > 0 && (
           <div className="mb-6 grid gap-2 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:grid-cols-2">
             <p className="text-sm font-medium sm:col-span-2">

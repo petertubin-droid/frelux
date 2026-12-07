@@ -12,9 +12,12 @@ import { QuoteShareButton } from "@/components/calculators/QuoteShareButton";
 import { useEngineAccess } from "@/lib/use-engine-access";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
 import {
+  buildingEnvelope,
   roomSpans,
   slabSpanDirection,
 } from "@/lib/measurement/building-schedule";
+import { useAutoApplyBuilding } from "@/lib/measurement/use-auto-apply-building";
+import { InlinePlanPicker } from "@/components/measurement/InlinePlanPicker";
 import AnimatedBuildSequence from "@/components/tools/AnimatedBuildSequence";
 import { CalculatorSchematic } from "@/components/engineering/CalculatorSchematic";
 import {
@@ -114,6 +117,7 @@ import MissingFieldsNotice from "@/components/ui/MissingFieldsNotice";
 import { useCalculatorFeedback } from "@/hooks/useCalculatorFeedback";
 import { missingField } from "@/lib/forms/missing-fields";
 import type { ExtendedLengthUnit } from "@/lib/measurement/extended-units";
+import { fromMetersExtended } from "@/lib/measurement/extended-units";
 import {
   calculateConcreteTakeoff,
   type ConcreteTakeoffResult,
@@ -318,6 +322,9 @@ export function ConcreteTakeoffCalculator() {
   const [length, setLength] = useState("");
   const [width, setWidth] = useState("");
   const [depth, setDepth] = useState("");
+  // A plan chosen anywhere fills the element's plan dimensions here, in the
+  // unit the fields are currently in, without a second click.
+  const [planNote, setPlanNote] = useState<string | null>(null);
   // The mix starts at the ratio a drawing usually names, so a visitor who only
   // knows the size of the pour is never stopped by three blank "parts" boxes.
   const defaultMix = MIX_PRESETS.find(
@@ -343,6 +350,30 @@ export function ConcreteTakeoffCalculator() {
   const { market, preferredLengthUnit } = useMarket();
   const [dimensionUnit, setDimensionUnit] =
     useState<ExtendedLengthUnit>(preferredLengthUnit);
+
+  const { building } = useBuildingSize();
+
+  /**
+   * Fill the element's plan dimensions from the shared building. Depth is not
+   * read from a schedule: a building says how long and how wide, never how deep
+   * a slab or beam is, so that stays the engineer's own input.
+   */
+  const applyBuildingEnvelope = useCallback(() => {
+    const envelope = buildingEnvelope(building);
+    if ("reason" in envelope) {
+      setPlanNote(envelope.reason);
+      return;
+    }
+    const inUnit = (metres: number) =>
+      String(parseFloat(fromMetersExtended(metres, dimensionUnit).toFixed(2)));
+    setLength(inUnit(envelope.lengthM));
+    setWidth(inUnit(envelope.widthM));
+    setPlanNote(
+      `Length and width read from the measured building: ${envelope.lengthM.toFixed(2)} m x ${envelope.widthM.toFixed(2)} m. Depth stays yours to enter.`,
+    );
+  }, [building, dimensionUnit]);
+
+  useAutoApplyBuilding(applyBuildingEnvelope);
   useEffect(() => {
     setDimensionUnit(preferredLengthUnit);
   }, [market.marketCode, preferredLengthUnit]);
@@ -625,6 +656,21 @@ export function ConcreteTakeoffCalculator() {
           structural elements. Measurements accept metric or imperial units;
           bare values use the selected default unit.
         </p>
+        <div className="mt-5">
+          <InlinePlanPicker
+            unit={dimensionUnit === "feet" ? "feet" : "meters"}
+            onBuildingApplied={applyBuildingEnvelope}
+            className="mb-4"
+          />
+          {planNote && (
+            <p
+              role="status"
+              className="mb-4 text-xs leading-snug text-muted-foreground"
+            >
+              {planNote}
+            </p>
+          )}
+        </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <label className="grid gap-1 text-sm font-medium">
             {t("Concrete element type")}

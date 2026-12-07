@@ -5,9 +5,11 @@ import HowCalculatedSection from "@/components/calculators/HowCalculatedSection"
 import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
 import {} from "@/components/seo/SeoSections";
 import { ShareEstimateButton } from "@/components/ShareEstimateButton";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
 import { buildingEnvelope } from "@/lib/measurement/building-schedule";
+import { useAutoApplyBuilding } from "@/lib/measurement/use-auto-apply-building";
+import { InlinePlanPicker } from "@/components/measurement/InlinePlanPicker";
 import { usePlanRoof } from "@/lib/measurement/plan-roof-store";
 import CopyResultsButton from "@/components/calculators/CopyResultsButton";
 import { useEngineAccess } from "@/lib/use-engine-access";
@@ -230,7 +232,7 @@ export default function RoofFramingEstimator() {
    * building is refused with the reason rather than guessed. Pitch, overhang and
    * spacing stay as entered.
    */
-  const applyMeasuredBuilding = () => {
+  const applyMeasuredBuilding = useCallback(() => {
     const envelope = buildingEnvelope(building);
     if ("reason" in envelope) {
       setEnvelopeNote(envelope.reason);
@@ -244,7 +246,10 @@ export default function RoofFramingEstimator() {
     setEnvelopeNote(
       `Read from the measured building: ${envelope.lengthM.toFixed(2)} m x ${envelope.widthM.toFixed(2)} m. The span used by the members is the shorter side, ${Math.min(envelope.lengthM, envelope.widthM).toFixed(2)} m. Pitch and overhang are not read from the schedule.`,
     );
-  };
+  }, [building]);
+
+  // A plan chosen anywhere fills length and width here in the same click.
+  useAutoApplyBuilding(applyMeasuredBuilding);
 
   /**
    * Fill the form from a roof read off a drawing. Only gable and hip roofs are
@@ -386,6 +391,12 @@ export default function RoofFramingEstimator() {
                     Use measured wall dimensions and choose a simple rectangular
                     roof type.
                   </p>
+                  <div className="mt-4">
+                    <InlinePlanPicker
+                      onBuildingApplied={applyMeasuredBuilding}
+                      className="mb-3"
+                    />
+                  </div>
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     <button
                       type="button"

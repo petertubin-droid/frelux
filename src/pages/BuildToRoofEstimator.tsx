@@ -24,11 +24,16 @@ import React, {
   useRef,
 } from "react";
 import {
-  planFromLocation,
+  hasPlanQuery,
+  planFromSearch,
   planRoofInput,
-  planSeedFromQuery,
+  planSeedFromSearch,
 } from "@/lib/plans/plan-handoff";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  readSelectedPlan,
+  rememberSelectedPlan,
+} from "@/lib/plans/selected-plan-store";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import MarketScopeNotice from "@/components/MarketScopeNotice";
 import {
   getConstructionTypology,
@@ -462,6 +467,12 @@ export default function BuildToRoofEstimator({
   const { t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
+  // The plan arrives in the query string from a design-plan card. Read it from
+  // the router so a client-side navigation re-seeds, and so a test can assert it:
+  // the previous window.location read was invisible to both.
+  const [searchParams] = useSearchParams();
+  const search = searchParams.toString();
+  const planInUrl = useMemo(() => planFromSearch(`?${search}`), [search]);
   const { market, marketCode } = useMarket();
   const { setBuilding } = useBuildingSize();
   const sharedBuilding = useBuildingSize();
@@ -595,7 +606,7 @@ export default function BuildToRoofEstimator({
     },
     // A design plan opened from a building type page replaces the defaults
     // before the first render, so the measured fields and the takeoff agree.
-    ...planSeedFromQuery(),
+    ...planSeedFromSearch(`?${search}`),
   }));
 
   // Apply explicit dimensions patch or building preset carried from elevation or building catalogue.
@@ -652,6 +663,13 @@ export default function BuildToRoofEstimator({
     clearDraft,
     dismissRestored,
   } = useEstimatorDraft<BuildToRoofInput>("build_to_roof", input, {
+    // An explicit plan beats an old draft: the visitor asked for this building,
+    // and silently swapping in last week's dimensions is what made the deep link
+    // look dead. A rejected draft is simply not restored.
+    validateDraft: ((data: unknown): data is BuildToRoofInput =>
+      !hasPlanQuery(`?${search}`) &&
+      typeof data === "object" &&
+      data !== null),
     onRestore: (saved) => {
       setInput(saved);
       if (saved.included_stages) {
@@ -671,8 +689,26 @@ export default function BuildToRoofEstimator({
   // Market price book prefill (non-NG only): cement onto the 50 kg bag
   // basis, sand as a real bulk m3 price, and rebar by diameter. Missing books keep the NG default.
   const [selectedPresetId, setSelectedPresetId] = useState<string>(
-    () => planFromLocation()?.id ?? "",
+    // The plan in the URL wins; otherwise the one this visitor chose last time,
+    // so a reload does not silently forget which of the six they picked.
+    () => planInUrl?.id ?? readSelectedPlan()?.planId ?? "",
   );
+
+  // Re-seed when the URL asks for a different plan while the page is open, and
+  // remember which plan is loaded so a reload does not lose it.
+  useEffect(() => {
+    if (!planInUrl) return;
+    const seed = planSeedFromSearch(`?${search}`);
+    setInput((prev) => ({ ...prev, ...seed }));
+    setSelectedPresetId(planInUrl.id);
+    rememberSelectedPlan({
+      planId: planInUrl.id,
+      typeKey: planInUrl.typeKey,
+      label: planInUrl.preset.label,
+    });
+    // search is the only input: the resolved plan is derived from it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
 
   const [marketCementNote, setMarketCementNote] = useState<string | null>(null);
   const [marketRebarNote, setMarketRebarNote] = useState<string | null>(null);
@@ -1012,15 +1048,14 @@ export default function BuildToRoofEstimator({
   }, [step, input.project_name]);
   // A visitor who arrives from a plan card keeps that plan for every other
   // tool. The estimator's own inputs are seeded from the same query by
-  // planSeedFromQuery(); this hands the plan to the shared building so the
+  // planSeedFromSearch(); this hands the plan to the shared building so the
   // blockwork, plastering, tiling and paint engines measure the same house.
-  const deepLinkPlan = useMemo(() => planFromLocation(), []);
   useEffect(() => {
-    if (!deepLinkPlan) return;
+    if (!planInUrl) return;
     sharedBuilding.setBuilding(
-      createAppliedBuildingFromPreset(deepLinkPlan.preset, "meters"),
+      createAppliedBuildingFromPreset(planInUrl.preset, "meters"),
     );
-  }, [deepLinkPlan, sharedBuilding]);
+  }, [planInUrl, sharedBuilding]);
 
   return (
     <SubscriptionGate feature="build_to_roof_estimator">

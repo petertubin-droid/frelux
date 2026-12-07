@@ -6,7 +6,7 @@
  * one perimeter figure.
  */
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   BUNGALOW_TEMPLATE,
   calculateSoffitGutter,
@@ -30,6 +30,8 @@ import {
 } from "@/components/calculators/SpecialtyFields";
 import { track } from "@/lib/analytics";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
+import { useAutoApplyBuilding } from "@/lib/measurement/use-auto-apply-building";
+import { InlinePlanPicker } from "@/components/measurement/InlinePlanPicker";
 import { buildingEnvelope } from "@/lib/measurement/building-schedule";
 import { usePriceBook } from "@/lib/pricing/price-book-context";
 import { applyPriceBook } from "@/lib/pricing/price-book";
@@ -107,7 +109,7 @@ export default function SoffitGutterEstimator() {
    * eaves perimeter grows by four overhangs, which is why the overhang field is
    * kept and the note says the roof line was not measured.
    */
-  const applyMeasuredBuilding = () => {
+  const applyMeasuredBuilding = useCallback(() => {
     const envelope = buildingEnvelope(building);
     if ("reason" in envelope) {
       setEnvelopeNote(envelope.reason);
@@ -119,7 +121,10 @@ export default function SoffitGutterEstimator() {
     setEnvelopeNote(
       `Read from the measured building: ${envelope.lengthM.toFixed(2)} m x ${envelope.widthM.toFixed(2)} m, wall perimeter ${envelope.perimeterM.toFixed(2)} m. The roof edge adds the overhang on each side, so the eaves perimeter is longer than the wall line.`,
     );
-  };
+  }, [building]);
+
+  // A plan chosen anywhere fills this page's footprint in the same click.
+  useAutoApplyBuilding(applyMeasuredBuilding);
 
   const resetInputs = () => {
     setMode("perimeter");
@@ -204,6 +209,11 @@ export default function SoffitGutterEstimator() {
             {BUNGALOW_TEMPLATE.overhang_m} m overhang)
           </button>
 
+          <InlinePlanPicker
+            unit="meters"
+            onBuildingApplied={applyMeasuredBuilding}
+            className="mb-3"
+          />
           <button
             type="button"
             onClick={applyMeasuredBuilding}

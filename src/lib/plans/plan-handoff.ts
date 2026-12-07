@@ -38,11 +38,30 @@ export function planRoofInput(plan: PlanSpecification): {
   return { roofType: "hip", pitchDeg: 25 };
 }
 
+/**
+ * The plan named by a query string.
+ *
+ * The router-aware form exists because `window.location` is not reactive and not
+ * observable from a MemoryRouter test, which is how a dead deep link shipped:
+ * the page read the URL once at mount, nothing could assert it, and a restored
+ * draft silently replaced it. Callers pass `location.search` (or a
+ * `useSearchParams()` value) so a plan-to-plan navigation re-seeds.
+ */
+export function planFromSearch(search: string): PlanSpecification | null {
+  const params = new URLSearchParams(search);
+  return resolvePlanFromQuery(params.get("type"), params.get("plan"));
+}
+
+/** True when the URL asks for a plan, whether or not it resolves. */
+export function hasPlanQuery(search: string): boolean {
+  const params = new URLSearchParams(search);
+  return Boolean(params.get("plan") || params.get("type"));
+}
+
 /** The plan named in the current URL, when the page was opened from a plan card. */
 export function planFromLocation(): PlanSpecification | null {
   if (typeof window === "undefined") return null;
-  const params = new URLSearchParams(window.location.search);
-  return resolvePlanFromQuery(params.get("type"), params.get("plan"));
+  return planFromSearch(window.location.search);
 }
 
 /**
@@ -50,6 +69,19 @@ export function planFromLocation(): PlanSpecification | null {
  * height and the roof. Everything else keeps the estimator's own defaults, so a
  * plan never invents a foundation type or a wastage rate.
  */
+export function planSeedFromSearch(search: string): {
+  project_name?: string;
+  building_length?: number;
+  building_width?: number;
+  number_of_floors?: number;
+  floor_to_floor_height?: number;
+  roof_pitch?: number;
+  roof_type?: "gable" | "hip" | "flat";
+  internal_wall_length?: number;
+} {
+  return planSeed(planFromSearch(search));
+}
+
 export function planSeedFromQuery(): {
   project_name?: string;
   building_length?: number;
@@ -60,7 +92,20 @@ export function planSeedFromQuery(): {
   roof_type?: "gable" | "hip" | "flat";
   internal_wall_length?: number;
 } {
-  const plan = planFromLocation();
+  return planSeed(planFromLocation());
+}
+
+/** The estimator's opening state for a resolved plan. */
+function planSeed(plan: PlanSpecification | null): {
+  project_name?: string;
+  building_length?: number;
+  building_width?: number;
+  number_of_floors?: number;
+  floor_to_floor_height?: number;
+  roof_pitch?: number;
+  roof_type?: "gable" | "hip" | "flat";
+  internal_wall_length?: number;
+} {
   if (!plan) return {};
   const roof = planRoofInput(plan);
   const internal = plan.walls.find((wall) => wall.kind === "internal");

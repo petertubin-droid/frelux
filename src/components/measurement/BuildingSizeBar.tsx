@@ -7,7 +7,7 @@
  * does its own arithmetic from the schedule it is given.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Ruler } from "lucide-react";
 import { BuildingSchedulePanel } from "./BuildingSchedulePanel";
@@ -15,6 +15,11 @@ import { BuildingTemplateSelector } from "./BuildingTemplateSelector";
 import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
 import { useMarket } from "@/lib/international/market-context";
+import {
+  readSelectedPlan,
+  rememberSelectedPlan,
+  type SelectedPlan,
+} from "@/lib/plans/selected-plan-store";
 
 const squareMetres = (value: number) => `${Math.round(value * 100) / 100} m²`;
 
@@ -22,6 +27,19 @@ export function BuildingSizeBar() {
   const { building, setBuilding, clear } = useBuildingSize();
   const { market } = useMarket();
   const [editing, setEditing] = useState(false);
+  // The plan behind the numbers, so a reload keeps saying which house this is
+  // rather than only how big it is.
+  const [plan, setPlan] = useState<SelectedPlan | null>(() => readSelectedPlan());
+
+  useEffect(() => {
+    setPlan(readSelectedPlan());
+  }, [building]);
+
+  useEffect(() => {
+    const sync = () => setPlan(readSelectedPlan());
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
 
   return (
     <section
@@ -33,6 +51,12 @@ export function BuildingSizeBar() {
         {building ? (
           <p className="min-w-0 flex-1">
             <span className="font-medium">{building.label}</span>
+            {plan && (
+              <span className="text-muted-foreground">
+                {" · "}
+                {plan.label}
+              </span>
+            )}
             <span className="text-muted-foreground">
               {" · "}
               {building.schedule.rooms.length} room
@@ -73,6 +97,7 @@ export function BuildingSizeBar() {
             className="text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
             onClick={() => {
               clear();
+              rememberSelectedPlan(null);
               setEditing(false);
             }}
           >

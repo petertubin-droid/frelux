@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { BuildingSizeProvider } from "@/lib/measurement/building-size-context";
 import { BuildingSizeBar } from "./BuildingSizeBar";
+import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
+import { getBuildingPresets } from "@/lib/measurement/building-presets";
 
 vi.mock("@/lib/international/market-context", () => ({
   useSeoOfferCurrency: () => "NGN",
@@ -63,5 +65,35 @@ describe("building size bar", () => {
       screen.getByRole("button", { name: /set building size/i }),
     ).toBeTruthy();
     expect(window.localStorage.getItem("frelux.building-size.v1")).toBeNull();
+  });
+});
+
+describe("the plan behind the numbers", () => {
+  it("says which plan is loaded, and forgets it when the building is cleared", async () => {
+    window.localStorage.clear();
+    window.localStorage.setItem(
+      "frelux.building-plan.v1",
+      JSON.stringify({
+        planId: "2br-bungalow-standard-a",
+        typeKey: "2br-bungalow",
+        label: "Standard 2 bedroom bungalow",
+      }),
+    );
+    window.localStorage.setItem(
+      "frelux.building-size.v1",
+      JSON.stringify(
+        createAppliedBuildingFromPreset(getBuildingPresets("NG")[0], "meters"),
+      ),
+    );
+
+    renderBar();
+
+    // The label sits in the summary line with its separator, so match loosely.
+    expect(
+      await screen.findByText(/Standard 2 bedroom bungalow/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(window.localStorage.getItem("frelux.building-plan.v1")).toBeNull();
   });
 });

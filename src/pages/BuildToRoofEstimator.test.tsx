@@ -215,3 +215,86 @@ describe("BuildToRoofEstimator 4-Phase UI", () => {
     });
   });
 });
+
+describe("design plan deep link", () => {
+  // The link from /design-plans carries ?plan=…&type=… . It shipped dead: the
+  // page read window.location once at mount, which a MemoryRouter cannot
+  // observe, so nothing caught that a restored draft replaced the plan and the
+  // visitor landed on an empty estimator.
+  const planQuery = async () => {
+    const { findBuildingTypeProgramme } = await import(
+      "@/lib/measurement/building-type-catalogue"
+    );
+    const { buildPlanSpecifications } = await import("@/lib/plans/plan-presets");
+    const type = findBuildingTypeProgramme("2br-bungalow")!;
+    const plan = buildPlanSpecifications(type)[0];
+    return { type, plan };
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  it("loads the plan named in the query instead of a blank estimator", async () => {
+    const { type, plan } = await planQuery();
+    render(
+      <MemoryRouter
+        initialEntries={[
+          `/build-to-roof-estimator?plan=${plan.id}&type=${type.key}`,
+        ]}
+      >
+        <BuildToRoofEstimator />
+      </MemoryRouter>,
+    );
+
+    // The project name is seeded from the plan, so the estimator is no longer
+    // "a plain estimator with nothing loaded".
+    const nameField = await screen.findByDisplayValue(plan.preset.label);
+    expect(nameField).toBeTruthy();
+  });
+
+  it("lets the plan outrank a draft left behind by an earlier visit", async () => {
+    const { type, plan } = await planQuery();
+    // A stale draft with a different project name, exactly what used to win.
+    localStorage.setItem(
+      // The real key the draft hook uses (frelux_draft_ + form key), so this
+      // test cannot pass by simply having no draft to reject.
+      "frelux_draft_build_to_roof",
+      JSON.stringify({
+        savedAt: new Date().toISOString(),
+        data: { project_name: "Old draft house", building_length: 99 },
+      }),
+    );
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          `/build-to-roof-estimator?plan=${plan.id}&type=${type.key}`,
+        ]}
+      >
+        <BuildToRoofEstimator />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByDisplayValue(plan.preset.label)).toBeTruthy();
+    expect(screen.queryByDisplayValue("Old draft house")).toBeNull();
+  });
+
+  it("remembers which plan is loaded so a reload does not lose it", async () => {
+    const { type, plan } = await planQuery();
+    render(
+      <MemoryRouter
+        initialEntries={[
+          `/build-to-roof-estimator?plan=${plan.id}&type=${type.key}`,
+        ]}
+      >
+        <BuildToRoofEstimator />
+      </MemoryRouter>,
+    );
+    await screen.findByDisplayValue(plan.preset.label);
+    const stored = localStorage.getItem("frelux.building-plan.v1");
+    expect(stored).toContain(plan.id);
+    expect(stored).toContain(type.key);
+  });
+});
