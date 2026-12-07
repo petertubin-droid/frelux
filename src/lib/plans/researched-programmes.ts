@@ -305,6 +305,26 @@ export const RESEARCHED_PROGRAMMES: Record<string, ResearchedProgramme> = {
   // describes, including the one storey bungalow and the three storey
   // townhouse, so the storey count matches the type rather than a house shape
   // borrowed from the bungalow.
+  studio: {
+    basis:
+      "A studio flat of one bedspace: the England space standard sets 37 m2 gross internal area where a shower room is provided, with a single bedspace of at least 7.5 m2 and 2.15 m of clear width.",
+    sources: [
+      "GOV.UK, Technical housing standards - nationally described space standard, Table 1: 1b 1p one storey dwelling 37 m2 with shower, built-in storage 1.0 m2",
+      "GOV.UK, same standard: a single bedroom or bedspace at least 7.5 m2 and 2.15 m wide",
+    ],
+    rooms: [
+      room("service", "corridor", "Entrance Hall", 2.4, 1.2, {
+        doors: 1,
+        windows: 0,
+      }),
+      room("bedroom", "bedroom", "Sleeping Area", 3.4, 2.8, { windows: 1 }),
+      room("living", "living_room", "Living Area", 3.6, 3.0, { windows: 2 }),
+      room("kitchen", "kitchen", "Kitchen", 2.6, 2.2, { windows: 1 }),
+      room("wet", "bathroom", "Shower Room", 2.2, 1.6),
+      room("service", "store", "Store", 1.4, 1.0),
+      room("living", "balcony", "Balcony", 2.2, 1.2, { doors: 1, windows: 0 }),
+    ],
+  },
   "1br-bungalow": {
     basis:
       "A one bedroom two person bungalow: the England space standard sets 50 m2 gross internal area on one storey, with a double bedroom of at least 11.5 m2 and 1.5 m2 of built-in storage.",
@@ -414,10 +434,33 @@ export const RESEARCHED_PROGRAMMES: Record<string, ResearchedProgramme> = {
       }),
     ],
   },
-  // The townhouse keeps the packer: on a three storey brief the composer puts
-  // the visitor's WC in front of the ante room with no wall to the hall, so a
-  // researched programme would ship an unreachable room until that placement
-  // is fixed.
+  "4br-townhouse": {
+    basis:
+      "A four bedroom six person townhouse over three storeys: the England space standard sets 112 m2 gross internal area, with the living space on the ground floor and the bedrooms over the two upper floors.",
+    sources: [
+      "GOV.UK, Technical housing standards - nationally described space standard, Table 1: 4b 6p three storey dwelling 112 m2, built-in storage 3.0 m2",
+      "GOV.UK, same standard: doubles at least 11.5 m2, first double at least 2.75 m wide, every other double at least 2.55 m wide",
+    ],
+    rooms: [
+      room("living", "veranda", "Entrance Porch", 2.0, 1.4, {
+        doors: 1,
+        windows: 0,
+      }),
+      room("living", "living_room", "Living Room", 4.6, 3.8, { windows: 2 }),
+      room("living", "dining", "Dining", 3.4, 2.8, { windows: 1 }),
+      room("kitchen", "kitchen", "Kitchen", 3.6, 2.8, { windows: 2 }),
+      room("wet", "toilet", "WC", 1.8, 1.2),
+      room("service", "store", "Store", 1.8, 1.1),
+      room("service", "staircase", "Staircase", 2.8, 1.1, { doors: 0 }),
+      room("bedroom", "bedroom", "Master Bedroom", 4.0, 3.4, { windows: 2 }),
+      room("wet", "bathroom", "Ensuite", 2.2, 1.8),
+      room("bedroom", "bedroom", "Bedroom 2", 3.8, 3.2, { windows: 1 }),
+      room("bedroom", "bedroom", "Bedroom 3", 3.4, 3.0, { windows: 1 }),
+      room("bedroom", "bedroom", "Bedroom 4", 3.2, 2.6, { windows: 1 }),
+      room("wet", "bathroom", "Family Bathroom", 2.6, 1.9),
+      room("service", "corridor", "Landing", 3.0, 1.1, { doors: 0 }),
+    ],
+  },
   "4br-terrace": {
     basis:
       "A four bedroom six person terraced house over two storeys, the same brief as the semi-detached house at 106 m2 gross internal area under the England space standard, with party walls on both sides.",

@@ -368,16 +368,24 @@ export function layOutHouse(
       : [];
   const privateBeds = others.filter((bed) => !publicBeds.includes(bed));
 
-  const band = (
-    bed: PlanRoom,
-    width: number,
-    outAllowed: boolean,
-  ): BedBand => ({
-    bed,
-    ensuite: ensuiteFor(bed, wetAll),
-    depth: depthAt(bed, width, 2.7),
-    ensuiteOut: outAllowed,
-  });
+  const band = (bed: PlanRoom, width: number, outAllowed: boolean): BedBand => {
+    const ensuite = ensuiteFor(bed, wetAll);
+    // An ensuite standing inside the wing takes its width out of the bedroom,
+    // so the bedroom's depth must be measured on the width it keeps. Measuring
+    // on the whole wing counted the ensuite twice and turned a 12.2 m2 double
+    // into an 8.6 m2 room.
+    const ensW = ensuite ? Math.max(1.5, shortSide(ensuite)) : 0;
+    const bedW = outAllowed ? width : Math.max(1.5, width - ensW);
+    // Round the depth up to the next 50 mm so a room never loses area to
+    // rounding: a 3.4 by 3.4 m bedroom came back as 11.48 m2.
+    const depth = Math.ceil(depthAt(bed, bedW, 2.7) * 20 - 1e-9) / 20;
+    return {
+      bed,
+      ensuite,
+      depth,
+      ensuiteOut: outAllowed,
+    };
+  };
   /** Draw one band. `outer` is the side the ensuite stands on. */
   const placeBand = (
     b: BedBand,
@@ -765,7 +773,7 @@ export function layOutHouse(
     // master at the front over the lounge.
     let ry = start;
     for (const bed of rightList.slice(1)) {
-      const b = band(bed, pub.w - upperEnsW, false);
+      const b = band(bed, pub.w, false);
       placeBand(b, pub, ry, "right", 1);
       ry += b.depth;
     }
@@ -774,7 +782,7 @@ export function layOutHouse(
       ...(upperWardrobe && upperMaster ? [upperWardrobe] : []),
     ]);
     if (upperMaster) {
-      const b = band(upperMaster, pub.w - upperEnsW, false);
+      const b = band(upperMaster, pub.w, false);
       // Closing the front where the lounge below allows it, so the master
       // sits over the lounge and takes the lounge's bay.
       const y = Math.max(ry, Math.min(rightFront - b.depth, ry + 1.2));
@@ -788,7 +796,7 @@ export function layOutHouse(
     // The left wing starts over the back of the ground wing below it.
     let ly = leftGround.length ? Math.max(start, leftTop) : start;
     for (const bed of leftList) {
-      const b = band(bed, left.w - upperEnsW, false);
+      const b = band(bed, left.w, false);
       placeBand(b, left, ly, "left", 1);
       ly += b.depth;
     }
@@ -813,6 +821,36 @@ export function layOutHouse(
         ? Math.max(...under.map((rect) => rect.y + rect.h))
         : 0;
     };
+    /** How much of an upper room stands over floor below it. */
+    const supportUnder = (up: Rect) => {
+      const below = placed.filter(
+        (rect) => rect.floor === 0 && rect.room.spaceType !== "balcony",
+      );
+      let supported = 0;
+      for (const rect of below) {
+        const ox =
+          Math.min(up.x + up.w, rect.x + rect.w) - Math.max(up.x, rect.x);
+        const oy =
+          Math.min(up.y + up.h, rect.y + rect.h) - Math.max(up.y, rect.y);
+        if (ox > 0 && oy > 0) supported += ox * oy;
+      }
+      return supported / Math.max(up.w * up.h, 0.01);
+    };
+    /** True when the room can move back by `shift` without landing on another. */
+    const freeFor = (up: Rect, shift: number) => {
+      if (up.y - shift < -0.001) return false;
+      return !placed.some(
+        (other) =>
+          other !== up &&
+          other.floor === 1 &&
+          Math.min(other.x + other.w, up.x + up.w) - Math.max(other.x, up.x) >
+            0.05 &&
+          Math.min(other.y + other.h, up.y + up.h - shift) -
+            Math.max(other.y, up.y - shift) >
+            0.05,
+      );
+    };
+
     const uppers = () =>
       placed.filter(
         (rect) => rect.floor === 1 && rect.room.spaceType !== "balcony",
@@ -923,6 +961,30 @@ export function layOutHouse(
         }
       }
     }
+    // An upper room that still reaches past the ground floor is drawn back
+    // until it stands on it, so no bedroom is carried on thin air.
+    for (const up of uppers()) {
+      const under = frontUnder(up.x, up.x + up.w, false);
+      const over = up.y + up.h - under;
+      if (over <= 0.05 || up.y <= 0.05) continue;
+      const shift = Math.min(over, up.y);
+      if (shift <= 0.05) continue;
+      if (freeFor(up, shift)) up.y -= shift;
+    }
+
+    // A notch in the ground floor, such as the strip beside a WC, leaves an
+    // upper room standing partly on air. The room is drawn back over the floor
+    // that does exist, as far as the support rule requires and the floor
+    // allows, so nothing upstairs hangs over open ground.
+    for (const up of uppers()) {
+      let guard = 0;
+      while (supportUnder(up) < 0.6 && guard < 20) {
+        if (!freeFor(up, 0.1)) break;
+        up.y -= 0.1;
+        guard += 1;
+      }
+    }
+
     rightFront = groundFront(pub.x0, rightEdge);
 
     // The landing runs from the head of the stair as far as the last door

@@ -779,6 +779,63 @@ function ceilingPackage(
  * Pure and deterministic, so the prerenderer, the page and the tests all get
  * the same numbers.
  */
+
+/** A 4 by 8 ft sheet: 1.2192 m by 2.4384 m. */
+const US_SHEET_M2 = 2.9729;
+/** Studs at 16 in centres. */
+const US_STUD_SPACING_M = 0.4064;
+
+/**
+ * The United States wall, priced the way it is built.
+ *
+ * A United States house is not sandcrete blockwork: it is a timber frame at
+ * 16 in centres, sheathed in OSB and lined both faces in gypsum board. The
+ * blockwork package is the Nigerian method, so pricing it in dollars told a
+ * United States reader the sample was not about their house. Quantities come
+ * from the measured envelope: studs from the wall run at 406 mm centres plus
+ * four for corners, sheathing from the gross wall, board from both faces of the
+ * net wall.
+ */
+function usFramePackage(
+  grossWallAreaM2: number,
+  netWallAreaM2: number,
+  wallHeightM: number,
+): SamplePackage {
+  const wallRunM = grossWallAreaM2 / Math.max(wallHeightM, 2);
+  const studs = Math.ceil(wallRunM / US_STUD_SPACING_M) + 4;
+  const sheathing = Math.ceil(grossWallAreaM2 / US_SHEET_M2);
+  const boards = Math.ceil((2 * netWallAreaM2) / US_SHEET_M2);
+  const lines: SampleLine[] = [
+    pricedLine(
+      "Framing studs 2x4x8",
+      studs,
+      "studs",
+      "us-stud-2x4x8",
+      `${round(wallRunM, 2)} m of wall at 406 mm centres over a ${wallHeightM} m height, plus four for corners`,
+    ),
+    pricedLine(
+      "OSB wall sheathing 7/16 in",
+      sheathing,
+      "sheets",
+      "us-osb-7-16-4x8",
+      `${round(grossWallAreaM2, 2)} m² of gross wall at 2.973 m² per 4x8 sheet`,
+    ),
+    pricedLine(
+      "Gypsum board 1/2 in",
+      boards,
+      "sheets",
+      "us-drywall-1-2-4x8",
+      `Two faces over ${round(netWallAreaM2, 2)} m² of net wall at 2.973 m² per sheet`,
+    ),
+  ];
+  return {
+    key: "structure",
+    label: "Timber frame, sheathing and gypsum board",
+    lines,
+    total: sumCost(lines),
+  };
+}
+
 export function buildHomeSamples(
   marketCode: string = SAMPLE_MARKET,
   rates: SampleRateResolver | null = null,
@@ -864,12 +921,19 @@ export function buildHomeSamples(
     const spec = ceilingSpecFor(activeMarket, baseSpec.key);
     const ceiling = ceilingPackage(preset.rooms, spec);
     const walls = paintPackage(wallAreaM2, spec);
-    const structure: SamplePackage = {
-      key: "structure",
-      label: "Blockwork and floor slab",
-      lines: [...blockLines, ...floorLines],
-      total: round(blockCost + floorCost, 2),
-    };
+    const structure: SamplePackage =
+      activeMarket === "US"
+        ? usFramePackage(
+            round(totals.grossWallAreaM2, 2),
+            wallAreaM2,
+            preset.wallHeightM,
+          )
+        : {
+            key: "structure",
+            label: "Blockwork and floor slab",
+            lines: [...blockLines, ...floorLines],
+            total: round(blockCost + floorCost, 2),
+          };
     return {
       key: spec.key,
       label: spec.label,

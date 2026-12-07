@@ -659,3 +659,58 @@ describe("the ceiling is the market's own method", () => {
     }
   });
 });
+
+describe("homepage sample: the United States wall", () => {
+  // The three rates recorded from live Home Depot pages on 2026-12-03.
+  const usRates = new Map([
+    ["us-stud-2x4x8", { p: 3.98, c: "USD", s: "Home Depot", v: "2026-12-03" }],
+    [
+      "us-osb-7-16-4x8",
+      { p: 12.58, c: "USD", s: "Home Depot", v: "2026-12-03" },
+    ],
+    [
+      "us-drywall-1-2-4x8",
+      { p: 16.34, c: "USD", s: "Home Depot", v: "2026-12-03" },
+    ],
+  ]);
+  const sample = buildHomeSamples(
+    "US",
+    (slug: string) => usRates.get(slug) ?? null,
+  );
+  const structure = sample.tiers[1].packages.find(
+    (pkg) => pkg.key === "structure",
+  )!;
+
+  it("prices a timber frame instead of sandcrete blockwork", () => {
+    expect(structure.label).toBe("Timber frame, sheathing and gypsum board");
+    expect(structure.lines.map((line) => line.label)).toEqual([
+      "Framing studs 2x4x8",
+      "OSB wall sheathing 7/16 in",
+      "Gypsum board 1/2 in",
+    ]);
+  });
+
+  it("counts studs at 406 mm centres, sheathing on the gross wall and board on both faces", () => {
+    // Envelope: 77.4 m perimeter, 201.24 m2 gross, 173.61 m2 net, 2.6 m high.
+    // Studs: 77.4 / 0.4064 = 190.45, so 191 bays plus four corner studs = 195.
+    // Sheathing: 201.24 / 2.9729 = 67.69, so 68 sheets of 4 by 8 ft.
+    // Board: 2 x 173.61 / 2.9729 = 116.79, so 117 sheets.
+    const [studs, sheathing, board] = structure.lines;
+    expect(studs.quantity).toBe(195);
+    expect(sheathing.quantity).toBe(68);
+    expect(board.quantity).toBe(117);
+    // 195 x 3.98 = 776.10, 68 x 12.58 = 855.44, 117 x 16.34 = 1911.78.
+    expect(studs.cost).toBe(776.1);
+    expect(sheathing.cost).toBe(855.44);
+    expect(board.cost).toBe(1911.78);
+    expect(structure.total).toBe(3543.32);
+  });
+
+  it("leaves the Nigerian sample on blockwork", () => {
+    const ng = buildHomeSamples();
+    const ngStructure = ng.tiers[1].packages.find(
+      (pkg) => pkg.key === "structure",
+    )!;
+    expect(ngStructure.label).toBe("Blockwork and floor slab");
+  });
+});

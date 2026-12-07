@@ -126,7 +126,15 @@ describe("architect's checks across every residential plan", () => {
 
   it("enters every standard and luxury house through an ante room", () => {
     for (const { type, plan } of homes) {
-      if (plan.tier === "economy" || type.bedrooms === 0) continue;
+      // A studio is a single room with a sleeping area in it, so it enters
+      // straight into the living space; every other house enters through an
+      // ante room.
+      if (
+        plan.tier === "economy" ||
+        type.bedrooms === 0 ||
+        type.key === "studio"
+      )
+        continue;
       const placed = plan.geometry.placed;
       const ante = placed.find((room) => /ante/i.test(room.room.name));
       expect(ante, `${plan.id}: no ante room`).toBeTruthy();
