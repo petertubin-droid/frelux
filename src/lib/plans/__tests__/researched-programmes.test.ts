@@ -92,6 +92,13 @@ describe("researched areas sit inside the published standard", () => {
     "4br-semi-detached": 106,
     "5br-duplex": 119,
     "3br-penthouse": 86,
+    "1br-bungalow": 50,
+    "2br-terrace": 79,
+    "2br-duplex": 79,
+    "2br-maisonette": 79,
+    "4br-terrace": 106,
+    "5br-detached": 110,
+    "6br-mansion": 123,
   };
 
   it.each(Object.entries(GIA))("%s fits its published area", (key, area) => {

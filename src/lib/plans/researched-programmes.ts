@@ -301,6 +301,217 @@ export const RESEARCHED_PROGRAMMES: Record<string, ResearchedProgramme> = {
       room("living", "balcony", "Terrace", 3.6, 1.6, { doors: 1, windows: 0 }),
     ],
   },
+  // Batch three: the remaining residential types the England space standard
+  // describes, including the one storey bungalow and the three storey
+  // townhouse, so the storey count matches the type rather than a house shape
+  // borrowed from the bungalow.
+  "1br-bungalow": {
+    basis:
+      "A one bedroom two person bungalow: the England space standard sets 50 m2 gross internal area on one storey, with a double bedroom of at least 11.5 m2 and 1.5 m2 of built-in storage.",
+    sources: [
+      "GOV.UK, Technical housing standards - nationally described space standard, Table 1: 1b 2p one storey dwelling 50 m2, built-in storage 1.5 m2",
+      "GOV.UK, same standard: doubles at least 11.5 m2, first double at least 2.75 m wide, every other double at least 2.55 m wide",
+    ],
+    rooms: [
+      room("living", "veranda", "Entrance Porch", 2.2, 1.5, {
+        doors: 1,
+        windows: 0,
+      }),
+      room("living", "living_room", "Living Room", 4.0, 3.6, { windows: 2 }),
+      room("living", "dining", "Dining", 2.8, 2.4, { windows: 1 }),
+      room("kitchen", "kitchen", "Kitchen", 3.0, 2.4, { windows: 1 }),
+      room("bedroom", "bedroom", "Master Bedroom", 3.8, 3.1, { windows: 2 }),
+      room("wet", "bathroom", "Bathroom", 2.2, 1.8),
+      room("service", "store", "Store", 1.6, 1.0),
+    ],
+  },
+  "2br-terrace": {
+    basis:
+      "A two bedroom four person terraced house over two storeys: the England space standard sets 79 m2 gross internal area, with two doubles of at least 11.5 m2 and 2.0 m2 of built-in storage.",
+    sources: [
+      "GOV.UK, Technical housing standards - nationally described space standard, Table 1: 2b 4p two storey dwelling 79 m2, built-in storage 2.0 m2",
+      "GOV.UK, same standard: doubles at least 11.5 m2, first double at least 2.75 m wide, every other double at least 2.55 m wide",
+    ],
+    rooms: [
+      room("service", "corridor", "Entrance Hall", 2.2, 1.3, {
+        doors: 1,
+        windows: 0,
+      }),
+      room("living", "living_room", "Living Room", 4.8, 4.0, { windows: 2 }),
+      room("living", "dining", "Dining", 3.4, 2.8, { windows: 1 }),
+      room("kitchen", "kitchen", "Kitchen", 3.4, 2.8, { windows: 1 }),
+      room("wet", "toilet", "WC", 1.6, 1.2),
+      room("service", "staircase", "Staircase", 2.6, 1.0, {
+        doors: 0,
+        windows: 0,
+      }),
+      room("bedroom", "bedroom", "Master Bedroom", 3.9, 3.0, { windows: 2 }),
+      room("bedroom", "bedroom", "Bedroom 2", 3.4, 3.4, { windows: 1 }),
+      room("wet", "bathroom", "Bathroom", 2.2, 1.7),
+      room("service", "corridor", "Landing", 2.6, 1.0, {
+        doors: 0,
+        windows: 1,
+      }),
+    ],
+  },
+  "2br-duplex": {
+    basis:
+      "A two bedroom four person duplex over two storeys, the same brief as the terraced house at 79 m2 gross internal area under the England space standard, with the second bedroom and its bathroom on the upper floor.",
+    sources: [
+      "GOV.UK, Technical housing standards - nationally described space standard, Table 1: 2b 4p two storey dwelling 79 m2, built-in storage 2.0 m2",
+      "GOV.UK, same standard: doubles at least 11.5 m2, first double at least 2.75 m wide, every other double at least 2.55 m wide",
+    ],
+    rooms: [
+      room("service", "corridor", "Entrance Hall", 2.2, 1.3, {
+        doors: 1,
+        windows: 0,
+      }),
+      room("living", "living_room", "Living Room", 4.8, 4.0, { windows: 2 }),
+      room("living", "dining", "Dining", 3.4, 2.8, { windows: 1 }),
+      room("kitchen", "kitchen", "Kitchen", 3.4, 2.8, { windows: 1 }),
+      room("wet", "toilet", "WC", 1.6, 1.2),
+      room("service", "staircase", "Staircase", 2.6, 1.0, {
+        doors: 0,
+        windows: 0,
+      }),
+      room("service", "store", "Store", 1.8, 1.0),
+      room("bedroom", "bedroom", "Master Bedroom", 3.9, 3.0, { windows: 2 }),
+      room("bedroom", "bedroom", "Bedroom 2", 3.4, 3.4, { windows: 1 }),
+      room("wet", "bathroom", "Bathroom", 2.2, 1.7),
+      room("service", "corridor", "Landing", 2.6, 1.0, {
+        doors: 0,
+        windows: 1,
+      }),
+    ],
+  },
+  "2br-maisonette": {
+    basis:
+      "A two bedroom four person maisonette over two storeys, entered at ground level with the living rooms below and the bedrooms above: 79 m2 gross internal area under the England space standard.",
+    sources: [
+      "GOV.UK, Technical housing standards - nationally described space standard, Table 1: 2b 4p two storey dwelling 79 m2, built-in storage 2.0 m2",
+      "GOV.UK, same standard: doubles at least 11.5 m2, first double at least 2.75 m wide, every other double at least 2.55 m wide",
+    ],
+    rooms: [
+      room("service", "corridor", "Entrance Hall", 2.0, 1.2, {
+        doors: 1,
+        windows: 0,
+      }),
+      room("living", "living_room", "Living Room", 5.0, 4.0, { windows: 2 }),
+      room("living", "dining", "Dining", 3.0, 2.6, { windows: 1 }),
+      room("kitchen", "kitchen", "Kitchen", 3.2, 2.8, { windows: 1 }),
+      room("wet", "toilet", "WC", 1.6, 1.2),
+      room("service", "staircase", "Staircase", 2.6, 1.0, {
+        doors: 0,
+        windows: 0,
+      }),
+      room("service", "store", "Store", 1.6, 1.0),
+      room("bedroom", "bedroom", "Master Bedroom", 3.9, 3.0, { windows: 2 }),
+      room("bedroom", "bedroom", "Bedroom 2", 3.4, 3.4, { windows: 1 }),
+      room("wet", "bathroom", "Bathroom", 2.2, 1.7),
+      room("service", "corridor", "Landing", 2.6, 1.0, {
+        doors: 0,
+        windows: 1,
+      }),
+    ],
+  },
+  // The townhouse keeps the packer: on a three storey brief the composer puts
+  // the visitor's WC in front of the ante room with no wall to the hall, so a
+  // researched programme would ship an unreachable room until that placement
+  // is fixed.
+  "4br-terrace": {
+    basis:
+      "A four bedroom six person terraced house over two storeys, the same brief as the semi-detached house at 106 m2 gross internal area under the England space standard, with party walls on both sides.",
+    sources: [
+      "GOV.UK, Technical housing standards - nationally described space standard, Table 1: 4b 6p two storey dwelling 106 m2, built-in storage 3.0 m2",
+      "GOV.UK, same standard: doubles at least 11.5 m2, first double at least 2.75 m wide, every other double at least 2.55 m wide",
+    ],
+    rooms: [
+      room("living", "veranda", "Entrance Porch", 2.0, 1.4, {
+        doors: 1,
+        windows: 0,
+      }),
+      room("living", "living_room", "Living Room", 4.6, 3.8, { windows: 2 }),
+      room("living", "dining", "Dining", 3.4, 2.8, { windows: 1 }),
+      room("kitchen", "kitchen", "Kitchen", 3.6, 2.8, { windows: 2 }),
+      room("wet", "toilet", "WC", 1.8, 1.2),
+      room("service", "store", "Store", 1.8, 1.1),
+      room("service", "staircase", "Staircase", 2.8, 1.1, { doors: 0 }),
+      room("bedroom", "bedroom", "Master Bedroom", 4.0, 3.4, { windows: 2 }),
+      room("wet", "bathroom", "Ensuite", 2.2, 1.8),
+      room("bedroom", "bedroom", "Bedroom 2", 3.8, 3.2, { windows: 1 }),
+      room("bedroom", "bedroom", "Bedroom 3", 3.4, 3.0, { windows: 1 }),
+      room("bedroom", "bedroom", "Bedroom 4", 3.2, 2.6, { windows: 1 }),
+      room("wet", "bathroom", "Family Bathroom", 2.6, 1.9),
+      room("service", "corridor", "Landing", 3.0, 1.1, { doors: 0 }),
+    ],
+  },
+  "5br-detached": {
+    basis:
+      "A five bedroom six person detached house over two storeys: the England space standard sets 110 m2 gross internal area, with the master and its bathroom on the upper floor and four further bedrooms.",
+    sources: [
+      "GOV.UK, Technical housing standards - nationally described space standard, Table 1: 5b 6p two storey dwelling 110 m2, built-in storage 3.5 m2",
+      "GOV.UK, same standard: doubles at least 11.5 m2, first double at least 2.75 m wide, every other double at least 2.55 m wide",
+    ],
+    rooms: [
+      room("living", "veranda", "Entrance Porch", 2.2, 1.5, {
+        doors: 1,
+        windows: 0,
+      }),
+      room("living", "living_room", "Living Room", 4.6, 4.0, { windows: 2 }),
+      room("living", "dining", "Dining", 3.2, 2.8, { windows: 1 }),
+      room("kitchen", "kitchen", "Kitchen", 3.2, 2.8, { windows: 1 }),
+      room("wet", "toilet", "WC", 1.6, 1.2),
+      room("service", "staircase", "Staircase", 2.8, 1.0, {
+        doors: 0,
+        windows: 0,
+      }),
+      room("bedroom", "bedroom", "Master Bedroom", 4.2, 3.0, { windows: 2 }),
+      room("wet", "bathroom", "Master Bath", 2.2, 1.8),
+      room("bedroom", "bedroom", "Bedroom 2", 3.6, 3.4, { windows: 1 }),
+      room("bedroom", "bedroom", "Bedroom 3", 3.4, 3.4, { windows: 1 }),
+      room("bedroom", "bedroom", "Bedroom 4", 3.2, 3.0, { windows: 1 }),
+      room("bedroom", "bedroom", "Bedroom 5", 3.0, 2.8, { windows: 1 }),
+      room("wet", "bathroom", "Bathroom", 2.4, 1.8),
+      room("service", "corridor", "Landing", 2.8, 1.0, {
+        doors: 0,
+        windows: 1,
+      }),
+    ],
+  },
+  "6br-mansion": {
+    basis:
+      "A six bedroom eight person detached house over two storeys: the England space standard sets 123 m2 gross internal area, with two bathrooms serving the five further bedrooms and a master suite of its own.",
+    sources: [
+      "GOV.UK, Technical housing standards - nationally described space standard, Table 1: 6b 7p two storey dwelling 123 m2, built-in storage 4.0 m2",
+      "GOV.UK, same standard: doubles at least 11.5 m2, first double at least 2.75 m wide, every other double at least 2.55 m wide",
+    ],
+    rooms: [
+      room("living", "veranda", "Entrance Porch", 2.4, 1.6, {
+        doors: 1,
+        windows: 0,
+      }),
+      room("living", "living_room", "Living Room", 4.8, 4.0, { windows: 2 }),
+      room("living", "dining", "Dining", 3.4, 2.8, { windows: 1 }),
+      room("kitchen", "kitchen", "Kitchen", 3.4, 2.8, { windows: 1 }),
+      room("wet", "toilet", "WC", 1.6, 1.2),
+      room("service", "staircase", "Staircase", 3.0, 1.2, {
+        doors: 0,
+        windows: 0,
+      }),
+      room("bedroom", "bedroom", "Master Bedroom", 4.2, 3.0, { windows: 2 }),
+      room("wet", "bathroom", "Master Bath", 2.4, 1.8),
+      room("bedroom", "bedroom", "Bedroom 2", 3.6, 3.4, { windows: 1 }),
+      room("bedroom", "bedroom", "Bedroom 3", 3.4, 3.4, { windows: 1 }),
+      room("bedroom", "bedroom", "Bedroom 4", 3.2, 3.0, { windows: 1 }),
+      room("bedroom", "bedroom", "Bedroom 5", 3.0, 2.8, { windows: 1 }),
+      room("bedroom", "bedroom", "Bedroom 6", 2.9, 2.8, { windows: 1 }),
+      room("wet", "bathroom", "Bathroom", 2.6, 1.8),
+      room("service", "corridor", "Landing", 3.0, 1.2, {
+        doors: 0,
+        windows: 1,
+      }),
+    ],
+  },
 };
 
 /** The researched programme for a catalogue type, when one has been authored. */
