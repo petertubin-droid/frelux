@@ -8,6 +8,7 @@
  */
 
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Ruler } from "lucide-react";
 import { BuildingSchedulePanel } from "./BuildingSchedulePanel";
 import { BuildingTemplateSelector } from "./BuildingTemplateSelector";
@@ -48,6 +49,12 @@ export function BuildingSizeBar() {
             entering dimensions per tool.
           </p>
         )}
+        <Link
+          to="/design-plans"
+          className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
+        >
+          Design plans
+        </Link>
         <button
           type="button"
           className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"

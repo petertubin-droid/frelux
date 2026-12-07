@@ -94,10 +94,22 @@ export function BuildingTemplateSelector({
     return programme ? buildPlanSpecifications(programme) : [];
   }, [activePreset]);
 
-  const [activePlanId, setActivePlanId] = useState<string>("");
+  const PLAN_STORAGE_KEY = "frelux.plan-id.v1";
+  const [activePlanId, setActivePlanId] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(PLAN_STORAGE_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
 
   const applyPlan = (plan: PlanSpecification) => {
     setActivePlanId(plan.id);
+    try {
+      window.localStorage.setItem(PLAN_STORAGE_KEY, plan.id);
+    } catch {
+      // Storage disabled: the plan still applies for this visit.
+    }
     setBuilding(createAppliedBuildingFromPreset(plan.preset, unit));
     // The plan's own preset carries the footprint the engines read, so the
     // footprint handed to the page comes from the same function as a template.

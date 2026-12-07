@@ -15,7 +15,14 @@ import { stageStudioImport } from "@/lib/document-studio";
 import ToolShell from "@/components/tools/ToolShell";
 import SaveToProjectButton from "@/components/calculators/SaveToProjectButton";
 import { ConstructionExtractionPanel } from "@/components/estimation/ConstructionExtractionPanel";
-import React, { useState, useMemo, useCallback, useEffect, useId } from "react";
+import React, {
+  useState,
+  useMemo,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+} from "react";
 import {
   planFromLocation,
   planRoofInput,
@@ -457,6 +464,7 @@ export default function BuildToRoofEstimator({
   const navigate = useNavigate();
   const { market, marketCode } = useMarket();
   const { setBuilding } = useBuildingSize();
+  const sharedBuilding = useBuildingSize();
   const typology = useMemo(
     () => getConstructionTypology(marketCode),
     [marketCode],
@@ -1002,6 +1010,17 @@ export default function BuildToRoofEstimator({
     if (step === 0) return input.project_name.length > 0;
     return true;
   }, [step, input.project_name]);
+  // A visitor who arrives from a plan card keeps that plan for every other
+  // tool. The estimator's own inputs are seeded from the same query by
+  // planSeedFromQuery(); this hands the plan to the shared building so the
+  // blockwork, plastering, tiling and paint engines measure the same house.
+  const deepLinkPlan = useMemo(() => planFromLocation(), []);
+  useEffect(() => {
+    if (!deepLinkPlan) return;
+    sharedBuilding.setBuilding(
+      createAppliedBuildingFromPreset(deepLinkPlan.preset, "meters"),
+    );
+  }, [deepLinkPlan, sharedBuilding]);
 
   return (
     <SubscriptionGate feature="build_to_roof_estimator">
