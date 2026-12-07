@@ -36,49 +36,131 @@ function kindOf(text: string): string | null {
   return null;
 }
 
-/** The catalogue type a market template belongs to, when there is one. */
+/**
+ * The catalogue type a market template belongs to, when there is one.
+ *
+ * A cascade of exact matches could not answer the common cases: a market
+ * publishes a 4 bedroom duplex where the catalogue carries 2, 3 and 5, so
+ * "nearest bedroom count of the same kind" served the 3 bedroom duplex plans;
+ * a 3 bedroom semi-detached house was served the 4 bedroom semi. Both are a
+ * different house from the one the visitor is building.
+ *
+ * So candidates are scored instead. Bedrooms matter most, then the number of
+ * storeys, then how close the dwelling kind is, then the building category.
+ * A plan with the right bedrooms and the wrong storey count beats a plan with
+ * the wrong bedrooms and the right storey count, which is the ordering a
+ * household would choose for itself.
+ */
+const KIND_RELATIVES: Record<string, string[]> = {
+  bungalow: ["detached", "semi-detached"],
+  duplex: ["maisonette", "townhouse", "detached"],
+  terrace: ["townhouse", "semi-detached", "duplex"],
+  "semi-detached": ["terrace", "detached", "townhouse"],
+  detached: ["semi-detached", "terrace", "bungalow"],
+  maisonette: ["duplex", "apartment", "penthouse"],
+  penthouse: ["apartment", "maisonette", "duplex"],
+  townhouse: ["terrace", "duplex", "semi-detached"],
+  studio: ["apartment", "flat"],
+  apartment: ["flat", "studio", "penthouse"],
+  flat: ["apartment", "studio"],
+};
+
+function kindCloseness(kind: string | null, type: BuildingTypeProgramme): number {
+  if (!kind) return 0;
+  const typeKind = kindOf(`${type.key} ${type.label}`);
+  if (!typeKind) return 0;
+  if (typeKind === kind) return 30;
+  // The order of a kind's relatives is a preference, not a set: for a detached
+  // house a semi is the nearest neighbour and a terrace the next, so a
+  // four-bedroom detached home gets the semi-detached plans, not the terraced.
+  const rank = KIND_RELATIVES[kind]?.indexOf(typeKind) ?? -1;
+  if (rank >= 0) return 18 - rank * 6;
+  return 0;
+}
+
+/**
+ * Storeys a catalogue type implies. The catalogue records a shape signature
+ * rather than a storey count, so this reads the dwelling kind: a bungalow is one
+ * floor, a duplex or a maisonette is two, a townhouse is three.
+ */
+function storeysOfType(type: BuildingTypeProgramme): number {
+  return storeysOfKind(kindOf(`${type.key} ${type.label}`));
+}
+
+function storeysOfKind(kind: string | null): number {
+  if (kind === "townhouse") return 3;
+  if (
+    kind === "duplex" ||
+    kind === "maisonette" ||
+    kind === "penthouse" ||
+    kind === "terrace" ||
+    kind === "semi-detached" ||
+    kind === "detached"
+  )
+    return 2;
+  return 1;
+}
+
+function scoreProgramme(
+  preset: Pick<BuildingPreset, "id" | "label" | "bedrooms" | "storeys" | "units" | "residential" | "category">,
+  type: BuildingTypeProgramme,
+  kind: string | null,
+): number {
+  let score = 0;
+  if (type.bedrooms === preset.bedrooms) score += 100;
+  // A template that names storeys must match them. One that does not is read
+  // from its dwelling kind: a "semi-detached house" is two storeys even when the
+  // preset leaves the field out, and a block of flats is measured per unit, so
+  // the unit is one floor however tall the block is.
+  const presetStoreys = isMultiUnitPreset(preset)
+    ? 1
+    : Math.max(preset.storeys ?? 1, storeysOfKind(kind));
+  if (storeysOfType(type) === presetStoreys) score += 60;
+  // A block of dwellings wants the plan of one dwelling, not a house plan.
+  if (isMultiUnitPreset(preset)) {
+    const typeKind = kindOf(`${type.key} ${type.label}`);
+    if (typeKind === "apartment" || typeKind === "flat" || typeKind === "studio")
+      score += 45;
+  }
+  score += kindCloseness(kind, type);
+  if (preset.category && type.category === preset.category) score += 20;
+  // Residential templates belong to residential types and vice versa.
+  const presetResidential = preset.residential !== false;
+  if (presetResidential === type.residential) score += 25;
+  return score;
+}
+
 export function programmeForPreset(
-  preset: Pick<BuildingPreset, "id" | "label" | "bedrooms">,
+  preset: Pick<
+    BuildingPreset,
+    "id" | "label" | "bedrooms" | "storeys" | "units" | "residential" | "category"
+  >,
 ): BuildingTypeProgramme | null {
   // 1. The id without its market prefix is usually the catalogue key.
   const bare = preset.id.replace(/^[a-z]{2,3}-/, "");
   const exact = findBuildingTypeProgramme(bare);
   if (exact) return exact;
 
-  // 2. Same dwelling kind and bedroom count.
   const kind = kindOf(`${preset.id} ${preset.label}`);
-  const candidates = BUILDING_TYPE_CATALOGUE.filter(
-    (type) =>
-      type.residential &&
-      type.bedrooms === preset.bedrooms &&
-      (!kind || kindOf(`${type.key} ${type.label}`) === kind),
-  );
-  if (candidates.length === 1) return candidates[0];
-  if (candidates.length > 1) {
-    const stored = candidates.find(
-      (type) => /storey/.test(type.key) === /storey/.test(preset.id),
-    );
-    return stored ?? candidates[0];
-  }
 
-  // 2b. The same dwelling kind at the nearest bedroom count: a market may
-  // publish a 4 bedroom duplex where the catalogue carries 3 and 5.
-  const byKind = BUILDING_TYPE_CATALOGUE.filter(
-    (type) =>
-      type.residential && kind && kindOf(`${type.key} ${type.label}`) === kind,
-  );
-  if (byKind.length) {
-    return byKind.reduce((best, type) =>
-      Math.abs(type.bedrooms - preset.bedrooms) <
-      Math.abs(best.bedrooms - preset.bedrooms)
-        ? type
-        : best,
-    );
-  }
+  // 2. Best scored type. Commercial templates score against commercial types,
+  // so a shop is never served a bungalow because both report zero bedrooms.
+  const best = BUILDING_TYPE_CATALOGUE.map((type) => ({
+    type,
+    score: scoreProgramme(preset, type, kind),
+  })).sort((a, b) => b.score - a.score)[0];
 
-  // 3. Bedrooms alone, when the kind is not published as a type.
-  const byBedrooms = BUILDING_TYPE_CATALOGUE.filter(
-    (type) => type.residential && type.bedrooms === preset.bedrooms,
+  if (best && best.score > 0) return best.type;
+  return null;
+}
+
+/** True when a template is a block of dwellings rather than one home. */
+export function isMultiUnitPreset(
+  preset: Pick<BuildingPreset, "units" | "label">,
+): boolean {
+  if ((preset.units ?? 1) > 1) return true;
+  // "4 x 2br Flats", "Room and Parlour Block (8 Units)", "a block of flats".
+  return /\b\d+\s*x\s*\d+br\b|block of|flats|\bblock\s*\(|\b\d+\s*units\b/i.test(
+    preset.label,
   );
-  return byBedrooms.length === 1 ? byBedrooms[0] : null;
 }
