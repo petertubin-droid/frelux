@@ -82,8 +82,29 @@ describe("editing a plan", () => {
     const after = priceEditedPlan(edited, "NG");
     expect(before).not.toBeNull();
     expect(after).not.toBeNull();
-    expect(after!.total).toBeGreaterThan(before!.total);
+    // The price is recomputed from the edited rooms rather than read from a
+    // cache, so it moves. It does not necessarily rise: widening one room
+    // re-packs the plan, and a more compact arrangement can carry more floor
+    // area on less partition wall. The monotonic case is a building that grows
+    // everywhere, which the next test holds.
+    expect(after!.total).not.toBe(before!.total);
+    expect(edited.floorAreaM2).toBeGreaterThan(published.floorAreaM2);
     expect(after!.perM2).toBeGreaterThan(0);
+  });
+
+  it("prices a building that grows everywhere above the published one", () => {
+    const before = priceEditedPlan(published, "NG")!;
+    const grown = published.rooms.reduce(
+      (plan, _room, position) =>
+        editRoom(plan, position, {
+          lengthM: published.rooms[position].lengthM * 1.1,
+          widthM: published.rooms[position].widthM * 1.1,
+        }),
+      published,
+    );
+    const after = priceEditedPlan(grown, "NG")!;
+    expect(grown.floorAreaM2).toBeGreaterThan(published.floorAreaM2);
+    expect(after.total).toBeGreaterThan(before.total);
   });
 
   it("keeps the access rules after an edit", () => {

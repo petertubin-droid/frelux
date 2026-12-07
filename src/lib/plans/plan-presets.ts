@@ -26,6 +26,7 @@ import {
   type ProgrammeRoom,
 } from "@/lib/measurement/building-type-catalogue";
 import type { SpaceType } from "@/lib/measurement/types";
+import { researchedRoomsFor } from "./researched-programmes";
 import {
   bayAreaM2,
   layOut,
@@ -413,7 +414,12 @@ function planRooms(
     programme.wallHeightM * (tier === "luxury" ? 1.05 : 1),
   );
 
-  const rooms: PlanRoom[] = programme.rooms.map((room) => {
+  // A researched programme wins over the catalogue's zoned packer: same type,
+  // same tier scaling, but the rooms the house is actually built with. Types
+  // without research keep the packer, so this only ever adds fidelity.
+  const sourceRooms = researchedRoomsFor(programme.key) ?? programme.rooms;
+
+  const rooms: PlanRoom[] = sourceRooms.map((room) => {
     const quantity = Math.max(1, room.quantity ?? 1);
     // Round to 50 mm so a plan reads like a drawing, and never below the
     // smallest room the engines will measure.
