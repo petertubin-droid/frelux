@@ -15,6 +15,12 @@ import {
   type BuildingEnvelope,
 } from "@/lib/measurement/building-schedule";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
+import { programmeForPreset } from "@/lib/plans/plan-preset-bridge";
+import {
+  buildPlanSpecifications,
+  PLAN_TIER_LABELS,
+  type PlanSpecification,
+} from "@/lib/plans/plan-presets";
 import { Button } from "@/components/ui/shadcn/button";
 
 export interface BuildingTemplateSelectorProps {
@@ -79,7 +85,27 @@ export function BuildingTemplateSelector({
     [activePreset],
   );
 
+  // The six design plans of the chosen template. A template is a market's
+  // version of a building type, so the plans are resolved through the bridge
+  // rather than by id, which differs between the two.
+  const plans = useMemo<PlanSpecification[]>(() => {
+    if (!activePreset) return [];
+    const programme = programmeForPreset(activePreset);
+    return programme ? buildPlanSpecifications(programme) : [];
+  }, [activePreset]);
+
+  const [activePlanId, setActivePlanId] = useState<string>("");
+
+  const applyPlan = (plan: PlanSpecification) => {
+    setActivePlanId(plan.id);
+    setBuilding(createAppliedBuildingFromPreset(plan.preset, unit));
+    // The plan's own preset carries the footprint the engines read, so the
+    // footprint handed to the page comes from the same function as a template.
+    onSelectPreset(plan.preset, presetFootprint(plan.preset));
+  };
+
   const handleSelectChange = (presetId: string) => {
+    setActivePlanId("");
     setActivePresetId(presetId);
     if (!presetId) {
       onClear?.();
@@ -175,6 +201,37 @@ export function BuildingTemplateSelector({
           </Button>
         )}
       </div>
+
+      {plans.length > 0 && (
+        <div className="mt-2.5">
+          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <Ruler className="h-3.5 w-3.5 text-primary" aria-hidden />
+            Design plans for this template
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {plans.map((plan) => {
+              const chosen = plan.id === activePlanId;
+              return (
+                <button
+                  key={plan.id}
+                  type="button"
+                  onClick={() => applyPlan(plan)}
+                  aria-pressed={chosen}
+                  title={`${plan.name}: ${plan.summary}`}
+                  className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors ${
+                    chosen
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border/70 bg-background/70 text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                  }`}
+                >
+                  {PLAN_TIER_LABELS[plan.tier]} {plan.variant} ·{" "}
+                  {Math.round(plan.floorAreaM2)} m²
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {!hideDetailsBadge && activePreset && activeFootprint && (
         <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs text-muted-foreground">

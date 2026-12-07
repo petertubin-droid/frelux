@@ -17,6 +17,7 @@ import {
 } from "../src/lib/measurement/building-type-catalogue";
 import { SITE_URL } from "./lib/site-url.mjs";
 import { buildPlanSpecifications } from "../src/lib/plans/plan-presets";
+import { buildPlanSpecifications } from "../src/lib/plans/plan-presets";
 import { planSvg } from "../src/lib/plans/plan-svg";
 import { planPrices } from "../src/lib/plans/plan-pricing";
 
@@ -188,6 +189,54 @@ export const buildingTypeRoutes = [
           name: type.label,
           url: `${SITE_URL}/building-types/${type.key}/`,
         })),
+      },
+    ],
+  },
+  {
+    path: "/design-plans",
+    title:
+      "Building design plans: six layouts for every building type | FRELUX",
+    description:
+      "Six design plans for every building type, two economy, two standard and two luxury, each with its floor plan, room schedule, door and window schedule and a whole-building price.",
+    priority: "0.9",
+    changefreq: "monthly",
+    keywords:
+      "building design plans, floor plan presets, economy standard luxury house plans, room schedule, door and window schedule, building plan cost",
+    content:
+      `<h1>Building design plans</h1>` +
+      `<p>${BUILDING_TYPE_CATALOGUE.length} building types, ${BUILDING_TYPE_CATALOGUE.length * 6} plans. Every plan is a real room schedule with its walls, doors and windows measured, so one click hydrates the blockwork, roof, plastering, tiling, POP, paint, electrical and plumbing engines together.</p>` +
+      BUILDING_TYPE_CATALOGUE.map((type) => {
+        const plans = buildPlanSpecifications(type);
+        return (
+          `<h2><a href="/building-types/${type.key}">${type.label}</a></h2>` +
+          `<ul>` +
+          plans
+            .map(
+              (plan) =>
+                `<li><a href="/building-types/${type.key}#plan-${plan.id}">${plan.name}</a>: ${Math.round(
+                  plan.floorAreaM2,
+                )} m², ${plan.rooms.length} spaces, ${plan.openings.reduce(
+                  (n, opening) => n + opening.quantity,
+                  0,
+                )} openings, ${plan.footprint.lengthM} × ${plan.footprint.widthM} m.</li>`,
+            )
+            .join("") +
+          `</ul>`
+        );
+      }).join(""),
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: "FRELUX building design plans",
+        numberOfItems: BUILDING_TYPE_CATALOGUE.length * 6,
+        itemListElement: BUILDING_TYPE_CATALOGUE.flatMap((type) =>
+          buildPlanSpecifications(type).map((plan) => ({
+            "@type": "ListItem",
+            name: `${type.label}: ${plan.name}`,
+            url: `${SITE_URL}/building-types/${type.key}/#plan-${plan.id}`,
+          })),
+        ).map((item, index) => ({ ...item, position: index + 1 })),
       },
     ],
   },

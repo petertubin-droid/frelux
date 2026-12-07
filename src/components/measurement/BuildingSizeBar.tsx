@@ -10,11 +10,12 @@
 import { useState } from "react";
 import { Ruler } from "lucide-react";
 import { BuildingSchedulePanel } from "./BuildingSchedulePanel";
+import { BuildingTemplateSelector } from "./BuildingTemplateSelector";
+import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
 import { useMarket } from "@/lib/international/market-context";
 
-const squareMetres = (value: number) =>
-  `${Math.round(value * 100) / 100} m²`;
+const squareMetres = (value: number) => `${Math.round(value * 100) / 100} m²`;
 
 export function BuildingSizeBar() {
   const { building, setBuilding, clear } = useBuildingSize();
@@ -73,7 +74,18 @@ export function BuildingSizeBar() {
         )}
       </div>
       {editing && (
-        <div className="mx-auto max-w-6xl px-4 pb-4">
+        <div className="mx-auto max-w-6xl space-y-3 px-4 pb-4">
+          {/* Templates and their six design plans are the shared utility: they
+              live in the one bar every page shows, so any tool that measures a
+              building can start from a template or a plan. */}
+          <BuildingTemplateSelector
+            label="Building template and design plan"
+            marketCode={market?.marketCode ?? "NG"}
+            onSelectPreset={(preset) =>
+              setBuilding(createAppliedBuildingFromPreset(preset, "meters"))
+            }
+            onClear={clear}
+          />
           <BuildingSchedulePanel
             marketCode={market?.marketCode ?? "NG"}
             initialDrafts={building?.drafts}

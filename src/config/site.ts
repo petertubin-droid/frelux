@@ -109,6 +109,26 @@ export const navWorkspaces: NavWorkspace[] = [
       },
     ],
   },
+  // Design plans sit next to the tools rather than inside them: a visitor
+  // without drawings picks a plan first, then runs the calculators on it.
+  {
+    label: "Design Plans",
+    path: "/design-plans",
+    children: [
+      {
+        label: "All design plans",
+        path: "/design-plans",
+        description:
+          "Six layouts for every building type, economy, standard and luxury, with room and opening schedules",
+      },
+      {
+        label: "Building types",
+        path: "/building-types",
+        description:
+          "Every building the calculators understand, with its room schedule and areas",
+      },
+    ],
+  },
   {
     label: "Construction Tools",
     path: "/construction-tools",

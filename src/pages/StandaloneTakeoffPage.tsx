@@ -60,6 +60,8 @@ import {
   plasteringTakeoffFromSchedule,
 } from "@/lib/estimation/building-schedule-takeoff";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
+import { BuildingTemplateSelector } from "@/components/measurement/BuildingTemplateSelector";
+import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
 import ToolShell from "@/components/tools/ToolShell";
 import {
   BuildingSchedulePanel,
@@ -1175,6 +1177,21 @@ export default function StandaloneTakeoffPage({
             engine === "plastering" ||
             engine === "drywall") && (
             <div className="mb-6 space-y-3">
+              <BuildingTemplateSelector
+                label="Building template and design plan"
+                unit="meters"
+                onSelectPreset={(preset) => {
+                  // The template or plan is the building every engine below
+                  // measures: blockwork, plastering and drywall all read it.
+                  applyBuilding(
+                    createAppliedBuildingFromPreset(preset, "meters"),
+                  );
+                }}
+                onClear={() => {
+                  setBuilding(null);
+                  setBuildingNotes([]);
+                }}
+              />
               <BuildingSchedulePanel
                 marketCode={marketCode}
                 onChange={applyBuilding}

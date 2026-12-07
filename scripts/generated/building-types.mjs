@@ -283,6 +283,1609 @@ export const buildingTypeRoutes = [
     ]
   },
   {
+    "path": "/design-plans",
+    "title": "Building design plans: six layouts for every building type | FRELUX",
+    "description": "Six design plans for every building type, two economy, two standard and two luxury, each with its floor plan, room schedule, door and window schedule and a whole-building price.",
+    "priority": "0.9",
+    "changefreq": "monthly",
+    "keywords": "building design plans, floor plan presets, economy standard luxury house plans, room schedule, door and window schedule, building plan cost",
+    "content": "<h1>Building design plans</h1><p>44 building types, 264 plans. Every plan is a real room schedule with its walls, doors and windows measured, so one click hydrates the blockwork, roof, plastering, tiling, POP, paint, electrical and plumbing engines together.</p><h2><a href=\"/building-types/office-suite\">Office Suite</a></h2><ul><li><a href=\"/building-types/office-suite#plan-office-suite-economy-a\">Economy A · Compact fit-out</a>: 81 m², 7 spaces, 28 openings, 10.43 × 7.73 m.</li><li><a href=\"/building-types/office-suite#plan-office-suite-economy-b\">Economy B · Linear economy</a>: 90 m², 7 spaces, 28 openings, 10.79 × 8.3 m.</li><li><a href=\"/building-types/office-suite#plan-office-suite-standard-a\">Standard A · Standard commercial</a>: 102 m², 7 spaces, 28 openings, 12.14 × 8.37 m.</li><li><a href=\"/building-types/office-suite#plan-office-suite-standard-b\">Standard B · Courtyard standard</a>: 115 m², 7 spaces, 28 openings, 13.32 × 8.6 m.</li><li><a href=\"/building-types/office-suite#plan-office-suite-luxury-a\">Luxury A · Premium commercial</a>: 132 m², 7 spaces, 28 openings, 12.3 × 10.7 m.</li><li><a href=\"/building-types/office-suite#plan-office-suite-luxury-b\">Luxury B · L-shaped premium</a>: 148 m², 7 spaces, 28 openings, 13.61 × 10.89 m.</li></ul><h2><a href=\"/building-types/shop-unit\">Shop Unit</a></h2><ul><li><a href=\"/building-types/shop-unit#plan-shop-unit-economy-a\">Economy A · Compact fit-out</a>: 28 m², 4 spaces, 11 openings, 6.12 × 4.54 m.</li><li><a href=\"/building-types/shop-unit#plan-shop-unit-economy-b\">Economy B · Linear economy</a>: 31 m², 4 spaces, 11 openings, 6.36 × 4.89 m.</li><li><a href=\"/building-types/shop-unit#plan-shop-unit-standard-a\">Standard A · Standard commercial</a>: 35 m², 4 spaces, 11 openings, 7.13 × 4.92 m.</li><li><a href=\"/building-types/shop-unit#plan-shop-unit-standard-b\">Standard B · Courtyard standard</a>: 39 m², 4 spaces, 11 openings, 7.78 × 5.02 m.</li><li><a href=\"/building-types/shop-unit#plan-shop-unit-luxury-a\">Luxury A · Premium commercial</a>: 45 m², 4 spaces, 11 openings, 7.17 × 6.23 m.</li><li><a href=\"/building-types/shop-unit#plan-shop-unit-luxury-b\">Luxury B · L-shaped premium</a>: 50 m², 4 spaces, 11 openings, 7.89 × 6.31 m.</li></ul><h2><a href=\"/building-types/school-block\">School Block</a></h2><ul><li><a href=\"/building-types/school-block#plan-school-block-economy-a\">Economy A · Compact fit-out</a>: 223 m², 8 spaces, 84 openings, 17.35 × 12.85 m.</li><li><a href=\"/building-types/school-block#plan-school-block-economy-b\">Economy B · Linear economy</a>: 251 m², 8 spaces, 84 openings, 18.06 × 13.89 m.</li><li><a href=\"/building-types/school-block#plan-school-block-standard-a\">Standard A · Standard commercial</a>: 288 m², 8 spaces, 84 openings, 20.45 × 14.1 m.</li><li><a href=\"/building-types/school-block#plan-school-block-standard-b\">Standard B · Courtyard standard</a>: 325 m², 8 spaces, 84 openings, 22.44 × 14.48 m.</li><li><a href=\"/building-types/school-block#plan-school-block-luxury-a\">Luxury A · Premium commercial</a>: 374 m², 8 spaces, 84 openings, 20.73 × 18.03 m.</li><li><a href=\"/building-types/school-block#plan-school-block-luxury-b\">Luxury B · L-shaped premium</a>: 421 m², 8 spaces, 84 openings, 22.95 × 18.36 m.</li></ul><h2><a href=\"/building-types/clinic\">Clinic</a></h2><ul><li><a href=\"/building-types/clinic#plan-clinic-economy-a\">Economy A · Compact fit-out</a>: 66 m², 8 spaces, 32 openings, 9.42 × 6.98 m.</li><li><a href=\"/building-types/clinic#plan-clinic-economy-b\">Economy B · Linear economy</a>: 74 m², 8 spaces, 32 openings, 9.8 × 7.54 m.</li><li><a href=\"/building-types/clinic#plan-clinic-standard-a\">Standard A · Standard commercial</a>: 85 m², 8 spaces, 32 openings, 11.08 × 7.64 m.</li><li><a href=\"/building-types/clinic#plan-clinic-standard-b\">Standard B · Courtyard standard</a>: 95 m², 8 spaces, 32 openings, 12.14 × 7.83 m.</li><li><a href=\"/building-types/clinic#plan-clinic-luxury-a\">Luxury A · Premium commercial</a>: 110 m², 8 spaces, 32 openings, 11.25 × 9.78 m.</li><li><a href=\"/building-types/clinic#plan-clinic-luxury-b\">Luxury B · L-shaped premium</a>: 124 m², 8 spaces, 32 openings, 12.43 × 9.95 m.</li></ul><h2><a href=\"/building-types/warehouse\">Warehouse</a></h2><ul><li><a href=\"/building-types/warehouse#plan-warehouse-economy-a\">Economy A · Compact fit-out</a>: 168 m², 4 spaces, 12 openings, 15.08 × 11.17 m.</li><li><a href=\"/building-types/warehouse#plan-warehouse-economy-b\">Economy B · Linear economy</a>: 189 m², 4 spaces, 12 openings, 15.68 × 12.06 m.</li><li><a href=\"/building-types/warehouse#plan-warehouse-standard-a\">Standard A · Standard commercial</a>: 217 m², 4 spaces, 11 openings, 17.73 × 12.23 m.</li><li><a href=\"/building-types/warehouse#plan-warehouse-standard-b\">Standard B · Courtyard standard</a>: 244 m², 4 spaces, 11 openings, 19.44 × 12.54 m.</li><li><a href=\"/building-types/warehouse#plan-warehouse-luxury-a\">Luxury A · Premium commercial</a>: 282 m², 4 spaces, 12 openings, 17.99 × 15.65 m.</li><li><a href=\"/building-types/warehouse#plan-warehouse-luxury-b\">Luxury B · L-shaped premium</a>: 317 m², 4 spaces, 12 openings, 19.91 × 15.93 m.</li></ul><h2><a href=\"/building-types/guest-house\">Guest House</a></h2><ul><li><a href=\"/building-types/guest-house#plan-guest-house-economy-a\">Economy A · Compact fit-out</a>: 161 m², 15 spaces, 172 openings, 14.76 × 10.93 m.</li><li><a href=\"/building-types/guest-house#plan-guest-house-economy-b\">Economy B · Linear economy</a>: 181 m², 15 spaces, 172 openings, 15.32 × 11.79 m.</li><li><a href=\"/building-types/guest-house#plan-guest-house-standard-a\">Standard A · Standard commercial</a>: 208 m², 15 spaces, 172 openings, 17.37 × 11.98 m.</li><li><a href=\"/building-types/guest-house#plan-guest-house-standard-b\">Standard B · Courtyard standard</a>: 233 m², 15 spaces, 172 openings, 19.02 × 12.27 m.</li><li><a href=\"/building-types/guest-house#plan-guest-house-luxury-a\">Luxury A · Premium commercial</a>: 271 m², 15 spaces, 170 openings, 17.64 × 15.34 m.</li><li><a href=\"/building-types/guest-house#plan-guest-house-luxury-b\">Luxury B · L-shaped premium</a>: 305 m², 15 spaces, 172 openings, 19.54 × 15.63 m.</li></ul><h2><a href=\"/building-types/place-of-worship\">Place of Worship</a></h2><ul><li><a href=\"/building-types/place-of-worship#plan-place-of-worship-economy-a\">Economy A · Compact fit-out</a>: 207 m², 6 spaces, 24 openings, 16.73 × 12.39 m.</li><li><a href=\"/building-types/place-of-worship#plan-place-of-worship-economy-b\">Economy B · Linear economy</a>: 234 m², 6 spaces, 24 openings, 17.43 × 13.41 m.</li><li><a href=\"/building-types/place-of-worship#plan-place-of-worship-standard-a\">Standard A · Standard commercial</a>: 268 m², 6 spaces, 24 openings, 19.71 × 13.59 m.</li><li><a href=\"/building-types/place-of-worship#plan-place-of-worship-standard-b\">Standard B · Courtyard standard</a>: 301 m², 6 spaces, 24 openings, 21.6 × 13.94 m.</li><li><a href=\"/building-types/place-of-worship#plan-place-of-worship-luxury-a\">Luxury A · Premium commercial</a>: 348 m², 6 spaces, 24 openings, 20.01 × 17.4 m.</li><li><a href=\"/building-types/place-of-worship#plan-place-of-worship-luxury-b\">Luxury B · L-shaped premium</a>: 392 m², 6 spaces, 24 openings, 22.12 × 17.7 m.</li></ul><h2><a href=\"/building-types/mixed-use-block\">Mixed Use Block</a></h2><ul><li><a href=\"/building-types/mixed-use-block#plan-mixed-use-block-economy-a\">Economy A · Compact fit-out</a>: 90 m², 10 spaces, 42 openings, 11.01 × 8.16 m.</li><li><a href=\"/building-types/mixed-use-block#plan-mixed-use-block-economy-b\">Economy B · Linear economy</a>: 101 m², 10 spaces, 42 openings, 11.46 × 8.81 m.</li><li><a href=\"/building-types/mixed-use-block#plan-mixed-use-block-standard-a\">Standard A · Standard commercial</a>: 116 m², 10 spaces, 42 openings, 12.95 × 8.93 m.</li><li><a href=\"/building-types/mixed-use-block#plan-mixed-use-block-standard-b\">Standard B · Courtyard standard</a>: 130 m², 10 spaces, 42 openings, 14.19 × 9.15 m.</li><li><a href=\"/building-types/mixed-use-block#plan-mixed-use-block-luxury-a\">Luxury A · Premium commercial</a>: 150 m², 10 spaces, 42 openings, 13.14 × 11.43 m.</li><li><a href=\"/building-types/mixed-use-block#plan-mixed-use-block-luxury-b\">Luxury B · L-shaped premium</a>: 169 m², 10 spaces, 42 openings, 14.55 × 11.64 m.</li></ul><h2><a href=\"/building-types/1br-bungalow\">1 Bedroom Bungalow</a></h2><ul><li><a href=\"/building-types/1br-bungalow#plan-1br-bungalow-economy-a\">Economy A · Compact starter</a>: 58 m², 9 spaces, 23 openings, 9.5 × 9 m.</li><li><a href=\"/building-types/1br-bungalow#plan-1br-bungalow-economy-b\">Economy B · Linear economy</a>: 59 m², 9 spaces, 23 openings, 9.7 × 9 m.</li><li><a href=\"/building-types/1br-bungalow#plan-1br-bungalow-standard-a\">Standard A · Standard family home</a>: 75 m², 10 spaces, 25 openings, 11.8 × 8.4 m.</li><li><a href=\"/building-types/1br-bungalow#plan-1br-bungalow-standard-b\">Standard B · Courtyard standard</a>: 82 m², 10 spaces, 25 openings, 12.55 × 8.6 m.</li><li><a href=\"/building-types/1br-bungalow#plan-1br-bungalow-luxury-a\">Luxury A · Executive home</a>: 92 m², 10 spaces, 25 openings, 13.4 × 8.9 m.</li><li><a href=\"/building-types/1br-bungalow#plan-1br-bungalow-luxury-b\">Luxury B · L-shaped executive</a>: 102 m², 10 spaces, 25 openings, 14.25 × 9.15 m.</li></ul><h2><a href=\"/building-types/2br-bungalow\">2 Bedroom Bungalow</a></h2><ul><li><a href=\"/building-types/2br-bungalow#plan-2br-bungalow-economy-a\">Economy A · Compact starter</a>: 82 m², 12 spaces, 34 openings, 9.75 × 12.05 m.</li><li><a href=\"/building-types/2br-bungalow#plan-2br-bungalow-economy-b\">Economy B · Linear economy</a>: 86 m², 12 spaces, 34 openings, 9.95 × 12.25 m.</li><li><a href=\"/building-types/2br-bungalow#plan-2br-bungalow-standard-a\">Standard A · Standard family home</a>: 120 m², 14 spaces, 38 openings, 12.7 × 11.5 m.</li><li><a href=\"/building-types/2br-bungalow#plan-2br-bungalow-standard-b\">Standard B · Courtyard standard</a>: 133 m², 14 spaces, 38 openings, 13.5 × 12.05 m.</li><li><a href=\"/building-types/2br-bungalow#plan-2br-bungalow-luxury-a\">Luxury A · Executive home</a>: 149 m², 14 spaces, 38 openings, 14.95 × 12.8 m.</li><li><a href=\"/building-types/2br-bungalow#plan-2br-bungalow-luxury-b\">Luxury B · L-shaped executive</a>: 164 m², 14 spaces, 38 openings, 15.8 × 13.45 m.</li></ul><h2><a href=\"/building-types/3br-bungalow\">3 Bedroom Bungalow</a></h2><ul><li><a href=\"/building-types/3br-bungalow#plan-3br-bungalow-economy-a\">Economy A · Compact starter</a>: 97 m², 13 spaces, 42 openings, 13 × 12.9 m.</li><li><a href=\"/building-types/3br-bungalow#plan-3br-bungalow-economy-b\">Economy B · Linear economy</a>: 102 m², 13 spaces, 42 openings, 13.4 × 13.25 m.</li><li><a href=\"/building-types/3br-bungalow#plan-3br-bungalow-standard-a\">Standard A · Standard family home</a>: 145 m², 15 spaces, 46 openings, 16.95 × 13 m.</li><li><a href=\"/building-types/3br-bungalow#plan-3br-bungalow-standard-b\">Standard B · Courtyard standard</a>: 159 m², 15 spaces, 46 openings, 18.25 × 13.25 m.</li><li><a href=\"/building-types/3br-bungalow#plan-3br-bungalow-luxury-a\">Luxury A · Executive home</a>: 181 m², 16 spaces, 48 openings, 19.85 × 13.6 m.</li><li><a href=\"/building-types/3br-bungalow#plan-3br-bungalow-luxury-b\">Luxury B · L-shaped executive</a>: 198 m², 16 spaces, 48 openings, 21.45 × 14.1 m.</li></ul><h2><a href=\"/building-types/4br-bungalow\">4 Bedroom Bungalow</a></h2><ul><li><a href=\"/building-types/4br-bungalow#plan-4br-bungalow-economy-a\">Economy A · Compact starter</a>: 114 m², 14 spaces, 54 openings, 13.15 × 13.65 m.</li><li><a href=\"/building-types/4br-bungalow#plan-4br-bungalow-economy-b\">Economy B · Linear economy</a>: 123 m², 14 spaces, 54 openings, 13.6 × 14.45 m.</li><li><a href=\"/building-types/4br-bungalow#plan-4br-bungalow-standard-a\">Standard A · Standard family home</a>: 177 m², 16 spaces, 58 openings, 17.65 × 16.3 m.</li><li><a href=\"/building-types/4br-bungalow#plan-4br-bungalow-standard-b\">Standard B · Courtyard standard</a>: 194 m², 16 spaces, 58 openings, 18.95 × 17.05 m.</li><li><a href=\"/building-types/4br-bungalow#plan-4br-bungalow-luxury-a\">Luxury A · Executive home</a>: 226 m², 18 spaces, 62 openings, 20.6 × 18.35 m.</li><li><a href=\"/building-types/4br-bungalow#plan-4br-bungalow-luxury-b\">Luxury B · L-shaped executive</a>: 250 m², 18 spaces, 62 openings, 22.35 × 19.3 m.</li></ul><h2><a href=\"/building-types/2br-duplex\">2 Bedroom Duplex</a></h2><ul><li><a href=\"/building-types/2br-duplex#plan-2br-duplex-economy-a\">Economy A · Compact starter</a>: 132 m², 14 spaces, 33 openings, 8.55 × 12.45 m.</li><li><a href=\"/building-types/2br-duplex#plan-2br-duplex-economy-b\">Economy B · Linear economy</a>: 140 m², 14 spaces, 33 openings, 8.75 × 12.8 m.</li><li><a href=\"/building-types/2br-duplex#plan-2br-duplex-standard-a\">Standard A · Standard family home</a>: 144 m², 15 spaces, 35 openings, 9.2 × 12.2 m.</li><li><a href=\"/building-types/2br-duplex#plan-2br-duplex-standard-b\">Standard B · Courtyard standard</a>: 154 m², 15 spaces, 35 openings, 9.7 × 12.3 m.</li><li><a href=\"/building-types/2br-duplex#plan-2br-duplex-luxury-a\">Luxury A · Executive home</a>: 169 m², 15 spaces, 35 openings, 10.25 × 12.65 m.</li><li><a href=\"/building-types/2br-duplex#plan-2br-duplex-luxury-b\">Luxury B · L-shaped executive</a>: 184 m², 15 spaces, 35 openings, 10.85 × 12.9 m.</li></ul><h2><a href=\"/building-types/3br-duplex\">3 Bedroom Duplex</a></h2><ul><li><a href=\"/building-types/3br-duplex#plan-3br-duplex-economy-a\">Economy A · Compact starter</a>: 158 m², 15 spaces, 44 openings, 12.6 × 13.2 m.</li><li><a href=\"/building-types/3br-duplex#plan-3br-duplex-economy-b\">Economy B · Linear economy</a>: 166 m², 15 spaces, 44 openings, 13 × 13.2 m.</li><li><a href=\"/building-types/3br-duplex#plan-3br-duplex-standard-a\">Standard A · Standard family home</a>: 185 m², 16 spaces, 46 openings, 13.9 × 13.6 m.</li><li><a href=\"/building-types/3br-duplex#plan-3br-duplex-standard-b\">Standard B · Courtyard standard</a>: 201 m², 16 spaces, 46 openings, 14.65 × 13.9 m.</li><li><a href=\"/building-types/3br-duplex#plan-3br-duplex-luxury-a\">Luxury A · Executive home</a>: 226 m², 17 spaces, 47 openings, 17.85 × 14.4 m.</li><li><a href=\"/building-types/3br-duplex#plan-3br-duplex-luxury-b\">Luxury B · L-shaped executive</a>: 247 m², 17 spaces, 47 openings, 18.8 × 15.2 m.</li></ul><h2><a href=\"/building-types/5br-duplex\">5 Bedroom Duplex</a></h2><ul><li><a href=\"/building-types/5br-duplex#plan-5br-duplex-economy-a\">Economy A · Compact starter</a>: 213 m², 18 spaces, 75 openings, 13.1 × 15.6 m.</li><li><a href=\"/building-types/5br-duplex#plan-5br-duplex-economy-b\">Economy B · Linear economy</a>: 226 m², 19 spaces, 76 openings, 13.6 × 15.75 m.</li><li><a href=\"/building-types/5br-duplex#plan-5br-duplex-standard-a\">Standard A · Standard family home</a>: 246 m², 20 spaces, 78 openings, 15 × 14.75 m.</li><li><a href=\"/building-types/5br-duplex#plan-5br-duplex-standard-b\">Standard B · Courtyard standard</a>: 265 m², 20 spaces, 78 openings, 15.8 × 14.9 m.</li><li><a href=\"/building-types/5br-duplex#plan-5br-duplex-luxury-a\">Luxury A · Executive home</a>: 294 m², 22 spaces, 82 openings, 19.1 × 15.4 m.</li><li><a href=\"/building-types/5br-duplex#plan-5br-duplex-luxury-b\">Luxury B · L-shaped executive</a>: 321 m², 22 spaces, 82 openings, 20.1 × 16.3 m.</li></ul><h2><a href=\"/building-types/2br-terrace\">2 Bedroom Terrace</a></h2><ul><li><a href=\"/building-types/2br-terrace#plan-2br-terrace-economy-a\">Economy A · Compact starter</a>: 111 m², 14 spaces, 35 openings, 6.7 × 12 m.</li><li><a href=\"/building-types/2br-terrace#plan-2br-terrace-economy-b\">Economy B · Linear economy</a>: 117 m², 14 spaces, 35 openings, 6.85 × 12.25 m.</li><li><a href=\"/building-types/2br-terrace#plan-2br-terrace-standard-a\">Standard A · Standard family home</a>: 128 m², 15 spaces, 37 openings, 8.6 × 11.65 m.</li><li><a href=\"/building-types/2br-terrace#plan-2br-terrace-standard-b\">Standard B · Courtyard standard</a>: 137 m², 15 spaces, 37 openings, 9.05 × 11.75 m.</li><li><a href=\"/building-types/2br-terrace#plan-2br-terrace-luxury-a\">Luxury A · Executive home</a>: 149 m², 15 spaces, 37 openings, 9.6 × 12.1 m.</li><li><a href=\"/building-types/2br-terrace#plan-2br-terrace-luxury-b\">Luxury B · L-shaped executive</a>: 162 m², 15 spaces, 37 openings, 10.15 × 12.8 m.</li></ul><h2><a href=\"/building-types/3br-terrace\">3 Bedroom Terrace</a></h2><ul><li><a href=\"/building-types/3br-terrace#plan-3br-terrace-economy-a\">Economy A · Compact starter</a>: 144 m², 15 spaces, 44 openings, 11.5 × 13.2 m.</li><li><a href=\"/building-types/3br-terrace#plan-3br-terrace-economy-b\">Economy B · Linear economy</a>: 150 m², 15 spaces, 44 openings, 11.9 × 13.2 m.</li><li><a href=\"/building-types/3br-terrace#plan-3br-terrace-standard-a\">Standard A · Standard family home</a>: 160 m², 16 spaces, 46 openings, 12.7 × 12.8 m.</li><li><a href=\"/building-types/3br-terrace#plan-3br-terrace-standard-b\">Standard B · Courtyard standard</a>: 174 m², 16 spaces, 46 openings, 13.4 × 13.05 m.</li><li><a href=\"/building-types/3br-terrace#plan-3br-terrace-luxury-a\">Luxury A · Executive home</a>: 186 m², 17 spaces, 48 openings, 14.25 × 13.5 m.</li><li><a href=\"/building-types/3br-terrace#plan-3br-terrace-luxury-b\">Luxury B · L-shaped executive</a>: 202 m², 17 spaces, 48 openings, 15 × 14.25 m.</li></ul><h2><a href=\"/building-types/4br-terrace\">4 Bedroom Terrace</a></h2><ul><li><a href=\"/building-types/4br-terrace#plan-4br-terrace-economy-a\">Economy A · Compact starter</a>: 161 m², 16 spaces, 54 openings, 11.9 × 13.2 m.</li><li><a href=\"/building-types/4br-terrace#plan-4br-terrace-economy-b\">Economy B · Linear economy</a>: 166 m², 16 spaces, 54 openings, 12.3 × 13.2 m.</li><li><a href=\"/building-types/4br-terrace#plan-4br-terrace-standard-a\">Standard A · Standard family home</a>: 185 m², 18 spaces, 58 openings, 13.1 × 13 m.</li><li><a href=\"/building-types/4br-terrace#plan-4br-terrace-standard-b\">Standard B · Courtyard standard</a>: 200 m², 18 spaces, 58 openings, 13.85 × 13.25 m.</li><li><a href=\"/building-types/4br-terrace#plan-4br-terrace-luxury-a\">Luxury A · Executive home</a>: 223 m², 19 spaces, 60 openings, 14.7 × 15 m.</li><li><a href=\"/building-types/4br-terrace#plan-4br-terrace-luxury-b\">Luxury B · L-shaped executive</a>: 240 m², 19 spaces, 60 openings, 15.5 × 15.2 m.</li></ul><h2><a href=\"/building-types/4br-semi-detached\">4 Bedroom Semi-Detached</a></h2><ul><li><a href=\"/building-types/4br-semi-detached#plan-4br-semi-detached-economy-a\">Economy A · Compact starter</a>: 186 m², 17 spaces, 58 openings, 15.6 × 13.2 m.</li><li><a href=\"/building-types/4br-semi-detached#plan-4br-semi-detached-economy-b\">Economy B · Linear economy</a>: 198 m², 17 spaces, 58 openings, 16 × 13.55 m.</li><li><a href=\"/building-types/4br-semi-detached#plan-4br-semi-detached-standard-a\">Standard A · Standard family home</a>: 233 m², 19 spaces, 61 openings, 17.3 × 14 m.</li><li><a href=\"/building-types/4br-semi-detached#plan-4br-semi-detached-standard-b\">Standard B · Courtyard standard</a>: 255 m², 19 spaces, 61 openings, 18.3 × 14.3 m.</li><li><a href=\"/building-types/4br-semi-detached#plan-4br-semi-detached-luxury-a\">Luxury A · Executive home</a>: 277 m², 20 spaces, 64 openings, 19.5 × 15.7 m.</li><li><a href=\"/building-types/4br-semi-detached#plan-4br-semi-detached-luxury-b\">Luxury B · L-shaped executive</a>: 304 m², 20 spaces, 64 openings, 20.6 × 16.65 m.</li></ul><h2><a href=\"/building-types/5br-detached\">5 Bedroom Detached House</a></h2><ul><li><a href=\"/building-types/5br-detached#plan-5br-detached-economy-a\">Economy A · Compact starter</a>: 210 m², 18 spaces, 77 openings, 13.1 × 13.3 m.</li><li><a href=\"/building-types/5br-detached#plan-5br-detached-economy-b\">Economy B · Linear economy</a>: 226 m², 18 spaces, 77 openings, 13.6 × 13.6 m.</li><li><a href=\"/building-types/5br-detached#plan-5br-detached-standard-a\">Standard A · Standard family home</a>: 265 m², 20 spaces, 81 openings, 15.2 × 14.4 m.</li><li><a href=\"/building-types/5br-detached#plan-5br-detached-standard-b\">Standard B · Courtyard standard</a>: 283 m², 20 spaces, 81 openings, 16 × 14.85 m.</li><li><a href=\"/building-types/5br-detached#plan-5br-detached-luxury-a\">Luxury A · Executive home</a>: 311 m², 22 spaces, 85 openings, 19.4 × 15.3 m.</li><li><a href=\"/building-types/5br-detached#plan-5br-detached-luxury-b\">Luxury B · L-shaped executive</a>: 340 m², 22 spaces, 85 openings, 20.5 × 16.2 m.</li></ul><h2><a href=\"/building-types/6br-mansion\">6 Bedroom Mansion</a></h2><ul><li><a href=\"/building-types/6br-mansion#plan-6br-mansion-economy-a\">Economy A · Compact starter</a>: 291 m², 20 spaces, 101 openings, 17 × 16.6 m.</li><li><a href=\"/building-types/6br-mansion#plan-6br-mansion-economy-b\">Economy B · Linear economy</a>: 314 m², 21 spaces, 102 openings, 17.5 × 17 m.</li><li><a href=\"/building-types/6br-mansion#plan-6br-mansion-standard-a\">Standard A · Standard family home</a>: 344 m², 22 spaces, 105 openings, 20.2 × 15.1 m.</li><li><a href=\"/building-types/6br-mansion#plan-6br-mansion-standard-b\">Standard B · Courtyard standard</a>: 397 m², 22 spaces, 105 openings, 21.35 × 18.05 m.</li><li><a href=\"/building-types/6br-mansion#plan-6br-mansion-luxury-a\">Luxury A · Executive home</a>: 439 m², 25 spaces, 111 openings, 24.85 × 18.9 m.</li><li><a href=\"/building-types/6br-mansion#plan-6br-mansion-luxury-b\">Luxury B · L-shaped executive</a>: 476 m², 25 spaces, 111 openings, 26.25 × 19.4 m.</li></ul><h2><a href=\"/building-types/3br-penthouse\">3 Bedroom Penthouse</a></h2><ul><li><a href=\"/building-types/3br-penthouse#plan-3br-penthouse-economy-a\">Economy A · Compact starter</a>: 113 m², 13 spaces, 44 openings, 14.15 × 13.05 m.</li><li><a href=\"/building-types/3br-penthouse#plan-3br-penthouse-economy-b\">Economy B · Linear economy</a>: 121 m², 13 spaces, 44 openings, 14.35 × 13.75 m.</li><li><a href=\"/building-types/3br-penthouse#plan-3br-penthouse-standard-a\">Standard A · Standard family home</a>: 170 m², 15 spaces, 48 openings, 17.9 × 13.1 m.</li><li><a href=\"/building-types/3br-penthouse#plan-3br-penthouse-standard-b\">Standard B · Courtyard standard</a>: 186 m², 15 spaces, 48 openings, 19 × 13.35 m.</li><li><a href=\"/building-types/3br-penthouse#plan-3br-penthouse-luxury-a\">Luxury A · Executive home</a>: 212 m², 16 spaces, 50 openings, 20.35 × 13.85 m.</li><li><a href=\"/building-types/3br-penthouse#plan-3br-penthouse-luxury-b\">Luxury B · L-shaped executive</a>: 235 m², 16 spaces, 50 openings, 21.7 × 14.55 m.</li></ul><h2><a href=\"/building-types/2br-maisonette\">2 Bedroom Maisonette</a></h2><ul><li><a href=\"/building-types/2br-maisonette#plan-2br-maisonette-economy-a\">Economy A · Compact starter</a>: 120 m², 13 spaces, 30 openings, 8.25 × 12.05 m.</li><li><a href=\"/building-types/2br-maisonette#plan-2br-maisonette-economy-b\">Economy B · Linear economy</a>: 125 m², 13 spaces, 30 openings, 8.45 × 12.25 m.</li><li><a href=\"/building-types/2br-maisonette#plan-2br-maisonette-standard-a\">Standard A · Standard family home</a>: 127 m², 14 spaces, 32 openings, 8.8 × 11.65 m.</li><li><a href=\"/building-types/2br-maisonette#plan-2br-maisonette-standard-b\">Standard B · Courtyard standard</a>: 136 m², 14 spaces, 32 openings, 9.25 × 11.8 m.</li><li><a href=\"/building-types/2br-maisonette#plan-2br-maisonette-luxury-a\">Luxury A · Executive home</a>: 149 m², 14 spaces, 32 openings, 9.8 × 12.05 m.</li><li><a href=\"/building-types/2br-maisonette#plan-2br-maisonette-luxury-b\">Luxury B · L-shaped executive</a>: 162 m², 14 spaces, 32 openings, 10.35 × 12.3 m.</li></ul><h2><a href=\"/building-types/1br-apartment\">1 Bedroom Apartment</a></h2><ul><li><a href=\"/building-types/1br-apartment#plan-1br-apartment-economy-a\">Economy A · Compact starter</a>: 58 m², 9 spaces, 24 openings, 9.4 × 9 m.</li><li><a href=\"/building-types/1br-apartment#plan-1br-apartment-economy-b\">Economy B · Linear economy</a>: 59 m², 9 spaces, 24 openings, 9.6 × 9 m.</li><li><a href=\"/building-types/1br-apartment#plan-1br-apartment-standard-a\">Standard A · Standard family home</a>: 72 m², 10 spaces, 26 openings, 11.7 × 8.3 m.</li><li><a href=\"/building-types/1br-apartment#plan-1br-apartment-standard-b\">Standard B · Courtyard standard</a>: 78 m², 10 spaces, 26 openings, 12.35 × 8.45 m.</li><li><a href=\"/building-types/1br-apartment#plan-1br-apartment-luxury-a\">Luxury A · Executive home</a>: 86 m², 10 spaces, 26 openings, 13.1 × 8.7 m.</li><li><a href=\"/building-types/1br-apartment#plan-1br-apartment-luxury-b\">Luxury B · L-shaped executive</a>: 95 m², 10 spaces, 26 openings, 13.8 × 8.95 m.</li></ul><h2><a href=\"/building-types/2br-apartment\">2 Bedroom Apartment</a></h2><ul><li><a href=\"/building-types/2br-apartment#plan-2br-apartment-economy-a\">Economy A · Compact starter</a>: 79 m², 11 spaces, 31 openings, 11.1 × 10 m.</li><li><a href=\"/building-types/2br-apartment#plan-2br-apartment-economy-b\">Economy B · Linear economy</a>: 80 m², 11 spaces, 31 openings, 11.25 × 10 m.</li><li><a href=\"/building-types/2br-apartment#plan-2br-apartment-standard-a\">Standard A · Standard family home</a>: 99 m², 13 spaces, 35 openings, 13.8 × 9.7 m.</li><li><a href=\"/building-types/2br-apartment#plan-2br-apartment-standard-b\">Standard B · Courtyard standard</a>: 107 m², 13 spaces, 35 openings, 14.45 × 10.05 m.</li><li><a href=\"/building-types/2br-apartment#plan-2br-apartment-luxury-a\">Luxury A · Executive home</a>: 118 m², 13 spaces, 35 openings, 15.3 × 10.55 m.</li><li><a href=\"/building-types/2br-apartment#plan-2br-apartment-luxury-b\">Luxury B · L-shaped executive</a>: 129 m², 13 spaces, 35 openings, 16 × 10.9 m.</li></ul><h2><a href=\"/building-types/3br-apartment\">3 Bedroom Apartment</a></h2><ul><li><a href=\"/building-types/3br-apartment#plan-3br-apartment-economy-a\">Economy A · Compact starter</a>: 107 m², 13 spaces, 43 openings, 11.45 × 12.7 m.</li><li><a href=\"/building-types/3br-apartment#plan-3br-apartment-economy-b\">Economy B · Linear economy</a>: 109 m², 13 spaces, 43 openings, 11.65 × 12.7 m.</li><li><a href=\"/building-types/3br-apartment#plan-3br-apartment-standard-a\">Standard A · Standard family home</a>: 144 m², 15 spaces, 47 openings, 14.6 × 12.9 m.</li><li><a href=\"/building-types/3br-apartment#plan-3br-apartment-standard-b\">Standard B · Courtyard standard</a>: 156 m², 15 spaces, 47 openings, 15.35 × 13.35 m.</li><li><a href=\"/building-types/3br-apartment#plan-3br-apartment-luxury-a\">Luxury A · Executive home</a>: 170 m², 16 spaces, 49 openings, 16.2 × 13.85 m.</li><li><a href=\"/building-types/3br-apartment#plan-3br-apartment-luxury-b\">Luxury B · L-shaped executive</a>: 184 m², 16 spaces, 49 openings, 17 × 14.35 m.</li></ul><h2><a href=\"/building-types/4br-townhouse\">4 Bedroom Townhouse</a></h2><ul><li><a href=\"/building-types/4br-townhouse#plan-4br-townhouse-economy-a\">Economy A · Compact starter</a>: 176 m², 17 spaces, 56 openings, 14.9 × 13.2 m.</li><li><a href=\"/building-types/4br-townhouse#plan-4br-townhouse-economy-b\">Economy B · Linear economy</a>: 181 m², 17 spaces, 56 openings, 15.3 × 13.2 m.</li><li><a href=\"/building-types/4br-townhouse#plan-4br-townhouse-standard-a\">Standard A · Standard family home</a>: 201 m², 19 spaces, 60 openings, 16.1 × 13 m.</li><li><a href=\"/building-types/4br-townhouse#plan-4br-townhouse-standard-b\">Standard B · Courtyard standard</a>: 218 m², 19 spaces, 60 openings, 17.05 × 13.25 m.</li><li><a href=\"/building-types/4br-townhouse#plan-4br-townhouse-luxury-a\">Luxury A · Executive home</a>: 241 m², 20 spaces, 62 openings, 18.1 × 14.75 m.</li><li><a href=\"/building-types/4br-townhouse#plan-4br-townhouse-luxury-b\">Luxury B · L-shaped executive</a>: 262 m², 20 spaces, 62 openings, 19.15 × 15.05 m.</li></ul><h2><a href=\"/building-types/studio\">Studio Apartment</a></h2><ul><li><a href=\"/building-types/studio#plan-studio-economy-a\">Economy A · Compact starter</a>: 43 m², 6 spaces, 16 openings, 6.6 × 9 m.</li><li><a href=\"/building-types/studio#plan-studio-economy-b\">Economy B · Linear economy</a>: 43 m², 6 spaces, 16 openings, 6.6 × 9 m.</li><li><a href=\"/building-types/studio#plan-studio-standard-a\">Standard A · Standard family home</a>: 59 m², 7 spaces, 18 openings, 8.7 × 8.4 m.</li><li><a href=\"/building-types/studio#plan-studio-standard-b\">Standard B · Courtyard standard</a>: 65 m², 7 spaces, 18 openings, 9.15 × 8.6 m.</li><li><a href=\"/building-types/studio#plan-studio-luxury-a\">Luxury A · Executive home</a>: 71 m², 7 spaces, 18 openings, 9.8 × 8.9 m.</li><li><a href=\"/building-types/studio#plan-studio-luxury-b\">Luxury B · L-shaped executive</a>: 78 m², 7 spaces, 18 openings, 10.4 × 9.15 m.</li></ul><h2><a href=\"/building-types/restaurant\">Restaurant</a></h2><ul><li><a href=\"/building-types/restaurant#plan-restaurant-economy-a\">Economy A · Compact fit-out</a>: 85 m², 6 spaces, 22 openings, 10.72 × 7.94 m.</li><li><a href=\"/building-types/restaurant#plan-restaurant-economy-b\">Economy B · Linear economy</a>: 96 m², 6 spaces, 22 openings, 11.15 × 8.57 m.</li><li><a href=\"/building-types/restaurant#plan-restaurant-standard-a\">Standard A · Standard commercial</a>: 109 m², 6 spaces, 22 openings, 12.56 × 8.67 m.</li><li><a href=\"/building-types/restaurant#plan-restaurant-standard-b\">Standard B · Courtyard standard</a>: 122 m², 6 spaces, 22 openings, 13.76 × 8.88 m.</li><li><a href=\"/building-types/restaurant#plan-restaurant-luxury-a\">Luxury A · Premium commercial</a>: 142 m², 6 spaces, 22 openings, 12.76 × 11.09 m.</li><li><a href=\"/building-types/restaurant#plan-restaurant-luxury-b\">Luxury B · L-shaped premium</a>: 159 m², 6 spaces, 22 openings, 14.11 × 11.28 m.</li></ul><h2><a href=\"/building-types/supermarket\">Supermarket</a></h2><ul><li><a href=\"/building-types/supermarket#plan-supermarket-economy-a\">Economy A · Compact fit-out</a>: 203 m², 6 spaces, 20 openings, 16.54 × 12.25 m.</li><li><a href=\"/building-types/supermarket#plan-supermarket-economy-b\">Economy B · Linear economy</a>: 228 m², 6 spaces, 20 openings, 17.21 × 13.24 m.</li><li><a href=\"/building-types/supermarket#plan-supermarket-standard-a\">Standard A · Standard commercial</a>: 261 m², 6 spaces, 20 openings, 19.46 × 13.42 m.</li><li><a href=\"/building-types/supermarket#plan-supermarket-standard-b\">Standard B · Courtyard standard</a>: 293 m², 6 spaces, 20 openings, 21.32 × 13.76 m.</li><li><a href=\"/building-types/supermarket#plan-supermarket-luxury-a\">Luxury A · Premium commercial</a>: 340 m², 6 spaces, 20 openings, 19.77 × 17.19 m.</li><li><a href=\"/building-types/supermarket#plan-supermarket-luxury-b\">Luxury B · L-shaped premium</a>: 381 m², 6 spaces, 20 openings, 21.83 × 17.47 m.</li></ul><h2><a href=\"/building-types/showroom\">Showroom</a></h2><ul><li><a href=\"/building-types/showroom#plan-showroom-economy-a\">Economy A · Compact fit-out</a>: 92 m², 4 spaces, 13 openings, 11.13 × 8.25 m.</li><li><a href=\"/building-types/showroom#plan-showroom-economy-b\">Economy B · Linear economy</a>: 103 m², 4 spaces, 13 openings, 11.57 × 8.9 m.</li><li><a href=\"/building-types/showroom#plan-showroom-standard-a\">Standard A · Standard commercial</a>: 118 m², 4 spaces, 13 openings, 13.09 × 9.03 m.</li><li><a href=\"/building-types/showroom#plan-showroom-standard-b\">Standard B · Courtyard standard</a>: 133 m², 4 spaces, 13 openings, 14.36 × 9.27 m.</li><li><a href=\"/building-types/showroom#plan-showroom-luxury-a\">Luxury A · Premium commercial</a>: 153 m², 4 spaces, 13 openings, 13.28 × 11.55 m.</li><li><a href=\"/building-types/showroom#plan-showroom-luxury-b\">Luxury B · L-shaped premium</a>: 173 m², 4 spaces, 13 openings, 14.69 × 11.75 m.</li></ul><h2><a href=\"/building-types/pharmacy\">Pharmacy</a></h2><ul><li><a href=\"/building-types/pharmacy#plan-pharmacy-economy-a\">Economy A · Compact fit-out</a>: 34 m², 4 spaces, 11 openings, 6.8 × 5.04 m.</li><li><a href=\"/building-types/pharmacy#plan-pharmacy-economy-b\">Economy B · Linear economy</a>: 38 m², 4 spaces, 11 openings, 7.04 × 5.42 m.</li><li><a href=\"/building-types/pharmacy#plan-pharmacy-standard-a\">Standard A · Standard commercial</a>: 44 m², 4 spaces, 11 openings, 7.95 × 5.48 m.</li><li><a href=\"/building-types/pharmacy#plan-pharmacy-standard-b\">Standard B · Courtyard standard</a>: 49 m², 4 spaces, 11 openings, 8.69 × 5.61 m.</li><li><a href=\"/building-types/pharmacy#plan-pharmacy-luxury-a\">Luxury A · Premium commercial</a>: 56 m², 4 spaces, 11 openings, 8.04 × 7 m.</li><li><a href=\"/building-types/pharmacy#plan-pharmacy-luxury-b\">Luxury B · L-shaped premium</a>: 63 m², 4 spaces, 11 openings, 8.88 × 7.1 m.</li></ul><h2><a href=\"/building-types/hotel\">Hotel</a></h2><ul><li><a href=\"/building-types/hotel#plan-hotel-economy-a\">Economy A · Compact fit-out</a>: 553 m², 36 spaces, 1305 openings, 27.33 × 20.25 m.</li><li><a href=\"/building-types/hotel#plan-hotel-economy-b\">Economy B · Linear economy</a>: 623 m², 36 spaces, 1305 openings, 28.46 × 21.89 m.</li><li><a href=\"/building-types/hotel#plan-hotel-standard-a\">Standard A · Standard commercial</a>: 715 m², 36 spaces, 1305 openings, 32.2 × 22.21 m.</li><li><a href=\"/building-types/hotel#plan-hotel-standard-b\">Standard B · Courtyard standard</a>: 806 m², 36 spaces, 1305 openings, 35.34 × 22.8 m.</li><li><a href=\"/building-types/hotel#plan-hotel-luxury-a\">Luxury A · Premium commercial</a>: 930 m², 36 spaces, 1303 openings, 32.71 × 28.44 m.</li><li><a href=\"/building-types/hotel#plan-hotel-luxury-b\">Luxury B · L-shaped premium</a>: 1044 m², 36 spaces, 1305 openings, 36.12 × 28.9 m.</li></ul><h2><a href=\"/building-types/bar-lounge\">Bar and Lounge</a></h2><ul><li><a href=\"/building-types/bar-lounge#plan-bar-lounge-economy-a\">Economy A · Compact fit-out</a>: 91 m², 6 spaces, 19 openings, 11.1 × 8.22 m.</li><li><a href=\"/building-types/bar-lounge#plan-bar-lounge-economy-b\">Economy B · Linear economy</a>: 102 m², 6 spaces, 19 openings, 11.52 × 8.86 m.</li><li><a href=\"/building-types/bar-lounge#plan-bar-lounge-standard-a\">Standard A · Standard commercial</a>: 117 m², 6 spaces, 19 openings, 13.02 × 8.98 m.</li><li><a href=\"/building-types/bar-lounge#plan-bar-lounge-standard-b\">Standard B · Courtyard standard</a>: 131 m², 6 spaces, 19 openings, 14.28 × 9.21 m.</li><li><a href=\"/building-types/bar-lounge#plan-bar-lounge-luxury-a\">Luxury A · Premium commercial</a>: 152 m², 6 spaces, 18 openings, 13.21 × 11.48 m.</li><li><a href=\"/building-types/bar-lounge#plan-bar-lounge-luxury-b\">Luxury B · L-shaped premium</a>: 171 m², 6 spaces, 18 openings, 14.63 × 11.7 m.</li></ul><h2><a href=\"/building-types/event-hall\">Event Hall</a></h2><ul><li><a href=\"/building-types/event-hall#plan-event-hall-economy-a\">Economy A · Compact fit-out</a>: 332 m², 6 spaces, 24 openings, 21.16 × 15.67 m.</li><li><a href=\"/building-types/event-hall#plan-event-hall-economy-b\">Economy B · Linear economy</a>: 373 m², 6 spaces, 24 openings, 22.01 × 16.93 m.</li><li><a href=\"/building-types/event-hall#plan-event-hall-standard-a\">Standard A · Standard commercial</a>: 428 m², 6 spaces, 24 openings, 24.92 × 17.19 m.</li><li><a href=\"/building-types/event-hall#plan-event-hall-standard-b\">Standard B · Courtyard standard</a>: 482 m², 6 spaces, 24 openings, 27.32 × 17.63 m.</li><li><a href=\"/building-types/event-hall#plan-event-hall-luxury-a\">Luxury A · Premium commercial</a>: 557 m², 6 spaces, 24 openings, 25.3 × 22 m.</li><li><a href=\"/building-types/event-hall#plan-event-hall-luxury-b\">Luxury B · L-shaped premium</a>: 627 m², 6 spaces, 24 openings, 27.99 × 22.39 m.</li></ul><h2><a href=\"/building-types/laboratory\">Laboratory</a></h2><ul><li><a href=\"/building-types/laboratory#plan-laboratory-economy-a\">Economy A · Compact fit-out</a>: 76 m², 5 spaces, 18 openings, 10.11 × 7.49 m.</li><li><a href=\"/building-types/laboratory#plan-laboratory-economy-b\">Economy B · Linear economy</a>: 86 m², 5 spaces, 18 openings, 10.55 × 8.12 m.</li><li><a href=\"/building-types/laboratory#plan-laboratory-standard-a\">Standard A · Standard commercial</a>: 98 m², 5 spaces, 18 openings, 11.91 × 8.21 m.</li><li><a href=\"/building-types/laboratory#plan-laboratory-standard-b\">Standard B · Courtyard standard</a>: 110 m², 5 spaces, 18 openings, 13.05 × 8.42 m.</li><li><a href=\"/building-types/laboratory#plan-laboratory-luxury-a\">Luxury A · Premium commercial</a>: 127 m², 5 spaces, 18 openings, 12.1 × 10.52 m.</li><li><a href=\"/building-types/laboratory#plan-laboratory-luxury-b\">Luxury B · L-shaped premium</a>: 143 m², 5 spaces, 18 openings, 13.38 × 10.71 m.</li></ul><h2><a href=\"/building-types/library\">Library</a></h2><ul><li><a href=\"/building-types/library#plan-library-economy-a\">Economy A · Compact fit-out</a>: 137 m², 5 spaces, 21 openings, 13.6 × 10.07 m.</li><li><a href=\"/building-types/library#plan-library-economy-b\">Economy B · Linear economy</a>: 155 m², 5 spaces, 21 openings, 14.18 × 10.9 m.</li><li><a href=\"/building-types/library#plan-library-standard-a\">Standard A · Standard commercial</a>: 177 m², 5 spaces, 21 openings, 16.04 × 11.06 m.</li><li><a href=\"/building-types/library#plan-library-standard-b\">Standard B · Courtyard standard</a>: 200 m², 5 spaces, 21 openings, 17.6 × 11.35 m.</li><li><a href=\"/building-types/library#plan-library-luxury-a\">Luxury A · Premium commercial</a>: 230 m², 5 spaces, 21 openings, 16.27 × 14.15 m.</li><li><a href=\"/building-types/library#plan-library-luxury-b\">Luxury B · L-shaped premium</a>: 260 m², 5 spaces, 21 openings, 18.02 × 14.41 m.</li></ul><h2><a href=\"/building-types/hospital-ward\">Hospital Ward Block</a></h2><ul><li><a href=\"/building-types/hospital-ward#plan-hospital-ward-economy-a\">Economy A · Compact fit-out</a>: 316 m², 9 spaces, 61 openings, 20.64 × 15.29 m.</li><li><a href=\"/building-types/hospital-ward#plan-hospital-ward-economy-b\">Economy B · Linear economy</a>: 354 m², 9 spaces, 61 openings, 21.45 × 16.5 m.</li><li><a href=\"/building-types/hospital-ward#plan-hospital-ward-standard-a\">Standard A · Standard commercial</a>: 408 m², 9 spaces, 61 openings, 24.31 × 16.77 m.</li><li><a href=\"/building-types/hospital-ward#plan-hospital-ward-standard-b\">Standard B · Courtyard standard</a>: 458 m², 9 spaces, 61 openings, 26.66 × 17.2 m.</li><li><a href=\"/building-types/hospital-ward#plan-hospital-ward-luxury-a\">Luxury A · Premium commercial</a>: 529 m², 9 spaces, 61 openings, 24.67 × 21.45 m.</li><li><a href=\"/building-types/hospital-ward#plan-hospital-ward-luxury-b\">Luxury B · L-shaped premium</a>: 594 m², 9 spaces, 61 openings, 27.24 × 21.79 m.</li></ul><h2><a href=\"/building-types/hostel-block\">Hostel Block</a></h2><ul><li><a href=\"/building-types/hostel-block#plan-hostel-block-economy-a\">Economy A · Compact fit-out</a>: 236 m², 17 spaces, 243 openings, 8.8 × 27.25 m.</li><li><a href=\"/building-types/hostel-block#plan-hostel-block-economy-b\">Economy B · Linear economy</a>: 262 m², 17 spaces, 243 openings, 10.1 × 26.4 m.</li><li><a href=\"/building-types/hostel-block#plan-hostel-block-standard-a\">Standard A · Standard commercial</a>: 309 m², 17 spaces, 243 openings, 9 × 34.6 m.</li><li><a href=\"/building-types/hostel-block#plan-hostel-block-standard-b\">Standard B · Courtyard standard</a>: 341 m², 17 spaces, 243 openings, 10.3 × 33.4 m.</li><li><a href=\"/building-types/hostel-block#plan-hostel-block-luxury-a\">Luxury A · Premium commercial</a>: 410 m², 17 spaces, 243 openings, 9.25 × 44.35 m.</li><li><a href=\"/building-types/hostel-block#plan-hostel-block-luxury-b\">Luxury B · L-shaped premium</a>: 454 m², 17 spaces, 243 openings, 10.6 × 43 m.</li></ul><h2><a href=\"/building-types/community-hall\">Community Hall</a></h2><ul><li><a href=\"/building-types/community-hall#plan-community-hall-economy-a\">Economy A · Compact fit-out</a>: 169 m², 6 spaces, 23 openings, 15.13 × 11.2 m.</li><li><a href=\"/building-types/community-hall#plan-community-hall-economy-b\">Economy B · Linear economy</a>: 190 m², 6 spaces, 23 openings, 15.71 × 12.08 m.</li><li><a href=\"/building-types/community-hall#plan-community-hall-standard-a\">Standard A · Standard commercial</a>: 218 m², 6 spaces, 23 openings, 17.8 × 12.27 m.</li><li><a href=\"/building-types/community-hall#plan-community-hall-standard-b\">Standard B · Courtyard standard</a>: 245 m², 6 spaces, 23 openings, 19.5 × 12.58 m.</li><li><a href=\"/building-types/community-hall#plan-community-hall-luxury-a\">Luxury A · Premium commercial</a>: 284 m², 6 spaces, 23 openings, 18.07 × 15.72 m.</li><li><a href=\"/building-types/community-hall#plan-community-hall-luxury-b\">Luxury B · L-shaped premium</a>: 319 m², 6 spaces, 23 openings, 19.98 × 15.99 m.</li></ul><h2><a href=\"/building-types/workshop\">Workshop</a></h2><ul><li><a href=\"/building-types/workshop#plan-workshop-economy-a\">Economy A · Compact fit-out</a>: 91 m², 4 spaces, 13 openings, 11.08 × 8.21 m.</li><li><a href=\"/building-types/workshop#plan-workshop-economy-b\">Economy B · Linear economy</a>: 102 m², 4 spaces, 13 openings, 11.51 × 8.85 m.</li><li><a href=\"/building-types/workshop#plan-workshop-standard-a\">Standard A · Standard commercial</a>: 117 m², 4 spaces, 13 openings, 13.02 × 8.98 m.</li><li><a href=\"/building-types/workshop#plan-workshop-standard-b\">Standard B · Courtyard standard</a>: 132 m², 4 spaces, 13 openings, 14.28 × 9.22 m.</li><li><a href=\"/building-types/workshop#plan-workshop-luxury-a\">Luxury A · Premium commercial</a>: 152 m², 4 spaces, 13 openings, 13.22 × 11.49 m.</li><li><a href=\"/building-types/workshop#plan-workshop-luxury-b\">Luxury B · L-shaped premium</a>: 171 m², 4 spaces, 13 openings, 14.61 × 11.69 m.</li></ul><h2><a href=\"/building-types/factory-shed\">Factory Shed</a></h2><ul><li><a href=\"/building-types/factory-shed#plan-factory-shed-economy-a\">Economy A · Compact fit-out</a>: 514 m², 6 spaces, 22 openings, 26.35 × 19.52 m.</li><li><a href=\"/building-types/factory-shed#plan-factory-shed-economy-b\">Economy B · Linear economy</a>: 578 m², 6 spaces, 22 openings, 27.41 × 21.09 m.</li><li><a href=\"/building-types/factory-shed#plan-factory-shed-standard-a\">Standard A · Standard commercial</a>: 664 m², 6 spaces, 22 openings, 31.03 × 21.4 m.</li><li><a href=\"/building-types/factory-shed#plan-factory-shed-standard-b\">Standard B · Courtyard standard</a>: 747 m², 6 spaces, 22 openings, 34.03 × 21.96 m.</li><li><a href=\"/building-types/factory-shed#plan-factory-shed-luxury-a\">Luxury A · Premium commercial</a>: 862 m², 6 spaces, 22 openings, 31.48 × 27.37 m.</li><li><a href=\"/building-types/factory-shed#plan-factory-shed-luxury-b\">Luxury B · L-shaped premium</a>: 970 m², 6 spaces, 22 openings, 34.82 × 27.86 m.</li></ul><h2><a href=\"/building-types/cold-store\">Cold Store</a></h2><ul><li><a href=\"/building-types/cold-store#plan-cold-store-economy-a\">Economy A · Compact fit-out</a>: 51 m², 4 spaces, 11 openings, 8.31 × 6.15 m.</li><li><a href=\"/building-types/cold-store#plan-cold-store-economy-b\">Economy B · Linear economy</a>: 57 m², 4 spaces, 11 openings, 8.62 × 6.63 m.</li><li><a href=\"/building-types/cold-store#plan-cold-store-standard-a\">Standard A · Standard commercial</a>: 65 m², 4 spaces, 11 openings, 9.74 × 6.72 m.</li><li><a href=\"/building-types/cold-store#plan-cold-store-standard-b\">Standard B · Courtyard standard</a>: 74 m², 4 spaces, 11 openings, 10.68 × 6.89 m.</li><li><a href=\"/building-types/cold-store#plan-cold-store-luxury-a\">Luxury A · Premium commercial</a>: 85 m², 4 spaces, 11 openings, 9.88 × 8.59 m.</li><li><a href=\"/building-types/cold-store#plan-cold-store-luxury-b\">Luxury B · L-shaped premium</a>: 95 m², 4 spaces, 11 openings, 10.92 × 8.74 m.</li></ul><h2><a href=\"/building-types/poultry-pen\">Poultry Pen</a></h2><ul><li><a href=\"/building-types/poultry-pen#plan-poultry-pen-economy-a\">Economy A · Compact fit-out</a>: 178 m², 4 spaces, 13 openings, 15.52 × 11.5 m.</li><li><a href=\"/building-types/poultry-pen#plan-poultry-pen-economy-b\">Economy B · Linear economy</a>: 201 m², 4 spaces, 13 openings, 16.16 × 12.43 m.</li><li><a href=\"/building-types/poultry-pen#plan-poultry-pen-standard-a\">Standard A · Standard commercial</a>: 230 m², 4 spaces, 13 openings, 18.27 × 12.6 m.</li><li><a href=\"/building-types/poultry-pen#plan-poultry-pen-standard-b\">Standard B · Courtyard standard</a>: 259 m², 4 spaces, 13 openings, 20.03 × 12.92 m.</li><li><a href=\"/building-types/poultry-pen#plan-poultry-pen-luxury-a\">Luxury A · Premium commercial</a>: 299 m², 4 spaces, 13 openings, 18.55 × 16.13 m.</li><li><a href=\"/building-types/poultry-pen#plan-poultry-pen-luxury-b\">Luxury B · L-shaped premium</a>: 336 m², 4 spaces, 13 openings, 20.51 × 16.41 m.</li></ul>",
+    "structuredData": [
+      {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": "FRELUX building design plans",
+        "numberOfItems": 264,
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "name": "Office Suite: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/office-suite/#plan-office-suite-economy-a",
+            "position": 1
+          },
+          {
+            "@type": "ListItem",
+            "name": "Office Suite: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/office-suite/#plan-office-suite-economy-b",
+            "position": 2
+          },
+          {
+            "@type": "ListItem",
+            "name": "Office Suite: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/office-suite/#plan-office-suite-standard-a",
+            "position": 3
+          },
+          {
+            "@type": "ListItem",
+            "name": "Office Suite: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/office-suite/#plan-office-suite-standard-b",
+            "position": 4
+          },
+          {
+            "@type": "ListItem",
+            "name": "Office Suite: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/office-suite/#plan-office-suite-luxury-a",
+            "position": 5
+          },
+          {
+            "@type": "ListItem",
+            "name": "Office Suite: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/office-suite/#plan-office-suite-luxury-b",
+            "position": 6
+          },
+          {
+            "@type": "ListItem",
+            "name": "Shop Unit: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/shop-unit/#plan-shop-unit-economy-a",
+            "position": 7
+          },
+          {
+            "@type": "ListItem",
+            "name": "Shop Unit: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/shop-unit/#plan-shop-unit-economy-b",
+            "position": 8
+          },
+          {
+            "@type": "ListItem",
+            "name": "Shop Unit: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/shop-unit/#plan-shop-unit-standard-a",
+            "position": 9
+          },
+          {
+            "@type": "ListItem",
+            "name": "Shop Unit: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/shop-unit/#plan-shop-unit-standard-b",
+            "position": 10
+          },
+          {
+            "@type": "ListItem",
+            "name": "Shop Unit: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/shop-unit/#plan-shop-unit-luxury-a",
+            "position": 11
+          },
+          {
+            "@type": "ListItem",
+            "name": "Shop Unit: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/shop-unit/#plan-shop-unit-luxury-b",
+            "position": 12
+          },
+          {
+            "@type": "ListItem",
+            "name": "School Block: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/school-block/#plan-school-block-economy-a",
+            "position": 13
+          },
+          {
+            "@type": "ListItem",
+            "name": "School Block: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/school-block/#plan-school-block-economy-b",
+            "position": 14
+          },
+          {
+            "@type": "ListItem",
+            "name": "School Block: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/school-block/#plan-school-block-standard-a",
+            "position": 15
+          },
+          {
+            "@type": "ListItem",
+            "name": "School Block: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/school-block/#plan-school-block-standard-b",
+            "position": 16
+          },
+          {
+            "@type": "ListItem",
+            "name": "School Block: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/school-block/#plan-school-block-luxury-a",
+            "position": 17
+          },
+          {
+            "@type": "ListItem",
+            "name": "School Block: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/school-block/#plan-school-block-luxury-b",
+            "position": 18
+          },
+          {
+            "@type": "ListItem",
+            "name": "Clinic: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/clinic/#plan-clinic-economy-a",
+            "position": 19
+          },
+          {
+            "@type": "ListItem",
+            "name": "Clinic: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/clinic/#plan-clinic-economy-b",
+            "position": 20
+          },
+          {
+            "@type": "ListItem",
+            "name": "Clinic: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/clinic/#plan-clinic-standard-a",
+            "position": 21
+          },
+          {
+            "@type": "ListItem",
+            "name": "Clinic: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/clinic/#plan-clinic-standard-b",
+            "position": 22
+          },
+          {
+            "@type": "ListItem",
+            "name": "Clinic: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/clinic/#plan-clinic-luxury-a",
+            "position": 23
+          },
+          {
+            "@type": "ListItem",
+            "name": "Clinic: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/clinic/#plan-clinic-luxury-b",
+            "position": 24
+          },
+          {
+            "@type": "ListItem",
+            "name": "Warehouse: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/warehouse/#plan-warehouse-economy-a",
+            "position": 25
+          },
+          {
+            "@type": "ListItem",
+            "name": "Warehouse: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/warehouse/#plan-warehouse-economy-b",
+            "position": 26
+          },
+          {
+            "@type": "ListItem",
+            "name": "Warehouse: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/warehouse/#plan-warehouse-standard-a",
+            "position": 27
+          },
+          {
+            "@type": "ListItem",
+            "name": "Warehouse: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/warehouse/#plan-warehouse-standard-b",
+            "position": 28
+          },
+          {
+            "@type": "ListItem",
+            "name": "Warehouse: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/warehouse/#plan-warehouse-luxury-a",
+            "position": 29
+          },
+          {
+            "@type": "ListItem",
+            "name": "Warehouse: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/warehouse/#plan-warehouse-luxury-b",
+            "position": 30
+          },
+          {
+            "@type": "ListItem",
+            "name": "Guest House: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/guest-house/#plan-guest-house-economy-a",
+            "position": 31
+          },
+          {
+            "@type": "ListItem",
+            "name": "Guest House: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/guest-house/#plan-guest-house-economy-b",
+            "position": 32
+          },
+          {
+            "@type": "ListItem",
+            "name": "Guest House: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/guest-house/#plan-guest-house-standard-a",
+            "position": 33
+          },
+          {
+            "@type": "ListItem",
+            "name": "Guest House: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/guest-house/#plan-guest-house-standard-b",
+            "position": 34
+          },
+          {
+            "@type": "ListItem",
+            "name": "Guest House: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/guest-house/#plan-guest-house-luxury-a",
+            "position": 35
+          },
+          {
+            "@type": "ListItem",
+            "name": "Guest House: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/guest-house/#plan-guest-house-luxury-b",
+            "position": 36
+          },
+          {
+            "@type": "ListItem",
+            "name": "Place of Worship: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/place-of-worship/#plan-place-of-worship-economy-a",
+            "position": 37
+          },
+          {
+            "@type": "ListItem",
+            "name": "Place of Worship: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/place-of-worship/#plan-place-of-worship-economy-b",
+            "position": 38
+          },
+          {
+            "@type": "ListItem",
+            "name": "Place of Worship: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/place-of-worship/#plan-place-of-worship-standard-a",
+            "position": 39
+          },
+          {
+            "@type": "ListItem",
+            "name": "Place of Worship: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/place-of-worship/#plan-place-of-worship-standard-b",
+            "position": 40
+          },
+          {
+            "@type": "ListItem",
+            "name": "Place of Worship: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/place-of-worship/#plan-place-of-worship-luxury-a",
+            "position": 41
+          },
+          {
+            "@type": "ListItem",
+            "name": "Place of Worship: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/place-of-worship/#plan-place-of-worship-luxury-b",
+            "position": 42
+          },
+          {
+            "@type": "ListItem",
+            "name": "Mixed Use Block: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/mixed-use-block/#plan-mixed-use-block-economy-a",
+            "position": 43
+          },
+          {
+            "@type": "ListItem",
+            "name": "Mixed Use Block: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/mixed-use-block/#plan-mixed-use-block-economy-b",
+            "position": 44
+          },
+          {
+            "@type": "ListItem",
+            "name": "Mixed Use Block: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/mixed-use-block/#plan-mixed-use-block-standard-a",
+            "position": 45
+          },
+          {
+            "@type": "ListItem",
+            "name": "Mixed Use Block: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/mixed-use-block/#plan-mixed-use-block-standard-b",
+            "position": 46
+          },
+          {
+            "@type": "ListItem",
+            "name": "Mixed Use Block: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/mixed-use-block/#plan-mixed-use-block-luxury-a",
+            "position": 47
+          },
+          {
+            "@type": "ListItem",
+            "name": "Mixed Use Block: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/mixed-use-block/#plan-mixed-use-block-luxury-b",
+            "position": 48
+          },
+          {
+            "@type": "ListItem",
+            "name": "1 Bedroom Bungalow: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/1br-bungalow/#plan-1br-bungalow-economy-a",
+            "position": 49
+          },
+          {
+            "@type": "ListItem",
+            "name": "1 Bedroom Bungalow: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/1br-bungalow/#plan-1br-bungalow-economy-b",
+            "position": 50
+          },
+          {
+            "@type": "ListItem",
+            "name": "1 Bedroom Bungalow: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/1br-bungalow/#plan-1br-bungalow-standard-a",
+            "position": 51
+          },
+          {
+            "@type": "ListItem",
+            "name": "1 Bedroom Bungalow: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/1br-bungalow/#plan-1br-bungalow-standard-b",
+            "position": 52
+          },
+          {
+            "@type": "ListItem",
+            "name": "1 Bedroom Bungalow: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/1br-bungalow/#plan-1br-bungalow-luxury-a",
+            "position": 53
+          },
+          {
+            "@type": "ListItem",
+            "name": "1 Bedroom Bungalow: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/1br-bungalow/#plan-1br-bungalow-luxury-b",
+            "position": 54
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Bungalow: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/2br-bungalow/#plan-2br-bungalow-economy-a",
+            "position": 55
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Bungalow: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/2br-bungalow/#plan-2br-bungalow-economy-b",
+            "position": 56
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Bungalow: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/2br-bungalow/#plan-2br-bungalow-standard-a",
+            "position": 57
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Bungalow: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/2br-bungalow/#plan-2br-bungalow-standard-b",
+            "position": 58
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Bungalow: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/2br-bungalow/#plan-2br-bungalow-luxury-a",
+            "position": 59
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Bungalow: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/2br-bungalow/#plan-2br-bungalow-luxury-b",
+            "position": 60
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Bungalow: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/3br-bungalow/#plan-3br-bungalow-economy-a",
+            "position": 61
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Bungalow: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/3br-bungalow/#plan-3br-bungalow-economy-b",
+            "position": 62
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Bungalow: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/3br-bungalow/#plan-3br-bungalow-standard-a",
+            "position": 63
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Bungalow: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/3br-bungalow/#plan-3br-bungalow-standard-b",
+            "position": 64
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Bungalow: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/3br-bungalow/#plan-3br-bungalow-luxury-a",
+            "position": 65
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Bungalow: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/3br-bungalow/#plan-3br-bungalow-luxury-b",
+            "position": 66
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Bungalow: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/4br-bungalow/#plan-4br-bungalow-economy-a",
+            "position": 67
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Bungalow: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/4br-bungalow/#plan-4br-bungalow-economy-b",
+            "position": 68
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Bungalow: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/4br-bungalow/#plan-4br-bungalow-standard-a",
+            "position": 69
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Bungalow: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/4br-bungalow/#plan-4br-bungalow-standard-b",
+            "position": 70
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Bungalow: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/4br-bungalow/#plan-4br-bungalow-luxury-a",
+            "position": 71
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Bungalow: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/4br-bungalow/#plan-4br-bungalow-luxury-b",
+            "position": 72
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Duplex: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/2br-duplex/#plan-2br-duplex-economy-a",
+            "position": 73
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Duplex: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/2br-duplex/#plan-2br-duplex-economy-b",
+            "position": 74
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Duplex: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/2br-duplex/#plan-2br-duplex-standard-a",
+            "position": 75
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Duplex: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/2br-duplex/#plan-2br-duplex-standard-b",
+            "position": 76
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Duplex: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/2br-duplex/#plan-2br-duplex-luxury-a",
+            "position": 77
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Duplex: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/2br-duplex/#plan-2br-duplex-luxury-b",
+            "position": 78
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Duplex: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/3br-duplex/#plan-3br-duplex-economy-a",
+            "position": 79
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Duplex: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/3br-duplex/#plan-3br-duplex-economy-b",
+            "position": 80
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Duplex: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/3br-duplex/#plan-3br-duplex-standard-a",
+            "position": 81
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Duplex: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/3br-duplex/#plan-3br-duplex-standard-b",
+            "position": 82
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Duplex: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/3br-duplex/#plan-3br-duplex-luxury-a",
+            "position": 83
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Duplex: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/3br-duplex/#plan-3br-duplex-luxury-b",
+            "position": 84
+          },
+          {
+            "@type": "ListItem",
+            "name": "5 Bedroom Duplex: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/5br-duplex/#plan-5br-duplex-economy-a",
+            "position": 85
+          },
+          {
+            "@type": "ListItem",
+            "name": "5 Bedroom Duplex: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/5br-duplex/#plan-5br-duplex-economy-b",
+            "position": 86
+          },
+          {
+            "@type": "ListItem",
+            "name": "5 Bedroom Duplex: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/5br-duplex/#plan-5br-duplex-standard-a",
+            "position": 87
+          },
+          {
+            "@type": "ListItem",
+            "name": "5 Bedroom Duplex: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/5br-duplex/#plan-5br-duplex-standard-b",
+            "position": 88
+          },
+          {
+            "@type": "ListItem",
+            "name": "5 Bedroom Duplex: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/5br-duplex/#plan-5br-duplex-luxury-a",
+            "position": 89
+          },
+          {
+            "@type": "ListItem",
+            "name": "5 Bedroom Duplex: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/5br-duplex/#plan-5br-duplex-luxury-b",
+            "position": 90
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Terrace: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/2br-terrace/#plan-2br-terrace-economy-a",
+            "position": 91
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Terrace: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/2br-terrace/#plan-2br-terrace-economy-b",
+            "position": 92
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Terrace: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/2br-terrace/#plan-2br-terrace-standard-a",
+            "position": 93
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Terrace: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/2br-terrace/#plan-2br-terrace-standard-b",
+            "position": 94
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Terrace: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/2br-terrace/#plan-2br-terrace-luxury-a",
+            "position": 95
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Terrace: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/2br-terrace/#plan-2br-terrace-luxury-b",
+            "position": 96
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Terrace: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/3br-terrace/#plan-3br-terrace-economy-a",
+            "position": 97
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Terrace: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/3br-terrace/#plan-3br-terrace-economy-b",
+            "position": 98
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Terrace: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/3br-terrace/#plan-3br-terrace-standard-a",
+            "position": 99
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Terrace: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/3br-terrace/#plan-3br-terrace-standard-b",
+            "position": 100
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Terrace: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/3br-terrace/#plan-3br-terrace-luxury-a",
+            "position": 101
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Terrace: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/3br-terrace/#plan-3br-terrace-luxury-b",
+            "position": 102
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Terrace: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/4br-terrace/#plan-4br-terrace-economy-a",
+            "position": 103
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Terrace: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/4br-terrace/#plan-4br-terrace-economy-b",
+            "position": 104
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Terrace: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/4br-terrace/#plan-4br-terrace-standard-a",
+            "position": 105
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Terrace: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/4br-terrace/#plan-4br-terrace-standard-b",
+            "position": 106
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Terrace: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/4br-terrace/#plan-4br-terrace-luxury-a",
+            "position": 107
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Terrace: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/4br-terrace/#plan-4br-terrace-luxury-b",
+            "position": 108
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Semi-Detached: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/4br-semi-detached/#plan-4br-semi-detached-economy-a",
+            "position": 109
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Semi-Detached: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/4br-semi-detached/#plan-4br-semi-detached-economy-b",
+            "position": 110
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Semi-Detached: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/4br-semi-detached/#plan-4br-semi-detached-standard-a",
+            "position": 111
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Semi-Detached: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/4br-semi-detached/#plan-4br-semi-detached-standard-b",
+            "position": 112
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Semi-Detached: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/4br-semi-detached/#plan-4br-semi-detached-luxury-a",
+            "position": 113
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Semi-Detached: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/4br-semi-detached/#plan-4br-semi-detached-luxury-b",
+            "position": 114
+          },
+          {
+            "@type": "ListItem",
+            "name": "5 Bedroom Detached House: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/5br-detached/#plan-5br-detached-economy-a",
+            "position": 115
+          },
+          {
+            "@type": "ListItem",
+            "name": "5 Bedroom Detached House: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/5br-detached/#plan-5br-detached-economy-b",
+            "position": 116
+          },
+          {
+            "@type": "ListItem",
+            "name": "5 Bedroom Detached House: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/5br-detached/#plan-5br-detached-standard-a",
+            "position": 117
+          },
+          {
+            "@type": "ListItem",
+            "name": "5 Bedroom Detached House: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/5br-detached/#plan-5br-detached-standard-b",
+            "position": 118
+          },
+          {
+            "@type": "ListItem",
+            "name": "5 Bedroom Detached House: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/5br-detached/#plan-5br-detached-luxury-a",
+            "position": 119
+          },
+          {
+            "@type": "ListItem",
+            "name": "5 Bedroom Detached House: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/5br-detached/#plan-5br-detached-luxury-b",
+            "position": 120
+          },
+          {
+            "@type": "ListItem",
+            "name": "6 Bedroom Mansion: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/6br-mansion/#plan-6br-mansion-economy-a",
+            "position": 121
+          },
+          {
+            "@type": "ListItem",
+            "name": "6 Bedroom Mansion: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/6br-mansion/#plan-6br-mansion-economy-b",
+            "position": 122
+          },
+          {
+            "@type": "ListItem",
+            "name": "6 Bedroom Mansion: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/6br-mansion/#plan-6br-mansion-standard-a",
+            "position": 123
+          },
+          {
+            "@type": "ListItem",
+            "name": "6 Bedroom Mansion: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/6br-mansion/#plan-6br-mansion-standard-b",
+            "position": 124
+          },
+          {
+            "@type": "ListItem",
+            "name": "6 Bedroom Mansion: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/6br-mansion/#plan-6br-mansion-luxury-a",
+            "position": 125
+          },
+          {
+            "@type": "ListItem",
+            "name": "6 Bedroom Mansion: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/6br-mansion/#plan-6br-mansion-luxury-b",
+            "position": 126
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Penthouse: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/3br-penthouse/#plan-3br-penthouse-economy-a",
+            "position": 127
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Penthouse: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/3br-penthouse/#plan-3br-penthouse-economy-b",
+            "position": 128
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Penthouse: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/3br-penthouse/#plan-3br-penthouse-standard-a",
+            "position": 129
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Penthouse: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/3br-penthouse/#plan-3br-penthouse-standard-b",
+            "position": 130
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Penthouse: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/3br-penthouse/#plan-3br-penthouse-luxury-a",
+            "position": 131
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Penthouse: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/3br-penthouse/#plan-3br-penthouse-luxury-b",
+            "position": 132
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Maisonette: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/2br-maisonette/#plan-2br-maisonette-economy-a",
+            "position": 133
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Maisonette: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/2br-maisonette/#plan-2br-maisonette-economy-b",
+            "position": 134
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Maisonette: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/2br-maisonette/#plan-2br-maisonette-standard-a",
+            "position": 135
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Maisonette: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/2br-maisonette/#plan-2br-maisonette-standard-b",
+            "position": 136
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Maisonette: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/2br-maisonette/#plan-2br-maisonette-luxury-a",
+            "position": 137
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Maisonette: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/2br-maisonette/#plan-2br-maisonette-luxury-b",
+            "position": 138
+          },
+          {
+            "@type": "ListItem",
+            "name": "1 Bedroom Apartment: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/1br-apartment/#plan-1br-apartment-economy-a",
+            "position": 139
+          },
+          {
+            "@type": "ListItem",
+            "name": "1 Bedroom Apartment: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/1br-apartment/#plan-1br-apartment-economy-b",
+            "position": 140
+          },
+          {
+            "@type": "ListItem",
+            "name": "1 Bedroom Apartment: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/1br-apartment/#plan-1br-apartment-standard-a",
+            "position": 141
+          },
+          {
+            "@type": "ListItem",
+            "name": "1 Bedroom Apartment: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/1br-apartment/#plan-1br-apartment-standard-b",
+            "position": 142
+          },
+          {
+            "@type": "ListItem",
+            "name": "1 Bedroom Apartment: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/1br-apartment/#plan-1br-apartment-luxury-a",
+            "position": 143
+          },
+          {
+            "@type": "ListItem",
+            "name": "1 Bedroom Apartment: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/1br-apartment/#plan-1br-apartment-luxury-b",
+            "position": 144
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Apartment: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/2br-apartment/#plan-2br-apartment-economy-a",
+            "position": 145
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Apartment: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/2br-apartment/#plan-2br-apartment-economy-b",
+            "position": 146
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Apartment: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/2br-apartment/#plan-2br-apartment-standard-a",
+            "position": 147
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Apartment: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/2br-apartment/#plan-2br-apartment-standard-b",
+            "position": 148
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Apartment: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/2br-apartment/#plan-2br-apartment-luxury-a",
+            "position": 149
+          },
+          {
+            "@type": "ListItem",
+            "name": "2 Bedroom Apartment: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/2br-apartment/#plan-2br-apartment-luxury-b",
+            "position": 150
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Apartment: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/3br-apartment/#plan-3br-apartment-economy-a",
+            "position": 151
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Apartment: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/3br-apartment/#plan-3br-apartment-economy-b",
+            "position": 152
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Apartment: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/3br-apartment/#plan-3br-apartment-standard-a",
+            "position": 153
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Apartment: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/3br-apartment/#plan-3br-apartment-standard-b",
+            "position": 154
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Apartment: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/3br-apartment/#plan-3br-apartment-luxury-a",
+            "position": 155
+          },
+          {
+            "@type": "ListItem",
+            "name": "3 Bedroom Apartment: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/3br-apartment/#plan-3br-apartment-luxury-b",
+            "position": 156
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Townhouse: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/4br-townhouse/#plan-4br-townhouse-economy-a",
+            "position": 157
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Townhouse: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/4br-townhouse/#plan-4br-townhouse-economy-b",
+            "position": 158
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Townhouse: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/4br-townhouse/#plan-4br-townhouse-standard-a",
+            "position": 159
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Townhouse: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/4br-townhouse/#plan-4br-townhouse-standard-b",
+            "position": 160
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Townhouse: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/4br-townhouse/#plan-4br-townhouse-luxury-a",
+            "position": 161
+          },
+          {
+            "@type": "ListItem",
+            "name": "4 Bedroom Townhouse: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/4br-townhouse/#plan-4br-townhouse-luxury-b",
+            "position": 162
+          },
+          {
+            "@type": "ListItem",
+            "name": "Studio Apartment: Economy A · Compact starter",
+            "url": "https://freluxtools.com/building-types/studio/#plan-studio-economy-a",
+            "position": 163
+          },
+          {
+            "@type": "ListItem",
+            "name": "Studio Apartment: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/studio/#plan-studio-economy-b",
+            "position": 164
+          },
+          {
+            "@type": "ListItem",
+            "name": "Studio Apartment: Standard A · Standard family home",
+            "url": "https://freluxtools.com/building-types/studio/#plan-studio-standard-a",
+            "position": 165
+          },
+          {
+            "@type": "ListItem",
+            "name": "Studio Apartment: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/studio/#plan-studio-standard-b",
+            "position": 166
+          },
+          {
+            "@type": "ListItem",
+            "name": "Studio Apartment: Luxury A · Executive home",
+            "url": "https://freluxtools.com/building-types/studio/#plan-studio-luxury-a",
+            "position": 167
+          },
+          {
+            "@type": "ListItem",
+            "name": "Studio Apartment: Luxury B · L-shaped executive",
+            "url": "https://freluxtools.com/building-types/studio/#plan-studio-luxury-b",
+            "position": 168
+          },
+          {
+            "@type": "ListItem",
+            "name": "Restaurant: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/restaurant/#plan-restaurant-economy-a",
+            "position": 169
+          },
+          {
+            "@type": "ListItem",
+            "name": "Restaurant: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/restaurant/#plan-restaurant-economy-b",
+            "position": 170
+          },
+          {
+            "@type": "ListItem",
+            "name": "Restaurant: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/restaurant/#plan-restaurant-standard-a",
+            "position": 171
+          },
+          {
+            "@type": "ListItem",
+            "name": "Restaurant: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/restaurant/#plan-restaurant-standard-b",
+            "position": 172
+          },
+          {
+            "@type": "ListItem",
+            "name": "Restaurant: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/restaurant/#plan-restaurant-luxury-a",
+            "position": 173
+          },
+          {
+            "@type": "ListItem",
+            "name": "Restaurant: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/restaurant/#plan-restaurant-luxury-b",
+            "position": 174
+          },
+          {
+            "@type": "ListItem",
+            "name": "Supermarket: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/supermarket/#plan-supermarket-economy-a",
+            "position": 175
+          },
+          {
+            "@type": "ListItem",
+            "name": "Supermarket: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/supermarket/#plan-supermarket-economy-b",
+            "position": 176
+          },
+          {
+            "@type": "ListItem",
+            "name": "Supermarket: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/supermarket/#plan-supermarket-standard-a",
+            "position": 177
+          },
+          {
+            "@type": "ListItem",
+            "name": "Supermarket: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/supermarket/#plan-supermarket-standard-b",
+            "position": 178
+          },
+          {
+            "@type": "ListItem",
+            "name": "Supermarket: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/supermarket/#plan-supermarket-luxury-a",
+            "position": 179
+          },
+          {
+            "@type": "ListItem",
+            "name": "Supermarket: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/supermarket/#plan-supermarket-luxury-b",
+            "position": 180
+          },
+          {
+            "@type": "ListItem",
+            "name": "Showroom: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/showroom/#plan-showroom-economy-a",
+            "position": 181
+          },
+          {
+            "@type": "ListItem",
+            "name": "Showroom: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/showroom/#plan-showroom-economy-b",
+            "position": 182
+          },
+          {
+            "@type": "ListItem",
+            "name": "Showroom: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/showroom/#plan-showroom-standard-a",
+            "position": 183
+          },
+          {
+            "@type": "ListItem",
+            "name": "Showroom: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/showroom/#plan-showroom-standard-b",
+            "position": 184
+          },
+          {
+            "@type": "ListItem",
+            "name": "Showroom: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/showroom/#plan-showroom-luxury-a",
+            "position": 185
+          },
+          {
+            "@type": "ListItem",
+            "name": "Showroom: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/showroom/#plan-showroom-luxury-b",
+            "position": 186
+          },
+          {
+            "@type": "ListItem",
+            "name": "Pharmacy: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/pharmacy/#plan-pharmacy-economy-a",
+            "position": 187
+          },
+          {
+            "@type": "ListItem",
+            "name": "Pharmacy: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/pharmacy/#plan-pharmacy-economy-b",
+            "position": 188
+          },
+          {
+            "@type": "ListItem",
+            "name": "Pharmacy: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/pharmacy/#plan-pharmacy-standard-a",
+            "position": 189
+          },
+          {
+            "@type": "ListItem",
+            "name": "Pharmacy: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/pharmacy/#plan-pharmacy-standard-b",
+            "position": 190
+          },
+          {
+            "@type": "ListItem",
+            "name": "Pharmacy: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/pharmacy/#plan-pharmacy-luxury-a",
+            "position": 191
+          },
+          {
+            "@type": "ListItem",
+            "name": "Pharmacy: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/pharmacy/#plan-pharmacy-luxury-b",
+            "position": 192
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hotel: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/hotel/#plan-hotel-economy-a",
+            "position": 193
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hotel: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/hotel/#plan-hotel-economy-b",
+            "position": 194
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hotel: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/hotel/#plan-hotel-standard-a",
+            "position": 195
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hotel: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/hotel/#plan-hotel-standard-b",
+            "position": 196
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hotel: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/hotel/#plan-hotel-luxury-a",
+            "position": 197
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hotel: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/hotel/#plan-hotel-luxury-b",
+            "position": 198
+          },
+          {
+            "@type": "ListItem",
+            "name": "Bar and Lounge: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/bar-lounge/#plan-bar-lounge-economy-a",
+            "position": 199
+          },
+          {
+            "@type": "ListItem",
+            "name": "Bar and Lounge: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/bar-lounge/#plan-bar-lounge-economy-b",
+            "position": 200
+          },
+          {
+            "@type": "ListItem",
+            "name": "Bar and Lounge: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/bar-lounge/#plan-bar-lounge-standard-a",
+            "position": 201
+          },
+          {
+            "@type": "ListItem",
+            "name": "Bar and Lounge: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/bar-lounge/#plan-bar-lounge-standard-b",
+            "position": 202
+          },
+          {
+            "@type": "ListItem",
+            "name": "Bar and Lounge: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/bar-lounge/#plan-bar-lounge-luxury-a",
+            "position": 203
+          },
+          {
+            "@type": "ListItem",
+            "name": "Bar and Lounge: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/bar-lounge/#plan-bar-lounge-luxury-b",
+            "position": 204
+          },
+          {
+            "@type": "ListItem",
+            "name": "Event Hall: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/event-hall/#plan-event-hall-economy-a",
+            "position": 205
+          },
+          {
+            "@type": "ListItem",
+            "name": "Event Hall: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/event-hall/#plan-event-hall-economy-b",
+            "position": 206
+          },
+          {
+            "@type": "ListItem",
+            "name": "Event Hall: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/event-hall/#plan-event-hall-standard-a",
+            "position": 207
+          },
+          {
+            "@type": "ListItem",
+            "name": "Event Hall: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/event-hall/#plan-event-hall-standard-b",
+            "position": 208
+          },
+          {
+            "@type": "ListItem",
+            "name": "Event Hall: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/event-hall/#plan-event-hall-luxury-a",
+            "position": 209
+          },
+          {
+            "@type": "ListItem",
+            "name": "Event Hall: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/event-hall/#plan-event-hall-luxury-b",
+            "position": 210
+          },
+          {
+            "@type": "ListItem",
+            "name": "Laboratory: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/laboratory/#plan-laboratory-economy-a",
+            "position": 211
+          },
+          {
+            "@type": "ListItem",
+            "name": "Laboratory: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/laboratory/#plan-laboratory-economy-b",
+            "position": 212
+          },
+          {
+            "@type": "ListItem",
+            "name": "Laboratory: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/laboratory/#plan-laboratory-standard-a",
+            "position": 213
+          },
+          {
+            "@type": "ListItem",
+            "name": "Laboratory: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/laboratory/#plan-laboratory-standard-b",
+            "position": 214
+          },
+          {
+            "@type": "ListItem",
+            "name": "Laboratory: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/laboratory/#plan-laboratory-luxury-a",
+            "position": 215
+          },
+          {
+            "@type": "ListItem",
+            "name": "Laboratory: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/laboratory/#plan-laboratory-luxury-b",
+            "position": 216
+          },
+          {
+            "@type": "ListItem",
+            "name": "Library: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/library/#plan-library-economy-a",
+            "position": 217
+          },
+          {
+            "@type": "ListItem",
+            "name": "Library: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/library/#plan-library-economy-b",
+            "position": 218
+          },
+          {
+            "@type": "ListItem",
+            "name": "Library: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/library/#plan-library-standard-a",
+            "position": 219
+          },
+          {
+            "@type": "ListItem",
+            "name": "Library: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/library/#plan-library-standard-b",
+            "position": 220
+          },
+          {
+            "@type": "ListItem",
+            "name": "Library: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/library/#plan-library-luxury-a",
+            "position": 221
+          },
+          {
+            "@type": "ListItem",
+            "name": "Library: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/library/#plan-library-luxury-b",
+            "position": 222
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hospital Ward Block: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/hospital-ward/#plan-hospital-ward-economy-a",
+            "position": 223
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hospital Ward Block: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/hospital-ward/#plan-hospital-ward-economy-b",
+            "position": 224
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hospital Ward Block: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/hospital-ward/#plan-hospital-ward-standard-a",
+            "position": 225
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hospital Ward Block: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/hospital-ward/#plan-hospital-ward-standard-b",
+            "position": 226
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hospital Ward Block: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/hospital-ward/#plan-hospital-ward-luxury-a",
+            "position": 227
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hospital Ward Block: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/hospital-ward/#plan-hospital-ward-luxury-b",
+            "position": 228
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hostel Block: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/hostel-block/#plan-hostel-block-economy-a",
+            "position": 229
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hostel Block: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/hostel-block/#plan-hostel-block-economy-b",
+            "position": 230
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hostel Block: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/hostel-block/#plan-hostel-block-standard-a",
+            "position": 231
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hostel Block: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/hostel-block/#plan-hostel-block-standard-b",
+            "position": 232
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hostel Block: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/hostel-block/#plan-hostel-block-luxury-a",
+            "position": 233
+          },
+          {
+            "@type": "ListItem",
+            "name": "Hostel Block: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/hostel-block/#plan-hostel-block-luxury-b",
+            "position": 234
+          },
+          {
+            "@type": "ListItem",
+            "name": "Community Hall: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/community-hall/#plan-community-hall-economy-a",
+            "position": 235
+          },
+          {
+            "@type": "ListItem",
+            "name": "Community Hall: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/community-hall/#plan-community-hall-economy-b",
+            "position": 236
+          },
+          {
+            "@type": "ListItem",
+            "name": "Community Hall: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/community-hall/#plan-community-hall-standard-a",
+            "position": 237
+          },
+          {
+            "@type": "ListItem",
+            "name": "Community Hall: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/community-hall/#plan-community-hall-standard-b",
+            "position": 238
+          },
+          {
+            "@type": "ListItem",
+            "name": "Community Hall: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/community-hall/#plan-community-hall-luxury-a",
+            "position": 239
+          },
+          {
+            "@type": "ListItem",
+            "name": "Community Hall: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/community-hall/#plan-community-hall-luxury-b",
+            "position": 240
+          },
+          {
+            "@type": "ListItem",
+            "name": "Workshop: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/workshop/#plan-workshop-economy-a",
+            "position": 241
+          },
+          {
+            "@type": "ListItem",
+            "name": "Workshop: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/workshop/#plan-workshop-economy-b",
+            "position": 242
+          },
+          {
+            "@type": "ListItem",
+            "name": "Workshop: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/workshop/#plan-workshop-standard-a",
+            "position": 243
+          },
+          {
+            "@type": "ListItem",
+            "name": "Workshop: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/workshop/#plan-workshop-standard-b",
+            "position": 244
+          },
+          {
+            "@type": "ListItem",
+            "name": "Workshop: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/workshop/#plan-workshop-luxury-a",
+            "position": 245
+          },
+          {
+            "@type": "ListItem",
+            "name": "Workshop: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/workshop/#plan-workshop-luxury-b",
+            "position": 246
+          },
+          {
+            "@type": "ListItem",
+            "name": "Factory Shed: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/factory-shed/#plan-factory-shed-economy-a",
+            "position": 247
+          },
+          {
+            "@type": "ListItem",
+            "name": "Factory Shed: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/factory-shed/#plan-factory-shed-economy-b",
+            "position": 248
+          },
+          {
+            "@type": "ListItem",
+            "name": "Factory Shed: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/factory-shed/#plan-factory-shed-standard-a",
+            "position": 249
+          },
+          {
+            "@type": "ListItem",
+            "name": "Factory Shed: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/factory-shed/#plan-factory-shed-standard-b",
+            "position": 250
+          },
+          {
+            "@type": "ListItem",
+            "name": "Factory Shed: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/factory-shed/#plan-factory-shed-luxury-a",
+            "position": 251
+          },
+          {
+            "@type": "ListItem",
+            "name": "Factory Shed: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/factory-shed/#plan-factory-shed-luxury-b",
+            "position": 252
+          },
+          {
+            "@type": "ListItem",
+            "name": "Cold Store: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/cold-store/#plan-cold-store-economy-a",
+            "position": 253
+          },
+          {
+            "@type": "ListItem",
+            "name": "Cold Store: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/cold-store/#plan-cold-store-economy-b",
+            "position": 254
+          },
+          {
+            "@type": "ListItem",
+            "name": "Cold Store: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/cold-store/#plan-cold-store-standard-a",
+            "position": 255
+          },
+          {
+            "@type": "ListItem",
+            "name": "Cold Store: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/cold-store/#plan-cold-store-standard-b",
+            "position": 256
+          },
+          {
+            "@type": "ListItem",
+            "name": "Cold Store: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/cold-store/#plan-cold-store-luxury-a",
+            "position": 257
+          },
+          {
+            "@type": "ListItem",
+            "name": "Cold Store: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/cold-store/#plan-cold-store-luxury-b",
+            "position": 258
+          },
+          {
+            "@type": "ListItem",
+            "name": "Poultry Pen: Economy A · Compact fit-out",
+            "url": "https://freluxtools.com/building-types/poultry-pen/#plan-poultry-pen-economy-a",
+            "position": 259
+          },
+          {
+            "@type": "ListItem",
+            "name": "Poultry Pen: Economy B · Linear economy",
+            "url": "https://freluxtools.com/building-types/poultry-pen/#plan-poultry-pen-economy-b",
+            "position": 260
+          },
+          {
+            "@type": "ListItem",
+            "name": "Poultry Pen: Standard A · Standard commercial",
+            "url": "https://freluxtools.com/building-types/poultry-pen/#plan-poultry-pen-standard-a",
+            "position": 261
+          },
+          {
+            "@type": "ListItem",
+            "name": "Poultry Pen: Standard B · Courtyard standard",
+            "url": "https://freluxtools.com/building-types/poultry-pen/#plan-poultry-pen-standard-b",
+            "position": 262
+          },
+          {
+            "@type": "ListItem",
+            "name": "Poultry Pen: Luxury A · Premium commercial",
+            "url": "https://freluxtools.com/building-types/poultry-pen/#plan-poultry-pen-luxury-a",
+            "position": 263
+          },
+          {
+            "@type": "ListItem",
+            "name": "Poultry Pen: Luxury B · L-shaped premium",
+            "url": "https://freluxtools.com/building-types/poultry-pen/#plan-poultry-pen-luxury-b",
+            "position": 264
+          }
+        ]
+      }
+    ]
+  },
+  {
     "path": "/building-types/office-suite",
     "title": "Office Suite Room Sizes, Floor Area and Wall Area | FRELUX",
     "description": "Office Suite design plans: six layouts, two economy, two standard and two luxury, from 81 to 148 m², each priced stage by stage.",
