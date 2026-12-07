@@ -49,7 +49,9 @@ describe("researched programmes", () => {
     const standard = buildPlanSpecifications(type).find(
       (plan) => plan.tier === "standard" && plan.variant === "A",
     )!;
-    const master = standard.rooms.find((room) => room.name === "Master Bedroom")!;
+    const master = standard.rooms.find(
+      (room) => room.name === "Master Bedroom",
+    )!;
     // Researched at 4.0 x 4.0 m; the tier scale is the only change.
     expect(master.lengthM).toBeGreaterThanOrEqual(3.8);
     expect(master.widthM).toBeGreaterThanOrEqual(3.8);
@@ -71,6 +73,51 @@ describe("researched programmes", () => {
       for (const plan of buildPlanSpecifications(type)) {
         expect(plan.rooms.length, `${type.key} ${plan.id}`).toBeGreaterThan(3);
         expect(plan.floorAreaM2, plan.id).toBeGreaterThan(20);
+      }
+    }
+  });
+});
+
+/**
+ * The England space standard fixes a gross internal area per type, so a
+ * researched programme has to fit inside it. Rooms sum to just under the
+ * published figure, because the gross area also counts partitions, ducts and
+ * stair voids that are not rooms.
+ */
+describe("researched areas sit inside the published standard", () => {
+  const GIA: Record<string, number> = {
+    "1br-apartment": 50,
+    "2br-apartment": 70,
+    "3br-terrace": 93,
+    "4br-semi-detached": 106,
+    "5br-duplex": 119,
+    "3br-penthouse": 86,
+  };
+
+  it.each(Object.entries(GIA))("%s fits its published area", (key, area) => {
+    const entry = RESEARCHED_PROGRAMMES[key];
+    expect(entry, key).toBeTruthy();
+    const rooms = entry.rooms.reduce(
+      (total, room) => total + room.l * room.w * (room.quantity ?? 1),
+      0,
+    );
+    expect(rooms / area).toBeGreaterThanOrEqual(0.9);
+    expect(rooms / area).toBeLessThanOrEqual(1);
+  });
+
+  it("keeps every bedroom above the standard's minimum", () => {
+    for (const [key, entry] of Object.entries(RESEARCHED_PROGRAMMES)) {
+      for (const room of entry.rooms.filter(
+        (candidate) => candidate.spaceType === "bedroom",
+      )) {
+        const area = room.l * room.w;
+        // 11.5 m2 for a double, 7.5 m2 for a single; the narrowest bedroom
+        // dimension is 2.15 m for a single and 2.55 m for a double.
+        expect(area, `${key} ${room.label}`).toBeGreaterThanOrEqual(7.5);
+        expect(
+          Math.min(room.l, room.w),
+          `${key} ${room.label}`,
+        ).toBeGreaterThanOrEqual(2.15);
       }
     }
   });
