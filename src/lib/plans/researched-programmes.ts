@@ -317,7 +317,7 @@ export const RESEARCHED_PROGRAMMES: Record<string, ResearchedProgramme> = {
         doors: 1,
         windows: 0,
       }),
-      room("bedroom", "bedroom", "Sleeping Area", 3.4, 2.8, { windows: 1 }),
+      room("bedroom", "bedroom", "Sleeping Area", 3.5, 2.8, { windows: 1 }),
       room("living", "living_room", "Living Area", 3.6, 3.0, { windows: 2 }),
       room("kitchen", "kitchen", "Kitchen", 2.6, 2.2, { windows: 1 }),
       room("wet", "bathroom", "Shower Room", 2.2, 1.6),
