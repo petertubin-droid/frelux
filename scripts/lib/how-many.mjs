@@ -431,6 +431,30 @@ export const HOW_MANY = {
     q: "How much does a steel plate or bar weigh?",
     a: "Enter the shape and dimensions to get the cross section, volume, mass and mass per metre at 7,850 kg/m3 for carbon steel, with the expression printed beside the figure and exact inch, foot and pound conversions.",
   },
+  "/bolt-torque": {
+    q: "How much torque does a bolt take?",
+    a: "Enter the diameter, the property class and the nut factor to get the ISO 898 stress area, the proof stress, the preload in kilonewtons and the torque in newton metres, with the expression printed beside each figure.",
+  },
+  "/cladding": {
+    q: "How many cladding sheets do I need?",
+    a: "Enter the wall length and height, the sheet cover width, the sheet length, the end lap and a waste allowance to get the sheets across, the rows, the sheets before waste and the number to order.",
+  },
+  "/decking": {
+    q: "How many decking boards and joists do I need?",
+    a: "Enter the deck length and width, the board face width, the gap, the board length and the joist centres to get the rows, the boards to buy, the joist count, the joist timber and the screws.",
+  },
+  "/water-tank": {
+    q: "How big a water tank does my house need?",
+    a: "Enter the tank's internal dimensions, the occupants, the litres per person per day and the days of storage to get the capacity in litres, the requirement, the surplus and the days the tank covers.",
+  },
+  "/steel-unit-converter": {
+    q: "How do I convert steel units between metric and imperial?",
+    a: "Enter a plate thickness, a mass per metre or per foot, a length or a mass to convert between kg/m and lb/ft, kg and lb, metres and feet, and plate mass per square metre and square foot on their exact definitions.",
+  },
+  "/rate-analysis": {
+    q: "How do I build up a construction unit rate?",
+    a: "Enter the material, labour and plant cost per unit, the overhead and profit percentages and the quantity to get the direct cost, the overheads, the profit, the unit rate and the total, with every step printed.",
+  },
   "/section-properties": {
     q: "How do I find the second moment of area and the buckling load?",
     a: "Pick the section and its dimensions to get the area, second moment of area, section modulus and radius of gyration, then the column length and end condition give the effective length, slenderness and Euler critical load, with a note when the column yields before it buckles.",

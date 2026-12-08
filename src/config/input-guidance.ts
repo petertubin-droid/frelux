@@ -74,7 +74,28 @@ export type GuidanceKey =
   | "movement-joints"
   // Shared allowances
   | "waste-allowance"
-  | "render-thickness";
+  | "render-thickness"
+  // Bolted connections
+  | "bolt-diameter"
+  | "bolt-pitch"
+  | "bolt-property-class"
+  | "bolt-nut-factor"
+  // Cladding
+  | "cladding-cover-width"
+  | "cladding-end-lap"
+  // Decking
+  | "deck-board-width"
+  | "deck-gap"
+  | "deck-joist-spacing"
+  // Water storage
+  | "tank-occupants"
+  | "tank-litres-per-person"
+  | "tank-days-storage"
+  // Rate build-up
+  | "rate-overhead-pct"
+  | "rate-profit-pct"
+  // Steel sections
+  | "steel-mass-per-metre";
 
 export interface FieldGuidance {
   key: GuidanceKey;
@@ -511,6 +532,114 @@ export const INPUT_GUIDANCE: Record<GuidanceKey, FieldGuidance> = {
     example:
       "A single storey block wall on a strip footing is commonly in the tens of kN per metre; a two storey column load is far larger.",
     why: "It is the other half of the footing size calculation. A load taken from the wrong floor, or per foot instead of per metre, changes the footing.",
+  },
+
+  "bolt-diameter": {
+    key: "bolt-diameter",
+    label: "Bolt diameter",
+    what: "The nominal thread diameter of the bolt, the size it is called by rather than the width across the flats.",
+    example: "An M20 bolt: enter 20.",
+    why: "The stress area, and so the preload, is derived from this diameter and the pitch.",
+  },
+  "bolt-pitch": {
+    key: "bolt-pitch",
+    label: "Thread pitch",
+    what: "The distance between adjacent threads. Leave it blank for the standard coarse pitch of that diameter.",
+    example: "M20 coarse is 2.5 mm; a fine M20 x 1.5 would be entered as 1.5.",
+  },
+  "bolt-property-class": {
+    key: "bolt-property-class",
+    label: "Property class",
+    what: "The strength grade stamped on the bolt head, which sets its proof stress.",
+    example: "8.8 is the common structural grade; 10.9 is high strength.",
+    why: "Two bolts of the same size carry very different loads at 4.6 and 10.9.",
+  },
+  "bolt-nut-factor": {
+    key: "bolt-nut-factor",
+    label: "Nut factor",
+    what: "The friction factor that turns preload into torque. It depends on lubrication, not on the bolt.",
+    example: "0.20 as-received, 0.16 waxed, 0.12 lubricated.",
+    why: "Assuming 0.20 on a lubricated bolt over-torques the joint.",
+    typical: "0.2",
+  },
+  "cladding-cover-width": {
+    key: "cladding-cover-width",
+    label: "Cover width",
+    what: "The width one sheet actually covers once its side lap is made, not its overall width.",
+    example: "A 1,000 mm sheet with a 40 mm side lap covers 960 mm.",
+    typical: "1000",
+  },
+  "cladding-end-lap": {
+    key: "cladding-end-lap",
+    label: "End lap",
+    what: "The overlap where one sheet meets the next in a vertical run.",
+    example: "150 mm is common for a roof pitch above 15 degrees.",
+    typical: "150",
+  },
+  "deck-board-width": {
+    key: "deck-board-width",
+    label: "Board face width",
+    what: "The visible face width of one decking board, before the gap.",
+    example: "A 145 mm board: enter 145.",
+    typical: "145",
+  },
+  "deck-gap": {
+    key: "deck-gap",
+    label: "Gap between boards",
+    what: "The drainage and expansion gap left between board edges.",
+    example: "5 mm for dry timber, 3 mm for wet timber that will shrink.",
+    typical: "5",
+  },
+  "deck-joist-spacing": {
+    key: "deck-joist-spacing",
+    label: "Joist centres",
+    what: "The distance from the centre of one joist to the next.",
+    example: "400 mm is standard for a domestic deck.",
+    typical: "400",
+  },
+  "tank-occupants": {
+    key: "tank-occupants",
+    label: "Occupants",
+    what: "The number of people the stored water has to serve.",
+    example: "A household of five: enter 5.",
+    typical: "5",
+  },
+  "tank-litres-per-person": {
+    key: "tank-litres-per-person",
+    label: "Litres per person per day",
+    what: "The daily water use assumed per person, covering drinking, cooking, washing and sanitation.",
+    example:
+      "120 litres is a common design figure where there is piped supply.",
+    why: "The whole requirement is this figure multiplied by people and days.",
+    typical: "120",
+  },
+  "tank-days-storage": {
+    key: "tank-days-storage",
+    label: "Days of storage",
+    what: "How many days of normal use the tank has to cover between deliveries or supply interruptions.",
+    example: "Two days where a tanker can reach you; more where it cannot.",
+    typical: "2",
+  },
+  "rate-overhead-pct": {
+    key: "rate-overhead-pct",
+    label: "Overheads",
+    what: "Site overheads and administration as a percentage of the direct cost.",
+    example: "10 percent covers supervision, site power and small plant.",
+    typical: "10",
+  },
+  "rate-profit-pct": {
+    key: "rate-profit-pct",
+    label: "Profit",
+    what: "The margin added on top of direct cost plus overheads.",
+    example: "10 percent is a common tender margin on building work.",
+    typical: "10",
+  },
+  "steel-mass-per-metre": {
+    key: "steel-mass-per-metre",
+    label: "Mass per metre",
+    what: "The mass of one metre of the section, as published in the section tables.",
+    example: "A 203 x 133 x 30 UB is 30 kg/m: enter 30.",
+    typical: "30",
   },
 };
 

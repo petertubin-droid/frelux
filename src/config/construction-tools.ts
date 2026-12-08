@@ -638,7 +638,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
   },
   {
     slug: "septic-sizing-calculator",
-    seoDescription: "Work out preliminary septic tank working and total volumes, plus an indicative soakaway absorption area, from explicit local design inputs.",
+    seoDescription:
+      "Work out preliminary septic tank working and total volumes, plus an indicative soakaway absorption area, from explicit local design inputs.",
     seoTitle: "Septic Tank & Soakaway Size Calculator | FRELUX",
     title: "Septic & Soakaway Worksheet",
     category: "services",
@@ -692,7 +693,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
   },
   {
     slug: "temporary-works-calculator",
-    seoDescription: "Estimate formwork contact area, plywood sheet allowance and a simplified scaffold grid from your element dimensions.",
+    seoDescription:
+      "Estimate formwork contact area, plywood sheet allowance and a simplified scaffold grid from your element dimensions.",
     seoTitle: "Formwork Calculator: Contact Area & Plywood Sheets | FRELUX",
     title: "Formwork & Temporary Works",
     category: "structure",
@@ -789,8 +791,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "A complete material schedule and cost for the whole structure.",
     eyebrow: "Foundation to roof",
     lede: "Foundation, block walls, structural frame and roof in one estimate, with engineer-ready material schedules and a verified price book behind every rate.",
-    seoTitle:
-      "Building Cost Calculator: Foundation to Roof | FRELUX",
+    seoTitle: "Building Cost Calculator: Foundation to Roof | FRELUX",
     seoDescription:
       "Estimate what it costs to build: blocks, concrete, steel, roofing and more from foundation to roof, at local rates. A planning estimate to check locally.",
     to: "/build-to-roof-estimator",
@@ -832,6 +833,108 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     seoTitle: "Steel Weight Calculator: Plate, Bar, Angle and Pipe",
     seoDescription:
       "Weight of a steel plate, bar, angle or pipe from its dimensions at 7,850 kg/m3, with mass per metre and exact inch, foot and pound conversions.",
+  },
+  {
+    slug: "bolt-torque",
+    title: "Bolt Torque",
+    category: "structure",
+    audience: "engineers",
+    icon: Ruler,
+    does: "Turn a bolt property class into the preload it carries and the torque that produces it, on the ISO 898 stress area.",
+    enters:
+      "Nominal diameter, an optional pitch, the property class and the nut factor, which defaults to 0.20 for as-received steel.",
+    gets: "Stress area, proof stress, preload in kilonewtons and torque in newton metres, with the expression behind each and the friction assumption stated.",
+    heading: "Bolt Torque",
+    to: "/bolt-torque",
+    lede: "The torque a bolt actually takes, derived from its thread and class rather than copied from a chart.",
+    seoTitle: "Bolt Torque Calculator: Preload from ISO 898 Stress Area",
+    seoDescription:
+      "Torque and preload for metric bolts from the ISO 898 stress area, property class proof stress and nut factor, with the expression printed.",
+  },
+  {
+    slug: "cladding",
+    title: "Cladding Sheets",
+    category: "finishes",
+    audience: "builders",
+    icon: Layers,
+    does: "Count the sheets a wall needs from its cover width, sheet length, end lap and waste, instead of dividing areas and hoping.",
+    enters:
+      "Wall length and height, the sheet cover width after side lap, the sheet length as bought, the end lap and a waste allowance.",
+    gets: "Wall area, sheets across, rows, sheets before and after waste, and the effective sheet length each row is divided by.",
+    heading: "Cladding Sheets",
+    to: "/cladding",
+    lede: "How many cladding sheets to order for a wall, counted sheet by sheet.",
+    seoTitle: "Cladding Sheet Calculator: Sheets, Rows and Waste",
+    seoDescription:
+      "Count cladding sheets for a wall from cover width, sheet length, end lap and waste, with sheets across, rows and the order quantity.",
+  },
+  {
+    slug: "decking",
+    title: "Decking Takeoff",
+    category: "finishes",
+    audience: "builders",
+    icon: Square,
+    does: "Count decking boards, joists, joist timber and screws from the deck size, board face width, gap and joist centres.",
+    enters:
+      "Deck length and width, board face width, the gap between boards, board length as bought, joist centres and waste.",
+    gets: "Deck area, rows and boards per row, boards to buy, joist count, joist timber length and the screw count, with each expression.",
+    heading: "Decking Takeoff",
+    to: "/decking",
+    lede: "Boards, joists and fixings for a timber deck, counted from the deck itself.",
+    seoTitle: "Decking Calculator: Boards, Joists and Screws",
+    seoDescription:
+      "Decking material takeoff from deck size, board width, gap and joist centres: boards to buy, joist count, joist timber and screws.",
+  },
+  {
+    slug: "water-tank",
+    title: "Water Tank Sizing",
+    category: "services",
+    audience: "homeowners",
+    icon: Droplets,
+    does: "Size a water tank against demand: what a rectangular or cylindrical tank holds, and how many days it covers for the household.",
+    enters:
+      "Tank internal dimensions, occupants, litres per person per day and the days of storage the tank has to cover.",
+    gets: "Capacity in litres, the requirement, the surplus or shortfall, days covered and whether the tank is sufficient.",
+    heading: "Water Tank Sizing",
+    to: "/water-tank",
+    lede: "Whether a tank is the right size for the household, in litres and days.",
+    seoTitle: "Water Tank Size Calculator: Capacity and Days of Storage",
+    seoDescription:
+      "Size a water tank from its internal dimensions and household demand in litres per person per day, with days of storage covered.",
+  },
+  {
+    slug: "steel-unit-converter",
+    title: "Steel Unit Converter",
+    category: "structure",
+    audience: "engineers",
+    icon: Ruler,
+    does: "Convert steel between the units a schedule mixes: mass per metre and per foot, plate mass per square metre and per square foot, lengths and masses.",
+    enters:
+      "Plate thickness, mass per metre, mass per foot, a length in metres or feet and a mass in kilograms or pounds.",
+    gets: "Every conversion on its exact definition, with the plate figure at 7,850 kg/m3 and the expression beside it.",
+    heading: "Steel Unit Converter",
+    to: "/steel-unit-converter",
+    lede: "Metres, feet, kilograms and pounds, on the definitions rather than an approximation.",
+    seoTitle: "Steel Unit Converter: kg/m, lb/ft, Plate Weight",
+    seoDescription:
+      "Convert steel mass and length units exactly: kg/m to lb/ft, plate mass per square metre and foot, metres to feet and kilograms to pounds.",
+  },
+  {
+    slug: "rate-analysis",
+    title: "Rate Analysis",
+    category: "pro",
+    audience: "builders",
+    icon: Percent,
+    does: "Build a unit rate from material, labour and plant, then apply overheads and profit in the order a bill of quantities expects.",
+    enters:
+      "Material, labour and plant per unit, overhead and profit percentages, and the quantity to price.",
+    gets: "Direct cost, overheads, profit, the unit rate, the total for the quantity and the build-up line by line.",
+    heading: "Rate Analysis",
+    to: "/rate-analysis",
+    lede: "A unit rate that shows its parts, so a client can audit it.",
+    seoTitle: "Rate Analysis Calculator: Material, Labour, Overheads, Profit",
+    seoDescription:
+      "Build a construction unit rate from material, labour and plant, apply overheads and profit, and price the quantity, with every step shown.",
   },
   {
     slug: "us-framing-drywall",
@@ -1386,7 +1489,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
   },
   {
     slug: "reinforcement",
-    seoDescription: "Calculate rebar lengths, steel weight in tonnes and binding wire for structural elements, with the cost of the steel at your market's rates.",
+    seoDescription:
+      "Calculate rebar lengths, steel weight in tonnes and binding wire for structural elements, with the cost of the steel at your market's rates.",
     seoTitle: "Rebar Calculator: Steel Tonnage & Binding Wire | FRELUX",
     title: "Reinforcement / Steel",
     category: "structure",

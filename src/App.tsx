@@ -676,6 +676,12 @@ const SteelBeamEstimator = lazy(() => import("@/pages/SteelBeamEstimator"));
 const BeamAnalysis = lazy(() => import("@/pages/BeamAnalysis"));
 const SectionProperties = lazy(() => import("@/pages/SectionProperties"));
 const SteelWeight = lazy(() => import("@/pages/SteelWeight"));
+const BoltTorque = lazy(() => import("@/pages/BoltTorque"));
+const CladdingSheets = lazy(() => import("@/pages/CladdingSheets"));
+const DeckingTakeoff = lazy(() => import("@/pages/DeckingTakeoff"));
+const WaterTankSizing = lazy(() => import("@/pages/WaterTankSizing"));
+const SteelUnitConverter = lazy(() => import("@/pages/SteelUnitConverter"));
+const RateAnalysis = lazy(() => import("@/pages/RateAnalysis"));
 const UsFramingTakeoff = lazy(() => import("@/pages/UsFramingTakeoff"));
 const StormwaterSoakaway = lazy(() => import("@/pages/StormwaterSoakaway"));
 const AirConditioningLoad = lazy(() => import("@/pages/AirConditioningLoad"));
@@ -2524,6 +2530,21 @@ export default function App() {
                           element={<SectionProperties />}
                         />
                         <Route path="/steel-weight" element={<SteelWeight />} />
+                        <Route path="/bolt-torque" element={<BoltTorque />} />
+                        <Route path="/cladding" element={<CladdingSheets />} />
+                        <Route path="/decking" element={<DeckingTakeoff />} />
+                        <Route
+                          path="/water-tank"
+                          element={<WaterTankSizing />}
+                        />
+                        <Route
+                          path="/steel-unit-converter"
+                          element={<SteelUnitConverter />}
+                        />
+                        <Route
+                          path="/rate-analysis"
+                          element={<RateAnalysis />}
+                        />
                         <Route
                           path="/us-framing-drywall"
                           element={<UsFramingTakeoff />}
