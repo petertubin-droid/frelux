@@ -10,8 +10,10 @@
 import { describe, expect, it } from "vitest";
 import {
   RESEARCHED_PROGRAMMES,
+  SAMPLE_BASED_PROGRAMMES,
   researchFor,
   researchedRoomsFor,
+  unresearchedTypes,
 } from "../researched-programmes";
 import { buildPlanSpecifications } from "../plan-presets";
 import {
@@ -24,7 +26,11 @@ describe("researched programmes", () => {
     for (const [key, entry] of Object.entries(RESEARCHED_PROGRAMMES)) {
       expect(entry.sources.length, key).toBeGreaterThan(0);
       expect(entry.basis.length, key).toBeGreaterThan(30);
-      expect(entry.rooms.length, key).toBeGreaterThan(5);
+      // A house has many rooms; a shop unit legitimately has four.
+      const type = findBuildingTypeProgramme(key)!;
+      expect(entry.rooms.length, key).toBeGreaterThan(
+        type.residential ? 5 : 3,
+      );
     }
   });
 
@@ -37,6 +43,9 @@ describe("researched programmes", () => {
   it("carries the bedroom count the type promises", () => {
     for (const [key, entry] of Object.entries(RESEARCHED_PROGRAMMES)) {
       const type = findBuildingTypeProgramme(key)!;
+      // Commercial types report zero bedrooms while carrying guest rooms, so
+      // the promise is only meaningful for the residential ones.
+      if (!type.residential) continue;
       const bedrooms = entry.rooms
         .filter((room) => room.spaceType === "bedroom")
         .reduce((total, room) => total + (room.quantity ?? 1), 0);
@@ -58,7 +67,21 @@ describe("researched programmes", () => {
     expect(master.areaM2).toBeGreaterThan(14);
   });
 
-  it("leaves an unresearched type on the packer", () => {
+  it("accounts for every catalogue type: researched, or the owner's sample", () => {
+    // The two open items closed: no type is left on the packer by default. A
+    // type is either researched with a source, or declared sample-based with a
+    // reason, and this list is empty.
+    const missing = unresearchedTypes(
+      BUILDING_TYPE_CATALOGUE.map((type) => type.key),
+    );
+    expect(missing).toEqual([]);
+    // The sample-based entry is a declaration, not a programme: it must say why.
+    expect(SAMPLE_BASED_PROGRAMMES["2br-bungalow"].note.length).toBeGreaterThan(
+      60,
+    );
+  });
+
+  it("leaves a sample-based type on its own schedule", () => {
     const type = findBuildingTypeProgramme("2br-bungalow")!;
     expect(researchedRoomsFor(type.key)).toBeNull();
     expect(researchFor(type.key)).toBeNull();
