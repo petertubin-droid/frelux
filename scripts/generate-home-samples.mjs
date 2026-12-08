@@ -16,6 +16,7 @@ import {
   buildHomeSamples,
 } from "@/lib/home/bungalow-sample";
 import { buildBuildingCostTable } from "@/lib/home/building-cost-table";
+import { buildPlanPresetsBlock } from "@/lib/home/plan-presets-strip";
 import { buildPriceStrip } from "@/lib/home/price-index-strip";
 
 const sample = buildHomeSamples();
@@ -203,6 +204,26 @@ const html = `<h2>What a 2 bedroom bungalow costs: worked examples</h2>
 <p>Paint takeoff: ${sample.paint.areaM2} m², two coats, assumed coverage 10 m²/L: ${sample.paint.litres} L, or ${sample.paint.pails} × 20 L pails.</p>
 <p><small>Quantities are engine estimates, not a quotation. FRELUX Matt (20 L, ₦50,000) and Satin (20 L, ₦100,000) prices were supplied by the owner and are not independently verified; paint coverage is an assumption. Missing rates or engineering quantities are not estimated. Confirm sizes and rates with your supplier before ordering.</small></p>`;
 
+const planBlock = buildPlanPresetsBlock();
+
+const planPresetsHtml =
+  `<h2>Start from a building plan, then price it</h2>` +
+  `<p>Each plan is a full room schedule the estimators read directly, so opening one loads the same building the takeoff prices. ` +
+  `<a href="/design-plans/">Compare every plan on the site</a>, or <a href="/plan-studio/">open the Plan Studio</a> to change a room, a wall or a dimension, or draw one from nothing.</p>` +
+  `<ul>` +
+  planBlock.plans
+    .map(
+      (plan) =>
+        `<li><a href="${escape(plan.href)}">${escape(plan.typeLabel)}: ${escape(plan.name)}</a> ` +
+        `- ${plan.floorAreaM2.toFixed(1)} m2, ${plan.roomCount} rooms` +
+        (plan.bedrooms > 0
+          ? `, ${plan.bedrooms} ${plan.bedrooms === 1 ? "bedroom" : "bedrooms"}`
+          : "") +
+        `, ${plan.storeys} ${plan.storeys === 1 ? "storey" : "storeys"}.</li>`,
+    )
+    .join("") +
+  `</ul>`;
+
 const data = {
   generatedBy: "scripts/generate-home-samples.mjs",
   market: sample.market,
@@ -260,6 +281,10 @@ const file = `// GENERATED — do not edit by hand.
 // disagree.
 
 export const HOME_SAMPLES = ${JSON.stringify(data, null, 2)};
+
+export const HOME_PLAN_PRESETS_HTML = ${JSON.stringify(planPresetsHtml)};
+
+export const HOME_PLAN_PRESETS = ${JSON.stringify(planBlock.plans, null, 2)};
 
 export const HOME_SAMPLES_HTML = ${JSON.stringify(html)};
 

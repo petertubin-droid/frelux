@@ -2,6 +2,9 @@ import Hero from "@/components/home/Hero";
 import FlagshipToolsSection from "@/components/home/FlagshipToolsSection";
 import HowItWorks from "@/components/home/HowItWorks";
 const WorkedSamples = lazy(() => import("@/components/home/WorkedSamples"));
+const PlanPresetsStrip = lazy(
+  () => import("@/components/home/PlanPresetsStrip"),
+);
 const PriceIndexStrip = lazy(() => import("@/components/home/PriceIndexStrip"));
 const BuildingCostTable = lazy(
   () => import("@/components/home/BuildingCostTable"),
@@ -207,6 +210,10 @@ export default function Home() {
           full directory. */}
       <Suspense fallback={<SectionSkeleton minHeight={520} />}>
         <WorkedSamples />
+
+        {/* The plans behind those prices: a visitor can see what the same
+            bungalow is laid out as, and open it in the estimator. */}
+        <PlanPresetsStrip />
       </Suspense>
 
       {/* The directory, in the order a building is built: ground to handover. */}
