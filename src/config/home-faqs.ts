@@ -30,7 +30,7 @@ export const HOME_FAQS: HomeFaq[] = [
     question:
       "What makes FRELUXTOOLS different from a standard online construction calculator?",
     answer:
-      "A standard calculator answers one question about one trade. FRELUXTOOLS holds 100+ calculators covering structure, formwork and props, MEP, external works and finishes, all reading from the same market price book, so the quantities from one tool can go straight into a priced Bill of Quantities, a verified quote a client can check with a QR code, and the site expense ledger. Every estimate shows its working, and a figure the product cannot verify is shown as unpriced rather than guessed.",
+      "A standard calculator answers one question about one trade. FRELUXTOOLS holds 110+ calculators covering structure, formwork and props, MEP, external works and finishes, all reading from the same market price book, so the quantities from one tool can go straight into a priced Bill of Quantities, a verified quote a client can check with a QR code, and the site expense ledger. Every estimate shows its working, and a figure the product cannot verify is shown as unpriced rather than guessed.",
   },
   {
     question:

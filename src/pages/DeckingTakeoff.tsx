@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import AdSlot from "@/components/ui/AdSlot";
 import Container from "@/components/ui/Container";
 import ToolShell from "@/components/tools/ToolShell";
+import { ShareEstimateButton } from "@/components/ShareEstimateButton";
 import { FieldHelper } from "@/components/calculators/InputHelper";
 import { deckingTakeoff } from "@/lib/engineering/decking";
 
@@ -206,6 +207,44 @@ export default function DeckingTakeoff() {
                     <li key={line}>{line}</li>
                   ))}
                 </ol>
+
+                <ShareEstimateButton
+                  showPdf
+                  className="mt-4"
+                  estimate={{
+                    kind: "Decking Takeoff",
+                    summaryLines: [
+                      {
+                        label: "Deck area",
+                        value: `${computed.result.deck_area_m2.toFixed(2)} m2`,
+                      },
+                      {
+                        label: "Boards to buy",
+                        value: String(computed.result.boards_with_waste),
+                      },
+                      {
+                        label: "Joists",
+                        value: String(computed.result.joists),
+                      },
+                    ],
+                    lineItems: [
+                      {
+                        description: "Decking boards",
+                        quantity: `${computed.result.boards_with_waste} boards`,
+                      },
+                      {
+                        description: "Joists",
+                        quantity: `${computed.result.joists} at ${computed.result.joist_length_m.toFixed(2)} m`,
+                      },
+                      {
+                        description: "Screws",
+                        quantity: String(computed.result.screws),
+                      },
+                    ],
+                    totals: [],
+                    link: "/decking",
+                  }}
+                />
               </section>
             )}
 
