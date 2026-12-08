@@ -32,6 +32,9 @@ import {
   formatArea,
   formatLength,
   getStoredUnitSystem,
+  inputToMetres,
+  inputUnitLabel,
+  metresToInput,
 } from "@/lib/international/units-display";
 
 interface PlanEditorProps {
@@ -86,10 +89,17 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
     marketCode: marketCode || market.marketCode,
   });
 
+  /**
+   * The field shows the visitor's unit and the document stores metres, so the
+   * typed number is converted on the way in. An imperial visitor typing 13 ft
+   * stores 3.96 m rather than 13 m.
+   */
   const set = (index: number, key: "lengthM" | "widthM", raw: string) => {
     const value = Number(raw);
     if (!Number.isFinite(value)) return;
-    setEdited((current) => editRoom(current, index, { [key]: value }));
+    setEdited((current) =>
+      editRoom(current, index, { [key]: inputToMetres(value) }),
+    );
   };
 
   // The estimator reads a preset, so the edited rooms are handed over as the
@@ -132,13 +142,16 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
           <div className="flex justify-between gap-3">
             <dt className="text-muted-foreground">Rooms</dt>
             <dd className="font-semibold tabular-nums text-foreground">
-              {edited.roomCount} + {edited.circulationAreaM2} m² circulation
+              {edited.roomCount} +{" "}
+              {formatArea(edited.circulationAreaM2, getStoredUnitSystem())}{" "}
+              circulation
             </dd>
           </div>
           <div className="flex justify-between gap-3">
             <dt className="text-muted-foreground">Footprint</dt>
             <dd className="font-semibold tabular-nums text-foreground">
-              {edited.footprint.lengthM} × {edited.footprint.widthM} m
+              {formatLength(edited.footprint.lengthM, getStoredUnitSystem())} ×{" "}
+              {formatLength(edited.footprint.widthM, getStoredUnitSystem())}
             </dd>
           </div>
         </dl>
@@ -204,16 +217,17 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
                     className="sr-only"
                     htmlFor={`len-${edited.id}-${room.index}`}
                   >
-                    {room.name} length in metres
+                    {room.name} length in{" "}
+                    {inputUnitLabel() === "ft" ? "feet" : "metres"}
                   </label>
                   <input
                     id={`len-${edited.id}-${room.index}`}
                     type="number"
                     inputMode="decimal"
-                    step="0.05"
-                    min={PLAN_ROOM_MIN_M}
-                    max={PLAN_ROOM_MAX_M}
-                    value={room.lengthM}
+                    step={inputUnitLabel() === "ft" ? 0.25 : 0.05}
+                    min={metresToInput(PLAN_ROOM_MIN_M)}
+                    max={metresToInput(PLAN_ROOM_MAX_M)}
+                    value={metresToInput(room.lengthM)}
                     onChange={(event) =>
                       set(room.index, "lengthM", event.target.value)
                     }
@@ -225,16 +239,17 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
                     className="sr-only"
                     htmlFor={`wid-${edited.id}-${room.index}`}
                   >
-                    {room.name} width in metres
+                    {room.name} width in{" "}
+                    {inputUnitLabel() === "ft" ? "feet" : "metres"}
                   </label>
                   <input
                     id={`wid-${edited.id}-${room.index}`}
                     type="number"
                     inputMode="decimal"
-                    step="0.05"
-                    min={PLAN_ROOM_MIN_M}
-                    max={PLAN_ROOM_MAX_M}
-                    value={room.widthM}
+                    step={inputUnitLabel() === "ft" ? 0.25 : 0.05}
+                    min={metresToInput(PLAN_ROOM_MIN_M)}
+                    max={metresToInput(PLAN_ROOM_MAX_M)}
+                    value={metresToInput(room.widthM)}
                     onChange={(event) =>
                       set(room.index, "widthM", event.target.value)
                     }
@@ -242,7 +257,10 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
                   />
                 </td>
                 <td className="py-1.5 text-right tabular-nums text-muted-foreground">
-                  {edited.rooms[room.index]?.areaM2 ?? 0} m²
+                  {formatArea(
+                    edited.rooms[room.index]?.areaM2 ?? 0,
+                    getStoredUnitSystem(),
+                  )}
                 </td>
               </tr>
             ))}

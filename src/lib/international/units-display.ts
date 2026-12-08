@@ -103,3 +103,35 @@ export function formatLengthDual(metres: number): string {
   const other: UnitSystem = preferred === "metric" ? "imperial" : "metric";
   return `${formatLength(metres, preferred)} (${formatLength(metres, other)})`;
 }
+
+/**
+ * An editable length.
+ *
+ * A stored document is metres. A visitor who works in feet must type feet and
+ * read feet back, so an input converts on both sides rather than showing a metre
+ * number under a feet label. Rounding is two decimals in the display unit, which
+ * is what an input field can hold without turning 3.05 m into 3.0499999.
+ */
+export function inputUnitLabel(
+  system: UnitSystem = getStoredUnitSystem(),
+): "m" | "ft" {
+  return system === "imperial" ? "ft" : "m";
+}
+
+export function metresToInput(
+  metres: number,
+  system: UnitSystem = getStoredUnitSystem(),
+): number {
+  const value = system === "imperial" ? metres * CONVERSIONS.M_TO_FT : metres;
+  return Math.round(value * 100) / 100;
+}
+
+export function inputToMetres(
+  value: number,
+  system: UnitSystem = getStoredUnitSystem(),
+): number {
+  if (!Number.isFinite(value)) return value;
+  const metres = system === "imperial" ? value / CONVERSIONS.M_TO_FT : value;
+  // Two decimals of a metre is 10 mm, the precision the plans are rounded to.
+  return Math.round(metres * 100) / 100;
+}

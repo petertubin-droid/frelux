@@ -1,3 +1,8 @@
+import {
+  inputToMetres,
+  inputUnitLabel,
+  metresToInput,
+} from "@/lib/international/units-display";
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   CONVERSIONS,
@@ -58,5 +63,27 @@ describe("unit display conversions", () => {
   it("defaults to metric when nothing is stored", () => {
     window.localStorage.removeItem("frelux_unit_system");
     expect(getStoredUnitSystem()).toBe("metric");
+  });
+});
+
+describe("editable lengths convert on both sides", () => {
+  it("shows a stored metre length in feet for an imperial visitor", () => {
+    expect(metresToInput(3.05, "imperial")).toBe(10.01);
+    expect(metresToInput(3.05, "metric")).toBe(3.05);
+    expect(inputUnitLabel("imperial")).toBe("ft");
+    expect(inputUnitLabel("metric")).toBe("m");
+  });
+
+  it("stores metres when a visitor types feet", () => {
+    // 13 ft is 3.96 m, not 13 m. The round trip must not drift.
+    expect(inputToMetres(13, "imperial")).toBeCloseTo(3.96, 2);
+    expect(inputToMetres(3.05, "metric")).toBe(3.05);
+    expect(
+      inputToMetres(metresToInput(3.05, "imperial"), "imperial"),
+    ).toBeCloseTo(3.05, 2);
+  });
+
+  it("keeps a metre document in metres for a metric visitor", () => {
+    expect(inputToMetres(metresToInput(4.2, "metric"), "metric")).toBe(4.2);
   });
 });

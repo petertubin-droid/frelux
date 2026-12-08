@@ -91,6 +91,9 @@ import {
   formatArea,
   formatLength,
   getStoredUnitSystem,
+  inputToMetres,
+  inputUnitLabel,
+  metresToInput,
 } from "@/lib/international/units-display";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
 import { rememberSelectedPlan } from "@/lib/plans/selected-plan-store";
@@ -708,10 +711,26 @@ export default function PlanStudio() {
                   <div className="grid grid-cols-2 gap-2">
                     {(
                       [
-                        ["x", selected.x, "Left (m)"],
-                        ["y", selected.y, "Top (m)"],
-                        ["w", selected.w, "Width (m)"],
-                        ["h", selected.h, "Depth (m)"],
+                        [
+                          "x",
+                          metresToInput(selected.x),
+                          `Left (${inputUnitLabel()})`,
+                        ],
+                        [
+                          "y",
+                          metresToInput(selected.y),
+                          `Top (${inputUnitLabel()})`,
+                        ],
+                        [
+                          "w",
+                          metresToInput(selected.w),
+                          `Width (${inputUnitLabel()})`,
+                        ],
+                        [
+                          "h",
+                          metresToInput(selected.h),
+                          `Depth (${inputUnitLabel()})`,
+                        ],
                         ["size", lengthReadout(selected.w), "Drawn size"],
                       ] as const
                     ).map(([key, value, label]) => (
@@ -721,19 +740,22 @@ export default function PlanStudio() {
                         </span>
                         <input
                           type="number"
-                          step={0.05}
+                          step={inputUnitLabel() === "ft" ? 0.25 : 0.05}
                           min={
-                            key === "x" || key === "y" ? 0 : PRESET_MIN_ROOM_M
+                            key === "x" || key === "y"
+                              ? 0
+                              : metresToInput(PRESET_MIN_ROOM_M)
                           }
-                          max={PRESET_MAX_ROOM_M}
+                          max={metresToInput(PRESET_MAX_ROOM_M)}
                           value={value}
                           aria-label={label}
                           onChange={(event) => {
                             const next = Number(event.target.value);
                             if (!Number.isFinite(next)) return;
+                            // Typed in the visitor's unit, stored in metres.
                             commit((current) =>
                               setRoomRect(current, selected.id, {
-                                [key]: next,
+                                [key]: inputToMetres(next),
                               }),
                             );
                           }}
@@ -746,18 +768,18 @@ export default function PlanStudio() {
                   </div>
                   <label className="block">
                     <span className="text-xs text-muted-foreground">
-                      Ceiling (m)
+                      Ceiling ({inputUnitLabel()})
                     </span>
                     <input
                       type="number"
-                      min={2}
-                      step={0.1}
-                      value={selected.ceilingM}
-                      aria-label="Ceiling (m)"
+                      min={metresToInput(2)}
+                      step={inputUnitLabel() === "ft" ? 0.25 : 0.1}
+                      value={metresToInput(selected.ceilingM)}
+                      aria-label={`Ceiling (${inputUnitLabel()})`}
                       onChange={(event) => {
                         const next = Number(event.target.value);
                         if (!Number.isFinite(next)) return;
-                        patchSelected({ ceilingM: next });
+                        patchSelected({ ceilingM: inputToMetres(next) });
                       }}
                       className="mt-1 w-full rounded border border-border bg-background px-2 py-1 tabular-nums"
                     />
