@@ -179,6 +179,41 @@ GROUP BY scan_confidence;
 
 - 2026-11 UI & Theme Configuration update: added administrative toggle switches for the mobile bottom navigation bar and the floating AI live chat assistant widget in Admin Settings and Admin AI Settings (both defaulted to toggled off). Updated website default visual mode from dark to light mode across theme provider, pre-paint inline script in index.html, and admin theme unmount restoration.
 
+## Plan layout: no room below its floor (2026-12-08)
+
+The two layout-engine gaps left open in 62e59608 are closed. Both were drawing
+defects, not validator ones, so neither plan was called complete until now.
+
+**Covered veranda, f050bdc3.** The house composer built a veranda out of whatever
+front strip the upper floor left, guarded only by a 0.15 m overhang test, so the
+5 bedroom duplex drew a 1.70 x 0.20 m veranda and the 5 bedroom detached house a
+1.80 x 0.35 m one in every market. The guard now applies the plan document's own
+floor (`PRESET_MIN_SERVICE_ROOM_M`, imported rather than restated) to both width
+and depth; under it the composer leaves the strip empty instead of inventing a
+room. The test that pinned two known failures now asserts zero across every
+residential plan in every market.
+
+**Commercial squeeze, 75fc91b2.** 89 rooms across the commercial types were
+below the minimum, a warehouse office at 0.85 m among them. Four causes:
+`stripWidths` scaled a band with no floor; `squarify` took the strip thickness
+from area over the free side, so a deep plan made small rooms thin; the
+area-derived footprint could still be too tight, leaving a 0.84 m band for the
+last strip; and hotel corridors reached 33.55 m against a 30 m single-room limit.
+The packer now floors every strip, grows the drawing 5 per cent at a time until
+every room fits, and splits any room longer than the limit into numbered
+segments (in both squarify and `layOutCorridor`). The validator compares sides
+with a 10 mm grid tolerance, because plans are drawn to 50 mm and a bath at
+0.99999 m is the same drawing as 1 m.
+
+GOTCHA: growing the footprint and splitting corridors changes room counts and
+footprint sizes on some commercial plans, so anything that pins an exact
+footprint or room count for those types will need to move with it. Areas per
+room are preserved; the drawing gets bigger, not the rooms smaller.
+
+Evidence: CI green only. tsc 0, 1359/1359 plans and measurement, 3002/3003 plan,
+home, building type, studio and estimation. The single failure is the sitemap
+test that needs a build to regenerate, and it fails identically on a clean tree.
+
 ## Calculator guide block for AdSense thin content (2026-11-25)
 
 AdSense rejects calculator sites as low value because the maths runs in
