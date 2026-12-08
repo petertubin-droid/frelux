@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import AdSlot from "@/components/ui/AdSlot";
 import Container from "@/components/ui/Container";
 import ToolShell from "@/components/tools/ToolShell";
 import { FieldHelper } from "@/components/calculators/InputHelper";
@@ -187,6 +188,8 @@ export default function CladdingSheets() {
                 </ol>
               </section>
             )}
+
+            <AdSlot slotKey="calculator_native" className="mt-2" />
           </div>
         </div>
       </Container>
