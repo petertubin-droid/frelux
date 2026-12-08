@@ -32,6 +32,8 @@ import { RelatedTools } from "@/components/seo/SeoSections";
 import type { RelatedLink } from "@/components/seo/SeoSections";
 import PageHeader from "@/components/ui/PageHeader";
 import { TOOL_CATEGORIES, findToolByRoute } from "@/config/construction-tools";
+import FeatureGate from "@/components/entitlements/FeatureGate";
+import { gatedFeatureForTool } from "@/lib/entitlements/feature-gates";
 import { relatedToolsFor } from "@/lib/tools/related-tools";
 import { stripLocaleFromPathname, useLanguage } from "@/lib/i18n";
 import { useBreadcrumbJsonLd, useSeo } from "@/lib/seo";
@@ -211,7 +213,19 @@ export default function ToolShell({
         />
       ) : null}
 
-      {children}
+      {/*
+        A calculator the admin has put behind a paid feature is wrapped here,
+        once, rather than in each page: the shell already knows which catalogue
+        tool it is serving, so a new structural calculator inherits the gate by
+        being catalogued. Every gate ships off, so this renders the page today.
+      */}
+      {gatedFeatureForTool(tool?.slug ?? "") ? (
+        <FeatureGate feature={gatedFeatureForTool(tool?.slug ?? "")!}>
+          {children}
+        </FeatureGate>
+      ) : (
+        children
+      )}
 
       {tool && showAccuracyFeedback ? (
         <EstimateAccuracyFeedback toolId={tool.slug} />

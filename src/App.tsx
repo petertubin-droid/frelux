@@ -222,6 +222,7 @@ const AdminBoqTemplates = lazy(() => import("@/pages/admin/AdminBoqTemplates"));
 const AdminQuotationSettings = lazy(
   () => import("@/pages/admin/AdminQuotationSettings"),
 );
+const AdminFeatureGates = lazy(() => import("@/pages/admin/AdminFeatureGates"));
 
 // Admin pages, all lazy-loaded to keep the public bundle small
 const AdminApiKeys = lazy(() => import("@/pages/admin/AdminApiKeys"));
@@ -3161,6 +3162,14 @@ export default function App() {
                            StudioManagement (plugins/prompts/etc) */}
                           <Route path=":toolSlug" element={<StudioTool />} />
                         </Route>
+                        <Route
+                          path="feature-gates"
+                          element={
+                            <Suspense fallback={<PageLoader />}>
+                              <AdminFeatureGates />
+                            </Suspense>
+                          }
+                        />
                       </Route>
 
                       <Route element={<Layout />}>

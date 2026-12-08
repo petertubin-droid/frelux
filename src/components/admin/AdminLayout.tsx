@@ -464,6 +464,12 @@ export const navModules: NavModule[] = [
         group: "Advertising",
       },
       {
+        label: "Paid Features",
+        to: "/admin/feature-gates",
+        icon: Crown,
+        group: "Paid Features",
+      },
+      {
         label: "Reward Tasks",
         to: "/admin/rewards",
         icon: Gem,
