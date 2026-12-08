@@ -233,6 +233,17 @@ export function PresetCanvas({
               strokeWidth={selected ? 0.08 : 0.05}
               className="cursor-move dark:stroke-slate-200"
               onPointerDown={(event) => beginRoomDrag(event, room)}
+              // A drawing is still an interface: a room can be reached and
+              // chosen from the keyboard, not only by pointing at it.
+              role="button"
+              tabIndex={0}
+              aria-label={`Select ${room.name}`}
+              aria-pressed={selected}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                onSelect(room.id);
+              }}
             />
             <text
               x={room.x + room.w / 2}

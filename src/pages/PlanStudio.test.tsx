@@ -11,6 +11,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import PlanStudio from "./PlanStudio";
+import {
+  BuildingSizeProvider,
+  useBuildingSize,
+} from "@/lib/measurement/building-size-context";
 
 vi.mock("@/lib/international/market-context", () => ({
   useMarket: () => ({
@@ -24,10 +28,26 @@ vi.mock("@/lib/international/market-context", () => ({
   }),
 }));
 
+/**
+ * Reads the shared building the handoff writes, so a test proves the drawing
+ * reached the tools rather than only that a message was printed.
+ */
+function SharedBuildingProbe() {
+  const { building } = useBuildingSize();
+  return (
+    <p data-testid="shared-building">
+      {building ? `${building.label}|${building.totals.floorAreaM2}` : "none"}
+    </p>
+  );
+}
+
 const renderStudio = () =>
   render(
     <MemoryRouter initialEntries={["/plan-studio"]}>
-      <PlanStudio />
+      <BuildingSizeProvider>
+        <PlanStudio />
+        <SharedBuildingProbe />
+      </BuildingSizeProvider>
     </MemoryRouter>,
   );
 
@@ -136,5 +156,56 @@ describe("Plan Studio", () => {
       target: { value: "3br-bungalow" },
     });
     expect(screen.getByText(/The takeoff engines measure the same drawing/)).toBeDefined();
+  });
+});
+
+describe("Plan Studio handoff", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  const seedFromType = () => {
+    fireEvent.change(screen.getByLabelText("Start from a building type"), {
+      target: { value: "2br-bungalow" },
+    });
+  };
+
+  it("hands the drawing to the calculators as their building", () => {
+    renderStudio();
+    expect(screen.getByTestId("shared-building").textContent).toBe("none");
+    seedFromType();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Use in the calculators/ }),
+    );
+    const probe = screen.getByTestId("shared-building").textContent ?? "";
+    expect(probe).not.toBe("none");
+    const [label, area] = probe.split("|");
+    // The building carries the preset's own name, the one on the board.
+    expect(label).toBe(
+      (screen.getByLabelText("Plan name") as HTMLInputElement).value,
+    );
+    expect(Number(area)).toBeGreaterThan(20);
+    expect(screen.getByText(/Every tool now measures/)).toBeDefined();
+  });
+
+  it("refuses to hand over a drawing with overlapping rooms", () => {
+    renderStudio();
+    seedFromType();
+    // Select the first room on the board, then push it across its neighbour:
+    // two rooms in one place is the case every tool would double count.
+    // A room is chosen by pressing on it, so the test presses rather than clicks.
+    const rooms = screen.getAllByRole("button", { name: /^Select / });
+    fireEvent.pointerDown(rooms[0], { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.change(screen.getByLabelText("Left (m)"), {
+      target: { value: "0" },
+    });
+    fireEvent.change(screen.getByLabelText("Width (m)"), {
+      target: { value: "40" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Use in the calculators/ }),
+    );
+    expect(screen.getByText(/Fix the errors first/)).toBeDefined();
+    expect(screen.getByTestId("shared-building").textContent).toBe("none");
   });
 });

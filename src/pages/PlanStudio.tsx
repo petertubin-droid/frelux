@@ -23,6 +23,7 @@ import {
   Plus,
   Redo2,
   RotateCcw,
+  Ruler,
   Save,
   Trash2,
   Undo2,
@@ -58,6 +59,8 @@ import { draftsToSchedule, scheduleTotals } from "@/lib/measurement/building-sch
 import { SPACE_TYPE_LABELS } from "@/lib/measurement/types";
 import type { SpaceType } from "@/lib/measurement/types";
 import { useMarket } from "@/lib/international/market-context";
+import { useBuildingSize } from "@/lib/measurement/building-size-context";
+import { rememberSelectedPlan } from "@/lib/plans/selected-plan-store";
 import { FieldHelper } from "@/components/calculators/InputHelper";
 
 const STORAGE_KEY = "frelux.preset-studio.v1";
@@ -116,6 +119,7 @@ function writeLibrary(entries: SavedPreset[]) {
 export default function PlanStudio() {
   const { market } = useMarket();
   const marketCode = market?.marketCode ?? "NG";
+  const sharedBuilding = useBuildingSize();
 
   useSeo({
     title: "Plan Studio: draw and edit building plan presets | FRELUX",
@@ -201,6 +205,49 @@ export default function PlanStudio() {
       return null;
     }
   }, [document, marketCode]);
+
+  /**
+   * Hand the drawing to the tools.
+   *
+   * The calculators measure one shared building. This makes the drawing that
+   * building, from the same rooms the board holds, so what was drafted here is
+   * what blockwork, roof, plastering, tiling, paint, electrical and plumbing all
+   * measure. It is refused while the drawing has an error, because handing over a
+   * plan with overlapping rooms would double-count area in every tool at once.
+   */
+  const useInCalculators = () => {
+    if (errors.length > 0) {
+      setStatus(
+        "Fix the errors first: a plan with overlapping or unbuildable rooms would be measured wrong in every tool.",
+      );
+      return;
+    }
+    try {
+      const drafts = documentToRoomDrafts(document);
+      const schedule = draftsToSchedule(drafts, "meters", {
+        label: document.name,
+        marketCode,
+      });
+      const totals = scheduleTotals(schedule);
+      sharedBuilding.setBuilding({
+        schedule,
+        totals,
+        label: document.name,
+        unit: "meters",
+        drafts,
+      });
+      rememberSelectedPlan({
+        planId: document.id,
+        typeKey: document.typeKey ?? "custom",
+        label: document.name,
+      });
+      setStatus(
+        `Every tool now measures "${document.name}": ${totals.floorAreaM2.toFixed(2)} m² of floor and ${totals.netWallAreaM2.toFixed(2)} m² of net wall.`,
+      );
+    } catch {
+      setStatus("The engines could not measure this drawing. Check the room sizes.");
+    }
+  };
 
   const save = () => {
     const entry: SavedPreset = {
@@ -296,6 +343,14 @@ export default function PlanStudio() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-40"
           >
             <Redo2 className="h-4 w-4" aria-hidden /> Redo
+          </button>
+          <button
+            type="button"
+            onClick={useInCalculators}
+            disabled={document.rooms.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10 disabled:opacity-40"
+          >
+            <Ruler className="h-4 w-4" aria-hidden /> Use in the calculators
           </button>
           <button
             type="button"
