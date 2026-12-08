@@ -191,6 +191,10 @@ const routes = [
   { path: "/fence-block-calculator", priority: "0.9", changefreq: "monthly" },
   { path: "/german-floor-calculator", priority: "0.9", changefreq: "monthly" },
   { path: "/window-blind-calculator", priority: "0.9", changefreq: "monthly" },
+  // The preset editor sits beside the published plans: it is the page a visitor
+  // uses to draw their own, and it was reachable from the menu but not from the
+  // sitemap, so a crawler working from the sitemap never found it.
+  { path: "/plan-studio", priority: "0.8", changefreq: "monthly" },
   { path: "/tools/finishes", priority: "0.8", changefreq: "monthly" },
   { path: "/tools/structure", priority: "0.8", changefreq: "monthly" },
   { path: "/tools/services", priority: "0.8", changefreq: "monthly" },
