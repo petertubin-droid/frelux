@@ -103,3 +103,17 @@ describe("resolveHeaderImage with admin overrides", () => {
     ).toBe("/assets/headers/paint.jpg");
   });
 });
+
+describe("the drawing pages", () => {
+  it("gives the preset editor its own architectural backdrop", () => {
+    // Plan Studio, the published plans and the building types are one family of
+    // pages: a visitor there is choosing or drawing a building.
+    for (const path of ["/plan-studio", "/design-plans", "/building-types"]) {
+      expect(resolveHeaderImage(path), path).toBe("/assets/headers/build.jpg");
+    }
+    // And the fallback still holds for a route with no rule of its own.
+    expect(resolveHeaderImage("/some-unlisted-page")).toBe(
+      DEFAULT_HEADER_IMAGE,
+    );
+  });
+});

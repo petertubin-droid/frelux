@@ -73,6 +73,14 @@ const HEADER_IMAGE_RULES: HeaderImageRule[] = [
     image: "/assets/headers/structural.jpg",
   },
   {
+    // The drawing pages: published plans, building types and the preset
+    // drafting board. They sit with the build sequence rather than the trade
+    // tools, because the visitor here is choosing or drawing a building, not
+    // costing a trade.
+    test: /^\/(design-plans|building-types|plan-studio)/,
+    image: "/assets/headers/build.jpg",
+  },
+  {
     // Building envelope & construction sequence.
     test: /^\/(build-to-roof-estimator|start-building|construction-sequence|construction-tools|cost-estimator|roof|blueprint-takeoff|masonry-calculator|plastering-calculator|drywall-calculator|paving-calculator|drainage-calculator|septic-sizing-calculator|temporary-works-calculator|insulation-calculator|demolition-calculator)/,
     image: "/assets/headers/build.jpg",
