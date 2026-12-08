@@ -1,7 +1,7 @@
 {
   "/": {
     "lastmod": "2026-12-08",
-    "hash": "2bac48291704a1b2"
+    "hash": "40f139e44c1ac0aa"
   },
   "/about": {
     "lastmod": "2026-12-08",
@@ -3645,15 +3645,11 @@
   },
   "/market/ae": {
     "lastmod": "2026-12-08",
-    "hash": "f39dca52b1d11dd7"
+    "hash": "6eb766848cb824f4"
   },
   "/market/ae/templates": {
     "lastmod": "2026-12-08",
-    "hash": "22725be037ebcf7d"
-  },
-  "/market/ae/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "5a86a4ba4725e715"
+    "hash": "3b99304174e9802e"
   },
   "/market/ae/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -3663,57 +3659,9 @@
     "lastmod": "2026-12-08",
     "hash": "336d0e45ac922e98"
   },
-  "/market/ae/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b9a45cffddeaf007"
-  },
-  "/market/ae/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "7a5ab28582f5aa60"
-  },
-  "/market/ae/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "5881d49b8bc91553"
-  },
-  "/market/ae/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "885a2ecd08deacff"
-  },
-  "/market/ae/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "56987730f2d363ec"
-  },
-  "/market/ae/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "cac4f6e45e5c648b"
-  },
-  "/market/ae/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "0fc427fd5e7f76c4"
-  },
-  "/market/ae/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "87334913eb618b9c"
-  },
-  "/market/ae/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "e93ca757b4534ec0"
-  },
-  "/market/ae/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "403a5e1168d0a6e5"
-  },
-  "/market/ae/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "1b1c05da782b743d"
-  },
   "/market/ae/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "737f5c30ba8d6893"
-  },
-  "/market/ae/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "1cc8304e323fd393"
   },
   "/market/ae/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -3723,85 +3671,17 @@
     "lastmod": "2026-12-08",
     "hash": "a3b5ba86d78c55b3"
   },
-  "/market/ae/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "763c41c6fbb4f5db"
-  },
-  "/market/ae/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "ccbac8a30ca1a698"
-  },
   "/market/ae/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "bb63e512548f45a7"
-  },
-  "/market/ae/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "ace05463e08a3373"
-  },
-  "/market/ae/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "4c1048f607398c51"
-  },
-  "/market/ae/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c73b56100982c454"
-  },
-  "/market/ae/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "54edfc28dd51a159"
-  },
-  "/market/ae/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "d52f7860f4e6c1f1"
-  },
-  "/market/ae/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "35ae5fff92a27fc4"
-  },
-  "/market/ae/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "3acfde63352c5c48"
-  },
-  "/market/ae/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "01ef263c3863bc61"
-  },
-  "/market/ae/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "da9c7d133edca848"
-  },
-  "/market/ae/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "6f71eedb55ba8319"
-  },
-  "/market/ae/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "487213a9868c267c"
-  },
-  "/market/ae/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "bb92fab86f06f85e"
   },
   "/market/ae/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "ea6057f7fdd8ca93"
   },
-  "/market/ae/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "40c0a2f1386383c4"
-  },
   "/market/ae/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "f656405dc7432029"
-  },
-  "/market/ae/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "183f5f2af160cee9"
-  },
-  "/market/ae/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "8ef731d1a498751e"
   },
   "/market/ae/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -3813,15 +3693,11 @@
   },
   "/market/au": {
     "lastmod": "2026-12-08",
-    "hash": "8e651e4caae65c7f"
+    "hash": "c533642f0f3e5b58"
   },
   "/market/au/templates": {
     "lastmod": "2026-12-08",
-    "hash": "c40dae549bb03ca4"
-  },
-  "/market/au/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e0783c5b3fa2c909"
+    "hash": "48922851908709ab"
   },
   "/market/au/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -3831,57 +3707,9 @@
     "lastmod": "2026-12-08",
     "hash": "bca15b5212e4d5d4"
   },
-  "/market/au/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "11137d1c18015b65"
-  },
-  "/market/au/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "a45673bed1709450"
-  },
-  "/market/au/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "5a52e1b3fac56704"
-  },
-  "/market/au/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "c62b82becd31c14c"
-  },
-  "/market/au/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "2fef2fec255ab63b"
-  },
-  "/market/au/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "0fce7be2f8e2b0fd"
-  },
-  "/market/au/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "d282e186179ab720"
-  },
-  "/market/au/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "b75f4e7928cb9a23"
-  },
-  "/market/au/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "ed7621f72c72104d"
-  },
-  "/market/au/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "04672b250749d082"
-  },
-  "/market/au/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "30d5d2e1636fd1cb"
-  },
   "/market/au/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "01a8039efd33bf61"
-  },
-  "/market/au/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "5a52aa54a48c5f14"
   },
   "/market/au/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -3891,85 +3719,17 @@
     "lastmod": "2026-12-08",
     "hash": "ea1e0b4972d3cbe5"
   },
-  "/market/au/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "4020e410e8af38e4"
-  },
-  "/market/au/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "94c22b8271c6e6db"
-  },
   "/market/au/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "dce222bdf304d664"
-  },
-  "/market/au/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "db94b85d727a608e"
-  },
-  "/market/au/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "3cdd34a5203d9aec"
-  },
-  "/market/au/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "4d1776461976026a"
-  },
-  "/market/au/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "0b2ba02412a81d79"
-  },
-  "/market/au/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "866d0dcd04a428d4"
-  },
-  "/market/au/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e2a9589dbc170ace"
-  },
-  "/market/au/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "72789feb8189acae"
-  },
-  "/market/au/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "2be14a29fc583778"
-  },
-  "/market/au/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f4bd04438edaa875"
-  },
-  "/market/au/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "632864102607fcbe"
-  },
-  "/market/au/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "a33f27d49fa3d233"
-  },
-  "/market/au/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "544cf7a8dfe72850"
   },
   "/market/au/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "80776ed2f4bb7ec8"
   },
-  "/market/au/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "3e6c5a57d59e522d"
-  },
   "/market/au/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "3f4aa93e873ca474"
-  },
-  "/market/au/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "83fca2c98a67cc3f"
-  },
-  "/market/au/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "a4a73d1c0cc63118"
   },
   "/market/au/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -3981,15 +3741,11 @@
   },
   "/market/br": {
     "lastmod": "2026-12-08",
-    "hash": "74df4fa46eece804"
+    "hash": "a2fa31f4d4bc93b9"
   },
   "/market/br/templates": {
     "lastmod": "2026-12-08",
-    "hash": "a04aab3ccbcc93d3"
-  },
-  "/market/br/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "05d4559bea1087ca"
+    "hash": "1977f5c909296004"
   },
   "/market/br/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -3999,57 +3755,9 @@
     "lastmod": "2026-12-08",
     "hash": "c522a8ec5c73bc27"
   },
-  "/market/br/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "df1391c10e1e7383"
-  },
-  "/market/br/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "07a97ac5d996ce5a"
-  },
-  "/market/br/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "18c4f0967dfca451"
-  },
-  "/market/br/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "41aac57ba60206c0"
-  },
-  "/market/br/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "ef33496efab76510"
-  },
-  "/market/br/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "24d4cae750dd6e90"
-  },
-  "/market/br/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "5cf2cb47d2868691"
-  },
-  "/market/br/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "0090ddb92dbd8082"
-  },
-  "/market/br/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "d00012c99c14b6c2"
-  },
-  "/market/br/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "302b057aec6b97c8"
-  },
-  "/market/br/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9212cd72711b9d56"
-  },
   "/market/br/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "3867d48e90424c7d"
-  },
-  "/market/br/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "d4530cb0969d147c"
   },
   "/market/br/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -4059,85 +3767,17 @@
     "lastmod": "2026-12-08",
     "hash": "23f529ee8ba5dd15"
   },
-  "/market/br/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "251e63388a882f85"
-  },
-  "/market/br/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "1d2c51afb510eb31"
-  },
   "/market/br/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "85fc9166f8c1d3db"
-  },
-  "/market/br/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "48762694628a3619"
-  },
-  "/market/br/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "4da9431adf7988ce"
-  },
-  "/market/br/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "7367e4c5da76ed74"
-  },
-  "/market/br/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "486a1bccf9a1cbba"
-  },
-  "/market/br/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "584bcb2430d23c43"
-  },
-  "/market/br/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "629a33062f5c8601"
-  },
-  "/market/br/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "9385a30314fffdc6"
-  },
-  "/market/br/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "4b82c03fc4dd1e06"
-  },
-  "/market/br/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "63c0535ec5e4d23b"
-  },
-  "/market/br/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "e3274dd2d7ecf7f1"
-  },
-  "/market/br/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "1e094e3e15c41ee6"
-  },
-  "/market/br/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "d34f2e027d341586"
   },
   "/market/br/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "08cde2198283f9a5"
   },
-  "/market/br/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "9271fd16ac4cab21"
-  },
   "/market/br/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "fff4116f8c824c1b"
-  },
-  "/market/br/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "04e11f695c56ecea"
-  },
-  "/market/br/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "c413c711ab634f67"
   },
   "/market/br/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -4149,15 +3789,11 @@
   },
   "/market/ca": {
     "lastmod": "2026-12-08",
-    "hash": "acdc3d8afd06e1aa"
+    "hash": "cdfa70a84fa4c07f"
   },
   "/market/ca/templates": {
     "lastmod": "2026-12-08",
-    "hash": "05e3aa9281e7fbe7"
-  },
-  "/market/ca/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "8b379a001141965b"
+    "hash": "7d0ff599ac8e393d"
   },
   "/market/ca/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -4167,57 +3803,9 @@
     "lastmod": "2026-12-08",
     "hash": "25d206ae41bd64b7"
   },
-  "/market/ca/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "64d99bb29f8c8c1c"
-  },
-  "/market/ca/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "bbc4c56032874298"
-  },
-  "/market/ca/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "7aa332ce5680bb87"
-  },
-  "/market/ca/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "bb8f7b322633d9b3"
-  },
-  "/market/ca/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "498976d9ff326835"
-  },
-  "/market/ca/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "491a8cd5a14bff2a"
-  },
-  "/market/ca/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "d8d8934989f54296"
-  },
-  "/market/ca/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "29be7a55ed7ae521"
-  },
-  "/market/ca/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "32336bba92bd0cf3"
-  },
-  "/market/ca/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "ac94abba585e22bd"
-  },
-  "/market/ca/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "993dde03c96f1448"
-  },
   "/market/ca/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "00bdb84c5d9c86d1"
-  },
-  "/market/ca/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "b9d2e510d1b46c55"
   },
   "/market/ca/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -4227,85 +3815,17 @@
     "lastmod": "2026-12-08",
     "hash": "8020c5612bec7010"
   },
-  "/market/ca/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "77ed7c7e8f339bd2"
-  },
-  "/market/ca/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f9d1da84c5e5a842"
-  },
   "/market/ca/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "f1801c5924a7f3e8"
-  },
-  "/market/ca/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "d85d29ff4c7ba68c"
-  },
-  "/market/ca/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "8afbaccb11dd3eee"
-  },
-  "/market/ca/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f0c3fbb28bd131e7"
-  },
-  "/market/ca/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "343a17da6e9c4efe"
-  },
-  "/market/ca/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "61703b655fced97c"
-  },
-  "/market/ca/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e67cfe42477615ea"
-  },
-  "/market/ca/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "c288650a768b9d6e"
-  },
-  "/market/ca/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "7e79dc344579816f"
-  },
-  "/market/ca/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "6da7697af0bf9cd7"
-  },
-  "/market/ca/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "2fc0e2b6fa7f0fe7"
-  },
-  "/market/ca/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "46c9e7929fd34ac0"
-  },
-  "/market/ca/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "88bb94aff18e38eb"
   },
   "/market/ca/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "5114ac93f03a89af"
   },
-  "/market/ca/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "c74fa67ba3396ad5"
-  },
   "/market/ca/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "72a6a397892deb11"
-  },
-  "/market/ca/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "6abf8945fba6fb5d"
-  },
-  "/market/ca/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "9123953d84a6d5b6"
   },
   "/market/ca/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -4317,15 +3837,11 @@
   },
   "/market/ch": {
     "lastmod": "2026-12-08",
-    "hash": "b7cb2031321f57ef"
+    "hash": "62aa341b70957261"
   },
   "/market/ch/templates": {
     "lastmod": "2026-12-08",
-    "hash": "245abcbf90595eca"
-  },
-  "/market/ch/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "821b98ad4fd257f8"
+    "hash": "67a8235cdd0ae35c"
   },
   "/market/ch/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -4335,57 +3851,9 @@
     "lastmod": "2026-12-08",
     "hash": "35546f282212171b"
   },
-  "/market/ch/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "51cd01f0afc2d1e8"
-  },
-  "/market/ch/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "19f3b59eafb19474"
-  },
-  "/market/ch/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "959b70841ee3237f"
-  },
-  "/market/ch/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "541f971b9ef9e530"
-  },
-  "/market/ch/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "12157c35132820cb"
-  },
-  "/market/ch/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "5bc4dc26c36c7374"
-  },
-  "/market/ch/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "5229d6f2f29cc945"
-  },
-  "/market/ch/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "6cd745f7f9007bd7"
-  },
-  "/market/ch/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "e79250bcf160af12"
-  },
-  "/market/ch/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "08ef1306b5caca96"
-  },
-  "/market/ch/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "07b029d05483d014"
-  },
   "/market/ch/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "33b083f8d2008be8"
-  },
-  "/market/ch/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "d887a601280f241a"
   },
   "/market/ch/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -4395,85 +3863,17 @@
     "lastmod": "2026-12-08",
     "hash": "b201728eaf136905"
   },
-  "/market/ch/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "d4cfefcd44c197a3"
-  },
-  "/market/ch/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "a7f61d22f993fc26"
-  },
   "/market/ch/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "3ae545abc0e0672c"
-  },
-  "/market/ch/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "74d9707387bd4ddb"
-  },
-  "/market/ch/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "4e23dc1075428589"
-  },
-  "/market/ch/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "dc6a7d370abfc3c8"
-  },
-  "/market/ch/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "fdb75ce8393eac89"
-  },
-  "/market/ch/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "d1b1290cd6fe4008"
-  },
-  "/market/ch/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "af21e78f376ebc94"
-  },
-  "/market/ch/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "bb400bc63960f872"
-  },
-  "/market/ch/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "76060f74dd2861c6"
-  },
-  "/market/ch/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "60eb6f847e742a58"
-  },
-  "/market/ch/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "3f7c04a2f688829f"
-  },
-  "/market/ch/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "f18917e0d6321c16"
-  },
-  "/market/ch/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "6ef1b0e11b4148ac"
   },
   "/market/ch/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "b8b500ecbf8f7f92"
   },
-  "/market/ch/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "31df9f422bd58b9f"
-  },
   "/market/ch/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "866b54444d51ceab"
-  },
-  "/market/ch/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "656f05b6908e86b6"
-  },
-  "/market/ch/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "473aa15f269b98c7"
   },
   "/market/ch/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -4489,7 +3889,7 @@
   },
   "/market/ci/templates": {
     "lastmod": "2026-12-08",
-    "hash": "ba35dc85100842e0"
+    "hash": "778e009f3d543d9b"
   },
   "/market/ci/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -4499,37 +3899,9 @@
     "lastmod": "2026-12-08",
     "hash": "8ed321091d7eaf47"
   },
-  "/market/ci/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "3422170cbf4d2e24"
-  },
-  "/market/ci/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "eb8bd492ae1ade19"
-  },
-  "/market/ci/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "aa0bb9417d45e5f0"
-  },
-  "/market/ci/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "3c35c6b50858b071"
-  },
-  "/market/ci/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "f9d04bd252d7f6f7"
-  },
-  "/market/ci/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "04fdb3400386c569"
-  },
   "/market/ci/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "710c746625279c4f"
-  },
-  "/market/ci/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "f0ac5496dbf8b5f9"
   },
   "/market/ci/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -4539,61 +3911,17 @@
     "lastmod": "2026-12-08",
     "hash": "01a8bf8b015e3b06"
   },
-  "/market/ci/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "9f27e9b30856428d"
-  },
   "/market/ci/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "d15092e62d4681db"
-  },
-  "/market/ci/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "7473e1d2f82b96f1"
-  },
-  "/market/ci/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "b20894cdbbe1bac4"
-  },
-  "/market/ci/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "ea4c905ffde7c270"
-  },
-  "/market/ci/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "d11f6a99a1496b8d"
-  },
-  "/market/ci/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "cf6e268d4a910b96"
-  },
-  "/market/ci/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "1344204495f6bfd7"
-  },
-  "/market/ci/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "f089584dedd3befd"
-  },
-  "/market/ci/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "57210d6d3eb94f9f"
   },
   "/market/ci/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "ede540a780804975"
   },
-  "/market/ci/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "969b6a65023fc627"
-  },
   "/market/ci/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "133a71f0cd5d712f"
-  },
-  "/market/ci/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "5ab9a802fac7c4d2"
   },
   "/market/ci/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -4605,143 +3933,15 @@
   },
   "/market/cn": {
     "lastmod": "2026-12-08",
-    "hash": "4f6b70d2bf33036e"
-  },
-  "/market/cn/templates": {
-    "lastmod": "2026-12-08",
-    "hash": "8d2ba468d0abcdd6"
-  },
-  "/market/cn/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "2d9d6ad23604d3d7"
-  },
-  "/market/cn/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "7363c83944ca3368"
-  },
-  "/market/cn/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "0e9ccc16e821a0a4"
-  },
-  "/market/cn/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "3ac2eb83c7f66708"
-  },
-  "/market/cn/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "bc1c5bc8c22b791c"
-  },
-  "/market/cn/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f2925c57fa4d4c8d"
-  },
-  "/market/cn/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "33e2a2bfd729ae4f"
-  },
-  "/market/cn/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "4f6bb6c09233afd4"
-  },
-  "/market/cn/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "c332eed08c7772e7"
-  },
-  "/market/cn/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "cebcdaee8fdc6d08"
-  },
-  "/market/cn/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "807adbac732b637b"
-  },
-  "/market/cn/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "432d48777bff3fa6"
-  },
-  "/market/cn/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "28b2e32438c81716"
-  },
-  "/market/cn/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "86e7f9fa0f1e98c7"
-  },
-  "/market/cn/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "1a6ff80ebf819d30"
-  },
-  "/market/cn/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "db5d09b755689021"
-  },
-  "/market/cn/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "47647bbc4bc55a84"
-  },
-  "/market/cn/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "d94acd8537b4c38c"
-  },
-  "/market/cn/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "38b49ae0c7904422"
-  },
-  "/market/cn/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "b29d70467a22c7fd"
-  },
-  "/market/cn/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "42d1558dba63013a"
-  },
-  "/market/cn/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "c276e8342f1ab130"
-  },
-  "/market/cn/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "a1ef284b3419a2aa"
-  },
-  "/market/cn/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "0634bfb9a3afafe4"
-  },
-  "/market/cn/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "3933d6dae1674d9a"
-  },
-  "/market/cn/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "888a627de664f221"
-  },
-  "/market/cn/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "7359ac05f95811c2"
-  },
-  "/market/cn/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "68858c2b8d72fb30"
-  },
-  "/market/cn/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c928d02b4c8f01cd"
-  },
-  "/market/cn/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "1cd874d030294cd4"
+    "hash": "1051fc594c0c1468"
   },
   "/market/de": {
     "lastmod": "2026-12-08",
-    "hash": "cbc981fc26ac2c14"
+    "hash": "a7e02f1bea74326c"
   },
   "/market/de/templates": {
     "lastmod": "2026-12-08",
-    "hash": "f208909aee981fa6"
-  },
-  "/market/de/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "1f09597f2718517b"
+    "hash": "b01bb60f64643b17"
   },
   "/market/de/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -4751,57 +3951,9 @@
     "lastmod": "2026-12-08",
     "hash": "ca1062e340bba300"
   },
-  "/market/de/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "5ff6c7b199701a58"
-  },
-  "/market/de/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "50e5a68ea38eb790"
-  },
-  "/market/de/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "62d2dcd04e93e0b2"
-  },
-  "/market/de/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "b4ad241c87174a3a"
-  },
-  "/market/de/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "2e67667c4f183eb2"
-  },
-  "/market/de/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "de0dd5aa8ff585e4"
-  },
-  "/market/de/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "2842d1d985aebcb4"
-  },
-  "/market/de/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "978c6f7c897b6558"
-  },
-  "/market/de/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "2537d1a040800a19"
-  },
-  "/market/de/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "17a00b09da7933aa"
-  },
-  "/market/de/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "51729adbb887eef8"
-  },
   "/market/de/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "e2590468e67e9fa4"
-  },
-  "/market/de/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "419b7d70570470c7"
   },
   "/market/de/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -4811,85 +3963,17 @@
     "lastmod": "2026-12-08",
     "hash": "4bb0473aa31ee9dc"
   },
-  "/market/de/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "e359e98a6ecd985e"
-  },
-  "/market/de/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "777d4b93e0f8536a"
-  },
   "/market/de/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "69dd3267759ea17d"
-  },
-  "/market/de/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "258856e02240268d"
-  },
-  "/market/de/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "74f463da561a6035"
-  },
-  "/market/de/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b213648b3440a67a"
-  },
-  "/market/de/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "ee288df3226ffd15"
-  },
-  "/market/de/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "fb5d044712c3af1d"
-  },
-  "/market/de/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "698454844828a81e"
-  },
-  "/market/de/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "534ec38713ade97b"
-  },
-  "/market/de/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e01a9b478a0e095c"
-  },
-  "/market/de/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e673e2c8fabca707"
-  },
-  "/market/de/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "54082fbf3cb6cc9e"
-  },
-  "/market/de/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "ba4ca8c6d3d5a406"
-  },
-  "/market/de/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "cc28b5326e219d41"
   },
   "/market/de/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "d2df40597da44222"
   },
-  "/market/de/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "b790f5a49ad0332f"
-  },
   "/market/de/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "b8a7832036c91ac5"
-  },
-  "/market/de/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "6a7e53b20535668e"
-  },
-  "/market/de/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "5c06eef66c99bd8c"
   },
   "/market/de/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -4901,15 +3985,11 @@
   },
   "/market/eg": {
     "lastmod": "2026-12-08",
-    "hash": "cb353c26cec170ec"
+    "hash": "851d119b25582ae5"
   },
   "/market/eg/templates": {
     "lastmod": "2026-12-08",
-    "hash": "3d5a6fb3a4c89555"
-  },
-  "/market/eg/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "0e2aef994bf7755b"
+    "hash": "87f163e6e43e2c55"
   },
   "/market/eg/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -4919,57 +3999,9 @@
     "lastmod": "2026-12-08",
     "hash": "f4bdaaa5f450360d"
   },
-  "/market/eg/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "ad0257266baba2b9"
-  },
-  "/market/eg/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "5f86e14dfd50d628"
-  },
-  "/market/eg/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "56f9a6410755b3f6"
-  },
-  "/market/eg/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "416edad6e6c0b367"
-  },
-  "/market/eg/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "52ecf5b937d78823"
-  },
-  "/market/eg/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "08089ab676d0eb8a"
-  },
-  "/market/eg/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "619d58db88e866d3"
-  },
-  "/market/eg/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "1bedf3f3fb7f1231"
-  },
-  "/market/eg/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "ae9c528813c86f37"
-  },
-  "/market/eg/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "cf707610148de632"
-  },
-  "/market/eg/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "a79cb37d7d2884b0"
-  },
   "/market/eg/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "47ed7f390e9376c2"
-  },
-  "/market/eg/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "1dfcda23f56f99dc"
   },
   "/market/eg/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -4979,85 +4011,17 @@
     "lastmod": "2026-12-08",
     "hash": "f95f55d562df108d"
   },
-  "/market/eg/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "3e44b376df822971"
-  },
-  "/market/eg/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "77201fa888aba837"
-  },
   "/market/eg/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "0961937a2a5ed54a"
-  },
-  "/market/eg/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "df175f8dc5162086"
-  },
-  "/market/eg/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "a7070af442e4ebd0"
-  },
-  "/market/eg/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c9c67bef967bca02"
-  },
-  "/market/eg/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "94c75bed89492eae"
-  },
-  "/market/eg/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "1620ae7acacd2356"
-  },
-  "/market/eg/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "6f205c457b55afd4"
-  },
-  "/market/eg/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "bed08547e674faac"
-  },
-  "/market/eg/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "de60d058bf810cac"
-  },
-  "/market/eg/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e4bf1a7f71d6abe9"
-  },
-  "/market/eg/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "23a28be9af9688f9"
-  },
-  "/market/eg/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "4359956d85972a7c"
-  },
-  "/market/eg/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "b044a73a32d049ff"
   },
   "/market/eg/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "192118e393cff858"
   },
-  "/market/eg/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "0c4839b1e548bc66"
-  },
   "/market/eg/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "26bc74733426755a"
-  },
-  "/market/eg/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "ac87f8b71b10d65d"
-  },
-  "/market/eg/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "6d7d2b22bb80e8c7"
   },
   "/market/eg/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -5069,15 +4033,11 @@
   },
   "/market/es": {
     "lastmod": "2026-12-08",
-    "hash": "d9f51b833e39f1ff"
+    "hash": "00e9d2fae23c354b"
   },
   "/market/es/templates": {
     "lastmod": "2026-12-08",
-    "hash": "4a468756f3a921ed"
-  },
-  "/market/es/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c744fa17e52e5d15"
+    "hash": "d595b1304e544fcd"
   },
   "/market/es/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -5087,57 +4047,9 @@
     "lastmod": "2026-12-08",
     "hash": "5c1638f2744e64af"
   },
-  "/market/es/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "28f5b1122f38284b"
-  },
-  "/market/es/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "608aa97014fad3c6"
-  },
-  "/market/es/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "0ac2fa0683b766ac"
-  },
-  "/market/es/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "36700edaac36e0cc"
-  },
-  "/market/es/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9767e2f4f9ec6a7f"
-  },
-  "/market/es/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "39c07ade3d11c879"
-  },
-  "/market/es/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c1ac9dbf2443edff"
-  },
-  "/market/es/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "0508ef97301aca35"
-  },
-  "/market/es/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "3af211628ab68aa2"
-  },
-  "/market/es/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "7399fb5f65771721"
-  },
-  "/market/es/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b8aa588a1b80fff9"
-  },
   "/market/es/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "9f94fce924b11550"
-  },
-  "/market/es/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "db220c647c07e436"
   },
   "/market/es/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -5147,85 +4059,17 @@
     "lastmod": "2026-12-08",
     "hash": "77dc2259e2f518bb"
   },
-  "/market/es/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "fbcd5169972a19c9"
-  },
-  "/market/es/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "5bdfce2d1ffd45ee"
-  },
   "/market/es/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "7b3f2730a82ea57b"
-  },
-  "/market/es/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "39836a402db2370e"
-  },
-  "/market/es/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "21e3d0e3b0a7a5b0"
-  },
-  "/market/es/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f3f9151a2dcadf2d"
-  },
-  "/market/es/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "a358373e503715e0"
-  },
-  "/market/es/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "f56d8de2e0ca927d"
-  },
-  "/market/es/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "874e03580ddd6dda"
-  },
-  "/market/es/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "63fe83881cf86508"
-  },
-  "/market/es/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "3c8755320f2b529c"
-  },
-  "/market/es/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e6f864d02b26aa11"
-  },
-  "/market/es/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "810480a6af12906f"
-  },
-  "/market/es/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "de93f0eb77722507"
-  },
-  "/market/es/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "fc4fb1360131c43e"
   },
   "/market/es/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "3e270e99b44384e6"
   },
-  "/market/es/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "6a102d4af4610bd4"
-  },
   "/market/es/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "e76217074df66614"
-  },
-  "/market/es/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f7cc04cc233dd5f2"
-  },
-  "/market/es/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "6dcc44261da6c00b"
   },
   "/market/es/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -5285,15 +4129,11 @@
   },
   "/market/fr": {
     "lastmod": "2026-12-08",
-    "hash": "b74e081ec62e37f5"
+    "hash": "0fb59cc4688780b1"
   },
   "/market/fr/templates": {
     "lastmod": "2026-12-08",
-    "hash": "38257ff3bcc262a7"
-  },
-  "/market/fr/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "da286896a8b3fc06"
+    "hash": "e89e480530d0abe3"
   },
   "/market/fr/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -5303,57 +4143,9 @@
     "lastmod": "2026-12-08",
     "hash": "72e114ab170539de"
   },
-  "/market/fr/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "0c2f762845fb6c47"
-  },
-  "/market/fr/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "d4f4a8c56d85dd6a"
-  },
-  "/market/fr/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "27d6a5b3a97e40b8"
-  },
-  "/market/fr/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "fd9b5069ee212883"
-  },
-  "/market/fr/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "006103f8ef77cc89"
-  },
-  "/market/fr/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "23b9a7dce0fa406a"
-  },
-  "/market/fr/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "50f8605e84b45f0e"
-  },
-  "/market/fr/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "aca0d5b82e5e289d"
-  },
-  "/market/fr/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "dccf7a1210b8486c"
-  },
-  "/market/fr/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "5d01bfd5b1fdd908"
-  },
-  "/market/fr/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f3af70e422f34b35"
-  },
   "/market/fr/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "255fdd1d0ee6a8e5"
-  },
-  "/market/fr/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "adda4af35f8daf53"
   },
   "/market/fr/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -5363,85 +4155,17 @@
     "lastmod": "2026-12-08",
     "hash": "db8bd2f9768d8e0b"
   },
-  "/market/fr/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "1079f2c9084a6048"
-  },
-  "/market/fr/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "1c2d0b7cd9e6fa97"
-  },
   "/market/fr/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "db271ae12e8d4666"
-  },
-  "/market/fr/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "a3fe497c57196ea8"
-  },
-  "/market/fr/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "5959d0b1bb3758d7"
-  },
-  "/market/fr/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "d00dd2ff75b8c597"
-  },
-  "/market/fr/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "2a468835c7c53193"
-  },
-  "/market/fr/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "417a2c2d20150010"
-  },
-  "/market/fr/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "eb8b760557127e47"
-  },
-  "/market/fr/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "cce0d4e9e419f530"
-  },
-  "/market/fr/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "630aa57f267244c5"
-  },
-  "/market/fr/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "5f169598351c9570"
-  },
-  "/market/fr/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "434b635d1cd61bfa"
-  },
-  "/market/fr/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "64e25dfa95128602"
-  },
-  "/market/fr/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "c965027c02c349f0"
   },
   "/market/fr/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "8376c560c9867cc7"
   },
-  "/market/fr/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "079885c885dff2c2"
-  },
   "/market/fr/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "d3fa200965e5a2f1"
-  },
-  "/market/fr/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9b1e324c07ba695b"
-  },
-  "/market/fr/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "d7074d0e93136ae0"
   },
   "/market/fr/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -5453,15 +4177,11 @@
   },
   "/market/gb": {
     "lastmod": "2026-12-08",
-    "hash": "2395a36ed411c800"
+    "hash": "d3b107a1eaad6773"
   },
   "/market/gb/templates": {
     "lastmod": "2026-12-08",
-    "hash": "8bf284ba7f71b28b"
-  },
-  "/market/gb/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "fb2a97f9cbd3b338"
+    "hash": "49a14c8288412cb4"
   },
   "/market/gb/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -5471,57 +4191,9 @@
     "lastmod": "2026-12-08",
     "hash": "6b21afff347dd1e8"
   },
-  "/market/gb/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "eef2aac7d93079b7"
-  },
-  "/market/gb/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "ebde3a037a741cc9"
-  },
-  "/market/gb/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "d6a4a11f3a3a4937"
-  },
-  "/market/gb/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "c9022b1de3c3860f"
-  },
-  "/market/gb/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "ee7ba493a26de1e2"
-  },
-  "/market/gb/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "6f567fc83c775831"
-  },
-  "/market/gb/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "48ff566522731b38"
-  },
-  "/market/gb/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "8c76bc042ba64297"
-  },
-  "/market/gb/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "e1996e5df705bc4c"
-  },
-  "/market/gb/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9f5e4b2efe7df8df"
-  },
-  "/market/gb/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9346c0a8ba6a92bc"
-  },
   "/market/gb/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "eb96413a11d244b0"
-  },
-  "/market/gb/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "ad182d1b34bff08c"
   },
   "/market/gb/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -5531,85 +4203,17 @@
     "lastmod": "2026-12-08",
     "hash": "7589f832705a8f17"
   },
-  "/market/gb/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "bac8f80590239c0b"
-  },
-  "/market/gb/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f094ad23f3796d22"
-  },
   "/market/gb/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "17177c61105776be"
-  },
-  "/market/gb/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "4470c2d81d3c25ed"
-  },
-  "/market/gb/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "7042d34c67b334de"
-  },
-  "/market/gb/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c6add365c2f2a0eb"
-  },
-  "/market/gb/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "ffa1d0ed08bd7e9d"
-  },
-  "/market/gb/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "a689633c6727b061"
-  },
-  "/market/gb/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "12def4ab2254b693"
-  },
-  "/market/gb/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "f09956f082590589"
-  },
-  "/market/gb/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "bf5a490e861f5ebd"
-  },
-  "/market/gb/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e483c2a808744273"
-  },
-  "/market/gb/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "0fe809ade2a4d0ca"
-  },
-  "/market/gb/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "58bc81fe33ef0274"
-  },
-  "/market/gb/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "22924bba129c62cb"
   },
   "/market/gb/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "486d6acd9a7b138c"
   },
-  "/market/gb/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "438ae25ff4614993"
-  },
   "/market/gb/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "69f0ae525c216087"
-  },
-  "/market/gb/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b1a80b2626b936f4"
-  },
-  "/market/gb/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "e0c4c5509d42547c"
   },
   "/market/gb/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -5621,15 +4225,11 @@
   },
   "/market/gh": {
     "lastmod": "2026-12-08",
-    "hash": "8ed80d74537e9e26"
+    "hash": "a1d3d6a18db39832"
   },
   "/market/gh/templates": {
     "lastmod": "2026-12-08",
-    "hash": "9949bd29c9b968ab"
-  },
-  "/market/gh/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "d8e0fb36386170dd"
+    "hash": "e0bf8e36bde8667d"
   },
   "/market/gh/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -5639,57 +4239,9 @@
     "lastmod": "2026-12-08",
     "hash": "b9cfb3e1bcd44646"
   },
-  "/market/gh/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e147b2882bc4aac5"
-  },
-  "/market/gh/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "b02e7f7abb763047"
-  },
-  "/market/gh/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "96ec2c58f8d8e12d"
-  },
-  "/market/gh/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "b51f1c50bd60197c"
-  },
-  "/market/gh/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b9a196d9455dabc7"
-  },
-  "/market/gh/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "c4d99760d1981e75"
-  },
-  "/market/gh/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "0b6958fb271dea57"
-  },
-  "/market/gh/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "dea386b7c0bf16f0"
-  },
-  "/market/gh/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "5c5e3a6459ca34ea"
-  },
-  "/market/gh/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "067985aa129efa4a"
-  },
-  "/market/gh/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "4f4988f77bc09582"
-  },
   "/market/gh/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "8241ef0caa96332c"
-  },
-  "/market/gh/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "6efd4b9cb930db3b"
   },
   "/market/gh/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -5699,85 +4251,17 @@
     "lastmod": "2026-12-08",
     "hash": "d518fbdef7dbdc17"
   },
-  "/market/gh/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "6dbdb3933073615e"
-  },
-  "/market/gh/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "006df2321bfea886"
-  },
   "/market/gh/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "bbb690384ce2009d"
-  },
-  "/market/gh/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "95ff45d4d0b48de6"
-  },
-  "/market/gh/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "88a5539fe9dbb14a"
-  },
-  "/market/gh/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "3d7e528f09111877"
-  },
-  "/market/gh/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "ae8224f1d456dbbd"
-  },
-  "/market/gh/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "0de6eadef19b5b64"
-  },
-  "/market/gh/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "d140da420c44b527"
-  },
-  "/market/gh/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "3d6ecde09445acec"
-  },
-  "/market/gh/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c812dd26dbdaed04"
-  },
-  "/market/gh/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "343dc209c546b915"
-  },
-  "/market/gh/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "a6b5c957ad87eac2"
-  },
-  "/market/gh/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "8af674a8cc105446"
-  },
-  "/market/gh/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "369f65174a37631c"
   },
   "/market/gh/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "b982cc91f67fb931"
   },
-  "/market/gh/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "6e16166b1dc85017"
-  },
   "/market/gh/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "a2a3b7bb71f31763"
-  },
-  "/market/gh/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "0bde02aa02803179"
-  },
-  "/market/gh/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "6f7ccef95a45c3e3"
   },
   "/market/gh/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -5789,15 +4273,11 @@
   },
   "/market/id": {
     "lastmod": "2026-12-08",
-    "hash": "aaff8e38c9c29fd6"
+    "hash": "da8744b94b5f3538"
   },
   "/market/id/templates": {
     "lastmod": "2026-12-08",
-    "hash": "727558b134675454"
-  },
-  "/market/id/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e2a22f6d8785092a"
+    "hash": "148f2f6627424f24"
   },
   "/market/id/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -5807,57 +4287,9 @@
     "lastmod": "2026-12-08",
     "hash": "6b31586d4783b32a"
   },
-  "/market/id/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "07456dd52e45fa27"
-  },
-  "/market/id/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "124e8fe45b33b424"
-  },
-  "/market/id/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "0c8da7d2975d41f3"
-  },
-  "/market/id/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "c78b6d8d7717b575"
-  },
-  "/market/id/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "2841812572ca3de0"
-  },
-  "/market/id/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "e5aea6d69b78fc8f"
-  },
-  "/market/id/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "29f0aa7c4b42fdac"
-  },
-  "/market/id/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "a90acebffbd18b3a"
-  },
-  "/market/id/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "7cd38c1cb419ecfd"
-  },
-  "/market/id/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "a9a67fdf79c70660"
-  },
-  "/market/id/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e4233c7149662955"
-  },
   "/market/id/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "ea00d204c49907bc"
-  },
-  "/market/id/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "f60672d4fe816054"
   },
   "/market/id/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -5867,85 +4299,17 @@
     "lastmod": "2026-12-08",
     "hash": "8c0955108df28f5f"
   },
-  "/market/id/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "6431f45561e7ed96"
-  },
-  "/market/id/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "d30dcffe234b3f2f"
-  },
   "/market/id/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "e6c44a2c2ce95ad8"
-  },
-  "/market/id/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "2a367e314bfbd6bf"
-  },
-  "/market/id/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "4d8fd980740132ff"
-  },
-  "/market/id/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b3ed49a4e119b5f9"
-  },
-  "/market/id/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "c1fab1b9afffaed1"
-  },
-  "/market/id/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "efc8bf29356c9e9a"
-  },
-  "/market/id/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "0ae70401cd79c2ca"
-  },
-  "/market/id/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "e89fe7a543f6ab51"
-  },
-  "/market/id/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "8d35a366adcdda21"
-  },
-  "/market/id/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "8bf8764a24dc24ca"
-  },
-  "/market/id/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "631f13211604b615"
-  },
-  "/market/id/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "12f6e4d546f5a86a"
-  },
-  "/market/id/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "4285b73b18175144"
   },
   "/market/id/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "e448fd06b9d77bd0"
   },
-  "/market/id/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "edd2c1c7eb8ecd3c"
-  },
   "/market/id/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "d3f803c39ae33a36"
-  },
-  "/market/id/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9d70882c332d0c60"
-  },
-  "/market/id/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "20e94f1ff67ae4cb"
   },
   "/market/id/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -5957,15 +4321,11 @@
   },
   "/market/in": {
     "lastmod": "2026-12-08",
-    "hash": "dc8f0919fce15e57"
+    "hash": "ee781c509e934932"
   },
   "/market/in/templates": {
     "lastmod": "2026-12-08",
-    "hash": "d017fcfa23bbd08d"
-  },
-  "/market/in/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "026cc5e0043fa976"
+    "hash": "0e7750f17f740303"
   },
   "/market/in/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -5975,57 +4335,9 @@
     "lastmod": "2026-12-08",
     "hash": "edbf0651299250be"
   },
-  "/market/in/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "66d924c32b871319"
-  },
-  "/market/in/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "db057455a424dad9"
-  },
-  "/market/in/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "50d7ad0b57d64456"
-  },
-  "/market/in/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "381b4d111bcb2a34"
-  },
-  "/market/in/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "3c63e5408d97e183"
-  },
-  "/market/in/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "867d34f3cd7da31d"
-  },
-  "/market/in/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "506c09f64b50467b"
-  },
-  "/market/in/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "932d79335e3a2555"
-  },
-  "/market/in/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "1765f660a68d9531"
-  },
-  "/market/in/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "1ece9ab64a456436"
-  },
-  "/market/in/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "6db61ebb9d630d9c"
-  },
   "/market/in/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "d7f4e582c1602104"
-  },
-  "/market/in/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "be19229543b7c1de"
   },
   "/market/in/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -6035,85 +4347,17 @@
     "lastmod": "2026-12-08",
     "hash": "cd86efa321a141e3"
   },
-  "/market/in/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "a4080c2c4f3bb53e"
-  },
-  "/market/in/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c970d6ae58eeeadc"
-  },
   "/market/in/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "b7e38bd663d9d044"
-  },
-  "/market/in/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "450aeca898bc58f7"
-  },
-  "/market/in/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "ca674f653cd6bc74"
-  },
-  "/market/in/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "49d72f278ce7f451"
-  },
-  "/market/in/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "5751d69a5682f296"
-  },
-  "/market/in/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "31094fee635a8f58"
-  },
-  "/market/in/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "de1ea6ea19219f27"
-  },
-  "/market/in/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "349f593716d134ba"
-  },
-  "/market/in/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "50c00c98b29eeef4"
-  },
-  "/market/in/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "6812414fb45859fd"
-  },
-  "/market/in/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "57385f8f6e76a428"
-  },
-  "/market/in/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "37d9d07f4068ac10"
-  },
-  "/market/in/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "ed571457af4691e4"
   },
   "/market/in/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "fc781669d88bf095"
   },
-  "/market/in/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "c636df221644df04"
-  },
   "/market/in/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "7086f9d277bb08e6"
-  },
-  "/market/in/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "cc6b7ba5e7fe276d"
-  },
-  "/market/in/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "491f766fb742f6df"
   },
   "/market/in/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -6125,15 +4369,11 @@
   },
   "/market/it": {
     "lastmod": "2026-12-08",
-    "hash": "4c2dc09598a37790"
+    "hash": "33ef4f824225e459"
   },
   "/market/it/templates": {
     "lastmod": "2026-12-08",
-    "hash": "79ab437a02ab2fb8"
-  },
-  "/market/it/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f2e0542a7455c95b"
+    "hash": "62dc6daa00ab524a"
   },
   "/market/it/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -6143,57 +4383,9 @@
     "lastmod": "2026-12-08",
     "hash": "f8931930a0883b37"
   },
-  "/market/it/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "82069477e0b5bc21"
-  },
-  "/market/it/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "e86614a9c179b1de"
-  },
-  "/market/it/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "0ed759dfe1683720"
-  },
-  "/market/it/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "7596e8dc05c8a79d"
-  },
-  "/market/it/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "493b75f82a8efcf9"
-  },
-  "/market/it/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "6b2a5aff70db8705"
-  },
-  "/market/it/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "5ea841cf181d0ff7"
-  },
-  "/market/it/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "88deadcaddeb3edd"
-  },
-  "/market/it/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "4ea4b3e36049343a"
-  },
-  "/market/it/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "34859a1fd0d7db37"
-  },
-  "/market/it/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "787443e6863b707a"
-  },
   "/market/it/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "0acf63d530a655d9"
-  },
-  "/market/it/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "a2a09f8a8f16ed0e"
   },
   "/market/it/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -6203,85 +4395,17 @@
     "lastmod": "2026-12-08",
     "hash": "00c998496f4a92e2"
   },
-  "/market/it/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "1954c3c701f64815"
-  },
-  "/market/it/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "8fe16a412710230d"
-  },
   "/market/it/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "f8f39a84853e8669"
-  },
-  "/market/it/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "5ea3e823524db255"
-  },
-  "/market/it/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "29c527655cb2b439"
-  },
-  "/market/it/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "6c0afe9f5a821955"
-  },
-  "/market/it/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "526ff2b2ee0663ac"
-  },
-  "/market/it/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "0a6f81d00b317d74"
-  },
-  "/market/it/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "27bfe697aa6f1855"
-  },
-  "/market/it/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "2f71ee77c7b586cf"
-  },
-  "/market/it/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "dc9081716a418ed1"
-  },
-  "/market/it/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "09e3c2f910e3b137"
-  },
-  "/market/it/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "aacecb103d5d4e68"
-  },
-  "/market/it/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "7c5af316ae6d0933"
-  },
-  "/market/it/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "2d41376ea103c6c1"
   },
   "/market/it/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "b401302d84f6663a"
   },
-  "/market/it/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "3285efc93a746880"
-  },
   "/market/it/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "6e40579591bda94c"
-  },
-  "/market/it/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f5ee6a57aa5c9b79"
-  },
-  "/market/it/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "7cf5506d1d11812d"
   },
   "/market/it/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -6293,15 +4417,11 @@
   },
   "/market/jp": {
     "lastmod": "2026-12-08",
-    "hash": "b3553e442921bd28"
+    "hash": "4fd375e9bd6accd5"
   },
   "/market/jp/templates": {
     "lastmod": "2026-12-08",
-    "hash": "d5cb2c592a84707c"
-  },
-  "/market/jp/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "1d61acb01f7f26ce"
+    "hash": "a7b4615526f94fd2"
   },
   "/market/jp/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -6311,57 +4431,9 @@
     "lastmod": "2026-12-08",
     "hash": "2e80fdbd9c1bb47f"
   },
-  "/market/jp/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e93dd6894fb1816c"
-  },
-  "/market/jp/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "0f6fd9780c5fed85"
-  },
-  "/market/jp/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "dd5e749bccd37689"
-  },
-  "/market/jp/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "c51d0c8f2eb07730"
-  },
-  "/market/jp/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "adf0cfbac966e654"
-  },
-  "/market/jp/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "7080a84730f8facc"
-  },
-  "/market/jp/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "49b8cdb547d390dd"
-  },
-  "/market/jp/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "462bb4a304da8976"
-  },
-  "/market/jp/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "40bd790a3cc4234c"
-  },
-  "/market/jp/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "cc2bc70babfcdc32"
-  },
-  "/market/jp/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "0727df9045474529"
-  },
   "/market/jp/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "f3caf3128139b987"
-  },
-  "/market/jp/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "5def73ef692029a7"
   },
   "/market/jp/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -6371,85 +4443,17 @@
     "lastmod": "2026-12-08",
     "hash": "279241d3d889a46b"
   },
-  "/market/jp/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "509aea8fb52c60d2"
-  },
-  "/market/jp/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f512eae8ea0d1132"
-  },
   "/market/jp/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "024ca710fb6c2316"
-  },
-  "/market/jp/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "98f11d8d459193d3"
-  },
-  "/market/jp/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "c643487179ba5042"
-  },
-  "/market/jp/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "daecf0bf04466ece"
-  },
-  "/market/jp/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "9b8fe8b9cb6ffa85"
-  },
-  "/market/jp/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "9f54d6bb7449c9cc"
-  },
-  "/market/jp/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f9070ac07c1f3909"
-  },
-  "/market/jp/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "98711d83581a34ae"
-  },
-  "/market/jp/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "7846510023d9ed8b"
-  },
-  "/market/jp/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "199fa6754ec9e0ad"
-  },
-  "/market/jp/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "28ab40549b7ffe57"
-  },
-  "/market/jp/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "50440ca1d910de21"
-  },
-  "/market/jp/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "ee85373aae77ed49"
   },
   "/market/jp/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "ad461165061faeab"
   },
-  "/market/jp/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "88a85aa0d37d53e7"
-  },
   "/market/jp/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "74b83a7ec3ccbe80"
-  },
-  "/market/jp/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9b9201cbcf27c45f"
-  },
-  "/market/jp/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "1f01d574fa7ea3ef"
   },
   "/market/jp/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -6461,15 +4465,11 @@
   },
   "/market/ke": {
     "lastmod": "2026-12-08",
-    "hash": "1f8cbe04c3024cbc"
+    "hash": "97f762788709f6dc"
   },
   "/market/ke/templates": {
     "lastmod": "2026-12-08",
-    "hash": "8392ec0999242c03"
-  },
-  "/market/ke/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "5c60913acb672d4b"
+    "hash": "f89cb93dfd6618d0"
   },
   "/market/ke/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -6479,57 +4479,9 @@
     "lastmod": "2026-12-08",
     "hash": "b275e9a0d8e81929"
   },
-  "/market/ke/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "5460deb89b925fca"
-  },
-  "/market/ke/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "07dc05b7b718603b"
-  },
-  "/market/ke/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "b187f26dba61e76b"
-  },
-  "/market/ke/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "43dd91915261be8a"
-  },
-  "/market/ke/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "2ff7de42080cf92c"
-  },
-  "/market/ke/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "6da4260c946b7133"
-  },
-  "/market/ke/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "a5752c16588ab306"
-  },
-  "/market/ke/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "f1061faf70bf3f5c"
-  },
-  "/market/ke/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "3ed62671785aa333"
-  },
-  "/market/ke/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "4a5e8be0796ec658"
-  },
-  "/market/ke/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "300827da5234ae20"
-  },
   "/market/ke/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "41eecea170b0f4bf"
-  },
-  "/market/ke/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "bc99fac9ff5d1599"
   },
   "/market/ke/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -6539,85 +4491,17 @@
     "lastmod": "2026-12-08",
     "hash": "b810acce2b79f1a5"
   },
-  "/market/ke/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "b2c9ffed59183e6d"
-  },
-  "/market/ke/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b7d4a487b77396b3"
-  },
   "/market/ke/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "3421b59415600140"
-  },
-  "/market/ke/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "74a81a538beac74c"
-  },
-  "/market/ke/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "e70e024af5cd3f75"
-  },
-  "/market/ke/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "cac9b35608a72e91"
-  },
-  "/market/ke/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "201e240b03f43141"
-  },
-  "/market/ke/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "bc7413fbca01437a"
-  },
-  "/market/ke/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "bee0ca40f806987f"
-  },
-  "/market/ke/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "888a460c69efd418"
-  },
-  "/market/ke/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "5d40f69c7d3e8b08"
-  },
-  "/market/ke/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c57d1d770bb057e9"
-  },
-  "/market/ke/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "171e047663d202f9"
-  },
-  "/market/ke/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "b5248517a69cc816"
-  },
-  "/market/ke/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "54ac3bfda3b08dc9"
   },
   "/market/ke/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "f880e5d411450920"
   },
-  "/market/ke/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "3248f4902a85ca04"
-  },
   "/market/ke/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "b6d887d69af0d88f"
-  },
-  "/market/ke/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "7e6f352fe70f471d"
-  },
-  "/market/ke/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "8e5ec02c950c1d44"
   },
   "/market/ke/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -6629,15 +4513,11 @@
   },
   "/market/kr": {
     "lastmod": "2026-12-08",
-    "hash": "530f3d760917dbc9"
+    "hash": "7a58be86b88b5bb1"
   },
   "/market/kr/templates": {
     "lastmod": "2026-12-08",
-    "hash": "02449f2b8dd8798c"
-  },
-  "/market/kr/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "6702de2b91f8c539"
+    "hash": "dff6f80e5f6086be"
   },
   "/market/kr/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -6647,57 +4527,9 @@
     "lastmod": "2026-12-08",
     "hash": "0c2ab199c24bf5a5"
   },
-  "/market/kr/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "0a0c775afa54446c"
-  },
-  "/market/kr/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "ba1d74bb55f71aae"
-  },
-  "/market/kr/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "dd785a8418d2677a"
-  },
-  "/market/kr/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "1519db82dc4762d2"
-  },
-  "/market/kr/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b29761ea0f1a6ef5"
-  },
-  "/market/kr/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "996b662b3008dc25"
-  },
-  "/market/kr/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "2e5721be96622440"
-  },
-  "/market/kr/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "a326981bac1df2c4"
-  },
-  "/market/kr/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "36930e2a0296d7e9"
-  },
-  "/market/kr/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "94cb9ceb295959fa"
-  },
-  "/market/kr/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c9b77ea7d4691aa1"
-  },
   "/market/kr/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "9389dd0e08562c27"
-  },
-  "/market/kr/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "c4225291c09a6b6f"
   },
   "/market/kr/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -6707,85 +4539,17 @@
     "lastmod": "2026-12-08",
     "hash": "43669674c38e5e31"
   },
-  "/market/kr/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "a64aa6b859746bb5"
-  },
-  "/market/kr/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "3898cb942c9a3af2"
-  },
   "/market/kr/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "9f9129ef5998e825"
-  },
-  "/market/kr/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "31054378b4e26535"
-  },
-  "/market/kr/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "6d646927adf4a676"
-  },
-  "/market/kr/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b3f07f26fcdb2ca2"
-  },
-  "/market/kr/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "c8fdf57c3a34e679"
-  },
-  "/market/kr/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "74e5c1d83baf0593"
-  },
-  "/market/kr/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "6274926cdc91da3d"
-  },
-  "/market/kr/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "737af18d1c1a8a35"
-  },
-  "/market/kr/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "56267f523c9be0cc"
-  },
-  "/market/kr/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "4c868ec19f3a08ef"
-  },
-  "/market/kr/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "cce645e400f129af"
-  },
-  "/market/kr/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "d60815c7f80ee73c"
-  },
-  "/market/kr/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "716ab6eddd554c80"
   },
   "/market/kr/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "76f12d4a3f4461e1"
   },
-  "/market/kr/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "5e2390c3f1c9941e"
-  },
   "/market/kr/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "d674bf5d38240d6f"
-  },
-  "/market/kr/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "6d8ac2e3de1a7610"
-  },
-  "/market/kr/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "7d1c7d85f0c9bbc7"
   },
   "/market/kr/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -6797,15 +4561,11 @@
   },
   "/market/mx": {
     "lastmod": "2026-12-08",
-    "hash": "31d6e3af28b60f92"
+    "hash": "05038f257f2a7c9e"
   },
   "/market/mx/templates": {
     "lastmod": "2026-12-08",
-    "hash": "e27402747d049297"
-  },
-  "/market/mx/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "27658a01ab1b8eb9"
+    "hash": "4e401041b7f33fcd"
   },
   "/market/mx/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -6815,57 +4575,9 @@
     "lastmod": "2026-12-08",
     "hash": "b48cb51aa1e5ed2f"
   },
-  "/market/mx/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "3a96a0ca08ddec20"
-  },
-  "/market/mx/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "a60a606aa5f1cc80"
-  },
-  "/market/mx/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "e3414256a11514c6"
-  },
-  "/market/mx/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "02d8e5bf5d24f6d8"
-  },
-  "/market/mx/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "895fa60b38c4f5c6"
-  },
-  "/market/mx/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "4ea93926e852eb46"
-  },
-  "/market/mx/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "a722474350d3884d"
-  },
-  "/market/mx/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "d2bffc102bff835e"
-  },
-  "/market/mx/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "2b59510577dcddac"
-  },
-  "/market/mx/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "75acb756177c4f78"
-  },
-  "/market/mx/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "35a1c63e1ea7e558"
-  },
   "/market/mx/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "c0a73a44662f4954"
-  },
-  "/market/mx/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "a054c4b456f32ff9"
   },
   "/market/mx/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -6875,85 +4587,17 @@
     "lastmod": "2026-12-08",
     "hash": "aa8fad2e67f4797c"
   },
-  "/market/mx/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "f5794b924cf4bd47"
-  },
-  "/market/mx/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9be3ae21414073ab"
-  },
   "/market/mx/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "b677393711fcfc88"
-  },
-  "/market/mx/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "562bf4cb31a6a020"
-  },
-  "/market/mx/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "576adaff8066fdf0"
-  },
-  "/market/mx/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "fd9446cd8b9fad96"
-  },
-  "/market/mx/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "62d65b3f39c41f4f"
-  },
-  "/market/mx/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "ce2235605904d59b"
-  },
-  "/market/mx/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "98d6067713d667ea"
-  },
-  "/market/mx/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "2abb987cd76f9349"
-  },
-  "/market/mx/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "89e111c60b5fe17c"
-  },
-  "/market/mx/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "0bdcb654168e780f"
-  },
-  "/market/mx/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "a7926e17d4fa1b6b"
-  },
-  "/market/mx/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "cbb21a9105308c37"
-  },
-  "/market/mx/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "dfd0268b2fbadcba"
   },
   "/market/mx/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "8f8b9503d7e312be"
   },
-  "/market/mx/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "201406a07e110115"
-  },
   "/market/mx/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "343abaf455df6c7f"
-  },
-  "/market/mx/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "7b86595fcc648570"
-  },
-  "/market/mx/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "08545af6aa5b3bfe"
   },
   "/market/mx/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -6965,15 +4609,11 @@
   },
   "/market/ng": {
     "lastmod": "2026-12-08",
-    "hash": "0f1ee28c8f472e3c"
+    "hash": "b900d10f9928ac07"
   },
   "/market/ng/templates": {
     "lastmod": "2026-12-08",
-    "hash": "83a10d502d4ddfc8"
-  },
-  "/market/ng/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "d74394d766423c1d"
+    "hash": "d01d29ed8b002033"
   },
   "/market/ng/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -6983,57 +4623,9 @@
     "lastmod": "2026-12-08",
     "hash": "d998f655f83c71f5"
   },
-  "/market/ng/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "70d498920a9736dd"
-  },
-  "/market/ng/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "1e1d7ab7df0bfdd9"
-  },
-  "/market/ng/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "a9b03930b753db6e"
-  },
-  "/market/ng/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "9dad9dade995d3c0"
-  },
-  "/market/ng/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "48a1f610f653ee5f"
-  },
-  "/market/ng/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "c01e4b25a1d2e3b8"
-  },
-  "/market/ng/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "5a207562c718eeef"
-  },
-  "/market/ng/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "6e7785f2868e9228"
-  },
-  "/market/ng/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "90816f3525b52ef6"
-  },
-  "/market/ng/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9e2e8c18d99234b2"
-  },
-  "/market/ng/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "6b9a09b9c8c67a40"
-  },
   "/market/ng/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "a4de57edd95bfc39"
-  },
-  "/market/ng/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "1bfcdc097d089cf6"
   },
   "/market/ng/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -7043,85 +4635,17 @@
     "lastmod": "2026-12-08",
     "hash": "db516ba9cabb27b2"
   },
-  "/market/ng/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "3a33a7017a872ee7"
-  },
-  "/market/ng/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "8cbf699536b5390c"
-  },
   "/market/ng/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "197201290115830e"
-  },
-  "/market/ng/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "b30813915046a4f2"
-  },
-  "/market/ng/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "3f3c29bd8de5183f"
-  },
-  "/market/ng/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "1a126474d609b681"
-  },
-  "/market/ng/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "01f5c463974d2a3c"
-  },
-  "/market/ng/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "efd5809c7f76ab4a"
-  },
-  "/market/ng/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9d68deb9024804aa"
-  },
-  "/market/ng/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "fe6d5550a32b1108"
-  },
-  "/market/ng/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9e80520920b2021a"
-  },
-  "/market/ng/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "568624fb4cb6062d"
-  },
-  "/market/ng/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "476408cf69085ae2"
-  },
-  "/market/ng/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "a3e0d3b8a9056bd7"
-  },
-  "/market/ng/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "9f6e2a1c52a11a4e"
   },
   "/market/ng/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "17ff3c3aceee5a27"
   },
-  "/market/ng/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "2cc957a4555bdd84"
-  },
   "/market/ng/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "0171f2897b7ade04"
-  },
-  "/market/ng/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "a138e44e1e5d87c3"
-  },
-  "/market/ng/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "5cfe464b9d15f33f"
   },
   "/market/ng/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -7133,15 +4657,11 @@
   },
   "/market/nl": {
     "lastmod": "2026-12-08",
-    "hash": "614c70d006a493dd"
+    "hash": "0d396c7b6fd166ff"
   },
   "/market/nl/templates": {
     "lastmod": "2026-12-08",
-    "hash": "38f74b5a9be86ebd"
-  },
-  "/market/nl/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "47e46f9e74e22a29"
+    "hash": "e7402fa3e19dae19"
   },
   "/market/nl/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -7151,57 +4671,9 @@
     "lastmod": "2026-12-08",
     "hash": "8805254d23e7866e"
   },
-  "/market/nl/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "bbcddf518d8b37dd"
-  },
-  "/market/nl/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "6d8eb963cc64aac4"
-  },
-  "/market/nl/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "f8b0bd570bcb2c1b"
-  },
-  "/market/nl/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "103689fdb18700b2"
-  },
-  "/market/nl/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "70ca4c97a43bddff"
-  },
-  "/market/nl/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "214472c8b685d912"
-  },
-  "/market/nl/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "97da38f131400917"
-  },
-  "/market/nl/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "44c2bf6850f69a0a"
-  },
-  "/market/nl/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "49d88e5c4adf5592"
-  },
-  "/market/nl/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "782e40e1ef25836b"
-  },
-  "/market/nl/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9b2ff85c76413832"
-  },
   "/market/nl/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "9938b03dd750ce22"
-  },
-  "/market/nl/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "3eb84dcca068fddc"
   },
   "/market/nl/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -7211,85 +4683,17 @@
     "lastmod": "2026-12-08",
     "hash": "c5cc742534d247e2"
   },
-  "/market/nl/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "b0db723c3d4ddba4"
-  },
-  "/market/nl/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "120576314a22a238"
-  },
   "/market/nl/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "d0b0f4ef409b8a18"
-  },
-  "/market/nl/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "bc18fff61b4f6c5b"
-  },
-  "/market/nl/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "1341b59bdd526e4f"
-  },
-  "/market/nl/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "8f02f27fe0dd5da1"
-  },
-  "/market/nl/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "ec4320660295bf54"
-  },
-  "/market/nl/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "5e1797051de2caa2"
-  },
-  "/market/nl/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "37f6e2f869370c4f"
-  },
-  "/market/nl/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "9af2cfb91228d17c"
-  },
-  "/market/nl/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b5b6830c1427c4b9"
-  },
-  "/market/nl/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "0b893169d3b72cc4"
-  },
-  "/market/nl/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "dac41d27915aa2b6"
-  },
-  "/market/nl/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "095ffcc83385759b"
-  },
-  "/market/nl/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "7205e472835cfa7b"
   },
   "/market/nl/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "a3f9209ec786f454"
   },
-  "/market/nl/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "b0a02a784cceb67c"
-  },
   "/market/nl/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "7aabefd7bb2a779a"
-  },
-  "/market/nl/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "8cf14640ed62a27d"
-  },
-  "/market/nl/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "941638f288d24823"
   },
   "/market/nl/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -7301,15 +4705,11 @@
   },
   "/market/nz": {
     "lastmod": "2026-12-08",
-    "hash": "6b57d33d76e80d28"
+    "hash": "a66a868dc59cb1bf"
   },
   "/market/nz/templates": {
     "lastmod": "2026-12-08",
-    "hash": "87a78be31a355d70"
-  },
-  "/market/nz/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "fe059493cd41a6f2"
+    "hash": "39bca4b82ce28d06"
   },
   "/market/nz/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -7319,57 +4719,9 @@
     "lastmod": "2026-12-08",
     "hash": "a329a3b285736770"
   },
-  "/market/nz/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b5856c4c159cd39d"
-  },
-  "/market/nz/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "837139a4527a22a1"
-  },
-  "/market/nz/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "410cdc02711a42de"
-  },
-  "/market/nz/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "81db18a71e08a562"
-  },
-  "/market/nz/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "435a11f8e00dc1ea"
-  },
-  "/market/nz/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "669924f7068bcef9"
-  },
-  "/market/nz/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "448781bce5b20242"
-  },
-  "/market/nz/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "c921b3caed955736"
-  },
-  "/market/nz/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "f4f9cdd0998e1169"
-  },
-  "/market/nz/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "960f45badb3c7ab8"
-  },
-  "/market/nz/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "7a934c73e43b0f23"
-  },
   "/market/nz/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "b02f402da04a997f"
-  },
-  "/market/nz/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "faa14b8727bf4d1b"
   },
   "/market/nz/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -7379,85 +4731,17 @@
     "lastmod": "2026-12-08",
     "hash": "db96f07557fafd0a"
   },
-  "/market/nz/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "a6581e84fb9bd955"
-  },
-  "/market/nz/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f2e5720b062c1980"
-  },
   "/market/nz/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "0ad06c3d03425e54"
-  },
-  "/market/nz/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "2cc3758e9dbef432"
-  },
-  "/market/nz/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "386d4c40ce5300a8"
-  },
-  "/market/nz/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "63a2c4cecd8937cf"
-  },
-  "/market/nz/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "a7a720838015202a"
-  },
-  "/market/nz/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "d507322370686fb2"
-  },
-  "/market/nz/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9776a31aaf728718"
-  },
-  "/market/nz/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "648083b0e82b7568"
-  },
-  "/market/nz/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "609b3b4cbfb79009"
-  },
-  "/market/nz/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "8700d211d6aca6c7"
-  },
-  "/market/nz/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "72983e79774e9d28"
-  },
-  "/market/nz/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "362e54ea9307ae4d"
-  },
-  "/market/nz/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "ce0d823ec822abe4"
   },
   "/market/nz/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "8506bd106970c4c5"
   },
-  "/market/nz/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "b7c8d5fedc195785"
-  },
   "/market/nz/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "ca0a6841999976c6"
-  },
-  "/market/nz/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "a1ab3963ae0d30a2"
-  },
-  "/market/nz/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "b9572510c829f119"
   },
   "/market/nz/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -7469,15 +4753,11 @@
   },
   "/market/pl": {
     "lastmod": "2026-12-08",
-    "hash": "246d9c4f76944e8c"
+    "hash": "c0647943f52f3571"
   },
   "/market/pl/templates": {
     "lastmod": "2026-12-08",
-    "hash": "8e788f403861efe7"
-  },
-  "/market/pl/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "ff8391277b9c6bf5"
+    "hash": "6ac6e5824deea4d4"
   },
   "/market/pl/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -7487,57 +4767,9 @@
     "lastmod": "2026-12-08",
     "hash": "088722ae53339c3f"
   },
-  "/market/pl/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "081e71f18aa25be3"
-  },
-  "/market/pl/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "b0ff21c2a19f3951"
-  },
-  "/market/pl/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "93bc30279b15e31d"
-  },
-  "/market/pl/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "e82b35814695a071"
-  },
-  "/market/pl/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "0e5b916c51fba257"
-  },
-  "/market/pl/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "7d566cd388871cfc"
-  },
-  "/market/pl/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "77b684a4b98db63c"
-  },
-  "/market/pl/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "b57d6023a94b7e66"
-  },
-  "/market/pl/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "3dbb48c648b15e6a"
-  },
-  "/market/pl/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e0521e70ad951d19"
-  },
-  "/market/pl/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f43e61089c522771"
-  },
   "/market/pl/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "1b2db017aec15d98"
-  },
-  "/market/pl/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "77059a12c04dd0f3"
   },
   "/market/pl/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -7547,85 +4779,17 @@
     "lastmod": "2026-12-08",
     "hash": "20ced76e258a8902"
   },
-  "/market/pl/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "de4e07356c856e37"
-  },
-  "/market/pl/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e695e4cf9d640062"
-  },
   "/market/pl/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "b5e4311204c84c34"
-  },
-  "/market/pl/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "9480901fb39f4dff"
-  },
-  "/market/pl/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "87b2f89052d48dcf"
-  },
-  "/market/pl/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "76476fd52e2ef44d"
-  },
-  "/market/pl/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "7facd34094756004"
-  },
-  "/market/pl/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "8e0813b799cba718"
-  },
-  "/market/pl/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "2570eb883e5182c2"
-  },
-  "/market/pl/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "75a612eaa62304aa"
-  },
-  "/market/pl/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "797bf4fb51550472"
-  },
-  "/market/pl/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b87cdf5aab2f4743"
-  },
-  "/market/pl/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "9ceb91370ad962c9"
-  },
-  "/market/pl/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "4211fa638012d49f"
-  },
-  "/market/pl/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "89252477d65c147e"
   },
   "/market/pl/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "f0a066933f406a6f"
   },
-  "/market/pl/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "e3982d53bb75fc84"
-  },
   "/market/pl/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "a33a4203231da214"
-  },
-  "/market/pl/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e1ac1c91f9b470dd"
-  },
-  "/market/pl/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "6973a3e6af633516"
   },
   "/market/pl/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -7637,15 +4801,11 @@
   },
   "/market/sa": {
     "lastmod": "2026-12-08",
-    "hash": "43861a159b230b35"
+    "hash": "e93edf6ace788487"
   },
   "/market/sa/templates": {
     "lastmod": "2026-12-08",
-    "hash": "46b48d1c16506a27"
-  },
-  "/market/sa/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "bcdb1756d4bb4750"
+    "hash": "82363d8c606563fc"
   },
   "/market/sa/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -7655,57 +4815,9 @@
     "lastmod": "2026-12-08",
     "hash": "78a69e27866b1581"
   },
-  "/market/sa/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "00433f0f58fa6031"
-  },
-  "/market/sa/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "6aea17879d5d8727"
-  },
-  "/market/sa/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "af882e8adba5ce59"
-  },
-  "/market/sa/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "82c5a122d584c61e"
-  },
-  "/market/sa/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "21bd8d43d98d8e27"
-  },
-  "/market/sa/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "6768b7ca56253679"
-  },
-  "/market/sa/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "6ea7519e891409d0"
-  },
-  "/market/sa/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "6fc9ea1707532162"
-  },
-  "/market/sa/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "f6c52438c997cb24"
-  },
-  "/market/sa/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "ba664c933dbe8152"
-  },
-  "/market/sa/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "67ffc87a45d6650e"
-  },
   "/market/sa/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "88b27059973631fc"
-  },
-  "/market/sa/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "30ab0999a2c3d277"
   },
   "/market/sa/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -7715,85 +4827,17 @@
     "lastmod": "2026-12-08",
     "hash": "1b6c30536e20ae0b"
   },
-  "/market/sa/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "24bd46d5423c774c"
-  },
-  "/market/sa/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "8c30972eb719299c"
-  },
   "/market/sa/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "d136f4537b90df5d"
-  },
-  "/market/sa/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "9b1397d6fc269261"
-  },
-  "/market/sa/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "7acc9ba548f507fb"
-  },
-  "/market/sa/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f6d8b0e58f8f3078"
-  },
-  "/market/sa/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "a23314fe739d1050"
-  },
-  "/market/sa/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "fbea232827f674f2"
-  },
-  "/market/sa/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "48dbf6ac9d392332"
-  },
-  "/market/sa/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "8cac874dccf6706e"
-  },
-  "/market/sa/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c008e5112974506f"
-  },
-  "/market/sa/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "3d4f49f51f961303"
-  },
-  "/market/sa/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "73ed0ef8b3d71ab7"
-  },
-  "/market/sa/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "e87920adeeea22e5"
-  },
-  "/market/sa/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "bbb7e3aad3a58793"
   },
   "/market/sa/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "b79650a2201479a8"
   },
-  "/market/sa/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "0ee122c522dd639e"
-  },
   "/market/sa/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "11974c76c3973930"
-  },
-  "/market/sa/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "719d5014d80c4a31"
-  },
-  "/market/sa/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "c3e76d32bfd93ab1"
   },
   "/market/sa/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -7805,15 +4849,11 @@
   },
   "/market/se": {
     "lastmod": "2026-12-08",
-    "hash": "16ec96b04b320d95"
+    "hash": "7bef83951e5e93c9"
   },
   "/market/se/templates": {
     "lastmod": "2026-12-08",
-    "hash": "9b28032c5811ce1a"
-  },
-  "/market/se/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "57cb4d7be838230f"
+    "hash": "28fe3befca27b6ee"
   },
   "/market/se/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -7823,57 +4863,9 @@
     "lastmod": "2026-12-08",
     "hash": "ddef18cbef843e87"
   },
-  "/market/se/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9ef6303e40b5be89"
-  },
-  "/market/se/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "fd76af0060696849"
-  },
-  "/market/se/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "ca1adb88498f9d8d"
-  },
-  "/market/se/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "bcc3a3d39b90e027"
-  },
-  "/market/se/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "013cef0011f0045d"
-  },
-  "/market/se/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "410db5a92c4339d8"
-  },
-  "/market/se/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "dd403f4efc4df516"
-  },
-  "/market/se/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "16052581e0f1f134"
-  },
-  "/market/se/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "e1834591031bfa54"
-  },
-  "/market/se/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "0a3bcf341c88e16c"
-  },
-  "/market/se/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "bde4a11fd9592622"
-  },
   "/market/se/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "78eb7e1986ff486e"
-  },
-  "/market/se/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "d8f0fefb6d7acb72"
   },
   "/market/se/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -7883,85 +4875,17 @@
     "lastmod": "2026-12-08",
     "hash": "5b3ada98d8fa9763"
   },
-  "/market/se/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "7ec84559fb8e08c7"
-  },
-  "/market/se/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "79fc37e249eb709a"
-  },
   "/market/se/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "64f877990ee5ab1d"
-  },
-  "/market/se/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "d53c57884fa849ff"
-  },
-  "/market/se/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "cf33a0ea5338ebf9"
-  },
-  "/market/se/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "d5483ef5e6bbc367"
-  },
-  "/market/se/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "445679753c25e21c"
-  },
-  "/market/se/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "1079ae9e39e47c98"
-  },
-  "/market/se/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "57b220255c1a6f24"
-  },
-  "/market/se/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "5c0ecb4f776c4507"
-  },
-  "/market/se/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "ec4e4735e633f062"
-  },
-  "/market/se/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f08163f8f17a948b"
-  },
-  "/market/se/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "0ae79bcb618aa9fb"
-  },
-  "/market/se/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "dad27a9c365130cc"
-  },
-  "/market/se/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "829e478556d2c2ca"
   },
   "/market/se/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "f092ed4c24c92474"
   },
-  "/market/se/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "fb431aba9b7e610b"
-  },
   "/market/se/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "e602e90133b295c7"
-  },
-  "/market/se/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "a74186b5ba1db32d"
-  },
-  "/market/se/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "7f8faf5ead3ca935"
   },
   "/market/se/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -7973,15 +4897,11 @@
   },
   "/market/sg": {
     "lastmod": "2026-12-08",
-    "hash": "680c68425a5052a5"
+    "hash": "fca4a83e3d3da586"
   },
   "/market/sg/templates": {
     "lastmod": "2026-12-08",
-    "hash": "d7ec99954f6b6a05"
-  },
-  "/market/sg/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "21d8cb425f4bbee0"
+    "hash": "77ed526f0f86b991"
   },
   "/market/sg/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -7991,57 +4911,9 @@
     "lastmod": "2026-12-08",
     "hash": "9f54b4bc40fd6f32"
   },
-  "/market/sg/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "6f1a03160bca2478"
-  },
-  "/market/sg/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "0e7d8f3aa57b29b7"
-  },
-  "/market/sg/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "738b56e903adba9c"
-  },
-  "/market/sg/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "5fffe52a8b3e8fab"
-  },
-  "/market/sg/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "242ccb92782679aa"
-  },
-  "/market/sg/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "4eeede616da7148b"
-  },
-  "/market/sg/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "2630614eeb5bc474"
-  },
-  "/market/sg/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "b2c101d2865d6546"
-  },
-  "/market/sg/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "ecc814513e9d6018"
-  },
-  "/market/sg/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c66296f67646b9f0"
-  },
-  "/market/sg/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b7470c7aa2548a0d"
-  },
   "/market/sg/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "5db696797aa55565"
-  },
-  "/market/sg/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "67f74493b030f102"
   },
   "/market/sg/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -8051,85 +4923,17 @@
     "lastmod": "2026-12-08",
     "hash": "2dedcda24633a7de"
   },
-  "/market/sg/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "60021f764ae5adc7"
-  },
-  "/market/sg/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "971617b4bfa989be"
-  },
   "/market/sg/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "c07163a6ac522c4f"
-  },
-  "/market/sg/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "62fe05f173133b26"
-  },
-  "/market/sg/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "a21b3f97d6e0ad7d"
-  },
-  "/market/sg/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "348d30032fca9e75"
-  },
-  "/market/sg/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "ccb24512f967342c"
-  },
-  "/market/sg/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "b669c60147247158"
-  },
-  "/market/sg/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "d3ba243de832375d"
-  },
-  "/market/sg/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "cbaa1b7e188891f8"
-  },
-  "/market/sg/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "2f8624c7fd5f3747"
-  },
-  "/market/sg/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "1dce3b76db78698c"
-  },
-  "/market/sg/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "2051fb89ece6ce41"
-  },
-  "/market/sg/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "633edd00d86d2722"
-  },
-  "/market/sg/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "56543b447ecc7212"
   },
   "/market/sg/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "90743fbca7594ce1"
   },
-  "/market/sg/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "2b10e09901e6593f"
-  },
   "/market/sg/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "c1c49e139d1aea14"
-  },
-  "/market/sg/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "3118daa2f97a17a4"
-  },
-  "/market/sg/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "ba09a8acb9b64a58"
   },
   "/market/sg/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -8141,15 +4945,11 @@
   },
   "/market/tr": {
     "lastmod": "2026-12-08",
-    "hash": "43089569282f48c1"
+    "hash": "e7494e13ec92591e"
   },
   "/market/tr/templates": {
     "lastmod": "2026-12-08",
-    "hash": "db6b443447f7f8d6"
-  },
-  "/market/tr/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "bae904157cb8587d"
+    "hash": "fdc071d4333da86d"
   },
   "/market/tr/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -8159,57 +4959,9 @@
     "lastmod": "2026-12-08",
     "hash": "7e0239efba72ddb4"
   },
-  "/market/tr/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c3ecd08b053cbe90"
-  },
-  "/market/tr/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "5806bce14ec7b66e"
-  },
-  "/market/tr/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "800d8ed398b5266a"
-  },
-  "/market/tr/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "24bbb2be11f01f58"
-  },
-  "/market/tr/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c4f5df8b7672058e"
-  },
-  "/market/tr/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "0310fa8a50e85a18"
-  },
-  "/market/tr/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "984f199565649a57"
-  },
-  "/market/tr/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "1873ed3ea16a2684"
-  },
-  "/market/tr/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "fdcb5584dfc7a6bb"
-  },
-  "/market/tr/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "8c1f26c65a59d682"
-  },
-  "/market/tr/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "2456fb7780b3ee61"
-  },
   "/market/tr/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "54f20fc4197113bc"
-  },
-  "/market/tr/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "6982db2c3b492be6"
   },
   "/market/tr/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -8219,85 +4971,17 @@
     "lastmod": "2026-12-08",
     "hash": "50095b202527cb7c"
   },
-  "/market/tr/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "14d8785463be1967"
-  },
-  "/market/tr/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "99ecdf3645e148ef"
-  },
   "/market/tr/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "e970f2aa51b948bb"
-  },
-  "/market/tr/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "4da9f26859e71c4b"
-  },
-  "/market/tr/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "f0c8d69ce6207f20"
-  },
-  "/market/tr/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "ddacbbc5881da4cc"
-  },
-  "/market/tr/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "57903be605b52f26"
-  },
-  "/market/tr/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "d0dd28e92186b94b"
-  },
-  "/market/tr/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "4cc08a83ae31c00a"
-  },
-  "/market/tr/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "a828d115c4dba22e"
-  },
-  "/market/tr/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "70e83aefd2274e0d"
-  },
-  "/market/tr/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "37c9b155cb9f61e7"
-  },
-  "/market/tr/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "51cb783cdfe83733"
-  },
-  "/market/tr/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "49a377859de6ac11"
-  },
-  "/market/tr/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "856dcfe42581d334"
   },
   "/market/tr/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "14cd2da84a522e03"
   },
-  "/market/tr/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "549556bf45bdab2e"
-  },
   "/market/tr/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "156fd63b5537a70e"
-  },
-  "/market/tr/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "4ad6f6cbd73bed6f"
-  },
-  "/market/tr/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "ba60161a3efe9087"
   },
   "/market/tr/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -8313,7 +4997,7 @@
   },
   "/market/tz/templates": {
     "lastmod": "2026-12-08",
-    "hash": "8760deec461b93f4"
+    "hash": "9769d860bed2680b"
   },
   "/market/tz/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -8323,37 +5007,9 @@
     "lastmod": "2026-12-08",
     "hash": "b4e771e33768cd8e"
   },
-  "/market/tz/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "e1ddfbed051cd31f"
-  },
-  "/market/tz/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "7ebd274b25a48bde"
-  },
-  "/market/tz/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "9652d95eb9e3696a"
-  },
-  "/market/tz/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "39d45117381bf315"
-  },
-  "/market/tz/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "82b5c2e386d620aa"
-  },
-  "/market/tz/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "a3a37e624686916d"
-  },
   "/market/tz/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "a6114d339b1992b8"
-  },
-  "/market/tz/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "baf4e0fe0f2df8fe"
   },
   "/market/tz/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -8363,61 +5019,17 @@
     "lastmod": "2026-12-08",
     "hash": "79396a7a6548807d"
   },
-  "/market/tz/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "92356cec36afcb86"
-  },
   "/market/tz/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "c88c4154c4d99934"
-  },
-  "/market/tz/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "007b403fac0a7e09"
-  },
-  "/market/tz/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "9637adbcb38e59da"
-  },
-  "/market/tz/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "2cdbd9bad6bed719"
-  },
-  "/market/tz/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "0f4f3b935cba73cc"
-  },
-  "/market/tz/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "9cb9dffd255e96e1"
-  },
-  "/market/tz/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "6c26a1cbe930364b"
-  },
-  "/market/tz/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "4e5653dbb647343d"
-  },
-  "/market/tz/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "2e1b8256242a2c65"
   },
   "/market/tz/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "9d0fad6ccc9877a6"
   },
-  "/market/tz/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "fa939566ae2dca98"
-  },
   "/market/tz/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "aa2ddf5a8ed71b41"
-  },
-  "/market/tz/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "a786ecdd25ef1db8"
   },
   "/market/tz/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -8429,15 +5041,11 @@
   },
   "/market/us": {
     "lastmod": "2026-12-08",
-    "hash": "e43e5fa21536d142"
+    "hash": "e2c38648eee0f0a7"
   },
   "/market/us/templates": {
     "lastmod": "2026-12-08",
-    "hash": "bde2febda4187ef8"
-  },
-  "/market/us/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "7095e9c824a23a1c"
+    "hash": "dacb933941c2b10f"
   },
   "/market/us/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -8447,57 +5055,9 @@
     "lastmod": "2026-12-08",
     "hash": "75798da4659bdfc5"
   },
-  "/market/us/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "38938c1c4495b6c6"
-  },
-  "/market/us/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "cdf81cb089e7784b"
-  },
-  "/market/us/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "2cd89af5ebfd310a"
-  },
-  "/market/us/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "8a4b15921ebb4e2c"
-  },
-  "/market/us/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "d9510b6ee5b2acc8"
-  },
-  "/market/us/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "e6e771d4c155eae8"
-  },
-  "/market/us/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f87a2387cf37f9a8"
-  },
-  "/market/us/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "be0a7e4820dc724a"
-  },
-  "/market/us/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "1791ce67c14b26ee"
-  },
-  "/market/us/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c27a3ae255f0e81c"
-  },
-  "/market/us/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "68944ba1005e1763"
-  },
   "/market/us/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "487247a0a8e26498"
-  },
-  "/market/us/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "3a16385da00daa37"
   },
   "/market/us/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -8507,85 +5067,17 @@
     "lastmod": "2026-12-08",
     "hash": "d751172e9f7cbde6"
   },
-  "/market/us/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "f8f7c268b96e65fc"
-  },
-  "/market/us/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b95cdcf83783a26b"
-  },
   "/market/us/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "4c3633ab36b6f441"
-  },
-  "/market/us/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "d1611341bb37ebb0"
-  },
-  "/market/us/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "6916d2153adece28"
-  },
-  "/market/us/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "a5f0cf7dc55f823f"
-  },
-  "/market/us/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "d3f5c29626635078"
-  },
-  "/market/us/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "5b81ccce1e327749"
-  },
-  "/market/us/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "203e220d61a17fb2"
-  },
-  "/market/us/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "f7d0787df5adad99"
-  },
-  "/market/us/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "d2475ca91ee0cdfe"
-  },
-  "/market/us/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "5812d87049277fda"
-  },
-  "/market/us/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "6c82ad0a273d0e97"
-  },
-  "/market/us/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "663fb62aebb90a8c"
-  },
-  "/market/us/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "51ea4af5340e605d"
   },
   "/market/us/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "0e6e73611efa57d1"
   },
-  "/market/us/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "7680575102af713d"
-  },
   "/market/us/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "4528eed0ce12b9e4"
-  },
-  "/market/us/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "ebeaad99d3a23308"
-  },
-  "/market/us/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "d5c873e525c0e078"
   },
   "/market/us/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -8597,15 +5089,11 @@
   },
   "/market/za": {
     "lastmod": "2026-12-08",
-    "hash": "c0d15bd3793682e1"
+    "hash": "07be3e98dd61d10f"
   },
   "/market/za/templates": {
     "lastmod": "2026-12-08",
-    "hash": "340117802cc36859"
-  },
-  "/market/za/templates/2-bedroom-flat-full-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f408ffe33791d052"
+    "hash": "fd9988c9f6810a27"
   },
   "/market/za/templates/balcony-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -8615,57 +5103,9 @@
     "lastmod": "2026-12-08",
     "hash": "42aadc2ba4a20de5"
   },
-  "/market/za/templates/childrens-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "fb383a9a189029ca"
-  },
-  "/market/za/templates/conference-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "01c32630c7188bce"
-  },
-  "/market/za/templates/corridor-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "f18198809f3cf2ff"
-  },
-  "/market/za/templates/corridor-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "bb7c59d8746eb265"
-  },
-  "/market/za/templates/corridor-stairwell-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "9b161bbe03289985"
-  },
-  "/market/za/templates/corridor-walls-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "ab23d52be6e2be25"
-  },
-  "/market/za/templates/dining-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "e88073b885d09e6a"
-  },
-  "/market/za/templates/dining-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "9394aab4c9b5d5d1"
-  },
-  "/market/za/templates/dining-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "b558e040a67a7628"
-  },
-  "/market/za/templates/exterior-bungalow-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "0e58a28e0927108d"
-  },
-  "/market/za/templates/exterior-duplex-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "f5ddb5e74d6417b2"
-  },
   "/market/za/templates/guest-toilet-wall-tiling": {
     "lastmod": "2026-12-08",
     "hash": "1e7567ebbe720d72"
-  },
-  "/market/za/templates/hall-cornice-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "78c479806d80b956"
   },
   "/market/za/templates/kitchen-backsplash-tiling": {
     "lastmod": "2026-12-08",
@@ -8675,85 +5115,17 @@
     "lastmod": "2026-12-08",
     "hash": "86b695b7689646bf"
   },
-  "/market/za/templates/kitchen-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "8b2dc6b1a0fc4aa6"
-  },
-  "/market/za/templates/kitchen-walls-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "c76905ab396779a0"
-  },
   "/market/za/templates/large-hall-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "ab484ecad10736ce"
-  },
-  "/market/za/templates/large-living-room-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "5fe2f8fd182b76b6"
-  },
-  "/market/za/templates/living-room-ceiling-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "0edd67639f07a147"
-  },
-  "/market/za/templates/master-bedroom-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "d48a79ed0b870262"
-  },
-  "/market/za/templates/master-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "13a746d33594af7b"
-  },
-  "/market/za/templates/office-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "0197a928520602df"
-  },
-  "/market/za/templates/office-space-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "35c32814938a2207"
-  },
-  "/market/za/templates/shop-front-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "6991a7a7af731a5f"
-  },
-  "/market/za/templates/shop-retail-front-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "3211ebc1217f0f29"
-  },
-  "/market/za/templates/single-accent-wall-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "b658ac5a66d5ff43"
-  },
-  "/market/za/templates/single-feature-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "1542afb99bafbadb"
-  },
-  "/market/za/templates/single-wall-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "95e3fbcb93223a1b"
-  },
-  "/market/za/templates/small-office-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "9c0e2682ac3bb51d"
   },
   "/market/za/templates/staircase-tiling": {
     "lastmod": "2026-12-08",
     "hash": "12fbc02d435de001"
   },
-  "/market/za/templates/standard-bedroom-pop-ceiling": {
-    "lastmod": "2026-12-08",
-    "hash": "4f2d97e5db3aa3ac"
-  },
   "/market/za/templates/standard-floor-tiling": {
     "lastmod": "2026-12-08",
     "hash": "641c0c9462ad02cb"
-  },
-  "/market/za/templates/standard-living-room-painting": {
-    "lastmod": "2026-12-08",
-    "hash": "6c5b86b1efea8a67"
-  },
-  "/market/za/templates/standard-room-screeding": {
-    "lastmod": "2026-12-08",
-    "hash": "0ccdb093f9194775"
   },
   "/market/za/templates/terrazzo-porcelain-floor-tiling": {
     "lastmod": "2026-12-08",
@@ -8869,7 +5241,7 @@
   },
   "/plan-studio": {
     "lastmod": "2026-12-08",
-    "hash": null
+    "hash": "3a885eae9d71628d"
   },
   "/planning-approvals": {
     "lastmod": "2026-12-08",

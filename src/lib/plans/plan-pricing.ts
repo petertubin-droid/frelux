@@ -12,6 +12,7 @@ import { getCountryCurrency } from "@/lib/international/countries";
 import {
   buildFullBuildingSample,
   sampleCurrencyFor,
+  type SampleRateResolver,
 } from "@/lib/home/bungalow-sample";
 import type { PlanSpecification, PlanTier } from "./plan-presets";
 
@@ -34,14 +35,30 @@ export function planPrice(
    * Skip the cache. An edited plan keeps its id, so its price must be computed
    * from the rooms in hand rather than served from the published plan's entry.
    */
-  options: { fresh?: boolean } = {},
+  options: {
+    fresh?: boolean;
+    /**
+     * The market's recorded rates. Without one the bundled book answers, and a
+     * market with no verified book refuses to price rather than borrowing
+     * another country's money.
+     */
+    rates?: SampleRateResolver | null;
+  } = {},
 ): PlanPrice | null {
   const market = (marketCode || "NG").toUpperCase();
-  const key = `${market}:${plan.id}`;
+  // A market priced from its recorded book and the same market priced from the
+  // bundled book are different answers, so they cannot share a cache entry: the
+  // bundled answer is often "no price", and caching that would hide the recorded
+  // one that arrives a moment later.
+  const key = `${market}:${plan.id}:${options.rates ? "recorded" : "bundled"}`;
   if (!options.fresh && cache.has(key)) return cache.get(key) ?? null;
   let price: PlanPrice | null = null;
   try {
-    const sample = buildFullBuildingSample(market, null, plan.preset);
+    const sample = buildFullBuildingSample(
+      market,
+      options.rates ?? null,
+      plan.preset,
+    );
     const tier = sample.tiers.find((entry) => entry.key === plan.tier);
     if (tier && Number.isFinite(tier.pricedTotal) && tier.pricedTotal > 0) {
       const { code, symbol } = sampleCurrencyFor(market);
@@ -64,8 +81,12 @@ export function planPrice(
 export function planPrices(
   plans: PlanSpecification[],
   marketCode: string,
+  options: { rates?: SampleRateResolver | null } = {},
 ): Array<{ plan: PlanSpecification; price: PlanPrice | null }> {
-  return plans.map((plan) => ({ plan, price: planPrice(plan, marketCode) }));
+  return plans.map((plan) => ({
+    plan,
+    price: planPrice(plan, marketCode, { rates: options.rates }),
+  }));
 }
 
 /**

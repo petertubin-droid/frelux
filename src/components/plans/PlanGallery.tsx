@@ -8,7 +8,7 @@
  * spending anything.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -28,6 +28,8 @@ import {
   type PlanTier,
 } from "@/lib/plans/plan-presets";
 import { planPrices } from "@/lib/plans/plan-pricing";
+import { marketSampleResolver } from "@/lib/home/market-sample-rates";
+import type { SampleRateResolver } from "@/lib/home/bungalow-sample";
 import { planSvg } from "@/lib/plans/plan-svg";
 import PlanEditor from "./PlanEditor";
 
@@ -47,9 +49,22 @@ interface Props {
 
 export default function PlanGallery({ plans, typeKey }: Props) {
   const { marketCode } = useMarket();
+  // The market's recorded prices, read once per market. Until they arrive the
+  // bundled book answers, which is what the prerendered HTML carries.
+  const [rates, setRates] = useState<SampleRateResolver | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setRates(null);
+    marketSampleResolver(marketCode).then((resolver) => {
+      if (alive) setRates(() => resolver);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [marketCode]);
   const priced = useMemo(
-    () => planPrices(plans, marketCode),
-    [plans, marketCode],
+    () => planPrices(plans, marketCode, { rates }),
+    [plans, marketCode, rates],
   );
   const [open, setOpen] = useState<string | null>(plans[0]?.id ?? null);
 
@@ -249,13 +264,24 @@ export default function PlanGallery({ plans, typeKey }: Props) {
                     <PlanEditor plan={plan} marketCode={marketCode} />
                   ) : null}
 
-                  <Link
-                    to={`/build-to-roof-estimator?plan=${plan.id}&type=${typeKey}`}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-brand-purple px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-purple/90"
-                  >
-                    Estimate this plan
-                    <ArrowRight className="h-4 w-4" aria-hidden />
-                  </Link>
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <Link
+                      to={`/build-to-roof-estimator?plan=${plan.id}&type=${typeKey}`}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-brand-purple px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-purple/90"
+                    >
+                      Estimate this plan
+                      <ArrowRight className="h-4 w-4" aria-hidden />
+                    </Link>
+                    {/* The editor opens this exact plan, not an empty board:
+                        the same id the estimator receives, resolved against the
+                        visitor's market. */}
+                    <Link
+                      to={`/plan-studio?plan=${plan.id}&type=${typeKey}`}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+                    >
+                      Edit this plan
+                    </Link>
+                  </div>
                 </div>
               </article>
             );

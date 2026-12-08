@@ -12,12 +12,14 @@
  * clamped silently: the minimum and maximum are stated on the page.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { RotateCcw } from "lucide-react";
 
 import { planSvg } from "@/lib/plans/plan-svg";
 import { planPrice } from "@/lib/plans/plan-pricing";
+import { marketSampleResolver } from "@/lib/home/market-sample-rates";
+import type { SampleRateResolver } from "@/lib/home/bungalow-sample";
 import type { PlanSpecification } from "@/lib/plans/plan-presets";
 import {
   editableRooms,
@@ -70,13 +72,26 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
       }),
     [edited],
   );
+  // The market's recorded prices, so an edited plan is priced from the same
+  // book the gallery used rather than from the bundled fallback alone.
+  const [rates, setRates] = useState<SampleRateResolver | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setRates(null);
+    marketSampleResolver(marketCode).then((resolver) => {
+      if (alive) setRates(() => resolver);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [marketCode]);
   const price = useMemo(
-    () => planPrice(edited, marketCode, { fresh: true }),
-    [edited, marketCode],
+    () => planPrice(edited, marketCode, { fresh: true, rates }),
+    [edited, marketCode, rates],
   );
   const publishedPrice = useMemo(
-    () => planPrice(plan, marketCode),
-    [plan, marketCode],
+    () => planPrice(plan, marketCode, { rates }),
+    [plan, marketCode, rates],
   );
   /**
    * A price carries its own symbol. Falling back to naira put a naira sign in

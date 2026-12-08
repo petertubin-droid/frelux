@@ -33,6 +33,7 @@ import {
 import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
 import PresetCanvas from "@/components/plans/PresetCanvas";
+import { useSearchParams } from "react-router-dom";
 import { useSeo, useBreadcrumbJsonLd } from "@/lib/seo";
 import {
   PRESET_MAX_ROOM_M,
@@ -78,6 +79,7 @@ import {
   type AccountPreset,
 } from "@/lib/plans/preset-library";
 import { buildPlanSpecifications } from "@/lib/plans/plan-presets";
+import { resolvePlanFromQuery } from "@/lib/plans/plan-handoff";
 import { BUILDING_TYPE_CATALOGUE } from "@/lib/measurement/building-type-catalogue";
 import {
   draftsToSchedule,
@@ -250,6 +252,27 @@ export default function PlanStudio() {
     },
     [],
   );
+
+  /**
+   * A plan card links here with its own id, so the editor opens the plan the
+   * visitor was looking at rather than an empty board. The id is resolved
+   * against this market's catalogue, so a US visitor edits the US plan.
+   */
+  const [searchParams] = useSearchParams();
+  const queryPlanId = searchParams.get("plan");
+  const queryTypeKey = searchParams.get("type");
+  const seededFromQuery = useRef<string | null>(null);
+  useEffect(() => {
+    if (!queryPlanId) return;
+    const key = `${marketCode}:${queryPlanId}`;
+    if (seededFromQuery.current === key) return;
+    const plan = resolvePlanFromQuery(queryTypeKey, queryPlanId, marketCode);
+    if (!plan) return;
+    seededFromQuery.current = key;
+    commit(documentFromPlan(plan));
+    setSelectedId(null);
+    setStatus(`Opened ${plan.name}.`);
+  }, [queryPlanId, queryTypeKey, marketCode, commit]);
 
   const undo = () => {
     setHistory((entries) => {
