@@ -1298,6 +1298,18 @@ export function documentToRoomDrafts(document: PresetDocument) {
     doors: openingCounts(room).doors,
     windows: openingCounts(room).windows,
     floor: floorOf(room),
+    // The sizes that were drawn travel with the counts, so a calculator prices
+    // the door on the wall rather than the category's standard size.
+    openings: roomOpenings(room).map((opening) => ({
+      id: opening.id,
+      category: opening.category,
+      widthMm: opening.widthMm,
+      heightMm: opening.heightMm,
+      sillMm: opening.sillMm,
+      wall: opening.wall,
+      offsetMm: opening.offsetMm,
+      label: opening.label,
+    })),
   }));
 }
 

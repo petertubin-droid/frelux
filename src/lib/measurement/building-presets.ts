@@ -106,6 +106,33 @@ export type HousingProfileId =
 
 export type RoomUnitChoice = "feet" | "meters";
 
+/**
+ * An opening as it was placed on a wall, in millimetres.
+ *
+ * The counts below say how many doors and windows a room has; this says how big
+ * they are and where they sit. A preset drawn in Plan Studio carries these, so
+ * the calculators price the door that was drawn rather than a standard one.
+ * A draft without them keeps the counted behaviour and the market's standard
+ * size, which is how every preset saved before placement existed still prices.
+ */
+export interface DraftOpening {
+  id: string;
+  /** The shared openings model's own categories. */
+  category: "window" | "internal_door" | "entrance_door";
+  /** Clear opening width, millimetres. */
+  widthMm: number;
+  /** Clear opening height, millimetres. */
+  heightMm: number;
+  /** Sill height above finished floor, millimetres. Windows only. */
+  sillMm?: number;
+  /** The wall it was placed on, in the plan's own orientation. */
+  wall?: "north" | "east" | "south" | "west";
+  /** Near-edge offset from the wall's start corner, millimetres. */
+  offsetMm?: number;
+  /** Free text, e.g. "Bathroom door". */
+  label?: string;
+}
+
 /** A draft room row the calculator UI edits. Unit-dependent. */
 export interface RoomDraft {
   id: string;
@@ -120,6 +147,11 @@ export interface RoomDraft {
   windows: number;
   /** Storey this draft sits on, when the preset is multi-storey. */
   floor?: number;
+  /**
+   * Openings placed on this room's walls. When present they decide the sizes and
+   * the counts are ignored; when absent the counts stand.
+   */
+  openings?: DraftOpening[];
 }
 
 // =========================================================

@@ -122,25 +122,63 @@ export function draftsToSchedule(
       const suffix = quantity > 1 ? ` ${copy + 1}` : "";
 
       const openings: Opening[] = [];
-      for (let door = 0; door < doors; door += 1) {
-        openings.push({
-          id: `${id}-door-${door}`,
-          label: "Door",
-          kind: "door",
-          width: doorSize.width,
-          height: doorSize.height,
-          unit: "m",
+      /**
+       * A placed opening is the one the drawing shows, so its own size wins over
+       * the counted standard. The count is only a fallback for a room whose
+       * openings were never placed, and using it when a list exists would price
+       * a drawn 900 mm door as a standard one.
+       */
+      const placedDrafts = Array.isArray(draft.openings)
+        ? draft.openings.filter(
+            (entry) =>
+              Number(entry?.widthMm) > 0 && Number(entry?.heightMm) > 0,
+          )
+        : [];
+      if (placedDrafts.length > 0) {
+        placedDrafts.forEach((entry, index) => {
+          const kind = entry.category === "window" ? "window" : "door";
+          openings.push({
+            id: `${id}-opening-${entry.id || index}`,
+            label:
+              entry.label ??
+              (entry.category === "window"
+                ? "Window"
+                : entry.category === "entrance_door"
+                  ? "Entrance door"
+                  : "Door"),
+            kind,
+            width: entry.widthMm / 1000,
+            height: entry.heightMm / 1000,
+            unit: "m",
+            // Carried through so a schedule can be read against the drawing.
+            ...(entry.wall ? { wall: entry.wall } : {}),
+            ...(entry.offsetMm !== undefined
+              ? { offsetMm: entry.offsetMm }
+              : {}),
+            ...(entry.sillMm !== undefined ? { sillMm: entry.sillMm } : {}),
+          } as Opening);
         });
-      }
-      for (let window = 0; window < windows; window += 1) {
-        openings.push({
-          id: `${id}-window-${window}`,
-          label: "Window",
-          kind: "window",
-          width: windowSize.width,
-          height: windowSize.height,
-          unit: "m",
-        });
+      } else {
+        for (let door = 0; door < doors; door += 1) {
+          openings.push({
+            id: `${id}-door-${door}`,
+            label: "Door",
+            kind: "door",
+            width: doorSize.width,
+            height: doorSize.height,
+            unit: "m",
+          });
+        }
+        for (let window = 0; window < windows; window += 1) {
+          openings.push({
+            id: `${id}-window-${window}`,
+            label: "Window",
+            kind: "window",
+            width: windowSize.width,
+            height: windowSize.height,
+            unit: "m",
+          });
+        }
       }
 
       // Openings go on the first wall that can actually hold them. Putting every
@@ -171,13 +209,39 @@ export function draftsToSchedule(
           height > 0 ? side.length * height : Number.POSITIVE_INFINITY,
         ]),
       );
+      // A placed opening names its wall, so it goes there when that wall can hold
+      // it; the first-fit below is the fallback for a counted opening, and for a
+      // placed one the named wall cannot take.
+      const wallFor = (name?: string): string | null => {
+        switch (name) {
+          case "north":
+            return "w1";
+          case "south":
+            return "w2";
+          case "east":
+            return "w3";
+          case "west":
+            return "w4";
+          default:
+            return null;
+        }
+      };
       for (const opening of openings) {
         const area = opening.width * opening.height;
-        const host = wallSides.find(
-          (side) =>
-            side.length + 1e-9 >= opening.width &&
-            (spare.get(side.side) ?? 0) + 1e-9 >= area,
-        );
+        const named = wallFor((opening as { wall?: string }).wall);
+        const namedSide = named
+          ? wallSides.find((side) => side.side === named)
+          : undefined;
+        const host =
+          namedSide &&
+          namedSide.length + 1e-9 >= opening.width &&
+          (spare.get(namedSide.side) ?? 0) + 1e-9 >= area
+            ? namedSide
+            : wallSides.find(
+                (side) =>
+                  side.length + 1e-9 >= opening.width &&
+                  (spare.get(side.side) ?? 0) + 1e-9 >= area,
+              );
         if (!host) {
           unplaced.push(opening);
           continue;
