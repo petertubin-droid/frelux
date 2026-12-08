@@ -2197,7 +2197,7 @@ const routes = [
     path: "/plan-studio",
     title: "Plan Studio: draw and edit building plan presets | FRELUX",
     description:
-      "A drafting board for building plan presets: add rooms, size them on a 50 mm grid, reshape the outline, place doors and windows on a chosen wall, draw each floor, and take the same rooms into the calculators.",
+      "Draft building plans: add rooms on a 50 mm grid, reshape the outline, place doors and windows on a wall, draw each floor and read the areas off the drawing.",
     priority: "0.9",
     changefreq: "monthly",
     structuredData: [

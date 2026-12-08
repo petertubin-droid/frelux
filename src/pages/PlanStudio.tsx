@@ -185,7 +185,7 @@ export default function PlanStudio() {
   useSeo({
     title: "Plan Studio: draw and edit building plan presets | FRELUX",
     description:
-      "A drafting board for building plan presets: add rooms, resize them, reshape the outline, set every dimension, and see the floor area, wall runs and schedules recomputed from the drawing. Start from a published plan or from nothing, then take the same rooms into the calculators.",
+      "Draft building plans: add rooms, resize, reshape the outline and set every dimension. Floor area, wall runs and room schedules recompute as you draw.",
     canonicalPath: "/plan-studio",
     keywords:
       "plan preset editor, floor plan drafting tool, architectural plan editor, room schedule editor, building plan dimensions, draw floor plan online",
