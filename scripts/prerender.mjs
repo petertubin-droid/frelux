@@ -2194,6 +2194,78 @@ const routes = [
     ],
   },
   {
+    path: "/plan-studio",
+    title: "Plan Studio: draw and edit building plan presets | FRELUX",
+    description:
+      "A drafting board for building plan presets: add rooms, size them on a 50 mm grid, reshape the outline, place doors and windows on a chosen wall, draw each floor, and take the same rooms into the calculators.",
+    priority: "0.9",
+    changefreq: "monthly",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: "FRELUX Plan Studio",
+        applicationCategory: "DesignApplication",
+        operatingSystem: "Web",
+        offers: { "@type": "Offer", price: "0" },
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Design plans",
+            item: `${SITE_URL}/design-plans`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: "Plan Studio",
+            item: `${SITE_URL}/plan-studio`,
+          },
+        ],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "What is Plan Studio?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Plan Studio is a drafting board for building plan presets. You can start from a published plan or a blank board, then add, size, move and rename rooms, reshape the outer wall, draw each floor, and place doors and windows on a chosen wall. The floor area, wall runs and schedules are measured from the drawing as it changes.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Can I draw more than one floor?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Yes. Each floor is its own drawing with its own rooms and openings, and the building total is the sum of the floors. A new floor starts as a copy of the one below so a duplex can be edited floor by floor.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Do the plans feed the calculators?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Yes. Use in the calculators makes the drafted plan the shared building, so blockwork, roofing, plastering, tiling, painting, electrical and plumbing all measure the same rooms and openings.",
+            },
+          },
+        ],
+      },
+    ],
+  },
+  {
     path: "/build-to-roof-estimator",
     title: "Build-to-Roof Estimator: Foundation to Roof | FRELUX",
     description:

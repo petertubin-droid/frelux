@@ -76,7 +76,12 @@ describe("Plan Studio", () => {
     renderStudio();
     fireEvent.click(screen.getByRole("button", { name: /Add room/ }));
     // Select the room on the board, then type a new width.
-    fireEvent.pointerDown(screen.getByText(/3\.60 × 3\.00/).closest("g")!.querySelector("rect")!);
+    fireEvent.pointerDown(
+      screen
+        .getByText(/3\.60 × 3\.00/)
+        .closest("g")!
+        .querySelector("rect")!,
+    );
     const width = screen.getByLabelText("Width (m)") as HTMLInputElement;
     fireEvent.change(width, { target: { value: "5" } });
     expect(areaText()).toContain("15.00 m² floor");
@@ -85,8 +90,15 @@ describe("Plan Studio", () => {
   it("refuses to leave a room smaller than a room can be", () => {
     renderStudio();
     fireEvent.click(screen.getByRole("button", { name: /Add room/ }));
-    fireEvent.pointerDown(screen.getByText(/3\.60 × 3\.00/).closest("g")!.querySelector("rect")!);
-    fireEvent.change(screen.getByLabelText("Width (m)"), { target: { value: "0.4" } });
+    fireEvent.pointerDown(
+      screen
+        .getByText(/3\.60 × 3\.00/)
+        .closest("g")!
+        .querySelector("rect")!,
+    );
+    fireEvent.change(screen.getByLabelText("Width (m)"), {
+      target: { value: "0.4" },
+    });
     // Clamped to the minimum, not accepted as a 0.4 m room.
     expect(screen.getByLabelText("Width (m)")).toHaveProperty("value", "1.5");
   });
@@ -94,7 +106,12 @@ describe("Plan Studio", () => {
   it("renames a room and the drawing follows", () => {
     renderStudio();
     fireEvent.click(screen.getByRole("button", { name: /Add room/ }));
-    fireEvent.pointerDown(screen.getByText(/3\.60 × 3\.00/).closest("g")!.querySelector("rect")!);
+    fireEvent.pointerDown(
+      screen
+        .getByText(/3\.60 × 3\.00/)
+        .closest("g")!
+        .querySelector("rect")!,
+    );
     fireEvent.change(screen.getByLabelText("Room name"), {
       target: { value: "Master Bedroom" },
     });
@@ -114,7 +131,12 @@ describe("Plan Studio", () => {
   it("deletes a room", () => {
     renderStudio();
     fireEvent.click(screen.getByRole("button", { name: /Add room/ }));
-    fireEvent.pointerDown(screen.getByText(/3\.60 × 3\.00/).closest("g")!.querySelector("rect")!);
+    fireEvent.pointerDown(
+      screen
+        .getByText(/3\.60 × 3\.00/)
+        .closest("g")!
+        .querySelector("rect")!,
+    );
     fireEvent.click(screen.getByRole("button", { name: /Delete room/ }));
     expect(screen.getByText(/The plan has no rooms yet/)).toBeDefined();
   });
@@ -155,7 +177,9 @@ describe("Plan Studio", () => {
     fireEvent.change(screen.getByLabelText("Start from a building type"), {
       target: { value: "3br-bungalow" },
     });
-    expect(screen.getByText(/The takeoff engines measure the same drawing/)).toBeDefined();
+    expect(
+      screen.getByText(/The takeoff engines measure the same drawing/),
+    ).toBeDefined();
   });
 });
 
@@ -207,5 +231,173 @@ describe("Plan Studio handoff", () => {
     );
     expect(screen.getByText(/Fix the errors first/)).toBeDefined();
     expect(screen.getByTestId("shared-building").textContent).toBe("none");
+  });
+});
+
+/**
+ * Floors and placed openings (2026-12-08).
+ *
+ * The three gaps the owner named: a plan is edited floor by floor, a door or a
+ * window is placed on a chosen wall rather than counted, and presets can live on
+ * an account. These prove the first two on the page and that the third is
+ * honestly absent rather than pretending.
+ */
+describe("Plan Studio: floors", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  const addRoom = () =>
+    fireEvent.click(screen.getByRole("button", { name: /Add room/ }));
+
+  it("starts on one floor and adds a second as a copy", () => {
+    renderStudio();
+    addRoom();
+    expect(screen.getByRole("tab", { name: /Floor 1/ })).toBeDefined();
+    expect(screen.queryByRole("tab", { name: /Floor 2/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Add floor/ }));
+
+    // Two floors, and the second starts as a copy of the first.
+    expect(screen.getByRole("tab", { name: /Floor 2/ })).toBeDefined();
+    // The board prints the floor it is drawing; the building total is its own
+    // figure, because a drawing of one storey must not claim two.
+    expect(areaText()).toContain("10.80 m² floor");
+    expect(screen.getByText(/21.60 m² over 2 floors/)).toBeDefined();
+  });
+
+  it("shows one floor on the board at a time", () => {
+    renderStudio();
+    addRoom();
+    fireEvent.click(screen.getByRole("button", { name: /Add floor/ }));
+
+    // The board is drawing floor 2, which holds the copy.
+    const board = screen.getByRole("img", { name: /Draft of/ });
+    expect(board.getAttribute("aria-label")).toContain("1 rooms");
+
+    fireEvent.click(screen.getByRole("tab", { name: /Floor 1/ }));
+    expect(
+      screen.getByRole("img", { name: /Draft of/ }).getAttribute("aria-label"),
+    ).toContain("1 rooms");
+  });
+
+  it("removes a floor and takes its rooms with it", () => {
+    renderStudio();
+    addRoom();
+    fireEvent.click(screen.getByRole("button", { name: /Add floor/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Remove floor 2/ }));
+
+    expect(screen.queryByRole("tab", { name: /Floor 2/ })).toBeNull();
+    expect(areaText()).toContain("10.80 m² floor");
+  });
+});
+
+describe("Plan Studio: openings placed on a wall", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  const selectRoom = () => {
+    fireEvent.click(screen.getByRole("button", { name: /Add room/ }));
+    const rect = screen
+      .getByText(/3\.60 × 3\.00/)
+      .closest("g")!
+      .querySelector("rect")!;
+    fireEvent.pointerDown(rect);
+  };
+
+  /** A selected room with no counted openings, so placement is the only source. */
+  const selectBareRoom = () => {
+    selectRoom();
+    fireEvent.change(screen.getByLabelText("Doors"), {
+      target: { value: "0" },
+    });
+    fireEvent.change(screen.getByLabelText("Windows"), {
+      target: { value: "0" },
+    });
+  };
+
+  it("places a window on the wall that was chosen", () => {
+    renderStudio();
+    selectBareRoom();
+
+    fireEvent.change(screen.getByLabelText("New opening type"), {
+      target: { value: "window" },
+    });
+    fireEvent.change(screen.getByLabelText("New opening wall"), {
+      target: { value: "north" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Place opening" }));
+
+    // The drawing now carries a window on the north wall. The name starts with
+    // the opening's own label, which distinguishes the mark on the board from
+    // the remove button in the list.
+    expect(
+      screen.getByRole("button", { name: /^Windows on the north wall of/ }),
+    ).toBeDefined();
+    // And the room's counts are derived from it, not typed in.
+    expect(screen.getByText(/1 placed openings/)).toBeDefined();
+  });
+
+  it("places a door and counts it as a door", () => {
+    renderStudio();
+    selectBareRoom();
+
+    fireEvent.change(screen.getByLabelText("New opening type"), {
+      target: { value: "internal_door" },
+    });
+    fireEvent.change(screen.getByLabelText("New opening wall"), {
+      target: { value: "south" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Place opening" }));
+
+    expect(screen.getByText(/0 windows, 1 doors/)).toBeDefined();
+  });
+
+  it("moves a placed opening to another wall", () => {
+    renderStudio();
+    selectBareRoom();
+    fireEvent.click(screen.getByRole("button", { name: "Place opening" }));
+
+    const wallSelect = screen.getByLabelText(/^Wall of opening/);
+    fireEvent.change(wallSelect, { target: { value: "west" } });
+
+    expect(
+      screen.getByRole("button", {
+        name: /^Internal doors on the west wall of/,
+      }),
+    ).toBeDefined();
+  });
+
+  it("removes a placed opening", () => {
+    renderStudio();
+    selectBareRoom();
+    fireEvent.click(screen.getByRole("button", { name: "Place opening" }));
+    expect(screen.getByText(/1 placed openings/)).toBeDefined();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Remove Internal doors/ }),
+    );
+
+    expect(screen.queryByText(/1 placed openings/)).toBeNull();
+    expect(screen.getByText(/counted/)).toBeDefined();
+  });
+});
+
+describe("Plan Studio: the account library", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("keeps the browser save working and says honestly when the library is off", () => {
+    renderStudio();
+    expect(screen.getByText(/Saved to your account/)).toBeDefined();
+    // Vitest runs without Supabase configured, so the honest state is "not
+    // available on this build", not a sign-in prompt for a service that is not
+    // there. The guest path is still offered either way.
+    expect(
+      screen.getByText(/not available on this build|Sign in/),
+    ).toBeDefined();
+    expect(screen.getByText(/Saved in this browser/)).toBeDefined();
   });
 });

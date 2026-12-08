@@ -24,6 +24,20 @@
 
 export type OpeningCategory = "window" | "internal_door" | "entrance_door";
 
+/**
+ * A wall of a rectangular room, named from the plan's own orientation: north is
+ * the top of the drawing, and offsets run left to right along the wall as the
+ * reader sees it.
+ */
+export type OpeningWall = "north" | "east" | "south" | "west";
+
+export const OPENING_WALLS: readonly OpeningWall[] = [
+  "north",
+  "east",
+  "south",
+  "west",
+];
+
 export const OPENING_CATEGORIES: readonly OpeningCategory[] = [
   "window",
   "internal_door",
@@ -58,6 +72,17 @@ export interface OpeningGroup {
    * reveal adds area; engines that do not clad reveals ignore it.
    */
   revealDepthMm?: number;
+  /**
+   * Which wall of the room hosts the opening. Placement is metadata: every
+   * engine deducts by area and none of them reads this. It exists so a drawing
+   * and a schedule can agree on where a door is, and so a plan can be checked
+   * for an opening that does not fit its wall.
+   */
+  wall?: OpeningWall;
+  /** Offset of the opening's near edge from the wall's start corner, mm. */
+  offsetMm?: number;
+  /** Zero-based floor, alongside the human-readable `level`. */
+  floorIndex?: number;
 }
 
 export interface NormalisedOpening extends OpeningGroup {

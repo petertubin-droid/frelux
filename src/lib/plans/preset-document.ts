@@ -17,6 +17,13 @@
 import type { PlanGeometry, PlacedRoom } from "./layout";
 import type { PlanRoom, PlanSpecification } from "./plan-presets";
 import type { SpaceType } from "@/lib/measurement/types";
+import {
+  OPENING_CATEGORY_LABELS,
+  openingDefaultsForMarket,
+  type OpeningCategory,
+  type OpeningGroup,
+  type OpeningWall,
+} from "@/lib/estimation/openings";
 
 /** The drafting grid. 50 mm is the resolution a plan is drawn and priced at. */
 export const PRESET_GRID_M = 0.05;
@@ -40,8 +47,50 @@ export interface PresetRoom {
   /** Depth down the drawing (y direction). */
   h: number;
   ceilingM: number;
+  /**
+   * Door and window COUNTS. Every engine takes counts, and every preset saved
+   * before the board placed openings carries them, so they stay. When a room has
+   * placed openings these are derived from them rather than edited directly, so
+   * the drawing and the count cannot disagree.
+   */
   doors: number;
   windows: number;
+  /** Zero-based floor. Absent means the ground floor. */
+  floor?: number;
+  /** Openings placed on a chosen wall of this room. */
+  openings?: PresetOpening[];
+}
+
+/** An opening placed on one wall of one room. */
+export interface PresetOpening extends OpeningGroup {
+  /** A placed opening always has an identity; the shared shape leaves it open. */
+  id: string;
+  wall: OpeningWall;
+  /** Offset of the near edge from the wall's start corner, millimetres. */
+  offsetMm: number;
+}
+
+/** Wall names as a reader of the drawing sees them. */
+export const PRESET_WALL_LABELS: Record<OpeningWall, string> = {
+  north: "North (top)",
+  east: "East (right)",
+  south: "South (bottom)",
+  west: "West (left)",
+};
+
+export const PRESET_WALLS: readonly OpeningWall[] = [
+  "north",
+  "east",
+  "south",
+  "west",
+];
+
+/** The length of one wall of a room, in metres. */
+export function wallLengthM(
+  room: Pick<PresetRoom, "w" | "h">,
+  wall: OpeningWall,
+): number {
+  return wall === "north" || wall === "south" ? room.w : room.h;
 }
 
 export interface PresetDocument {
@@ -113,7 +162,12 @@ export interface PresetIssue {
     | "outside-origin"
     | "no-entrance"
     | "no-circulation"
-    | "detached-room";
+    | "detached-room"
+    | "empty-floor"
+    | "floors-differ"
+    | "opening-too-wide"
+    | "opening-too-tall"
+    | "openings-overlap";
   message: string;
   roomIds?: string[];
 }
@@ -146,12 +200,12 @@ export function outlineOf(rooms: PresetRoom[]): PresetOutline {
   if (rooms.length === 0)
     return { outer: [], holes: [], areaM2: 0, perimeterM: 0, segments: [] };
 
-  const xs = [...new Set(rooms.flatMap((r) => [clean(r.x), clean(r.x + r.w)]))].sort(
-    (a, b) => a - b,
-  );
-  const ys = [...new Set(rooms.flatMap((r) => [clean(r.y), clean(r.y + r.h)]))].sort(
-    (a, b) => a - b,
-  );
+  const xs = [
+    ...new Set(rooms.flatMap((r) => [clean(r.x), clean(r.x + r.w)])),
+  ].sort((a, b) => a - b);
+  const ys = [
+    ...new Set(rooms.flatMap((r) => [clean(r.y), clean(r.y + r.h)])),
+  ].sort((a, b) => a - b);
 
   const nx = xs.length - 1;
   const ny = ys.length - 1;
@@ -230,12 +284,12 @@ export function outlineOf(rooms: PresetRoom[]): PresetOutline {
 /** Length of wall two rooms share. Counted once, on a per-cell basis. */
 export function internalWallRun(rooms: PresetRoom[]): number {
   if (rooms.length < 2) return 0;
-  const xs = [...new Set(rooms.flatMap((r) => [clean(r.x), clean(r.x + r.w)]))].sort(
-    (a, b) => a - b,
-  );
-  const ys = [...new Set(rooms.flatMap((r) => [clean(r.y), clean(r.y + r.h)]))].sort(
-    (a, b) => a - b,
-  );
+  const xs = [
+    ...new Set(rooms.flatMap((r) => [clean(r.x), clean(r.x + r.w)])),
+  ].sort((a, b) => a - b);
+  const ys = [
+    ...new Set(rooms.flatMap((r) => [clean(r.y), clean(r.y + r.h)])),
+  ].sort((a, b) => a - b);
   const ownerAt = (x: number, y: number) =>
     rooms.findIndex(
       (room) =>
@@ -261,49 +315,78 @@ export function internalWallRun(rooms: PresetRoom[]): number {
 const CIRCULATION: SpaceType[] = ["corridor", "staircase"];
 
 /** Every figure the page prints, measured from the rooms. */
+/** The figures for one floor on its own. */
+export function measuresOfFloor(
+  document: PresetDocument,
+  floor: number,
+): PresetMeasures {
+  return measureRooms(roomsOnFloor(document, floor));
+}
+
+/** The figures for the whole building: every drawn floor, added up. */
 export function measuresOf(document: PresetDocument): PresetMeasures {
-  const outline = outlineOf(document.rooms);
+  const floors = floorCount(document);
+  if (floors <= 1) return measureRooms(document.rooms);
+  const perFloor = Array.from({ length: floors }, (_, floor) =>
+    measuresOfFloor(document, floor),
+  );
+  const sum = (pick: (entry: PresetMeasures) => number) =>
+    clean(perFloor.reduce((total, entry) => total + pick(entry), 0));
+  return {
+    floorAreaM2: sum((entry) => entry.floorAreaM2),
+    roomAreaM2: sum((entry) => entry.roomAreaM2),
+    externalWallM: sum((entry) => entry.externalWallM),
+    internalWallM: sum((entry) => entry.internalWallM),
+    rooms: document.rooms.length,
+    widthM: clean(Math.max(...perFloor.map((entry) => entry.widthM))),
+    depthM: clean(Math.max(...perFloor.map((entry) => entry.depthM))),
+    circulationAreaM2: sum((entry) => entry.circulationAreaM2),
+    externalWallAreaM2: sum((entry) => entry.externalWallAreaM2),
+  };
+}
+
+/** The measure of a set of rooms that all sit on one floor. */
+function measureRooms(rooms: PresetRoom[]): PresetMeasures {
+  const outline = outlineOf(rooms);
   const roomAreaM2 = clean(
-    document.rooms.reduce((total, room) => total + roomArea(room), 0),
+    rooms.reduce((total, room) => total + roomArea(room), 0),
   );
   const circulationAreaM2 = clean(
-    document.rooms
+    rooms
       .filter((room) => CIRCULATION.includes(room.spaceType))
       .reduce((total, room) => total + roomArea(room), 0),
   );
-  const wallHeightM = document.rooms.length
-    ? Math.max(...document.rooms.map((room) => room.ceilingM))
+  const wallHeightM = rooms.length
+    ? Math.max(...rooms.map((room) => room.ceilingM))
     : 0;
   return {
     floorAreaM2: outline.areaM2,
     roomAreaM2,
     externalWallM: outline.perimeterM,
-    internalWallM: internalWallRun(document.rooms),
-    rooms: document.rooms.length,
-    widthM: document.rooms.length
-      ? clean(Math.max(...document.rooms.map((room) => room.x + room.w)) -
-          Math.min(...document.rooms.map((room) => room.x)))
+    internalWallM: internalWallRun(rooms),
+    rooms: rooms.length,
+    widthM: rooms.length
+      ? clean(
+          Math.max(...rooms.map((room) => room.x + room.w)) -
+            Math.min(...rooms.map((room) => room.x)),
+        )
       : 0,
-    depthM: document.rooms.length
-      ? clean(Math.max(...document.rooms.map((room) => room.y + room.h)) -
-          Math.min(...document.rooms.map((room) => room.y)))
+    depthM: rooms.length
+      ? clean(
+          Math.max(...rooms.map((room) => room.y + room.h)) -
+            Math.min(...rooms.map((room) => room.y)),
+        )
       : 0,
     circulationAreaM2,
     externalWallAreaM2: clean(outline.perimeterM * wallHeightM),
   };
 }
 
-/** Everything wrong with the drawing, worst first. */
-export function validatePreset(document: PresetDocument): PresetIssue[] {
+/** Everything wrong with one floor's rooms. */
+function validateRooms(rooms: PresetRoom[], where: string): PresetIssue[] {
   const issues: PresetIssue[] = [];
-  const { rooms } = document;
 
   if (rooms.length === 0) {
-    issues.push({
-      level: "error",
-      code: "no-rooms",
-      message: "The plan has no rooms yet. Add one to start drawing.",
-    });
     return issues;
   }
 
@@ -313,7 +396,7 @@ export function validatePreset(document: PresetDocument): PresetIssue[] {
       issues.push({
         level: "error",
         code: "too-small",
-        message: `${room.name} is ${room.w.toFixed(2)} × ${room.h.toFixed(2)} m. No side may be under ${PRESET_MIN_ROOM_M} m, because nothing smaller can be built or measured.`,
+        message: `${where}${room.name} is ${room.w.toFixed(2)} × ${room.h.toFixed(2)} m. No side may be under ${PRESET_MIN_ROOM_M} m, because nothing smaller can be built or measured.`,
         roomIds: [room.id],
       });
     }
@@ -321,7 +404,7 @@ export function validatePreset(document: PresetDocument): PresetIssue[] {
       issues.push({
         level: "error",
         code: "too-large",
-        message: `${room.name} has a side over ${PRESET_MAX_ROOM_M} m. Split it or bring it back inside the limit.`,
+        message: `${where}${room.name} has a side over ${PRESET_MAX_ROOM_M} m. Split it or bring it back inside the limit.`,
         roomIds: [room.id],
       });
     }
@@ -329,7 +412,7 @@ export function validatePreset(document: PresetDocument): PresetIssue[] {
       issues.push({
         level: "error",
         code: "outside-origin",
-        message: `${room.name} starts outside the plan's origin.`,
+        message: `${where}${room.name} starts outside the plan's origin.`,
         roomIds: [room.id],
       });
     }
@@ -338,7 +421,7 @@ export function validatePreset(document: PresetDocument): PresetIssue[] {
         issues.push({
           level: "error",
           code: "overlap",
-          message: `${room.name} and ${rooms[j].name} overlap. Two rooms cannot share floor area, or the area is counted twice.`,
+          message: `${where}${room.name} and ${rooms[j].name} overlap. Two rooms cannot share floor area, or the area is counted twice.`,
           roomIds: [room.id, rooms[j].id],
         });
       }
@@ -389,11 +472,114 @@ export function validatePreset(document: PresetDocument): PresetIssue[] {
       issues.push({
         level: "warning",
         code: "detached-room",
-        message: `${room.name} touches no other room. Drag it against the plan, or remove it.`,
+        message: `${where}${room.name} touches no other room. Drag it against the plan, or remove it.`,
         roomIds: [room.id],
       });
     }
   });
+
+  return issues;
+}
+
+/**
+ * Everything wrong with the drawing, worst first: each floor's rooms, the
+ * floors that were claimed but not drawn, and the openings that do not fit the
+ * wall they are on.
+ */
+export function validatePreset(document: PresetDocument): PresetIssue[] {
+  const issues: PresetIssue[] = [];
+
+  if (document.rooms.length === 0) {
+    return [
+      {
+        level: "error",
+        code: "no-rooms",
+        message: "The plan has no rooms yet. Add one to start drawing.",
+      },
+    ];
+  }
+
+  const floors = floorCount(document);
+  for (let floor = 0; floor < floors; floor += 1) {
+    const where = floors > 1 ? `Floor ${floor + 1}: ` : "";
+    issues.push(...validateRooms(roomsOnFloor(document, floor), where));
+  }
+
+  // Floors the document claims and has not drawn are not priced, so say so
+  // rather than letting a storey count imply rooms nobody drew.
+  for (const floor of emptyFloors(document)) {
+    issues.push({
+      level: "warning",
+      code: "empty-floor",
+      message: `Floor ${floor + 1} has no rooms yet, so it is not priced. Draw it, or remove the floor.`,
+    });
+  }
+
+  // A plan whose floors differ cannot be handed to the engines as one layout
+  // repeated, which is what a storey count means to them.
+  if (floors > 1) {
+    const signatures = new Set(
+      Array.from({ length: floors }, (_, floor) =>
+        roomsOnFloor(document, floor)
+          .map(
+            (room) =>
+              `${room.x},${room.y},${room.w},${room.h},${room.spaceType}`,
+          )
+          .sort()
+          .join("|"),
+      ),
+    );
+    if (signatures.size > 1) {
+      issues.push({
+        level: "warning",
+        code: "floors-differ",
+        message:
+          "The floors are laid out differently. The calculators price the ground floor repeated on every storey, so a differing upper floor is drawn but not priced room by room.",
+      });
+    }
+  }
+
+  // Openings have to fit the wall they sit on, and cannot sit on top of each
+  // other. Both are checked in millimetres, the shared model's unit.
+  for (const room of document.rooms) {
+    const placed = roomOpenings(room);
+    for (const opening of placed) {
+      const wallMm = wallLengthM(room, opening.wall) * 1000;
+      if (opening.widthMm > wallMm) {
+        issues.push({
+          level: "error",
+          code: "opening-too-wide",
+          message: `${room.name}: a ${opening.widthMm} mm opening does not fit its ${opening.wall} wall, which is ${Math.round(wallMm)} mm.`,
+          roomIds: [room.id],
+        });
+      }
+      const sillMm = opening.sillMm ?? 0;
+      if (sillMm + opening.heightMm > room.ceilingM * 1000) {
+        issues.push({
+          level: "error",
+          code: "opening-too-tall",
+          message: `${room.name}: an opening ${opening.heightMm} mm tall on a ${sillMm} mm sill runs into a ${room.ceilingM} m ceiling.`,
+          roomIds: [room.id],
+        });
+      }
+    }
+    for (const wall of PRESET_WALLS) {
+      const onWall = placed
+        .filter((opening) => opening.wall === wall)
+        .sort((a, b) => a.offsetMm - b.offsetMm);
+      for (let i = 1; i < onWall.length; i += 1) {
+        const previous = onWall[i - 1];
+        if (previous.offsetMm + previous.widthMm > onWall[i].offsetMm + 0.5) {
+          issues.push({
+            level: "error",
+            code: "openings-overlap",
+            message: `${room.name}: two openings overlap on the ${wall} wall.`,
+            roomIds: [room.id],
+          });
+        }
+      }
+    }
+  }
 
   return issues;
 }
@@ -558,7 +744,12 @@ export function addRoom(
   const height = snapToGrid(room.h ?? 3.0);
   // A new room lands to the right of the drawing, at the top, so it never
   // lands on top of an existing room and never hides one.
-  const x = snapToGrid(room.x ?? (outline.outer.length ? outline.outer.reduce((max, p) => Math.max(max, p.x), 0) : 0));
+  const x = snapToGrid(
+    room.x ??
+      (outline.outer.length
+        ? outline.outer.reduce((max, p) => Math.max(max, p.x), 0)
+        : 0),
+  );
   const y = snapToGrid(room.y ?? 0);
   const created: PresetRoom = {
     id: room.id ?? nextRoomId(),
@@ -571,12 +762,20 @@ export function addRoom(
     ceilingM: room.ceilingM ?? 3,
     doors: room.doors ?? 1,
     windows: room.windows ?? 1,
+    floor: Math.max(0, Math.trunc(room.floor ?? 0)),
+    openings: room.openings,
   };
   return { ...document, rooms: [...document.rooms, created] };
 }
 
-export function removeRoom(document: PresetDocument, roomId: string): PresetDocument {
-  return { ...document, rooms: document.rooms.filter((room) => room.id !== roomId) };
+export function removeRoom(
+  document: PresetDocument,
+  roomId: string,
+): PresetDocument {
+  return {
+    ...document,
+    rooms: document.rooms.filter((room) => room.id !== roomId),
+  };
 }
 
 export function updateRoom(
@@ -604,6 +803,448 @@ export function emptyPreset(name = "Untitled plan"): PresetDocument {
   };
 }
 
+// =========================================================
+// Floors
+//
+// A plan is drawn floor by floor. Each room carries the floor it belongs to, so
+// a duplex is two room sets rather than one set multiplied, and every figure is
+// measured per floor and then added. A floor with no rooms is not priced: the
+// page says so instead of quietly charging for a storey nobody drew.
+// =========================================================
+
+/** The floor a room belongs to. Absent means the ground floor. */
+export function floorOf(room: PresetRoom): number {
+  return Math.max(0, Math.trunc(room.floor ?? 0));
+}
+
+/** The rooms drawn on one floor. */
+export function roomsOnFloor(
+  document: PresetDocument,
+  floor: number,
+): PresetRoom[] {
+  return document.rooms.filter((room) => floorOf(room) === floor);
+}
+
+/**
+ * How many floors the drawing actually contains: the highest floor with a room
+ * on it, plus one. This is what gets priced, so an empty upper floor cannot
+ * inflate a total.
+ */
+export function floorCount(document: PresetDocument): number {
+  return Math.max(1, ...document.rooms.map((room) => floorOf(room) + 1));
+}
+
+/** Floors the document claims but has not drawn. */
+export function emptyFloors(document: PresetDocument): number[] {
+  const claimed = Math.max(1, Math.trunc(document.storeys ?? 1));
+  const drawn = floorCount(document);
+  const empty: number[] = [];
+  for (let floor = 0; floor < claimed; floor += 1) {
+    if (floor >= drawn || roomsOnFloor(document, floor).length === 0) {
+      empty.push(floor);
+    }
+  }
+  return empty;
+}
+
+/** Copy one floor's rooms onto another, with fresh ids. */
+export function copyFloor(
+  document: PresetDocument,
+  from: number,
+  to: number,
+): PresetDocument {
+  const source = roomsOnFloor(document, from);
+  if (source.length === 0) return document;
+  const copies = source.map((room) => ({
+    ...room,
+    id: nextRoomId(),
+    floor: to,
+    openings: room.openings?.map((opening) => ({
+      ...opening,
+      id: nextRoomId("opening"),
+    })),
+  }));
+  return {
+    ...document,
+    rooms: [
+      ...document.rooms.filter((room) => floorOf(room) !== to),
+      ...copies,
+    ],
+    storeys: Math.max(document.storeys ?? 1, to + 1),
+  };
+}
+
+/**
+ * Add a floor above the highest one drawn. It starts as a copy of that floor,
+ * because a second storey is usually the first with a stair through it; the
+ * draughtsman then edits it rather than starting from an empty grid.
+ */
+export function addFloor(document: PresetDocument): PresetDocument {
+  const top = floorCount(document) - 1;
+  return copyFloor(document, top, top + 1);
+}
+
+/** Remove a floor and drop the floors above it down one. */
+export function removeFloor(
+  document: PresetDocument,
+  floor: number,
+): PresetDocument {
+  if (floorCount(document) <= 1) return document;
+  const rooms = document.rooms
+    .filter((room) => floorOf(room) !== floor)
+    .map((room) =>
+      floorOf(room) > floor ? { ...room, floor: floorOf(room) - 1 } : room,
+    );
+  return {
+    ...document,
+    rooms,
+    storeys: Math.max(
+      1,
+      Math.min(document.storeys ?? 1, floorCount({ ...document, rooms })),
+    ),
+  };
+}
+
+/** Move a room to another floor, or start a new floor with it. */
+export function setRoomFloor(
+  document: PresetDocument,
+  roomId: string,
+  floor: number,
+): PresetDocument {
+  const target = Math.max(0, Math.trunc(floor));
+  return {
+    ...document,
+    rooms: document.rooms.map((room) =>
+      room.id === roomId ? { ...room, floor: target } : room,
+    ),
+    storeys: Math.max(document.storeys ?? 1, target + 1),
+  };
+}
+
+/**
+ * Materialise the floors a legacy document claimed with a storey count. Presets
+ * saved before floors existed said "2 storeys" and drew one plan, which every
+ * engine multiplied. Copying that plan onto the missing floors keeps the priced
+ * area the same while giving the draughtsman real floors to edit.
+ */
+export function materialiseFloors(document: PresetDocument): PresetDocument {
+  let next = document;
+  const claimed = Math.max(1, Math.trunc(document.storeys ?? 1));
+  for (let floor = 1; floor < claimed; floor += 1) {
+    if (roomsOnFloor(next, floor).length === 0) {
+      next = copyFloor(next, floor - 1, floor);
+    }
+  }
+  return next;
+}
+
+// =========================================================
+// Openings on a chosen wall
+//
+// An opening belongs to one wall of one room and carries the shared openings
+// model's category and millimetre dimensions, so the schedule the calculators
+// read and the marks on the drawing are the same objects. The count fields on a
+// room are derived from these whenever any are placed.
+// =========================================================
+
+/** The openings placed on a room. */
+export function roomOpenings(room: PresetRoom): PresetOpening[] {
+  return room.openings ?? [];
+}
+
+/**
+ * Door and window counts for the engines. Placed openings win; a room that has
+ * none keeps the counts it was saved with, which is how presets from before
+ * placement existed still price correctly.
+ */
+export function openingCounts(room: PresetRoom): {
+  doors: number;
+  windows: number;
+} {
+  const placed = roomOpenings(room);
+  if (placed.length === 0) {
+    return { doors: room.doors, windows: room.windows };
+  }
+  const doors = placed.filter(
+    (opening) => opening.category !== "window",
+  ).length;
+  const windows = placed.filter(
+    (opening) => opening.category === "window",
+  ).length;
+  return { doors, windows };
+}
+
+/** Re-derive a room's counts from its placed openings. */
+function withDerivedCounts(room: PresetRoom): PresetRoom {
+  if (!room.openings || room.openings.length === 0) return room;
+  const counts = openingCounts(room);
+  return { ...room, doors: counts.doors, windows: counts.windows };
+}
+
+export interface NewOpening {
+  category: OpeningCategory;
+  wall: OpeningWall;
+  widthMm?: number;
+  heightMm?: number;
+  sillMm?: number;
+  offsetMm?: number;
+  label?: string;
+}
+
+const DEFAULT_SILL_MM: Record<OpeningCategory, number> = {
+  window: 900,
+  internal_door: 0,
+  entrance_door: 0,
+};
+
+/** The first offset on a wall where an opening of this width fits, or null. */
+function firstGap(
+  openings: PresetOpening[],
+  wall: OpeningWall,
+  widthMm: number,
+  wallMm: number,
+): number | null {
+  const onWall = openings
+    .filter((entry) => entry.wall === wall)
+    .sort((a, b) => a.offsetMm - b.offsetMm);
+  let cursor = 0;
+  for (const entry of onWall) {
+    if (entry.offsetMm - cursor >= widthMm) return cursor;
+    cursor = Math.max(cursor, entry.offsetMm + entry.widthMm);
+  }
+  return cursor + widthMm <= wallMm ? cursor : null;
+}
+
+/**
+ * Put a room's counted doors and windows onto its walls.
+ *
+ * A room saved with "2 doors, 3 windows" said how many, not where. The moment
+ * the draughtsman places one opening, placement becomes the truth for that room,
+ * so the counts are carried onto walls first rather than thrown away: doors on
+ * the south wall, windows on the north, moving round the room when a wall runs
+ * out of space. Nothing that was priced before placement disappears from the
+ * schedule because of it.
+ */
+function seedFromCounts(
+  room: PresetRoom,
+  defaults: ReturnType<typeof openingDefaultsForMarket>,
+): PresetOpening[] {
+  const seeded: PresetOpening[] = [];
+  const walls: OpeningWall[] = ["north", "east", "south", "west"];
+  const place = (category: OpeningCategory, preferred: OpeningWall) => {
+    const size = defaults[category];
+    let wall = preferred;
+    let offset = firstGap(
+      seeded,
+      wall,
+      size.widthMm,
+      wallLengthM(room, wall) * 1000,
+    );
+    if (offset === null) {
+      for (const candidate of walls) {
+        const gap = firstGap(
+          seeded,
+          candidate,
+          size.widthMm,
+          wallLengthM(room, candidate) * 1000,
+        );
+        if (gap !== null) {
+          wall = candidate;
+          offset = gap;
+          break;
+        }
+      }
+    }
+    seeded.push({
+      id: nextRoomId("opening"),
+      category,
+      label: OPENING_CATEGORY_LABELS[category],
+      widthMm: size.widthMm,
+      heightMm: size.heightMm,
+      sillMm: DEFAULT_SILL_MM[category],
+      count: 1,
+      wall,
+      // When no wall has room, it lands at the start of its wall and the
+      // checks list says it overlaps, rather than being dropped.
+      offsetMm: offset ?? 0,
+      room: room.name,
+    });
+  };
+  for (let index = 0; index < Math.max(0, Math.round(room.doors)); index += 1) {
+    place("internal_door", "south");
+  }
+  for (
+    let index = 0;
+    index < Math.max(0, Math.round(room.windows));
+    index += 1
+  ) {
+    place("window", "north");
+  }
+  return seeded;
+}
+
+/**
+ * Place an opening on a wall. The size defaults to the market's typical size for
+ * that category; the offset defaults to the first position on the wall where it
+ * fits beside what is already there, and is clamped so an opening never hangs
+ * off the end of its wall.
+ *
+ * The first placement on a room carries that room's counted doors and windows
+ * onto its walls, so placement replaces the counts without losing any.
+ */
+export function addOpening(
+  document: PresetDocument,
+  roomId: string,
+  opening: NewOpening,
+  marketCode?: string | null,
+): PresetDocument {
+  const defaults = openingDefaultsForMarket(marketCode);
+  const room = document.rooms.find((entry) => entry.id === roomId);
+  if (!room) return document;
+  const size = defaults[opening.category];
+  const widthMm = Math.max(300, Math.round(opening.widthMm ?? size.widthMm));
+  const heightMm = Math.max(300, Math.round(opening.heightMm ?? size.heightMm));
+  const sillMm = Math.max(
+    0,
+    Math.round(opening.sillMm ?? DEFAULT_SILL_MM[opening.category]),
+  );
+  const wallMm = wallLengthM(room, opening.wall) * 1000;
+  const base =
+    roomOpenings(room).length > 0
+      ? roomOpenings(room)
+      : seedFromCounts(room, defaults);
+
+  let offsetMm = opening.offsetMm ?? null;
+  if (offsetMm === null) {
+    offsetMm = firstGap(base, opening.wall, widthMm, wallMm) ?? 0;
+  }
+  offsetMm = Math.round(
+    Math.min(Math.max(0, offsetMm), Math.max(0, wallMm - widthMm)),
+  );
+
+  const placed: PresetOpening = {
+    id: nextRoomId("opening"),
+    category: opening.category,
+    label: opening.label ?? OPENING_CATEGORY_LABELS[opening.category],
+    widthMm,
+    heightMm,
+    sillMm,
+    count: 1,
+    wall: opening.wall,
+    offsetMm,
+    room: room.name,
+  };
+  return {
+    ...document,
+    rooms: document.rooms.map((entry) =>
+      entry.id === roomId
+        ? withDerivedCounts({
+            ...entry,
+            openings: [...base, placed],
+          })
+        : entry,
+    ),
+  };
+}
+
+/** Move, resize or retype a placed opening. */
+export function updateOpening(
+  document: PresetDocument,
+  roomId: string,
+  openingId: string,
+  patch: Partial<Omit<PresetOpening, "id">>,
+): PresetDocument {
+  return {
+    ...document,
+    rooms: document.rooms.map((room) => {
+      if (room.id !== roomId) return room;
+      const next = roomOpenings(room).map((opening) => {
+        if (opening.id !== openingId) return opening;
+        const merged = { ...opening, ...patch };
+        const wallMm = wallLengthM(room, merged.wall) * 1000;
+        merged.widthMm = Math.max(300, Math.round(merged.widthMm));
+        merged.heightMm = Math.max(300, Math.round(merged.heightMm));
+        merged.sillMm = Math.max(0, Math.round(merged.sillMm ?? 0));
+        merged.offsetMm = Math.round(
+          Math.min(
+            Math.max(0, merged.offsetMm),
+            Math.max(0, wallMm - merged.widthMm),
+          ),
+        );
+        return merged;
+      });
+      return withDerivedCounts({ ...room, openings: next });
+    }),
+  };
+}
+
+/** Remove a placed opening. */
+export function removeOpening(
+  document: PresetDocument,
+  roomId: string,
+  openingId: string,
+): PresetDocument {
+  return {
+    ...document,
+    rooms: document.rooms.map((room) => {
+      if (room.id !== roomId) return room;
+      return withDerivedCounts({
+        ...room,
+        openings: roomOpenings(room).filter(
+          (opening) => opening.id !== openingId,
+        ),
+      });
+    }),
+  };
+}
+
+/**
+ * Every opening in the plan as the shared schedule takes them, floor by floor.
+ * Rooms that carry only counts are expanded into a group per category at the
+ * market's typical size, so a preset saved before placement still produces a
+ * full schedule rather than nothing.
+ */
+export function openingSchedule(
+  document: PresetDocument,
+  marketCode?: string | null,
+): OpeningGroup[] {
+  const groups: OpeningGroup[] = [];
+  for (const room of document.rooms) {
+    const floor = floorOf(room);
+    const placed = roomOpenings(room);
+    if (placed.length > 0) {
+      for (const opening of placed) {
+        groups.push({
+          ...opening,
+          room: room.name,
+          level: `Floor ${floor + 1}`,
+          floorIndex: floor,
+        });
+      }
+      continue;
+    }
+    const defaults = openingDefaultsForMarket(marketCode);
+    const counts: Array<[OpeningCategory, number]> = [
+      ["window", Math.max(0, room.windows)],
+      ["internal_door", Math.max(0, room.doors)],
+    ];
+    for (const [category, count] of counts) {
+      if (count === 0) continue;
+      groups.push({
+        category,
+        label: OPENING_CATEGORY_LABELS[category],
+        widthMm: defaults[category].widthMm,
+        heightMm: defaults[category].heightMm,
+        count,
+        room: room.name,
+        level: `Floor ${floor + 1}`,
+        floorIndex: floor,
+      });
+    }
+  }
+  return groups;
+}
+
 /**
  * The drawing the page renders. `planSvg` takes placed rooms, so the document's
  * own rectangles are handed over as they are: no layout runs again, which is why
@@ -623,8 +1264,8 @@ export function documentToGeometry(document: PresetDocument): PlanGeometry {
       floorFinish: "screed",
       ceilingFinish: "pop",
       wallTileHeightMm: null,
-      doors: room.doors,
-      windows: room.windows,
+      doors: openingCounts(room).doors,
+      windows: openingCounts(room).windows,
       ensuite: false,
       wardrobe: false,
     } as PlanRoom,
@@ -632,7 +1273,7 @@ export function documentToGeometry(document: PresetDocument): PlanGeometry {
     y: room.y,
     w: room.w,
     h: room.h,
-    floor: 0,
+    floor: floorOf(room),
   }));
   return {
     placed,
@@ -640,7 +1281,7 @@ export function documentToGeometry(document: PresetDocument): PlanGeometry {
     widthM: measures.depthM,
     internalWallM: measures.internalWallM,
     externalWallM: measures.externalWallM,
-    storeys: document.storeys,
+    storeys: floorCount(document),
   };
 }
 
@@ -654,9 +1295,9 @@ export function documentToRoomDrafts(document: PresetDocument) {
     width: room.h,
     height: room.ceilingM,
     quantity: 1,
-    doors: room.doors,
-    windows: room.windows,
-    floor: 0,
+    doors: openingCounts(room).doors,
+    windows: openingCounts(room).windows,
+    floor: floorOf(room),
   }));
 }
 
@@ -728,17 +1369,76 @@ export function parsePreset(raw: string): PresetDocument | null {
       y: snapToGrid(entry.y as number),
       w: snapToGrid(entry.w as number),
       h: snapToGrid(entry.h as number),
-      ceilingM: Number.isFinite(entry.ceilingM) ? (entry.ceilingM as number) : 3,
+      ceilingM: Number.isFinite(entry.ceilingM)
+        ? (entry.ceilingM as number)
+        : 3,
       doors: Number.isFinite(entry.doors) ? (entry.doors as number) : 1,
       windows: Number.isFinite(entry.windows) ? (entry.windows as number) : 1,
+      floor:
+        Number.isFinite(entry.floor) && (entry.floor as number) >= 0
+          ? Math.trunc(entry.floor as number)
+          : 0,
+      openings: parseOpenings(entry.openings),
     });
   }
-  return {
-    id: typeof candidate.id === "string" ? candidate.id : `preset-${Date.now().toString(36)}`,
+  return materialiseFloors({
+    id:
+      typeof candidate.id === "string"
+        ? candidate.id
+        : `preset-${Date.now().toString(36)}`,
     name: candidate.name,
-    description: typeof candidate.description === "string" ? candidate.description : "",
+    description:
+      typeof candidate.description === "string" ? candidate.description : "",
     typeKey: typeof candidate.typeKey === "string" ? candidate.typeKey : null,
-    storeys: Number.isFinite(candidate.storeys) ? (candidate.storeys as number) : 1,
+    storeys: Number.isFinite(candidate.storeys)
+      ? (candidate.storeys as number)
+      : 1,
     rooms,
-  };
+  });
+}
+
+/** Read placed openings from a saved document, dropping anything malformed. */
+function parseOpenings(raw: unknown): PresetOpening[] {
+  if (!Array.isArray(raw)) return [];
+  const openings: PresetOpening[] = [];
+  for (const entry of raw as Array<Partial<PresetOpening>>) {
+    if (!entry || typeof entry !== "object") continue;
+    const category = entry.category;
+    if (
+      category !== "window" &&
+      category !== "internal_door" &&
+      category !== "entrance_door"
+    )
+      continue;
+    const wall = entry.wall;
+    if (
+      wall !== "north" &&
+      wall !== "east" &&
+      wall !== "south" &&
+      wall !== "west"
+    )
+      continue;
+    if (!Number.isFinite(entry.widthMm) || !Number.isFinite(entry.heightMm))
+      continue;
+    openings.push({
+      id: typeof entry.id === "string" ? entry.id : nextRoomId("opening"),
+      category,
+      label:
+        typeof entry.label === "string"
+          ? entry.label
+          : OPENING_CATEGORY_LABELS[category],
+      widthMm: Math.round(entry.widthMm as number),
+      heightMm: Math.round(entry.heightMm as number),
+      count: 1,
+      sillMm: Number.isFinite(entry.sillMm)
+        ? Math.round(entry.sillMm as number)
+        : 0,
+      wall,
+      offsetMm: Number.isFinite(entry.offsetMm)
+        ? Math.round(entry.offsetMm as number)
+        : 0,
+      room: typeof entry.room === "string" ? entry.room : undefined,
+    });
+  }
+  return openings;
 }

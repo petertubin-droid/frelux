@@ -14,12 +14,15 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
-  measuresOf,
+  floorOf,
+  measuresOfFloor,
   outlineOf,
   roomArea,
+  roomOpenings,
   snapToGrid,
   type OutlineSegment,
   type PresetDocument,
+  type PresetOpening,
   type PresetRoom,
 } from "@/lib/plans/preset-document";
 import type { SpaceType } from "@/lib/measurement/types";
@@ -41,6 +44,18 @@ const FILL: Partial<Record<SpaceType, string>> = {
   other: "rgba(148,163,184,0.12)",
 };
 
+/** Where an opening sits on the drawing: a line along its wall, in metres. */
+function openingLine(room: PresetRoom, opening: PresetOpening) {
+  const start = opening.offsetMm / 1000;
+  const width = opening.widthMm / 1000;
+  if (opening.wall === "north" || opening.wall === "south") {
+    const y = opening.wall === "north" ? room.y : room.y + room.h;
+    return { x1: room.x + start, y1: y, x2: room.x + start + width, y2: y };
+  }
+  const x = opening.wall === "west" ? room.x : room.x + room.w;
+  return { x1: x, y1: room.y + start, x2: x, y2: room.y + start + width };
+}
+
 interface DragState {
   kind: "room" | "resize" | "segment";
   roomId?: string;
@@ -57,8 +72,16 @@ export interface PresetCanvasProps {
   selectedId: string | null;
   onSelect: (roomId: string | null) => void;
   onMoveRoom: (roomId: string, x: number, y: number) => void;
-  onResizeRoom: (roomId: string, rect: Partial<Pick<PresetRoom, "x" | "y" | "w" | "h">>) => void;
+  onResizeRoom: (
+    roomId: string,
+    rect: Partial<Pick<PresetRoom, "x" | "y" | "w" | "h">>,
+  ) => void;
   onMoveSegment: (segment: OutlineSegment, deltaM: number) => void;
+  /** The floor on the board. Rooms on other floors are not drawn. */
+  floor?: number;
+  /** Called when an opening mark is clicked. */
+  onSelectOpening?: (roomId: string, openingId: string) => void;
+  selectedOpeningId?: string | null;
 }
 
 export function PresetCanvas({
@@ -68,12 +91,25 @@ export function PresetCanvas({
   onMoveRoom,
   onResizeRoom,
   onMoveSegment,
+  floor = 0,
+  onSelectOpening,
+  selectedOpeningId = null,
 }: PresetCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
 
-  const measures = useMemo(() => measuresOf(preset), [preset]);
-  const outline = useMemo(() => outlineOf(preset.rooms), [preset.rooms]);
+  // The board draws one floor. A duplex is two drawings, not one drawing with a
+  // storey count, so the rooms on other floors are left off the canvas and out
+  // of the dimension lines.
+  const rooms = useMemo(
+    () => preset.rooms.filter((room) => floorOf(room) === floor),
+    [preset.rooms, floor],
+  );
+  const measures = useMemo(
+    () => measuresOfFloor(preset, floor),
+    [preset, floor],
+  );
+  const outline = useMemo(() => outlineOf(rooms), [rooms]);
 
   // A margin wide enough for the dimension lines on every side.
   const margin = 2.4;
@@ -82,17 +118,20 @@ export function PresetCanvas({
   const viewBox = `${-margin} ${-margin} ${width + margin * 2} ${depth + margin * 2}`;
 
   /** Client pixels to plan metres, through the SVG's own transform. */
-  const toPlan = useCallback((clientX: number, clientY: number) => {
-    const svg = svgRef.current;
-    if (!svg) return { x: 0, y: 0 };
-    const rect = svg.getBoundingClientRect();
-    const scaleX = (width + margin * 2) / rect.width;
-    const scaleY = (depth + margin * 2) / rect.height;
-    return {
-      x: -margin + (clientX - rect.left) * scaleX,
-      y: -margin + (clientY - rect.top) * scaleY,
-    };
-  }, [width, depth]);
+  const toPlan = useCallback(
+    (clientX: number, clientY: number) => {
+      const svg = svgRef.current;
+      if (!svg) return { x: 0, y: 0 };
+      const rect = svg.getBoundingClientRect();
+      const scaleX = (width + margin * 2) / rect.width;
+      const scaleY = (depth + margin * 2) / rect.height;
+      return {
+        x: -margin + (clientX - rect.left) * scaleX,
+        y: -margin + (clientY - rect.top) * scaleY,
+      };
+    },
+    [width, depth],
+  );
 
   const beginRoomDrag = (
     event: React.PointerEvent,
@@ -113,7 +152,10 @@ export function PresetCanvas({
     });
   };
 
-  const beginSegmentDrag = (event: React.PointerEvent, segment: OutlineSegment) => {
+  const beginSegmentDrag = (
+    event: React.PointerEvent,
+    segment: OutlineSegment,
+  ) => {
     event.stopPropagation();
     const point = toPlan(event.clientX, event.clientY);
     setDrag({
@@ -147,9 +189,17 @@ export function PresetCanvas({
       if (drag.corner === "se") {
         onResizeRoom(drag.roomId, { w: start.w + dx, h: start.h + dy });
       } else if (drag.corner === "ne") {
-        onResizeRoom(drag.roomId, { w: start.w + dx, y: start.y + dy, h: start.h - dy });
+        onResizeRoom(drag.roomId, {
+          w: start.w + dx,
+          y: start.y + dy,
+          h: start.h - dy,
+        });
       } else if (drag.corner === "sw") {
-        onResizeRoom(drag.roomId, { x: start.x + dx, w: start.w - dx, h: start.h + dy });
+        onResizeRoom(drag.roomId, {
+          x: start.x + dx,
+          w: start.w - dx,
+          h: start.h + dy,
+        });
       } else {
         onResizeRoom(drag.roomId, {
           x: start.x + dx,
@@ -183,7 +233,8 @@ export function PresetCanvas({
 
   const gridLines = (extent: number) => {
     const lines: number[] = [];
-    for (let value = 0; value <= Math.ceil(extent); value += 0.5) lines.push(value);
+    for (let value = 0; value <= Math.ceil(extent); value += 0.5)
+      lines.push(value);
     return lines;
   };
 
@@ -200,12 +251,34 @@ export function PresetCanvas({
       onClick={() => onSelect(null)}
     >
       <defs>
-        <pattern id="preset-grid" width="0.5" height="0.5" patternUnits="userSpaceOnUse">
-          <path d="M 0.5 0 L 0.5 0.5 L 0 0.5" fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="0.012" />
+        <pattern
+          id="preset-grid"
+          width="0.5"
+          height="0.5"
+          patternUnits="userSpaceOnUse"
+        >
+          <path
+            d="M 0.5 0 L 0.5 0.5 L 0 0.5"
+            fill="none"
+            stroke="currentColor"
+            strokeOpacity="0.12"
+            strokeWidth="0.012"
+          />
         </pattern>
-        <pattern id="preset-grid-major" width="2" height="2" patternUnits="userSpaceOnUse">
+        <pattern
+          id="preset-grid-major"
+          width="2"
+          height="2"
+          patternUnits="userSpaceOnUse"
+        >
           <rect width="2" height="2" fill="url(#preset-grid)" />
-          <path d="M 2 0 L 2 2 L 0 2" fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="0.02" />
+          <path
+            d="M 2 0 L 2 2 L 0 2"
+            fill="none"
+            stroke="currentColor"
+            strokeOpacity="0.22"
+            strokeWidth="0.02"
+          />
         </pattern>
       </defs>
 
@@ -219,7 +292,7 @@ export function PresetCanvas({
       />
 
       {/* Rooms. Filled by use, outlined as walls. */}
-      {preset.rooms.map((room) => {
+      {rooms.map((room) => {
         const selected = room.id === selectedId;
         return (
           <g key={room.id}>
@@ -249,7 +322,10 @@ export function PresetCanvas({
               x={room.x + room.w / 2}
               y={room.y + room.h / 2 - 0.15}
               textAnchor="middle"
-              fontSize={Math.min(0.34, Math.max(0.2, Math.min(room.w, room.h) / 6))}
+              fontSize={Math.min(
+                0.34,
+                Math.max(0.2, Math.min(room.w, room.h) / 6),
+              )}
               className="pointer-events-none fill-slate-800 dark:fill-slate-100"
               style={{ fontWeight: 600 }}
             >
@@ -259,11 +335,90 @@ export function PresetCanvas({
               x={room.x + room.w / 2}
               y={room.y + room.h / 2 + 0.45}
               textAnchor="middle"
-              fontSize={Math.min(0.28, Math.max(0.16, Math.min(room.w, room.h) / 7))}
+              fontSize={Math.min(
+                0.28,
+                Math.max(0.16, Math.min(room.w, room.h) / 7),
+              )}
               className="pointer-events-none fill-slate-500 dark:fill-slate-400"
             >
-              {room.w.toFixed(2)} × {room.h.toFixed(2)} · {roomArea(room).toFixed(1)} m²
+              {room.w.toFixed(2)} × {room.h.toFixed(2)} ·{" "}
+              {roomArea(room).toFixed(1)} m²
             </text>
+            {/* Openings sit on the wall they are placed on: a window as a pair
+                of lines across the wall, a door as a gap with its swing. */}
+            {roomOpenings(room).map((opening) => {
+              const line = openingLine(room, opening);
+              const chosen = opening.id === selectedOpeningId;
+              const isWindow = opening.category === "window";
+              return (
+                <g
+                  key={opening.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${opening.label ?? opening.category} on the ${opening.wall} wall of ${room.name}`}
+                  aria-pressed={chosen}
+                  className="cursor-pointer"
+                  onPointerDown={(event) => {
+                    event.stopPropagation();
+                    onSelectOpening?.(room.id, opening.id);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    onSelectOpening?.(room.id, opening.id);
+                  }}
+                >
+                  {/* The wall is opened: paint over it, then draw the joinery. */}
+                  <line
+                    {...line}
+                    stroke="white"
+                    strokeWidth={0.14}
+                    className="dark:stroke-slate-950"
+                  />
+                  {isWindow ? (
+                    <>
+                      <line
+                        {...line}
+                        stroke={chosen ? "#b45309" : "#0284c7"}
+                        strokeWidth={0.05}
+                      />
+                      <line
+                        x1={line.x1}
+                        y1={line.y1}
+                        x2={line.x2}
+                        y2={line.y2}
+                        stroke={chosen ? "#b45309" : "#0284c7"}
+                        strokeWidth={0.05}
+                        transform={
+                          opening.wall === "north" || opening.wall === "south"
+                            ? "translate(0 -0.06)"
+                            : "translate(-0.06 0)"
+                        }
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <line
+                        {...line}
+                        stroke={chosen ? "#b45309" : "#7c3aed"}
+                        strokeWidth={0.05}
+                        strokeDasharray="0.12 0.08"
+                      />
+                      <path
+                        d={
+                          opening.wall === "north" || opening.wall === "south"
+                            ? `M ${line.x1} ${line.y1} A ${line.x2 - line.x1} ${line.x2 - line.x1} 0 0 1 ${line.x1} ${line.y1 + (opening.wall === "north" ? line.x2 - line.x1 : -(line.x2 - line.x1))}`
+                            : `M ${line.x1} ${line.y1} A ${line.y2 - line.y1} ${line.y2 - line.y1} 0 0 1 ${line.x1 + (opening.wall === "west" ? line.y2 - line.y1 : -(line.y2 - line.y1))} ${line.y1}`
+                        }
+                        fill="none"
+                        stroke={chosen ? "#b45309" : "#7c3aed"}
+                        strokeWidth={0.02}
+                      />
+                    </>
+                  )}
+                </g>
+              );
+            })}
             {selected && (
               <>
                 {(
@@ -284,7 +439,9 @@ export function PresetCanvas({
                     stroke="#0f766e"
                     strokeWidth={0.05}
                     className="cursor-nwse-resize"
-                    onPointerDown={(event) => beginRoomDrag(event, room, corner)}
+                    onPointerDown={(event) =>
+                      beginRoomDrag(event, room, corner)
+                    }
                   />
                 ))}
               </>
@@ -296,7 +453,9 @@ export function PresetCanvas({
       {/* The outline, drawn over the rooms, with a grab handle per segment. */}
       {outline.outer.length > 0 && (
         <polygon
-          points={outline.outer.map((point) => `${point.x},${point.y}`).join(" ")}
+          points={outline.outer
+            .map((point) => `${point.x},${point.y}`)
+            .join(" ")}
           fill="none"
           stroke="#0f172a"
           strokeWidth={0.14}
@@ -315,12 +474,24 @@ export function PresetCanvas({
               r={0.22}
               fill="#0f766e"
               fillOpacity={0.9}
-              className={segment.axis === "vertical" ? "cursor-ew-resize" : "cursor-ns-resize"}
+              className={
+                segment.axis === "vertical"
+                  ? "cursor-ew-resize"
+                  : "cursor-ns-resize"
+              }
               onPointerDown={(event) => beginSegmentDrag(event, segment)}
             />
             <text
-              x={segment.axis === "vertical" ? midX + (segment.at === 0 ? -0.5 : 0.5) : midX}
-              y={segment.axis === "vertical" ? midY : midY + (segment.at === 0 ? -0.4 : 0.9)}
+              x={
+                segment.axis === "vertical"
+                  ? midX + (segment.at === 0 ? -0.5 : 0.5)
+                  : midX
+              }
+              y={
+                segment.axis === "vertical"
+                  ? midY
+                  : midY + (segment.at === 0 ? -0.4 : 0.9)
+              }
               textAnchor="middle"
               fontSize={0.3}
               className="pointer-events-none fill-slate-600 dark:fill-slate-300"
@@ -364,8 +535,14 @@ export function PresetCanvas({
         >
           {measures.depthM.toFixed(2)} m
         </text>
-        <text x={0} y={measures.depthM + 1.2} fontSize={0.3} className="fill-slate-500">
-          {measures.floorAreaM2.toFixed(2)} m² floor · {measures.externalWallM.toFixed(2)} m external wall ·{" "}
+        <text
+          x={0}
+          y={measures.depthM + 1.2}
+          fontSize={0.3}
+          className="fill-slate-500"
+        >
+          {measures.floorAreaM2.toFixed(2)} m² floor ·{" "}
+          {measures.externalWallM.toFixed(2)} m external wall ·{" "}
           {measures.internalWallM.toFixed(2)} m partitions
         </text>
       </g>
