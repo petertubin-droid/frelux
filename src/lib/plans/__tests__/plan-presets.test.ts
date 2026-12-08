@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { BUILDING_TYPE_CATALOGUE } from "@/lib/measurement/building-type-catalogue";
 import { buildPlanSpecifications, PLAN_TIERS } from "@/lib/plans/plan-presets";
+import { planCurrencySymbol } from "@/lib/plans/plan-pricing";
 import { planSvg } from "@/lib/plans/plan-svg";
 import { planPrice } from "@/lib/plans/plan-pricing";
 import {
@@ -124,5 +125,25 @@ describe("design plans", () => {
     window.history.replaceState({}, "", "/");
     // No plan in the URL means no seed: the estimator keeps its own defaults.
     expect(planSeedFromQuery()).toEqual({});
+  });
+});
+
+describe("a plan price never borrows another market's currency", () => {
+  it("prints the price's own symbol when it has one", () => {
+    expect(planCurrencySymbol({ priceSymbol: "$", marketCode: "NG" })).toBe(
+      "$",
+    );
+  });
+
+  it("falls back to the visitor's market, not to naira", () => {
+    expect(planCurrencySymbol({ marketCode: "US" })).toBe("$");
+    expect(planCurrencySymbol({ marketCode: "GB" })).toBe("£");
+    expect(planCurrencySymbol({ marketCode: "NG" })).toBe("₦");
+  });
+
+  it("prints nothing rather than a guessed symbol", () => {
+    // No price symbol, no market: an empty string beats a wrong sign.
+    expect(planCurrencySymbol({})).toBe("");
+    expect(planCurrencySymbol({ marketCode: "" })).toBe("");
   });
 });

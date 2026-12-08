@@ -27,6 +27,12 @@ import {
 } from "@/lib/plans/plan-edit";
 import { presetBuildToRoofPatch } from "@/lib/measurement/template-engine-inputs";
 import { useMarket } from "@/lib/international/market-context";
+import { planCurrencySymbol } from "@/lib/plans/plan-pricing";
+import {
+  formatArea,
+  formatLength,
+  getStoredUnitSystem,
+} from "@/lib/international/units-display";
 
 interface PlanEditorProps {
   plan: PlanSpecification;
@@ -69,7 +75,16 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
     () => planPrice(plan, marketCode),
     [plan, marketCode],
   );
-  const symbol = price?.symbol ?? publishedPrice?.symbol ?? "₦";
+  /**
+   * A price carries its own symbol. Falling back to naira put a naira sign in
+   * front of a US or UK plan, so an unknown currency falls back to the visitor's
+   * market symbol and then to nothing at all rather than to another market's.
+   */
+  const symbol = planCurrencySymbol({
+    priceSymbol: price?.symbol,
+    publishedSymbol: publishedPrice?.symbol,
+    marketCode: marketCode || market.marketCode,
+  });
 
   const set = (index: number, key: "lengthM" | "widthM", raw: string) => {
     const value = Number(raw);
@@ -92,8 +107,11 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
           Edit the plan
         </p>
         <p className="text-xs text-muted-foreground">
-          Rooms are measured in metres, {PLAN_ROOM_MIN_M} to {PLAN_ROOM_MAX_M} m,
-          rounded to 50 mm.
+          Rooms are measured in{" "}
+          {getStoredUnitSystem() === "imperial" ? "feet" : "metres"},{" "}
+          {formatLength(PLAN_ROOM_MIN_M, getStoredUnitSystem())} to{" "}
+          {formatLength(PLAN_ROOM_MAX_M, getStoredUnitSystem())}, rounded to 50
+          mm.
         </p>
       </div>
 
@@ -108,7 +126,7 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
           <div className="flex justify-between gap-3">
             <dt className="text-muted-foreground">Floor area</dt>
             <dd className="font-semibold tabular-nums text-foreground">
-              {edited.floorAreaM2} m²
+              {formatArea(edited.floorAreaM2, getStoredUnitSystem())}
             </dd>
           </div>
           <div className="flex justify-between gap-3">
@@ -128,8 +146,9 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
           <div className="flex justify-between gap-3">
             <dt className="text-muted-foreground">Doors and windows</dt>
             <dd className="font-semibold tabular-nums text-foreground">
-              {edited.rooms.reduce((total, room) => total + room.doors, 0)} doors
-              , {edited.rooms.reduce((total, room) => total + room.windows, 0)}{" "}
+              {edited.rooms.reduce((total, room) => total + room.doors, 0)}{" "}
+              doors ,{" "}
+              {edited.rooms.reduce((total, room) => total + room.windows, 0)}{" "}
               windows
             </dd>
           </div>
@@ -181,7 +200,10 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
                   ) : null}
                 </th>
                 <td className="py-1.5 pr-3">
-                  <label className="sr-only" htmlFor={`len-${edited.id}-${room.index}`}>
+                  <label
+                    className="sr-only"
+                    htmlFor={`len-${edited.id}-${room.index}`}
+                  >
                     {room.name} length in metres
                   </label>
                   <input
@@ -199,7 +221,10 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
                   />
                 </td>
                 <td className="py-1.5 pr-3">
-                  <label className="sr-only" htmlFor={`wid-${edited.id}-${room.index}`}>
+                  <label
+                    className="sr-only"
+                    htmlFor={`wid-${edited.id}-${room.index}`}
+                  >
                     {room.name} width in metres
                   </label>
                   <input

@@ -1,3 +1,5 @@
+import { getCurrencySymbol } from "@/lib/international/currency-format";
+import { getCountryCurrency } from "@/lib/international/countries";
 /**
  * What a design plan costs, in the visitor's market.
  *
@@ -64,4 +66,24 @@ export function planPrices(
   marketCode: string,
 ): Array<{ plan: PlanSpecification; price: PlanPrice | null }> {
   return plans.map((plan) => ({ plan, price: planPrice(plan, marketCode) }));
+}
+
+/**
+ * The symbol a plan price is printed with.
+ *
+ * A price carries its own symbol. When neither price resolved, the visitor's
+ * market decides; when even that is unknown the string is empty rather than
+ * naira, because a naira sign in front of a US or UK plan is a wrong number
+ * dressed as a right one.
+ */
+export function planCurrencySymbol(args: {
+  priceSymbol?: string | null;
+  publishedSymbol?: string | null;
+  marketCode?: string | null;
+}): string {
+  const direct = args.priceSymbol || args.publishedSymbol;
+  if (direct) return direct;
+  const code = String(args.marketCode ?? "").toUpperCase();
+  if (!code) return "";
+  return getCurrencySymbol(getCountryCurrency(code)) ?? "";
 }

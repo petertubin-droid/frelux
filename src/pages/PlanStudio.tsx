@@ -87,9 +87,36 @@ import { SPACE_TYPE_LABELS } from "@/lib/measurement/types";
 import type { SpaceType } from "@/lib/measurement/types";
 import { useAuthSafe } from "@/lib/auth";
 import { useMarket } from "@/lib/international/market-context";
+import {
+  formatArea,
+  formatLength,
+  getStoredUnitSystem,
+} from "@/lib/international/units-display";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
 import { rememberSelectedPlan } from "@/lib/plans/selected-plan-store";
 import { FieldHelper } from "@/components/calculators/InputHelper";
+
+/**
+ * Studio readouts.
+ *
+ * Two decimals in metres keeps a small room legible and keeps the printed
+ * figure the same one the tests and the schedule quote. An imperial visitor sees
+ * feet and square feet from the shared conversion, never a metre figure labelled
+ * as feet.
+ */
+function areaReadout(sqMetres: number): string {
+  const system = getStoredUnitSystem();
+  return system === "imperial"
+    ? formatArea(sqMetres, system)
+    : `${sqMetres.toFixed(2)} m²`;
+}
+
+function lengthReadout(metres: number): string {
+  const system = getStoredUnitSystem();
+  return system === "imperial"
+    ? formatLength(metres, system)
+    : `${metres.toFixed(2)} m`;
+}
 
 const STORAGE_KEY = "frelux.preset-studio.v1";
 const HISTORY_LIMIT = 60;
@@ -314,7 +341,7 @@ export default function PlanStudio() {
         label: document.name,
       });
       setStatus(
-        `Every tool now measures "${document.name}": ${totals.floorAreaM2.toFixed(2)} m² of floor and ${totals.netWallAreaM2.toFixed(2)} m² of net wall.`,
+        `Every tool now measures "${document.name}": ${areaReadout(totals.floorAreaM2)} of floor and ${areaReadout(totals.netWallAreaM2)} of net wall.`,
       );
     } catch {
       setStatus(
@@ -600,25 +627,19 @@ export default function PlanStudio() {
               {[
                 [
                   floors > 1 ? `Floor ${floor + 1} area` : "Floor area",
-                  `${floorMeasures.floorAreaM2.toFixed(2)} m²`,
+                  areaReadout(floorMeasures.floorAreaM2),
                 ],
                 ...(floors > 1
                   ? ([
                       [
                         "Whole building",
-                        `${measures.floorAreaM2.toFixed(2)} m² over ${floors} floors`,
+                        `${areaReadout(measures.floorAreaM2)} over ${floors} floors`,
                       ],
                     ] as [string, string][])
                   : []),
-                [
-                  "External wall",
-                  `${floorMeasures.externalWallM.toFixed(2)} m`,
-                ],
-                ["Partitions", `${floorMeasures.internalWallM.toFixed(2)} m`],
-                [
-                  "Circulation",
-                  `${floorMeasures.circulationAreaM2.toFixed(2)} m²`,
-                ],
+                ["External wall", lengthReadout(floorMeasures.externalWallM)],
+                ["Partitions", lengthReadout(floorMeasures.internalWallM)],
+                ["Circulation", areaReadout(floorMeasures.circulationAreaM2)],
               ].map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-xs uppercase tracking-wide text-muted-foreground">
@@ -635,11 +656,11 @@ export default function PlanStudio() {
               <p className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">
                 The takeoff engines measure the same drawing at{" "}
                 <strong className="tabular-nums">
-                  {engineTotals.floorAreaM2.toFixed(2)} m²
+                  {areaReadout(engineTotals.floorAreaM2)}
                 </strong>{" "}
                 of floor and{" "}
                 <strong className="tabular-nums">
-                  {engineTotals.netWallAreaM2.toFixed(2)} m²
+                  {areaReadout(engineTotals.netWallAreaM2)}
                 </strong>{" "}
                 of net wall, so the plan and its quantities agree.
               </p>
@@ -691,6 +712,7 @@ export default function PlanStudio() {
                         ["y", selected.y, "Top (m)"],
                         ["w", selected.w, "Width (m)"],
                         ["h", selected.h, "Depth (m)"],
+                        ["size", lengthReadout(selected.w), "Drawn size"],
                       ] as const
                     ).map(([key, value, label]) => (
                       <label key={key} className="block">
@@ -1301,7 +1323,7 @@ export default function PlanStudio() {
                         <span className="font-medium">{entry.name}</span>
                         <span className="block text-xs text-muted-foreground">
                           {entry.document.rooms.length} rooms ·{" "}
-                          {measuresOf(entry.document).floorAreaM2.toFixed(2)} m²
+                          {areaReadout(measuresOf(entry.document).floorAreaM2)}
                         </span>
                       </button>
                       <button
