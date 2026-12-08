@@ -33,6 +33,7 @@
 import type { PlanRoom } from "./plan-presets";
 import type { PlacedRoom, PlanBay, PlanGeometry, PlanVoid } from "./layout";
 import { measureWalls } from "./plan-walls";
+import { PRESET_MIN_SERVICE_ROOM_M } from "./preset-document";
 
 export interface HouseOptions {
   tier: "economy" | "standard" | "luxury";
@@ -919,15 +920,26 @@ export function layOutHouse(
           if (rect.x + rect.w / 2 > (x0 + x1) / 2) x1 = Math.min(x1, rect.x);
           else x0 = Math.max(x0, rect.x + rect.w);
         }
+        // A covered veranda is a room, so it obeys the same floor the plan
+        // document enforces. The guard here used to be 0.15 m of overhang,
+        // which is how the 5 bedroom duplex and detached house ended up with a
+        // 0.20 m and a 0.35 m veranda in every market: a sliver that cannot be
+        // built, measured or stood in. Under the floor, the composer leaves the
+        // strip empty rather than inventing a room in it.
+        const verandaW = x1 - x0;
+        const verandaH = y1 - y0;
+        const roomSized =
+          verandaW >= PRESET_MIN_SERVICE_ROOM_M &&
+          verandaH >= PRESET_MIN_SERVICE_ROOM_M;
         const clear =
-          x1 - x0 >= 1.0 &&
+          roomSized &&
           !placed.some(
             (rect) =>
               rect.floor === 0 &&
               Math.min(rect.x + rect.w, x1) - Math.max(rect.x, x0) > 0.05 &&
               Math.min(rect.y + rect.h, y1) - Math.max(rect.y, y0) > 0.05,
           );
-        if (clear && y1 - y0 > 0.15) {
+        if (clear) {
           // A bay does not open into a covered veranda.
           const keep = bays.filter(
             (bay) =>

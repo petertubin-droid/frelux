@@ -67,11 +67,12 @@ describe("a published plan opens clean in the studio", () => {
     }
   });
 
-  it("opens every residential plan with at most the known gap", () => {
-    // Two plans still fail, in every market, and they are pinned rather than
-    // hidden: the covered veranda of the 5 bedroom duplex and the 5 bedroom
-    // detached house collapses to 0.20 m and 0.35 m in the house composer. The
-    // fix belongs in the composer's veranda depth, not in this validator.
+  it("opens every residential plan with no gap left", () => {
+    // This used to pin two known failures: the covered veranda of the 5 bedroom
+    // duplex and detached house collapsed to 0.20 m and 0.35 m in every market,
+    // because the composer turned any overhang deeper than 0.15 m into a room.
+    // The composer now applies the plan document's own floor, so the count is
+    // zero and this test says so rather than describing an allowance.
     const residential = BUILDING_TYPE_CATALOGUE.filter(
       (type) => type.residential,
     );
@@ -83,17 +84,7 @@ describe("a published plan opens clean in the studio", () => {
         }
       }
     }
-    const known = new Set([
-      "5br-duplex: Covered Veranda is 1.70 × 0.20 m. No side may be under 1 m, because nothing smaller can be built or measured.",
-      "5br-detached: Covered Veranda is 1.80 × 0.35 m. No side may be under 1 m, because nothing smaller can be built or measured.",
-    ]);
-    // Every market reports the same two, so the count is markets x 2 and no
-    // other residential plan may fail.
-    expect(failing.length).toBe(MARKETS.length * 2);
-    for (const line of failing) {
-      const withoutMarket = line.slice(line.indexOf("/") + 1);
-      expect(known.has(withoutMarket)).toBe(true);
-    }
+    expect(failing).toEqual([]);
   });
 
   it("keeps the ground floor's shared walls shared when it snaps to the grid", () => {
