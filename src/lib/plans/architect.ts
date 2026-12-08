@@ -33,7 +33,11 @@
 import type { PlanRoom } from "./plan-presets";
 import type { PlacedRoom, PlanBay, PlanGeometry, PlanVoid } from "./layout";
 import { measureWalls } from "./plan-walls";
-import { PRESET_MIN_SERVICE_ROOM_M } from "./preset-document";
+import {
+  PRESET_MAX_ROOM_M,
+  PRESET_MIN_SERVICE_ROOM_M,
+  minSideForRoom,
+} from "./preset-document";
 
 export interface HouseOptions {
   tier: "economy" | "standard" | "luxury";
@@ -84,9 +88,54 @@ const depthAt = (room: PlanRoom, width: number, min: number) =>
  */
 function stripWidths(rooms: PlanRoom[], width: number): number[] {
   const natural = rooms.map((room) => Math.max(1.4, longSide(room)));
+  const floors = rooms.map((room) => minSideForRoom(room));
   const total = natural.reduce((t, w) => t + w, 0);
   const scale = total >= width - 1.2 || total > width ? width / total : 1;
-  return natural.map((w) => w * scale);
+  // Scaling is how a band is made to fit, but a scale with no floor is how a
+  // warehouse ended up with a 0.85 m office: every room shrank, including the
+  // ones that had no room to give. Each room now stops at the same minimum the
+  // plan document enforces, and a room with slack pays for one that cannot
+  // shrink further.
+  const scaled = natural.map((w, i) => Math.max(floors[i], w * scale));
+  const over = scaled.reduce((t, w) => t + w, 0) - width;
+  if (over <= 0.001) return scaled;
+  const headroom = scaled.map((w, i) => Math.max(0, w - floors[i]));
+  const pool = headroom.reduce((t, h) => t + h, 0);
+  if (pool <= 0.001) return scaled;
+  const take = Math.min(over, pool);
+  return scaled.map((w, i) => w - headroom[i] * (take / pool));
+}
+
+/**
+ * Split a room that is longer than the drawing limit.
+ *
+ * A hotel corridor serving twenty rooms is genuinely longer than 30 m, which is
+ * the longest single room the plan document accepts. Two numbered segments is
+ * how a draughtsman draws it, and how the document says to fix it: split it or
+ * bring it back inside the limit.
+ */
+function splitOversize(entries: Rect[]): Rect[] {
+  return entries.flatMap((entry) => {
+    const longest = Math.max(entry.w, entry.h);
+    if (longest <= PRESET_MAX_ROOM_M + 0.001) return [entry];
+    const parts = Math.ceil(longest / PRESET_MAX_ROOM_M);
+    const size = longest / parts;
+    const along = entry.w >= entry.h;
+    return Array.from({ length: parts }, (_, index) => ({
+      ...entry,
+      room: {
+        ...entry.room,
+        name: `${entry.room.name} ${index + 1}`,
+        quantity: 1,
+        lengthM: Math.round((along ? size : entry.w) * 20) / 20,
+        widthM: Math.round((along ? entry.h : size) * 20) / 20,
+        areaM2: Math.round(entry.w * entry.h * 100) / 100 / parts,
+      },
+      ...(along
+        ? { x: entry.x + index * size, w: size }
+        : { y: entry.y + index * size, h: size }),
+    }));
+  });
 }
 
 /** The ensuite that belongs to a bedroom, matched on the bedroom's own name. */
@@ -1244,5 +1293,5 @@ export function layOutCorridor(
   });
   const length = Math.max(...lengths);
   placed.push({ room: corridor, x: depth, y: 0, w: cw, h: length, floor: 0 });
-  return finish(placed, [], [], 1);
+  return finish(splitOversize(placed), [], [], 1);
 }

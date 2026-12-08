@@ -14,6 +14,7 @@
 
 import type { PlanRoom } from "./plan-presets";
 import { measureWalls } from "./plan-walls";
+import { PRESET_MAX_ROOM_M, minSideForRoom } from "./preset-document";
 
 /** What a room is for, which decides where it sits in the plan. */
 export type Zone = "entry" | "public" | "service" | "private" | "wet" | "other";
@@ -274,16 +275,33 @@ function squarify(
           areaOf(next) / stripLength / stripLength,
         ),
       );
-      if (strip.length > 0 && worst > 2.4) break;
+      // A strip is only as good as its narrowest room. A room's short side is
+      // its area divided by the strip length, so a long strip turns a small
+      // office into a 0.85 m sliver: this is where the warehouse office came
+      // from. Stop the strip before any room in it drops under the floor the
+      // plan document enforces, and let the next strip take the remainder.
+      const prospectiveLength = nextArea / side;
+      const tooThin = [...strip, next].some(
+        (room) =>
+          areaOf(room) / prospectiveLength < minSideForRoom(room) - 0.001,
+      );
+      if (strip.length > 0 && (worst > 2.4 || tooThin)) break;
       strip.push(queue.shift()!);
       stripArea = nextArea;
       if (stripArea >= remaining * 0.999) break;
     }
 
-    const stripLength = stripArea / side;
+    // The strip's own thickness is one side of every room in it, so it may not
+    // be thinner than the narrowest room the strip holds. Without this a small
+    // office in a deep plan came out 0.86 m thick: the thickness is area over
+    // side, and a deep side makes it thin no matter what the room needs.
+    const stripFloor = Math.min(...strip.map((room) => minSideForRoom(room)));
+    const stripLength = Math.min(side, Math.max(stripFloor, stripArea / side));
     let offset = 0;
     for (const room of strip) {
-      const run = areaOf(room) / stripLength;
+      // Alone in a strip there is nothing to split, so the room keeps its floor
+      // and grows slightly in area rather than becoming unbuildable.
+      const run = Math.max(minSideForRoom(room), areaOf(room) / stripLength);
       const w = horizontal ? stripLength : run;
       const h = horizontal ? run : stripLength;
       placed.push({
@@ -349,9 +367,49 @@ export function layOut(rooms: PlanRoom[], recipe: LayoutRecipe): PlanGeometry {
     (total, room) => total + room.lengthM * room.widthM,
     0,
   );
-  const width = Math.sqrt(totalArea * recipe.aspect);
-  const depth = totalArea / width;
-  const placed = squarify(queue, width, depth);
+  // A footprint derived from the sum of room areas can still be too tight to
+  // give every room a buildable side: the packer then leaves a sliver for the
+  // last strip, and the room in it comes out 0.84 m wide. When that happens the
+  // drawing grows a little, which is what a real building does, rather than
+  // shrinking a room below the floor the plan document enforces.
+  const belowFloor = (entries: PlacedRoom[]) =>
+    entries.some(
+      (entry) =>
+        Math.min(entry.w, entry.h) < minSideForRoom(entry.room) - 0.001,
+    );
+  let width = Math.sqrt(totalArea * recipe.aspect);
+  let depth = totalArea / width;
+  let placed = squarify(queue, width, depth);
+  for (let attempt = 0; attempt < 8 && belowFloor(placed); attempt += 1) {
+    width *= 1.05;
+    depth *= 1.05;
+    placed = squarify(queue, width, depth);
+  }
+  // A room longer than the drawing limit is a room nobody drew: split it into
+  // equal segments and number them, which is what the plan document asks for
+  // when it says "split it or bring it back inside the limit". A hotel corridor
+  // serving twenty rooms is genuinely longer than 30 m, so it becomes two.
+  placed = placed.flatMap((entry) => {
+    const longest = Math.max(entry.w, entry.h);
+    if (longest <= PRESET_MAX_ROOM_M + 0.001) return [entry];
+    const parts = Math.ceil(longest / PRESET_MAX_ROOM_M);
+    const along = entry.w >= entry.h;
+    const size = longest / parts;
+    return Array.from({ length: parts }, (_, index) => ({
+      ...entry,
+      room: {
+        ...entry.room,
+        name: `${entry.room.name} ${index + 1}`,
+        lengthM: Math.round((along ? size : entry.w) * 20) / 20,
+        widthM: Math.round((along ? entry.h : size) * 20) / 20,
+        areaM2: Math.round(entry.w * entry.h * 100) / 100 / parts,
+      },
+      x: along ? entry.x + index * size : entry.x,
+      y: along ? entry.y : entry.y + index * size,
+      w: along ? size : entry.w,
+      h: along ? entry.h : size,
+    }));
+  });
 
   return {
     placed,

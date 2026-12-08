@@ -58,6 +58,16 @@ export function minSideForRoom(room: { spaceType?: string }): number {
     ? PRESET_MIN_SERVICE_ROOM_M
     : PRESET_MIN_ROOM_M;
 }
+
+/**
+ * The smallest side this room may be drawn at, allowing for the drafting grid.
+ *
+ * Plans are drawn to 50 mm, so a side that comes out at 0.99999 m is the same
+ * drawing as 1 m and must not be reported as a room under the limit. A 10 mm
+ * tolerance covers that arithmetic without excusing a room that is genuinely
+ * narrower, since the next grid step below 1 m is 0.95 m.
+ */
+export const GRID_TOLERANCE_M = 0.01;
 /** Largest single dimension, so a typo cannot produce an absurd building. */
 export const PRESET_MAX_ROOM_M = 30;
 /** Two areas closer than this are the same area (m²). */
@@ -422,7 +432,10 @@ function validateRooms(rooms: PresetRoom[], where: string): PresetIssue[] {
   for (let i = 0; i < rooms.length; i += 1) {
     const room = rooms[i];
     const minSide = minSideForRoom(room);
-    if (room.w < minSide || room.h < minSide) {
+    if (
+      room.w < minSide - GRID_TOLERANCE_M ||
+      room.h < minSide - GRID_TOLERANCE_M
+    ) {
       issues.push({
         level: "error",
         code: "too-small",

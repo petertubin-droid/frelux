@@ -125,16 +125,25 @@ describe("a published plan opens clean in the studio", () => {
   });
 
   /**
-   * The remaining gap, pinned so it cannot grow silently: the corridor packer
-   * squeezes a room to fit some commercial footprints (a 0.85 m wide office in
-   * a warehouse). The fix belongs in the packer, not in the validator, and this
-   * number is the count to drive down.
+   * The commercial packer used to squeeze rooms to fit a footprint: a warehouse
+   * office came out 0.85 m wide and 89 rooms across the commercial types were
+   * below the minimum. The packer now stops a strip before it thins a room, the
+   * footprint grows when the programme cannot fit at the floors, a room longer
+   * than the drawing limit is split, and the validator compares with the
+   * drafting grid rather than against floating point noise. Zero is the number.
    */
-  it("counts the commercial plans still squeezed below the minimum", () => {
+  it("draws no commercial room below the minimum, in any market", () => {
     const commercial = BUILDING_TYPE_CATALOGUE.filter(
       (type) => !type.residential,
     );
-    const failing = commercial.flatMap((type) => errorsFor("NG", type));
-    expect(failing.length).toBeLessThanOrEqual(89);
+    const failing: string[] = [];
+    for (const market of MARKETS) {
+      for (const type of commercial) {
+        for (const issue of errorsFor(market, type)) {
+          failing.push(`${market}/${type.key}: ${issue.message}`);
+        }
+      }
+    }
+    expect(failing).toEqual([]);
   });
 });
