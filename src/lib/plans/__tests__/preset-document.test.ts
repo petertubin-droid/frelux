@@ -33,7 +33,10 @@ import {
 } from "../preset-document";
 import { buildPlanSpecifications } from "../plan-presets";
 import { findBuildingTypeProgramme } from "@/lib/measurement/building-type-catalogue";
-import { draftsToSchedule, scheduleTotals } from "@/lib/measurement/building-schedule";
+import {
+  draftsToSchedule,
+  scheduleTotals,
+} from "@/lib/measurement/building-schedule";
 
 const room = (
   name: string,
@@ -82,10 +85,7 @@ describe("the outline is measured, not stored", () => {
 
   it("counts a step in the outline, not just its bounding box", () => {
     // An L: 6 × 4 with a 2 × 2 bite taken out of the bottom right.
-    const ell = doc([
-      room("A", 0, 0, 4, 4),
-      room("B", 4, 0, 2, 2),
-    ]);
+    const ell = doc([room("A", 0, 0, 4, 4), room("B", 4, 0, 2, 2)]);
     const outline = outlineOf(ell.rooms);
     expect(outline.areaM2).toBe(20);
     // 6 across the top, 2 down the right, 2 + 2 round the notch, 4 + 4 back.
@@ -160,7 +160,9 @@ describe("what the editor refuses", () => {
   });
 
   it("says so when there is nothing drawn yet", () => {
-    expect(validatePreset(emptyPreset()).map((i) => i.code)).toEqual(["no-rooms"]);
+    expect(validatePreset(emptyPreset()).map((i) => i.code)).toEqual([
+      "no-rooms",
+    ]);
   });
 
   it("warns about a room with no way in and no corridor", () => {
@@ -184,7 +186,9 @@ describe("what the editor refuses", () => {
 describe("reshaping an edge", () => {
   it("grows the rooms along the edge and nothing else", () => {
     const outline = outlineOf(pair.rooms);
-    const right = outline.segments.find((s) => s.axis === "vertical" && s.at === 8)!;
+    const right = outline.segments.find(
+      (s) => s.axis === "vertical" && s.at === 8,
+    )!;
     const wider = moveOutlineSegment(pair, right, 1);
     const a = wider.rooms.find((r) => r.name === "A")!;
     const b = wider.rooms.find((r) => r.name === "B")!;
@@ -196,14 +200,20 @@ describe("reshaping an edge", () => {
 
   it("stops at the minimum room size instead of collapsing a room", () => {
     const outline = outlineOf(pair.rooms);
-    const right = outline.segments.find((s) => s.axis === "vertical" && s.at === 8)!;
+    const right = outline.segments.find(
+      (s) => s.axis === "vertical" && s.at === 8,
+    )!;
     const squeezed = moveOutlineSegment(pair, right, -100);
-    expect(squeezed.rooms.find((r) => r.name === "B")!.w).toBe(PRESET_MIN_ROOM_M);
+    expect(squeezed.rooms.find((r) => r.name === "B")!.w).toBe(
+      PRESET_MIN_ROOM_M,
+    );
   });
 
   it("keeps the area identity after a reshape", () => {
     const outline = outlineOf(pair.rooms);
-    const bottom = outline.segments.find((s) => s.axis === "horizontal" && s.at === 3)!;
+    const bottom = outline.segments.find(
+      (s) => s.axis === "horizontal" && s.at === 3,
+    )!;
     const deeper = moveOutlineSegment(pair, bottom, 1.5);
     const sum = deeper.rooms.reduce((total, r) => total + r.w * r.h, 0);
     expect(measuresOf(deeper).floorAreaM2).toBeCloseTo(sum, 6);
@@ -212,7 +222,12 @@ describe("reshaping an edge", () => {
 
 describe("rooms", () => {
   it("lands a new room clear of the drawing", () => {
-    const added = addRoom(pair, { name: "Store", spaceType: "store", w: 2, h: 2 });
+    const added = addRoom(pair, {
+      name: "Store",
+      spaceType: "store",
+      w: 2,
+      h: 2,
+    });
     const store = added.rooms.find((r) => r.name === "Store")!;
     expect(store.x).toBe(8);
     expect(validatePreset(added).some((i) => i.code === "overlap")).toBe(false);
@@ -233,7 +248,7 @@ describe("rooms", () => {
 
 describe("from a published plan", () => {
   const type = findBuildingTypeProgramme("3br-bungalow")!;
-  const plan = buildPlanSpecifications(type).find(
+  const plan = buildPlanSpecifications(type, "NG").find(
     (p) => p.tier === "standard" && p.variant === "A",
   )!;
 

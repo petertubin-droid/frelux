@@ -33,7 +33,12 @@ import {
   readSelectedPlan,
   rememberSelectedPlan,
 } from "@/lib/plans/selected-plan-store";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import MarketScopeNotice from "@/components/MarketScopeNotice";
 import {
   getConstructionTypology,
@@ -472,8 +477,11 @@ export default function BuildToRoofEstimator({
   // the previous window.location read was invisible to both.
   const [searchParams] = useSearchParams();
   const search = searchParams.toString();
-  const planInUrl = useMemo(() => planFromSearch(`?${search}`), [search]);
   const { market, marketCode } = useMarket();
+  const planInUrl = useMemo(
+    () => planFromSearch(`?${search}`, marketCode),
+    [search, marketCode],
+  );
   const { setBuilding } = useBuildingSize();
   const sharedBuilding = useBuildingSize();
   const typology = useMemo(
@@ -606,7 +614,7 @@ export default function BuildToRoofEstimator({
     },
     // A design plan opened from a building type page replaces the defaults
     // before the first render, so the measured fields and the takeoff agree.
-    ...planSeedFromSearch(`?${search}`),
+    ...planSeedFromSearch(`?${search}`, marketCode),
   }));
 
   // Apply explicit dimensions patch or building preset carried from elevation or building catalogue.
@@ -666,10 +674,8 @@ export default function BuildToRoofEstimator({
     // An explicit plan beats an old draft: the visitor asked for this building,
     // and silently swapping in last week's dimensions is what made the deep link
     // look dead. A rejected draft is simply not restored.
-    validateDraft: ((data: unknown): data is BuildToRoofInput =>
-      !hasPlanQuery(`?${search}`) &&
-      typeof data === "object" &&
-      data !== null),
+    validateDraft: (data: unknown): data is BuildToRoofInput =>
+      !hasPlanQuery(`?${search}`) && typeof data === "object" && data !== null,
     onRestore: (saved) => {
       setInput(saved);
       if (saved.included_stages) {
@@ -698,7 +704,7 @@ export default function BuildToRoofEstimator({
   // remember which plan is loaded so a reload does not lose it.
   useEffect(() => {
     if (!planInUrl) return;
-    const seed = planSeedFromSearch(`?${search}`);
+    const seed = planSeedFromSearch(`?${search}`, marketCode);
     setInput((prev) => ({ ...prev, ...seed }));
     setSelectedPresetId(planInUrl.id);
     rememberSelectedPlan({

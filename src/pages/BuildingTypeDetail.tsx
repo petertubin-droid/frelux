@@ -17,6 +17,7 @@ import {
 import AdSlot from "@/components/ui/AdSlot";
 import { jsonLdScript } from "@/lib/structured-data";
 import PlanGallery from "@/components/plans/PlanGallery";
+import { useMarket } from "@/lib/international/market-context";
 import { buildPlanSpecifications } from "@/lib/plans/plan-presets";
 import { useAreaUnit, useMarketAreaUnit } from "@/lib/use-length-unit";
 
@@ -45,6 +46,10 @@ export default function BuildingTypeDetail() {
     `${areaUnit.fromSqm(m2).toLocaleString(undefined, {
       maximumFractionDigits: areaUnit.unit === "sqft" ? 0 : 1,
     })} ${areaUnit.label}`;
+  // The plan is specified in the visitor's own wall methodology, so the page
+  // reads the market the way every calculator does.
+  const { market } = useMarket();
+  const marketCode = market?.marketCode ?? "NG";
   const { slug } = useParams<{ slug: string }>();
   const type = slug ? findBuildingTypeProgramme(slug) : undefined;
 
@@ -62,7 +67,7 @@ export default function BuildingTypeDetail() {
 
   const summary = type ? buildingTypeProgrammeSummary(type.key) : null;
 
-  const plans = type ? buildPlanSpecifications(type) : [];
+  const plans = type ? buildPlanSpecifications(type, marketCode) : [];
   const planAreas = plans.map((plan) => `${Math.round(plan.floorAreaM2)} m²`);
 
   useSeo(

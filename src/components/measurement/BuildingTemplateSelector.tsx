@@ -91,7 +91,9 @@ export function BuildingTemplateSelector({
   const plans = useMemo<PlanSpecification[]>(() => {
     if (!activePreset) return [];
     const programme = programmeForPreset(activePreset);
-    return programme ? buildPlanSpecifications(programme) : [];
+    return programme
+      ? buildPlanSpecifications(programme, effectiveMarketCode)
+      : [];
   }, [activePreset]);
 
   const PLAN_STORAGE_KEY = "frelux.plan-id.v1";

@@ -470,7 +470,7 @@ export const HOME_SAMPLES = {
   ]
 };
 
-export const HOME_PLAN_PRESETS_HTML = "<h2>Start from a building plan, then price it</h2><p>Each plan is a full room schedule the estimators read directly, so opening one loads the same building the takeoff prices. <a href=\"/design-plans/\">Compare every plan on the site</a>, or <a href=\"/plan-studio/\">open the Plan Studio</a> to change a room, a wall or a dimension, or draw one from nothing.</p><ul><li><a href=\"/build-to-roof-estimator?plan=1br-bungalow-standard-a&amp;type=1br-bungalow\">1 Bedroom Bungalow: Standard A · Standard family home</a> - 46.6 m2, 8 rooms, 1 bedroom, 1 storey.</li><li><a href=\"/build-to-roof-estimator?plan=2br-bungalow-standard-a&amp;type=2br-bungalow\">2 Bedroom Bungalow: Standard A · Standard family home</a> - 84.0 m2, 10 rooms, 2 bedrooms, 1 storey.</li><li><a href=\"/build-to-roof-estimator?plan=3br-bungalow-standard-a&amp;type=3br-bungalow\">3 Bedroom Bungalow: Standard A · Standard family home</a> - 99.2 m2, 11 rooms, 3 bedrooms, 1 storey.</li></ul>";
+export const HOME_PLAN_PRESETS_HTML = "<h2>Start from a building plan, then price it</h2><p>Each plan is a full room schedule the estimators read directly, so opening one loads the same building the takeoff prices. <a href=\"/design-plans/\">Compare every plan on the site</a>, or <a href=\"/plan-studio/\">open the Plan Studio</a> to change a room, a wall or a dimension, or draw one from nothing.</p><ul><li><a href=\"/build-to-roof-estimator?plan=1br-bungalow-standard-a&amp;type=1br-bungalow\">1 Bedroom Bungalow: Standard A · Standard family home</a> - 89.7 m2, 8 rooms, 1 bedroom, 1 storey.</li><li><a href=\"/build-to-roof-estimator?plan=2br-bungalow-standard-a&amp;type=2br-bungalow\">2 Bedroom Bungalow: Standard A · Standard family home</a> - 120.7 m2, 10 rooms, 2 bedrooms, 1 storey.</li><li><a href=\"/build-to-roof-estimator?plan=3br-bungalow-standard-a&amp;type=3br-bungalow\">3 Bedroom Bungalow: Standard A · Standard family home</a> - 162.7 m2, 11 rooms, 3 bedrooms, 1 storey.</li></ul>";
 
 export const HOME_PLAN_PRESETS = [
   {
@@ -481,7 +481,7 @@ export const HOME_PLAN_PRESETS = [
     "summary": "11 spaces over 89.69 m², central corridor, pitched hip roof",
     "tier": "standard",
     "bedrooms": 1,
-    "floorAreaM2": 46.63999999999999,
+    "floorAreaM2": 89.69,
     "roomCount": 8,
     "storeys": 1,
     "href": "/build-to-roof-estimator?plan=1br-bungalow-standard-a&type=1br-bungalow"
@@ -494,7 +494,7 @@ export const HOME_PLAN_PRESETS = [
     "summary": "14 spaces over 120.65 m², central corridor, pitched hip roof",
     "tier": "standard",
     "bedrooms": 2,
-    "floorAreaM2": 84.02000000000001,
+    "floorAreaM2": 120.65,
     "roomCount": 10,
     "storeys": 1,
     "href": "/build-to-roof-estimator?plan=2br-bungalow-standard-a&type=2br-bungalow"
@@ -507,7 +507,7 @@ export const HOME_PLAN_PRESETS = [
     "summary": "14 spaces over 162.66 m², central corridor, pitched hip roof",
     "tier": "standard",
     "bedrooms": 3,
-    "floorAreaM2": 99.23,
+    "floorAreaM2": 162.66,
     "roomCount": 11,
     "storeys": 1,
     "href": "/build-to-roof-estimator?plan=3br-bungalow-standard-a&type=3br-bungalow"

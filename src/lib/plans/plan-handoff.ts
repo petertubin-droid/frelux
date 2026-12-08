@@ -17,13 +17,15 @@ import {
 export function resolvePlanFromQuery(
   typeKey: string | null,
   planId: string | null,
+  marketCode: string,
 ): PlanSpecification | null {
   if (!typeKey || !planId) return null;
   const programme = findBuildingTypeProgramme(typeKey);
   if (!programme) return null;
   return (
-    buildPlanSpecifications(programme).find((plan) => plan.id === planId) ??
-    null
+    buildPlanSpecifications(programme, marketCode).find(
+      (plan) => plan.id === planId,
+    ) ?? null
   );
 }
 
@@ -47,9 +49,16 @@ export function planRoofInput(plan: PlanSpecification): {
  * draft silently replaced it. Callers pass `location.search` (or a
  * `useSearchParams()` value) so a plan-to-plan navigation re-seeds.
  */
-export function planFromSearch(search: string): PlanSpecification | null {
+export function planFromSearch(
+  search: string,
+  marketCode: string,
+): PlanSpecification | null {
   const params = new URLSearchParams(search);
-  return resolvePlanFromQuery(params.get("type"), params.get("plan"));
+  return resolvePlanFromQuery(
+    params.get("type"),
+    params.get("plan"),
+    marketCode,
+  );
 }
 
 /** True when the URL asks for a plan, whether or not it resolves. */
@@ -59,9 +68,9 @@ export function hasPlanQuery(search: string): boolean {
 }
 
 /** The plan named in the current URL, when the page was opened from a plan card. */
-export function planFromLocation(): PlanSpecification | null {
+export function planFromLocation(marketCode: string): PlanSpecification | null {
   if (typeof window === "undefined") return null;
-  return planFromSearch(window.location.search);
+  return planFromSearch(window.location.search, marketCode);
 }
 
 /**
@@ -69,7 +78,10 @@ export function planFromLocation(): PlanSpecification | null {
  * height and the roof. Everything else keeps the estimator's own defaults, so a
  * plan never invents a foundation type or a wastage rate.
  */
-export function planSeedFromSearch(search: string): {
+export function planSeedFromSearch(
+  search: string,
+  marketCode: string,
+): {
   project_name?: string;
   building_length?: number;
   building_width?: number;
@@ -79,10 +91,10 @@ export function planSeedFromSearch(search: string): {
   roof_type?: "gable" | "hip" | "flat";
   internal_wall_length?: number;
 } {
-  return planSeed(planFromSearch(search));
+  return planSeed(planFromSearch(search, marketCode));
 }
 
-export function planSeedFromQuery(): {
+export function planSeedFromQuery(marketCode: string): {
   project_name?: string;
   building_length?: number;
   building_width?: number;
@@ -92,7 +104,7 @@ export function planSeedFromQuery(): {
   roof_type?: "gable" | "hip" | "flat";
   internal_wall_length?: number;
 } {
-  return planSeed(planFromLocation());
+  return planSeed(planFromLocation(marketCode));
 }
 
 /** The estimator's opening state for a resolved plan. */

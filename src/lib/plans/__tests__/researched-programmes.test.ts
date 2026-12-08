@@ -28,9 +28,7 @@ describe("researched programmes", () => {
       expect(entry.basis.length, key).toBeGreaterThan(30);
       // A house has many rooms; a shop unit legitimately has four.
       const type = findBuildingTypeProgramme(key)!;
-      expect(entry.rooms.length, key).toBeGreaterThan(
-        type.residential ? 5 : 3,
-      );
+      expect(entry.rooms.length, key).toBeGreaterThan(type.residential ? 5 : 3);
     }
   });
 
@@ -55,7 +53,7 @@ describe("researched programmes", () => {
 
   it("reaches the plan: a researched master bedroom keeps its researched size", () => {
     const type = findBuildingTypeProgramme("3br-bungalow")!;
-    const standard = buildPlanSpecifications(type).find(
+    const standard = buildPlanSpecifications(type, "NG").find(
       (plan) => plan.tier === "standard" && plan.variant === "A",
     )!;
     const master = standard.rooms.find(
@@ -86,14 +84,14 @@ describe("researched programmes", () => {
     expect(researchedRoomsFor(type.key)).toBeNull();
     expect(researchFor(type.key)).toBeNull();
     // The packer still produces a full schedule for it.
-    const plans = buildPlanSpecifications(type);
+    const plans = buildPlanSpecifications(type, "NG");
     expect(plans).toHaveLength(6);
     expect(plans[0].rooms.length).toBeGreaterThan(3);
   });
 
   it("does not regress any type to an empty plan", () => {
     for (const type of BUILDING_TYPE_CATALOGUE) {
-      for (const plan of buildPlanSpecifications(type)) {
+      for (const plan of buildPlanSpecifications(type, "NG")) {
         expect(plan.rooms.length, `${type.key} ${plan.id}`).toBeGreaterThan(3);
         expect(plan.floorAreaM2, plan.id).toBeGreaterThan(20);
       }

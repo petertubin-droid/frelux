@@ -3,6 +3,7 @@ import { ArrowRight, BedDouble, DoorOpen, Layers, Ruler } from "lucide-react";
 
 import { useLanguage } from "@/lib/i18n";
 import { buildPlanPresetsBlock } from "@/lib/home/plan-presets-strip";
+import { useMarket } from "@/lib/international/market-context";
 
 /**
  * The building plans, on the homepage.
@@ -18,7 +19,9 @@ import { buildPlanPresetsBlock } from "@/lib/home/plan-presets-strip";
  */
 export default function PlanPresetsStrip() {
   const { t } = useLanguage();
-  const block = buildPlanPresetsBlock();
+  const { market } = useMarket();
+  // The wall a plan is built in is the market's, so the cards follow the market.
+  const block = buildPlanPresetsBlock(market?.marketCode ?? "NG");
 
   if (block.plans.length === 0) return null;
 

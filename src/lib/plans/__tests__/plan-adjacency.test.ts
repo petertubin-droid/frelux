@@ -14,7 +14,7 @@ const bungalows = BUILDING_TYPE_CATALOGUE.filter(
 );
 
 const plans = bungalows.flatMap((type) =>
-  buildPlanSpecifications(type).map((plan) => ({ type, plan })),
+  buildPlanSpecifications(type, "NG").map((plan) => ({ type, plan })),
 );
 
 const near = (a: number, b: number) => Math.abs(a - b) < 0.12;

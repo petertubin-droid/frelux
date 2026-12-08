@@ -5,7 +5,7 @@ import { buildPlanSpecifications } from "@/lib/plans/plan-presets";
 import { doorSchedule, doorsForRoom } from "@/lib/plans/circulation";
 
 const plans = BUILDING_TYPE_CATALOGUE.flatMap((type) =>
-  buildPlanSpecifications(type).map((plan) => ({ plan, type })),
+  buildPlanSpecifications(type, "NG").map((plan) => ({ plan, type })),
 );
 
 const WET = new Set(["bathroom", "toilet"]);
@@ -90,15 +90,12 @@ describe("plan circulation", () => {
           .map(({ index }) => index),
       );
       // One leaf per pair, billed to the end that is not a porch.
-      const drawn = schedule.reduce(
-        (total, pair) => {
-          const a = open.has(pair.a);
-          const b = open.has(pair.b);
-          if (a && b) return total;
-          return total + (a || b ? 1 : 2);
-        },
-        0,
-      );
+      const drawn = schedule.reduce((total, pair) => {
+        const a = open.has(pair.a);
+        const b = open.has(pair.b);
+        if (a && b) return total;
+        return total + (a || b ? 1 : 2);
+      }, 0);
       expect(
         plan.geometry.placed.reduce(
           (total, _, index) => total + doorsForRoom(schedule, index).length,
@@ -106,10 +103,14 @@ describe("plan circulation", () => {
         ),
         plan.id,
       ).toBe(schedule.length * 2);
-      const scheduled = plan.rooms.reduce((total, room) => total + room.doors, 0);
-      expect(scheduled, `${plan.id}: door schedule disagrees with the plan`).toBe(
-        drawn,
+      const scheduled = plan.rooms.reduce(
+        (total, room) => total + room.doors,
+        0,
       );
+      expect(
+        scheduled,
+        `${plan.id}: door schedule disagrees with the plan`,
+      ).toBe(drawn);
     }
   });
 

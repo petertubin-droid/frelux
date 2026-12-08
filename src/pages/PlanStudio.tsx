@@ -397,7 +397,7 @@ export default function PlanStudio() {
   const startFromType = (typeKey: string) => {
     const type = BUILDING_TYPE_CATALOGUE.find((entry) => entry.key === typeKey);
     if (!type) return;
-    const plan = buildPlanSpecifications(type)[0];
+    const plan = buildPlanSpecifications(type, marketCode)[0];
     commit(documentFromPlan(plan));
     setSelectedId(null);
     setStatus(`Started from ${type.label}, ${plan.name}.`);

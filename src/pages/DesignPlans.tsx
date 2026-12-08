@@ -88,7 +88,7 @@ export default function DesignPlans() {
             <div className="grid gap-6 lg:grid-cols-2">
               {(group.types as unknown as typeof BUILDING_TYPE_CATALOGUE).map(
                 (type) => {
-                  const plans = buildPlanSpecifications(type);
+                  const plans = buildPlanSpecifications(type, marketCode);
                   return (
                     <article
                       key={type.key}

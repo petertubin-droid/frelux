@@ -14,7 +14,7 @@ import { doorSchedule, doorsForRoom } from "@/lib/plans/circulation";
 
 const programme = findBuildingTypeProgramme("3br-bungalow");
 if (!programme) throw new Error("3br-bungalow missing from the catalogue");
-const published = buildPlanSpecifications(programme).find(
+const published = buildPlanSpecifications(programme, "NG").find(
   (plan) => plan.tier === "standard" && plan.variant === "A",
 )!;
 
@@ -38,12 +38,12 @@ describe("editing a plan", () => {
     // from the drawn grid and an edited plan measures them from the stated
     // dimensions; the room itself is exact.
     expect(edited.floorAreaM2).toBeGreaterThan(published.floorAreaM2);
-    expect(
-      edited.floorAreaM2 - published.floorAreaM2,
-    ).toBeGreaterThan(before.lengthM - 1);
-    expect(
-      edited.floorAreaM2 - published.floorAreaM2,
-    ).toBeLessThan(before.lengthM + 1);
+    expect(edited.floorAreaM2 - published.floorAreaM2).toBeGreaterThan(
+      before.lengthM - 1,
+    );
+    expect(edited.floorAreaM2 - published.floorAreaM2).toBeLessThan(
+      before.lengthM + 1,
+    );
   });
 
   it("keeps the plan the same plan: tier, layout, roof and room count", () => {
@@ -117,7 +117,10 @@ describe("editing a plan", () => {
     });
     const schedule = doorSchedule(edited.geometry.placed);
     edited.geometry.placed.forEach((entry, position) => {
-      if (entry.room.spaceType !== "toilet" && entry.room.spaceType !== "bathroom")
+      if (
+        entry.room.spaceType !== "toilet" &&
+        entry.room.spaceType !== "bathroom"
+      )
         return;
       for (const door of doorsForRoom(schedule, position)) {
         const other = edited.geometry.placed[door.other].room;
@@ -141,9 +144,13 @@ describe("editing a plan", () => {
     expect(rows).toHaveLength(published.rooms.length);
     expect(rows.some((row) => row.circulation)).toBe(true);
     expect(
-      rows.filter((row) => row.circulation).every((row) =>
-        ["corridor", "staircase", "veranda", "balcony"].includes(row.spaceType),
-      ),
+      rows
+        .filter((row) => row.circulation)
+        .every((row) =>
+          ["corridor", "staircase", "veranda", "balcony"].includes(
+            row.spaceType,
+          ),
+        ),
     ).toBe(true);
   });
 });

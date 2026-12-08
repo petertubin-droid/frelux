@@ -211,7 +211,9 @@ describe("BuildToRoofEstimator 4-Phase UI", () => {
     fireEvent.change(templateSelect, { target: { value: "wa-3br-bungalow" } });
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue("3 Bedroom Bungalow")).toBeInTheDocument();
+      expect(
+        screen.getByDisplayValue("3 Bedroom Bungalow"),
+      ).toBeInTheDocument();
     });
   });
 });
@@ -222,12 +224,12 @@ describe("design plan deep link", () => {
   // observe, so nothing caught that a restored draft replaced the plan and the
   // visitor landed on an empty estimator.
   const planQuery = async () => {
-    const { findBuildingTypeProgramme } = await import(
-      "@/lib/measurement/building-type-catalogue"
-    );
-    const { buildPlanSpecifications } = await import("@/lib/plans/plan-presets");
+    const { findBuildingTypeProgramme } =
+      await import("@/lib/measurement/building-type-catalogue");
+    const { buildPlanSpecifications } =
+      await import("@/lib/plans/plan-presets");
     const type = findBuildingTypeProgramme("2br-bungalow")!;
-    const plan = buildPlanSpecifications(type)[0];
+    const plan = buildPlanSpecifications(type, "NG")[0];
     return { type, plan };
   };
 

@@ -22,7 +22,7 @@ import {
 describe("design plans", () => {
   it("gives every building type six plans, two per tier", () => {
     for (const type of BUILDING_TYPE_CATALOGUE) {
-      const plans = buildPlanSpecifications(type);
+      const plans = buildPlanSpecifications(type, "NG");
       expect(plans, type.key).toHaveLength(6);
       for (const tier of PLAN_TIERS) {
         expect(plans.filter((plan) => plan.tier === tier)).toHaveLength(2);
@@ -32,7 +32,7 @@ describe("design plans", () => {
 
   it("keeps the six floor areas distinct and the tiers ordered", () => {
     for (const type of BUILDING_TYPE_CATALOGUE) {
-      const plans = buildPlanSpecifications(type);
+      const plans = buildPlanSpecifications(type, "NG");
       const areas = new Set(plans.map((plan) => plan.floorAreaM2));
       expect(areas.size, type.key).toBe(6);
       const economy = plans
@@ -47,7 +47,7 @@ describe("design plans", () => {
 
   it("carries rooms, walls and an opening schedule on every plan", () => {
     for (const type of BUILDING_TYPE_CATALOGUE) {
-      for (const plan of buildPlanSpecifications(type)) {
+      for (const plan of buildPlanSpecifications(type, "NG")) {
         expect(plan.rooms.length, plan.id).toBeGreaterThan(0);
         expect(plan.walls.some((wall) => wall.kind === "external")).toBe(true);
         expect(plan.openings.length, plan.id).toBeGreaterThan(0);
@@ -68,7 +68,7 @@ describe("design plans", () => {
 
   it("draws a floor plan for every plan", () => {
     for (const type of BUILDING_TYPE_CATALOGUE.slice(0, 6)) {
-      for (const plan of buildPlanSpecifications(type)) {
+      for (const plan of buildPlanSpecifications(type, "NG")) {
         const svg = planSvg(plan.geometry, {
           title: plan.name,
           subtitle: plan.typeLabel,
@@ -85,7 +85,7 @@ describe("design plans", () => {
 
   it("prices every plan from the engines, ascending with the tier", () => {
     const type = BUILDING_TYPE_CATALOGUE.find((t) => t.key === "2br-bungalow")!;
-    const plans = buildPlanSpecifications(type);
+    const plans = buildPlanSpecifications(type, "NG");
     const prices = plans.map((plan) => planPrice(plan, "NG"));
     for (const price of prices) {
       expect(price).not.toBeNull();
@@ -97,23 +97,26 @@ describe("design plans", () => {
 
   it("resolves a plan from a link and refuses an unknown one", () => {
     const type = BUILDING_TYPE_CATALOGUE.find((t) => t.key === "2br-bungalow")!;
-    const plan = buildPlanSpecifications(type)[2];
-    expect(resolvePlanFromQuery("2br-bungalow", plan.id)?.id).toBe(plan.id);
-    expect(resolvePlanFromQuery("2br-bungalow", "not-a-plan")).toBeNull();
-    expect(resolvePlanFromQuery(null, plan.id)).toBeNull();
+    const plan = buildPlanSpecifications(type, "NG")[2];
+    expect(resolvePlanFromQuery("2br-bungalow", plan.id, "NG")?.id).toBe(
+      plan.id,
+    );
+    expect(resolvePlanFromQuery("2br-bungalow", "not-a-plan", "NG")).toBeNull();
+    expect(resolvePlanFromQuery(null, plan.id, "NG")).toBeNull();
   });
 
   it("seeds the estimator with the plan's own measurements", () => {
     const plan = resolvePlanFromQuery(
       "2br-bungalow",
       "2br-bungalow-standard-b",
+      "NG",
     )!;
     window.history.replaceState(
       {},
       "",
       "/build-to-roof-estimator?plan=2br-bungalow-standard-b&type=2br-bungalow",
     );
-    const seed = planSeedFromQuery();
+    const seed = planSeedFromQuery("NG");
     expect(seed.building_length).toBeCloseTo(plan.footprint.lengthM, 0);
     expect(seed.building_width).toBeCloseTo(plan.footprint.widthM, 0);
     expect(seed.number_of_floors).toBe(plan.storeys);
@@ -124,7 +127,7 @@ describe("design plans", () => {
     expect(seed.roof_type).toBe(planRoofInput(plan).roofType);
     window.history.replaceState({}, "", "/");
     // No plan in the URL means no seed: the estimator keeps its own defaults.
-    expect(planSeedFromQuery()).toEqual({});
+    expect(planSeedFromQuery("NG")).toEqual({});
   });
 });
 

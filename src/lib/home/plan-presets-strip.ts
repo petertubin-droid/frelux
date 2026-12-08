@@ -12,10 +12,7 @@
  * the plan's own, not typed here.
  */
 
-import {
-  BUILDING_TYPE_CATALOGUE,
-  buildingTypeFloorAreaM2,
-} from "@/lib/measurement/building-type-catalogue";
+import { BUILDING_TYPE_CATALOGUE } from "@/lib/measurement/building-type-catalogue";
 import {
   buildPlanSpecifications,
   type PlanTier,
@@ -55,7 +52,10 @@ export interface PlanPresetsBlock {
  * properly. The selection is the catalogue's own order, so it is deterministic
  * and the prerender and the page always agree.
  */
-export function buildPlanPresetsBlock(count = 3): PlanPresetsBlock {
+export function buildPlanPresetsBlock(
+  marketCode: string,
+  count = 3,
+): PlanPresetsBlock {
   const residential = BUILDING_TYPE_CATALOGUE.filter(
     (type) => type.residential,
   );
@@ -63,7 +63,7 @@ export function buildPlanPresetsBlock(count = 3): PlanPresetsBlock {
 
   for (const type of residential) {
     if (plans.length >= count) break;
-    const specs = buildPlanSpecifications(type);
+    const specs = buildPlanSpecifications(type, marketCode);
     const plan =
       specs.find((spec) => spec.tier === "standard" && spec.variant === "A") ??
       specs[0];
@@ -76,8 +76,10 @@ export function buildPlanPresetsBlock(count = 3): PlanPresetsBlock {
       summary: plan.summary,
       tier: plan.tier,
       bedrooms: type.bedrooms,
-      // The catalogue's measured floor area, which the plan is laid out from.
-      floorAreaM2: buildingTypeFloorAreaM2(type),
+      // The plan's own measured floor, not the catalogue reference schedule:
+      // the plan is the building the estimator prices, so its area is the one
+      // the card may quote.
+      floorAreaM2: plan.floorAreaM2,
       roomCount: plan.roomCount,
       storeys: plan.storeys,
       href: `/build-to-roof-estimator?plan=${encodeURIComponent(plan.id)}&type=${encodeURIComponent(type.key)}`,

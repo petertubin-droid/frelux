@@ -44,7 +44,7 @@ describe("prerendered design plans", () => {
       route.content.match(/Whole building, priced stage by stage: [^<]+/g) ??
       [];
     expect(prices.length).toBe(6);
-    const plans = buildPlanSpecifications(type);
+    const plans = buildPlanSpecifications(type, "NG");
     for (const plan of plans) {
       expect(route.content).toContain(plan.name);
       expect(route.content).toContain(`${plan.floorAreaM2} m² of floor`);

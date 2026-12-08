@@ -29,6 +29,35 @@ import {
 export const PRESET_GRID_M = 0.05;
 /** Smallest room the engines will measure, in metres. */
 export const PRESET_MIN_ROOM_M = 1.5;
+/**
+ * The narrowest a service space may be: corridor, lobby, landing, bathroom,
+ * toilet, store, stair and balcony.
+ *
+ * A habitable room under 1.5 m is a mistake; a 1.1 m store or a 1.2 m corridor
+ * is how buildings are actually drawn, and the researched room schedules
+ * specify them between 1.1 and 1.4 m. Holding service spaces to the habitable minimum made
+ * every published plan open in the studio with a validation error, which taught
+ * a visitor that the site's own plans were wrong.
+ */
+export const PRESET_MIN_SERVICE_ROOM_M = 1;
+
+/** Space types drawn narrow on purpose. */
+const SERVICE_SPACE_TYPES = new Set([
+  "corridor",
+  "bathroom",
+  "toilet",
+  "store",
+  "staircase",
+  "balcony",
+  "veranda",
+]);
+
+/** The narrowest side this room may have, from what it is used for. */
+export function minSideForRoom(room: { spaceType?: string }): number {
+  return SERVICE_SPACE_TYPES.has(String(room.spaceType ?? ""))
+    ? PRESET_MIN_SERVICE_ROOM_M
+    : PRESET_MIN_ROOM_M;
+}
 /** Largest single dimension, so a typo cannot produce an absurd building. */
 export const PRESET_MAX_ROOM_M = 30;
 /** Two areas closer than this are the same area (m²). */
@@ -392,11 +421,12 @@ function validateRooms(rooms: PresetRoom[], where: string): PresetIssue[] {
 
   for (let i = 0; i < rooms.length; i += 1) {
     const room = rooms[i];
-    if (room.w < PRESET_MIN_ROOM_M || room.h < PRESET_MIN_ROOM_M) {
+    const minSide = minSideForRoom(room);
+    if (room.w < minSide || room.h < minSide) {
       issues.push({
         level: "error",
         code: "too-small",
-        message: `${where}${room.name} is ${room.w.toFixed(2)} × ${room.h.toFixed(2)} m. No side may be under ${PRESET_MIN_ROOM_M} m, because nothing smaller can be built or measured.`,
+        message: `${where}${room.name} is ${room.w.toFixed(2)} × ${room.h.toFixed(2)} m. No side may be under ${minSide} m, because nothing smaller can be built or measured.`,
         roomIds: [room.id],
       });
     }
@@ -676,11 +706,11 @@ export function moveOutlineSegment(
       const onRight = Math.abs(room.x + room.w - segment.at) < 0.001;
       const onLeft = Math.abs(room.x - segment.at) < 0.001;
       if (onRight) {
-        room.w = snapToGrid(Math.max(PRESET_MIN_ROOM_M, room.w + deltaM));
+        room.w = snapToGrid(Math.max(minSideForRoom(room), room.w + deltaM));
       } else if (onLeft) {
         const nextX = snapToGrid(Math.max(0, room.x + deltaM));
         const nextW = snapToGrid(room.x + room.w - nextX);
-        if (nextW >= PRESET_MIN_ROOM_M) {
+        if (nextW >= minSideForRoom(room)) {
           room.x = nextX;
           room.w = nextW;
         }
@@ -692,11 +722,11 @@ export function moveOutlineSegment(
       const onBottom = Math.abs(room.y + room.h - segment.at) < 0.001;
       const onTop = Math.abs(room.y - segment.at) < 0.001;
       if (onBottom) {
-        room.h = snapToGrid(Math.max(PRESET_MIN_ROOM_M, room.h + deltaM));
+        room.h = snapToGrid(Math.max(minSideForRoom(room), room.h + deltaM));
       } else if (onTop) {
         const nextY = snapToGrid(Math.max(0, room.y + deltaM));
         const nextH = snapToGrid(room.y + room.h - nextY);
-        if (nextH >= PRESET_MIN_ROOM_M) {
+        if (nextH >= minSideForRoom(room)) {
           room.y = nextY;
           room.h = nextH;
         }
@@ -1331,18 +1361,30 @@ export function documentFromPlan(plan: PlanSpecification): PresetDocument {
     storeys: plan.storeys,
     rooms: plan.geometry.placed
       .filter((entry) => (entry.floor ?? 0) === 0)
-      .map((entry) => ({
-        id: nextRoomId(),
-        name: entry.room.name,
-        spaceType: entry.room.spaceType,
-        x: snapToGrid(entry.x),
-        y: snapToGrid(entry.y),
-        w: snapToGrid(entry.w),
-        h: snapToGrid(entry.h),
-        ceilingM: entry.room.ceilingHeightM,
-        doors: entry.room.doors,
-        windows: entry.room.windows,
-      })),
+      .map((entry) => {
+        // Snap the EDGES, not the dimensions. Rounding x and w separately moves
+        // each room's two sides independently, so a shared wall stops being
+        // shared: neighbours gained slivers of overlap and the studio reported
+        // two rooms sharing floor area on a plan that had none. Rounding the
+        // left and right edge means a wall both rooms share lands on the same
+        // grid line and stays shared.
+        const left = snapToGrid(entry.x);
+        const right = snapToGrid(entry.x + entry.w);
+        const top = snapToGrid(entry.y);
+        const bottom = snapToGrid(entry.y + entry.h);
+        return {
+          id: nextRoomId(),
+          name: entry.room.name,
+          spaceType: entry.room.spaceType,
+          x: left,
+          y: top,
+          w: right - left,
+          h: bottom - top,
+          ceilingM: entry.room.ceilingHeightM,
+          doors: entry.room.doors,
+          windows: entry.room.windows,
+        };
+      }),
   };
 }
 

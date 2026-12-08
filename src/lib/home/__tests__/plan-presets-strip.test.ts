@@ -18,15 +18,20 @@ import {
  * with, and pin the prerender to the same selection.
  */
 describe("homepage building plans", () => {
-  const block = buildPlanPresetsBlock();
+  const block = buildPlanPresetsBlock("NG");
 
   it("shows residential plans, each with its own measured figures", () => {
     expect(block.plans.length).toBeGreaterThanOrEqual(3);
     for (const plan of block.plans) {
       const type = BUILDING_TYPE_CATALOGUE.find((t) => t.key === plan.typeKey)!;
       expect(type.residential).toBe(true);
-      expect(plan.floorAreaM2).toBeCloseTo(buildingTypeFloorAreaM2(type), 2);
-      const spec = buildPlanSpecifications(type).find((s) => s.id === plan.id)!;
+      // The card quotes the plan's measured floor, which is the building the
+      // estimator prices, not the catalogue's reference schedule.
+      const spec = buildPlanSpecifications(type, "NG").find(
+        (s) => s.id === plan.id,
+      )!;
+      expect(plan.floorAreaM2).toBeCloseTo(spec.floorAreaM2, 2);
+      expect(plan.floorAreaM2).toBeGreaterThan(buildingTypeFloorAreaM2(type));
       expect(spec).toBeTruthy();
       expect(plan.roomCount).toBe(spec.roomCount);
       expect(plan.storeys).toBe(spec.storeys);
@@ -45,7 +50,7 @@ describe("homepage building plans", () => {
   });
 
   it("is deterministic, so the page and the prerender agree", () => {
-    expect(buildPlanPresetsBlock().plans).toEqual(block.plans);
+    expect(buildPlanPresetsBlock("NG").plans).toEqual(block.plans);
   });
 
   it("ships the same plans in the prerendered homepage", () => {

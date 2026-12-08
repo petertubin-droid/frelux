@@ -12,7 +12,7 @@ import type { PlacedRoom } from "@/lib/plans/layout";
 const plans = BUILDING_TYPE_CATALOGUE.filter(
   (type) => type.residential,
 ).flatMap((type) =>
-  buildPlanSpecifications(type).map((plan) => ({ type, plan })),
+  buildPlanSpecifications(type, "NG").map((plan) => ({ type, plan })),
 );
 
 /** Two rooms share a wall long enough to hang a door in. */

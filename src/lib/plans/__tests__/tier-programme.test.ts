@@ -17,7 +17,7 @@ const residential = BUILDING_TYPE_CATALOGUE.filter(
 );
 
 const plans = residential.flatMap((type) =>
-  buildPlanSpecifications(type).map((plan) => ({ type, plan })),
+  buildPlanSpecifications(type, "NG").map((plan) => ({ type, plan })),
 );
 
 const wetOf = (plan: (typeof plans)[number]["plan"]) =>

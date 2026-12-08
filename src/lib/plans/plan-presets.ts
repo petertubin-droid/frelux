@@ -35,6 +35,7 @@ import {
   type PlanGeometry,
 } from "./layout";
 import { doorSchedule } from "./circulation";
+import { planWallSpecFor } from "./plan-wall-spec";
 import { layOutCorridor, layOutHouse } from "./architect";
 
 export type PlanTier = "economy" | "standard" | "luxury";
@@ -121,6 +122,11 @@ export interface PlanSpecification {
   id: string;
   /** The building type this plan belongs to. */
   typeKey: string;
+  /**
+   * The market the plan is specified for. The rooms are the same everywhere;
+   * the wall it is built in is not, so a plan always names its market.
+   */
+  marketCode: string;
   typeLabel: string;
   tier: PlanTier;
   /** A or B within the tier. */
@@ -697,7 +703,11 @@ function planOpenings(rooms: PlanRoom[]): PlanOpening[] {
  * partition-tiled plan and is stated as the method rather than presented as a
  * measured drawing.
  */
-function planWalls(rooms: PlanRoom[], geometry: PlanGeometry): PlanWall[] {
+function planWalls(
+  rooms: PlanRoom[],
+  geometry: PlanGeometry,
+  marketCode: string,
+): PlanWall[] {
   // The external run is measured along the drawn outline, every step and
   // recess included, and the partitions are the shared edges the layout
   // measured. A plan from the general packer is a rectangle, so its outline is
@@ -708,18 +718,23 @@ function planWalls(rooms: PlanRoom[], geometry: PlanGeometry): PlanWall[] {
     (rooms.length
       ? 2 * (footprintFor(rooms).lengthM + footprintFor(rooms).widthM)
       : 0);
+  // The wall is the market's, read from the engineering wall profiles: 9-inch
+  // sandcrete in Nigeria, parpaing in France, Poroton in Germany, a stud frame
+  // in Canada. A market with no verified profile gets its own neutral label
+  // rather than a Nigerian one.
+  const spec = planWallSpecFor(marketCode);
   return [
     {
       kind: "external",
       lengthM: round2(external),
-      thicknessMm: 225,
-      material: "225 mm sandcrete block, 9 inch",
+      thicknessMm: spec.external.thicknessMm,
+      material: spec.external.material,
     },
     {
       kind: "internal",
       lengthM: round2(internalWallM),
-      thicknessMm: 150,
-      material: "150 mm sandcrete block, 6 inch",
+      thicknessMm: spec.internal.thicknessMm,
+      material: spec.internal.material,
     },
   ];
 }
@@ -834,13 +849,15 @@ export function assemblePlan(args: {
   layout: PlanLayout;
   id: string;
   name: string;
+  /** The market whose wall methodology and specification the plan carries. */
+  marketCode: string;
   /**
    * Honour the stated room dimensions instead of deriving them from area. Set
    * for a plan a visitor has edited, where the numbers they typed are the plan.
    */
   honourDimensions?: boolean;
 }): PlanSpecification {
-  const { programme, tier, variant, layout, id, name } = args;
+  const { programme, tier, variant, layout, id, name, marketCode } = args;
   const profile = houseProfile(programme);
   // A house is composed around its ante room and lobby; anything else with a
   // run of bedrooms (a hostel, a guest house) is set off a double-loaded
@@ -889,6 +906,7 @@ export function assemblePlan(args: {
   return {
     id,
     typeKey: programme.key,
+    marketCode,
     typeLabel: programme.label,
     tier,
     variant,
@@ -911,7 +929,7 @@ export function assemblePlan(args: {
       .length,
     circulationAreaM2,
     geometry,
-    walls: planWalls(rooms, geometry),
+    walls: planWalls(rooms, geometry, marketCode),
     openings: planOpenings(rooms),
     preset: planPreset(
       programme,
@@ -945,6 +963,7 @@ export function rebuildPlan(
     layout: plan.layout,
     id: plan.id,
     name: plan.name,
+    marketCode: plan.marketCode,
     // The visitor's numbers are the plan, so the drawing keeps them.
     honourDimensions: true,
   });
@@ -956,6 +975,7 @@ export function rebuildPlan(
  */
 export function buildPlanSpecifications(
   programme: BuildingTypeProgramme,
+  marketCode: string,
 ): PlanSpecification[] {
   const plans: PlanSpecification[] = [];
   for (const tier of PLAN_TIERS) {
@@ -976,6 +996,7 @@ export function buildPlanSpecifications(
           layout,
           id: `${programme.key}-${tier}-${variant.toLowerCase()}`,
           name: `${PLAN_TIER_LABELS[tier]} ${variant} · ${tierNames[tier][index]}`,
+          marketCode,
         }),
       );
     }

@@ -16,7 +16,7 @@ import { buildPlanSpecifications } from "@/lib/plans/plan-presets";
 const homes = BUILDING_TYPE_CATALOGUE.filter(
   (type) => type.residential,
 ).flatMap((type) =>
-  buildPlanSpecifications(type).map((plan) => ({ type, plan })),
+  buildPlanSpecifications(type, "NG").map((plan) => ({ type, plan })),
 );
 
 const floorOf = (room: PlacedRoom) => room.floor ?? 0;
