@@ -424,6 +424,7 @@ const TemplateDetail = lazy(() => import("@/pages/TemplateDetail"));
 const BuildingTypes = lazy(() => import("@/pages/BuildingTypes"));
 const BuildingTypeDetail = lazy(() => import("@/pages/BuildingTypeDetail"));
 const DesignPlans = lazy(() => import("./pages/DesignPlans"));
+const PlanStudio = lazy(() => import("./pages/PlanStudio"));
 const MarketTemplates = lazy(() => import("@/pages/MarketTemplates"));
 const MyTemplates = lazy(() => import("@/pages/MyTemplates"));
 const StudioLayout = lazy(() => import("@/components/studio/StudioLayout"));
@@ -1386,6 +1387,14 @@ export default function App() {
                           element={
                             <Suspense fallback={<PageLoader />}>
                               <DesignPlans />
+                            </Suspense>
+                          }
+                        />
+                        <Route
+                          path="/plan-studio"
+                          element={
+                            <Suspense fallback={<PageLoader />}>
+                              <PlanStudio />
                             </Suspense>
                           }
                         />

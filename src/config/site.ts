@@ -122,6 +122,12 @@ export const navWorkspaces: NavWorkspace[] = [
           "Six layouts for every building type, economy, standard and luxury, with room and opening schedules",
       },
       {
+        label: "Plan Studio",
+        path: "/plan-studio",
+        description:
+          "Draw and edit plan presets: add rooms, resize them, reshape the outline, and read the areas off the drawing",
+      },
+      {
         label: "Building types",
         path: "/building-types",
         description:
