@@ -3,7 +3,7 @@ import {
   getRegions,
   NIGERIA_STATES as NIGERIAN_STATES,
 } from "@/lib/international/regions";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2, Send, Plus, Store, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -46,6 +46,7 @@ export default function PostProduct() {
     canonicalPath: "/marketplace/products/post",
   });
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -69,8 +70,10 @@ export default function PostProduct() {
   const [images, setImages] = useState<string[]>([]);
   // A material has a price and a quantity. A shop is a business a customer
   // visits: it has opening hours and a phone number, and no single price.
+  // A link can open the form straight on the shop side, so a shop owner is not
+  // asked to find the switch.
   const [listingKind, setListingKind] = useState<"material" | "shop">(
-    "material",
+    searchParams.get("kind") === "shop" ? "shop" : "material",
   );
   const [businessName, setBusinessName] = useState("");
   const [openingHours, setOpeningHours] = useState("");
@@ -191,7 +194,7 @@ export default function PostProduct() {
             ? "A shop, depot or showroom customers can visit, call or message."
             : "Building materials, painting supplies, interior design products, tools and more."
         }
-        backTo="/marketplace/my-products/"
+        backTo="/marketplace/products/my/"
         backLabel={tr("My Products")}
       />
 
@@ -692,15 +695,17 @@ export default function PostProduct() {
             </div>
           </div>
 
-          {error && <p className="text-sm text-red-500">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-red-500">
+              {error}
+            </p>
+          )}
 
           <div className="flex gap-3 border-t border-border/50 pt-4 dark:border-white/5">
             <Button
               variant="default"
               onClick={handleSubmit}
-              disabled={
-                submitting || !title.trim() || !price || images.length === 0
-              }
+              disabled={submitting}
               className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
             >
               {submitting ? (
@@ -708,7 +713,7 @@ export default function PostProduct() {
               ) : (
                 <Send aria-hidden="true" className="h-4 w-4" />
               )}
-              Post Product
+              {listingKind === "shop" ? tr("Publish shop") : tr("Post Product")}
             </Button>
             <Button
               variant="ghost"

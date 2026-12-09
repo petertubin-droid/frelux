@@ -1,4 +1,7 @@
 import Pagination from "@/components/ui/Pagination";
+import MarketplaceHero, {
+  MarketplaceCategoryRail,
+} from "@/components/marketplace/MarketplaceHero";
 import PremiumListingCard from "@/components/marketplace/PremiumListingCard";
 import QuickContactModal from "@/components/marketplace/QuickContactModal";
 import { getRegions } from "@/lib/international/regions";
@@ -46,8 +49,6 @@ import { COUNTRY_OPTIONS } from "@/lib/international/countries";
 import { formatByCode } from "@/lib/international/currency-format";
 import { buildTradeOptions } from "@/lib/pro-connect-trades";
 import { tx } from "@/lib/i18n";
-import Container from "@/components/ui/Container";
-import PageHeader from "@/components/ui/PageHeader";
 
 const PROJECT_TYPES = [
   { value: "painting", label: "Painting" },
@@ -319,216 +320,21 @@ export default function MarketplaceHome() {
 
   return (
     <div>
-      <PageHeader
-        breadcrumbs={[
-          { label: "Home", path: "/" },
-          { label: tx("Marketplace") },
-        ]}
-        eyebrow={tx("Construction trade marketplace")}
-        title={tx("Marketplace")}
-        subtitle={tx(
-          "Find construction materials, professional services, and building projects in available locations. Marketplace listings vary by region.",
-        )}
-        actions={
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              to="/marketplace/post/"
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              <Plus aria-hidden="true" className="h-4 w-4" /> {tx("Post a Job")}
-            </Link>
-            <Link
-              to="/marketplace/products/post/"
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
-            >
-              <Store className="h-4 w-4" /> {tx("Sell a Product")}
-            </Link>
-            <Link
-              to="/pro-connect/register/"
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
-            >
-              <Briefcase className="h-4 w-4" /> {tx("Become a Pro")}
-            </Link>
-          </div>
-        }
+      <MarketplaceHero
+        tab={tab}
+        onTabChange={switchTab}
+        jobsTotal={jobsTotal}
+        productsTotal={productsTotal}
+        search={productSearch}
+        onSearchChange={setProductSearch}
+        onSearchSubmit={() => {
+          if (tab !== "products") switchTab("products");
+          setProductPage(1);
+          loadProducts(true);
+        }}
+        categories={productCategories}
       />
-
-      {/* Live counts sit under the header rather than inside it, so the
-          figures stay honest when the directory is empty. */}
-      <div className="border-b border-border/60 dark:border-white/5">
-        <Container className="max-w-7xl">
-          <dl className="flex flex-wrap items-center gap-x-8 gap-y-3 py-4 text-sm">
-            <div className="flex items-baseline gap-2">
-              <dt className="order-2 text-muted-foreground">
-                {tx("Active Listings")}
-              </dt>
-              <dd className="order-1 text-base font-semibold text-foreground">
-                {jobsTotal + productsTotal}
-              </dd>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <dt className="order-2 text-muted-foreground">
-                {tx("Categories")}
-              </dt>
-              <dd className="order-1 text-base font-semibold text-foreground">
-                14
-              </dd>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <dt className="order-2 text-muted-foreground">
-                {tx("States Covered")}
-              </dt>
-              <dd className="order-1 text-base font-semibold text-foreground">
-                36
-              </dd>
-            </div>
-          </dl>
-        </Container>
-      </div>
-
-      {/* ── Category Showcase ── */}
-      <div className="border-b border-border/50 dark:border-white/5">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
-              {tx("Browse by Category")}
-            </h2>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-            {[
-              {
-                slug: "building-materials",
-                label: "Building Materials",
-                icon: "🏗️",
-                count: null,
-              },
-              {
-                slug: "painting-materials",
-                label: "Paint & Decoration",
-                icon: "🎨",
-                count: null,
-              },
-              { slug: "roofing", label: "Roofing", icon: "🏠", count: null },
-              {
-                slug: "flooring",
-                label: "Tiles & Flooring",
-                icon: "📐",
-                count: null,
-              },
-              {
-                slug: "pop-ceiling",
-                label: "POP & Ceiling",
-                icon: "◆",
-                count: null,
-              },
-              {
-                slug: "tools-kits",
-                label: "Tools & Equipment",
-                icon: "🔧",
-                count: null,
-              },
-              { slug: "services", label: "Services", icon: "🛠️", count: null },
-            ].map((cat) => (
-              <Link
-                key={cat.slug}
-                to={`/marketplace/category/${cat.slug}/`}
-                className="group flex flex-col items-center gap-2 rounded-xl border border-border p-4 transition-all hover:border-brand-purple/30 hover:bg-primary/5 dark:border-white/10 dark:hover:bg-white/5"
-              >
-                <span className="text-2xl">{cat.icon}</span>
-                <span className="text-center text-xs font-medium text-card-foreground group-hover:text-brand-purple dark:text-muted-foreground/80 dark:group-hover:text-brand-purple-lighter">
-                  {cat.label}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Header */}
-      <div className="border-b border-border/50 dark:border-white/5">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-2xl font-bold text-foreground dark:text-primary-foreground sm:text-3xl">
-                {tx("FRELUX Marketplace")}
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Post jobs, buy & sell building materials and interior design
-                products.
-              </p>
-            </div>
-            <div className="flex gap-2">
-              {tab === "jobs" ? (
-                <Link
-                  to="/marketplace/post/"
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                >
-                  <Plus aria-hidden="true" className="h-4 w-4" />{" "}
-                  {tx("Post a Job")}
-                </Link>
-              ) : (
-                <Link
-                  to="/marketplace/products/post/"
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-                >
-                  <Plus aria-hidden="true" className="h-4 w-4" />{" "}
-                  {tx("Sell a Product")}
-                </Link>
-              )}
-            </div>
-          </div>
-
-          {/* Tab switcher */}
-          <div className="mt-5 flex gap-1">
-            <Button
-              variant="ghost"
-              onClick={() => switchTab("jobs")}
-              className={classNames(
-                "inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors",
-                tab === "jobs"
-                  ? "bg-background text-primary-foreground dark:bg-white dark:text-foreground"
-                  : "text-muted-foreground hover:text-card-foreground dark:text-muted-foreground",
-              )}
-            >
-              <Briefcase className="h-4 w-4" /> Jobs
-              {jobsTotal > 0 && (
-                <span
-                  className={classNames(
-                    "rounded-full px-1.5 py-0.5 text-xs",
-                    tab === "jobs" ? "bg-white/20" : "bg-muted dark:bg-white/5",
-                  )}
-                >
-                  {jobsTotal}
-                </span>
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => switchTab("products")}
-              className={classNames(
-                "inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors",
-                tab === "products"
-                  ? "bg-background text-primary-foreground dark:bg-white dark:text-foreground"
-                  : "text-muted-foreground hover:text-card-foreground dark:text-muted-foreground",
-              )}
-            >
-              <Store className="h-4 w-4" /> Products
-              {productsTotal > 0 && (
-                <span
-                  className={classNames(
-                    "rounded-full px-1.5 py-0.5 text-xs",
-                    tab === "products"
-                      ? "bg-white/20"
-                      : "bg-muted dark:bg-white/5",
-                  )}
-                >
-                  {productsTotal}
-                </span>
-              )}
-            </Button>
-          </div>
-        </div>
-      </div>
+      <MarketplaceCategoryRail categories={productCategories} />
 
       {/* Content */}
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">

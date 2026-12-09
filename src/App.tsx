@@ -1953,6 +1953,14 @@ export default function App() {
                           />
                           <Route path="shops/:id/edit" element={<EditShop />} />
                           <Route path="products/my" element={<MyProducts />} />
+                          {/* The seller form and My Listings linked this older
+                              path, which had no route and 404'd. */}
+                          <Route
+                            path="my-products"
+                            element={
+                              <Navigate to="/marketplace/products/my" replace />
+                            }
+                          />
                           <Route
                             path="supplier-portal"
                             element={<SupplierPortal />}

@@ -1,20 +1,47 @@
-import { Outlet, Link, useLocation } from "react-router-dom";
-import { Store, Briefcase, Plus, LayoutDashboard, Package } from "lucide-react";
+import { Outlet, Link, useLocation, useSearchParams } from "react-router-dom";
+import {
+  Store,
+  Briefcase,
+  Plus,
+  LayoutDashboard,
+  Package,
+  ShoppingBag,
+} from "lucide-react";
 import { classNames } from "@/lib/utils";
 import { useLanguage } from "@/lib/i18n";
 export default function MarketplaceLayout() {
   const { t } = useLanguage();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const tab = searchParams.get("tab");
+  const kind = searchParams.get("kind");
 
+  // A seller looking for the form that lists their goods and their shop should
+  // not have to guess between "Post" and "Sell a Product".
   const navItems = [
     { to: "/marketplace", label: "All", icon: Store, exact: true },
+    {
+      to: "/marketplace?tab=products&kind=material",
+      label: "Materials",
+      icon: Package,
+      kind: "material",
+    },
+    {
+      to: "/marketplace?tab=products&kind=shop",
+      label: "Shops",
+      icon: ShoppingBag,
+      kind: "shop",
+    },
     { to: "/marketplace?tab=jobs", label: "Jobs", icon: Briefcase },
-    { to: "/marketplace?tab=products", label: "Products", icon: Package },
   ];
 
-  function isActive(to: string, exact = false) {
-    if (exact) return location.pathname === "/marketplace";
-    return false;
+  // The query holds the state, so a tab is active only when both the path and
+  // its own parameters match. It used to return false for every query link.
+  function isActive(item: (typeof navItems)[number]) {
+    if (location.pathname !== "/marketplace") return false;
+    if (item.exact) return !tab && !kind;
+    if (item.kind) return tab === "products" && kind === item.kind;
+    return tab === "jobs";
   }
 
   return (
@@ -35,7 +62,7 @@ export default function MarketplaceLayout() {
                     to={item.to}
                     className={classNames(
                       "inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium transition-colors",
-                      isActive(item.to, item.exact)
+                      isActive(item)
                         ? "border-brand-purple text-brand-purple"
                         : "border-transparent text-muted-foreground hover:text-card-foreground dark:text-muted-foreground dark:hover:text-muted-foreground/60",
                     )}
@@ -59,10 +86,14 @@ export default function MarketplaceLayout() {
                 <LayoutDashboard className="h-4 w-4" /> {t("Dashboard")}
               </Link>
               <Link
-                to="/marketplace/post/"
+                to="/marketplace/products/post/"
                 className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
               >
-                <Plus aria-hidden="true" className="h-4 w-4" /> {t("Post")}
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                <span className="hidden sm:inline">
+                  {t("List goods or a shop")}
+                </span>
+                <span className="sm:hidden">{t("List")}</span>
               </Link>
             </div>
           </div>

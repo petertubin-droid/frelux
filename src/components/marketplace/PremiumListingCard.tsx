@@ -185,6 +185,11 @@ export default function PremiumListingCard({
               {product.unit ? `${product.unit}s` : "units"}
             </span>
           )}
+          {product.listing_kind === "shop" && (
+            <span className="rounded bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+              Shop
+            </span>
+          )}
           {specs.lead_time && (
             <span className="rounded bg-muted px-2 py-0.5 font-medium text-muted-foreground">
               {specs.lead_time}
@@ -192,32 +197,51 @@ export default function PremiumListingCard({
           )}
         </div>
 
-        {/* Pricing Area */}
-        <div className="mt-4 pt-3 border-t border-border/50 flex items-baseline justify-between">
-          <div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-lg font-extrabold text-foreground dark:text-primary-foreground tracking-tight">
-                {listingPriceText(product)}
-              </span>
-              <span className="text-xs font-medium text-muted-foreground">
-                / {product.unit || "unit"}
-              </span>
-            </div>
-            {hasDiscount && (
-              <span className="text-xs text-muted-foreground line-through">
-                {formatByCode(product.compare_at_price!, product.currency)}
-              </span>
-            )}
+        {/* A shop is a place to walk into, so its card carries the name, the
+            hours and the door, not a unit price it cannot have. */}
+        {product.listing_kind === "shop" ? (
+          <div className="mt-4 pt-3 border-t border-border/50">
+            <p className="text-sm font-bold text-foreground dark:text-primary-foreground">
+              {product.business_name || product.title}
+            </p>
+            {product.opening_hours ? (
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {product.opening_hours}
+              </p>
+            ) : null}
+            {product.address ? (
+              <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                {product.address}
+              </p>
+            ) : null}
           </div>
+        ) : (
+          <div className="mt-4 pt-3 border-t border-border/50 flex items-baseline justify-between">
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-lg font-extrabold text-foreground dark:text-primary-foreground tracking-tight">
+                  {listingPriceText(product)}
+                </span>
+                <span className="text-xs font-medium text-muted-foreground">
+                  / {product.unit || "unit"}
+                </span>
+              </div>
+              {hasDiscount && (
+                <span className="text-xs text-muted-foreground line-through">
+                  {formatByCode(product.compare_at_price!, product.currency)}
+                </span>
+              )}
+            </div>
 
-          <Link
-            to={`/marketplace/products/${product.id}/`}
-            className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand-purple hover:underline"
-          >
-            <span>Details</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
+            <Link
+              to={`/marketplace/products/${product.id}/`}
+              className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand-purple hover:underline"
+            >
+              <span>Details</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        )}
 
         {/* Interactive Action Buttons */}
         {cleanPhone && whatsappUrl ? (
