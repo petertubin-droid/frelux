@@ -299,4 +299,43 @@ describe("design plan deep link", () => {
     expect(stored).toContain(plan.id);
     expect(stored).toContain(type.key);
   });
+
+  it("keeps the rooms edited in the plan editor instead of the published plan", async () => {
+    const { type, plan } = await planQuery();
+    const { editRoom } = await import("@/lib/plans/plan-edit");
+    const { planSeed } = await import("@/lib/plans/plan-handoff");
+    // The figures the editor's "Open in the estimator" link carries.
+    const edited = editRoom(plan, 0, { lengthM: plan.rooms[0].lengthM + 4 });
+    const patch = planSeed(edited, "NG");
+    const published = planSeed(plan, "NG");
+    expect(patch.building_length).not.toBe(published.building_length);
+    localStorage.setItem(
+      "frelux_draft_build_to_roof",
+      JSON.stringify({
+        savedAt: new Date().toISOString(),
+        data: { project_name: "Old draft house", building_length: 99 },
+      }),
+    );
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: "/build-to-roof-estimator",
+            search: `?plan=${plan.id}&type=${type.key}`,
+            state: { mathematicalElevationPatch: patch },
+          },
+        ]}
+      >
+        <BuildToRoofEstimator />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByDisplayValue(plan.preset.label)).toBeTruthy();
+    expect(
+      (await screen.findAllByDisplayValue(String(patch.building_length))).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryAllByDisplayValue(String(published.building_length)),
+    ).toHaveLength(0);
+    expect(screen.queryByDisplayValue("Old draft house")).toBeNull();
+  });
 });

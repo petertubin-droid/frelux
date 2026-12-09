@@ -483,7 +483,6 @@ export default function BuildToRoofEstimator({
     [search, marketCode],
   );
   const { setBuilding } = useBuildingSize();
-  const sharedBuilding = useBuildingSize();
   const typology = useMemo(
     () => getConstructionTypology(marketCode),
     [marketCode],
@@ -705,7 +704,16 @@ export default function BuildToRoofEstimator({
   useEffect(() => {
     if (!planInUrl) return;
     const seed = planSeedFromSearch(`?${search}`, marketCode);
-    setInput((prev) => ({ ...prev, ...seed }));
+    // Rooms edited in the plan editor arrive as router state alongside the
+    // plan id. The patch effect above applies them first in the same commit,
+    // so the published seed must not be laid back over them here: the edited
+    // figures win, and the seed only fills what the edit did not carry.
+    const carried = (
+      location.state as {
+        mathematicalElevationPatch?: Partial<BuildToRoofInput>;
+      } | null
+    )?.mathematicalElevationPatch;
+    setInput((prev) => ({ ...prev, ...seed, ...(carried ?? {}) }));
     setSelectedPresetId(planInUrl.id);
     rememberSelectedPlan({
       planId: planInUrl.id,
@@ -1058,10 +1066,10 @@ export default function BuildToRoofEstimator({
   // blockwork, plastering, tiling and paint engines measure the same house.
   useEffect(() => {
     if (!planInUrl) return;
-    sharedBuilding.setBuilding(
-      createAppliedBuildingFromPreset(planInUrl.preset, "meters"),
-    );
-  }, [planInUrl, sharedBuilding]);
+    // setBuilding is stable. Depending on the whole context value re-ran this
+    // every time the building it had just set changed, without end.
+    setBuilding(createAppliedBuildingFromPreset(planInUrl.preset, "meters"));
+  }, [planInUrl, setBuilding]);
 
   return (
     <SubscriptionGate feature="build_to_roof_estimator">

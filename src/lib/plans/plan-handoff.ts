@@ -9,6 +9,7 @@
  */
 
 import { findBuildingTypeProgramme } from "@/lib/measurement/building-type-catalogue";
+import { presetBuildToRoofPatch } from "@/lib/measurement/template-engine-inputs";
 import {
   buildPlanSpecifications,
   type PlanSpecification,
@@ -87,11 +88,11 @@ export function planSeedFromSearch(
   building_width?: number;
   number_of_floors?: number;
   floor_to_floor_height?: number;
-  roof_pitch?: number;
+  roof_pitch_degrees?: number;
   roof_type?: "gable" | "hip" | "flat";
   internal_wall_length?: number;
 } {
-  return planSeed(planFromSearch(search, marketCode));
+  return planSeed(planFromSearch(search, marketCode), marketCode);
 }
 
 export function planSeedFromQuery(marketCode: string): {
@@ -100,39 +101,50 @@ export function planSeedFromQuery(marketCode: string): {
   building_width?: number;
   number_of_floors?: number;
   floor_to_floor_height?: number;
-  roof_pitch?: number;
+  roof_pitch_degrees?: number;
   roof_type?: "gable" | "hip" | "flat";
   internal_wall_length?: number;
 } {
-  return planSeed(planFromLocation(marketCode));
+  return planSeed(planFromLocation(marketCode), marketCode);
 }
 
-/** The estimator's opening state for a resolved plan. */
-function planSeed(plan: PlanSpecification | null): {
+/**
+ * The estimator's opening state for a resolved plan. The plan editor hands an
+ * edited plan over through this too, so an unedited plan opens with the same
+ * figures from either place.
+ */
+export function planSeed(
+  plan: PlanSpecification | null,
+  marketCode: string,
+): {
   project_name?: string;
   building_length?: number;
   building_width?: number;
   number_of_floors?: number;
   floor_to_floor_height?: number;
-  roof_pitch?: number;
+  roof_pitch_degrees?: number;
   roof_type?: "gable" | "hip" | "flat";
   internal_wall_length?: number;
 } {
   if (!plan) return {};
-  const roof = planRoofInput(plan);
-  const internal = plan.walls.find((wall) => wall.kind === "internal");
+  // The same mapping the plan editor hands over, so opening a plan and opening
+  // it unedited from the editor give the estimator identical figures. It reads
+  // the storey height the walls are built to (not one room's ceiling), the
+  // pitch on the field the engine actually prices (roof_pitch_degrees; a
+  // roof_pitch key was silently ignored), and the partition run per storey.
+  const mapped = presetBuildToRoofPatch(plan.preset, marketCode, "m");
   return {
     project_name: plan.preset.label,
-    building_length: parseFloat(plan.footprint.lengthM.toFixed(1)),
-    building_width: parseFloat(plan.footprint.widthM.toFixed(1)),
-    number_of_floors: plan.storeys,
-    floor_to_floor_height: parseFloat(
-      (plan.rooms[0]?.ceilingHeightM ?? 3).toFixed(1),
-    ),
-    roof_pitch: roof.pitchDeg,
-    roof_type: roof.roofType,
-    ...(internal && internal.lengthM > 0
-      ? { internal_wall_length: parseFloat(internal.lengthM.toFixed(1)) }
+    // The footprint as drawn: the template mapping re-derives a rectangle
+    // from area, which is not the plan the visitor is looking at.
+    building_length: parseFloat(plan.footprint.lengthM.toFixed(2)),
+    building_width: parseFloat(plan.footprint.widthM.toFixed(2)),
+    number_of_floors: mapped.number_of_floors,
+    floor_to_floor_height: mapped.floor_to_floor_height,
+    roof_pitch_degrees: mapped.roof_pitch_degrees,
+    roof_type: mapped.roof_type as "gable" | "hip" | "flat",
+    ...(mapped.internal_wall_length > 0
+      ? { internal_wall_length: mapped.internal_wall_length }
       : {}),
   };
 }

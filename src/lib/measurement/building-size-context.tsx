@@ -115,12 +115,17 @@ export function BuildingSizeProvider({ children }: { children: ReactNode }) {
  * Read the shared building. Returns an inert value outside a provider so a tool
  * rendered in isolation keeps working instead of throwing.
  */
+/**
+ * One inert value, not a fresh object per render: a page that lists
+ * setBuilding in an effect's dependencies would otherwise re-run that effect on
+ * every render and never settle.
+ */
+const INERT_BUILDING_SIZE: BuildingSizeValue = {
+  building: null,
+  setBuilding: () => {},
+  clear: () => {},
+};
+
 export function useBuildingSize(): BuildingSizeValue {
-  return (
-    useContext(BuildingSizeContext) ?? {
-      building: null,
-      setBuilding: () => {},
-      clear: () => {},
-    }
-  );
+  return useContext(BuildingSizeContext) ?? INERT_BUILDING_SIZE;
 }

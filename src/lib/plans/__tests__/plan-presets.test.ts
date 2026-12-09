@@ -1,3 +1,4 @@
+import { presetBuildToRoofPatch } from "@/lib/measurement/template-engine-inputs";
 /**
  * The six design plans, held to the catalogue and to the engines.
  *
@@ -120,11 +121,15 @@ describe("design plans", () => {
     expect(seed.building_length).toBeCloseTo(plan.footprint.lengthM, 0);
     expect(seed.building_width).toBeCloseTo(plan.footprint.widthM, 0);
     expect(seed.number_of_floors).toBe(plan.storeys);
-    expect(seed.floor_to_floor_height).toBeCloseTo(
-      plan.rooms[0].ceilingHeightM,
-      1,
-    );
+    // The storey height the walls are built to, not one room's ceiling, and
+    // the pitch on the field the engine prices: a roof_pitch key was ignored.
+    expect(seed.floor_to_floor_height).toBeCloseTo(plan.preset.wallHeightM, 2);
     expect(seed.roof_type).toBe(planRoofInput(plan).roofType);
+    expect(seed.roof_pitch_degrees).toBe(planRoofInput(plan).pitchDeg);
+    expect(seed).not.toHaveProperty("roof_pitch");
+    // Opening a plan and opening it unedited from the editor agree.
+    const mapped = presetBuildToRoofPatch(plan.preset, "NG", "m");
+    expect(seed.internal_wall_length).toBe(mapped.internal_wall_length);
     window.history.replaceState({}, "", "/");
     // No plan in the URL means no seed: the estimator keeps its own defaults.
     expect(planSeedFromQuery("NG")).toEqual({});

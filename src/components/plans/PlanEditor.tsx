@@ -34,6 +34,7 @@ import {
 } from "@/lib/plans/preset-document";
 import { DraftNumberField } from "./DraftNumberField";
 import { presetBuildToRoofPatch } from "@/lib/measurement/template-engine-inputs";
+import { planSeed } from "@/lib/plans/plan-handoff";
 import { useMarket } from "@/lib/international/market-context";
 import { planCurrencySymbol } from "@/lib/plans/plan-pricing";
 import {
@@ -129,11 +130,12 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
 
   // The estimator reads a preset, so the edited rooms are handed over as the
   // patch that seeds it: what the visitor measured here is what gets priced.
-  const handoff = presetBuildToRoofPatch(
-    edited.preset,
-    marketCode,
-    "m",
-  ) as Record<string, unknown>;
+  const handoff = {
+    ...presetBuildToRoofPatch(edited.preset, marketCode, "m"),
+    // The drawn footprint, storey height and roof, exactly as the plan link
+    // seeds them, so the published values are not laid back over the edit.
+    ...planSeed(edited, marketCode),
+  } as Record<string, unknown>;
 
   return (
     <div className="mt-4 space-y-4 border-t border-border pt-4 dark:border-white/10">
