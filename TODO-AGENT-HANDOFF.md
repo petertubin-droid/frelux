@@ -179,6 +179,58 @@ GROUP BY scan_confidence;
 
 - 2026-11 UI & Theme Configuration update: added administrative toggle switches for the mobile bottom navigation bar and the floating AI live chat assistant widget in Admin Settings and Admin AI Settings (both defaulted to toggled off). Updated website default visual mode from dark to light mode across theme provider, pre-paint inline script in index.html, and admin theme unmount restoration.
 
+## AdSense gaps, AI guard coverage and the live deploy state (2026-12-09)
+
+**Live state, verified against the project, not the repo:** 843 of 843 migrations
+applied (the two outstanding were `20261208100000_plan_studio_presets.sql` and
+`20261208120000_feature_gates.sql`) and 100 of 100 edge functions deployed
+(`ai-studio` was the only stale one). Earlier numbers of 843 pending and 100
+undeployed came from a 401 on an expired Management API token and are wrong.
+`scripts/apply_pending_migrations.py` and `scripts/deploy_edge_functions.py` both
+compute pending state dynamically; use them, and note the deploy script preserves
+each function's existing `verify_jwt`, which a bare `supabase functions deploy`
+would not.
+
+**AI access, c33e04c4.** `paid-ai-guard` enforces the paid gate server-side
+through `serve-ai.ts` for nine functions, and `ai-building-estimation`,
+`ai-tv-console-extract` and `frelix-api` check paid status inline. Two
+user-facing photo tools, `count-vision` and `ai-envelope-detect`, honour
+`ai_enabled` but check no pass, so they stay free if `ai_access_mode` is ever set
+to paid. NOT FIXED ON PURPOSE: closing it forces a guest-access decision (free
+for anonymous visitors, or account-only), which is the owner's call. New
+`_shared/ai-switch.ts` gives the free public assistants the kill switch they were
+ignoring; `ai-livechat` and `support-chat` both use it and are deployed.
+
+**Sitemap, 65acda0f.** The test asserted `${SITE_URL}/market/<code>` where
+SITE_URL comes from `VITE_SITE_URL`, so it judged the environment: locally the
+netlify host against a sitemap naming freluxtools.com. It now checks every market
+landing page is present as an absolute URL in a `<loc>`, allowing the trailing
+slash Netlify treats as canonical. `public/sitemap.xml` regenerated: 2,654 URLs,
+up from 2,408.
+
+**Calculator guides, b75e7d07 and c686a26f.** The real thin-content count was 18
+pages, not 29: eleven already pass `guide={...}` into a shared shell and five are
+hub pages that list calculators. Rather than append JSX to pages of two and three
+thousand lines, `src/content/calculator-guides/registry.ts` maps a path to a
+guide and `GuideMount` renders it once in the public layout, lazy loaded. Seven
+guides are registered: tile cost, screeding cost, POP ceiling cost, roof
+covering, suspended slab and stair, timber frame, and wall finish.
+
+GOTCHA: the registry renders a guide for a path, so a page that also mounts
+`CalculatorGuideBlock` inline would show it twice. `registry.test.ts` reads the
+page sources and fails if that happens, and enforces 500 words and no em dashes
+on every registered guide.
+
+**Remaining: 11 pages.** Five hubs (painting, screeding, POP ceiling, tile,
+finishing) need introductory copy about choosing a calculator, not a guide. Six
+tool pages remain: `CostEstimator`, `SmartCalculator`, `ConversationalEstimator`,
+`ImageEstimator`, `JoineryMetalworkEstimator`, `VisualFinishingEstimator`. The
+AI-driven ones deserve their own treatment, since a generic guide under an image
+estimator is filler, which is the problem being solved.
+
+Evidence: verified live for migration and deploy counts; CI green only for all
+code changes (tsc 0, 434/434 across guides, calculators and layout).
+
 ## Plan layout: no room below its floor (2026-12-08)
 
 The two layout-engine gaps left open in 62e59608 are closed. Both were drawing
