@@ -18,6 +18,7 @@ import {
   RATE_LIMITS,
 } from "../_shared/rate-limit.ts";
 import { serveWithCors } from "../_shared/serve.ts";
+import { aiSwitchedOff } from "../_shared/ai-switch.ts";
 import { getGeminiApiKey } from "../_shared/gemini.ts";
 
 const corsHeaders = {
@@ -130,6 +131,19 @@ When the knowledge base answers the question, use it and follow its figures. Whe
 serveWithCors(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
+  }
+
+  // The owner's global AI switch. This function is free to use, so it does not
+  // go through paid-ai-guard, and before this it kept calling Gemini with AI
+  // turned off.
+  if (await aiSwitchedOff()) {
+    return new Response(
+      JSON.stringify({ error: "The assistant is turned off right now." }),
+      {
+        status: 503,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
+    );
   }
 
   // Rate limit: per user/IP

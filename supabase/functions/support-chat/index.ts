@@ -18,6 +18,7 @@ import {
   RATE_LIMITS,
 } from "../_shared/rate-limit.ts";
 import { serveWithCors } from "../_shared/serve.ts";
+import { aiSwitchedOff } from "../_shared/ai-switch.ts";
 import { sanitizeAiProse } from "../_shared/ai-text-format.ts";
 
 const CORS = {
@@ -89,8 +90,7 @@ async function callGemini(
   history: Array<{ role: "user" | "model"; text: string }>,
 ): Promise<string> {
   const apiKey =
-    Deno.env.get("GEMINI_API_KEY") ||
-    Deno.env.get("GOOGLE_AI_API_KEY");
+    Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_AI_API_KEY");
   if (!apiKey) throw new Error("NO_API_KEY");
 
   const models = [
@@ -137,7 +137,10 @@ async function callGemini(
       return text.slice(0, 2000);
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
-      if (lastError.name === "TimeoutError" || lastError.name === "AbortError") {
+      if (
+        lastError.name === "TimeoutError" ||
+        lastError.name === "AbortError"
+      ) {
         throw lastError;
       }
       if (lastError.message.includes("404")) continue;
@@ -149,6 +152,15 @@ async function callGemini(
 
 serveWithCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+
+  // The owner's global AI switch: this chat is free to use, so it never touches
+  // paid-ai-guard, and it was spending tokens with AI switched off.
+  if (await aiSwitchedOff()) {
+    return new Response(
+      JSON.stringify({ error: "Support chat is turned off right now." }),
+      { status: 503, headers: { "Content-Type": "application/json", ...CORS } },
+    );
+  }
   if (req.method !== "POST") {
     return json(405, { error: "POST only." });
   }
