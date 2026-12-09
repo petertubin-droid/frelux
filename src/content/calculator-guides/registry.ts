@@ -1,9 +1,12 @@
 import type { CalculatorGuide } from "@/components/calculators/CalculatorGuideBlock";
 
+import { finishEstimatorGuide } from "./finish-estimator";
 import { popCeilingCostEstimatorGuide } from "./pop-ceiling-cost-estimator";
 import { roofCoveringCostEstimatorGuide } from "./roof-covering-cost-estimator";
 import { screedingCostEstimatorGuide } from "./screeding-cost-estimator";
+import { suspendedSlabStairCalculatorGuide } from "./suspended-slab-stair-calculator";
 import { tileCostEstimatorGuide } from "./tile-cost-estimator";
+import { timberFrameEstimatorGuide } from "./timber-frame-estimator";
 
 /**
  * Guides rendered by path, for pages that do not mount the block themselves.
@@ -24,6 +27,9 @@ export const CALCULATOR_GUIDES_BY_PATH: Record<string, CalculatorGuide> = {
   "/pop-ceiling-cost-estimator": popCeilingCostEstimatorGuide,
   "/roof-covering-estimator": roofCoveringCostEstimatorGuide,
   "/roof-covering-calculator": roofCoveringCostEstimatorGuide,
+  "/suspended-slab-stair-calculator": suspendedSlabStairCalculatorGuide,
+  "/timber-frame-estimator": timberFrameEstimatorGuide,
+  "/finish-estimator": finishEstimatorGuide,
 };
 
 /** Normalise a path so a trailing slash finds the same guide. */

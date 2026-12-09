@@ -14,6 +14,9 @@ const PAGE_FOR_PATH: Record<string, string> = {
   "/pop-ceiling-cost-estimator": "PopCeilingCostEstimator",
   "/roof-covering-estimator": "RoofCoveringCalculator",
   "/roof-covering-calculator": "RoofCoveringCalculator",
+  "/suspended-slab-stair-calculator": "SuspendedSlabStairCalculator",
+  "/timber-frame-estimator": "TimberFrameEstimator",
+  "/finish-estimator": "FinishEstimator",
 };
 
 const words = (text: string) => (text.match(/[A-Za-z0-9']+/g) ?? []).length;
