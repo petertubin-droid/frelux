@@ -19,6 +19,7 @@ import { readdirSync, writeFileSync, mkdirSync } from "fs";
 import { join, dirname } from "path";
 import { pathToFileURL } from "url";
 import type { CalculatorGuide } from "@/components/calculators/CalculatorGuideBlock";
+import { CALCULATOR_GUIDES_BY_PATH } from "../src/content/calculator-guides/registry";
 
 /**
  * Guide slug → the route that renders it on first paint.
@@ -76,7 +77,26 @@ export const GUIDE_ROUTES: Record<string, string> = {
   "window-blinds-estimator": "/window-blind-calculator",
 };
 
-export const TAB_ONLY_GUIDES = new Set(["painting-estimator", "tyrolene-estimator"]);
+export const TAB_ONLY_GUIDES = new Set([
+  "painting-estimator",
+  "tyrolene-estimator",
+]);
+
+/**
+ * Guides the layout mounts by path (src/content/calculator-guides/registry.ts)
+ * rather than the page mounting the block itself: slug → every route that
+ * renders it. They ship in the static HTML of those routes exactly like the
+ * inline guides, so a registry guide is never left out of the served page.
+ */
+export const REGISTRY_GUIDE_ROUTES: Record<string, string[]> = Object.entries(
+  CALCULATOR_GUIDES_BY_PATH,
+).reduce<Record<string, string[]>>((acc, [path, guide]) => {
+  (acc[guide.slug] ??= []).push(path);
+  return acc;
+}, {});
+
+/** The registry module itself is not a guide. */
+export const GUIDE_SUPPORT_FILES = new Set(["registry.ts"]);
 
 const esc = (value: string) =>
   String(value ?? "")
@@ -112,7 +132,9 @@ export function guideToHtml(guide: CalculatorGuide): string {
     `<h3>How it works</h3>${how}` +
     `<h3>Worked example</h3><p>${esc(guide.workedExample.intro)}</p><ol>${steps}</ol>` +
     `<p><strong>${esc(guide.workedExample.result)}</strong></p>` +
-    (guide.workedExample.note ? `<p>${esc(guide.workedExample.note)}</p>` : "") +
+    (guide.workedExample.note
+      ? `<p>${esc(guide.workedExample.note)}</p>`
+      : "") +
     `<h3>Coverage figures</h3><table><caption>${esc(guide.ratioTable.caption)}</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>` +
     (faqs ? `<h3>Questions people ask</h3>${faqs}` : "") +
     (guide.limits ? `<p>${esc(guide.limits)}</p>` : "") +
@@ -123,7 +145,12 @@ export function guideToHtml(guide: CalculatorGuide): string {
 async function main() {
   const dir = join(process.cwd(), "src/content/calculator-guides");
   const files = readdirSync(dir)
-    .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
+    .filter(
+      (f) =>
+        f.endsWith(".ts") &&
+        !f.endsWith(".test.ts") &&
+        !GUIDE_SUPPORT_FILES.has(f),
+    )
     .sort();
   const html: Record<string, string> = {};
   const faqs: Record<string, { question: string; answer: string }[]> = {};
@@ -136,13 +163,20 @@ async function main() {
     );
     if (!guide) continue;
     if (TAB_ONLY_GUIDES.has(guide.slug)) continue;
-    const route = GUIDE_ROUTES[guide.slug];
-    if (!route) {
+    const routes = GUIDE_ROUTES[guide.slug]
+      ? [GUIDE_ROUTES[guide.slug]]
+      : (REGISTRY_GUIDE_ROUTES[guide.slug] ?? []);
+    if (routes.length === 0) {
       unmapped.push(guide.slug);
       continue;
     }
-    html[route] = guideToHtml(guide);
-    faqs[route] = guide.faqs.map((f) => ({ question: f.question, answer: f.answer }));
+    for (const route of routes) {
+      html[route] = guideToHtml(guide);
+      faqs[route] = guide.faqs.map((f) => ({
+        question: f.question,
+        answer: f.answer,
+      }));
+    }
   }
   if (unmapped.length) {
     // A new guide with no route would silently never reach the static HTML.
