@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
+
+const GuideMount = lazy(() => import("@/components/calculators/GuideMount"));
 import HowManyAnswer from "@/components/seo/HowManyAnswer";
 import { BuildingSizeProvider } from "@/lib/measurement/building-size-context";
 import { PriceBookProvider } from "@/lib/pricing/price-book-context";
@@ -857,6 +859,9 @@ export default function Layout() {
               </Suspense>
             )}
             <Outlet />
+            <Suspense fallback={null}>
+              <GuideMount />
+            </Suspense>
             <HowManyAnswer />
             {shouldShowLayoutAd(location.pathname) && (
               <Suspense fallback={null}>
