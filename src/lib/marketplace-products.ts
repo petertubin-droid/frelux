@@ -334,9 +334,15 @@ export async function updateInquiryStatus(
 
 export interface AdminCreateSupplierListingParams {
   title: string;
+  /** A shop is a business customers visit: no single price, but hours and a phone. */
+  listing_kind?: ListingKind;
+  business_name?: string;
+  opening_hours?: string;
+  address?: string;
   category_id?: string;
   category_slug?: string;
-  price: number;
+  /** Required for a material, optional for a shop. */
+  price?: number;
   compare_at_price?: number;
   currency?: string;
   unit?: string;
@@ -396,7 +402,15 @@ export async function adminCreateSupplierListing(
   if (!currencyInput || !/^[A-Z]{3}$/.test(currencyInput)) {
     throw new Error("Choose the currency the price is quoted in.");
   }
-  if (!Number.isFinite(params.price) || params.price <= 0) {
+  const kind: ListingKind =
+    params.listing_kind === "shop" ? "shop" : "material";
+  if (kind === "shop" && !params.business_name?.trim()) {
+    throw new Error("Enter the shop's name.");
+  }
+  if (
+    kind === "material" &&
+    (!Number.isFinite(params.price) || (params.price ?? 0) <= 0)
+  ) {
     throw new Error("Enter a price above zero.");
   }
 
@@ -474,7 +488,12 @@ export async function adminCreateSupplierListing(
       title: params.title.trim(),
       description: params.description?.trim() || null,
       category_id: categoryId,
-      price: params.price,
+      listing_kind: kind,
+      business_name: params.business_name?.trim() || null,
+      opening_hours: params.opening_hours?.trim() || null,
+      contact_phone: params.contact_phone?.trim() || null,
+      address: params.address?.trim() || null,
+      price: kind === "shop" ? (params.price ?? null) : params.price,
       compare_at_price: params.compare_at_price || null,
       currency: currencyInput,
       negotiable: false,

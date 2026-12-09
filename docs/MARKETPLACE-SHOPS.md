@@ -1,6 +1,6 @@
 # Marketplace: shops, photographs, pagination
 
-State: **shipped** (migration applied, code pushed). Last touched 9 December 2026.
+State: **complete**. Migration applied, both follow-up items closed. Last touched 9 December 2026.
 
 ## The three defects this closed
 
@@ -57,3 +57,28 @@ URL as `?page=N` next to `?tab=products&kind=shop`.
   listing.
 - No end-to-end upload test against the live bucket: the policy is verified in
   the database, and the field is unit tested with the storage call mocked.
+
+## Closed follow-ups (9 December 2026)
+
+**The admin supplier modal creates shops too.** It opens with a kind switch,
+"A material" or "A shop", because the two carry different fields. Choosing a
+shop swaps the price for a typical price (optional), asks for opening hours
+(required) and a shop address, and names the supplier field "Shop Name". The
+insert writes `listing_kind`, `business_name`, `opening_hours`, `address` and
+`contact_phone`, and `adminCreateSupplierListing` refuses a shop with no name or
+a material with no price, so the rule holds even if a caller skips the form.
+
+**A shop has its own edit screen.** `/marketplace/shops/:id/edit/`
+(`src/pages/marketplace/EditShop.tsx`) asks only a shop's questions: name,
+opening hours, the phone a customer calls, city, address, what it sells,
+description and photographs through the same picker. It refuses a listing that
+is not a shop and a shop owned by another account, so a material can never be
+saved through it. My Listings shows "Edit shop" next to a shop and keeps the
+material row for materials.
+
+## What is still not built
+
+- A shop cannot set a price list or individual products inside the shop. Its
+  materials are separate listings owned by the same account.
+- Shop listings are moderated on the same Admin Marketplace screen as materials;
+  the kind is not shown in that table yet.

@@ -503,6 +503,7 @@ const AdminRewards = lazy(() => import("@/pages/admin/AdminRewards"));
 const AdminCreditsAds = lazy(() => import("@/pages/admin/AdminCreditsAds"));
 const CreditsPage = lazy(() => import("@/pages/Credits"));
 const PostProduct = lazy(() => import("@/pages/marketplace/PostProduct"));
+const EditShop = lazy(() => import("@/pages/marketplace/EditShop"));
 const ProductDetail = lazy(() => import("@/pages/marketplace/ProductDetail"));
 const MyProducts = lazy(() => import("@/pages/marketplace/MyProducts"));
 const PromoteProduct = lazy(() => import("@/pages/marketplace/PromoteProduct"));
@@ -1950,6 +1951,7 @@ export default function App() {
                             path="products/post"
                             element={<PostProduct />}
                           />
+                          <Route path="shops/:id/edit" element={<EditShop />} />
                           <Route path="products/my" element={<MyProducts />} />
                           <Route
                             path="supplier-portal"

@@ -280,6 +280,14 @@ export default function MyProducts() {
                     >
                       {product.title}
                     </Link>
+                    {product.listing_kind === "shop" ? (
+                      <Link
+                        to={`/marketplace/shops/${product.id}/edit/`}
+                        className="ml-2 text-xs font-semibold text-brand-purple hover:underline"
+                      >
+                        Edit shop
+                      </Link>
+                    ) : null}
                     <p className="mt-0.5 text-sm font-bold text-brand-purple">
                       {listingPriceText(product)}
                     </p>
@@ -296,7 +304,13 @@ export default function MyProducts() {
                       >
                         {PRODUCT_STATUS_LABELS[product.status]}
                       </span>
-                      <span>{PRODUCT_CONDITION_LABELS[product.condition]}</span>
+                      {product.listing_kind === "shop" ? (
+                        <span>Shop</span>
+                      ) : (
+                        <span>
+                          {PRODUCT_CONDITION_LABELS[product.condition]}
+                        </span>
+                      )}
                       <span>· {product.view_count} views</span>
                       <span>· {product.inquiry_count} inquiries</span>
                     </div>

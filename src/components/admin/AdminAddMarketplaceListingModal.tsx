@@ -101,6 +101,11 @@ export default function AdminAddMarketplaceListingModal({
 
   // Product & pricing
   const [title, setTitle] = useState("");
+  const [listingKind, setListingKind] = useState<"material" | "shop">(
+    "material",
+  );
+  const [openingHours, setOpeningHours] = useState("");
+  const [shopAddress, setShopAddress] = useState("");
   const [description, setDescription] = useState("");
   const [brand, setBrand] = useState("");
   const [price, setPrice] = useState("");
@@ -162,7 +167,10 @@ export default function AdminAddMarketplaceListingModal({
       toastError("Listing title is required");
       return;
     }
-    if (!price || isNaN(parseFloat(price)) || parseFloat(price) <= 0) {
+    if (
+      listingKind === "material" &&
+      (!price || isNaN(parseFloat(price)) || parseFloat(price) <= 0)
+    ) {
       toastError("Please enter a valid price");
       return;
     }
@@ -174,6 +182,10 @@ export default function AdminAddMarketplaceListingModal({
       toastError("Choose the currency the price is quoted in");
       return;
     }
+    if (listingKind === "shop" && !openingHours.trim()) {
+      toastError("Say when the shop is open, so a customer knows when to come");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -181,7 +193,11 @@ export default function AdminAddMarketplaceListingModal({
         title: title.trim(),
         category_id: categoryId || undefined,
         category_slug: categorySlug,
-        price: parseFloat(price),
+        listing_kind: listingKind,
+        business_name: listingKind === "shop" ? supplierName.trim() : undefined,
+        opening_hours: openingHours.trim() || undefined,
+        address: shopAddress.trim() || undefined,
+        price: price ? parseFloat(price) : undefined,
         compare_at_price: compareAtPrice
           ? parseFloat(compareAtPrice)
           : undefined,
@@ -220,7 +236,11 @@ export default function AdminAddMarketplaceListingModal({
         seo_description: seoDescription.trim() || undefined,
       });
 
-      toastSuccess("Supplier listing published to the marketplace");
+      toastSuccess(
+        listingKind === "shop"
+          ? "Shop published to the marketplace"
+          : "Supplier listing published to the marketplace",
+      );
       onSuccess?.();
       onClose();
     } catch (err: unknown) {
@@ -268,11 +288,98 @@ export default function AdminAddMarketplaceListingModal({
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+          {/* What is being added: goods a supplier sells, or a shop a customer
+              walks into. The two carry different fields, so the kind comes first. */}
+          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 dark:border-white/5">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+              <Building2 className="h-4 w-4 text-brand-purple" />
+              <span>What is being added?</span>
+            </h3>
+            <div
+              role="group"
+              aria-label="Listing kind"
+              className="mt-2 grid gap-2 sm:grid-cols-2"
+            >
+              {(
+                [
+                  {
+                    value: "material",
+                    label: "A material",
+                    detail: "Goods with a price, sold by a supplier",
+                  },
+                  {
+                    value: "shop",
+                    label: "A shop",
+                    detail:
+                      "A business customers visit, with hours and a phone",
+                  },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={listingKind === option.value}
+                  onClick={() => setListingKind(option.value)}
+                  className={`rounded-lg border px-3 py-2 text-left transition-colors ${
+                    listingKind === option.value
+                      ? "border-brand-purple bg-brand-purple/10"
+                      : "border-border hover:bg-muted dark:border-white/10"
+                  }`}
+                >
+                  <span className="block text-xs font-bold text-foreground">
+                    {option.label}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                    {option.detail}
+                  </span>
+                </button>
+              ))}
+            </div>
+            {listingKind === "shop" && (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    className="text-xs font-medium text-foreground"
+                    htmlFor={`${fieldId}-opening-hours`}
+                  >
+                    Opening hours *
+                  </label>
+                  <input
+                    id={`${fieldId}-opening-hours`}
+                    value={openingHours}
+                    onChange={(e) => setOpeningHours(e.target.value)}
+                    placeholder="Mon to Sat, 8am to 6pm"
+                    className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                  />
+                </div>
+                <div>
+                  <label
+                    className="text-xs font-medium text-foreground"
+                    htmlFor={`${fieldId}-shop-address`}
+                  >
+                    Shop address
+                  </label>
+                  <input
+                    id={`${fieldId}-shop-address`}
+                    value={shopAddress}
+                    onChange={(e) => setShopAddress(e.target.value)}
+                    placeholder="12 Aba Road, Port Harcourt"
+                    className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Section 1: Category & Material Category */}
           <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
             <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
               <Package className="h-4 w-4 text-brand-purple" />
-              <span>1. Material Category</span>
+              <span>
+                {listingKind === "shop"
+                  ? "1. Shop Category"
+                  : "1. Material Category"}
+              </span>
             </h3>
 
             <div className="grid gap-3 sm:grid-cols-2">
