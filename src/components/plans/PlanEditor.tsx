@@ -27,14 +27,20 @@ import {
   PLAN_ROOM_MAX_M,
   PLAN_ROOM_MIN_M,
 } from "@/lib/plans/plan-edit";
+import {
+  PRESET_MIN_SERVICE_ROOM_M,
+  minSideForRoom,
+  presetGridFor,
+} from "@/lib/plans/preset-document";
+import { DraftNumberField } from "./DraftNumberField";
 import { presetBuildToRoofPatch } from "@/lib/measurement/template-engine-inputs";
 import { useMarket } from "@/lib/international/market-context";
 import { planCurrencySymbol } from "@/lib/plans/plan-pricing";
 import {
   formatArea,
   formatLength,
+  CONVERSIONS,
   getStoredUnitSystem,
-  inputToMetres,
   inputUnitLabel,
   metresToInput,
 } from "@/lib/international/units-display";
@@ -69,6 +75,7 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
         widthM: edited.footprint.lengthM,
         depthM: edited.footprint.widthM,
         totalAreaM2: edited.floorAreaM2,
+        units: getStoredUnitSystem(),
       }),
     [edited],
   );
@@ -109,11 +116,14 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
    * typed number is converted on the way in. An imperial visitor typing 13 ft
    * stores 3.96 m rather than 13 m.
    */
-  const set = (index: number, key: "lengthM" | "widthM", raw: string) => {
-    const value = Number(raw);
-    if (!Number.isFinite(value)) return;
+  // Typed in the visitor's unit and stored in metres, without the 10 mm
+  // rounding of the shared converter: a size typed in feet is snapped to the
+  // inch instead, so 12 ft reads back as 12, not 11.98.
+  const set = (index: number, key: "lengthM" | "widthM", value: number) => {
+    const system = getStoredUnitSystem();
+    const metres = system === "imperial" ? value / CONVERSIONS.M_TO_FT : value;
     setEdited((current) =>
-      editRoom(current, index, { [key]: inputToMetres(value) }),
+      editRoom(current, index, { [key]: metres }, presetGridFor(system)),
     );
   };
 
@@ -134,9 +144,11 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
         <p className="text-xs text-muted-foreground">
           Rooms are measured in{" "}
           {getStoredUnitSystem() === "imperial" ? "feet" : "metres"},{" "}
-          {formatLength(PLAN_ROOM_MIN_M, getStoredUnitSystem())} to{" "}
-          {formatLength(PLAN_ROOM_MAX_M, getStoredUnitSystem())}, rounded to 50
-          mm.
+          {formatLength(PLAN_ROOM_MIN_M, getStoredUnitSystem())} (
+          {formatLength(PRESET_MIN_SERVICE_ROOM_M, getStoredUnitSystem())} for
+          corridors, stores and wet rooms) to{" "}
+          {formatLength(PLAN_ROOM_MAX_M, getStoredUnitSystem())}, rounded to{" "}
+          {getStoredUnitSystem() === "imperial" ? "the inch" : "50 mm"}.
         </p>
       </div>
 
@@ -235,17 +247,12 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
                     {room.name} length in{" "}
                     {inputUnitLabel() === "ft" ? "feet" : "metres"}
                   </label>
-                  <input
+                  <DraftNumberField
                     id={`len-${edited.id}-${room.index}`}
-                    type="number"
-                    inputMode="decimal"
-                    step={inputUnitLabel() === "ft" ? 0.25 : 0.05}
-                    min={metresToInput(PLAN_ROOM_MIN_M)}
+                    min={metresToInput(minSideForRoom(room))}
                     max={metresToInput(PLAN_ROOM_MAX_M)}
                     value={metresToInput(room.lengthM)}
-                    onChange={(event) =>
-                      set(room.index, "lengthM", event.target.value)
-                    }
+                    onCommit={(value) => set(room.index, "lengthM", value)}
                     className="w-20 rounded border border-border bg-background px-2 py-1 tabular-nums text-foreground"
                   />
                 </td>
@@ -257,17 +264,12 @@ export default function PlanEditor({ plan, marketCode }: PlanEditorProps) {
                     {room.name} width in{" "}
                     {inputUnitLabel() === "ft" ? "feet" : "metres"}
                   </label>
-                  <input
+                  <DraftNumberField
                     id={`wid-${edited.id}-${room.index}`}
-                    type="number"
-                    inputMode="decimal"
-                    step={inputUnitLabel() === "ft" ? 0.25 : 0.05}
-                    min={metresToInput(PLAN_ROOM_MIN_M)}
+                    min={metresToInput(minSideForRoom(room))}
                     max={metresToInput(PLAN_ROOM_MAX_M)}
                     value={metresToInput(room.widthM)}
-                    onChange={(event) =>
-                      set(room.index, "widthM", event.target.value)
-                    }
+                    onCommit={(value) => set(room.index, "widthM", value)}
                     className="w-20 rounded border border-border bg-background px-2 py-1 tabular-nums text-foreground"
                   />
                 </td>

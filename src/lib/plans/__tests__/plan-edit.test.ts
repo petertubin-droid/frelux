@@ -10,6 +10,7 @@ import {
   PLAN_ROOM_MAX_M,
   PLAN_ROOM_MIN_M,
 } from "@/lib/plans/plan-edit";
+import { minSideForRoom } from "@/lib/plans/preset-document";
 import { doorSchedule, doorsForRoom } from "@/lib/plans/circulation";
 
 const programme = findBuildingTypeProgramme("3br-bungalow");
@@ -135,8 +136,10 @@ describe("editing a plan", () => {
     expect(clampRoomDimension(999)).toBe(PLAN_ROOM_MAX_M);
     expect(clampRoomDimension(Number.NaN)).toBe(PLAN_ROOM_MIN_M);
     expect(clampRoomDimension(3.03)).toBe(3.05);
+    // A room is held to its own floor: 1.5 m habitable, 1 m for a corridor,
+    // store or wet room.
     const edited = editRoom(published, 0, { lengthM: 0.1 });
-    expect(edited.rooms[0].lengthM).toBe(PLAN_ROOM_MIN_M);
+    expect(edited.rooms[0].lengthM).toBe(minSideForRoom(published.rooms[0]));
   });
 
   it("lists every room, marking circulation", () => {

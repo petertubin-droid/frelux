@@ -31,6 +31,12 @@ import { planPrices } from "@/lib/plans/plan-pricing";
 import { marketSampleResolver } from "@/lib/home/market-sample-rates";
 import type { SampleRateResolver } from "@/lib/home/bungalow-sample";
 import { planSvg } from "@/lib/plans/plan-svg";
+import {
+  CONVERSIONS,
+  formatArea,
+  formatLength,
+  getStoredUnitSystem,
+} from "@/lib/international/units-display";
 import PlanEditor from "./PlanEditor";
 
 const TIER_STYLE: Record<PlanTier, string> = {
@@ -49,6 +55,12 @@ interface Props {
 
 export default function PlanGallery({ plans, typeKey }: Props) {
   const { marketCode } = useMarket();
+  // Sizes follow the visitor's measurement setting, the same one the plan
+  // editor and Plan Studio read. Plans are stored in metres; an imperial
+  // visitor reads feet and square feet.
+  const system = getStoredUnitSystem();
+  const area = (m2: number) => formatArea(m2, system);
+  const length = (m: number) => formatLength(m, system);
   // The market's recorded prices, read once per market. Until they arrive the
   // bundled book answers, which is what the prerendered HTML carries.
   const [rates, setRates] = useState<SampleRateResolver | null>(null);
@@ -128,7 +140,9 @@ export default function PlanGallery({ plans, typeKey }: Props) {
                     </p>
                     <p className="mt-0.5 text-[11px] text-muted-foreground">
                       {price
-                        ? `${formatByCode(price.perM2, price.currency)} per m²`
+                        ? system === "imperial"
+                          ? `${formatByCode(price.perM2 / CONVERSIONS.M2_TO_FT2, price.currency)} per ft²`
+                          : `${formatByCode(price.perM2, price.currency)} per m²`
                         : "this market has no book yet"}
                     </p>
                   </div>
@@ -143,6 +157,7 @@ export default function PlanGallery({ plans, typeKey }: Props) {
                       widthM: plan.footprint.lengthM,
                       depthM: plan.footprint.widthM,
                       totalAreaM2: plan.floorAreaM2,
+                      units: system,
                     }),
                   }}
                 />
@@ -152,17 +167,17 @@ export default function PlanGallery({ plans, typeKey }: Props) {
                     {
                       icon: SquareStack,
                       label: "Floor",
-                      value: `${plan.floorAreaM2} m²`,
+                      value: area(plan.floorAreaM2),
                     },
                     {
                       icon: Ruler,
                       label: "Footprint",
-                      value: `${plan.footprint.lengthM} × ${plan.footprint.widthM} m`,
+                      value: `${length(plan.footprint.lengthM)} × ${length(plan.footprint.widthM)}`,
                     },
                     {
                       icon: BedDouble,
                       label: "Rooms",
-                      value: `${plan.roomCount} + ${plan.circulationAreaM2} m² circulation`,
+                      value: `${plan.roomCount} + ${area(plan.circulationAreaM2)} circulation`,
                     },
                     {
                       icon: DoorOpen,
@@ -215,8 +230,8 @@ export default function PlanGallery({ plans, typeKey }: Props) {
                                 {room.quantity > 1 ? ` × ${room.quantity}` : ""}
                               </span>
                               <span className="tabular-nums text-muted-foreground">
-                                {room.lengthM} × {room.widthM} m · {room.areaM2}{" "}
-                                m²
+                                {length(room.lengthM)} × {length(room.widthM)} ·{" "}
+                                {area(room.areaM2)}
                               </span>
                             </li>
                           ))}
@@ -232,7 +247,8 @@ export default function PlanGallery({ plans, typeKey }: Props) {
                               key={wall.kind}
                               className="mt-1 text-muted-foreground"
                             >
-                              {wall.lengthM} m {wall.kind}, {wall.material}
+                              {length(wall.lengthM)} {wall.kind},{" "}
+                              {wall.material}
                             </p>
                           ))}
                         </div>
@@ -245,8 +261,11 @@ export default function PlanGallery({ plans, typeKey }: Props) {
                               key={opening.code}
                               className="mt-1 text-muted-foreground"
                             >
-                              {opening.code} {opening.label}, {opening.widthMm}{" "}
-                              × {opening.heightMm} mm × {opening.quantity}
+                              {opening.code} {opening.label},{" "}
+                              {system === "imperial"
+                                ? `${Math.round((opening.widthMm / 25.4) * 10) / 10} × ${Math.round((opening.heightMm / 25.4) * 10) / 10} in`
+                                : `${opening.widthMm} × ${opening.heightMm} mm`}{" "}
+                              × {opening.quantity}
                             </p>
                           ))}
                         </div>

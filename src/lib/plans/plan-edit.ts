@@ -8,21 +8,43 @@
  * the rooms back to the assembler the catalogue uses.
  */
 
-import { rebuildPlan, type PlanRoom, type PlanSpecification } from "./plan-presets";
+import {
+  rebuildPlan,
+  type PlanRoom,
+  type PlanSpecification,
+} from "./plan-presets";
 import { planPrice, type PlanPrice } from "./plan-pricing";
+import {
+  PRESET_GRID_M,
+  PRESET_MAX_ROOM_M,
+  minSideForRoom,
+  snapToGrid,
+} from "./preset-document";
 
 /** The smallest and largest dimension a visitor may type, in metres. */
 export const PLAN_ROOM_MIN_M = 1.5;
-export const PLAN_ROOM_MAX_M = 12;
+/**
+ * The longest side an edit accepts: the plan document's single-room limit.
+ * 12 m refused the halls, sales floors and wards the catalogue itself draws.
+ */
+export const PLAN_ROOM_MAX_M = PRESET_MAX_ROOM_M;
 
 /** Round to 50 mm, the way the plans are drawn. */
 export const roundToHalf = (value: number) => Math.round(value * 20) / 20;
 
-export function clampRoomDimension(value: number): number {
-  if (!Number.isFinite(value)) return PLAN_ROOM_MIN_M;
-  return roundToHalf(
-    Math.min(PLAN_ROOM_MAX_M, Math.max(PLAN_ROOM_MIN_M, value)),
-  );
+/**
+ * Hold a typed side to the room's own floor and the single-room maximum, on
+ * the drafting grid. `min` is the room's floor (1 m for a corridor, store or
+ * WC; 1.5 m for a habitable room); `grid` is the inch when the visitor types
+ * in feet, so 12 ft stays 12 ft.
+ */
+export function clampRoomDimension(
+  value: number,
+  min: number = PLAN_ROOM_MIN_M,
+  grid: number = PRESET_GRID_M,
+): number {
+  if (!Number.isFinite(value)) return min;
+  return snapToGrid(Math.min(PLAN_ROOM_MAX_M, Math.max(min, value)), grid);
 }
 
 /** One editable row: a placed room and the two numbers a visitor can change. */
@@ -61,17 +83,19 @@ export function editRoom(
   plan: PlanSpecification,
   index: number,
   change: { lengthM?: number; widthM?: number },
+  grid: number = PRESET_GRID_M,
 ): PlanSpecification {
   const rooms: PlanRoom[] = plan.rooms.map((room, position) => {
     if (position !== index) return room;
+    const min = minSideForRoom(room);
     const lengthM =
       change.lengthM === undefined
         ? room.lengthM
-        : clampRoomDimension(change.lengthM);
+        : clampRoomDimension(change.lengthM, min, grid);
     const widthM =
       change.widthM === undefined
         ? room.widthM
-        : clampRoomDimension(change.widthM);
+        : clampRoomDimension(change.widthM, min, grid);
     return {
       ...room,
       lengthM,

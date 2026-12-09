@@ -33,12 +33,16 @@ import {
 import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
 import PresetCanvas from "@/components/plans/PresetCanvas";
+import { DraftNumberField } from "@/components/plans/DraftNumberField";
 import { useSearchParams } from "react-router-dom";
 import { useSeo, useBreadcrumbJsonLd } from "@/lib/seo";
 import {
+  PRESET_MAX_CEILING_M,
   PRESET_MAX_ROOM_M,
-  PRESET_MIN_ROOM_M,
+  PRESET_MIN_CEILING_M,
   PRESET_WALLS,
+  minSideForRoom,
+  presetGridFor,
   PRESET_WALL_LABELS,
   addFloor,
   addOpening,
@@ -93,10 +97,11 @@ import FeatureGate from "@/components/entitlements/FeatureGate";
 import {
   formatArea,
   formatLength,
+  CONVERSIONS,
   getStoredUnitSystem,
-  inputToMetres,
   inputUnitLabel,
   metresToInput,
+  type UnitSystem,
 } from "@/lib/international/units-display";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
 import { rememberSelectedPlan } from "@/lib/plans/selected-plan-store";
@@ -115,6 +120,11 @@ function areaReadout(sqMetres: number): string {
   return system === "imperial"
     ? formatArea(sqMetres, system)
     : `${sqMetres.toFixed(2)} m²`;
+}
+
+/** A size typed in the visitor's unit, in metres, before grid snapping. */
+function typedToMetres(value: number, system: UnitSystem): number {
+  return system === "imperial" ? value / CONVERSIONS.M_TO_FT : value;
 }
 
 function lengthReadout(metres: number): string {
@@ -742,52 +752,41 @@ export default function PlanStudio() {
                     <div className="grid grid-cols-2 gap-2">
                       {(
                         [
-                          [
-                            "x",
-                            metresToInput(selected.x),
-                            `Left (${inputUnitLabel()})`,
-                          ],
-                          [
-                            "y",
-                            metresToInput(selected.y),
-                            `Top (${inputUnitLabel()})`,
-                          ],
-                          [
-                            "w",
-                            metresToInput(selected.w),
-                            `Width (${inputUnitLabel()})`,
-                          ],
-                          [
-                            "h",
-                            metresToInput(selected.h),
-                            `Depth (${inputUnitLabel()})`,
-                          ],
-                          ["size", lengthReadout(selected.w), "Drawn size"],
+                          ["x", selected.x, `Left (${inputUnitLabel()})`],
+                          ["y", selected.y, `Top (${inputUnitLabel()})`],
+                          ["w", selected.w, `Width (${inputUnitLabel()})`],
+                          ["h", selected.h, `Depth (${inputUnitLabel()})`],
                         ] as const
-                      ).map(([key, value, label]) => (
+                      ).map(([key, metres, label]) => (
                         <label key={key} className="block">
                           <span className="text-xs text-muted-foreground">
                             {label}
                           </span>
-                          <input
-                            type="number"
-                            step={inputUnitLabel() === "ft" ? 0.25 : 0.05}
+                          <DraftNumberField
                             min={
                               key === "x" || key === "y"
                                 ? 0
-                                : metresToInput(PRESET_MIN_ROOM_M)
+                                : metresToInput(minSideForRoom(selected))
                             }
-                            max={metresToInput(PRESET_MAX_ROOM_M)}
-                            value={value}
+                            max={metresToInput(
+                              key === "x" || key === "y"
+                                ? PRESET_MAX_ROOM_M * 10
+                                : PRESET_MAX_ROOM_M,
+                            )}
+                            value={metresToInput(metres)}
                             aria-label={label}
-                            onChange={(event) => {
-                              const next = Number(event.target.value);
-                              if (!Number.isFinite(next)) return;
-                              // Typed in the visitor's unit, stored in metres.
+                            onCommit={(next) => {
+                              // Typed in the visitor's unit, stored in metres
+                              // on that unit's grid: the inch for feet, so
+                              // 12 ft is stored as 12 ft and not 11.98.
+                              const system = getStoredUnitSystem();
                               commit((current) =>
-                                setRoomRect(current, selected.id, {
-                                  [key]: inputToMetres(next),
-                                }),
+                                setRoomRect(
+                                  current,
+                                  selected.id,
+                                  { [key]: typedToMetres(next, system) },
+                                  presetGridFor(system),
+                                ),
                               );
                             }}
                             className="mt-1 w-full rounded border border-border bg-background px-2 py-1 tabular-nums"
@@ -798,22 +797,38 @@ export default function PlanStudio() {
                           )}
                         </label>
                       ))}
+                      <div className="col-span-2">
+                        <span className="text-xs text-muted-foreground">
+                          Drawn size
+                        </span>
+                        <p
+                          className="mt-1 tabular-nums text-foreground"
+                          aria-label="Drawn size"
+                        >
+                          {lengthReadout(selected.w)} ×{" "}
+                          {lengthReadout(selected.h)} ·{" "}
+                          {areaReadout(selected.w * selected.h)}
+                        </p>
+                      </div>
                     </div>
                     <label className="block">
                       <span className="text-xs text-muted-foreground">
                         Ceiling ({inputUnitLabel()})
                       </span>
-                      <input
-                        type="number"
-                        min={metresToInput(2)}
-                        step={inputUnitLabel() === "ft" ? 0.25 : 0.1}
+                      <DraftNumberField
+                        min={metresToInput(PRESET_MIN_CEILING_M)}
+                        max={metresToInput(PRESET_MAX_CEILING_M)}
                         value={metresToInput(selected.ceilingM)}
                         aria-label={`Ceiling (${inputUnitLabel()})`}
-                        onChange={(event) => {
-                          const next = Number(event.target.value);
-                          if (!Number.isFinite(next)) return;
-                          patchSelected({ ceilingM: inputToMetres(next) });
-                        }}
+                        onCommit={(next) =>
+                          patchSelected({
+                            ceilingM:
+                              Math.round(
+                                typedToMetres(next, getStoredUnitSystem()) *
+                                  1000,
+                              ) / 1000,
+                          })
+                        }
                         className="mt-1 w-full rounded border border-border bg-background px-2 py-1 tabular-nums"
                       />
                     </label>
@@ -874,19 +889,17 @@ export default function PlanStudio() {
                               <span className="text-xs text-muted-foreground">
                                 {label}
                               </span>
-                              <input
-                                type="number"
+                              <DraftNumberField
                                 min={0}
-                                step={1}
+                                max={99}
+                                decimals={0}
                                 value={value}
                                 aria-label={label}
-                                onChange={(event) => {
-                                  const next = Number(event.target.value);
-                                  if (!Number.isFinite(next)) return;
+                                onCommit={(next) =>
                                   patchSelected({
                                     [key]: Math.max(0, Math.round(next)),
-                                  });
-                                }}
+                                  })
+                                }
                                 className="mt-1 w-full rounded border border-border bg-background px-2 py-1 tabular-nums"
                               />
                             </label>
@@ -1022,26 +1035,28 @@ export default function PlanStudio() {
                                     <span className="text-[10px] uppercase text-muted-foreground">
                                       {label}
                                     </span>
-                                    <input
-                                      type="number"
-                                      min={0}
-                                      step={50}
+                                    <DraftNumberField
+                                      min={
+                                        key === "widthMm" || key === "heightMm"
+                                          ? 100
+                                          : 0
+                                      }
+                                      max={PRESET_MAX_ROOM_M * 1000}
+                                      decimals={0}
                                       value={value}
                                       aria-label={`${label} of ${opening.id}`}
-                                      onChange={(event) => {
-                                        const next = Number(event.target.value);
-                                        if (!Number.isFinite(next)) return;
+                                      onCommit={(next) =>
                                         commit((current) =>
                                           updateOpening(
                                             current,
                                             selected.id,
                                             opening.id,
                                             {
-                                              [key]: next,
+                                              [key]: Math.round(next),
                                             },
                                           ),
-                                        );
-                                      }}
+                                        )
+                                      }
                                       className="w-full rounded border border-border bg-background px-1 py-0.5 text-xs tabular-nums"
                                     />
                                   </label>
@@ -1166,8 +1181,8 @@ export default function PlanStudio() {
                 {issues.length === 0 ? (
                   <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-400">
                     The drawing passes every check: no overlapping rooms, no
-                    room below {PRESET_MIN_ROOM_M} m, and every room touches the
-                    plan.
+                    room narrower than its use allows, and every room touches
+                    the plan.
                   </p>
                 ) : (
                   <ul className="mt-2 space-y-2 text-sm">

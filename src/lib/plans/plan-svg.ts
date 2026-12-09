@@ -27,6 +27,28 @@ export interface PlanDrawingOptions {
   widthM: number;
   depthM: number;
   totalAreaM2: number;
+  /**
+   * Units printed on the drawing. Geometry is metres either way; an imperial
+   * reader gets feet and square feet on the dimension lines and room tags.
+   */
+  units?: "metric" | "imperial";
+}
+
+const FT_PER_M = 1 / 0.3048;
+const FT2_PER_M2 = FT_PER_M * FT_PER_M;
+function lenLabel(m: number, units: "metric" | "imperial" = "metric"): string {
+  return units === "imperial"
+    ? `${(m * FT_PER_M).toFixed(1)} ft`
+    : `${m.toFixed(2)} m`;
+}
+function areaLabel(
+  m2: number,
+  units: "metric" | "imperial" = "metric",
+  digits = 1,
+): string {
+  return units === "imperial"
+    ? `${Math.round(m2 * FT2_PER_M2)} ft²`
+    : `${m2.toFixed(digits)} m²`;
 }
 
 const esc = (v: string) =>
@@ -512,11 +534,11 @@ export function planSvg(
       );
       parts.push(
         `<text x="${cx}" y="${n(cy - (big ? 7 : 3))}" text-anchor="middle" font-family="${FONT}" font-size="${size}" font-weight="600" letter-spacing="0.4" fill="${INK}">${esc(label.toUpperCase())}</text>`,
-        `<text x="${cx}" y="${n(cy + (big ? 6 : 8))}" text-anchor="middle" font-family="${FONT}" font-size="${big ? 8 : 7}" fill="${FIXTURE}">${room.w.toFixed(2)} × ${room.h.toFixed(2)} m</text>`,
+        `<text x="${cx}" y="${n(cy + (big ? 6 : 8))}" text-anchor="middle" font-family="${FONT}" font-size="${big ? 8 : 7}" fill="${FIXTURE}">${options.units === "imperial" ? `${(room.w * FT_PER_M).toFixed(1)} × ${(room.h * FT_PER_M).toFixed(1)} ft` : `${room.w.toFixed(2)} × ${room.h.toFixed(2)} m`}</text>`,
       );
       if (big)
         parts.push(
-          `<text x="${cx}" y="${n(cy + 18)}" text-anchor="middle" font-family="${FONT}" font-size="8" fill="${FIXTURE}">${(room.room.areaM2 ?? room.w * room.h).toFixed(1)} m²</text>`,
+          `<text x="${cx}" y="${n(cy + 18)}" text-anchor="middle" font-family="${FONT}" font-size="8" fill="${FIXTURE}">${areaLabel(room.room.areaM2 ?? room.w * room.h, options.units)}</text>`,
         );
     }
 
@@ -526,7 +548,7 @@ export function planSvg(
       `<line x1="${x(0)}" y1="${dimY}" x2="${x(W)}" y2="${dimY}" stroke="${HAIR}" stroke-width="1" />`,
       `<line x1="${x(0)}" y1="${n(dimY - 4)}" x2="${x(0)}" y2="${n(dimY + 4)}" stroke="${HAIR}" stroke-width="1" />`,
       `<line x1="${x(W)}" y1="${n(dimY - 4)}" x2="${x(W)}" y2="${n(dimY + 4)}" stroke="${HAIR}" stroke-width="1" />`,
-      `<text x="${n((x(0) + x(W)) / 2)}" y="${n(dimY + 14)}" text-anchor="middle" font-family="${FONT}" font-size="9.5" fill="${INK}">${W.toFixed(2)} m</text>`,
+      `<text x="${n((x(0) + x(W)) / 2)}" y="${n(dimY + 14)}" text-anchor="middle" font-family="${FONT}" font-size="9.5" fill="${INK}">${lenLabel(W, options.units)}</text>`,
     );
     if (panel === 0) {
       const dimX = n(ox - 26);
@@ -534,7 +556,7 @@ export function planSvg(
         `<line x1="${dimX}" y1="${y(0)}" x2="${dimX}" y2="${y(D)}" stroke="${HAIR}" stroke-width="1" />`,
         `<line x1="${n(dimX - 4)}" y1="${y(0)}" x2="${n(dimX + 4)}" y2="${y(0)}" stroke="${HAIR}" stroke-width="1" />`,
         `<line x1="${n(dimX - 4)}" y1="${y(D)}" x2="${n(dimX + 4)}" y2="${y(D)}" stroke="${HAIR}" stroke-width="1" />`,
-        `<text x="${n(dimX - 8)}" y="${n((y(0) + y(D)) / 2)}" text-anchor="middle" transform="rotate(-90 ${n(dimX - 8)} ${n((y(0) + y(D)) / 2)})" font-family="${FONT}" font-size="9.5" fill="${INK}">${D.toFixed(2)} m</text>`,
+        `<text x="${n(dimX - 8)}" y="${n((y(0) + y(D)) / 2)}" text-anchor="middle" transform="rotate(-90 ${n(dimX - 8)} ${n((y(0) + y(D)) / 2)})" font-family="${FONT}" font-size="9.5" fill="${INK}">${lenLabel(D, options.units)}</text>`,
       );
     }
   });
@@ -563,7 +585,7 @@ export function planSvg(
   const anchor = narrow ? "start" : "end";
   parts.push(
     `<text x="${infoX}" y="${n(tbY + 22 + infoY)}" text-anchor="${anchor}" font-family="${FONT}" font-size="10" fill="${FIXTURE}">${sheet} · SCALE 1:100</text>`,
-    `<text x="${infoX}" y="${n(tbY + 38 + infoY)}" text-anchor="${anchor}" font-family="${FONT}" font-size="10" fill="${FIXTURE}">${options.totalAreaM2.toFixed(2)} m² GROSS · ${geometry.placed.length} SPACES</text>`,
+    `<text x="${infoX}" y="${n(tbY + 38 + infoY)}" text-anchor="${anchor}" font-family="${FONT}" font-size="10" fill="${FIXTURE}">${areaLabel(options.totalAreaM2, options.units, 2)} GROSS · ${geometry.placed.length} SPACES</text>`,
   );
 
   return [

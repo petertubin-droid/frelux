@@ -96,11 +96,36 @@ describe("Plan Studio", () => {
         .closest("g")!
         .querySelector("rect")!,
     );
-    fireEvent.change(screen.getByLabelText("Width (m)"), {
-      target: { value: "0.4" },
-    });
-    // Clamped to the minimum, not accepted as a 0.4 m room.
+    const width = screen.getByLabelText("Width (m)");
+    fireEvent.focus(width);
+    fireEvent.change(width, { target: { value: "0.4" } });
+    // Not stored while it is typed, and clamped to the minimum when the field
+    // is left: never accepted as a 0.4 m room.
+    fireEvent.blur(width);
     expect(screen.getByLabelText("Width (m)")).toHaveProperty("value", "1.5");
+  });
+
+  it("keeps a width typed in feet as typed, and lets the box be cleared", () => {
+    window.localStorage.setItem("frelux_unit_system", "imperial");
+    try {
+      renderStudio();
+      fireEvent.click(screen.getByRole("button", { name: /Add room/ }));
+      fireEvent.pointerDown(
+        screen.getAllByText(/× /)[0].closest("g")!.querySelector("rect")!,
+      );
+      const width = screen.getByLabelText("Width (ft)") as HTMLInputElement;
+      fireEvent.focus(width);
+      fireEvent.change(width, { target: { value: "" } });
+      expect(width.value).toBe("");
+      fireEvent.change(width, { target: { value: "12" } });
+      fireEvent.blur(width);
+      // 12 ft is stored on the inch grid and reads back as 12, not 11.98.
+      expect(
+        (screen.getByLabelText("Width (ft)") as HTMLInputElement).value,
+      ).toBe("12");
+    } finally {
+      window.localStorage.removeItem("frelux_unit_system");
+    }
   });
 
   it("renames a room and the drawing follows", () => {

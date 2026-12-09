@@ -70,6 +70,13 @@ export function minSideForRoom(room: { spaceType?: string }): number {
 export const GRID_TOLERANCE_M = 0.01;
 /** Largest single dimension, so a typo cannot produce an absurd building. */
 export const PRESET_MAX_ROOM_M = 30;
+/**
+ * The ceiling range a typed height is held to. 2 m is the lowest a room is
+ * drawn at here; 20 m covers a warehouse or hall. A cleared field used to store
+ * a 0 m ceiling.
+ */
+export const PRESET_MIN_CEILING_M = 2;
+export const PRESET_MAX_CEILING_M = 20;
 /** Two areas closer than this are the same area (m²). */
 export const AREA_EPSILON = 0.005;
 
@@ -197,6 +204,7 @@ export interface PresetIssue {
     | "overlap"
     | "too-small"
     | "too-large"
+    | "ceiling-out-of-range"
     | "duplicate-name"
     | "outside-origin"
     | "no-entrance"
@@ -209,6 +217,17 @@ export interface PresetIssue {
     | "openings-overlap";
   message: string;
   roomIds?: string[];
+}
+
+/** One inch, the grid a size typed in feet is held to. */
+export const PRESET_IMPERIAL_GRID_M = 0.0254;
+
+/**
+ * The grid a typed size is snapped to. A size typed in feet keeps to the inch:
+ * on the 50 mm grid 12 ft (3.658 m) became 3.65 m and read back as 11.98 ft.
+ */
+export function presetGridFor(system: string): number {
+  return system === "imperial" ? PRESET_IMPERIAL_GRID_M : PRESET_GRID_M;
 }
 
 /** Round to the drafting grid, and never below zero. */
@@ -448,6 +467,18 @@ function validateRooms(rooms: PresetRoom[], where: string): PresetIssue[] {
         level: "error",
         code: "too-large",
         message: `${where}${room.name} has a side over ${PRESET_MAX_ROOM_M} m. Split it or bring it back inside the limit.`,
+        roomIds: [room.id],
+      });
+    }
+    if (
+      !Number.isFinite(room.ceilingM) ||
+      room.ceilingM < PRESET_MIN_CEILING_M ||
+      room.ceilingM > PRESET_MAX_CEILING_M
+    ) {
+      issues.push({
+        level: "error",
+        code: "ceiling-out-of-range",
+        message: `${where}${room.name} has a ${room.ceilingM} m ceiling. Plaster, paint and wall areas are measured from it, so it must be between ${PRESET_MIN_CEILING_M} and ${PRESET_MAX_CEILING_M} m.`,
         roomIds: [room.id],
       });
     }
@@ -755,18 +786,26 @@ export function setRoomRect(
   document: PresetDocument,
   roomId: string,
   rect: Partial<Pick<PresetRoom, "x" | "y" | "w" | "h">>,
+  grid: number = PRESET_GRID_M,
 ): PresetDocument {
   return {
     ...document,
     rooms: document.rooms.map((room) => {
       if (room.id !== roomId) return room;
       const next = { ...room };
-      if (rect.x !== undefined) next.x = snapToGrid(rect.x);
-      if (rect.y !== undefined) next.y = snapToGrid(rect.y);
-      if (rect.w !== undefined)
-        next.w = snapToGrid(Math.max(PRESET_MIN_ROOM_M, rect.w));
-      if (rect.h !== undefined)
-        next.h = snapToGrid(Math.max(PRESET_MIN_ROOM_M, rect.h));
+      // A side is held to this room's own floor (1 m for a corridor or WC,
+      // 1.5 m for a habitable room) and to the single-room maximum. Holding
+      // every room to 1.5 m turned a 1.2 m corridor into 1.5 m the moment it
+      // was touched.
+      const side = (value: number) =>
+        snapToGrid(
+          Math.min(PRESET_MAX_ROOM_M, Math.max(minSideForRoom(room), value)),
+          grid,
+        );
+      if (rect.x !== undefined) next.x = snapToGrid(rect.x, grid);
+      if (rect.y !== undefined) next.y = snapToGrid(rect.y, grid);
+      if (rect.w !== undefined) next.w = side(rect.w);
+      if (rect.h !== undefined) next.h = side(rect.h);
       return next;
     }),
   };
