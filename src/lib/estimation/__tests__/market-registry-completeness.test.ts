@@ -194,9 +194,17 @@ describe("globalization completeness — market landing pages (Phase 3)", () => 
     const sitemapPath = join(process.cwd(), "dist/sitemap.xml");
     if (!existsSync(sitemapPath)) return; // skips in CI before Build step
     const xml = readFileSync(sitemapPath, "utf8");
+    // Compare the path, not the host. SITE_URL is whatever the current
+    // environment was built with (VITE_SITE_URL, a deploy preview, localhost),
+    // while the sitemap names the production domain, so asserting the full URL
+    // tested the environment rather than the thing that matters: every market
+    // landing page is in the sitemap, as an absolute URL.
+    expect(xml).toMatch(/<loc>https:\/\/[^<]+\/market\//);
     for (const m of marketLandingRoutes) {
-      expect(xml).toContain(
-        `${SITE_URL}/market/${m.code.toLowerCase()}`,
+      // Netlify pretty URLs make the trailing slash canonical, so the path may
+      // be written either way and both are the same landing page.
+      expect(xml).toMatch(
+        new RegExp(`/market/${m.code.toLowerCase()}/?</loc>`),
       );
     }
   });
