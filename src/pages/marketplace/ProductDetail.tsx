@@ -20,6 +20,7 @@ import {
   incrementProductView,
   createInquiry,
   fetchProductCategories,
+  listingPriceText,
 } from "@/lib/marketplace-products";
 import { supabase } from "@/lib/supabase";
 import InquiryThread from "@/components/marketplace/InquiryThread";
@@ -314,7 +315,9 @@ export default function ProductDetail() {
   }
 
   const discount =
-    product.compare_at_price && product.compare_at_price > product.price
+    product.price !== null &&
+    product.compare_at_price !== null &&
+    product.compare_at_price > product.price
       ? Math.round(
           ((product.compare_at_price - product.price) /
             product.compare_at_price) *
@@ -406,9 +409,10 @@ export default function ProductDetail() {
             )}
             <div className="mt-3 flex items-baseline gap-2">
               <span className="text-2xl font-bold text-brand-purple">
-                {formatPrice(product.price, product.currency)}
+                {listingPriceText(product)}
               </span>
-              {product.compare_at_price &&
+              {product.price !== null &&
+                product.compare_at_price !== null &&
                 product.compare_at_price > product.price && (
                   <span className="text-sm text-muted-foreground line-through">
                     {formatPrice(product.compare_at_price, product.currency)}
@@ -421,41 +425,77 @@ export default function ProductDetail() {
               )}
             </div>
 
+            {/* A shop is a place to visit, so it leads with where and when. */}
+            {product.listing_kind === "shop" && (
+              <div className="mt-4 rounded-lg border border-border/50 p-3 text-sm dark:border-white/5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {tr("Shop")}
+                </p>
+                {product.business_name && (
+                  <p className="mt-1 font-semibold text-foreground dark:text-primary-foreground">
+                    {product.business_name}
+                  </p>
+                )}
+                {product.address && (
+                  <p className="mt-1 text-muted-foreground">
+                    {product.address}
+                  </p>
+                )}
+                {product.opening_hours && (
+                  <p className="mt-1 text-muted-foreground">
+                    {tr("Open")}: {product.opening_hours}
+                  </p>
+                )}
+                {product.contact_phone && (
+                  <a
+                    href={`tel:${product.contact_phone}`}
+                    className="mt-1 inline-block font-medium text-brand-purple hover:underline"
+                  >
+                    {product.contact_phone}
+                  </a>
+                )}
+              </div>
+            )}
+
             {/* Quick specs */}
-            <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-              <div className="rounded-lg border border-border/50 p-3 dark:border-white/5">
-                <p className="text-xs text-muted-foreground">
-                  {tr("Condition")}
-                </p>
-                <p className="mt-0.5 font-medium text-foreground dark:text-primary-foreground">
-                  {PRODUCT_CONDITION_LABELS[product.condition]}
-                </p>
-              </div>
-              <div className="rounded-lg border border-border/50 p-3 dark:border-white/5">
-                <p className="text-xs text-muted-foreground">
-                  {tr("Quantity")}
-                </p>
-                <p className="mt-0.5 font-medium text-foreground dark:text-primary-foreground">
-                  {product.quantity} {product.unit || "available"}
-                </p>
-              </div>
-              {product.brand && (
+            {product.listing_kind !== "shop" && (
+              <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                 <div className="rounded-lg border border-border/50 p-3 dark:border-white/5">
-                  <p className="text-xs text-muted-foreground">{tr("Brand")}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {tr("Condition")}
+                  </p>
                   <p className="mt-0.5 font-medium text-foreground dark:text-primary-foreground">
-                    {product.brand}
+                    {PRODUCT_CONDITION_LABELS[product.condition]}
                   </p>
                 </div>
-              )}
-              <div className="rounded-lg border border-border/50 p-3 dark:border-white/5">
-                <p className="text-xs text-muted-foreground">
-                  {tr("Category")}
-                </p>
-                <p className="mt-0.5 font-medium text-foreground dark:text-primary-foreground">
-                  {category?.name || "Other"}
-                </p>
+                <div className="rounded-lg border border-border/50 p-3 dark:border-white/5">
+                  <p className="text-xs text-muted-foreground">
+                    {tr("Quantity")}
+                  </p>
+                  <p className="mt-0.5 font-medium text-foreground dark:text-primary-foreground">
+                    {product.quantity} {product.unit || "available"}
+                  </p>
+                </div>
+                {product.brand && (
+                  <div className="rounded-lg border border-border/50 p-3 dark:border-white/5">
+                    <p className="text-xs text-muted-foreground">
+                      {tr("Brand")}
+                    </p>
+                    <p className="mt-0.5 font-medium text-foreground dark:text-primary-foreground">
+                      {product.brand}
+                    </p>
+                  </div>
+                )}
+                <div className="rounded-lg border border-border/50 p-3 dark:border-white/5">
+                  <p className="text-xs text-muted-foreground">
+                    {tr("Category")}
+                  </p>
+                  <p className="mt-0.5 font-medium text-foreground dark:text-primary-foreground">
+                    {category?.name || "Other"}
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Supplier & Direct Contact Card */}
             {(() => {
@@ -481,7 +521,7 @@ export default function ProductDetail() {
                   .filter(Boolean)
                   .join(", ");
               const inquiryText = encodeURIComponent(
-                `Hello ${supplierName}, I am contacting you from FRELUX Marketplace regarding "${product.title}" (${formatByCode(product.price, product.currency)}). Is this available for delivery to my site?`,
+                `Hello ${supplierName}, I am contacting you from FRELUX Marketplace regarding "${product.title}" (${listingPriceText(product)}). Is this available for delivery to my site?`,
               );
               const whatsappUrl = cleanPhone
                 ? `https://wa.me/${cleanPhone}?text=${inquiryText}`
@@ -834,7 +874,7 @@ export default function ProductDetail() {
                     {rp.title}
                   </p>
                   <p className="mt-0.5 text-sm font-bold text-brand-purple">
-                    {formatPrice(rp.price, rp.currency)}
+                    {listingPriceText(rp)}
                   </p>
                 </Link>
               ))}

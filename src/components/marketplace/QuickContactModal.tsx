@@ -13,6 +13,7 @@ import {
   Building2,
   Clock,
 } from "lucide-react";
+import { listingPriceText } from "@/lib/marketplace-products";
 import type { DbMarketplaceProduct } from "@/types/marketplace-products";
 import {
   extractSupplierSpecs,
@@ -53,7 +54,7 @@ export default function QuickContactModal({
   const cleanPhone = supplierDialDigits(specs);
 
   const inquiryText = encodeURIComponent(
-    `Hello ${supplierName}, I am contacting you from FRELUX Marketplace regarding "${product.title}" (${formatByCode(product.price, product.currency)} / ${product.unit || "unit"}). Is this available for immediate order/delivery to my site?`,
+    `Hello ${supplierName}, I am contacting you from FRELUX Marketplace regarding "${product.title}" (${listingPriceText(product)} / ${product.unit || "unit"}). Is this available for immediate order/delivery to my site?`,
   );
   const whatsappUrl = cleanPhone
     ? `https://wa.me/${cleanPhone}?text=${inquiryText}`
@@ -127,7 +128,7 @@ export default function QuickContactModal({
               {product.title}
             </h3>
             <p className="text-xs font-bold text-brand-purple">
-              {formatByCode(product.price, product.currency)}
+              {listingPriceText(product)}
               <span className="text-muted-foreground font-normal">
                 {" "}
                 / {product.unit || "unit"}

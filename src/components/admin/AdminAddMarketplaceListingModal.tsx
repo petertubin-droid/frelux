@@ -9,6 +9,7 @@ import {
   Globe,
   Package,
 } from "lucide-react";
+import ImageUploadField from "@/components/marketplace/ImageUploadField";
 import {
   adminCreateSupplierListing,
   fetchProductCategories,
@@ -122,7 +123,7 @@ export default function AdminAddMarketplaceListingModal({
   const [leadTime, setLeadTime] = useState("");
 
   // Media & SEO
-  const [imageUrl, setImageUrl] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [isFeatured, setIsFeatured] = useState(false);
   const [seoIndexable, setSeoIndexable] = useState(true);
   const [seoTitle] = useState("");
@@ -212,7 +213,7 @@ export default function AdminAddMarketplaceListingModal({
         min_order_qty: minOrderQty.trim() || undefined,
         lead_time: leadTime.trim() || undefined,
         // Media & SEO
-        images: imageUrl.trim() ? [imageUrl.trim()] : undefined,
+        images: images.length > 0 ? images : undefined,
         is_featured: isFeatured,
         seo_indexable: seoIndexable,
         seo_title: seoTitle.trim() || undefined,
@@ -769,29 +770,116 @@ export default function AdminAddMarketplaceListingModal({
           <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
             <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
               <Globe className="h-4 w-4 text-blue-500" />
+              <span>5. Photographs & Fulfilment</span>
+            </h3>
+
+            <ImageUploadField
+              value={images}
+              onChange={setImages}
+              max={4}
+              label="Listing photographs"
+              hint="Upload from this device, pick one already in the marketplace gallery, or paste a link. Leave empty and FRELUX renders a category illustration instead."
+              folder="admin"
+            />
+
+            <div className="flex flex-wrap items-center gap-6 pt-2">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={deliveryAvailable}
+                  onChange={(e) => setDeliveryAvailable(e.target.checked)}
+                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
+                />
+                <span>Site Delivery Available</span>
+              </label>
+
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pickupAvailable}
+                  onChange={(e) => setPickupAvailable(e.target.checked)}
+                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
+                />
+                <span>Depot Yard Pickup Available</span>
+              </label>
+            </div>
+          </div>
+
+          {/* Section 5: Media & Search Engine Visibility */}
+          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+              <Globe className="h-4 w-4 text-blue-500" />
+              <span>6. Search Engine Visibility</span>
+            </h3>
+
+            <div className="flex flex-wrap items-center gap-6 pt-2">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={deliveryAvailable}
+                  onChange={(e) => setDeliveryAvailable(e.target.checked)}
+                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
+                />
+                <span>Site Delivery Available</span>
+              </label>
+
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pickupAvailable}
+                  onChange={(e) => setPickupAvailable(e.target.checked)}
+                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
+                />
+                <span>Depot Yard Pickup Available</span>
+              </label>
+            </div>
+          </div>
+
+          {/* Section 5: Media & Search Engine Visibility */}
+          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+              <Globe className="h-4 w-4 text-blue-500" />
               <span>5. Media & Search Engine Prerendering</span>
             </h3>
 
-            <div>
-              <label
-                className="text-xs font-medium text-foreground"
-                htmlFor={`${fieldId}-image-url-optional`}
-              >
-                Image URL (Optional)
+            <ImageUploadField
+              value={images}
+              onChange={setImages}
+              max={4}
+              label="Listing photographs"
+              hint="Upload from this device, pick one already in the marketplace gallery, or paste a link. Leave empty and FRELUX renders a category illustration instead."
+              folder="admin"
+            />
+
+            <div className="flex flex-wrap items-center gap-6 pt-2">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={deliveryAvailable}
+                  onChange={(e) => setDeliveryAvailable(e.target.checked)}
+                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
+                />
+                <span>Site Delivery Available</span>
               </label>
-              <input
-                id={`${fieldId}-image-url-optional`}
-                type="url"
-                placeholder="https://... (Leave empty to use automatic high-fidelity category illustration)"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
-              />
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                If no image is provided, FRELUX will automatically render a
-                custom category illustration badge for this listing.
-              </p>
+
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pickupAvailable}
+                  onChange={(e) => setPickupAvailable(e.target.checked)}
+                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
+                />
+                <span>Depot Yard Pickup Available</span>
+              </label>
             </div>
+          </div>
+
+          {/* Section 5: Media & Search Engine Visibility */}
+          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+              <Globe className="h-4 w-4 text-blue-500" />
+              <span>5. Media & Search Engine Prerendering</span>
+            </h3>
 
             <div className="flex flex-wrap items-center gap-6 pt-2">
               <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">

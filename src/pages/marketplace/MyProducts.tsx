@@ -2,7 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2, Plus, Store, Trash2, Eye, Rocket } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { fetchMyProducts, deleteProduct } from "@/lib/marketplace-products";
+import {
+  fetchMyProducts,
+  deleteProduct,
+  listingPriceText,
+} from "@/lib/marketplace-products";
 import type {
   DbMarketplaceProduct,
   ProductStatus,
@@ -277,7 +281,7 @@ export default function MyProducts() {
                       {product.title}
                     </Link>
                     <p className="mt-0.5 text-sm font-bold text-brand-purple">
-                      {formatPrice(product.price, product.currency)}
+                      {listingPriceText(product)}
                     </p>
                     <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                       <span

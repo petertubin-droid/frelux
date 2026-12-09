@@ -10,6 +10,11 @@ const mockProduct: DbMarketplaceProduct = {
   id: "prod-12345",
   seller_id: "seller-67890",
   category_id: "cat-cement",
+  listing_kind: "material",
+  business_name: null,
+  opening_hours: null,
+  contact_phone: null,
+  address: null,
   title: "Dangote 42.5R Portland Limestone Cement 50kg",
   description:
     "High performance Portland limestone cement suitable for structural reinforced concrete work.",

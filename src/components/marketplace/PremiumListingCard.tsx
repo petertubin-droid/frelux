@@ -9,6 +9,7 @@ import {
   Store,
   Tag,
 } from "lucide-react";
+import { listingPriceText } from "@/lib/marketplace-products";
 import type { DbMarketplaceProduct } from "@/types/marketplace-products";
 import {
   extractSupplierSpecs,
@@ -45,10 +46,12 @@ export default function PremiumListingCard({
     .join(", ");
 
   const hasDiscount =
-    product.compare_at_price && product.compare_at_price > product.price;
+    product.price !== null &&
+    product.compare_at_price !== null &&
+    product.compare_at_price > product.price;
   const discountPercent = hasDiscount
     ? Math.round(
-        ((product.compare_at_price! - product.price) /
+        ((product.compare_at_price! - product.price!) /
           product.compare_at_price!) *
           100,
       )
@@ -62,7 +65,7 @@ export default function PremiumListingCard({
     );
 
   const inquiryText = encodeURIComponent(
-    `Hello ${supplierName}, I am contacting you from FRELUX Marketplace regarding your listing: "${product.title}" (${formatByCode(product.price, product.currency)} / ${product.unit || "unit"}). Is this available for delivery to my site?`,
+    `Hello ${supplierName}, I am contacting you from FRELUX Marketplace regarding your listing: "${product.title}" (${listingPriceText(product)} / ${product.unit || "unit"}). Is this available for delivery to my site?`,
   );
   const whatsappUrl = cleanPhone
     ? `https://wa.me/${cleanPhone}?text=${inquiryText}`
@@ -194,7 +197,7 @@ export default function PremiumListingCard({
           <div>
             <div className="flex items-baseline gap-1.5">
               <span className="text-lg font-extrabold text-foreground dark:text-primary-foreground tracking-tight">
-                {formatByCode(product.price, product.currency)}
+                {listingPriceText(product)}
               </span>
               <span className="text-xs font-medium text-muted-foreground">
                 / {product.unit || "unit"}

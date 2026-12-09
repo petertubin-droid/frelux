@@ -4,13 +4,13 @@ import {
   NIGERIA_STATES as NIGERIAN_STATES,
 } from "@/lib/international/regions";
 import { useNavigate } from "react-router-dom";
-import { Loader2, Send, Upload, X, Plus } from "lucide-react";
+import { Loader2, Send, Plus, Store, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
   createProduct,
   fetchProductCategories,
 } from "@/lib/marketplace-products";
-import { uploadProductImage } from "@/lib/storage";
+import ImageUploadField from "@/components/marketplace/ImageUploadField";
 import LocationPicker from "@/components/ui/LocationPicker";
 import { useLocation } from "@/lib/location";
 import type {
@@ -67,7 +67,15 @@ export default function PostProduct() {
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
   const [images, setImages] = useState<string[]>([]);
-  const [uploading, setUploading] = useState(false);
+  // A material has a price and a quantity. A shop is a business a customer
+  // visits: it has opening hours and a phone number, and no single price.
+  const [listingKind, setListingKind] = useState<"material" | "shop">(
+    "material",
+  );
+  const [businessName, setBusinessName] = useState("");
+  const [openingHours, setOpeningHours] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [address, setAddress] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [categories, setCategories] = useState<DbProductCategory[]>([]);
@@ -91,38 +99,6 @@ export default function PostProduct() {
     setTagInput("");
   }
 
-  async function handleImageUpload(files: FileList | null) {
-    if (!files || files.length === 0) return;
-    setUploading(true);
-    setError("");
-    try {
-      for (const file of Array.from(files)) {
-        if (file.size > 5 * 1024 * 1024) {
-          setError("Each image must be under 5MB");
-          continue;
-        }
-        const url = await uploadProductImage(file);
-        setImages((prev) => [...prev, url]);
-      }
-    } catch (e) {
-      setError(getSafeError(e, "Upload failed"));
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  function removeImage(idx: number) {
-    setImages(images.filter((_, i) => i !== idx));
-  }
-
-  function moveImage(idx: number, dir: -1 | 1) {
-    const newIdx = idx + dir;
-    if (newIdx < 0 || newIdx >= images.length) return;
-    const newImages = [...images];
-    [newImages[idx], newImages[newIdx]] = [newImages[newIdx], newImages[idx]];
-    setImages(newImages);
-  }
-
   async function handleSubmit() {
     const {
       data: { user },
@@ -136,8 +112,12 @@ export default function PostProduct() {
       setError("Please enter a product title");
       return;
     }
-    if (!price) {
+    if (listingKind === "material" && !price) {
       setError("Please enter a price");
+      return;
+    }
+    if (listingKind === "shop" && !businessName.trim()) {
+      setError("Please enter the shop name");
       return;
     }
     if (images.length === 0) {
@@ -152,7 +132,15 @@ export default function PostProduct() {
         title: title.trim(),
         description: description.trim() || undefined,
         category_id: categoryId || undefined,
-        price: parseFloat(price),
+        listing_kind: listingKind,
+        business_name: listingKind === "shop" ? businessName.trim() : undefined,
+        opening_hours:
+          listingKind === "shop" ? openingHours.trim() || undefined : undefined,
+        contact_phone:
+          listingKind === "shop" ? contactPhone.trim() || undefined : undefined,
+        address:
+          listingKind === "shop" ? address.trim() || undefined : undefined,
+        price: price ? parseFloat(price) : undefined,
         compare_at_price: compareAtPrice
           ? parseFloat(compareAtPrice)
           : undefined,
@@ -193,24 +181,90 @@ export default function PostProduct() {
           { label: tr("Post a Product") },
         ]}
         eyebrow={tr("Marketplace")}
-        title={tr("Post a Product for Sale")}
-        subtitle="Building materials, painting supplies, interior design products, tools and more."
+        title={
+          listingKind === "shop"
+            ? tr("Add Your Shop to the Marketplace")
+            : tr("Post a Product for Sale")
+        }
+        subtitle={
+          listingKind === "shop"
+            ? "A shop, depot or showroom customers can visit, call or message."
+            : "Building materials, painting supplies, interior design products, tools and more."
+        }
         backTo="/marketplace/my-products/"
         backLabel={tr("My Products")}
       />
 
       <Container className="max-w-3xl pb-12 pt-6">
         <div className="space-y-5 rounded-xl border border-border p-6 dark:border-white/10">
+          {/* Material or shop */}
+          <div>
+            <span className="text-sm font-medium text-card-foreground dark:text-muted-foreground/60">
+              {tr("What are you listing?")}
+            </span>
+            <div
+              role="radiogroup"
+              aria-label={tr("What are you listing?")}
+              className="mt-1 grid grid-cols-2 gap-2"
+            >
+              {[
+                {
+                  kind: "material" as const,
+                  label: tr("Material or product"),
+                  detail: "Sold by quantity, with a price",
+                },
+                {
+                  kind: "shop" as const,
+                  label: tr("Shop or business"),
+                  detail: "Customers visit, call or message",
+                },
+              ].map((option) => (
+                <button
+                  key={option.kind}
+                  type="button"
+                  role="radio"
+                  aria-checked={listingKind === option.kind}
+                  onClick={() => setListingKind(option.kind)}
+                  className={`rounded-lg border p-3 text-left transition-colors ${
+                    listingKind === option.kind
+                      ? "border-primary bg-primary/5"
+                      : "border-border hover:border-brand-purple/60 dark:border-white/10"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground dark:text-primary-foreground">
+                    {option.kind === "shop" && (
+                      <Store aria-hidden="true" className="h-4 w-4" />
+                    )}
+                    {option.label}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    {option.detail}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Title */}
           <div>
             <label className="text-sm font-medium text-card-foreground dark:text-muted-foreground/60">
-              Product Title *
+              {listingKind === "shop"
+                ? tr("What customers will see first *")
+                : tr("Product Title *")}
             </label>
             <input
-              aria-label="Product Title *"
+              aria-label={
+                listingKind === "shop"
+                  ? "Listing headline *"
+                  : "Product Title *"
+              }
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Dulux Vinyl Matt Emulsion, 4 Litres (White)"
+              placeholder={
+                listingKind === "shop"
+                  ? "e.g. Eze Building Materials, Ogba"
+                  : "e.g. Dulux Vinyl Matt Emulsion, 4 Litres (White)"
+              }
               className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
             />
           </div>
@@ -266,8 +320,86 @@ export default function PostProduct() {
             />
           </div>
 
+          {/* A shop is a place and a phone number, not a price and a quantity. */}
+          {listingKind === "shop" && (
+            <div className="space-y-4 rounded-lg border border-primary/20 bg-primary/5 p-4">
+              <div>
+                <label
+                  htmlFor="shop-name"
+                  className="text-sm font-medium text-card-foreground dark:text-muted-foreground/60"
+                >
+                  {tr("Shop name *")}
+                </label>
+                <input
+                  id="shop-name"
+                  aria-label={tr("Shop name *")}
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
+                  placeholder="e.g. Eze Building Materials"
+                  className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="shop-hours"
+                    className="text-sm font-medium text-card-foreground dark:text-muted-foreground/60"
+                  >
+                    {tr("Opening hours")}
+                  </label>
+                  <input
+                    id="shop-hours"
+                    aria-label={tr("Opening hours")}
+                    value={openingHours}
+                    onChange={(e) => setOpeningHours(e.target.value)}
+                    placeholder="Mon to Sat, 8am to 6pm"
+                    className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="shop-phone"
+                    className="text-sm font-medium text-card-foreground dark:text-muted-foreground/60"
+                  >
+                    {tr("Phone or WhatsApp")}
+                  </label>
+                  <input
+                    id="shop-phone"
+                    aria-label={tr("Phone or WhatsApp")}
+                    value={contactPhone}
+                    onChange={(e) => setContactPhone(e.target.value)}
+                    placeholder="0803 000 0000"
+                    className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
+                  />
+                </div>
+              </div>
+              <div>
+                <label
+                  htmlFor="shop-address"
+                  className="text-sm font-medium text-card-foreground dark:text-muted-foreground/60"
+                >
+                  {tr("Shop address")}
+                </label>
+                <input
+                  id="shop-address"
+                  aria-label={tr("Shop address")}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="12 Ogba Road, Ikeja, Lagos"
+                  className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
+                />
+              </div>
+            </div>
+          )}
+
           {/* Price + Condition */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div
+            className={
+              listingKind === "shop"
+                ? "hidden"
+                : "grid grid-cols-1 gap-4 sm:grid-cols-3"
+            }
+          >
             <div>
               <label className="text-sm font-medium text-card-foreground dark:text-muted-foreground/60">
                 Price ({priceSymbol}) *
@@ -316,7 +448,13 @@ export default function PostProduct() {
           </div>
 
           {/* Quantity + Unit + Negotiable */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div
+            className={
+              listingKind === "shop"
+                ? "hidden"
+                : "grid grid-cols-1 gap-4 sm:grid-cols-3"
+            }
+          >
             <div>
               <label className="text-sm font-medium text-card-foreground dark:text-muted-foreground/60">
                 {tr("Quantity")}
@@ -357,87 +495,14 @@ export default function PostProduct() {
             </div>
           </div>
 
-          {/* Images */}
-          <div>
-            <label className="text-sm font-medium text-card-foreground dark:text-muted-foreground/60">
-              Product Images *
-            </label>
-            <div className="mt-2 space-y-3">
-              {images.length > 0 && (
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {images.map((img, idx) => (
-                    <div
-                      key={idx}
-                      className="group relative aspect-square overflow-hidden rounded-lg border border-border dark:border-white/10"
-                    >
-                      <img
-                        src={img}
-                        alt="Product photo"
-                        className="h-full w-full object-cover"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
-                        <div className="flex gap-1">
-                          <Button
-                            variant="ghost"
-                            onClick={() => moveImage(idx, -1)}
-                            disabled={idx === 0}
-                            className="rounded bg-white/90 p-1 text-xs disabled:opacity-30"
-                          >
-                            ←
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            onClick={() => removeImage(idx)}
-                            className="rounded bg-red-500 p-1 text-primary-foreground"
-                          >
-                            <X aria-hidden="true" className="h-3 w-3" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            onClick={() => moveImage(idx, 1)}
-                            disabled={idx === images.length - 1}
-                            className="rounded bg-white/90 p-1 text-xs disabled:opacity-30"
-                          >
-                            →
-                          </Button>
-                        </div>
-                      </div>
-                      {idx === 0 && (
-                        <span className="absolute left-1 top-1 rounded bg-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground">
-                          {tr("COVER")}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border p-4 text-sm text-muted-foreground hover:border-brand-purple dark:border-white/10 dark:text-muted-foreground">
-                {uploading ? (
-                  <>
-                    <Loader2
-                      aria-hidden="true"
-                      className="h-4 w-4 animate-spin"
-                    />{" "}
-                    Uploading…
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-4 w-4" /> {tr("Upload images (max 8)")}
-                  </>
-                )}
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="hidden"
-                  onChange={(e) => handleImageUpload(e.target.files)}
-                  disabled={uploading || images.length >= 8}
-                />
-              </label>
-            </div>
-          </div>
+          {/* Photographs */}
+          <ImageUploadField
+            value={images}
+            onChange={setImages}
+            max={8}
+            required
+            folder={listingKind === "shop" ? "shops" : "materials"}
+          />
 
           {/* Location */}
           <div className="mb-2">

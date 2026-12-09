@@ -1,7 +1,9 @@
 import { supabase } from "@/lib/supabase";
+import { formatByCode } from "@/lib/international/currency-format";
 import { buildIlikeOrFilter } from "@/lib/search-term";
 import type {
   DbMarketplaceProduct,
+  ListingKind,
   DbProductCategory,
   DbProductInquiry,
   ProductCondition,
@@ -47,6 +49,8 @@ export async function searchProducts(params: {
   min_price?: number;
   max_price?: number;
   condition?: ProductCondition;
+  /** Filter the marketplace to materials or to shops. */
+  listing_kind?: ListingKind;
   location_state?: string;
   location_country?: string;
   location_city?: string;
@@ -80,6 +84,9 @@ export async function searchProducts(params: {
   if (params.max_price !== undefined)
     query = query.lte("price", params.max_price);
   if (params.condition) query = query.eq("condition", params.condition);
+  if (params.listing_kind) {
+    query = query.eq("listing_kind", params.listing_kind);
+  }
   if (params.location_country)
     // Stored as an ISO code; a lower-case "ng" from a link must still match.
     query = query.eq("location_country", params.location_country.toUpperCase());
@@ -167,7 +174,13 @@ export async function createProduct(data: {
   title: string;
   description?: string;
   category_id?: string;
-  price: number;
+  /** A shop has no single price, so it may be left out. */
+  listing_kind?: ListingKind;
+  business_name?: string;
+  opening_hours?: string;
+  contact_phone?: string;
+  address?: string;
+  price?: number;
   compare_at_price?: number;
   currency?: string;
   negotiable?: boolean;
@@ -492,4 +505,22 @@ export async function adminCreateSupplierListing(
 
   if (error) throw error;
   return data as unknown as DbMarketplaceProduct;
+}
+
+/**
+ * The price line for a listing.
+ *
+ * A material always has one. A shop does not, because a business sells many
+ * things at many prices, so the line says the price is on request rather than
+ * showing a zero.
+ */
+export function listingPriceText(product: {
+  price: number | null;
+  currency: string;
+  listing_kind?: ListingKind;
+}): string {
+  if (product.price === null || product.price === undefined) {
+    return "Price on request";
+  }
+  return formatByCode(product.price, product.currency);
 }

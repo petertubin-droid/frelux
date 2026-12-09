@@ -1,3 +1,4 @@
+import Pagination from "@/components/ui/Pagination";
 import PremiumListingCard from "@/components/marketplace/PremiumListingCard";
 import QuickContactModal from "@/components/marketplace/QuickContactModal";
 import { getRegions } from "@/lib/international/regions";
@@ -94,6 +95,9 @@ function timeAgo(dateStr: string) {
 
 type Tab = "jobs" | "products";
 
+/** How many listings one page of the marketplace shows. */
+const PRODUCTS_PER_PAGE = 24;
+
 export default function MarketplaceHome() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = (searchParams.get("tab") as Tab) || "jobs";
@@ -138,6 +142,13 @@ export default function MarketplaceHome() {
   const [productsTotal, setProductsTotal] = useState(0);
   const [productsOffset, setProductsOffset] = useState(0);
   const [productsHasMore, setProductsHasMore] = useState(false);
+  // Page and kind live in the URL so a shared link lands on the same shelf.
+  const [productKind, setProductKind] = useState<"" | "material" | "shop">(
+    (searchParams.get("kind") as "material" | "shop" | null) ?? "",
+  );
+  const [productPage, setProductPage] = useState(
+    Math.max(1, Number(searchParams.get("page") ?? 1) || 1),
+  );
   const [productSearch, setProductSearch] = useState("");
   const [productCategory, setProductCategory] = useState("");
   const [productCondition, setProductCondition] = useState("");
@@ -212,7 +223,8 @@ export default function MarketplaceHome() {
   const loadProducts = useCallback(
     async (reset = false) => {
       setProductsLoading(true);
-      const off = reset ? 0 : productsOffsetRef.current;
+      const page = reset ? 1 : productPage;
+      const off = (page - 1) * PRODUCTS_PER_PAGE;
       const catId = productCategories.find(
         (c) => c.slug === productCategory,
       )?.id;
@@ -223,18 +235,18 @@ export default function MarketplaceHome() {
           category_id: catId,
           condition: (productCondition || undefined) as
             ProductCondition | undefined,
+          listing_kind: productKind || undefined,
           location_country: productCountry || undefined,
           location_state: productState || undefined,
           sort: productSort as
             "newest" | "price_low" | "price_high" | "popular" | "featured",
-          limit: 24,
+          limit: PRODUCTS_PER_PAGE,
           offset: off,
         });
-        setProducts(reset ? data : [...productsRef.current, ...data]);
+        setProducts(data);
         setProductsTotal(count);
         setProductsHasMore(off + data.length < count);
-        if (reset) setProductsOffset(0);
-        else setProductsOffset(off + data.length);
+        setProductsOffset(off);
       } catch {
         if (reset) setProducts([]);
         setLoadError(
@@ -246,6 +258,8 @@ export default function MarketplaceHome() {
     },
     [
       productSearch,
+      productKind,
+      productPage,
       productCategory,
       productCondition,
       productState,
@@ -271,6 +285,13 @@ export default function MarketplaceHome() {
     productSort,
     loadProducts,
   ]);
+
+  // A new page number is a new query, not a scroll further down.
+  useEffect(() => {
+    if (tab !== "products") return;
+    loadProducts(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productPage, productKind]);
 
   // Nearby listings
   useEffect(() => {
@@ -557,6 +578,36 @@ export default function MarketplaceHome() {
           />
         ) : (
           <ProductsTab
+            kind={productKind}
+            onKindChange={(kind) => {
+              setProductKind(kind);
+              setProductPage(1);
+              setSearchParams(
+                (params) => {
+                  if (kind) params.set("kind", kind);
+                  else params.delete("kind");
+                  params.delete("page");
+                  return params;
+                },
+                { replace: true },
+              );
+              loadProducts(true);
+            }}
+            page={productPage}
+            totalPages={Math.max(
+              1,
+              Math.ceil(productsTotal / PRODUCTS_PER_PAGE),
+            )}
+            onPageChange={(next: number) => {
+              setProductPage(next);
+              setSearchParams(
+                (params) => {
+                  params.set("page", String(next));
+                  return params;
+                },
+                { replace: true },
+              );
+            }}
             products={products}
             loading={productsLoading}
             total={productsTotal}
@@ -892,6 +943,12 @@ function ProductsTab(props: {
   showFilters: boolean;
   setShowFilters: (v: boolean) => void;
   onLoadMore: () => void;
+  /** "material", "shop" or "" for both. */
+  kind: "" | "material" | "shop";
+  onKindChange: (kind: "" | "material" | "shop") => void;
+  page: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
 }) {
   // One pill per category, not per row: the category table repeats some names, and
   // a repeated name reads as a bug to a buyer. The rest sit behind a disclosure so
@@ -1155,9 +1212,39 @@ function ProductsTab(props: {
             </Link>
           </div>
 
-          <p className="mb-3 text-sm text-muted-foreground">
-            {props.total} products found
-          </p>
+          {/* Materials or shops: a buyer looking for a depot is not looking
+              for a bag of cement, so the shelf is chosen before the page. */}
+          <div
+            role="group"
+            aria-label={tx("What to show")}
+            className="mb-3 flex flex-wrap items-center gap-2"
+          >
+            {(
+              [
+                { value: "", label: tx("Everything") },
+                { value: "material", label: tx("Materials") },
+                { value: "shop", label: tx("Shops") },
+              ] as const
+            ).map((option) => (
+              <button
+                key={option.value || "all"}
+                type="button"
+                aria-pressed={props.kind === option.value}
+                onClick={() => props.onKindChange(option.value)}
+                className={classNames(
+                  "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                  props.kind === option.value
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border text-muted-foreground hover:bg-muted dark:border-white/10",
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+            <span className="ml-auto text-sm text-muted-foreground">
+              {props.total} {props.total === 1 ? tx("listing") : tx("listings")}
+            </span>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {props.products.map((product) => (
               <PremiumListingCard
@@ -1168,23 +1255,20 @@ function ProductsTab(props: {
             ))}
           </div>
 
+          {/* The page is in the URL, so a buyer can send page 3 to a colleague
+              and land on the same shelf. */}
+          <Pagination
+            page={props.page}
+            totalPages={props.totalPages}
+            onPageChange={props.onPageChange}
+          />
+
           {selectedProductForContact && (
             <QuickContactModal
               isOpen={!!selectedProductForContact}
               onClose={() => setSelectedProductForContact(null)}
               product={selectedProductForContact}
             />
-          )}
-          {props.hasMore && (
-            <div className="mt-6 text-center">
-              <Button
-                variant="ghost"
-                onClick={props.onLoadMore}
-                className="rounded-lg border border-border px-5 py-2.5 text-sm font-medium text-muted-foreground dark:border-white/10 dark:text-muted-foreground/80"
-              >
-                {tx("Load More")}
-              </Button>
-            </div>
           )}
         </>
       )}

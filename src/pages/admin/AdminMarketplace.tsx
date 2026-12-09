@@ -46,6 +46,7 @@ import type {
   DbMarketplaceProduct,
   ProductStatus,
 } from "@/types/marketplace-products";
+import { listingPriceText } from "@/lib/marketplace-products";
 import {
   AdminButton,
   AdminIconButton,
@@ -481,8 +482,7 @@ function ProductsTab({ onAddListing }: { onAddListing?: () => void } = {}) {
                   {p.title}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {formatByCode(p.price, p.currency)} ·{" "}
-                  {p.category?.name || "No category"} ·{" "}
+                  {listingPriceText(p)} · {p.category?.name || "No category"} ·{" "}
                   {PRODUCT_CONDITION_LABELS[p.condition]}
                   {p.brand && ` · ${p.brand}`}
                 </p>

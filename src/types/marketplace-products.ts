@@ -1,6 +1,13 @@
 // Marketplace product types
 
 export type ProductCondition = "new" | "like_new" | "good" | "fair";
+
+/**
+ * What the listing is. A material is goods with a price; a shop is a business a
+ * customer visits, which has opening hours and a phone number but no single
+ * price.
+ */
+export type ListingKind = "material" | "shop";
 export type ProductStatus = "active" | "sold" | "paused" | "removed";
 
 export interface DbProductCategory {
@@ -24,7 +31,13 @@ export interface DbMarketplaceProduct {
   title: string;
   description: string | null;
   category_id: string | null;
-  price: number;
+  listing_kind: ListingKind;
+  business_name: string | null;
+  opening_hours: string | null;
+  contact_phone: string | null;
+  address: string | null;
+  /** Null for a shop: there is no single price for a business. */
+  price: number | null;
   compare_at_price: number | null;
   currency: string;
   negotiable: boolean;
