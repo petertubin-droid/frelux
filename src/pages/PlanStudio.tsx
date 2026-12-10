@@ -264,6 +264,42 @@ export default function PlanStudio() {
   );
 
   /**
+   * A drag on the board is one edit. Every step of it redraws the room, but
+   * only the document from before the drag goes into the undo history, so the
+   * history is not flooded with every pointer step and one undo returns the
+   * room to where it was picked up.
+   */
+  const beforeDrag = useRef<PresetDocument | null>(null);
+  const liveDragging = useRef(false);
+  const startLiveEdit = useCallback(() => {
+    liveDragging.current = true;
+    beforeDrag.current = null;
+  }, []);
+  const liveEdit = useCallback(
+    (next: (current: PresetDocument) => PresetDocument) => {
+      if (!liveDragging.current) {
+        commit(next);
+        return;
+      }
+      setDocument((current) => {
+        const resolved = next(current);
+        if (resolved === current) return current;
+        if (!beforeDrag.current) beforeDrag.current = current;
+        return resolved;
+      });
+    },
+    [commit],
+  );
+  const endLiveEdit = useCallback(() => {
+    liveDragging.current = false;
+    const base = beforeDrag.current;
+    beforeDrag.current = null;
+    if (!base) return;
+    setHistory((entries) => [...entries, base].slice(-HISTORY_LIMIT));
+    setFuture([]);
+  }, []);
+
+  /**
    * A plan card links here with its own id, so the editor opens the plan the
    * visitor was looking at rather than an empty board. The id is resolved
    * against this market's catalogue, so a US visitor edits the US plan.
@@ -647,16 +683,18 @@ export default function PlanStudio() {
                     document={document}
                     selectedId={selectedId}
                     onSelect={setSelectedId}
+                    onDragStart={startLiveEdit}
+                    onDragEnd={endLiveEdit}
                     onMoveRoom={(roomId, x, y) =>
-                      commit((current) =>
+                      liveEdit((current) =>
                         setRoomRect(current, roomId, { x, y }),
                       )
                     }
                     onResizeRoom={(roomId, rect) =>
-                      commit((current) => setRoomRect(current, roomId, rect))
+                      liveEdit((current) => setRoomRect(current, roomId, rect))
                     }
                     onMoveSegment={(segment, delta) =>
-                      commit((current) =>
+                      liveEdit((current) =>
                         moveOutlineSegment(current, segment, delta),
                       )
                     }

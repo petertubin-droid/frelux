@@ -17,6 +17,7 @@ import {
   floorOf,
   measuresOfFloor,
   outlineOf,
+  PRESET_GRID_M,
   roomArea,
   roomOpenings,
   snapToGrid,
@@ -56,6 +57,18 @@ function openingLine(room: PresetRoom, opening: PresetOpening) {
   return { x1: x, y1: room.y + start, x2: x, y2: room.y + start + width };
 }
 
+/**
+ * A pointer movement on the drafting grid, keeping its sign. snapToGrid is for
+ * positions and never returns less than zero, so using it on a movement turned
+ * every drag up or to the left into no movement at all: a room could be moved
+ * right or down but never back to where it came from.
+ */
+function snapDelta(value: number, grid = PRESET_GRID_M): number {
+  if (!Number.isFinite(value)) return 0;
+  const snapped = Math.round(Math.abs(value) / grid) * grid;
+  return Math.sign(value) * (Math.round(snapped * 1000) / 1000);
+}
+
 interface DragState {
   kind: "room" | "resize" | "segment";
   roomId?: string;
@@ -65,6 +78,20 @@ interface DragState {
   start: { x: number; y: number; w: number; h: number };
   /** Which corner is being dragged, for a resize. */
   corner?: "nw" | "ne" | "sw" | "se";
+  /**
+   * The board as it stood when the drag began. The drawing keeps this frame
+   * until the pointer is released, so the pointer and the room stay locked
+   * together: a room dragged past the edge used to grow the board and rescale
+   * it under the pointer.
+   */
+  frame: BoardFrame;
+}
+
+interface BoardFrame {
+  width: number;
+  depth: number;
+  /** The board's box on screen, captured at the start of the drag. */
+  rect: { left: number; top: number; width: number; height: number };
 }
 
 export interface PresetCanvasProps {
@@ -77,6 +104,12 @@ export interface PresetCanvasProps {
     rect: Partial<Pick<PresetRoom, "x" | "y" | "w" | "h">>,
   ) => void;
   onMoveSegment: (segment: OutlineSegment, deltaM: number) => void;
+  /**
+   * A drag begins and ends. The page records the whole drag as one edit, so a
+   * single undo puts the room back where it was picked up.
+   */
+  onDragStart?: () => void;
+  onDragEnd?: () => void;
   /** The floor on the board. Rooms on other floors are not drawn. */
   floor?: number;
   /** Called when an opening mark is clicked. */
@@ -91,6 +124,8 @@ export function PresetCanvas({
   onMoveRoom,
   onResizeRoom,
   onMoveSegment,
+  onDragStart,
+  onDragEnd,
   floor = 0,
   onSelectOpening,
   selectedOpeningId = null,
@@ -113,25 +148,47 @@ export function PresetCanvas({
 
   // A margin wide enough for the dimension lines on every side.
   const margin = 2.4;
-  const width = Math.max(measures.widthM, 6);
-  const depth = Math.max(measures.depthM, 6);
+  const liveWidth = Math.max(measures.widthM, 6);
+  const liveDepth = Math.max(measures.depthM, 6);
+  // While a drag is under way the board keeps the size it had when the drag
+  // began; it settles to the new drawing when the pointer is released.
+  const width = drag ? drag.frame.width : liveWidth;
+  const depth = drag ? drag.frame.depth : liveDepth;
   const viewBox = `${-margin} ${-margin} ${width + margin * 2} ${depth + margin * 2}`;
 
-  /** Client pixels to plan metres, through the SVG's own transform. */
-  const toPlan = useCallback(
-    (clientX: number, clientY: number) => {
-      const svg = svgRef.current;
-      if (!svg) return { x: 0, y: 0 };
-      const rect = svg.getBoundingClientRect();
-      const scaleX = (width + margin * 2) / rect.width;
-      const scaleY = (depth + margin * 2) / rect.height;
-      return {
-        x: -margin + (clientX - rect.left) * scaleX,
-        y: -margin + (clientY - rect.top) * scaleY,
-      };
-    },
-    [width, depth],
-  );
+  /** The board's current size and place on screen. */
+  const captureFrame = useCallback((): BoardFrame => {
+    const rect = svgRef.current?.getBoundingClientRect();
+    return {
+      width: liveWidth,
+      depth: liveDepth,
+      rect: rect
+        ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+        : { left: 0, top: 0, width: 0, height: 0 },
+    };
+  }, [liveWidth, liveDepth]);
+
+  /**
+   * Client pixels to plan metres, in the frame captured when the drag began.
+   * The board is drawn "xMidYMid meet": one scale on both axes, centred in its
+   * box, so a board whose shape differs from its box is letterboxed and the
+   * offset is taken off before scaling. Stretching each axis separately, as
+   * before, put the room off the pointer on any board that was not square.
+   */
+  const toPlan = useCallback((clientX: number, clientY: number, frame: BoardFrame) => {
+    const { rect } = frame;
+    if (!rect.width || !rect.height) return { x: clientX, y: clientY };
+    const scale = Math.max(
+      (frame.width + margin * 2) / rect.width,
+      (frame.depth + margin * 2) / rect.height,
+    );
+    const offsetX = (rect.width - (frame.width + margin * 2) / scale) / 2;
+    const offsetY = (rect.height - (frame.depth + margin * 2) / scale) / 2;
+    return {
+      x: -margin + (clientX - rect.left - offsetX) * scale,
+      y: -margin + (clientY - rect.top - offsetY) * scale,
+    };
+  }, []);
 
   const beginRoomDrag = (
     event: React.PointerEvent,
@@ -141,7 +198,9 @@ export function PresetCanvas({
     event.stopPropagation();
     onSelect(room.id);
     (event.target as Element).setPointerCapture?.(event.pointerId);
-    const point = toPlan(event.clientX, event.clientY);
+    const frame = captureFrame();
+    const point = toPlan(event.clientX, event.clientY, frame);
+    onDragStart?.();
     setDrag({
       kind: corner ? "resize" : "room",
       roomId: room.id,
@@ -149,6 +208,7 @@ export function PresetCanvas({
       originX: point.x,
       originY: point.y,
       start: { x: room.x, y: room.y, w: room.w, h: room.h },
+      frame,
     });
   };
 
@@ -157,23 +217,29 @@ export function PresetCanvas({
     segment: OutlineSegment,
   ) => {
     event.stopPropagation();
-    const point = toPlan(event.clientX, event.clientY);
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    const frame = captureFrame();
+    const point = toPlan(event.clientX, event.clientY, frame);
+    onDragStart?.();
     setDrag({
       kind: "segment",
       segment,
       originX: point.x,
       originY: point.y,
       start: { x: 0, y: 0, w: 0, h: 0 },
+      frame,
     });
   };
 
   const onPointerMove = (event: React.PointerEvent) => {
     if (!drag) return;
-    const point = toPlan(event.clientX, event.clientY);
+    const point = toPlan(event.clientX, event.clientY, drag.frame);
 
     if (drag.kind === "room" && drag.roomId) {
-      const dx = snapToGrid(point.x - drag.originX);
-      const dy = snapToGrid(point.y - drag.originY);
+      // Always measured from where the room was picked up, never from the
+      // last step, so bringing the pointer back brings the room back exactly.
+      const dx = snapDelta(point.x - drag.originX);
+      const dy = snapDelta(point.y - drag.originY);
       onMoveRoom(
         drag.roomId,
         snapToGrid(Math.max(0, drag.start.x + dx)),
@@ -183,8 +249,8 @@ export function PresetCanvas({
     }
 
     if (drag.kind === "resize" && drag.roomId && drag.corner) {
-      const dx = snapToGrid(point.x - drag.originX);
-      const dy = snapToGrid(point.y - drag.originY);
+      const dx = snapDelta(point.x - drag.originX);
+      const dy = snapDelta(point.y - drag.originY);
       const start = drag.start;
       if (drag.corner === "se") {
         onResizeRoom(drag.roomId, { w: start.w + dx, h: start.h + dy });
@@ -216,7 +282,7 @@ export function PresetCanvas({
         drag.segment.axis === "vertical"
           ? point.x - drag.originX
           : point.y - drag.originY;
-      const snapped = snapToGrid(delta);
+      const snapped = snapDelta(delta);
       if (Math.abs(snapped) >= 0.05) {
         onMoveSegment(drag.segment, snapped);
         // Continue from here, so a long drag accumulates in grid steps.
@@ -229,7 +295,15 @@ export function PresetCanvas({
     }
   };
 
-  const endDrag = () => setDrag(null);
+  // A release and the lost capture that follows it are one drag ending.
+  const dragging = useRef(false);
+  dragging.current = drag !== null;
+  const endDrag = () => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    setDrag(null);
+    onDragEnd?.();
+  };
 
   const gridLines = (extent: number) => {
     const lines: number[] = [];
@@ -247,7 +321,8 @@ export function PresetCanvas({
       className="h-full w-full touch-none select-none"
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
-      onPointerLeave={endDrag}
+      onPointerCancel={endDrag}
+      onLostPointerCapture={endDrag}
       onClick={() => onSelect(null)}
     >
       <defs>
