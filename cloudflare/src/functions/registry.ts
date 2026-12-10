@@ -26,6 +26,13 @@ import { verifyCopyGetConfig } from "./verify-copy-get";
 import { clientIdentityConfig } from "./client-identity";
 import { seoSearchConsoleConfig } from "./seo-search-console";
 import { documentPrintPassConfig } from "./document-print-pass";
+import { vitalsReportConfig } from "./vitals-report";
+import { newsletterUnsubscribeConfig } from "./newsletter-unsubscribe";
+import { verifyCopyPurgeConfig } from "./verify-copy-purge";
+import { geotechReviewConfig } from "./geotech-review";
+import { projectEvidenceLinkConfig } from "./project-evidence-link";
+import { recordActivityConfig } from "./record-activity";
+import { cleanupOldErrorsConfig } from "./cleanup-old-errors";
 
 export interface PortedFunction {
   name: string;
@@ -45,6 +52,15 @@ const ENTRIES: readonly PortedFunction[] = [
   clientIdentityConfig,
   seoSearchConsoleConfig,
   documentPrintPassConfig,
+  // Wave three: intake, retention and review endpoints. Each is validation plus
+  // one or two REST calls, with no work that could exceed the CPU budget.
+  vitalsReportConfig,
+  newsletterUnsubscribeConfig,
+  verifyCopyPurgeConfig,
+  geotechReviewConfig,
+  projectEvidenceLinkConfig,
+  recordActivityConfig,
+  cleanupOldErrorsConfig,
 ];
 
 /**
@@ -152,6 +168,14 @@ export const AWAITING_CPU_MEASUREMENT: readonly string[] = [
   "client-identity",
   "seo-search-console",
   "document-print-pass",
+  // Wave three, not yet sampled through wrangler tail.
+  "vitals-report",
+  "newsletter-unsubscribe",
+  "verify-copy-purge",
+  "geotech-review",
+  "project-evidence-link",
+  "record-activity",
+  "cleanup-old-errors",
 ];
 
 export function needsCpuMeasurement(name: string): boolean {

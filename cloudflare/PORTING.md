@@ -16,21 +16,32 @@ before proxying:
 That is what makes a bad wave a rollback rather than an outage: an unported or
 misbehaving function falls back to the path that already works.
 
-## Inventory (audited 2026-11-23)
+## Inventory (audited 2026-12-10)
 
 | Set | Count | Where it runs |
 | --- | --- | --- |
-| Total functions | 96 | — |
-| AI functions (excluded) | 19 | Supabase (permanent) |
-| CPU-heavy (excluded) | 8 | Supabase (10 ms budget) |
-| Ported to the Worker | 6 | Cloudflare |
-| Still to port | 63 | Supabase today, proxied |
+| Total functions | 100 | — |
+| Excluded (`SUPABASE_ONLY`) | 60 | Supabase (AI, payment/KYC, CPU-heavy) |
+| Ported to the Worker | 17 | Cloudflare |
+| Still to port | 23 | Supabase today, proxied |
 
 **Wave size: 7 functions.** A wave is small enough to review, test and roll
 back, and large enough to make visible progress.
 
 Ported so far: `health`, `turnstile-verify` (wave 1); `verify-rewarded-ad`,
-`grant-rewarded-unlock`, `ec3-epd-lookup`, `price-index-api` (wave 2).
+`grant-rewarded-unlock`, `ec3-epd-lookup`, `price-index-api` (wave 2);
+`verify-copy-get`, `client-identity`, `seo-search-console`, `document-print-pass`
+(wave 3, recorded after the fact); `vitals-report`, `newsletter-unsubscribe`,
+`verify-copy-purge`, `geotech-review`, `project-evidence-link`,
+`record-activity`, `cleanup-old-errors` (wave four, 2026-12-10).
+
+Wave four shares `cloudflare/src/functions/postgrest.ts`: PostgREST, GoTrue and
+Storage over plain fetch, because a port cannot import `@supabase/supabase-js`.
+Every helper returns null or false rather than throwing, so a port answers with
+the status its Supabase function answered with instead of a stack trace. The
+seven are all validation plus one to four REST calls; none is sampled through
+`wrangler tail` yet, so all seven sit in `AWAITING_CPU_MEASUREMENT` until they
+are.
 
 ### The 10 ms rule
 

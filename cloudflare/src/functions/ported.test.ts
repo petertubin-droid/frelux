@@ -54,16 +54,23 @@ describe("runtime", () => {
 describe("registry", () => {
   it("lists exactly the functions that run on the Worker", () => {
     expect(portedFunctionNames()).toEqual([
+      "cleanup-old-errors",
       "client-identity",
       "document-print-pass",
       "ec3-epd-lookup",
+      "geotech-review",
       "grant-rewarded-unlock",
       "health",
+      "newsletter-unsubscribe",
       "price-index-api",
+      "project-evidence-link",
+      "record-activity",
       "seo-search-console",
       "turnstile-verify",
       "verify-copy-get",
+      "verify-copy-purge",
       "verify-rewarded-ad",
+      "vitals-report",
     ]);
   });
 
