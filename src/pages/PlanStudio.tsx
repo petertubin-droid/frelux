@@ -33,6 +33,8 @@ import {
 import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
 import PresetCanvas from "@/components/plans/PresetCanvas";
+import PlotInset from "@/components/plans/PlotInset";
+import { planCost } from "@/lib/plans/plan-costing";
 import { DraftNumberField } from "@/components/plans/DraftNumberField";
 import { useSearchParams } from "react-router-dom";
 import { useSeo, useBreadcrumbJsonLd } from "@/lib/seo";
@@ -47,6 +49,10 @@ import {
   addFloor,
   addOpening,
   addRoom,
+  DEFAULT_SETBACKS,
+  PLOT_PRESETS,
+  WALL_PRESETS,
+  buildableArea,
   documentFromPlan,
   documentToRoomDrafts,
   emptyPreset,
@@ -56,6 +62,8 @@ import {
   measuresOfFloor,
   moveOutlineSegment,
   parsePreset,
+  plotFit,
+  plotOf,
   removeFloor,
   removeOpening,
   removeRoom,
@@ -67,12 +75,15 @@ import {
   updateOpening,
   updateRoom,
   validatePreset,
+  wallsOf,
   type PresetDocument,
   type PresetOpening,
+  type PresetPlot,
   type PresetRoom,
 } from "@/lib/plans/preset-document";
 import {
   OPENING_CATEGORY_LABELS,
+  openingDefaultsForMarket,
   type OpeningCategory,
 } from "@/lib/estimation/openings";
 import {
@@ -108,6 +119,7 @@ import {
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
 import { rememberSelectedPlan } from "@/lib/plans/selected-plan-store";
 import { FieldHelper } from "@/components/calculators/InputHelper";
+import { formatMoney } from "@/lib/currency/engine";
 
 /**
  * Studio readouts.
@@ -197,12 +209,12 @@ export default function PlanStudio() {
   const sharedBuilding = useBuildingSize();
 
   useSeo({
-    title: "Plan Studio: draw and edit building plan presets | FRELUX",
+    title: "Plan Studio: draw a floor plan and price it live | FRELUX",
     description:
-      "Draft building plans: add rooms, resize, reshape the outline and set every dimension. Floor area, wall runs and room schedules recompute as you draw.",
+      "Draw a floor plan on a 50 mm grid, place doors and windows on walls, check it against plot setbacks, and watch the block count and naira cost update as you draw.",
     canonicalPath: "/plan-studio",
     keywords:
-      "plan preset editor, floor plan drafting tool, architectural plan editor, room schedule editor, building plan dimensions, draw floor plan online",
+      "free floor plan drawing tool, draw building plan online, 2D floor plan editor, floor plan cost calculator Nigeria, plot setback checker, building plan drawing software, room schedule from a drawing, plan studio",
   });
   useBreadcrumbJsonLd([
     { name: "Home", path: "/" },
@@ -393,6 +405,119 @@ export default function PlanStudio() {
   }, [document, marketCode]);
 
   /**
+   * What the drawing costs, from the engine that prices a building.
+   *
+   * Not a second arithmetic: the drawing is translated into the Build-to-Roof
+   * input and the engine's own total, block count and wall areas are read back,
+   * so the sidebar cannot disagree with the estimator page. Null when the market
+   * has no price book of its own, in which case the page says so rather than
+   * printing naira in dollars.
+   */
+  const cost = useMemo(
+    () => planCost(document, marketCode),
+    [document, marketCode],
+  );
+  const walls = useMemo(() => wallsOf(document), [document]);
+
+  /**
+   * The openings a draughtsman reaches for, at the sizes the shared openings
+   * model gives this market, plus the wide sliding window and the toilet window
+   * that one size per category cannot express.
+   */
+  const openingPalette = useMemo(() => {
+    const defaults = openingDefaultsForMarket(marketCode);
+    return [
+      {
+        key: "entrance",
+        label: `Security door ${defaults.entrance_door.widthMm} × ${defaults.entrance_door.heightMm}`,
+        category: "entrance_door" as OpeningCategory,
+        widthMm: defaults.entrance_door.widthMm,
+        heightMm: defaults.entrance_door.heightMm,
+      },
+      {
+        key: "security-wide",
+        label: "Security door 1200 × 2100",
+        category: "entrance_door" as OpeningCategory,
+        widthMm: 1200,
+        heightMm: 2100,
+      },
+      {
+        key: "internal",
+        label: `Internal door ${defaults.internal_door.widthMm} × ${defaults.internal_door.heightMm}`,
+        category: "internal_door" as OpeningCategory,
+        widthMm: defaults.internal_door.widthMm,
+        heightMm: defaults.internal_door.heightMm,
+      },
+      {
+        key: "window",
+        label: `Window ${defaults.window.widthMm} × ${defaults.window.heightMm}`,
+        category: "window" as OpeningCategory,
+        widthMm: defaults.window.widthMm,
+        heightMm: defaults.window.heightMm,
+      },
+      {
+        key: "sliding",
+        label: "Sliding window 1800 × 1200",
+        category: "window" as OpeningCategory,
+        widthMm: 1800,
+        heightMm: 1200,
+      },
+      {
+        key: "toilet",
+        label: "Toilet window 600 × 600",
+        category: "window" as OpeningCategory,
+        widthMm: 600,
+        heightMm: 600,
+      },
+    ];
+  }, [marketCode]);
+  const plot = useMemo(() => plotOf(document), [document]);
+  const fit = useMemo(() => plotFit(document), [document]);
+  const buildable = useMemo(() => buildableArea(document), [document]);
+
+  /** Choose a plot, or none. */
+  const choosePlot = (key: string) => {
+    if (key === "none") {
+      commit((current) => ({ ...current, plot: null }));
+      return;
+    }
+    const preset = PLOT_PRESETS.find((entry) => entry.key === key);
+    if (!preset) return;
+    commit((current) => ({
+      ...current,
+      plot: {
+        widthM: preset.widthM,
+        depthM: preset.depthM,
+        ...DEFAULT_SETBACKS,
+        presetKey: preset.key,
+      },
+    }));
+  };
+
+  /** Change one field of the plot in force. */
+  const setPlotField = (field: keyof PresetPlot, value: number) => {
+    commit((current) => {
+      const inForce = plotOf(current) ?? {
+        widthM: 15.24,
+        depthM: 30.48,
+        ...DEFAULT_SETBACKS,
+      };
+      return { ...current, plot: { ...inForce, [field]: Math.max(0, value) } };
+    });
+  };
+
+  /** Change a wall thickness. */
+  const setWallThickness = (
+    field: "externalThicknessMm" | "internalThicknessMm",
+    thicknessMm: number,
+  ) => {
+    commit((current) => ({
+      ...current,
+      walls: { ...wallsOf(current), [field]: thicknessMm },
+    }));
+  };
+
+  /**
    * Hand the drawing to the tools.
    *
    * The calculators measure one shared building. This makes the drawing that
@@ -512,7 +637,15 @@ export default function PlanStudio() {
             <button
               type="button"
               onClick={() => {
-                commit(addRoom(document, { spaceType: "bedroom" }));
+                const next = addRoom(document, { spaceType: "bedroom" });
+                commit(next);
+                // The room just added is the one being worked on, so it opens
+                // ready to name and to hang doors and windows on.
+                const added = next.rooms[next.rooms.length - 1];
+                if (added) {
+                  setSelectedId(added.id);
+                  setSelectedOpeningId(null);
+                }
               }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
             >
@@ -746,6 +879,70 @@ export default function PlanStudio() {
                 ))}
               </dl>
 
+              {/* What the drawing costs, from the engine that prices a building */}
+              <section
+                aria-label="Live cost of the drawing"
+                className="rounded-xl border border-border bg-card p-4"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                    Live cost
+                  </h2>
+                  <span className="text-[11px] text-muted-foreground">
+                    Priced by the Build-to-Roof engine, updated as you draw
+                  </span>
+                </div>
+                {cost ? (
+                  <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                    {[
+                      ["Floor area", areaReadout(cost.floorAreaM2)],
+                      ["Gross wall", areaReadout(cost.grossWallAreaM2)],
+                      [
+                        "Blocks",
+                        cost.blocks === null
+                          ? "—"
+                          : `${cost.blocks.toLocaleString("en-GB")} pcs`,
+                      ],
+                      [
+                        "Estimated cost",
+                        formatMoney(
+                          cost.grandTotal,
+                          market?.currencyCode ?? "NGN",
+                          {
+                            decimals: 0,
+                          },
+                        ),
+                      ],
+                    ].map(([label, value]) => (
+                      <div key={label}>
+                        <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+                          {label}
+                        </dt>
+                        <dd className="font-semibold tabular-nums text-foreground">
+                          {value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {document.rooms.length === 0
+                      ? "Add a room and the cost appears here."
+                      : `This market has no price book of its own yet, so the drawing is measured but not priced. Switch market, or open the estimators for a local quote.`}
+                  </p>
+                )}
+                {cost && (
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    {cost.storeys > 1 ? `${cost.storeys} storeys, ` : ""}
+                    {cost.blocks !== null
+                      ? `${cost.blocks.toLocaleString("en-GB")} blocks across ${cost.blockLines.length} block ${cost.blockLines.length === 1 ? "line" : "lines"}; `
+                      : ""}
+                    the openings take {areaReadout(cost.openingsAreaM2)} out of
+                    the walls.
+                  </p>
+                )}
+              </section>
+
               {engineTotals && (
                 <p className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">
                   The takeoff engines measure the same drawing at{" "}
@@ -763,6 +960,165 @@ export default function PlanStudio() {
 
             {/* Inspector */}
             <aside className="space-y-4">
+              {/* Plot and walls: the land the plan must fit, and what it is built from */}
+              <section
+                aria-label="Plot and walls"
+                className="rounded-xl border border-border bg-card p-4"
+              >
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  Plot and walls
+                </h2>
+                <div className="mt-3 space-y-3">
+                  <PlotInset plan={document} />
+                  <label className="block">
+                    <span className="text-xs uppercase tracking-wide text-muted-foreground">
+                      Plot
+                    </span>
+                    <select
+                      aria-label="Plot size"
+                      value={plot?.presetKey ?? (plot ? "custom" : "none")}
+                      onChange={(event) => choosePlot(event.target.value)}
+                      className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
+                    >
+                      <option value="none">
+                        No plot (check the plan alone)
+                      </option>
+                      {PLOT_PRESETS.map((preset) => (
+                        <option key={preset.key} value={preset.key}>
+                          {preset.label}
+                        </option>
+                      ))}
+                      {plot && !plot.presetKey && (
+                        <option value="custom">Custom plot</option>
+                      )}
+                    </select>
+                  </label>
+
+                  {plot && (
+                    <>
+                      <div className="grid grid-cols-2 gap-2">
+                        {(
+                          [
+                            ["widthM", "Plot width (m)"],
+                            ["depthM", "Plot depth (m)"],
+                          ] as const
+                        ).map(([field, label]) => (
+                          <label key={field} className="block">
+                            <span className="text-[11px] uppercase text-muted-foreground">
+                              {label}
+                            </span>
+                            <DraftNumberField
+                              min={1}
+                              max={200}
+                              decimals={2}
+                              value={plot[field]}
+                              aria-label={label}
+                              onCommit={(next) => setPlotField(field, next)}
+                              className="w-full rounded border border-border bg-background px-2 py-1 text-sm tabular-nums"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        {(
+                          [
+                            ["frontSetbackM", "Front"],
+                            ["sideSetbackM", "Side"],
+                            ["rearSetbackM", "Rear"],
+                          ] as const
+                        ).map(([field, label]) => (
+                          <label key={field} className="block">
+                            <span className="text-[11px] uppercase text-muted-foreground">
+                              {label} (m)
+                            </span>
+                            <DraftNumberField
+                              min={0}
+                              max={30}
+                              decimals={2}
+                              value={plot[field]}
+                              aria-label={`${label} setback`}
+                              onCommit={(next) => setPlotField(field, next)}
+                              className="w-full rounded border border-border bg-background px-2 py-1 text-sm tabular-nums"
+                            />
+                          </label>
+                        ))}
+                      </div>
+
+                      {fit && !fit.fits && (
+                        <p className="rounded border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
+                          The building runs {fit.overhang.right.toFixed(2)} m
+                          past the width and {fit.overhang.bottom.toFixed(2)} m
+                          past the depth the setbacks allow.
+                        </p>
+                      )}
+                      {buildable && fit?.fits && (
+                        <p className="text-[11px] text-muted-foreground">
+                          Fits with {fit.overhang.right.toFixed(2)} m of width
+                          and {fit.overhang.bottom.toFixed(2)} m of depth to
+                          spare.
+                        </p>
+                      )}
+                    </>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2 border-t border-border pt-3">
+                    <label className="block">
+                      <span className="text-[11px] uppercase text-muted-foreground">
+                        External wall
+                      </span>
+                      <select
+                        aria-label="External wall thickness"
+                        value={walls.externalThicknessMm}
+                        onChange={(event) =>
+                          setWallThickness(
+                            "externalThicknessMm",
+                            Number(event.target.value),
+                          )
+                        }
+                        className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
+                      >
+                        {WALL_PRESETS.filter(
+                          (preset) => preset.key !== "5inch",
+                        ).map((preset) => (
+                          <option key={preset.key} value={preset.thicknessMm}>
+                            {preset.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="text-[11px] uppercase text-muted-foreground">
+                        Partitions
+                      </span>
+                      <select
+                        aria-label="Internal wall thickness"
+                        value={walls.internalThicknessMm}
+                        onChange={(event) =>
+                          setWallThickness(
+                            "internalThicknessMm",
+                            Number(event.target.value),
+                          )
+                        }
+                        className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
+                      >
+                        {WALL_PRESETS.filter(
+                          (preset) => preset.key !== "9inch",
+                        ).map((preset) => (
+                          <option key={preset.key} value={preset.thicknessMm}>
+                            {preset.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Defaults are a 225 mm outer wall and 150 mm partitions, the
+                    9 inch and 6 inch blocks a Nigerian site builds with. The
+                    block count follows the thickness you choose.
+                  </p>
+                </div>
+              </section>
+
               <section className="rounded-xl border border-border bg-card p-4">
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Selected room
@@ -1118,6 +1474,40 @@ export default function PlanStudio() {
                           ))}
                         </ul>
                       )}
+
+                      {/* The sizes a plan reaches for, placed on the chosen wall in one click */}
+                      <div className="space-y-1">
+                        <span className="text-[10px] uppercase text-muted-foreground">
+                          Standard sizes on the {openingWall} wall
+                        </span>
+                        <div className="flex flex-wrap gap-1">
+                          {openingPalette.map((entry) => (
+                            <button
+                              key={entry.key}
+                              type="button"
+                              onClick={() =>
+                                commit((current) =>
+                                  addOpening(
+                                    current,
+                                    selected.id,
+                                    {
+                                      category: entry.category,
+                                      wall: openingWall,
+                                      widthMm: entry.widthMm,
+                                      heightMm: entry.heightMm,
+                                    },
+                                    marketCode,
+                                  ),
+                                )
+                              }
+                              className="rounded-full border border-border bg-background px-2 py-0.5 text-[11px] text-foreground transition hover:border-primary/60 hover:bg-primary/10"
+                            >
+                              {entry.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
                       <div className="grid grid-cols-2 gap-1">
                         <label className="block">
                           <span className="text-[10px] uppercase text-muted-foreground">
@@ -1295,11 +1685,13 @@ export default function PlanStudio() {
                   Read a plan from a photo
                 </h2>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Photograph a printed or hand-drawn plan and the studio reads the
-                  room names, dimensions, and the doors and windows it marks off it.
-                  Sizes are read in your units
-                  ({getStoredUnitSystem() === "imperial" ? "feet and inches" : "metres"});
-                  check the openings against the drawing before measuring.
+                  Photograph a printed or hand-drawn plan and the studio reads
+                  the room names, dimensions, and the doors and windows it marks
+                  off it. Sizes are read in your units (
+                  {getStoredUnitSystem() === "imperial"
+                    ? "feet and inches"
+                    : "metres"}
+                  ); check the openings against the drawing before measuring.
                 </p>
                 <OcrDrawingReader
                   marketCode={marketCode}

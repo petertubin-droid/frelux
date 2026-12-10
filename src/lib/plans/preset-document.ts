@@ -131,6 +131,87 @@ export const PRESET_WALLS: readonly OpeningWall[] = [
   "west",
 ];
 
+/** The wall thicknesses in force, with the defaults filled in. */
+export function wallsOf(document: PresetDocument): PresetWalls {
+  return {
+    externalThicknessMm:
+      document.walls?.externalThicknessMm ?? DEFAULT_WALLS.externalThicknessMm,
+    internalThicknessMm:
+      document.walls?.internalThicknessMm ?? DEFAULT_WALLS.internalThicknessMm,
+  };
+}
+
+/** The plot in force, or null when the drawing is not being checked against land. */
+export function plotOf(document: PresetDocument): PresetPlot | null {
+  const plot = document.plot;
+  if (!plot) return null;
+  if (!(plot.widthM > 0) || !(plot.depthM > 0)) return null;
+  return {
+    widthM: plot.widthM,
+    depthM: plot.depthM,
+    frontSetbackM: Math.max(0, plot.frontSetbackM ?? 0),
+    sideSetbackM: Math.max(0, plot.sideSetbackM ?? 0),
+    rearSetbackM: Math.max(0, plot.rearSetbackM ?? 0),
+    presetKey: plot.presetKey,
+  };
+}
+
+/**
+ * The rectangle a building may occupy once the setbacks are taken off the plot.
+ * Null when no plot is set, or when the setbacks leave nothing to build on.
+ */
+export function buildableArea(
+  document: PresetDocument,
+): { x: number; y: number; w: number; h: number } | null {
+  const plot = plotOf(document);
+  if (!plot) return null;
+  const w = clean(plot.widthM - plot.sideSetbackM * 2);
+  const h = clean(plot.depthM - plot.frontSetbackM - plot.rearSetbackM);
+  if (w <= 0 || h <= 0) return null;
+  return { x: plot.sideSetbackM, y: plot.rearSetbackM, w, h };
+}
+
+/**
+ * How the drawing sits on its plot: the buildable rectangle, and how far the
+ * building runs past it on each side. Positive overhang is a breach.
+ */
+export function plotFit(document: PresetDocument): {
+  plot: PresetPlot;
+  buildable: { x: number; y: number; w: number; h: number };
+  overhang: { left: number; right: number; top: number; bottom: number };
+  fits: boolean;
+} | null {
+  const plot = plotOf(document);
+  const buildable = buildableArea(document);
+  if (!plot || !buildable || document.rooms.length === 0) return null;
+  const minX = Math.min(...document.rooms.map((room) => room.x));
+  const minY = Math.min(...document.rooms.map((room) => room.y));
+  const maxX = Math.max(...document.rooms.map((room) => room.x + room.w));
+  const maxY = Math.max(...document.rooms.map((room) => room.y + room.h));
+  /**
+   * The drawing's own origin is the building, not the plot: a room at 0, 0 is
+   * the top-left of the house, and the plot is laid around it with its setbacks
+   * as margins. So the question is whether the building's EXTENT fits inside the
+   * buildable extent, not whether it sits at the plot's absolute coordinates.
+   * Comparing absolute positions would fail every plan drawn at the origin by
+   * the width of its own side setback.
+   */
+  const buildingW = clean(maxX - minX);
+  const buildingD = clean(maxY - minY);
+  const overhang = {
+    left: 0,
+    right: clean(Math.max(0, buildingW - buildable.w)),
+    top: 0,
+    bottom: clean(Math.max(0, buildingD - buildable.h)),
+  };
+  const fits =
+    overhang.left <= AREA_EPSILON &&
+    overhang.right <= AREA_EPSILON &&
+    overhang.top <= AREA_EPSILON &&
+    overhang.bottom <= AREA_EPSILON;
+  return { plot, buildable, overhang, fits };
+}
+
 /** The length of one wall of a room, in metres. */
 export function wallLengthM(
   room: Pick<PresetRoom, "w" | "h">,
@@ -138,6 +219,100 @@ export function wallLengthM(
 ): number {
   return wall === "north" || wall === "south" ? room.w : room.h;
 }
+
+/**
+ * Wall thicknesses. A plan is not only its rooms: the outer wall is built from
+ * a 225 mm block and a partition from a 150 mm one, and the two are different
+ * products at different rates. The drawing says which is which so the
+ * quantities can.
+ */
+export interface PresetWalls {
+  /** External wall thickness, millimetres. 225 is a 9-inch block. */
+  externalThicknessMm: number;
+  /** Internal partition thickness, millimetres. 150 is a 6-inch block. */
+  internalThicknessMm: number;
+}
+
+/** A wall thickness a Nigerian or international block is actually sold in. */
+export interface WallPreset {
+  key: string;
+  label: string;
+  thicknessMm: number;
+  /** Block width in inches, which is how the engine names the unit. */
+  inches: number;
+}
+
+export const WALL_PRESETS: readonly WallPreset[] = [
+  {
+    key: "9inch",
+    label: "9 inch (225 mm) external",
+    thicknessMm: 225,
+    inches: 9,
+  },
+  {
+    key: "6inch",
+    label: "6 inch (150 mm) partition",
+    thicknessMm: 150,
+    inches: 6,
+  },
+  {
+    key: "5inch",
+    label: "5 inch (125 mm) partition",
+    thicknessMm: 125,
+    inches: 5,
+  },
+];
+
+export const DEFAULT_WALLS: PresetWalls = {
+  externalThicknessMm: 225,
+  internalThicknessMm: 150,
+};
+
+/**
+ * The plot the building has to fit on, and the setbacks it must respect. A plan
+ * that is legal in itself can still be illegal on the land, so the drawing holds
+ * the land too and checks the fit.
+ */
+export interface PresetPlot {
+  /** Plot frontage, metres. */
+  widthM: number;
+  /** Plot depth, metres. */
+  depthM: number;
+  frontSetbackM: number;
+  sideSetbackM: number;
+  rearSetbackM: number;
+  /** Named preset it came from, when it came from one. */
+  presetKey?: string;
+}
+
+/** Plot sizes sold and built on in Nigeria, in metres. */
+export const PLOT_PRESETS: readonly {
+  key: string;
+  label: string;
+  widthM: number;
+  depthM: number;
+}[] = [
+  {
+    key: "50x100",
+    label: "50 × 100 ft (half plot)",
+    widthM: 15.24,
+    depthM: 30.48,
+  },
+  { key: "60x120", label: "60 × 120 ft", widthM: 18.29, depthM: 36.58 },
+  {
+    key: "100x100",
+    label: "100 × 100 ft (full plot)",
+    widthM: 30.48,
+    depthM: 30.48,
+  },
+];
+
+/** Setbacks used when a plot is first chosen; every one stays editable. */
+export const DEFAULT_SETBACKS = {
+  frontSetbackM: 6,
+  sideSetbackM: 3,
+  rearSetbackM: 3,
+};
 
 export interface PresetDocument {
   id: string;
@@ -147,6 +322,10 @@ export interface PresetDocument {
   typeKey: string | null;
   storeys: number;
   rooms: PresetRoom[];
+  /** Wall thicknesses. Absent means the defaults above. */
+  walls?: PresetWalls;
+  /** The plot the plan must fit on. Absent means no plot is being checked. */
+  plot?: PresetPlot | null;
 }
 
 export interface Point {
@@ -193,6 +372,10 @@ export interface PresetMeasures {
   circulationAreaM2: number;
   /** Wall height times external run, for a first-pass wall area. */
   externalWallAreaM2: number;
+  /** Wall height times the internal run: the other face of the partitions. */
+  internalWallAreaM2: number;
+  /** External and internal wall area together, before openings are deducted. */
+  grossWallAreaM2: number;
 }
 
 export type PresetIssueLevel = "error" | "warning";
@@ -214,7 +397,9 @@ export interface PresetIssue {
     | "floors-differ"
     | "opening-too-wide"
     | "opening-too-tall"
-    | "openings-overlap";
+    | "openings-overlap"
+    | "outside-plot"
+    | "plot-too-small";
   message: string;
   roomIds?: string[];
 }
@@ -400,6 +585,8 @@ export function measuresOf(document: PresetDocument): PresetMeasures {
     depthM: clean(Math.max(...perFloor.map((entry) => entry.depthM))),
     circulationAreaM2: sum((entry) => entry.circulationAreaM2),
     externalWallAreaM2: sum((entry) => entry.externalWallAreaM2),
+    internalWallAreaM2: sum((entry) => entry.internalWallAreaM2),
+    grossWallAreaM2: sum((entry) => entry.grossWallAreaM2),
   };
 }
 
@@ -437,6 +624,10 @@ function measureRooms(rooms: PresetRoom[]): PresetMeasures {
       : 0,
     circulationAreaM2,
     externalWallAreaM2: clean(outline.perimeterM * wallHeightM),
+    internalWallAreaM2: clean(internalWallRun(rooms) * wallHeightM),
+    grossWallAreaM2: clean(
+      (outline.perimeterM + internalWallRun(rooms)) * wallHeightM,
+    ),
   };
 }
 
@@ -653,6 +844,34 @@ export function validatePreset(document: PresetDocument): PresetIssue[] {
         }
       }
     }
+  }
+
+  // The land is part of the drawing now, so a plan that runs past its setbacks
+  // is an error rather than a matter of taste: it is not buildable on the plot.
+  const fit = plotFit(document);
+  if (fit && !fit.fits) {
+    const sides = (
+      [
+        ["left", fit.overhang.left],
+        ["right", fit.overhang.right],
+        ["top", fit.overhang.top],
+        ["bottom", fit.overhang.bottom],
+      ] as const
+    )
+      .filter(([, value]) => value > AREA_EPSILON)
+      .map(([side, value]) => `${value.toFixed(2)} m past the ${side} setback`);
+    issues.push({
+      level: "error",
+      code: "outside-plot",
+      message: `The building runs ${sides.join(", ")}. Move it inside the buildable area, or widen the plot.`,
+    });
+  } else if (plotOf(document) && !buildableArea(document)) {
+    issues.push({
+      level: "error",
+      code: "plot-too-small",
+      message:
+        "The setbacks leave no buildable area on this plot. Reduce a setback or choose a larger plot.",
+    });
   }
 
   return issues;

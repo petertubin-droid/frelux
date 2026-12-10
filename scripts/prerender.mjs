@@ -2377,9 +2377,9 @@ const routes = [
   },
   {
     path: "/plan-studio",
-    title: "Plan Studio: draw and edit building plan presets | FRELUX",
+    title: "Plan Studio: draw a floor plan and price it live | FRELUX",
     description:
-      "Draft building plans: add rooms on a 50 mm grid, reshape the outline, place doors and windows on a wall, draw each floor and read the areas off the drawing.",
+      "Draw a floor plan on a 50 mm grid, place doors and windows on walls, check it against plot setbacks, and watch the block count and naira cost update as you draw.",
     priority: "0.9",
     changefreq: "monthly",
     structuredData: [
@@ -2433,6 +2433,22 @@ const routes = [
             acceptedAnswer: {
               "@type": "Answer",
               text: "Yes. Each floor is its own drawing with its own rooms and openings, and the building total is the sum of the floors. A new floor starts as a copy of the one below so a duplex can be edited floor by floor.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Does the plan have to fit a plot?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "You can check it. Choose a Nigerian plot size such as 50 by 100 feet or 100 by 100 feet, set the front, side and rear setbacks, and the site plan shows the buildable area and whether the building fits. A plan that runs past a setback is refused, so it cannot be priced as if it were legal.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Does the drawing show what the building costs?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Yes. The live cost panel prices the drawing with the Build-to-Roof engine as it changes: floor area, gross wall area, the block count for the thickness you chose, and the estimated total in the market's currency. The figures come from the same engine the estimator uses, so the two cannot disagree.",
             },
           },
           {

@@ -125,7 +125,7 @@ export const navWorkspaces: NavWorkspace[] = [
         label: "Plan Studio",
         path: "/plan-studio",
         description:
-          "Draw and edit plan presets: add rooms, resize them, reshape the outline, and read the areas off the drawing",
+          "Draw a plan room by room, place doors and windows on walls, check it against plot setbacks, and read the block count and cost as you draw",
       },
       {
         label: "Building types",
