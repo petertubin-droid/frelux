@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BUILDING_TYPE_CATALOGUE } from "@/lib/measurement/building-type-catalogue";
+import { referencePlanFor } from "@/lib/plans/reference-plans";
 import { buildPlanSpecifications, tierWetPlan } from "@/lib/plans/plan-presets";
 
 /**
@@ -19,6 +20,11 @@ const residential = BUILDING_TYPE_CATALOGUE.filter(
 const plans = residential.flatMap((type) =>
   buildPlanSpecifications(type, "NG").map((plan) => ({ type, plan })),
 );
+// Types drawn from a supplied plan (reference-plans.ts) are set out as drawn,
+// not by the composer, so the composer's rules are checked on the others and
+// the drawings are checked in reference-plans.test.ts.
+const composed = plans.filter(({ type }) => !referencePlanFor(type.key));
+
 
 const wetOf = (plan: (typeof plans)[number]["plan"]) =>
   plan.rooms.filter(
@@ -36,7 +42,7 @@ const bedroomsOf = (plan: (typeof plans)[number]["plan"]) =>
 
 describe("tier wet-room programme", () => {
   it("gives economy a master ensuite and one general toilet at the lobby end", () => {
-    for (const { type, plan } of plans.filter(
+    for (const { type, plan } of composed.filter(
       (entry) => entry.plan.tier === "economy",
     )) {
       const bedrooms = bedroomsOf(plan);
@@ -60,7 +66,7 @@ describe("tier wet-room programme", () => {
   });
 
   it("gives standard two ensuite rooms plus a general toilet, or a visitor's WC on a two bedroom brief", () => {
-    for (const { type, plan } of plans.filter(
+    for (const { type, plan } of composed.filter(
       (entry) => entry.plan.tier === "standard",
     )) {
       const bedrooms = bedroomsOf(plan);
@@ -77,7 +83,7 @@ describe("tier wet-room programme", () => {
   });
 
   it("gives luxury an ensuite for every bedroom and a visitor's WC", () => {
-    for (const { type, plan } of plans.filter(
+    for (const { type, plan } of composed.filter(
       (entry) => entry.plan.tier === "luxury",
     )) {
       const bedrooms = bedroomsOf(plan);
@@ -99,7 +105,7 @@ describe("tier wet-room programme", () => {
   });
 
   it("gives every bedroom wardrobe space in standard and luxury, the master in economy", () => {
-    for (const { type, plan } of plans) {
+    for (const { type, plan } of composed) {
       const bedrooms = bedroomsOf(plan);
       for (const bedroom of bedrooms) {
         const isMaster = /master/i.test(bedroom.name);

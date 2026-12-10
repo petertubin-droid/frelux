@@ -37,6 +37,11 @@ import {
 import { doorSchedule } from "./circulation";
 import { planWallSpecFor } from "./plan-wall-spec";
 import { layOutCorridor, layOutHouse } from "./architect";
+import {
+  layOutReference,
+  referencePlanFor,
+  referenceRooms,
+} from "./reference-plans";
 
 export type PlanTier = "economy" | "standard" | "luxury";
 
@@ -421,6 +426,10 @@ function planRooms(
   const ceilingHeightM = round2(
     programme.wallHeightM * (tier === "luxury" ? 1.05 : 1),
   );
+
+  // A drawn reference plan wins over everything: the rooms are the drawing's.
+  const drawn = referencePlanFor(programme.key);
+  if (drawn) return referenceRooms(drawn, scale, finishes, ceilingHeightM);
 
   // A researched programme wins over the catalogue's zoned packer: same type,
   // same tier scaling, but the rooms the house is actually built with. Types
@@ -857,7 +866,17 @@ export function assemblePlan(args: {
   // A house is composed around its ante room and lobby; anything else with a
   // run of bedrooms (a hostel, a guest house) is set off a double-loaded
   // corridor, so no bedroom is reached through another.
-  const composed = args.honourDimensions
+  // A type with a drawn reference plan is set out as drawn, at the tier's
+  // scale; variant B is its mirror image.
+  const drawn = args.honourDimensions
+    ? null
+    : layOutReference(
+        programme.key,
+        args.rooms,
+        TIER_SCALE[tier] * VARIANT_SCALE[variant],
+        variant === "B",
+      );
+  const composed = args.honourDimensions || drawn
     ? null
     : ((programme.residential
         ? layOutHouse(args.rooms, {
@@ -869,7 +888,7 @@ export function assemblePlan(args: {
         : null) ?? layOutCorridor(args.rooms, variant));
   const geometry = args.honourDimensions
     ? layOutExact(args.rooms)
-    : (composed ?? layOut(args.rooms, recipeFor(layout, variant)));
+    : (drawn ?? composed ?? layOut(args.rooms, recipeFor(layout, variant)));
   // A bay window's floor belongs to the room it opens from, so it is priced.
   for (const bay of geometry.bays ?? []) {
     const host = geometry.placed.find(
@@ -906,7 +925,7 @@ export function assemblePlan(args: {
     tier,
     variant,
     name,
-    summary: `${rooms.length} spaces over ${floorAreaM2} m², ${PLAN_LAYOUT_LABELS[layout].toLowerCase()}, ${PLAN_ROOF_LABELS[ROOF_BY_TIER[tier][variant === "A" ? 0 : 1]].toLowerCase()}`,
+    summary: `${rooms.length} spaces over ${floorAreaM2} m², ${drawn ? (variant === "B" ? "drawn reference layout, mirrored" : "drawn reference layout") : PLAN_LAYOUT_LABELS[layout].toLowerCase()}, ${PLAN_ROOF_LABELS[ROOF_BY_TIER[tier][variant === "A" ? 0 : 1]].toLowerCase()}`,
     layout,
     roofStyle: ROOF_BY_TIER[tier][variant === "A" ? 0 : 1],
     storeys,
@@ -990,7 +1009,15 @@ export function buildPlanSpecifications(
           variant,
           layout,
           id: `${programme.key}-${tier}-${variant.toLowerCase()}`,
-          name: `${PLAN_TIER_LABELS[tier]} ${variant} · ${tierNames[tier][index]}`,
+          // A drawn plan is the same house in every tier, so it is named for
+          // the drawing rather than for a composition it does not use.
+          name: `${PLAN_TIER_LABELS[tier]} ${variant} · ${
+            referencePlanFor(programme.key)
+              ? variant === "A"
+                ? "Ante-room plan"
+                : "Ante-room plan, mirrored"
+              : tierNames[tier][index]
+          }`,
           marketCode,
         }),
       );

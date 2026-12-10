@@ -269,7 +269,23 @@ export function doorSchedule(placed: PlacedRoom[]): DoorPair[] {
     }
   }
   for (const store of stores) {
-    if (/wardrobe/i.test(placed[store].room.name)) {
+    if (/\bbar\b/i.test(placed[store].room.name)) continue;
+    const storeName = placed[store].room.name;
+    if (/closet/i.test(storeName) && !/master/i.test(storeName)) {
+      // A walk-in closet named for its bedroom ("Bedroom 3 Closet") opens
+      // off that bedroom.
+      const owner = bedrooms.filter((bed) =>
+        storeName
+          .toLowerCase()
+          .startsWith(placed[bed].room.name.toLowerCase() + " "),
+      );
+      linkFirst(
+        store,
+        [...owner, ...circulationFor(store)],
+        "internal",
+        "Walk-in closet off its bedroom",
+      );
+    } else if (/wardrobe|closet/i.test(storeName)) {
       const master = bedrooms.filter((bed) =>
         /master/i.test(placed[bed].room.name),
       );
@@ -299,6 +315,20 @@ export function doorSchedule(placed: PlacedRoom[]): DoorPair[] {
         : [...circulationFor(room), ...living],
       "internal",
       garage ? "Garage into the house" : "Study off the lobby",
+    );
+  }
+
+  // A bar counter opens onto the dining it serves, or the lobby beside it.
+  for (const room of indicesWhere(
+    (r) =>
+      (r.spaceType === "other" || r.spaceType === "store") &&
+      /\bbar\b/i.test(r.name),
+  )) {
+    linkFirst(
+      room,
+      [...sameFloor(room, dining), ...circulationFor(room), ...living],
+      "open",
+      "Bar opens onto the dining",
     );
   }
 

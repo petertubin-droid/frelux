@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BUILDING_TYPE_CATALOGUE } from "@/lib/measurement/building-type-catalogue";
+import { referencePlanFor } from "@/lib/plans/reference-plans";
 import { buildPlanSpecifications } from "@/lib/plans/plan-presets";
 
 /**
@@ -16,6 +17,11 @@ const bungalows = BUILDING_TYPE_CATALOGUE.filter(
 const plans = bungalows.flatMap((type) =>
   buildPlanSpecifications(type, "NG").map((plan) => ({ type, plan })),
 );
+// Types drawn from a supplied plan (reference-plans.ts) are set out as drawn,
+// not by the composer, so the composer's rules are checked on the others and
+// the drawings are checked in reference-plans.test.ts.
+const composed = plans.filter(({ type }) => !referencePlanFor(type.key));
+
 
 const near = (a: number, b: number) => Math.abs(a - b) < 0.12;
 
@@ -61,7 +67,7 @@ describe("plan geometry", () => {
   // Two bedrooms sit at either end of a short lobby, the way the owner's
   // reference plan has them; from three up they fold either side of it.
   it("puts bedrooms on both sides of the lobby once there are three", () => {
-    for (const { type, plan } of plans.filter(
+    for (const { type, plan } of composed.filter(
       (entry) => entry.type.bedrooms >= 3,
     )) {
       const { placed } = plan.geometry;
@@ -96,7 +102,7 @@ describe("plan geometry", () => {
   });
 
   it("keeps the general toilet at the lobby end", () => {
-    for (const { type, plan } of plans.filter(
+    for (const { type, plan } of composed.filter(
       (entry) => entry.plan.tier === "economy" && entry.type.bedrooms >= 2,
     )) {
       const { placed } = plan.geometry;
@@ -234,7 +240,7 @@ describe("plan composition", () => {
   });
 
   it("never gives the master the whole side of the house", () => {
-    for (const { type, plan } of plans) {
+    for (const { type, plan } of composed) {
       const master = plan.geometry.placed.find(
         (room) =>
           room.room.spaceType === "bedroom" && /master/i.test(room.room.name),

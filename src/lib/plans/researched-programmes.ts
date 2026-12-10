@@ -41,6 +41,9 @@ const room = (
  * each entry says which source settled the proportions.
  */
 export const RESEARCHED_PROGRAMMES: Record<string, ResearchedProgramme> = {
+  // The plans for this type are drawn from the owner-supplied plan (see
+  // reference-plans.ts); this programme records the published sizes that
+  // plan is checked against.
   "3br-bungalow": {
     basis:
       "A 90-140 m² three bedroom bungalow: 22 m² master bedroom, two shared bedrooms of 3.2-3.6 m, one shared bath, a store, and a living room of about 30 m².",
@@ -353,7 +356,7 @@ export function researchFor(typeKey: string): ResearchedProgramme | null {
 export const SAMPLE_BASED_PROGRAMMES: Record<string, { note: string }> = {
   "2br-bungalow": {
     note:
-      "Follows the owner's bungalow sample: the catalogue's room schedule for this type is the sample itself, so the plan and the pricing sample are the same building. No second programme is authored, because a researched one would replace the sample the owner asked for.",
+      "The plans are drawn from the owner-supplied 3 bedroom bungalow plan adapted to two bedrooms (see reference-plans.ts), so the two bungalow types match. No researched programme is authored, because it would replace the drawing the owner asked for.",
   },
 };
 
