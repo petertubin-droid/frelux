@@ -2194,6 +2194,90 @@ const routes = [
     ],
   },
   {
+    path: "/floor-plan-ocr",
+    title: "Floor plan OCR: read a plan photo into a drawing | FRELUX",
+    description:
+      "Read a floor plan from a photo: OCR pulls the room names and dimensions off a drawing, then opens them in a free plan editor you can measure and price.",
+    priority: "0.8",
+    changefreq: "monthly",
+    keywords:
+      "floor plan OCR, read floor plan from photo, extract dimensions from floor plan, plan image to CAD, building plan reader, OCR construction drawings",
+    content:
+      "<h1>Read a floor plan from a photo</h1>" +
+      "<p>A photograph of a printed or hand-drawn plan becomes rooms and sizes you can edit, measure and price. The text recognition runs in your browser, so the drawing is not uploaded anywhere.</p>" +
+      "<h2>What the reader does</h2>" +
+      "<p>It finds the room names and the dimension figures printed on the drawing and pairs each name with the size beside it: the number next to a room is that room's size. Millimetres as plans write them (3600), metres (3.6 m), centimetres (360 cm), feet and inches (12'6\") and bare feet on an imperial drawing are all read, and the review screen says which reading was used for a figure that carried no unit.</p>" +
+      "<h2>What it refuses to do</h2>" +
+      "<p>A label with no dimension near it is listed as named but not sized, and a dimension with no label becomes an unnamed space rather than a guessed room. Doors and windows are not read from symbols, so openings start at zero and you place them on the board. Nothing is averaged, filled in or copied from a template.</p>" +
+      "<h2>From a photo to a priced building</h2>" +
+      "<ol><li>Read the drawing and check every room the engine found, with the confidence behind it.</li>" +
+      "<li>Open it in <a href=\"/plan-studio\">Plan Studio</a>, where every side snaps to the drafting grid, and add the doors and windows the photograph hid.</li>" +
+      "<li>Take the same rooms into the estimators, which measure the walls, roof, finishes and services from the plan on the board.</li></ol>" +
+      "<h2>Where it fits</h2>" +
+      "<p>The reader feeds the <a href=\"/design-plans\">published plan library</a> and the <a href=\"/building-types\">building type schedules</a>: a plan read from a photograph is measured by the same engines, in the same market, as one drawn by hand or started from a catalogue plan.</p>" +
+      "<h2>Questions</h2>" +
+      "<h3>Can I get a floor plan from a photograph of a drawing?</h3><p>Yes. Photograph or scan the plan, read it, and finish it on the studio board.</p>" +
+      "<h3>Does it invent rooms or sizes it cannot read?</h3><p>No. What it cannot pair is reported, and unnamed dimensions become unnamed spaces you can rename.</p>" +
+      "<h3>Are doors and windows read from the drawing?</h3><p>No. They start at zero and you place them, because a door counted from a blurry photograph would be a wrong quantity dressed as a measured one.</p>" +
+      "<h3>Is my drawing uploaded anywhere?</h3><p>No. Recognition runs in the browser, and only the plan you accept is saved, where you choose to save it.</p>",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: "FRELUX Floor Plan OCR",
+        applicationCategory: "DesignApplication",
+        operatingSystem: "Web",
+        offers: { "@type": "Offer", price: "0" },
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "Can I get a floor plan from a photograph of a drawing?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Yes. Photograph or scan a printed or hand-drawn plan, read it, and finish it on the Plan Studio board, where every side snaps to the drafting grid.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Which dimensions can it read?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Millimetres as plans write them (3600), metres (3.6 m), centimetres (360 cm), feet and inches (12'6\") and bare feet on an imperial drawing. A figure with no unit is read as millimetres on a metric drawing and feet on an imperial one, and the review screen says which reading was used.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Does it invent rooms or sizes it cannot read?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "No. A label with no dimension near it is listed as named but not sized, and a dimension with no label becomes an unnamed space you can rename. Nothing is averaged, filled in or copied from a template.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Are doors and windows read from the drawing?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "No. Openings start at zero and you place them on the board, because a door counted from a blurry photograph would be a wrong quantity dressed as a measured one.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Is my drawing uploaded anywhere?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "No. Text recognition runs in the browser and the image is not sent to a server. Only the plan you accept is saved, where you choose to save it.",
+            },
+          },
+        ],
+      },
+    ],
+  },
+  {
     path: "/plan-studio",
     title: "Plan Studio: draw and edit building plan presets | FRELUX",
     description:

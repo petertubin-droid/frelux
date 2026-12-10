@@ -195,6 +195,9 @@ const routes = [
   // uses to draw their own, and it was reachable from the menu but not from the
   // sitemap, so a crawler working from the sitemap never found it.
   { path: "/plan-studio", priority: "0.8", changefreq: "monthly" },
+  // The OCR reader is a search entry point of its own: people look for "read a
+  // floor plan from a photo" before they look for a plan editor.
+  { path: "/floor-plan-ocr", priority: "0.8", changefreq: "monthly" },
   { path: "/tools/finishes", priority: "0.8", changefreq: "monthly" },
   { path: "/tools/structure", priority: "0.8", changefreq: "monthly" },
   { path: "/tools/services", priority: "0.8", changefreq: "monthly" },

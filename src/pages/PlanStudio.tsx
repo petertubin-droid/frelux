@@ -83,6 +83,8 @@ import {
   type AccountPreset,
 } from "@/lib/plans/preset-library";
 import { buildPlanSpecifications } from "@/lib/plans/plan-presets";
+import OcrDrawingReader from "@/components/plans/OcrDrawingReader";
+import { takeOcrDocument } from "@/lib/plans/ocr-handoff";
 import { resolvePlanFromQuery } from "@/lib/plans/plan-handoff";
 import { BUILDING_TYPE_CATALOGUE } from "@/lib/measurement/building-type-catalogue";
 import {
@@ -225,6 +227,7 @@ export default function PlanStudio() {
   const { user } = useAuthSafe();
   const [accountPresets, setAccountPresets] = useState<AccountPreset[]>([]);
   const [accountPresetId, setAccountPresetId] = useState<string | null>(null);
+
   const [accountBusy, setAccountBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -319,6 +322,17 @@ export default function PlanStudio() {
     setSelectedId(null);
     setStatus(`Opened ${plan.name}.`);
   }, [queryPlanId, queryTypeKey, marketCode, commit]);
+
+  // A plan read on the OCR page arrives here, once, and opens on the board.
+  useEffect(() => {
+    const staged = takeOcrDocument();
+    if (!staged) return;
+    commit(staged);
+    setSelectedId(null);
+    setStatus(
+      `Opened ${staged.rooms.length} room${staged.rooms.length === 1 ? "" : "s"} read from your drawing. Place the doors and windows, then measure.`,
+    );
+  }, [commit]);
 
   const undo = () => {
     setHistory((entries) => {
@@ -1272,6 +1286,31 @@ export default function PlanStudio() {
                   Seeds the board with that type's economy plan, which you can
                   then reshape.
                 </p>
+              </section>
+
+              {/* Reading a drawing the visitor already has: the plan comes in as
+                rooms and sizes, and the studio draws the rest. */}
+              <section className="rounded-xl border border-border bg-card p-4">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  Read a plan from a photo
+                </h2>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Photograph a printed or hand-drawn plan and the studio reads the
+                  room names and dimensions off it. Sizes are read in your units
+                  ({getStoredUnitSystem() === "imperial" ? "feet and inches" : "metres"});
+                  doors and windows are not read, so you place them here.
+                </p>
+                <OcrDrawingReader
+                  marketCode={marketCode}
+                  useLabel="Use this plan on the board"
+                  onUse={(next, result) => {
+                    commit(next);
+                    setSelectedId(null);
+                    setStatus(
+                      `Read ${result.review.roomsFound} room${result.review.roomsFound === 1 ? "" : "s"} from the drawing. Place the doors and windows, then measure.`,
+                    );
+                  }}
+                />
               </section>
 
               {/* The account library. The browser save above is the guest path;
