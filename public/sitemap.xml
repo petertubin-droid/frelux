@@ -51,6 +51,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://freluxtools.com/floor-plan-ocr/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://freluxtools.com/tools/finishes/</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
