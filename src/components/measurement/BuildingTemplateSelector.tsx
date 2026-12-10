@@ -1,4 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
+import { plansForProgramme } from "@/lib/plans/published-presets";
+import { usePublishedPlanPresets } from "@/hooks/usePublishedPlanPresets";
 import { Building2, Ruler, CheckCircle2, X } from "lucide-react";
 import { useMarket } from "@/lib/international/market-context";
 import {
@@ -17,7 +19,6 @@ import {
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
 import { programmeForPreset } from "@/lib/plans/plan-preset-bridge";
 import {
-  buildPlanSpecifications,
   PLAN_TIER_LABELS,
   type PlanSpecification,
 } from "@/lib/plans/plan-presets";
@@ -88,13 +89,13 @@ export function BuildingTemplateSelector({
   // The six design plans of the chosen template. A template is a market's
   // version of a building type, so the plans are resolved through the bridge
   // rather than by id, which differs between the two.
+  // Admin-published plans join the catalogue's six for the same type.
+  const publishedVersion = usePublishedPlanPresets();
   const plans = useMemo<PlanSpecification[]>(() => {
     if (!activePreset) return [];
     const programme = programmeForPreset(activePreset);
-    return programme
-      ? buildPlanSpecifications(programme, effectiveMarketCode)
-      : [];
-  }, [activePreset]);
+    return programme ? plansForProgramme(programme, effectiveMarketCode) : [];
+  }, [activePreset, effectiveMarketCode, publishedVersion]);
 
   const PLAN_STORAGE_KEY = "frelux.plan-id.v1";
   const [activePlanId, setActivePlanId] = useState<string>(() => {
@@ -238,7 +239,7 @@ export function BuildingTemplateSelector({
                       : "border-border/70 bg-background/70 text-muted-foreground hover:border-primary/40 hover:text-foreground"
                   }`}
                 >
-                  {PLAN_TIER_LABELS[plan.tier]} {plan.variant} ·{" "}
+                  {PLAN_TIER_LABELS[plan.tier]} {plan.variantLabel ?? plan.variant} ·{" "}
                   {Math.round(plan.floorAreaM2)} m²
                 </button>
               );

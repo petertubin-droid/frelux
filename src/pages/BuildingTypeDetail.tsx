@@ -18,7 +18,8 @@ import AdSlot from "@/components/ui/AdSlot";
 import { jsonLdScript } from "@/lib/structured-data";
 import PlanGallery from "@/components/plans/PlanGallery";
 import { useMarket } from "@/lib/international/market-context";
-import { buildPlanSpecifications } from "@/lib/plans/plan-presets";
+import { plansForProgramme } from "@/lib/plans/published-presets";
+import { usePublishedPlanPresets } from "@/hooks/usePublishedPlanPresets";
 import { useAreaUnit, useMarketAreaUnit } from "@/lib/use-length-unit";
 
 const CALCULATORS = [
@@ -67,7 +68,9 @@ export default function BuildingTypeDetail() {
 
   const summary = type ? buildingTypeProgrammeSummary(type.key) : null;
 
-  const plans = type ? buildPlanSpecifications(type, marketCode) : [];
+  // Re-read when admin-published plans arrive, so a new plan shows without a deploy.
+  usePublishedPlanPresets();
+  const plans = type ? plansForProgramme(type, marketCode) : [];
   const planAreas = plans.map((plan) => `${Math.round(plan.floorAreaM2)} m²`);
 
   useSeo(

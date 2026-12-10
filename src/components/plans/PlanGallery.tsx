@@ -125,6 +125,11 @@ export default function PlanGallery({ plans, typeKey }: Props) {
                     >
                       {PLAN_TIER_LABELS[plan.tier]}
                     </span>
+                    {plan.source === "published" && (
+                      <span className="ml-2 inline-flex items-center rounded-full border border-brand-purple/30 bg-brand-purple/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-brand-purple">
+                        From architect's drawing
+                      </span>
+                    )}
                     <h3 className="mt-2 font-display text-lg font-bold text-foreground">
                       {plan.name}
                     </h3>
@@ -161,6 +166,20 @@ export default function PlanGallery({ plans, typeKey }: Props) {
                     }),
                   }}
                 />
+
+                {plan.source === "published" && plan.imageUrl && (
+                  <figure className="border-t border-border bg-card px-5 py-3 dark:border-white/10">
+                    <img
+                      src={plan.imageUrl}
+                      alt={`Architectural drawing for ${plan.name}`}
+                      loading="lazy"
+                      className="mx-auto max-h-72 w-auto rounded-md border border-border/60 object-contain"
+                    />
+                    <figcaption className="mt-1.5 text-center text-[11px] text-muted-foreground">
+                      The drawing this plan was read from. The FRELUX plan above is drawn from its verified room schedule.
+                    </figcaption>
+                  </figure>
+                )}
 
                 <dl className="grid grid-cols-2 gap-px border-y border-border bg-border text-sm sm:grid-cols-4 dark:border-white/10">
                   {[

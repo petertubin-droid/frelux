@@ -14,6 +14,7 @@ import {
   buildPlanSpecifications,
   type PlanSpecification,
 } from "./plan-presets";
+import { findPublishedPlan } from "./published-presets";
 
 export function resolvePlanFromQuery(
   typeKey: string | null,
@@ -23,6 +24,10 @@ export function resolvePlanFromQuery(
   if (!typeKey || !planId) return null;
   const programme = findBuildingTypeProgramme(typeKey);
   if (!programme) return null;
+  // A plan an admin published lives in the database, not the catalogue. It is
+  // still resolved from the published set, never from the URL alone.
+  const published = findPublishedPlan(typeKey, planId, marketCode);
+  if (published) return published;
   return (
     buildPlanSpecifications(programme, marketCode).find(
       (plan) => plan.id === planId,

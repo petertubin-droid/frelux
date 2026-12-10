@@ -280,6 +280,10 @@ const AdminConversationalPacks = lazy(
 );
 const AdminFieldSync = lazy(() => import("@/pages/admin/AdminFieldSync"));
 const AdminCountVision = lazy(() => import("@/pages/admin/AdminCountVision"));
+const AdminPlanPresets = lazy(() => import("@/pages/admin/AdminPlanPresets"));
+const AdminPlanPresetEditor = lazy(
+  () => import("@/pages/admin/AdminPlanPresetEditor"),
+);
 const AdminSolarPrices = lazy(() => import("@/pages/admin/AdminSolarPrices"));
 const AdminCashFlowTemplates = lazy(
   () => import("@/pages/admin/AdminCashFlowTemplates"),
@@ -2792,6 +2796,16 @@ export default function App() {
                         <Route
                           path="count-vision"
                           element={<AdminCountVision />}
+                        />
+                        {/* Plan ingestion: drawing -> extraction -> verified preset */}
+                        <Route path="presets" element={<AdminPlanPresets />} />
+                        <Route
+                          path="presets/new"
+                          element={<AdminPlanPresetEditor />}
+                        />
+                        <Route
+                          path="presets/:id"
+                          element={<AdminPlanPresetEditor />}
                         />
                         <Route
                           path="solar-prices"

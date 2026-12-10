@@ -221,6 +221,7 @@ export const navModules: NavModule[] = [
         group: "AI Engines",
       },
       { label: "Counter-Vision", to: "/admin/count-vision", icon: ScanLine },
+      { label: "Plan Presets", to: "/admin/presets", icon: ScanLine },
       {
         label: "Image Estimation",
         to: "/admin/image-estimation",

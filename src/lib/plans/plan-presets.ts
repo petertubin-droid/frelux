@@ -159,6 +159,16 @@ export interface PlanSpecification {
   openings: PlanOpening[];
   /** The engine preset this plan hydrates. */
   preset: BuildingPreset;
+  /**
+   * Where the plan comes from. Catalogue plans are derived in code; published
+   * plans were ingested by an admin from an uploaded drawing and live in the
+   * building_plan_presets table. Absent means catalogue.
+   */
+  source?: "catalogue" | "published";
+  /** Display variant for a published plan ("C", "D"...); catalogue plans use `variant`. */
+  variantLabel?: string;
+  /** The admin's uploaded drawing, for a published plan. */
+  imageUrl?: string | null;
 }
 
 /** The finishes each tier specifies, in the plan's own words. */
@@ -182,6 +192,15 @@ const TIER_FINISHES: Record<
     wallTileMm: 2100,
   },
 };
+
+/** The finishes a tier specifies, for plans assembled outside the catalogue. */
+export function tierFinishes(tier: PlanTier): {
+  floor: string;
+  ceiling: string;
+  wallTileMm: number | null;
+} {
+  return { ...TIER_FINISHES[tier] };
+}
 
 /** Size multipliers: economy is tighter, luxury is roomier. */
 const TIER_SCALE: Record<PlanTier, number> = {
@@ -600,7 +619,7 @@ function planRooms(
  * The door and window schedule, grouped by size so the plan prints as a
  * schedule a contractor can order from.
  */
-function planOpenings(rooms: PlanRoom[]): PlanOpening[] {
+export function planOpenings(rooms: PlanRoom[]): PlanOpening[] {
   const groups = new Map<string, PlanOpening>();
   const add = (
     opening: Omit<PlanOpening, "quantity" | "rooms" | "areaM2">,
@@ -707,7 +726,7 @@ function planOpenings(rooms: PlanRoom[]): PlanOpening[] {
  * partition-tiled plan and is stated as the method rather than presented as a
  * measured drawing.
  */
-function planWalls(
+export function planWalls(
   rooms: PlanRoom[],
   geometry: PlanGeometry,
   marketCode: string,
@@ -754,7 +773,7 @@ function footprintFor(rooms: PlanRoom[]): { lengthM: number; widthM: number } {
   return { lengthM, widthM };
 }
 
-function planPreset(
+export function planPreset(
   programme: BuildingTypeProgramme,
   rooms: PlanRoom[],
   id: string,

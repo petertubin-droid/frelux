@@ -72,7 +72,12 @@ describe("the plans are reachable from the design plans page", () => {
   it("lists a plan for every catalogue building type", () => {
     const source = read("DesignPlans.tsx");
     expect(source).toContain("BUILDING_TYPE_CATALOGUE");
-    expect(source).toContain("buildPlanSpecifications");
+    // The catalogue plans, plus any an admin published, through one helper
+    // that still starts from the catalogue builder.
+    expect(source).toContain("plansForProgramme");
+    expect(
+      readFileSync(join(process.cwd(), "src/lib/plans/published-presets.ts"), "utf8"),
+    ).toContain("buildPlanSpecifications(programme, marketCode)");
     // No page-level filter may drop commercial or multi-unit types.
     expect(source).not.toMatch(/\.filter\([^)]*residential/);
   });

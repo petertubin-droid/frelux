@@ -21,15 +21,17 @@ import {
   buildingTypeFloorAreaM2,
 } from "@/lib/measurement/building-type-catalogue";
 import {
-  buildPlanSpecifications,
   PLAN_TIER_LABELS,
 } from "@/lib/plans/plan-presets";
 import { useMarket } from "@/lib/international/market-context";
+import { plansForProgramme } from "@/lib/plans/published-presets";
+import { usePublishedPlanPresets } from "@/hooks/usePublishedPlanPresets";
 
 const TIER_ORDER = ["economy", "standard", "luxury"] as const;
 
 export default function DesignPlans() {
   const { marketCode } = useMarket();
+  usePublishedPlanPresets();
 
   const groups = useMemo(() => {
     const byCategory = new Map<
@@ -88,7 +90,7 @@ export default function DesignPlans() {
             <div className="grid gap-6 lg:grid-cols-2">
               {(group.types as unknown as typeof BUILDING_TYPE_CATALOGUE).map(
                 (type) => {
-                  const plans = buildPlanSpecifications(type, marketCode);
+                  const plans = plansForProgramme(type, marketCode);
                   return (
                     <article
                       key={type.key}
