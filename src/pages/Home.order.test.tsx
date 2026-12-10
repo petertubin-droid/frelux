@@ -23,6 +23,9 @@ vi.mock("@/components/home/FlagshipToolsSection", () => ({
 vi.mock("@/components/home/BuildStageDirectory", () => ({
   default: () => <div data-testid="stages">stages</div>,
 }));
+vi.mock("@/components/home/PlanStudioShowcase", () => ({
+  default: () => <div data-testid="studio">studio</div>,
+}));
 vi.mock("@/components/home/EcosystemSection", () => ({
   default: () => <div data-testid="ecosystem">ecosystem</div>,
 }));
@@ -55,14 +58,14 @@ describe("homepage order", () => {
     expect(screen.queryByTestId("map")).toBeNull();
   });
 
-  it("leads with the flagship shelf, then the building samples, then the build stages and the ecosystem", async () => {
+  it("leads with the flagship shelf, then the building samples, then Plan Studio, then the build stages and the ecosystem", async () => {
     render(
       <MemoryRouter>
         <Home />
       </MemoryRouter>,
     );
     const order = await Promise.all(
-      ["flagship", "samples", "stages", "ecosystem"].map((id) =>
+      ["flagship", "samples", "studio", "stages", "ecosystem"].map((id) =>
         screen.findByTestId(id),
       ),
     );

@@ -109,23 +109,31 @@ export const navWorkspaces: NavWorkspace[] = [
       },
     ],
   },
-  // Design plans sit next to the tools rather than inside them: a visitor
-  // without drawings picks a plan first, then runs the calculators on it.
+  // Plans sit next to the tools rather than inside them: a visitor without
+  // drawings draws or picks a plan first, then runs the calculators on it. Plan
+  // Studio leads the workspace because it is where a plan is made, and the
+  // photo reader beside it is the other way in.
   {
-    label: "Design Plans",
+    label: "Plans & Studio",
     path: "/design-plans",
     children: [
+      {
+        label: "Plan Studio",
+        path: "/plan-studio",
+        description:
+          "Draw a plan room by room, place doors and windows, fit it to your plot, and read the areas, blocks and cost as you draw",
+      },
+      {
+        label: "Read a plan from a photo",
+        path: "/floor-plan-ocr",
+        description:
+          "Photograph a printed or hand-drawn plan and open its rooms in Plan Studio",
+      },
       {
         label: "All design plans",
         path: "/design-plans",
         description:
           "Six layouts for every building type, economy, standard and luxury, with room and opening schedules",
-      },
-      {
-        label: "Plan Studio",
-        path: "/plan-studio",
-        description:
-          "Draw a plan room by room, place doors and windows on walls, check it against plot setbacks, and read the block count and cost as you draw",
       },
       {
         label: "Building types",

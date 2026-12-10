@@ -2376,12 +2376,18 @@ const routes = [
     ],
   },
   {
+    // Copy mirrors src/content/plan-studio.ts; plan-studio-seo-parity.test.ts
+    // holds the two together.
     path: "/plan-studio",
-    title: "Plan Studio: draw a floor plan and price it live | FRELUX",
+    title: "Plan Studio: Draw a Floor Plan and Price It Live | FRELUX",
     description:
-      "Draw a floor plan on a 50 mm grid, place doors and windows on walls, check it against plot setbacks, and watch the block count and naira cost update as you draw.",
+      "Draw a floor plan room by room, place doors and windows, check it against plot setbacks, and read areas, block counts and local cost as you draw. Free.",
     priority: "0.9",
     changefreq: "monthly",
+    keywords:
+      "free floor plan drawing tool, draw building plan online, 2D floor plan editor, floor plan cost calculator, plot setback checker, building plan drawing software, room schedule from a drawing, house plan maker, plan studio",
+    content:
+      "<h1>Plan Studio: draw a building plan and measure it as you draw</h1><p>A free drafting board for building plans. Start from a published plan, a photo of a drawing or a blank board, draw rooms on a 50 mm grid, add floors, place doors and windows on the walls, and check the building against your plot and setbacks. The floor area, wall area and block count are measured from the drawing as it changes, and the cost is shown where your market has reference prices.</p><h2>How it works</h2><ol><li>Start a plan: open a published plan, read one from a photo, or start with a blank board.</li><li>Draw and place openings: size and move each room, draw the other floors, and hang doors and windows on the walls.</li><li>Check the plot: choose your plot and setbacks; a building that runs past a setback is flagged and cannot be handed on.</li><li>Measure and price: read the live quantities, then use the plan in the calculators so every trade measures the same rooms.</li></ol><h2>Questions</h2><h3>What is Plan Studio?</h3><p>Plan Studio is a free drafting board for building plans. Start from a published plan, a photo of a drawing or a blank board, then add, size, move and rename rooms, reshape the outer wall, draw each floor, and place doors and windows on a chosen wall. The floor area, wall runs and schedules are measured from the drawing as it changes.</p><h3>Can I draw more than one floor?</h3><p>Yes. Each floor is its own drawing with its own rooms and openings, and the building total is the sum of the floors. A new floor starts as a copy of the one below, so a duplex or storey building can be edited floor by floor.</p><h3>Does the plan have to fit a plot?</h3><p>You can check it. Choose a common plot size in feet or metres, or enter your own, then set the front, side and rear setbacks your planning authority requires. The site plan shows the buildable area and whether the building fits, and a plan that runs past a setback is refused, so it cannot be priced as if it were buildable.</p><h3>Does the drawing show what the building costs?</h3><p>Where your market has its own price book, yes: the live cost panel prices the drawing with the Build-to-Roof engine as it changes, in your market's currency. Everywhere else the panel still measures the floor area, wall area, openings and block count, and says plainly that no local prices are available rather than showing another country's prices in your currency.</p><h3>Which units and wall thicknesses does it use?</h3><p>Rooms are drawn in metres on a 50 mm grid, and plot sizes can be chosen in feet or metres with both shown. External walls default to 225 mm and partitions to 150 mm, with 125 mm partitions available, and the block count follows the thickness you choose. The count assumes a masonry building.</p><h3>Do the plans feed the calculators?</h3><p>Yes. Use in the calculators makes the drafted plan the shared building, so blockwork, roofing, plastering, tiling, painting, electrical and plumbing all measure the same rooms and openings.</p><h3>Is my drawing saved?</h3><p>Only where you choose. Save keeps it in this browser, Export JSON downloads a file you can import later or share, and a signed-in account can keep presets in its own library. Nothing is published unless you publish it.</p><h2>Related tools</h2><ul><li><a href=\"/floor-plan-ocr/\">Floor plan OCR</a>: read rooms and sizes off a photo of a drawing</li><li><a href=\"/build-to-roof-estimator/\">Build-to-Roof Estimator</a>: foundation to roof materials and cost</li><li><a href=\"/design-plans/\">Design plans</a>: published plans with room and opening schedules</li><li><a href=\"/building-types/\">Building types</a>: room schedules for every building type</li></ul><p><small>Plan Studio measures the rooms you draw and prices them with reference rates where your market has them. It is not an architectural or structural design: have a qualified professional check the plan, the setbacks and the quantities before you build, order or quote.</small></p>",
     structuredData: [
       {
         "@context": "https://schema.org",
@@ -2395,12 +2401,7 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          {
-            "@type": "ListItem",
-            position: 1,
-            name: "Home",
-            item: `${SITE_URL}`,
-          },
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
           {
             "@type": "ListItem",
             position: 2,
@@ -2424,7 +2425,7 @@ const routes = [
             name: "What is Plan Studio?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Plan Studio is a drafting board for building plan presets. You can start from a published plan or a blank board, then add, size, move and rename rooms, reshape the outer wall, draw each floor, and place doors and windows on a chosen wall. The floor area, wall runs and schedules are measured from the drawing as it changes.",
+              text: "Plan Studio is a free drafting board for building plans. Start from a published plan, a photo of a drawing or a blank board, then add, size, move and rename rooms, reshape the outer wall, draw each floor, and place doors and windows on a chosen wall. The floor area, wall runs and schedules are measured from the drawing as it changes.",
             },
           },
           {
@@ -2432,7 +2433,7 @@ const routes = [
             name: "Can I draw more than one floor?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Yes. Each floor is its own drawing with its own rooms and openings, and the building total is the sum of the floors. A new floor starts as a copy of the one below so a duplex can be edited floor by floor.",
+              text: "Yes. Each floor is its own drawing with its own rooms and openings, and the building total is the sum of the floors. A new floor starts as a copy of the one below, so a duplex or storey building can be edited floor by floor.",
             },
           },
           {
@@ -2440,7 +2441,7 @@ const routes = [
             name: "Does the plan have to fit a plot?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "You can check it. Choose a Nigerian plot size such as 50 by 100 feet or 100 by 100 feet, set the front, side and rear setbacks, and the site plan shows the buildable area and whether the building fits. A plan that runs past a setback is refused, so it cannot be priced as if it were legal.",
+              text: "You can check it. Choose a common plot size in feet or metres, or enter your own, then set the front, side and rear setbacks your planning authority requires. The site plan shows the buildable area and whether the building fits, and a plan that runs past a setback is refused, so it cannot be priced as if it were buildable.",
             },
           },
           {
@@ -2448,7 +2449,15 @@ const routes = [
             name: "Does the drawing show what the building costs?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Yes. The live cost panel prices the drawing with the Build-to-Roof engine as it changes: floor area, gross wall area, the block count for the thickness you chose, and the estimated total in the market's currency. The figures come from the same engine the estimator uses, so the two cannot disagree.",
+              text: "Where your market has its own price book, yes: the live cost panel prices the drawing with the Build-to-Roof engine as it changes, in your market's currency. Everywhere else the panel still measures the floor area, wall area, openings and block count, and says plainly that no local prices are available rather than showing another country's prices in your currency.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Which units and wall thicknesses does it use?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Rooms are drawn in metres on a 50 mm grid, and plot sizes can be chosen in feet or metres with both shown. External walls default to 225 mm and partitions to 150 mm, with 125 mm partitions available, and the block count follows the thickness you choose. The count assumes a masonry building.",
             },
           },
           {
@@ -2457,6 +2466,14 @@ const routes = [
             acceptedAnswer: {
               "@type": "Answer",
               text: "Yes. Use in the calculators makes the drafted plan the shared building, so blockwork, roofing, plastering, tiling, painting, electrical and plumbing all measure the same rooms and openings.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Is my drawing saved?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Only where you choose. Save keeps it in this browser, Export JSON downloads a file you can import later or share, and a signed-in account can keep presets in its own library. Nothing is published unless you publish it.",
             },
           },
         ],

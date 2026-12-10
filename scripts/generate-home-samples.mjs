@@ -222,7 +222,11 @@ const planPresetsHtml =
         `, ${plan.storeys} ${plan.storeys === 1 ? "storey" : "storeys"}.</li>`,
     )
     .join("") +
-  `</ul>`;
+  `</ul>` +
+  `<h2>Draw your own plan in Plan Studio</h2>` +
+  `<p><a href="/plan-studio/">Plan Studio</a> is a free drafting board: draw rooms on a 50 mm grid, add floors, place doors and windows on the walls, and check the building against your plot and setbacks. ` +
+  `The floor area, wall area and block count are measured as you draw, and the cost is shown where your market has reference prices. ` +
+  `No drawing yet? <a href="/floor-plan-ocr/">Read the rooms off a photo of a plan</a> and open them in the studio.</p>`;
 
 const data = {
   generatedBy: "scripts/generate-home-samples.mjs",

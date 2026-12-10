@@ -51,6 +51,8 @@ export const navGroups: NavGroup[] = [
 const WORKSPACE_GROUP: Record<string, string> = {
   "Construction Tools": "estimate",
   "Convert & Explore": "estimate",
+  // Drawing a plan is the first step of an estimate, so it sits with the tools.
+  "Plans & Studio": "estimate",
   "Market Intelligence": "explore",
   Services: "explore",
   "Colors & Design": "explore",

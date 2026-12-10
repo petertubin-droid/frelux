@@ -18,12 +18,14 @@ import {
   measuresOf,
   plotFit,
   buildableArea,
+  customPlotFor,
+  plotPresetsForMarket,
   validatePreset,
   wallsOf,
   type PresetDocument,
   type PresetRoom,
 } from "../preset-document";
-import { planCost, planEngineInput } from "../plan-costing";
+import { planCost, planEngineInput, planMarketIsPriced } from "../plan-costing";
 import {
   blocksPerM2,
   calculateBuildToRoof,
@@ -94,6 +96,42 @@ describe("walls: the plan says which wall is which", () => {
     expect(input.internal_wall_thickness).toBeCloseTo(0.125, 3);
     // Blocks are named by width in inches, so 225 mm is a 9 inch block.
     expect(input.block_width).toBe(9);
+  });
+});
+
+describe("plot: named sizes are a local convention, not a world standard", () => {
+  it("uses the Nigerian survey convention: a full plot is 50 x 100 ft", () => {
+    const named = plotPresetsForMarket("NG");
+    const byKey = Object.fromEntries(named.map((p) => [p.key, p]));
+    expect(byKey["50x100"].label).toMatch(/full plot/);
+    expect(byKey["50x50"].label).toMatch(/half plot/);
+    expect(byKey["100x100"].label).toMatch(/two plots/);
+    expect(byKey["50x100"].widthM).toBeCloseTo(15.24, 2);
+    expect(byKey["50x100"].depthM).toBeCloseTo(30.48, 2);
+  });
+
+  it("offers no named plots where the names mean nothing", () => {
+    for (const market of ["US", "GB", "DE", "AU", "KE", ""]) {
+      expect(plotPresetsForMarket(market)).toEqual([]);
+    }
+  });
+
+  it("starts a custom plot that the drawing fits, whatever its origin", () => {
+    const moved: PresetDocument = {
+      ...house(),
+      rooms: house().rooms.map((room) => ({
+        ...room,
+        x: room.x + 5,
+        y: room.y + 7,
+      })),
+    };
+    const plot = customPlotFor(moved);
+    const plan = { ...moved, plot };
+    expect(plotFit(plan)!.fits).toBe(true);
+    expect(validatePreset(plan).some((i) => i.code === "outside-plot")).toBe(
+      false,
+    );
+    expect(customPlotFor(emptyPreset("Empty")).widthM).toBeGreaterThan(0);
   });
 });
 
@@ -192,8 +230,8 @@ describe("cost: the engine prices the drawing", () => {
     expect(cost.floorAreaM2).toBeCloseTo(80, 2);
     expect(cost.storeys).toBe(1);
     // Materials plus labour cannot exceed the total, which carries contingency.
-    expect(cost.materialsTotal + cost.labourTotal).toBeLessThanOrEqual(
-      cost.grandTotal + 1,
+    expect(cost.materialsTotal! + cost.labourTotal!).toBeLessThanOrEqual(
+      cost.grandTotal! + 1,
     );
   });
 
@@ -206,7 +244,7 @@ describe("cost: the engine prices the drawing", () => {
       },
       "NG",
     )!;
-    expect(big.grandTotal).toBeGreaterThan(small.grandTotal);
+    expect(big.grandTotal!).toBeGreaterThan(small.grandTotal!);
     expect(big.blocks!).toBeGreaterThan(small.blocks!);
   });
 
@@ -226,8 +264,8 @@ describe("cost: the engine prices the drawing", () => {
     expect(planEngineInput(plan, "NG").number_of_floors).toBe(2);
     expect(planEngineInput(plan, "NG").building_type).toBe("duplex");
     expect(cost.floorAreaM2).toBeCloseTo(160, 2);
-    expect(cost.grandTotal).toBeGreaterThan(
-      planCost(house(), "NG")!.grandTotal,
+    expect(cost.grandTotal!).toBeGreaterThan(
+      planCost(house(), "NG")!.grandTotal!,
     );
   });
 
@@ -271,13 +309,34 @@ describe("cost: the engine prices the drawing", () => {
     expect(cost.blocks!).toBeGreaterThan(1000);
   });
 
-  it("prices in the market it is given, and refuses where it has no book", () => {
+  it("prices in the market it is given, and measures without pricing where it has no book", () => {
     const ng = planCost(house(), "NG")!;
+    expect(ng.priced).toBe(true);
     expect(ng.grandTotal).toBeGreaterThan(0);
     // The engine will not hand Nigerian rates to a market with no book of its
     // own, so the honest answer is no price rather than a naira sum read as
-    // dollars. The page says so instead of printing a figure.
-    expect(planCost(house(), "US")).toBeNull();
+    // dollars, but the quantities are the drawing's and hold everywhere.
+    for (const market of ["US", "GB", "DE", "KE", "AU"]) {
+      const cost = planCost(house(), market)!;
+      expect(cost, market).not.toBeNull();
+      expect(cost.priced).toBe(false);
+      expect(cost.grandTotal).toBeNull();
+      expect(cost.materialsTotal).toBeNull();
+      expect(cost.labourTotal).toBeNull();
+      expect(cost.floorAreaM2).toBe(ng.floorAreaM2);
+      expect(cost.blocks!).toBeGreaterThan(1000);
+    }
+    expect(planMarketIsPriced("ng")).toBe(true);
+    expect(planMarketIsPriced("US")).toBe(false);
+  });
+
+  it("names the block the outer wall is built from", () => {
+    const six = {
+      ...house(),
+      walls: { externalThicknessMm: 150, internalThicknessMm: 125 },
+    };
+    expect(planEngineInput(six, "NG").block_size).toBe("6inch");
+    expect(planEngineInput(house(), "NG").block_size).toBe("9inch");
   });
 
   it("prices nothing rather than guessing at nothing", () => {

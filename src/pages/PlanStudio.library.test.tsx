@@ -15,6 +15,7 @@ import PlanStudio from "./PlanStudio";
 import { BuildingSizeProvider } from "@/lib/measurement/building-size-context";
 import { emptyPreset, type PresetDocument } from "@/lib/plans/preset-document";
 
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
 vi.mock("@/lib/international/market-context", () => ({
   useMarket: () => ({
     market: { marketCode: "NG", currencyCode: "NGN" },

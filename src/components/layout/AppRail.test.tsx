@@ -67,7 +67,9 @@ describe("AppRail", () => {
     // meant an unlabelled column of icons and a menu that only made sense after
     // clicking one of them.
     expect(document.documentElement.dataset.rail).toBe("expanded");
-    expect(screen.getByRole("navigation", { name: "Home" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Home" }),
+    ).toBeInTheDocument();
 
     // Collapsing is still available, and the choice is remembered.
     fireEvent.click(screen.getByRole("button", { name: "Close navigation" }));
@@ -125,6 +127,7 @@ describe("AppRail", () => {
     for (const label of [
       "Home",
       "Convert & Explore",
+      "Plans & Studio",
       "Construction Tools",
       "Market Intelligence",
       "Colors & Design",
@@ -154,7 +157,9 @@ describe("AppRail", () => {
     // wall of sixty links: every category heading is present with its count,
     // the category holding the current page is open, and the others are folded
     // until they are asked for.
-    const column = screen.getByRole("navigation", { name: "Construction Tools" });
+    const column = screen.getByRole("navigation", {
+      name: "Construction Tools",
+    });
     for (const group of NAV_TOOL_GROUPS) {
       const heading = within(column).getByRole("button", {
         name: new RegExp(`^${group.label}`),
@@ -165,8 +170,7 @@ describe("AppRail", () => {
 
     // Open a category that is not the current one and its tools appear.
     const folded = NAV_TOOL_GROUPS.find(
-      (group) =>
-        !group.tools.some((tool) => tool.to === "/paint-calculator"),
+      (group) => !group.tools.some((tool) => tool.to === "/paint-calculator"),
     )!;
     const foldedHeading = within(column).getByRole("button", {
       name: new RegExp(`^${folded.label}`),
@@ -177,9 +181,7 @@ describe("AppRail", () => {
       ).not.toBeVisible();
       fireEvent.click(foldedHeading);
     }
-    expect(
-      within(column).getByText(folded.tools[0].label),
-    ).toBeVisible();
+    expect(within(column).getByText(folded.tools[0].label)).toBeVisible();
   });
 
   it("switches the column when another workspace is chosen", async () => {
@@ -322,31 +324,41 @@ describe("premium surface treatment", () => {
 
   it("paints the rail as a layered glass surface, not a flat card", () => {
     expect(source).toContain("backdrop-blur-xl");
-    expect(source).toContain("bg-gradient-to-b from-card via-card/98 to-card/95");
+    expect(source).toContain(
+      "bg-gradient-to-b from-card via-card/98 to-card/95",
+    );
     expect(source).toContain("dark:from-background dark:via-background/98");
   });
 
   it("gives the current workspace a gradient pill with an inset hairline", () => {
     expect(source).toContain("from-primary/20 via-primary/10 to-primary/5");
-    expect(source).toContain("shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.20)]");
+    expect(source).toContain(
+      "shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.20)]",
+    );
     // The accent bar carries a glow rather than a flat 2px line.
     expect(source).toContain("shadow-[0_0_10px_hsl(var(--primary)/0.65)]");
   });
 
   it("separates the utility controls into an inset dock", () => {
     expect(source).toContain("Utility dock");
-    expect(source).toContain("rounded-2xl border border-border/50 bg-gradient-to-b from-muted/40");
+    expect(source).toContain(
+      "rounded-2xl border border-border/50 bg-gradient-to-b from-muted/40",
+    );
   });
 
   it("rings every rail control on keyboard focus and presses on click", () => {
-    expect(source).toContain("focus-visible:ring-2 focus-visible:ring-primary/45");
+    expect(source).toContain(
+      "focus-visible:ring-2 focus-visible:ring-primary/45",
+    );
     expect(source).toContain("active:scale-[0.94]");
     // Motion is opt-out for anyone who asked for reduced motion.
     expect(source).toContain("motion-reduce:transition-none");
   });
 
   it("trails each section label with a hairline rule", () => {
-    expect(source).toContain("h-px flex-1 bg-gradient-to-r from-border/70 to-transparent");
+    expect(source).toContain(
+      "h-px flex-1 bg-gradient-to-r from-border/70 to-transparent",
+    );
   });
 });
 
@@ -374,7 +386,9 @@ describe("menu opening behaviour", () => {
 
   it("groups the workspace into foldable categories with counts", async () => {
     renderRail("/paint-calculator");
-    const column = screen.getByRole("navigation", { name: "Construction Tools" });
+    const column = screen.getByRole("navigation", {
+      name: "Construction Tools",
+    });
     const headings = within(column)
       .getAllByRole("button")
       .filter((element) => element.hasAttribute("aria-controls"));
@@ -385,5 +399,18 @@ describe("menu opening behaviour", () => {
       const panelId = heading.getAttribute("aria-controls");
       expect(document.getElementById(panelId!)).toBeTruthy();
     }
+  });
+
+  it("links Plan Studio and the plan photo reader from the Plans & Studio workspace", () => {
+    openColumn("/plan-studio");
+    const studio = screen
+      .getAllByRole("link", { name: /Plan Studio/ })
+      .find((element) => element.getAttribute("href") === "/plan-studio");
+    expect(studio).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole("link")
+        .some((element) => element.getAttribute("href") === "/floor-plan-ocr"),
+    ).toBe(true);
   });
 });

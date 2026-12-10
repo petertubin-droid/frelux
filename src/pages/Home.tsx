@@ -5,6 +5,9 @@ const WorkedSamples = lazy(() => import("@/components/home/WorkedSamples"));
 const PlanPresetsStrip = lazy(
   () => import("@/components/home/PlanPresetsStrip"),
 );
+const PlanStudioShowcase = lazy(
+  () => import("@/components/home/PlanStudioShowcase"),
+);
 const PriceIndexStrip = lazy(() => import("@/components/home/PriceIndexStrip"));
 const BuildingCostTable = lazy(
   () => import("@/components/home/BuildingCostTable"),
@@ -214,6 +217,10 @@ export default function Home() {
         {/* The plans behind those prices: a visitor can see what the same
             bungalow is laid out as, and open it in the estimator. */}
         <PlanPresetsStrip />
+
+        {/* Or draw one: the studio where a plan is made, fitted to its plot
+            and measured as it is drawn. */}
+        <PlanStudioShowcase />
       </Suspense>
 
       {/* The directory, in the order a building is built: ground to handover. */}

@@ -16,6 +16,7 @@ import {
   useBuildingSize,
 } from "@/lib/measurement/building-size-context";
 
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
 vi.mock("@/lib/international/market-context", () => ({
   useMarket: () => ({
     market: { marketCode: "NG", currencyCode: "NGN" },

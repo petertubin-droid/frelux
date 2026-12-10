@@ -8,6 +8,10 @@
  * setbacks leave, and the building's footprint where it actually sits.
  */
 import {
+  formatLength,
+  getStoredUnitSystem,
+} from "@/lib/international/units-display";
+import {
   buildableArea,
   plotOf,
   plotFit,
@@ -17,6 +21,14 @@ import {
 const W = 260;
 const H = 170;
 const PAD = 10;
+
+/** A length in the visitor's units, two decimals in metres. */
+function len(metres: number): string {
+  const system = getStoredUnitSystem();
+  return system === "imperial"
+    ? formatLength(metres, system)
+    : `${metres.toFixed(2)} m`;
+}
 
 export default function PlotInset({ plan }: { plan: PresetDocument }) {
   const plot = plotOf(plan);
@@ -40,8 +52,10 @@ export default function PlotInset({ plan }: { plan: PresetDocument }) {
   const originX = (W - drawnW) / 2;
   const originY = (H - drawnH) / 2;
 
-  // The building sits at the top-left of its buildable area, which is how the
-  // drawing's own origin is read.
+  // The building sits at the top-left corner of its buildable area: the
+  // drawing's origin is the building, not the plot, so its extent is drawn from
+  // that corner whatever coordinates its first room happens to have. This is
+  // the same reading plotFit uses, so the picture and the verdict agree.
   const rooms = plan.rooms;
   const building =
     rooms.length > 0
@@ -98,8 +112,8 @@ export default function PlotInset({ plan }: { plan: PresetDocument }) {
         {/* The building, where it sits. */}
         {building && buildable && (
           <rect
-            x={originX + (buildable.x + building.x) * scale}
-            y={originY + (buildable.y + building.y) * scale}
+            x={originX + buildable.x * scale}
+            y={originY + buildable.y * scale}
             width={building.w * scale}
             height={building.d * scale}
             fill="currentColor"
@@ -115,12 +129,16 @@ export default function PlotInset({ plan }: { plan: PresetDocument }) {
           className="fill-muted-foreground"
           fontSize={7}
         >
-          front ({plot.frontSetbackM} m)
+          front ({len(plot.frontSetbackM)})
         </text>
       </svg>
       <figcaption className="text-[11px] text-muted-foreground">
         {buildable
-          ? `Buildable ${buildable.w.toFixed(2)} × ${buildable.h.toFixed(2)} m inside the setbacks.`
+          ? `Buildable ${
+              getStoredUnitSystem() === "imperial"
+                ? `${len(buildable.w)} × ${len(buildable.h)}`
+                : `${buildable.w.toFixed(2)} × ${buildable.h.toFixed(2)} m`
+            } inside the setbacks.`
           : "The setbacks leave no buildable area."}
         {breaching
           ? " The building does not fit."

@@ -179,6 +179,8 @@ export function plotFit(document: PresetDocument): {
   plot: PresetPlot;
   buildable: { x: number; y: number; w: number; h: number };
   overhang: { left: number; right: number; top: number; bottom: number };
+  /** Room left inside the buildable extent; zero on a side that breaches. */
+  spare: { width: number; depth: number };
   fits: boolean;
 } | null {
   const plot = plotOf(document);
@@ -209,7 +211,11 @@ export function plotFit(document: PresetDocument): {
     overhang.right <= AREA_EPSILON &&
     overhang.top <= AREA_EPSILON &&
     overhang.bottom <= AREA_EPSILON;
-  return { plot, buildable, overhang, fits };
+  const spare = {
+    width: clean(Math.max(0, buildable.w - buildingW)),
+    depth: clean(Math.max(0, buildable.h - buildingD)),
+  };
+  return { plot, buildable, overhang, spare, fits };
 }
 
 /** The length of one wall of a room, in metres. */
@@ -233,7 +239,7 @@ export interface PresetWalls {
   internalThicknessMm: number;
 }
 
-/** A wall thickness a Nigerian or international block is actually sold in. */
+/** A wall thickness a masonry block is commonly sold in (9, 6 and 5 inch). */
 export interface WallPreset {
   key: string;
   label: string;
@@ -285,29 +291,91 @@ export interface PresetPlot {
   presetKey?: string;
 }
 
-/** Plot sizes sold and built on in Nigeria, in metres. */
-export const PLOT_PRESETS: readonly {
+/**
+ * Named plot sizes, and the market they are a convention in.
+ *
+ * A "plot" is a Nigerian land-surveying idiom, not a unit: a full plot is
+ * 100 ft by 50 ft, half a plot 50 ft by 50 ft, and two plots 100 ft by 100 ft
+ * (see `ng-plot-size` in masonry-units, the same convention the fence and floor
+ * calculators use). Those names mean nothing in Texas, Bavaria or Queensland, so
+ * they are offered only where they are a convention, and every other market
+ * enters its own surveyed width and depth instead of a preset that would
+ * quietly mis-size the land.
+ */
+export interface PlotPreset {
   key: string;
   label: string;
   widthM: number;
   depthM: number;
-}[] = [
+  /** Markets where this size is a recognised convention. */
+  markets: readonly string[];
+}
+
+const FT = 0.3048;
+const ftToM = (feet: number) => Number((feet * FT).toFixed(2));
+
+export const PLOT_PRESETS: readonly PlotPreset[] = [
   {
     key: "50x100",
-    label: "50 × 100 ft (half plot)",
-    widthM: 15.24,
-    depthM: 30.48,
+    label: "50 × 100 ft (full plot)",
+    widthM: ftToM(50),
+    depthM: ftToM(100),
+    markets: ["NG"],
   },
-  { key: "60x120", label: "60 × 120 ft", widthM: 18.29, depthM: 36.58 },
+  {
+    key: "50x50",
+    label: "50 × 50 ft (half plot)",
+    widthM: ftToM(50),
+    depthM: ftToM(50),
+    markets: ["NG"],
+  },
   {
     key: "100x100",
-    label: "100 × 100 ft (full plot)",
-    widthM: 30.48,
-    depthM: 30.48,
+    label: "100 × 100 ft (two plots)",
+    widthM: ftToM(100),
+    depthM: ftToM(100),
+    markets: ["NG"],
   },
 ];
 
-/** Setbacks used when a plot is first chosen; every one stays editable. */
+/** The named plots a market recognises; empty where it has none. */
+export function plotPresetsForMarket(marketCode: string): PlotPreset[] {
+  const code = (marketCode || "").trim().toUpperCase();
+  return PLOT_PRESETS.filter((preset) => preset.markets.includes(code));
+}
+
+/**
+ * A starting plot for a market with no named sizes: the building's own extent
+ * plus the starting setbacks, so the first check passes and every figure is
+ * there to overwrite with the surveyed boundary.
+ */
+export function customPlotFor(document: PresetDocument): PresetPlot {
+  const rooms = document.rooms;
+  const extentW = rooms.length
+    ? Math.max(...rooms.map((room) => room.x + room.w)) -
+      Math.min(...rooms.map((room) => room.x))
+    : 10;
+  const extentD = rooms.length
+    ? Math.max(...rooms.map((room) => room.y + room.h)) -
+      Math.min(...rooms.map((room) => room.y))
+    : 12;
+  return {
+    widthM: clean(Math.ceil(extentW + DEFAULT_SETBACKS.sideSetbackM * 2)),
+    depthM: clean(
+      Math.ceil(
+        extentD +
+          DEFAULT_SETBACKS.frontSetbackM +
+          DEFAULT_SETBACKS.rearSetbackM,
+      ),
+    ),
+    ...DEFAULT_SETBACKS,
+  };
+}
+
+/**
+ * Setbacks used when a plot is first chosen. They are starting values, not a
+ * rule: the planning authority sets the real ones, and every one stays editable.
+ */
 export const DEFAULT_SETBACKS = {
   frontSetbackM: 6,
   sideSetbackM: 3,
@@ -859,11 +927,15 @@ export function validatePreset(document: PresetDocument): PresetIssue[] {
       ] as const
     )
       .filter(([, value]) => value > AREA_EPSILON)
-      .map(([side, value]) => `${value.toFixed(2)} m past the ${side} setback`);
+      .map(([side, value]) =>
+        side === "left" || side === "right"
+          ? `${value.toFixed(2)} m wider than the side setbacks allow (${side} side)`
+          : `${value.toFixed(2)} m deeper than the front and rear setbacks allow (${side === "top" ? "rear" : "front"})`,
+      );
     issues.push({
       level: "error",
       code: "outside-plot",
-      message: `The building runs ${sides.join(", ")}. Move it inside the buildable area, or widen the plot.`,
+      message: `The building is ${sides.join(" and ")}. Make it smaller, reduce a setback, or enlarge the plot.`,
     });
   } else if (plotOf(document) && !buildableArea(document)) {
     issues.push({

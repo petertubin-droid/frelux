@@ -14,6 +14,7 @@ import {
   Home,
   LogIn,
   Palette,
+  PencilRuler,
   Ruler,
   Search,
   Settings2,
@@ -51,7 +52,9 @@ function loadPinned(): string[] {
   try {
     const raw = window.localStorage.getItem(PINNED_STORAGE_KEY);
     const value = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
+    return Array.isArray(value)
+      ? value.filter((item) => typeof item === "string")
+      : [];
   } catch {
     return [];
   }
@@ -59,7 +62,12 @@ function loadPinned(): string[] {
 
 function getCountryFlag(countryCode?: string): string {
   if (!countryCode || countryCode.length !== 2) return "🌐";
-  return String.fromCodePoint(...countryCode.toUpperCase().split("").map((char) => 127397 + char.charCodeAt(0)));
+  return String.fromCodePoint(
+    ...countryCode
+      .toUpperCase()
+      .split("")
+      .map((char) => 127397 + char.charCodeAt(0)),
+  );
 }
 
 function loadRecentPaths(): string[] {
@@ -67,8 +75,10 @@ function loadRecentPaths(): string[] {
     const raw = window.localStorage.getItem("frelux_recent_tools");
     const value = raw ? (JSON.parse(raw) as unknown) : [];
     if (!Array.isArray(value)) return [];
-    return value.map((item) => typeof item === "string" ? item : item?.path)
-      .filter((path): path is string => typeof path === "string").slice(0, 6);
+    return value
+      .map((item) => (typeof item === "string" ? item : item?.path))
+      .filter((path): path is string => typeof path === "string")
+      .slice(0, 6);
   } catch {
     return [];
   }
@@ -89,6 +99,7 @@ function RailTip({ children }: { children: React.ReactNode }) {
 const WORKSPACE_ICONS: Record<string, typeof Home> = {
   Home: Home,
   "Convert & Explore": Ruler,
+  "Plans & Studio": PencilRuler,
   "Construction Tools": Calculator,
   "Market Intelligence": TrendingUp,
   "Colors & Design": Palette,
@@ -173,8 +184,15 @@ export default function AppRail({
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
       const active = document.activeElement;
-      const typing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement || (active instanceof HTMLElement && active.isContentEditable);
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "b" && !typing) {
+      const typing =
+        active instanceof HTMLInputElement ||
+        active instanceof HTMLTextAreaElement ||
+        (active instanceof HTMLElement && active.isContentEditable);
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === "b" &&
+        !typing
+      ) {
         event.preventDefault();
         setCollapsed((value) => !value);
       }
@@ -219,12 +237,16 @@ export default function AppRail({
   const filteredSections = useMemo(() => {
     const query = filterQuery.trim().toLowerCase();
     if (!query) return activeSections;
-    return activeSections.map((section) => ({
-      ...section,
-      children: section.children.filter((child) =>
-        `${child.label} ${child.path} ${section.label}`.toLowerCase().includes(query),
-      ),
-    })).filter((section) => section.children.length > 0);
+    return activeSections
+      .map((section) => ({
+        ...section,
+        children: section.children.filter((child) =>
+          `${child.label} ${child.path} ${section.label}`
+            .toLowerCase()
+            .includes(query),
+        ),
+      }))
+      .filter((section) => section.children.length > 0);
   }, [activeSections, filterQuery]);
 
   // The category that contains the page the visitor is on. It opens by default
@@ -233,7 +255,7 @@ export default function AppRail({
     const child = (activeWorkspace.children ?? []).find((item) =>
       pathMatches(item.path),
     );
-    return child ? child.section ?? "__all" : null;
+    return child ? (child.section ?? "__all") : null;
   }, [activeWorkspace]);
 
   const toggleSection = (key: string, open: boolean) => {
@@ -251,21 +273,38 @@ export default function AppRail({
   };
 
   const pinnedItems = useMemo(
-    () => activeWorkspace.children?.filter((child) => pinnedPaths.includes(child.path)) ?? [],
+    () =>
+      activeWorkspace.children?.filter((child) =>
+        pinnedPaths.includes(child.path),
+      ) ?? [],
     [activeWorkspace, pinnedPaths],
   );
   const recentItems = useMemo(() => {
     const children = activeWorkspace.children ?? [];
-    return recentPaths.flatMap((path) => {
-      const match = children.find((child) => child.path === path || child.path.endsWith(`/${path}`));
-      return match ? [match] : [];
-    }).filter((child, index, items) => items.findIndex((item) => item.path === child.path) === index).slice(0, 4);
+    return recentPaths
+      .flatMap((path) => {
+        const match = children.find(
+          (child) => child.path === path || child.path.endsWith(`/${path}`),
+        );
+        return match ? [match] : [];
+      })
+      .filter(
+        (child, index, items) =>
+          items.findIndex((item) => item.path === child.path) === index,
+      )
+      .slice(0, 4);
   }, [activeWorkspace, recentPaths]);
 
   const togglePin = (path: string) => {
     setPinnedPaths((current) => {
-      const next = current.includes(path) ? current.filter((item) => item !== path) : [...current, path];
-      try { window.localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+      const next = current.includes(path)
+        ? current.filter((item) => item !== path)
+        : [...current, path];
+      try {
+        window.localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* storage unavailable */
+      }
       return next;
     });
   };
@@ -318,32 +357,43 @@ export default function AppRail({
           className="flex h-16 shrink-0 items-center justify-center text-foreground"
         >
           <span className="relative flex h-9 w-9 items-center justify-center rounded-[13px] bg-gradient-to-br from-primary via-primary to-primary/75 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 ring-1 ring-inset ring-white/25 transition-transform duration-200 ease-out hover:scale-[1.04] motion-reduce:transition-none">
-            <span aria-hidden="true" className="absolute inset-x-1.5 top-0 h-px rounded-full bg-white/40" />
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-1.5 top-0 h-px rounded-full bg-white/40"
+            />
             F
           </span>
         </Link>
 
         <div className="px-2 pb-2">
           <button
-                type="button"
-                onClick={() => setCollapsed((value) => !value)}
-                aria-expanded={!collapsed}
-                aria-label={
-                  collapsed ? t("Open navigation") : t("Close navigation")
-                }
-                title={
-                  collapsed
-                    ? `${t("Open the section list")} (⌘B)`
-                    : `${t("Close the section list")} (⌘B)`
-                }
-                className={classNames(railItem(false), "mx-auto")}
-              >
-                {collapsed ? (
-                  <PanelLeftOpen className="h-[20px] w-[20px]" strokeWidth={1.7} aria-hidden="true" />
-                ) : (
-                  <PanelLeftClose className="h-[20px] w-[20px]" strokeWidth={1.7} aria-hidden="true" />
-                )}
-              </button>
+            type="button"
+            onClick={() => setCollapsed((value) => !value)}
+            aria-expanded={!collapsed}
+            aria-label={
+              collapsed ? t("Open navigation") : t("Close navigation")
+            }
+            title={
+              collapsed
+                ? `${t("Open the section list")} (⌘B)`
+                : `${t("Close the section list")} (⌘B)`
+            }
+            className={classNames(railItem(false), "mx-auto")}
+          >
+            {collapsed ? (
+              <PanelLeftOpen
+                className="h-[20px] w-[20px]"
+                strokeWidth={1.7}
+                aria-hidden="true"
+              />
+            ) : (
+              <PanelLeftClose
+                className="h-[20px] w-[20px]"
+                strokeWidth={1.7}
+                aria-hidden="true"
+              />
+            )}
+          </button>
         </div>
 
         <nav
@@ -403,13 +453,17 @@ export default function AppRail({
               <li>
                 <button
                   type="button"
-                  onClick={() => window.dispatchEvent(new CustomEvent("frelux:open-menu"))}
+                  onClick={() =>
+                    window.dispatchEvent(new CustomEvent("frelux:open-menu"))
+                  }
                   aria-label={`${t("Market and currency preferences")}: ${marketCode} ${market.currencyCode}`}
                   title={`${marketCode} · ${market.currencySymbol} ${market.currencyCode}`}
                   className={classNames(railItem(false), "text-[14px]")}
                 >
                   <span aria-hidden="true">{getCountryFlag(marketCode)}</span>
-                  <RailTip>{marketCode} · {market.currencySymbol} {market.currencyCode}</RailTip>
+                  <RailTip>
+                    {marketCode} · {market.currencySymbol} {market.currencyCode}
+                  </RailTip>
                 </button>
               </li>
             )}
@@ -433,10 +487,26 @@ export default function AppRail({
                 type="button"
                 onClick={toggleTheme}
                 aria-label={t("Toggle theme")}
-                title={theme === "dark" ? t("Switch to light mode") : t("Switch to dark mode")}
+                title={
+                  theme === "dark"
+                    ? t("Switch to light mode")
+                    : t("Switch to dark mode")
+                }
                 className={railItem(false)}
               >
-                {theme === "dark" ? <Sun className="h-[20px] w-[20px] text-amber-400" strokeWidth={1.7} aria-hidden="true" /> : <Moon className="h-[20px] w-[20px]" strokeWidth={1.7} aria-hidden="true" />}
+                {theme === "dark" ? (
+                  <Sun
+                    className="h-[20px] w-[20px] text-amber-400"
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Moon
+                    className="h-[20px] w-[20px]"
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             </li>
             <li>
@@ -493,7 +563,10 @@ export default function AppRail({
                 {t(activeWorkspace.label)}
               </p>
               <p className="mt-1 inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-primary/60" />
+                <span
+                  aria-hidden="true"
+                  className="h-1 w-1 rounded-full bg-primary/60"
+                />
                 {activeSections.reduce(
                   (total, section) => total + section.children.length,
                   0,
@@ -511,7 +584,10 @@ export default function AppRail({
 
           <div className="border-b border-border/40 px-3 py-2 dark:border-white/5">
             <div className="relative flex items-center">
-              <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              <Search
+                className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
               <input
                 ref={filterInputRef}
                 value={filterQuery}
@@ -520,7 +596,19 @@ export default function AppRail({
                 aria-label={`${t("Filter")} ${t(activeWorkspace.label)}`}
                 className="h-8 w-full rounded-xl border border-border/50 bg-background/60 pl-8 pr-7 text-xs text-foreground shadow-inner shadow-black/[0.02] transition-colors placeholder:text-muted-foreground focus:border-primary/50 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/[0.08] dark:bg-white/[0.04]"
               />
-              {filterQuery && <button type="button" onClick={() => { setFilterQuery(""); filterInputRef.current?.focus(); }} aria-label={t("Clear filter")} className="absolute right-2 text-muted-foreground hover:text-foreground"><X className="h-3.5 w-3.5" /></button>}
+              {filterQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterQuery("");
+                    filterInputRef.current?.focus();
+                  }}
+                  aria-label={t("Clear filter")}
+                  className="absolute right-2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -530,104 +618,170 @@ export default function AppRail({
           >
             {!filterQuery && recentItems.length > 0 && (
               <div className="mb-2 border-b border-border/40 pb-2 dark:border-white/5">
-                <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{t("Recent")}</p>
-                <ul className="space-y-0.5">{recentItems.map((child) => (
-                  <li key={`recent-${child.path}`}>
-                    <NavLink to={child.path} className={({ isActive: active }) => classNames("block rounded-lg border-l-2 py-1.5 pl-2.5 pr-2 text-[13px] transition-all duration-150 motion-reduce:transition-none", active ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]" : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground")}>
-                      <span className="block truncate">{t(child.label)}</span>
-                    </NavLink>
-                  </li>
-                ))}</ul>
+                <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                  {t("Recent")}
+                </p>
+                <ul className="space-y-0.5">
+                  {recentItems.map((child) => (
+                    <li key={`recent-${child.path}`}>
+                      <NavLink
+                        to={child.path}
+                        className={({ isActive: active }) =>
+                          classNames(
+                            "block rounded-lg border-l-2 py-1.5 pl-2.5 pr-2 text-[13px] transition-all duration-150 motion-reduce:transition-none",
+                            active
+                              ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]"
+                              : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground",
+                          )
+                        }
+                      >
+                        <span className="block truncate">{t(child.label)}</span>
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
             {!filterQuery && pinnedItems.length > 0 && (
               <div className="mb-2 border-b border-border/40 pb-2 dark:border-white/5">
-                <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary"><Pin className="h-3 w-3 fill-primary/30" />{t("Pinned")}</p>
-                <ul className="space-y-0.5">{pinnedItems.map((child) => (
-                  <li key={`pin-${child.path}`} className="group/item flex items-center gap-1">
-                    <NavLink to={child.path} className={({ isActive: active }) => classNames("min-w-0 flex-1 rounded-lg border-l-2 py-1.5 pl-2.5 pr-1 text-[13px] transition-all duration-150 motion-reduce:transition-none", active ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]" : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground")}>
-                      <span className="block truncate">{t(child.label)}</span>
-                    </NavLink>
-                    <button type="button" onClick={() => togglePin(child.path)} aria-label={`${t("Unpin tool")}: ${t(child.label)}`} title={t("Unpin tool")} className="rounded p-1 text-primary"><Pin className="h-3 w-3 fill-current" /></button>
-                  </li>
-                ))}</ul>
+                <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
+                  <Pin className="h-3 w-3 fill-primary/30" />
+                  {t("Pinned")}
+                </p>
+                <ul className="space-y-0.5">
+                  {pinnedItems.map((child) => (
+                    <li
+                      key={`pin-${child.path}`}
+                      className="group/item flex items-center gap-1"
+                    >
+                      <NavLink
+                        to={child.path}
+                        className={({ isActive: active }) =>
+                          classNames(
+                            "min-w-0 flex-1 rounded-lg border-l-2 py-1.5 pl-2.5 pr-1 text-[13px] transition-all duration-150 motion-reduce:transition-none",
+                            active
+                              ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]"
+                              : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground",
+                          )
+                        }
+                      >
+                        <span className="block truncate">{t(child.label)}</span>
+                      </NavLink>
+                      <button
+                        type="button"
+                        onClick={() => togglePin(child.path)}
+                        aria-label={`${t("Unpin tool")}: ${t(child.label)}`}
+                        title={t("Unpin tool")}
+                        className="rounded p-1 text-primary"
+                      >
+                        <Pin className="h-3 w-3 fill-current" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
             {filteredSections.length === 0 ? (
-              <div className="px-3 py-8 text-center"><p className="text-xs text-muted-foreground">{t("No tools match")} &ldquo;{filterQuery}&rdquo;</p><button type="button" onClick={() => setFilterQuery("")} className="mt-2 text-[11px] font-semibold text-primary hover:underline">{t("Clear filter")}</button></div>
-            ) : filteredSections.map((section) => {
-              // Filtering opens everything it matched: a search that hides its
-              // own results behind a fold is worse than no search.
-              const filtered = filterQuery.trim().length > 0;
-              const open = filtered
-                ? true
-                : openSectionKeys.includes(section.key)
-                  ? true
-                  : foldedSectionKeys.includes(section.key)
-                    ? false
-                    : section.key === activeSectionKey;
-              const panelId = `rail-section-${section.key.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
-              return (
-              <div key={section.key} className="pb-1 last:pb-0">
+              <div className="px-3 py-8 text-center">
+                <p className="text-xs text-muted-foreground">
+                  {t("No tools match")} &ldquo;{filterQuery}&rdquo;
+                </p>
                 <button
                   type="button"
-                  aria-expanded={open}
-                  aria-controls={panelId}
-                  onClick={() => toggleSection(section.key, open)}
-                  className="group/section flex w-full items-center gap-2 rounded-lg px-2.5 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45"
+                  onClick={() => setFilterQuery("")}
+                  className="mt-2 text-[11px] font-semibold text-primary hover:underline"
                 >
-                  <ChevronRight
-                    aria-hidden="true"
-                    className={classNames(
-                      "h-3 w-3 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
-                      open && "rotate-90",
-                    )}
-                  />
-                  <span className="truncate">{t(section.label)}</span>
-                  <span className="shrink-0 rounded-full bg-muted/70 px-1.5 py-px text-[9px] font-semibold tabular-nums text-muted-foreground dark:bg-white/[0.06]">
-                    {section.children.length}
-                  </span>
-                  <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-border/70 to-transparent dark:from-white/10" />
+                  {t("Clear filter")}
                 </button>
-                <ul id={panelId} hidden={!open} className="space-y-0.5">
-                  {section.children.map((child) => {
-                    const isPinned = pinnedPaths.includes(child.path);
-                    return (
-                      <li key={child.path} className="group/item flex items-center gap-1">
-                        <NavLink
-                          to={child.path}
-                          className={({ isActive: childActive }) =>
-                            classNames(
-                              "min-w-0 flex-1 rounded-lg border-l-2 py-1.5 pl-2.5 pr-1 transition-all duration-150 motion-reduce:transition-none",
-                              childActive
-                                ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]"
-                                : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/[0.06]",
-                            )
-                          }
-                        >
-                          <span className="block truncate text-[13px] font-medium leading-snug">
-                            {t(child.label)}
-                          </span>
-                        </NavLink>
-                        <button
-                          type="button"
-                          onClick={() => togglePin(child.path)}
-                          aria-label={`${t(isPinned ? "Unpin tool" : "Pin tool")}: ${t(child.label)}`}
-                          title={t(isPinned ? "Unpin tool" : "Pin tool")}
-                          className={classNames(
-                            "shrink-0 rounded p-1 text-muted-foreground transition-opacity hover:text-primary",
-                            isPinned ? "text-primary opacity-100" : "opacity-0 group-hover/item:opacity-100 focus:opacity-100",
-                          )}
-                        >
-                          <Pin className={classNames("h-3 w-3", isPinned && "fill-current")} />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
               </div>
-              );
-            })}
+            ) : (
+              filteredSections.map((section) => {
+                // Filtering opens everything it matched: a search that hides its
+                // own results behind a fold is worse than no search.
+                const filtered = filterQuery.trim().length > 0;
+                const open = filtered
+                  ? true
+                  : openSectionKeys.includes(section.key)
+                    ? true
+                    : foldedSectionKeys.includes(section.key)
+                      ? false
+                      : section.key === activeSectionKey;
+                const panelId = `rail-section-${section.key.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+                return (
+                  <div key={section.key} className="pb-1 last:pb-0">
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-controls={panelId}
+                      onClick={() => toggleSection(section.key, open)}
+                      className="group/section flex w-full items-center gap-2 rounded-lg px-2.5 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45"
+                    >
+                      <ChevronRight
+                        aria-hidden="true"
+                        className={classNames(
+                          "h-3 w-3 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
+                          open && "rotate-90",
+                        )}
+                      />
+                      <span className="truncate">{t(section.label)}</span>
+                      <span className="shrink-0 rounded-full bg-muted/70 px-1.5 py-px text-[9px] font-semibold tabular-nums text-muted-foreground dark:bg-white/[0.06]">
+                        {section.children.length}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="h-px flex-1 bg-gradient-to-r from-border/70 to-transparent dark:from-white/10"
+                      />
+                    </button>
+                    <ul id={panelId} hidden={!open} className="space-y-0.5">
+                      {section.children.map((child) => {
+                        const isPinned = pinnedPaths.includes(child.path);
+                        return (
+                          <li
+                            key={child.path}
+                            className="group/item flex items-center gap-1"
+                          >
+                            <NavLink
+                              to={child.path}
+                              className={({ isActive: childActive }) =>
+                                classNames(
+                                  "min-w-0 flex-1 rounded-lg border-l-2 py-1.5 pl-2.5 pr-1 transition-all duration-150 motion-reduce:transition-none",
+                                  childActive
+                                    ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]"
+                                    : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/[0.06]",
+                                )
+                              }
+                            >
+                              <span className="block truncate text-[13px] font-medium leading-snug">
+                                {t(child.label)}
+                              </span>
+                            </NavLink>
+                            <button
+                              type="button"
+                              onClick={() => togglePin(child.path)}
+                              aria-label={`${t(isPinned ? "Unpin tool" : "Pin tool")}: ${t(child.label)}`}
+                              title={t(isPinned ? "Unpin tool" : "Pin tool")}
+                              className={classNames(
+                                "shrink-0 rounded p-1 text-muted-foreground transition-opacity hover:text-primary",
+                                isPinned
+                                  ? "text-primary opacity-100"
+                                  : "opacity-0 group-hover/item:opacity-100 focus:opacity-100",
+                              )}
+                            >
+                              <Pin
+                                className={classNames(
+                                  "h-3 w-3",
+                                  isPinned && "fill-current",
+                                )}
+                              />
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              })
+            )}
 
             {variant === "app" && (
               <div className="mt-1 border-t border-border/60 pt-2 dark:border-white/10">
@@ -681,12 +835,41 @@ export default function AppRail({
 
           <div className="shrink-0 border-t border-border/60 px-3 py-2 dark:border-white/10">
             <div className="flex items-center justify-between gap-1">
-              <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("frelux:open-menu"))} aria-label={t("Market and currency preferences")} title={t("Market and currency preferences")} className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
-                <span aria-hidden="true">{getCountryFlag(marketCode)}</span><span className="font-semibold text-foreground">{marketCode}</span><span className="text-[10px]">· {market.currencySymbol}</span>
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(new CustomEvent("frelux:open-menu"))
+                }
+                aria-label={t("Market and currency preferences")}
+                title={t("Market and currency preferences")}
+                className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <span aria-hidden="true">{getCountryFlag(marketCode)}</span>
+                <span className="font-semibold text-foreground">
+                  {marketCode}
+                </span>
+                <span className="text-[10px]">· {market.currencySymbol}</span>
               </button>
               <div className="flex items-center gap-1.5">
-                {isAdmin ? <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">Admin</span> : isPaid ? <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-500">{paidStatus?.plan || "Pro"}</span> : <Link to="/pricing" className="rounded bg-muted px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground hover:text-foreground">Free</Link>}
-                <span className="text-[10px] font-medium text-muted-foreground">{t("FRELUX")} · {t("Smart Calc")}</span>
+                {isAdmin ? (
+                  <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
+                    Admin
+                  </span>
+                ) : isPaid ? (
+                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-500">
+                    {paidStatus?.plan || "Pro"}
+                  </span>
+                ) : (
+                  <Link
+                    to="/pricing"
+                    className="rounded bg-muted px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground hover:text-foreground"
+                  >
+                    Free
+                  </Link>
+                )}
+                <span className="text-[10px] font-medium text-muted-foreground">
+                  {t("FRELUX")} · {t("Smart Calc")}
+                </span>
               </div>
             </div>
           </div>

@@ -14,6 +14,7 @@ import {
   useBuildingSize,
 } from "@/lib/measurement/building-size-context";
 
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
 vi.mock("@/lib/international/market-context", () => ({
   useMarket: () => ({
     market: { marketCode: "NG", currencyCode: "NGN" },
@@ -67,7 +68,9 @@ describe("live cost", () => {
   it("prices the drawing as soon as there is a room, and updates as it grows", () => {
     renderStudio();
     expect(
-      within(costPanel()).getByText(/Add a room and the cost appears here/),
+      within(costPanel()).getByText(
+        /Add a room and the quantities and cost appear here/,
+      ),
     ).toBeDefined();
 
     startWithRoom();
@@ -75,8 +78,8 @@ describe("live cost", () => {
     expect(firstBlocks).toBeGreaterThan(0);
 
     // The cost is a real figure in the market's currency, not a placeholder.
-    const costLabel = within(costPanel()).getByText("Estimated cost");
-    const costValue = costLabel.nextElementSibling?.textContent ?? "";
+    const costValue =
+      within(costPanel()).getByTestId("studio-cost-total").textContent ?? "";
     expect(costValue).toMatch(/₦/);
     expect(Number(costValue.replace(/[^\d]/g, ""))).toBeGreaterThan(0);
 
@@ -148,7 +151,7 @@ describe("plot and setbacks", () => {
       target: { value: "8" },
     });
     expect(screen.getByText(/The building does not fit\./)).toBeDefined();
-    expect(screen.getByText(/runs .* past the width/)).toBeDefined();
+    expect(screen.getByText(/too wide for the buildable area/)).toBeDefined();
 
     fireEvent.click(
       screen.getByRole("button", { name: /Use in the calculators/ }),
