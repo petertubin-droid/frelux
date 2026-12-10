@@ -66,10 +66,10 @@ describe("homepage building cost table", () => {
   it("lists the house classes the reference market builds, the sample's house first", () => {
     expect(table.rows.map((row) => row.presetId)).toEqual([
       "wa-2br-bungalow",
+      "wa-self-contained",
       "wa-2br-flat",
       "wa-3br-bungalow",
-      "wa-4br-bungalow",
-      "wa-4br-duplex",
+      "wa-3br-duplex",
     ]);
     expect(table.currency).toBe("NGN");
   });
@@ -92,9 +92,7 @@ describe("homepage building cost table", () => {
       expect(row("3br-bungalow")[tier]!).toBeGreaterThan(
         row("2br-bungalow")[tier]!,
       );
-      expect(row("4br-bungalow")[tier]!).toBeGreaterThan(
-        row("3br-bungalow")[tier]!,
-      );
+      expect(row("2br-flat")[tier]!).toBeGreaterThan(row("1br-flat")[tier]!);
     }
   });
 
@@ -109,8 +107,8 @@ describe("homepage building cost table", () => {
   });
 
   it("prices the duplex over two storeys with its slab and stair included", () => {
-    const duplex = table.rows.find((entry) => entry.key === "4br-duplex")!;
-    const bungalow = table.rows.find((entry) => entry.key === "4br-bungalow")!;
+    const duplex = table.rows.find((entry) => entry.key === "3br-duplex")!;
+    const bungalow = table.rows.find((entry) => entry.key === "3br-bungalow")!;
     expect(duplex.storeys).toBe(2);
     expect(duplex.excludes).toEqual([]);
     expect(duplex.economy!).toBeGreaterThan(bungalow.economy!);

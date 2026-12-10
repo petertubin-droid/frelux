@@ -253,7 +253,7 @@ export default function ImageUploadField({
                     >
                       <img
                         src={url}
-                        alt=""
+                        alt="Gallery photograph"
                         className="h-full w-full object-cover"
                         loading="lazy"
                         decoding="async"

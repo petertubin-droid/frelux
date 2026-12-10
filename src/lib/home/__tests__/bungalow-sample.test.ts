@@ -520,12 +520,12 @@ describe("homepage sample: a duplex is two storeys", () => {
   const duplex = buildFullBuildingSample(
     "NG",
     null,
-    findBuildingPreset("NG", "wa-4br-duplex")!,
+    findBuildingPreset("NG", "wa-3br-duplex")!,
   );
   const bungalow = buildFullBuildingSample(
     "NG",
     null,
-    findBuildingPreset("NG", "wa-4br-bungalow")!,
+    findBuildingPreset("NG", "wa-3br-bungalow")!,
   );
 
   it("is costed over two storeys on half the footprint", () => {

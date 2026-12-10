@@ -61,10 +61,20 @@ describe("every template is a complete building", () => {
     expect(PRESET_MARKET_CODES).toHaveLength(32);
     for (const market of PRESET_MARKET_CODES) {
       const ids = getBuildingPresets(market).map((p) => p.id);
-      // 43 to 45: a catalogue programme the market's curated set already
-      // covers is not added twice.
-      expect(ids.length, market).toBeGreaterThanOrEqual(43);
+      // The twelve one to three bedroom catalogue homes plus the market's own
+      // houses; a shape the curated set already covers is not added twice.
+      expect(ids.length, market).toBeGreaterThanOrEqual(12);
       expect(new Set(ids).size, `${market} ids are unique`).toBe(ids.length);
+    }
+  });
+
+  it("offers only one to three bedroom homes", () => {
+    for (const { market, preset } of ALL) {
+      const id = tag(market, preset);
+      expect(preset.residential, `${id} is residential`).not.toBe(false);
+      expect(preset.category ?? "residential", id).toBe("residential");
+      expect(preset.bedrooms, id).toBeGreaterThanOrEqual(1);
+      expect(preset.bedrooms, id).toBeLessThanOrEqual(3);
     }
   });
 

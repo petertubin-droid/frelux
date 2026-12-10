@@ -1,4 +1,7 @@
-import { getBuildingPresets } from "@/lib/measurement/building-presets";
+import {
+  getBuildingPresets,
+  presetDwellingUnits,
+} from "@/lib/measurement/building-presets";
 import type { BuildingPreset } from "@/lib/measurement/building-presets";
 import { getCountryName } from "@/lib/international/countries";
 import {
@@ -28,7 +31,7 @@ import type {
  */
 
 export type HouseClassKey =
-  "2br-bungalow" | "2br-flat" | "3br-bungalow" | "4br-bungalow" | "4br-duplex";
+  "2br-bungalow" | "1br-flat" | "2br-flat" | "3br-bungalow" | "3br-duplex";
 
 interface HouseClass {
   key: HouseClassKey;
@@ -50,6 +53,13 @@ const CLASSES: HouseClass[] = [
     skip: /duplex|terrace|apartment|penthouse|maisonette|townhouse|flat/i,
   },
   {
+    key: "1br-flat",
+    label: "1-Bedroom Flat",
+    bedrooms: 1,
+    match: /flat|apartment|condo|unit|bhk/i,
+    skip: /duplex|terrace|penthouse|maisonette|townhouse|bungalow|studio|bedsitter|bachelor/i,
+  },
+  {
     key: "2br-flat",
     label: "2-Bedroom Flat",
     bedrooms: 2,
@@ -64,16 +74,9 @@ const CLASSES: HouseClass[] = [
     skip: /duplex|terrace|apartment|penthouse|maisonette|townhouse|flat/i,
   },
   {
-    key: "4br-bungalow",
-    label: "4-Bedroom Bungalow",
-    bedrooms: 4,
-    match: /bungalow|single storey|single-storey|single family|detached|house/i,
-    skip: /duplex|terrace|apartment|penthouse|maisonette|townhouse|flat|semi/i,
-  },
-  {
-    key: "4br-duplex",
-    label: "Duplex (4-Bedroom)",
-    bedrooms: 4,
+    key: "3br-duplex",
+    label: "Duplex (3-Bedroom)",
+    bedrooms: 3,
     match: /duplex/i,
   },
 ];
@@ -117,8 +120,10 @@ export function resolveHouseClassPreset(
 ): BuildingPreset | null {
   const spec = CLASSES.find((c) => c.key === houseClass);
   if (!spec) return null;
+  // One dwelling only: a block of flats is many houses, not one of the class.
   const presets = getBuildingPresets(marketCode).filter(
-    (preset) => preset.bedrooms === spec.bedrooms,
+    (preset) =>
+      preset.bedrooms === spec.bedrooms && presetDwellingUnits(preset) === 1,
   );
   const matches = presets.filter(
     (preset) =>

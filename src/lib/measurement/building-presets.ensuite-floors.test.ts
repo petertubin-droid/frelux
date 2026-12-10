@@ -67,16 +67,14 @@ describe("ensuite bedrooms", () => {
     expect(failures).toEqual([]);
   });
 
-  it("does not invent wet rooms for buildings with no bedrooms", () => {
-    // A shop, warehouse or office has no bedroom, so nothing is added to it.
-    // A mixed-use block does have flats above the shops and keeps its ensuites.
-    const bedless = allPresets.filter(
-      ({ preset }) =>
-        !preset.rooms.some((room) => room.spaceType === "bedroom"),
-    );
-    expect(bedless.length).toBeGreaterThan(0);
-    for (const { preset } of bedless) {
-      expect(preset.rooms.some((room) => room.ensuite)).toBe(false);
+  it("offers only homes, each with a bedroom to serve", () => {
+    // The range is one to three bedroom homes, so every template has at least
+    // one bedroom and no ensuite is ever added to a building without one.
+    for (const { market, preset } of allPresets) {
+      expect(
+        preset.rooms.some((room) => room.spaceType === "bedroom"),
+        `${market}/${preset.id} has a bedroom`,
+      ).toBe(true);
     }
   });
 });
@@ -117,7 +115,7 @@ describe("floors are all costed", () => {
   });
 
   it("costs the upstairs rooms of a duplex, not just the ground floor", () => {
-    const duplex = findBuildingPreset("NG", "wa-4br-duplex")!;
+    const duplex = findBuildingPreset("NG", "wa-3br-duplex")!;
     const breakdown = presetFloorBreakdown(duplex);
 
     expect(breakdown.length).toBe(2);
@@ -136,7 +134,7 @@ describe("floors are all costed", () => {
   });
 
   it("keeps the ground floor for reception and circulation", () => {
-    const duplex = findBuildingPreset("NG", "wa-4br-duplex")!;
+    const duplex = findBuildingPreset("NG", "wa-3br-duplex")!;
     for (const spaceType of ["parlour", "kitchen", "staircase"] as const) {
       const room = duplex.rooms.find((r) => r.spaceType === spaceType);
       expect(room, spaceType).toBeTruthy();
