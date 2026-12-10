@@ -20,13 +20,38 @@ export const MAX_PLAUSIBLE_M = 60;
 
 const FEET_PER_M = 1 / 0.3048;
 
-/** OCR confuses these inside digit runs; only applied next to a digit. */
-function repairDigits(text: string): string {
-  return text
+/** Arabic-Indic and Persian digits, as plans in Arabic-script markets print them. */
+const EASTERN_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
+
+/** Full-width digits and marks, as Chinese and Japanese drawings often print them. */
+function toHalfWidth(text: string): string {
+  return text.replace(/[\uFF01-\uFF5E]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) - 0xfee0),
+  );
+}
+
+/**
+ * Bring a token to plain ASCII digits before any rule runs: eastern digits,
+ * full-width characters, OCR's letter-for-digit confusions inside digit runs,
+ * thousands separators ("4,200") and decimal commas ("3,60", as German, Dutch,
+ * Spanish, French and Brazilian drawings write a metre figure).
+ */
+export function normaliseDigits(text: string): string {
+  return toHalfWidth(String(text ?? ""))
+    .replace(EASTERN_DIGITS, (ch) => {
+      const code = ch.charCodeAt(0);
+      return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+    })
+    .replace(/\u066B/g, ".")
     .replace(/(?<=\d)[oO](?=\d|$)/g, "0")
     .replace(/(?<=\d)[lI](?=\d|$)/g, "1")
     .replace(/(?<=\d)[sS](?=\d|$)/g, "5")
-    .replace(/(?<=\d)[,](?=\d{3}\b)/g, "");
+    .replace(/(?<=\d),(?=\d{3}(?!\d))/g, "")
+    .replace(/(?<=\d),(?=\d{1,2}(?!\d))/g, ".");
+}
+
+function repairDigits(text: string): string {
+  return normaliseDigits(text);
 }
 
 /** Feet-and-inches as a single number of metres, e.g. 12'6" -> 3.81. */
@@ -45,8 +70,15 @@ export function parseLength(
   raw: string,
   system: UnitSystem = "metric",
 ): ParsedLength | null {
-  const text = repairDigits(String(raw ?? "").trim().toLowerCase());
+  let text = repairDigits(
+    String(raw ?? "")
+      .trim()
+      .toLowerCase(),
+  );
   if (!text) return null;
+  // On an imperial drawing OCR often reads a foot mark as a degree sign ("12°");
+  // a room side is never an angle, so in a size it is the foot mark it looks like.
+  if (system === "imperial") text = text.replace(/(?<=\d)[°º]/g, "'");
 
   // Feet and inches, with the many ways a drawing writes them.
   const ftIn = text.match(
@@ -71,7 +103,8 @@ export function parseLength(
   if (metric) {
     const value = Number(metric[1]);
     const unit = metric[2] as "mm" | "cm" | "m";
-    const metres = unit === "mm" ? value / 1000 : unit === "cm" ? value / 100 : value;
+    const metres =
+      unit === "mm" ? value / 1000 : unit === "cm" ? value / 100 : value;
     return plausible(metres, unit, raw, false);
   }
 
@@ -82,7 +115,8 @@ export function parseLength(
     if (system === "imperial") {
       // 12 means twelve feet; 144 means twelve feet in inches and is read as
       // inches only when it is large enough to be implausible as feet.
-      if (value >= 100) return plausible(value / 12 / FEET_PER_M, "in", raw, true);
+      if (value >= 100)
+        return plausible(value / 12 / FEET_PER_M, "in", raw, true);
       return plausible(value / FEET_PER_M, "ft", raw, true);
     }
     // Metric drawings write millimetres by convention, so a figure of 300 or
@@ -118,4 +152,87 @@ export function formatLengthFor(system: UnitSystem, metres: number): string {
     return inches === 12 ? `${feet + 1}'0"` : `${feet}'${inches}"`;
   }
   return `${(Math.round(metres * 100) / 100).toFixed(2)} m`;
+}
+
+/**
+ * Read one side of an opening size.
+ *
+ * Openings are quoted in a different unit from rooms on the same drawing: a
+ * metric schedule writes millimetres (900 x 2100) like the rooms do, but an
+ * imperial door is quoted in inches (36 x 80) while its room is quoted in feet.
+ * Reading "36" with the room rule would make a door eleven metres wide, so on an
+ * imperial drawing a bare figure here is inches. Anything with a unit keeps it.
+ */
+export function parseOpeningLength(
+  raw: string,
+  system: UnitSystem = "metric",
+): ParsedLength | null {
+  const text = normaliseDigits(
+    String(raw ?? "")
+      .trim()
+      .toLowerCase(),
+  );
+  if (system === "imperial" && /^\d+(?:\.\d+)?$/.test(text)) {
+    return plausible(Number(text) / 12 / FEET_PER_M, "in", raw, true);
+  }
+  return parseLength(raw, system);
+}
+
+/** Areas a drawing writes beside a room, in m². Outside this range is a misread. */
+export const MIN_PLAUSIBLE_AREA_M2 = 1;
+export const MAX_PLAUSIBLE_AREA_M2 = 400;
+
+/**
+ * The floor area Japanese drawings and listings use: one jō (帖 / 畳). The real
+ * estate fair-trade rules there set it at no less than 1.62 m², which is the
+ * figure plans are drawn to.
+ */
+export const JO_M2 = 1.62;
+
+export interface ParsedArea {
+  squareMetres: number;
+  unit: "m2" | "ft2" | "jo";
+  raw: string;
+}
+
+/**
+ * Find a floor area written in a piece of text: "12.5 m²", "12.5 m2", "12 sqm",
+ * "135 sq ft", "135 ft²", "6帖", "6畳". Some markets size rooms by area and not
+ * by side, so a room with only an area still gets a size, drawn square and
+ * flagged so the reader reshapes it.
+ */
+export function findArea(raw: string): ParsedArea | null {
+  const text = normaliseDigits(String(raw ?? "")).toLowerCase();
+  const patterns: Array<[RegExp, ParsedArea["unit"]]> = [
+    [/(\d+(?:\.\d+)?)\s*(?:帖|畳|jo\b|jou\b)/, "jo"],
+    [
+      /(\d+(?:\.\d+)?)\s*(?:m²|m2\b|m\?(?!\w)|sq\.?\s*m\b|sqm\b|㎡|平方米|平米)/,
+      "m2",
+    ],
+    [/(\d+(?:\.\d+)?)\s*(?:ft²|sq\.?\s*ft\b|sqft\b|sf\b|ft2\b)/, "ft2"],
+  ];
+  for (const [pattern, unit] of patterns) {
+    const hit = text.match(pattern);
+    if (!hit) continue;
+    const value = Number(hit[1]);
+    const squareMetres =
+      unit === "jo"
+        ? value * JO_M2
+        : unit === "ft2"
+          ? value * 0.09290304
+          : value;
+    if (!Number.isFinite(squareMetres)) continue;
+    if (
+      squareMetres < MIN_PLAUSIBLE_AREA_M2 ||
+      squareMetres > MAX_PLAUSIBLE_AREA_M2
+    ) {
+      continue;
+    }
+    return {
+      squareMetres: Math.round(squareMetres * 100) / 100,
+      unit,
+      raw: hit[0],
+    };
+  }
+  return null;
 }

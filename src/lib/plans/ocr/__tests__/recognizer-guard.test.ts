@@ -28,18 +28,26 @@ describe("the OCR dependency stays off the critical path", () => {
   it("is imported dynamically, and only in the recogniser", () => {
     const staticImports = sources.filter((file) => {
       const text = readFileSync(file, "utf8");
-      return /from\s+["']tesseract\.js["']/.test(text) || /require\(["']tesseract\.js["']\)/.test(text);
+      return (
+        /from\s+["']tesseract\.js["']/.test(text) ||
+        /require\(["']tesseract\.js["']\)/.test(text)
+      );
     });
     expect(staticImports).toEqual([]);
   });
 
   it("loads it with a dynamic import, from the recogniser module", () => {
-    const recogniser = readFileSync(join(root, "src/lib/plans/ocr/recognizer.ts"), "utf8");
+    const recogniser = readFileSync(
+      join(root, "src/lib/plans/ocr/recognizer.ts"),
+      "utf8",
+    );
     expect(recogniser).toMatch(/await import\(\s*["']tesseract\.js["']\s*\)/);
   });
 
   it("is a declared dependency, so a deploy cannot silently lose it", () => {
-    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
+    const pkg = JSON.parse(
+      readFileSync(join(root, "package.json"), "utf8"),
+    ) as {
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
     };
@@ -53,10 +61,13 @@ describe("the OCR dependency stays off the critical path", () => {
       "utf8",
     );
     expect(reader).not.toMatch(/tesseract/);
-    expect(reader).toMatch(/createTesseractRecognizer\(\)/);
+    expect(reader).toMatch(/createTesseractRecognizer\(/);
     expect(reader).toMatch(/readDrawing\(/);
 
-    for (const page of ["src/pages/PlanStudio.tsx", "src/pages/FloorPlanOcr.tsx"]) {
+    for (const page of [
+      "src/pages/PlanStudio.tsx",
+      "src/pages/FloorPlanOcr.tsx",
+    ]) {
       const source = readFileSync(join(root, page), "utf8");
       expect(source, page).not.toMatch(/tesseract/);
       expect(source, page).toMatch(/OcrDrawingReader/);

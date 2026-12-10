@@ -10,12 +10,29 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const readDrawing = vi.fn();
-const createTesseractRecognizer = vi.fn(() => ({ recognise: vi.fn() }));
+const createTesseractRecognizer = vi.fn((_options?: unknown) => ({
+  recognise: vi.fn(),
+}));
 
 vi.mock("@/lib/plans/ocr", () => ({
   readDrawing: (...args: unknown[]) => readDrawing(...args),
-  createTesseractRecognizer: () => createTesseractRecognizer(),
-  describeDrafts: (rooms: Array<{ name: string; widthM: number; lengthM: number; confidence: number }>) =>
+  createTesseractRecognizer: (options?: unknown) =>
+    createTesseractRecognizer(options),
+  drawingLanguageForMarket: (market?: string) =>
+    market === "DE" ? "eng+deu" : "eng",
+  DRAWING_LANGUAGES: [
+    { code: "eng", label: "English" },
+    { code: "eng+deu", label: "Deutsch + English" },
+  ],
+  formatAreaFor: (_system: string, m2: number) => `${m2} m²`,
+  describeDrafts: (
+    rooms: Array<{
+      name: string;
+      widthM: number;
+      lengthM: number;
+      confidence: number;
+    }>,
+  ) =>
     rooms.map(
       (room) =>
         `${room.name}: ${room.widthM.toFixed(2)} × ${room.lengthM.toFixed(2)} m (${Math.round(room.confidence)}% confidence)`,
@@ -23,12 +40,20 @@ vi.mock("@/lib/plans/ocr", () => ({
 }));
 
 import OcrDrawingReader from "./OcrDrawingReader";
+import { fileProblem } from "@/lib/plans/ocr/file-check";
 
 const result = {
   page: { words: [], widthPx: 100, heightPx: 100, confidence: 88 },
   interpretation: {
     rooms: [
-      { name: "Bedroom", spaceType: "bedroom", widthM: 3.6, lengthM: 4.2, confidence: 88, raw: "BEDROOM 3600 x 4200" },
+      {
+        name: "Bedroom",
+        spaceType: "bedroom",
+        widthM: 3.6,
+        lengthM: 4.2,
+        confidence: 88,
+        raw: "BEDROOM 3600 x 4200",
+      },
     ],
     unresolvedLabels: ["MASTER BEDROOM"],
     unnamedDimensions: [],
@@ -99,7 +124,9 @@ describe("OcrDrawingReader", () => {
     chooseFile();
     fireEvent.click(screen.getByRole("button", { name: /Read the drawing/i }));
     await waitFor(() => expect(screen.getByText(/Read 1 room/i)).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: /Open in Plan Studio/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Open in Plan Studio/i }),
+    );
     expect(onUse).toHaveBeenCalledTimes(1);
     expect(onUse.mock.calls[0][0]).toEqual(result.build.document);
   });
@@ -110,7 +137,9 @@ describe("OcrDrawingReader", () => {
     chooseFile();
     fireEvent.click(screen.getByRole("button", { name: /Read the drawing/i }));
     await waitFor(() =>
-      expect(screen.getByText(/Could not read the drawing: worker crashed/)).toBeTruthy(),
+      expect(
+        screen.getByText(/Could not read the drawing: worker crashed/),
+      ).toBeTruthy(),
     );
     expect(screen.queryByText(/Read 0 rooms/i)).toBeNull();
   });
@@ -127,7 +156,81 @@ describe("OcrDrawingReader", () => {
     await waitFor(() =>
       expect(screen.getByText(/No room sizes were read/i)).toBeTruthy(),
     );
-    const use = screen.getByRole("button", { name: /Use this plan/i }) as HTMLButtonElement;
+    const use = screen.getByRole("button", {
+      name: /Use this plan/i,
+    }) as HTMLButtonElement;
     expect(use.disabled).toBe(true);
+  });
+
+  it("reads in the market's drawing language and the units the visitor picks", async () => {
+    readDrawing.mockResolvedValue(result);
+    render(<OcrDrawingReader onUse={vi.fn()} marketCode="DE" />);
+    expect(
+      (screen.getByLabelText(/Drawing language/i) as HTMLSelectElement).value,
+    ).toBe("eng+deu");
+    fireEvent.change(screen.getByLabelText(/Dimensions on the drawing/i), {
+      target: { value: "imperial" },
+    });
+    chooseFile();
+    fireEvent.click(screen.getByRole("button", { name: /Read the drawing/i }));
+    await waitFor(() => expect(readDrawing).toHaveBeenCalledTimes(1));
+    expect(createTesseractRecognizer.mock.calls[0][0]).toMatchObject({
+      lang: "eng+deu",
+    });
+    expect(readDrawing.mock.calls[0][1]).toMatchObject({
+      system: "imperial",
+      marketCode: "DE",
+    });
+  });
+
+  it("refuses a file it cannot read, and says what to do instead", () => {
+    render(<OcrDrawingReader onUse={vi.fn()} />);
+    const input = screen.getByLabelText(/Choose a photograph of a drawing/i);
+    fireEvent.change(input, {
+      target: {
+        files: [new File(["x"], "plan.pdf", { type: "application/pdf" })],
+      },
+    });
+    expect(screen.getByRole("alert").textContent).toMatch(
+      /Export the plan page as PNG or JPG/,
+    );
+    expect(
+      (
+        screen.getByRole("button", {
+          name: /Read the drawing/i,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+  });
+
+  it("names the problem with HEIC photos and oversized images", () => {
+    expect(
+      fileProblem(new File(["x"], "IMG_1.HEIC", { type: "image/heic" })),
+    ).toMatch(/HEIC/);
+    const big = new File(["x"], "plan.jpg", { type: "image/jpeg" });
+    Object.defineProperty(big, "size", { value: 25 * 1024 * 1024 });
+    expect(fileProblem(big)).toMatch(/larger than 20 MB/);
+    expect(
+      fileProblem(new File(["x"], "plan.png", { type: "image/png" })),
+    ).toBeNull();
+  });
+
+  it("lists rooms drawn square from an area, and capped rooms", async () => {
+    readDrawing.mockResolvedValue({
+      ...result,
+      review: {
+        ...result.review,
+        areaOnlyRooms: ["Bedroom"],
+        capped: ["Hall"],
+        duplicateDimensions: [],
+      },
+    });
+    render(<OcrDrawingReader onUse={vi.fn()} />);
+    chooseFile();
+    fireEvent.click(screen.getByRole("button", { name: /Read the drawing/i }));
+    await waitFor(() =>
+      expect(screen.getByText(/Sized by area only/i)).toBeTruthy(),
+    );
+    expect(screen.getByText(/Capped at the largest room/i)).toBeTruthy();
   });
 });

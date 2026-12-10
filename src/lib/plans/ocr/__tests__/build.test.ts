@@ -4,7 +4,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { buildDocumentFromOcr } from "../build";
-import { roomArea, roomsOverlap, validatePreset } from "@/lib/plans/preset-document";
+import {
+  roomArea,
+  roomsOverlap,
+  validatePreset,
+} from "@/lib/plans/preset-document";
 import type { OcrInterpretation } from "../types";
 
 const draft = (
@@ -29,6 +33,9 @@ const interpretation = (
   unnamedDimensions: [],
   rejectedText: [],
   unsizedOpenings: [],
+  areaOnlyRooms: [],
+  duplicateDimensions: [],
+  faintDimensions: [],
   confidence: 88,
 });
 
@@ -52,8 +59,12 @@ describe("buildDocumentFromOcr", () => {
     const room = document.rooms[0];
     // An inch grid, stored to the millimetre the board keeps: 3.81 m is 150 in,
     // 4.267 m is 168 in, and the stored value is within a millimetre of both.
-    expect(Math.abs(room.w / 0.0254 - Math.round(room.w / 0.0254))).toBeLessThan(0.05);
-    expect(Math.abs(room.h / 0.0254 - Math.round(room.h / 0.0254))).toBeLessThan(0.05);
+    expect(
+      Math.abs(room.w / 0.0254 - Math.round(room.w / 0.0254)),
+    ).toBeLessThan(0.05);
+    expect(
+      Math.abs(room.h / 0.0254 - Math.round(room.h / 0.0254)),
+    ).toBeLessThan(0.05);
     expect(Math.round(room.w / 0.0254)).toBe(150);
     expect(Math.round(room.h / 0.0254)).toBe(168);
   });
@@ -86,7 +97,10 @@ describe("buildDocumentFromOcr", () => {
     const rooms = document.rooms;
     for (let i = 0; i < rooms.length; i += 1) {
       for (let j = i + 1; j < rooms.length; j += 1) {
-        expect(roomsOverlap(rooms[i], rooms[j]), `${rooms[i].name}/${rooms[j].name}`).toBe(false);
+        expect(
+          roomsOverlap(rooms[i], rooms[j]),
+          `${rooms[i].name}/${rooms[j].name}`,
+        ).toBe(false);
       }
     }
   });
@@ -99,18 +113,30 @@ describe("buildDocumentFromOcr", () => {
         draft("Kitchen", "kitchen", 3, 3.6),
       ]),
     );
-    const errors = validatePreset(document).filter((issue) => issue.level === "error");
+    const errors = validatePreset(document).filter(
+      (issue) => issue.level === "error",
+    );
     expect(errors).toEqual([]);
   });
 
   it("invents no openings and keeps the area it reports", () => {
     const { document, floorAreaM2 } = buildDocumentFromOcr(
-      interpretation([draft("Bedroom", "bedroom", 3.6, 4.2), draft("Kitchen", "kitchen", 3, 3.6)]),
+      interpretation([
+        draft("Bedroom", "bedroom", 3.6, 4.2),
+        draft("Kitchen", "kitchen", 3, 3.6),
+      ]),
     );
-    expect(document.rooms.every((room) => room.doors === 0 && room.windows === 0)).toBe(true);
-    const sum = document.rooms.reduce((total, room) => total + roomArea(room), 0);
+    expect(
+      document.rooms.every((room) => room.doors === 0 && room.windows === 0),
+    ).toBe(true);
+    const sum = document.rooms.reduce(
+      (total, room) => total + roomArea(room),
+      0,
+    );
     expect(floorAreaM2).toBeCloseTo(sum, 2);
-    expect(document.description).toMatch(/Doors and windows the drawing marked are placed/);
+    expect(document.description).toMatch(
+      /Doors and windows the drawing marked are placed/,
+    );
   });
 
   it("keeps an unnamed room obviously unnamed", () => {

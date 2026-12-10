@@ -14,7 +14,7 @@
  */
 
 import type { OpeningCategory, OpeningWall } from "@/lib/estimation/openings";
-import { parseLength } from "./units";
+import { normaliseDigits, parseOpeningLength } from "./units";
 import type { ParsedLength, UnitSystem } from "./types";
 
 /** A door or window mark found on the drawing. */
@@ -65,7 +65,9 @@ const WORD = /^(?:door|doors|window|windows|entrance)$/i;
 
 /** Classify one token as an opening code, or null. */
 export function classifyOpeningCode(token: string): OpeningCategory | null {
-  const text = String(token ?? "").trim().replace(/[.:;,]$/, "");
+  const text = String(token ?? "")
+    .trim()
+    .replace(/[.:;,]$/, "");
   if (!text) return null;
   if (ENTRANCE_CODE.test(text)) return "entrance_door";
   if (DOOR_CODE.test(text)) return "internal_door";
@@ -83,7 +85,11 @@ export function classifyOpeningCode(token: string): OpeningCategory | null {
  * as one would put a window in every bedroom.
  */
 export function findOpenings(
-  lines: Array<{ text: string; centre: { x: number; y: number }; confidence: number }>,
+  lines: Array<{
+    text: string;
+    centre: { x: number; y: number };
+    confidence: number;
+  }>,
   system: UnitSystem,
 ): { openings: ParsedOpening[]; unsized: string[] } {
   const defaults = openingDefaultsFor(system);
@@ -100,20 +106,14 @@ export function findOpenings(
     // The size, when the drawing states one, follows the code.
     let widthMm = 0;
     let heightMm = 0;
-    const codeIndex = tokens.findIndex((token) => classifyOpeningCode(token) !== null);
-    const after = tokens.slice(codeIndex + 1).join(" ");
-    const sizeMatch = after.match(
-      /(\d+(?:\.\d+)?\s*(?:mm|cm|m|ft|'|"|in)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?\s*(?:mm|cm|m|ft|'|"|in)?)/i,
+    const codeIndex = tokens.findIndex(
+      (token) => classifyOpeningCode(token) !== null,
     );
-    if (sizeMatch) {
-      const first = parseLength(sizeMatch[1], system);
-      const second = parseLength(sizeMatch[2], system);
-      if (first && second) {
-        // Openings are quoted in millimetres on a metric drawing and inches on an
-        // imperial one; both are read here as metres and stored in millimetres.
-        widthMm = Math.round(first.metres * 1000);
-        heightMm = Math.round(second.metres * 1000);
-      }
+    const after = tokens.slice(codeIndex + 1).join(" ");
+    const size = parseOpeningSize(after, system);
+    if (size) {
+      widthMm = size.widthMm;
+      heightMm = size.heightMm;
     }
 
     const fallback =
@@ -126,7 +126,9 @@ export function findOpenings(
     if (!widthMm || !heightMm) {
       widthMm = fallback.widthMm;
       heightMm = fallback.heightMm;
-      unsized.push(`${tokens[codeIndex]} (${category === "window" ? "window" : "door"} size assumed)`);
+      unsized.push(
+        `${tokens[codeIndex]} (${category === "window" ? "window" : "door"} size assumed)`,
+      );
     }
 
     openings.push({
@@ -134,7 +136,7 @@ export function findOpenings(
       category,
       widthMm,
       heightMm,
-      sizedByDefault: !sizeMatch,
+      sizedByDefault: !size,
       centre: line.centre,
       confidence: line.confidence,
     });
@@ -144,7 +146,10 @@ export function findOpenings(
 }
 
 /** The wall an opening sits on, chosen so a door is not put in a bedroom's only window wall. */
-export function wallForOpening(category: OpeningCategory, index: number): OpeningWall {
+export function wallForOpening(
+  category: OpeningCategory,
+  index: number,
+): OpeningWall {
   if (category === "window") return index % 2 === 0 ? "north" : "east";
   if (category === "entrance_door") return "south";
   return index % 2 === 0 ? "south" : "west";
@@ -155,17 +160,24 @@ export function openingFits(wallLengthM: number, widthMm: number): boolean {
   return wallLengthM * 1000 >= widthMm + 200;
 }
 
-/** Read a size pair from a schedule row, exported for the tests and the review. */
+/**
+ * Read a size pair from a schedule row or a mark's label. Openings are quoted in
+ * millimetres on a metric drawing and inches on an imperial one, so a bare
+ * imperial figure is inches here, never feet. Exported for the tests and the review.
+ */
 export function parseOpeningSize(
   text: string,
   system: UnitSystem,
 ): { widthMm: number; heightMm: number } | null {
-  const match = String(text).match(
-    /(\d+(?:\.\d+)?\s*(?:mm|cm|m|ft|'|"|in)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?\s*(?:mm|cm|m|ft|'|"|in)?)/i,
+  const match = normaliseDigits(String(text ?? "")).match(
+    /(\d+(?:\.\d+)?\s*(?:mm|cm|m|ft|'|"|in)?)\s*(?:x|×|\*)\s*(\d+(?:\.\d+)?\s*(?:mm|cm|m|ft|'|"|in)?)/i,
   );
   if (!match) return null;
-  const a: ParsedLength | null = parseLength(match[1], system);
-  const b: ParsedLength | null = parseLength(match[2], system);
+  const a: ParsedLength | null = parseOpeningLength(match[1].trim(), system);
+  const b: ParsedLength | null = parseOpeningLength(match[2].trim(), system);
   if (!a || !b) return null;
-  return { widthMm: Math.round(a.metres * 1000), heightMm: Math.round(b.metres * 1000) };
+  return {
+    widthMm: Math.round(a.metres * 1000),
+    heightMm: Math.round(b.metres * 1000),
+  };
 }

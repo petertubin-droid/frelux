@@ -89,6 +89,24 @@ export interface OcrRoomDraft {
   windows?: number;
   /** True when the counts came from the drawing rather than the board's default. */
   openingsRead?: boolean;
+  /** Each opening the drawing marked in this room, with the size it stated or the market default. */
+  openings?: OcrOpeningDraft[];
+  /** True when the drawing gave only an area, so the room is drawn square for the reader to reshape. */
+  areaOnly?: boolean;
+  /** How a figure with no unit was read, e.g. "millimetres (no unit written)". */
+  unitNote?: string;
+  /** Where the size sat on the page, so an opening mark can find its room. */
+  anchor?: { x: number; y: number };
+}
+
+/** One door or window read off the drawing and given to a room. */
+export interface OcrOpeningDraft {
+  code: string;
+  category: "window" | "internal_door" | "entrance_door";
+  widthMm: number;
+  heightMm: number;
+  /** True when the drawing named the opening but not its size. */
+  sizedByDefault: boolean;
 }
 
 /** What reading one drawing produced, including what it could not resolve. */
@@ -102,6 +120,12 @@ export interface OcrInterpretation {
   rejectedText: string[];
   /** Opening codes the drawing named without stating a size. */
   unsizedOpenings: string[];
-  /** Mean confidence of the rooms that were built, 0-100. */
+  /** Rooms the drawing sized by area only, drawn square for the reader to reshape. */
+  areaOnlyRooms: string[];
+  /** Second readings of a size already read, e.g. the feet beside the metres. */
+  duplicateDimensions: string[];
+  /** Sizes read too faintly to trust: reported, never added as a room. */
+  faintDimensions: string[];
+  /** Mean confidence of the rooms that were built, 0-100; the page's when none were. */
   confidence: number;
 }

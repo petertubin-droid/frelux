@@ -9,16 +9,39 @@
 
 import { buildDocumentFromOcr, type OcrBuildResult } from "./build";
 import { interpretPage } from "./parse";
-import type { OcrInterpretation, OcrPage, TextRecognizer, UnitSystem } from "./types";
+import type {
+  OcrInterpretation,
+  OcrPage,
+  TextRecognizer,
+  UnitSystem,
+} from "./types";
 
-export { buildDocumentFromOcr, describeDrafts } from "./build";
-export { interpretPage, groupLines, findDimensionPairs, findLabels } from "./parse";
-export { matchLabel, knownLabelPhrases } from "./labels";
-export { parseLength, formatLengthFor, MIN_PLAUSIBLE_M, MAX_PLAUSIBLE_M } from "./units";
+export { buildDocumentFromOcr, describeDrafts, formatAreaFor } from "./build";
+export {
+  interpretPage,
+  groupLines,
+  findDimensionPairs,
+  findLabels,
+} from "./parse";
+export { matchLabel, knownLabelPhrases, normaliseLabelText } from "./labels";
+export {
+  parseLength,
+  parseOpeningLength,
+  findArea,
+  normaliseDigits,
+  formatLengthFor,
+  MIN_PLAUSIBLE_M,
+  MAX_PLAUSIBLE_M,
+  JO_M2,
+} from "./units";
 export {
   createTesseractRecognizer,
   unavailableRecognizer,
   OCR_LANGUAGES,
+  DRAWING_LANGUAGES,
+  drawingLanguageForMarket,
+  isDrawingLanguage,
+  type DrawingLanguage,
 } from "./recognizer";
 export type * from "./types";
 
@@ -42,6 +65,11 @@ export interface ReadDrawingResult {
     rejectedText: string[];
     enlarged: string[];
     capped: string[];
+    areaOnlyRooms: string[];
+    duplicateDimensions: string[];
+    faintDimensions: string[];
+    unsizedOpenings: string[];
+    floorAreaM2: number;
   };
 }
 
@@ -58,7 +86,8 @@ export async function readDrawing(
   options: ReadDrawingOptions = {},
 ): Promise<ReadDrawingResult> {
   const recogniser = options.recogniser;
-  if (!recogniser) throw new Error("A recogniser is required to read a drawing");
+  if (!recogniser)
+    throw new Error("A recogniser is required to read a drawing");
   const page = await recogniser.recognise(image);
   const interpretation = interpretPage(page, options.system ?? "metric");
   const build = buildDocumentFromOcr(interpretation, {
@@ -78,6 +107,11 @@ export async function readDrawing(
       rejectedText: interpretation.rejectedText,
       enlarged: build.enlarged,
       capped: build.capped,
+      areaOnlyRooms: interpretation.areaOnlyRooms,
+      duplicateDimensions: interpretation.duplicateDimensions,
+      faintDimensions: interpretation.faintDimensions,
+      unsizedOpenings: interpretation.unsizedOpenings,
+      floorAreaM2: build.floorAreaM2,
     },
   };
 }

@@ -17,12 +17,83 @@ import type { OcrPage, OcrWord, TextRecognizer } from "./types";
 /** The languages the engine can read. English covers the drawing vocabulary. */
 export const OCR_LANGUAGES = ["eng"] as const;
 
+/**
+ * The drawing languages a visitor can choose, each read together with English
+ * because dimension text, codes and many labels are English on drawings in
+ * every market. The code is the trained-data name the recogniser loads.
+ */
+export const DRAWING_LANGUAGES = [
+  { code: "eng", label: "English" },
+  { code: "eng+spa", label: "Español + English" },
+  { code: "eng+fra", label: "Français + English" },
+  { code: "eng+deu", label: "Deutsch + English" },
+  { code: "eng+nld", label: "Nederlands + English" },
+  { code: "eng+por", label: "Português + English" },
+  { code: "eng+ita", label: "Italiano + English" },
+  { code: "eng+ara", label: "العربية + English" },
+  { code: "eng+chi_sim", label: "简体中文 + English" },
+  { code: "eng+chi_tra", label: "繁體中文 + English" },
+  { code: "eng+jpn", label: "日本語 + English" },
+] as const;
+
+export type DrawingLanguage = (typeof DRAWING_LANGUAGES)[number]["code"];
+
+const MARKET_LANGUAGE: Record<string, DrawingLanguage> = {
+  MX: "eng+spa",
+  ES: "eng+spa",
+  AR: "eng+spa",
+  CO: "eng+spa",
+  CL: "eng+spa",
+  PE: "eng+spa",
+  FR: "eng+fra",
+  BE: "eng+fra",
+  SN: "eng+fra",
+  CI: "eng+fra",
+  MA: "eng+fra",
+  DE: "eng+deu",
+  AT: "eng+deu",
+  CH: "eng+deu",
+  NL: "eng+nld",
+  BR: "eng+por",
+  PT: "eng+por",
+  AO: "eng+por",
+  MZ: "eng+por",
+  IT: "eng+ita",
+  SA: "eng+ara",
+  AE: "eng+ara",
+  QA: "eng+ara",
+  KW: "eng+ara",
+  EG: "eng+ara",
+  OM: "eng+ara",
+  BH: "eng+ara",
+  JO: "eng+ara",
+  CN: "eng+chi_sim",
+  SG: "eng",
+  TW: "eng+chi_tra",
+  HK: "eng+chi_tra",
+  JP: "eng+jpn",
+};
+
+/** The drawing language a market's plans are usually lettered in. */
+export function drawingLanguageForMarket(
+  marketCode?: string | null,
+): DrawingLanguage {
+  return MARKET_LANGUAGE[String(marketCode ?? "").toUpperCase()] ?? "eng";
+}
+
+/** True when the code is one the reader offers. */
+export function isDrawingLanguage(value: unknown): value is DrawingLanguage {
+  return DRAWING_LANGUAGES.some((entry) => entry.code === value);
+}
+
 export interface TesseractOptions {
   lang?: string;
   /** Where the trained data lives. Defaults to the Tesseract CDN. */
   langPath?: string;
   /** Hard stop, so a huge photograph cannot hang a phone. */
   timeoutMs?: number;
+  /** Progress from 0 to 1 with a short stage name, for the reader's progress bar. */
+  onProgress?: (progress: number, stage: string) => void;
 }
 
 interface RawWord {
@@ -36,7 +107,7 @@ interface RawWord {
  * a flat word list in others. Both are walked here, so a version bump cannot
  * silently return zero words.
  */
-function collectWords(node: unknown, into: OcrWord[]): void {
+export function collectWords(node: unknown, into: OcrWord[]): void {
   if (!node || typeof node !== "object") return;
   const candidate = node as RawWord & {
     words?: unknown;
@@ -63,7 +134,8 @@ function collectWords(node: unknown, into: OcrWord[]): void {
   }
   for (const key of ["blocks", "paragraphs", "lines"] as const) {
     const children = candidate[key];
-    if (Array.isArray(children)) for (const child of children) collectWords(child, into);
+    if (Array.isArray(children))
+      for (const child of children) collectWords(child, into);
   }
 }
 
@@ -74,44 +146,97 @@ export function createTesseractRecognizer(
   return {
     async recognise(image: Blob): Promise<OcrPage> {
       const timeoutMs = options.timeoutMs ?? 120_000;
+      const report = options.onProgress;
+      report?.(0, "Loading the text reader");
       const tesseract = (await import("tesseract.js")) as unknown as {
         createWorker: (
           lang?: string,
           oem?: number,
           config?: Record<string, unknown>,
         ) => Promise<{
-          recognize: (input: Blob | string) => Promise<{ data: unknown }>;
+          recognize: (
+            input: Blob | string,
+            opts?: Record<string, unknown>,
+            output?: Record<string, boolean>,
+          ) => Promise<{ data: unknown }>;
           terminate: () => Promise<unknown>;
         }>;
       };
-      const worker = await tesseract.createWorker(options.lang ?? OCR_LANGUAGES[0], undefined, {
-        ...(options.langPath ? { langPath: options.langPath } : {}),
-        // Nothing is logged to the page console: this runs on a visitor's phone.
-        logger: () => undefined,
-      } as Record<string, unknown>);
+      const worker = await tesseract.createWorker(
+        options.lang ?? OCR_LANGUAGES[0],
+        undefined,
+        {
+          ...(options.langPath ? { langPath: options.langPath } : {}),
+          // Nothing is logged to the page console: this runs on a visitor's phone.
+          logger: (message: { status?: string; progress?: number }) => {
+            if (!report) return;
+            const stage = String(message?.status ?? "");
+            const value = Number(message?.progress ?? 0);
+            // Loading the model is the first half of the bar, reading the second.
+            const scaled = /recogniz/i.test(stage)
+              ? 0.5 + value / 2
+              : value / 2;
+            report(Math.max(0, Math.min(1, scaled)), stage);
+          },
+        } as Record<string, unknown>,
+      );
 
+      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
         const recognition = await Promise.race([
-          worker.recognize(image),
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error("OCR timed out")), timeoutMs),
-          ),
+          // The recogniser returns plain text unless the word boxes are asked
+          // for, and the boxes are what pair a size with its room. Without
+          // `blocks` every drawing would read as an empty page.
+          worker.recognize(image, {}, { blocks: true, text: true }),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(
+              () => reject(new Error("OCR timed out")),
+              timeoutMs,
+            );
+          }),
         ]);
         const words: OcrWord[] = [];
         collectWords(recognition.data, words);
         const boxes = words.map((word) => word.bbox);
-        const widthPx = boxes.reduce((max, box) => Math.max(max, box.x + box.w), 1);
-        const heightPx = boxes.reduce((max, box) => Math.max(max, box.y + box.h), 1);
+        const measured = await imageSize(image);
+        const widthPx =
+          measured?.width ??
+          boxes.reduce((max, box) => Math.max(max, box.x + box.w), 1);
+        const heightPx =
+          measured?.height ??
+          boxes.reduce((max, box) => Math.max(max, box.y + box.h), 1);
         const confidence =
           words.length === 0
             ? 0
-            : words.reduce((sum, word) => sum + word.confidence, 0) / words.length;
+            : words.reduce((sum, word) => sum + word.confidence, 0) /
+              words.length;
+        report?.(1, "Done");
         return { words, widthPx, heightPx, confidence };
       } finally {
+        if (timer) clearTimeout(timer);
         await worker.terminate().catch(() => undefined);
       }
     },
   };
+}
+
+/**
+ * The real pixel size of the image, so the match radius is a fraction of the
+ * page rather than of the area the text happened to cover. Null where the
+ * browser cannot decode it here; the word extents are the fallback.
+ */
+async function imageSize(
+  image: Blob,
+): Promise<{ width: number; height: number } | null> {
+  try {
+    if (typeof createImageBitmap !== "function") return null;
+    const bitmap = await createImageBitmap(image);
+    const size = { width: bitmap.width, height: bitmap.height };
+    bitmap.close?.();
+    return size.width > 0 && size.height > 0 ? size : null;
+  } catch {
+    return null;
+  }
 }
 
 /** A recogniser that refuses, so a caller can report "OCR is not available here". */

@@ -2195,86 +2195,184 @@ const routes = [
   },
   {
     path: "/floor-plan-ocr",
-    title: "Floor plan OCR: read a plan photo into a drawing | FRELUX",
+    title: "Floor Plan OCR: Photo to Editable Plan, Free | FRELUX",
     description:
-      "Read a floor plan from a photo: OCR pulls the room names and dimensions off a drawing, then opens them in a free plan editor you can measure and price.",
+      "Turn a photo of a floor plan into an editable plan in seconds. Reads room names and sizes in mm, m or feet, in 11 languages. Free, private, in your browser.",
     priority: "0.8",
     changefreq: "monthly",
     keywords:
-      "floor plan OCR, read floor plan from photo, extract dimensions from floor plan, plan image to CAD, building plan reader, OCR construction drawings",
+      "floor plan OCR, floor plan from photo, read floor plan image, extract room dimensions from floor plan, plan photo to editable plan, building plan reader, OCR construction drawings, floor plan to estimate, free floor plan converter",
     content:
       "<h1>Read a floor plan from a photo</h1>" +
-      "<p>A photograph of a printed or hand-drawn plan becomes rooms and sizes you can edit, measure and price. The text recognition runs in your browser, so the drawing is not uploaded anywhere.</p>" +
-      "<h2>What the reader does</h2>" +
-      "<p>It finds the room names and the dimension figures printed on the drawing and pairs each name with the size beside it: the number next to a room is that room's size. Millimetres as plans write them (3600), metres (3.6 m), centimetres (360 cm), feet and inches (12'6\") and bare feet on an imperial drawing are all read, and the review screen says which reading was used for a figure that carried no unit.</p>" +
-      "<h2>What it refuses to do</h2>" +
-      "<p>A label with no dimension near it is listed as named but not sized, and a dimension with no label becomes an unnamed space rather than a guessed room. Doors and windows are read from the marks a drawing puts on them (D, D1, W2, DW, \"door\", \"window\"), with the size beside the code when one is written; a mark with no size takes the market standard and the review screen names it. Nothing is averaged, filled in or copied from a template.</p>" +
+      "<p>Photograph a printed or hand-drawn plan. The reader pulls every room name and size off it, in your units, and opens them as an editable plan you can measure and price. Free, with no sign-up, and the text recognition runs in your browser, so the drawing is not uploaded to a FRELUX server.</p>" +
+      "<h2>What it reads off a drawing</h2>" +
+      "<ul><li>Millimetres as plans write them (3600), metres with a decimal point or comma (3.6 m, 3,6), centimetres (360 cm)</li><li>Feet and inches (12'6\"), and bare feet on an imperial drawing</li><li>A size written twice in two units, read as one room</li><li>Room areas in m², square feet and jō, drawn square and flagged to reshape</li><li>Door, window and entrance marks (D, D1, W2, DW) with the size beside them; imperial opening sizes read as inches</li><li>Room words in English, Spanish, French, German, Dutch, Portuguese, Italian, Arabic, Chinese and Japanese</li></ul>" +
       "<h2>From a photo to a priced building</h2>" +
-      "<ol><li>Read the drawing and check every room the engine found, with the confidence behind it.</li>" +
-      "<li>Open it in <a href=\"/plan-studio\">Plan Studio</a>, where every side snaps to the drafting grid, and add the doors and windows the photograph hid.</li>" +
-      "<li>Take the same rooms into the estimators, which measure the walls, roof, finishes and services from the plan on the board.</li></ol>" +
+      "<ol><li><strong>Photograph the plan.</strong> Take a straight, evenly lit photo or scan of the drawing, square to the camera, with the room names and dimension text legible.</li><li><strong>Read the drawing.</strong> Choose the drawing's units and language, then read it. Every room comes back with its size, the confidence behind it and how any figure without a unit was read.</li><li><strong>Check and open it in Plan Studio.</strong> Review what was read and what could not be paired, then open the rooms on the Plan Studio board, where every side snaps to the drafting grid.</li><li><strong>Price the same building.</strong> The board hands the plan to the estimators, which measure the walls, roof, finishes and services from the rooms on it, at your market's rates.</li></ol>" +
+      "<h2>What it will not do</h2>" +
+      "<p>It does not guess a room's size, name a room it cannot read, or replace the drawing: a name with no size is listed, a size with no name becomes an unnamed space, and the board is laid out room by room for measuring, so check it against the original plan.</p>" +
       "<h2>Where it fits</h2>" +
-      "<p>The reader feeds the <a href=\"/design-plans\">published plan library</a> and the <a href=\"/building-types\">building type schedules</a>: a plan read from a photograph is measured by the same engines, in the same market, as one drawn by hand or started from a catalogue plan.</p>" +
+      "<p>Open the result in <a href=\"/plan-studio\">Plan Studio</a>, or start from the <a href=\"/design-plans\">published plan library</a> and the <a href=\"/building-types\">building type schedules</a>. A plan read from a photograph is measured by the same engines, in the same market, as one drawn by hand.</p>" +
       "<h2>Questions</h2>" +
-      "<h3>Can I get a floor plan from a photograph of a drawing?</h3><p>Yes. Photograph or scan the plan, read it, and finish it on the studio board.</p>" +
-      "<h3>Does it invent rooms or sizes it cannot read?</h3><p>No. What it cannot pair is reported, and unnamed dimensions become unnamed spaces you can rename.</p>" +
-      "<h3>Are doors and windows read from the drawing?</h3><p>Yes, when the drawing marks them: D, D1, W2, DW, door and window words, with a size beside the code when one is written. A mark with no size takes the market standard and is named on the review screen.</p>" +
-      "<h3>Is my drawing uploaded anywhere?</h3><p>No. Recognition runs in the browser, and only the plan you accept is saved, where you choose to save it.</p>",
+      "<h3>Can I get a floor plan from a photograph of a drawing?</h3><p>Yes. Photograph or scan a printed or hand-drawn plan, and the reader returns the rooms it can see with their sizes, then opens them on the Plan Studio board so you can finish the drawing, check the doors and windows, and price the building.</p>" +
+      "<h3>Which dimensions can it read?</h3><p>Millimetres as plans write them (3600), metres (3.6 m or 3,6 m), centimetres (360 cm), feet and inches (12'6\"), bare feet on an imperial drawing, and floor areas in m², square feet or Japanese jō (帖, 畳). A number with no unit is read as millimetres on a metric drawing and feet on an imperial one, and the review screen says which reading it used for each room.</p>" +
+      "<h3>Which languages can it read on a drawing?</h3><p>English, Spanish, French, German, Dutch, Portuguese, Italian, Arabic, Simplified and Traditional Chinese, and Japanese, each read together with English. The language follows your market and can be changed before reading; the first read in a language downloads its text model once.</p>" +
+      "<h3>Does it invent rooms or sizes it cannot read?</h3><p>No. A label with no dimension near it is listed as named but not sized, and a dimension with no label becomes an unnamed space rather than a guessed room. A room the drawing sizes only by area is drawn square and flagged for you to reshape. Nothing is averaged, filled in or copied from a template.</p>" +
+      "<h3>Are doors and windows read from the drawing?</h3><p>Yes, when the drawing marks them: D, D1, W2, DW, door, window and entrance marks, with the size beside the code when the drawing states one. A mark with no size takes the market standard and the review screen names it, and a room with no marks starts with none rather than a guessed door.</p>" +
+      "<h3>Can I upload a PDF or an iPhone HEIC photo?</h3><p>Not directly. The reader opens PNG, JPG, WebP and BMP images up to 20 MB. Export the plan page of a PDF as an image, or save the HEIC photo as JPG or take a screenshot of it, and read that.</p>" +
+      "<h3>What happens after the rooms are read?</h3><p>The rooms become a plan in the Plan Studio, where every side is on the drafting grid. From there the plan feeds the estimators, so the wall, roof, plastering, tiling, painting, electrical and plumbing quantities are measured from the rooms you can see on the board.</p>" +
+      "<h3>Is my drawing uploaded anywhere?</h3><p>No. The text recognition runs in your browser, and the image is not sent to a FRELUX server. Only the language model is downloaded to your browser. Only the plan you accept is saved, and only where you choose to save it.</p>",
     structuredData: [
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        name: "FRELUX Floor Plan OCR",
-        applicationCategory: "DesignApplication",
-        operatingSystem: "Web",
-        offers: { "@type": "Offer", price: "0" },
+        "name": "FRELUX Floor Plan OCR",
+        "url": "https://freluxtools.com/floor-plan-ocr/",
+        "description": "Turn a photo of a floor plan into an editable plan in seconds. Reads room names and sizes in mm, m or feet, in 11 languages. Free, private, in your browser.",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Web",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Reads room names and dimensions from a photo or scan of a floor plan",
+          "Millimetres, metres, centimetres, feet and inches, decimal comma",
+          "Room areas in m², square feet and jō",
+          "Door and window marks with stated sizes",
+          "11 drawing languages read with English",
+          "Runs in the browser, no upload to a server",
+          "Opens the result in an editable plan editor"
+        ]
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "HowTo",
+        "name": "How to turn a photo of a floor plan into an editable plan",
+        "totalTime": "PT2M",
+        "step": [
+          {
+            "@type": "HowToStep",
+            "position": 1,
+            "name": "Photograph the plan",
+            "text": "Take a straight, evenly lit photo or scan of the drawing, square to the camera, with the room names and dimension text legible."
+          },
+          {
+            "@type": "HowToStep",
+            "position": 2,
+            "name": "Read the drawing",
+            "text": "Choose the drawing's units and language, then read it. Every room comes back with its size, the confidence behind it and how any figure without a unit was read."
+          },
+          {
+            "@type": "HowToStep",
+            "position": 3,
+            "name": "Check and open it in Plan Studio",
+            "text": "Review what was read and what could not be paired, then open the rooms on the Plan Studio board, where every side snaps to the drafting grid."
+          },
+          {
+            "@type": "HowToStep",
+            "position": 4,
+            "name": "Price the same building",
+            "text": "The board hands the plan to the estimators, which measure the walls, roof, finishes and services from the rooms on it, at your market's rates."
+          }
+        ]
       },
       {
         "@context": "https://schema.org",
         "@type": "FAQPage",
-        mainEntity: [
+        "mainEntity": [
           {
             "@type": "Question",
-            name: "Can I get a floor plan from a photograph of a drawing?",
-            acceptedAnswer: {
+            "name": "Can I get a floor plan from a photograph of a drawing?",
+            "acceptedAnswer": {
               "@type": "Answer",
-              text: "Yes. Photograph or scan a printed or hand-drawn plan, read it, and finish it on the Plan Studio board, where every side snaps to the drafting grid.",
-            },
+              "text": "Yes. Photograph or scan a printed or hand-drawn plan, and the reader returns the rooms it can see with their sizes, then opens them on the Plan Studio board so you can finish the drawing, check the doors and windows, and price the building."
+            }
           },
           {
             "@type": "Question",
-            name: "Which dimensions can it read?",
-            acceptedAnswer: {
+            "name": "Which dimensions can it read?",
+            "acceptedAnswer": {
               "@type": "Answer",
-              text: "Millimetres as plans write them (3600), metres (3.6 m), centimetres (360 cm), feet and inches (12'6\") and bare feet on an imperial drawing. A figure with no unit is read as millimetres on a metric drawing and feet on an imperial one, and the review screen says which reading was used.",
-            },
+              "text": "Millimetres as plans write them (3600), metres (3.6 m or 3,6 m), centimetres (360 cm), feet and inches (12'6\"), bare feet on an imperial drawing, and floor areas in m², square feet or Japanese jō (帖, 畳). A number with no unit is read as millimetres on a metric drawing and feet on an imperial one, and the review screen says which reading it used for each room."
+            }
           },
           {
             "@type": "Question",
-            name: "Does it invent rooms or sizes it cannot read?",
-            acceptedAnswer: {
+            "name": "Which languages can it read on a drawing?",
+            "acceptedAnswer": {
               "@type": "Answer",
-              text: "No. A label with no dimension near it is listed as named but not sized, and a dimension with no label becomes an unnamed space you can rename. Nothing is averaged, filled in or copied from a template.",
-            },
+              "text": "English, Spanish, French, German, Dutch, Portuguese, Italian, Arabic, Simplified and Traditional Chinese, and Japanese, each read together with English. The language follows your market and can be changed before reading; the first read in a language downloads its text model once."
+            }
           },
           {
             "@type": "Question",
-            name: "Are doors and windows read from the drawing?",
-            acceptedAnswer: {
+            "name": "Does it invent rooms or sizes it cannot read?",
+            "acceptedAnswer": {
               "@type": "Answer",
-              text: "Yes, when the drawing marks them: D, D1, W2, DW, door and window words, with a size beside the code when the drawing states one. A mark with no size takes the market standard, and a room with no marks starts with none rather than a guessed door.",
-            },
+              "text": "No. A label with no dimension near it is listed as named but not sized, and a dimension with no label becomes an unnamed space rather than a guessed room. A room the drawing sizes only by area is drawn square and flagged for you to reshape. Nothing is averaged, filled in or copied from a template."
+            }
           },
           {
             "@type": "Question",
-            name: "Is my drawing uploaded anywhere?",
-            acceptedAnswer: {
+            "name": "Are doors and windows read from the drawing?",
+            "acceptedAnswer": {
               "@type": "Answer",
-              text: "No. Text recognition runs in the browser and the image is not sent to a server. Only the plan you accept is saved, where you choose to save it.",
-            },
+              "text": "Yes, when the drawing marks them: D, D1, W2, DW, door, window and entrance marks, with the size beside the code when the drawing states one. A mark with no size takes the market standard and the review screen names it, and a room with no marks starts with none rather than a guessed door."
+            }
           },
-        ],
+          {
+            "@type": "Question",
+            "name": "Can I upload a PDF or an iPhone HEIC photo?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Not directly. The reader opens PNG, JPG, WebP and BMP images up to 20 MB. Export the plan page of a PDF as an image, or save the HEIC photo as JPG or take a screenshot of it, and read that."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens after the rooms are read?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The rooms become a plan in the Plan Studio, where every side is on the drafting grid. From there the plan feeds the estimators, so the wall, roof, plastering, tiling, painting, electrical and plumbing quantities are measured from the rooms you can see on the board."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is my drawing uploaded anywhere?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The text recognition runs in your browser, and the image is not sent to a FRELUX server. Only the language model is downloaded to your browser. Only the plan you accept is saved, and only where you choose to save it."
+            }
+          }
+        ]
       },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://freluxtools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Design plans",
+            "item": "https://freluxtools.com/design-plans/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Floor plan OCR",
+            "item": "https://freluxtools.com/floor-plan-ocr/"
+          }
+        ]
+      }
     ],
   },
   {

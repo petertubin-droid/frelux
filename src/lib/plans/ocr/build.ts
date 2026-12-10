@@ -23,6 +23,7 @@ import {
   type PresetRoom,
 } from "@/lib/plans/preset-document";
 import { openingDefaultsFor, openingFits, wallForOpening } from "./openings";
+import { formatLengthFor } from "./units";
 import type { OcrInterpretation, OcrRoomDraft, UnitSystem } from "./types";
 
 /** The ceiling a plan read from a photo starts with, before the reader edits it. */
@@ -66,10 +67,14 @@ export function buildDocumentFromOcr(
   const capped: string[] = [];
 
   const sized = interpretation.rooms.map((draft, index) => {
-    const minimum = Math.max(minSideForRoom({ spaceType: draft.spaceType }), grid);
+    const minimum = Math.max(
+      minSideForRoom({ spaceType: draft.spaceType }),
+      grid,
+    );
     const w = clampSide(draft.widthM, draft.spaceType, grid);
     const h = clampSide(draft.lengthM, draft.spaceType, grid);
-    if (draft.widthM < minimum || draft.lengthM < minimum) enlarged.push(draft.name);
+    if (draft.widthM < minimum || draft.lengthM < minimum)
+      enlarged.push(draft.name);
     if (draft.widthM > PRESET_MAX_ROOM_M || draft.lengthM > PRESET_MAX_ROOM_M) {
       capped.push(draft.name);
     }
@@ -91,41 +96,77 @@ export function buildDocumentFromOcr(
       y = snapToGrid(y + rowDepth, grid);
       rowDepth = 0;
     }
-    // Openings the drawing marked are placed on walls; a room the drawing gave
-    // no marks keeps zero rather than the board's default of one of each.
-    const doorCount = Math.max(0, Math.trunc(entry.draft.doors ?? 0));
-    const windowCount = Math.max(0, Math.trunc(entry.draft.windows ?? 0));
-    const placedOpenings: PresetRoom["openings"] = [];
-    const addOpenings = (
-      count: number,
-      category: "internal_door" | "window",
-      size: { widthMm: number; heightMm: number },
-    ) => {
-      for (let index = 0; index < count; index += 1) {
-        const wall = wallForOpening(category === "window" ? "window" : "internal_door", index);
-        const wallM = wall === "north" || wall === "south" ? entry.w : entry.h;
-        if (!openingFits(wallM, size.widthMm)) continue;
-        const spanMm = wallM * 1000;
-        const offsetMm = Math.round(
-          Math.min(
-            Math.max(100, (spanMm * (index + 1)) / (count + 1) - size.widthMm / 2),
-            spanMm - size.widthMm - 100,
-          ),
-        );
-        placedOpenings.push({
-          id: `opening-ocr-${entry.index + 1}-${category}-${index + 1}`,
-          category,
-          widthMm: size.widthMm,
-          heightMm: size.heightMm,
-          count: 1,
-          wall,
-          offsetMm,
-          room: entry.draft.name,
-        });
-      }
+    // Openings the drawing marked are placed on walls, at the size the drawing
+    // wrote beside each mark (or the market size it names in the review); a
+    // room the drawing gave no marks keeps zero rather than the board's default
+    // of one of each.
+    type Wanted = {
+      category: "internal_door" | "entrance_door" | "window";
+      widthMm: number;
+      heightMm: number;
     };
-    addOpenings(doorCount, "internal_door", defaults.door);
-    addOpenings(windowCount, "window", defaults.window);
+    const wanted: Wanted[] = entry.draft.openings?.length
+      ? entry.draft.openings.map((opening) => ({
+          category: opening.category,
+          widthMm: opening.widthMm,
+          heightMm: opening.heightMm,
+        }))
+      : [
+          ...Array.from(
+            { length: Math.max(0, Math.trunc(entry.draft.doors ?? 0)) },
+            () => ({
+              category: "internal_door" as const,
+              ...defaults.door,
+            }),
+          ),
+          ...Array.from(
+            { length: Math.max(0, Math.trunc(entry.draft.windows ?? 0)) },
+            () => ({
+              category: "window" as const,
+              ...defaults.window,
+            }),
+          ),
+        ];
+    const placedOpenings: NonNullable<PresetRoom["openings"]> = [];
+    const perWall = new Map<string, Wanted[]>();
+    const indexInCategory = new Map<string, number>();
+    const assigned = wanted.map((opening) => {
+      const index = indexInCategory.get(opening.category) ?? 0;
+      indexInCategory.set(opening.category, index + 1);
+      const wall = wallForOpening(opening.category, index);
+      perWall.set(wall, [...(perWall.get(wall) ?? []), opening]);
+      return { opening, wall };
+    });
+    const usedOnWall = new Map<string, number>();
+    assigned.forEach(({ opening, wall }, order) => {
+      const wallM = wall === "north" || wall === "south" ? entry.w : entry.h;
+      if (!openingFits(wallM, opening.widthMm)) return;
+      const onWall = perWall.get(wall) ?? [opening];
+      const slot = usedOnWall.get(wall) ?? 0;
+      usedOnWall.set(wall, slot + 1);
+      const spanMm = wallM * 1000;
+      const offsetMm = Math.round(
+        Math.max(
+          100,
+          Math.min(
+            (spanMm * (slot + 1)) / (onWall.length + 1) - opening.widthMm / 2,
+            spanMm - opening.widthMm - 100,
+          ),
+        ),
+      );
+      placedOpenings.push({
+        id: `opening-ocr-${entry.index + 1}-${opening.category}-${order + 1}`,
+        category: opening.category,
+        widthMm: opening.widthMm,
+        heightMm: opening.heightMm,
+        count: 1,
+        wall,
+        offsetMm,
+        room: entry.draft.name,
+      });
+    });
+    const doorCount = wanted.filter((o) => o.category !== "window").length;
+    const windowCount = wanted.length - doorCount;
 
     rooms.push({
       id: `room-ocr-${entry.index + 1}`,
@@ -148,7 +189,7 @@ export function buildDocumentFromOcr(
   const document: PresetDocument = {
     id: `preset-ocr-${Date.now().toString(36)}`,
     name: options.name?.trim() || "Plan read from a drawing",
-    description: `Read from a drawing by OCR: ${rooms.length} room${rooms.length === 1 ? "" : "s"}, ${Math.round(totalArea * 10) / 10} m². Doors and windows the drawing marked are placed on walls; check them against the drawing before measuring.`,
+    description: `Read from a drawing by OCR: ${rooms.length} room${rooms.length === 1 ? "" : "s"}, ${formatAreaFor(system, totalArea)}. Doors and windows the drawing marked are placed on walls; check them against the drawing before measuring.`,
     typeKey: null,
     storeys: 1,
     rooms,
@@ -158,14 +199,29 @@ export function buildDocumentFromOcr(
     document,
     enlarged,
     capped,
-    floorAreaM2: Math.round(rooms.reduce((sum, room) => sum + roomArea(room), 0) * 100) / 100,
+    floorAreaM2:
+      Math.round(rooms.reduce((sum, room) => sum + roomArea(room), 0) * 100) /
+      100,
   };
 }
 
-/** The lines the review screen shows before a document is committed. */
-export function describeDrafts(rooms: OcrRoomDraft[]): string[] {
+/** A floor area in the visitor's own system. */
+export function formatAreaFor(
+  system: UnitSystem,
+  squareMetres: number,
+): string {
+  if (system === "imperial")
+    return `${Math.round(squareMetres / 0.09290304)} sq ft`;
+  return `${Math.round(squareMetres * 10) / 10} m²`;
+}
+
+/** The lines the review screen shows before a document is committed, in the visitor's units. */
+export function describeDrafts(
+  rooms: OcrRoomDraft[],
+  system: UnitSystem = "metric",
+): string[] {
   return rooms.map(
     (room) =>
-      `${room.name}: ${room.widthM.toFixed(2)} × ${room.lengthM.toFixed(2)} m (${Math.round(room.confidence)}% confidence)`,
+      `${room.name}: ${formatLengthFor(system, room.widthM)} × ${formatLengthFor(system, room.lengthM)} (${Math.round(room.confidence)}% confidence)`,
   );
 }
