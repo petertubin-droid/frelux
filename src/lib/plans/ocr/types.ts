@@ -83,6 +83,12 @@ export interface OcrRoomDraft {
   confidence: number;
   /** The dimension text this room was built from. */
   raw: string;
+  /** Doors the drawing marked in this room, when it marked any. */
+  doors?: number;
+  /** Windows the drawing marked in this room, when it marked any. */
+  windows?: number;
+  /** True when the counts came from the drawing rather than the board's default. */
+  openingsRead?: boolean;
 }
 
 /** What reading one drawing produced, including what it could not resolve. */
@@ -94,6 +100,8 @@ export interface OcrInterpretation {
   unnamedDimensions: string[];
   /** Words that looked like a dimension but could not be read as one. */
   rejectedText: string[];
+  /** Opening codes the drawing named without stating a size. */
+  unsizedOpenings: string[];
   /** Mean confidence of the rooms that were built, 0-100. */
   confidence: number;
 }

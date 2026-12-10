@@ -1296,9 +1296,10 @@ export default function PlanStudio() {
                 </h2>
                 <p className="mt-2 text-xs text-muted-foreground">
                   Photograph a printed or hand-drawn plan and the studio reads the
-                  room names and dimensions off it. Sizes are read in your units
+                  room names, dimensions, and the doors and windows it marks off it.
+                  Sizes are read in your units
                   ({getStoredUnitSystem() === "imperial" ? "feet and inches" : "metres"});
-                  doors and windows are not read, so you place them here.
+                  check the openings against the drawing before measuring.
                 </p>
                 <OcrDrawingReader
                   marketCode={marketCode}

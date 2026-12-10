@@ -41,9 +41,11 @@ describe("FloorPlanOcr", () => {
     expect(screen.getByText(/Is my drawing uploaded anywhere\?/i)).toBeTruthy();
   });
 
-  it("says plainly what it does not do", () => {
+  it("says plainly what it does and does not read", () => {
     renderPage();
-    expect(screen.getByText(/No\. The reader reads text and dimensions, not symbols/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Yes, when the drawing marks them: D, D1, W2, DW/i),
+    ).toBeTruthy();
   });
 
   it("links onward to the studio, the plans and the building types", () => {

@@ -28,6 +28,7 @@ const interpretation = (
   unresolvedLabels: [],
   unnamedDimensions: [],
   rejectedText: [],
+  unsizedOpenings: [],
   confidence: 88,
 });
 
@@ -109,7 +110,7 @@ describe("buildDocumentFromOcr", () => {
     expect(document.rooms.every((room) => room.doors === 0 && room.windows === 0)).toBe(true);
     const sum = document.rooms.reduce((total, room) => total + roomArea(room), 0);
     expect(floorAreaM2).toBeCloseTo(sum, 2);
-    expect(document.description).toMatch(/Openings are not read/);
+    expect(document.description).toMatch(/Doors and windows the drawing marked are placed/);
   });
 
   it("keeps an unnamed room obviously unnamed", () => {

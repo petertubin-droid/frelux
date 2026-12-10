@@ -33,6 +33,7 @@ const result = {
     unresolvedLabels: ["MASTER BEDROOM"],
     unnamedDimensions: [],
     rejectedText: [],
+    unsizedOpenings: [],
     confidence: 88,
   },
   build: {

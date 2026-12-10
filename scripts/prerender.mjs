@@ -2208,7 +2208,7 @@ const routes = [
       "<h2>What the reader does</h2>" +
       "<p>It finds the room names and the dimension figures printed on the drawing and pairs each name with the size beside it: the number next to a room is that room's size. Millimetres as plans write them (3600), metres (3.6 m), centimetres (360 cm), feet and inches (12'6\") and bare feet on an imperial drawing are all read, and the review screen says which reading was used for a figure that carried no unit.</p>" +
       "<h2>What it refuses to do</h2>" +
-      "<p>A label with no dimension near it is listed as named but not sized, and a dimension with no label becomes an unnamed space rather than a guessed room. Doors and windows are not read from symbols, so openings start at zero and you place them on the board. Nothing is averaged, filled in or copied from a template.</p>" +
+      "<p>A label with no dimension near it is listed as named but not sized, and a dimension with no label becomes an unnamed space rather than a guessed room. Doors and windows are read from the marks a drawing puts on them (D, D1, W2, DW, \"door\", \"window\"), with the size beside the code when one is written; a mark with no size takes the market standard and the review screen names it. Nothing is averaged, filled in or copied from a template.</p>" +
       "<h2>From a photo to a priced building</h2>" +
       "<ol><li>Read the drawing and check every room the engine found, with the confidence behind it.</li>" +
       "<li>Open it in <a href=\"/plan-studio\">Plan Studio</a>, where every side snaps to the drafting grid, and add the doors and windows the photograph hid.</li>" +
@@ -2218,7 +2218,7 @@ const routes = [
       "<h2>Questions</h2>" +
       "<h3>Can I get a floor plan from a photograph of a drawing?</h3><p>Yes. Photograph or scan the plan, read it, and finish it on the studio board.</p>" +
       "<h3>Does it invent rooms or sizes it cannot read?</h3><p>No. What it cannot pair is reported, and unnamed dimensions become unnamed spaces you can rename.</p>" +
-      "<h3>Are doors and windows read from the drawing?</h3><p>No. They start at zero and you place them, because a door counted from a blurry photograph would be a wrong quantity dressed as a measured one.</p>" +
+      "<h3>Are doors and windows read from the drawing?</h3><p>Yes, when the drawing marks them: D, D1, W2, DW, door and window words, with a size beside the code when one is written. A mark with no size takes the market standard and is named on the review screen.</p>" +
       "<h3>Is my drawing uploaded anywhere?</h3><p>No. Recognition runs in the browser, and only the plan you accept is saved, where you choose to save it.</p>",
     structuredData: [
       {
@@ -2262,7 +2262,7 @@ const routes = [
             name: "Are doors and windows read from the drawing?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "No. Openings start at zero and you place them on the board, because a door counted from a blurry photograph would be a wrong quantity dressed as a measured one.",
+              text: "Yes, when the drawing marks them: D, D1, W2, DW, door and window words, with a size beside the code when the drawing states one. A mark with no size takes the market standard, and a room with no marks starts with none rather than a guessed door.",
             },
           },
           {

@@ -35,7 +35,7 @@ const FAQS = [
   {
     question: "Are doors and windows read from the drawing?",
     answer:
-      "No. The reader reads text and dimensions, not symbols, so openings start at zero and you place them on the studio board. That is deliberate: a door counted from a blurry photograph would be a wrong quantity dressed as a measured one.",
+      "Yes, when the drawing marks them: D, D1, W2, DW, door and window words, with a size beside the code when the drawing states one. A mark with no size takes the market standard and the review screen names it, and a room with no marks starts with none rather than a guessed door.",
   },
   {
     question: "What happens after the rooms are read?",
@@ -112,7 +112,7 @@ export default function FloorPlanOcr() {
               {
                 icon: Camera,
                 title: "Nothing uploaded, nothing invented",
-                body: "Recognition runs in the browser. A label with no size is reported, not guessed, and a size with no label becomes an unnamed space you can rename.",
+                body: "Recognition runs in the browser. A label with no size is reported, not guessed, a size with no label becomes an unnamed space you can rename, and an opening the drawing did not size takes the market standard and says so.",
               },
             ].map((item) => (
               <div key={item.title} className="rounded-xl border border-border bg-card p-4">

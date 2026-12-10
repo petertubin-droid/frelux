@@ -134,6 +134,12 @@ export default function OcrDrawingReader({
               {result.review.unnamedDimensions.join(", ")}
             </p>
           ) : null}
+          {result.interpretation.unsizedOpenings.length > 0 ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Opening sizes the drawing did not state, taken from the market
+              standard: {result.interpretation.unsizedOpenings.join(", ")}
+            </p>
+          ) : null}
           {result.review.enlarged.length > 0 ? (
             <p className="mt-2 text-xs text-muted-foreground">
               Raised to the smallest buildable size:{" "}

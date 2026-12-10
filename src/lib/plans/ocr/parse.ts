@@ -11,6 +11,7 @@
  */
 
 import { matchLabel } from "./labels";
+import { findOpenings } from "./openings";
 import { parseLength } from "./units";
 import type {
   OcrInterpretation,
@@ -241,9 +242,36 @@ export function interpretPage(
     });
   });
 
+  // Openings: a door or window mark belongs to the room it sits in or beside.
+  const openingRadius = radius * 1.5;
+  const { openings, unsized } = findOpenings(lines, system);
+  for (const opening of openings) {
+    let nearest: OcrRoomDraft | null = null;
+    let nearestGap = Infinity;
+    const placed: Array<{ room: OcrRoomDraft; gap: number }> = [];
+    for (const room of rooms) {
+      const match = usable.find((pair) => room.raw.includes(pair.raw));
+      if (!match) continue;
+      const gap = distance(opening.centre, match.centre);
+      placed.push({ room, gap });
+      if (gap < nearestGap) {
+        nearestGap = gap;
+        nearest = room;
+      }
+    }
+    if (!nearest || nearestGap > openingRadius) continue;
+    if (opening.category === "window") {
+      nearest.windows = (nearest.windows ?? 0) + 1;
+    } else {
+      nearest.doors = (nearest.doors ?? 0) + 1;
+    }
+    nearest.openingsRead = true;
+  }
+
   return {
     rooms,
     unresolvedLabels,
+    unsizedOpenings: unsized,
     unnamedDimensions,
     rejectedText: rejected.slice(0, 20),
     confidence: meanConfidence(page.words),

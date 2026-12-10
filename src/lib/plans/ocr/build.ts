@@ -22,6 +22,7 @@ import {
   type PresetDocument,
   type PresetRoom,
 } from "@/lib/plans/preset-document";
+import { openingDefaultsFor, openingFits, wallForOpening } from "./openings";
 import type { OcrInterpretation, OcrRoomDraft, UnitSystem } from "./types";
 
 /** The ceiling a plan read from a photo starts with, before the reader edits it. */
@@ -78,6 +79,7 @@ export function buildDocumentFromOcr(
   const totalArea = sized.reduce((sum, entry) => sum + entry.w * entry.h, 0);
   const targetWidth = Math.max(3, Math.sqrt(Math.max(totalArea, 1)) * 1.6);
 
+  const defaults = openingDefaultsFor(system);
   const rooms: PresetRoom[] = [];
   let x = 0;
   let y = 0;
@@ -89,6 +91,42 @@ export function buildDocumentFromOcr(
       y = snapToGrid(y + rowDepth, grid);
       rowDepth = 0;
     }
+    // Openings the drawing marked are placed on walls; a room the drawing gave
+    // no marks keeps zero rather than the board's default of one of each.
+    const doorCount = Math.max(0, Math.trunc(entry.draft.doors ?? 0));
+    const windowCount = Math.max(0, Math.trunc(entry.draft.windows ?? 0));
+    const placedOpenings: PresetRoom["openings"] = [];
+    const addOpenings = (
+      count: number,
+      category: "internal_door" | "window",
+      size: { widthMm: number; heightMm: number },
+    ) => {
+      for (let index = 0; index < count; index += 1) {
+        const wall = wallForOpening(category === "window" ? "window" : "internal_door", index);
+        const wallM = wall === "north" || wall === "south" ? entry.w : entry.h;
+        if (!openingFits(wallM, size.widthMm)) continue;
+        const spanMm = wallM * 1000;
+        const offsetMm = Math.round(
+          Math.min(
+            Math.max(100, (spanMm * (index + 1)) / (count + 1) - size.widthMm / 2),
+            spanMm - size.widthMm - 100,
+          ),
+        );
+        placedOpenings.push({
+          id: `opening-ocr-${entry.index + 1}-${category}-${index + 1}`,
+          category,
+          widthMm: size.widthMm,
+          heightMm: size.heightMm,
+          count: 1,
+          wall,
+          offsetMm,
+          room: entry.draft.name,
+        });
+      }
+    };
+    addOpenings(doorCount, "internal_door", defaults.door);
+    addOpenings(windowCount, "window", defaults.window);
+
     rooms.push({
       id: `room-ocr-${entry.index + 1}`,
       name: entry.draft.name,
@@ -98,9 +136,10 @@ export function buildDocumentFromOcr(
       w: entry.w,
       h: entry.h,
       ceilingM: OCR_DEFAULT_CEILING_M,
-      doors: 0,
-      windows: 0,
+      doors: doorCount,
+      windows: windowCount,
       floor: 0,
+      openings: placedOpenings.length ? placedOpenings : undefined,
     });
     x = snapToGrid(x + entry.w, grid);
     rowDepth = Math.max(rowDepth, entry.h);
@@ -109,7 +148,7 @@ export function buildDocumentFromOcr(
   const document: PresetDocument = {
     id: `preset-ocr-${Date.now().toString(36)}`,
     name: options.name?.trim() || "Plan read from a drawing",
-    description: `Read from a drawing by OCR: ${rooms.length} room${rooms.length === 1 ? "" : "s"}, ${Math.round(totalArea * 10) / 10} m². Openings are not read from the drawing, so place them in the studio.`,
+    description: `Read from a drawing by OCR: ${rooms.length} room${rooms.length === 1 ? "" : "s"}, ${Math.round(totalArea * 10) / 10} m². Doors and windows the drawing marked are placed on walls; check them against the drawing before measuring.`,
     typeKey: null,
     storeys: 1,
     rooms,
