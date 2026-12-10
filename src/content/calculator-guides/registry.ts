@@ -1,6 +1,11 @@
 import type { CalculatorGuide } from "@/components/calculators/CalculatorGuideBlock";
 
 import { finishEstimatorGuide } from "./finish-estimator";
+import { plasteringCalculatorGuide } from "./plastering-calculator";
+import { masonryCalculatorGuide } from "./masonry-calculator";
+import { pavingCalculatorGuide } from "./paving-calculator";
+import { insulationCalculatorGuide } from "./insulation-calculator";
+import { demolitionCalculatorGuide } from "./demolition-calculator";
 import { popCeilingCostEstimatorGuide } from "./pop-ceiling-cost-estimator";
 import { roofCoveringCostEstimatorGuide } from "./roof-covering-cost-estimator";
 import { screedingCostEstimatorGuide } from "./screeding-cost-estimator";
@@ -30,6 +35,13 @@ export const CALCULATOR_GUIDES_BY_PATH: Record<string, CalculatorGuide> = {
   "/suspended-slab-stair-calculator": suspendedSlabStairCalculatorGuide,
   "/timber-frame-estimator": timberFrameEstimatorGuide,
   "/finish-estimator": finishEstimatorGuide,
+  // Thin pages: prerendered, in the sitemap, and previously carrying only the
+  // shared template, so a crawler had almost nothing to rank them on.
+  "/plastering-calculator": plasteringCalculatorGuide,
+  "/masonry-calculator": masonryCalculatorGuide,
+  "/paving-calculator": pavingCalculatorGuide,
+  "/insulation-calculator": insulationCalculatorGuide,
+  "/demolition-calculator": demolitionCalculatorGuide,
 };
 
 /** Normalise a path so a trailing slash finds the same guide. */
