@@ -942,6 +942,7 @@ export default function FoundationCalculator() {
                     </div>
                     <span
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        result.column_validation.is_user_specified &&
                         result.column_validation.axial_capacity_check_pass &&
                         result.punching_shear_check_pass &&
                         result.column_validation.engineering_status !==
@@ -956,12 +957,21 @@ export default function FoundationCalculator() {
                         ? "Undersized Support Warning"
                         : result.column_validation.is_user_specified
                           ? "User-Specified Support"
-                          : result.column_validation.engineering_status ===
-                              "axial_load_governed"
-                            ? "Axial-Load Sized Support"
-                            : "Code Standard Support"}
+                          : "Assumed Column Size: Provisional"}
                     </span>
                   </div>
+
+                  {!result.column_validation.is_user_specified && (
+                    <p
+                      role="note"
+                      data-testid="column-size-assumed"
+                      className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-foreground"
+                    >
+                      {t(
+                        "No column size entered, so the punching and face shear checks below use an assumed column. Enter the column size from your structural drawings to confirm them.",
+                      )}
+                    </p>
+                  )}
 
                   <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                     <div className="rounded-xl border border-border/60 bg-muted/30 p-3">

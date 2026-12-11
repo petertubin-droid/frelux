@@ -640,3 +640,42 @@ describe("global engineering standards & rectangular column validation", () => {
     ).toBe(true);
   });
 });
+
+describe("pad footing without an entered column size", () => {
+  it("flags punching shear as provisional and says so", () => {
+    const res = designFoundation({
+      shape: "pad",
+      soil_type: "dense_sand",
+      column_load: 300,
+      wall_load: 0,
+      foundation_depth: 1.5,
+      concrete_grade: "C25",
+      market_code: "NG",
+    });
+    expect(res.column_size_assumed).toBe(true);
+    expect(
+      res.warnings.some((w) => w.startsWith("Column size not entered")),
+    ).toBe(true);
+    expect(
+      res.formula_transparency.some((f) =>
+        f.includes("provisional: assumed column size"),
+      ),
+    ).toBe(true);
+  });
+
+  it("drops the provisional flag once the column size is entered", () => {
+    const res = designFoundation({
+      shape: "pad",
+      soil_type: "dense_sand",
+      column_load: 300,
+      wall_load: 0,
+      foundation_depth: 1.5,
+      concrete_grade: "C25",
+      column_width_mm: 300,
+    });
+    expect(res.column_size_assumed).toBe(false);
+    expect(
+      res.warnings.some((w) => w.startsWith("Column size not entered")),
+    ).toBe(false);
+  });
+});

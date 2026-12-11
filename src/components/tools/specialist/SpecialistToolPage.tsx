@@ -51,6 +51,14 @@ export interface FieldDef {
   unit?: string;
   kind?: FieldKind;
   help?: string;
+  /** Hint shown in an empty input, e.g. a typical range. Never used as a value. */
+  placeholder?: string;
+  /**
+   * A figure that must come from the visitor's own site or local data (design
+   * rainfall, a percolation test). It ships blank, and while it is blank the
+   * page asks for it instead of computing from a borrowed number.
+   */
+  siteData?: boolean;
   options?: { value: string; label: string }[];
   when?: (values: FormValues) => boolean;
   /**
@@ -137,6 +145,27 @@ export function req(v: string | undefined): number {
 
 export const bool = (v: string | undefined) => v === "true";
 
+/**
+ * Labels of visible scalar fields marked siteData that are still blank, in
+ * form order. Hidden groups and fields (their `when` is false) are skipped.
+ */
+export function missingSiteData(
+  groups: GroupDef[],
+  values: FormValues,
+): string[] {
+  const missing: string[] = [];
+  for (const group of groups) {
+    if (group.repeat || (group.when && !group.when(values))) continue;
+    for (const field of group.fields) {
+      if (!field.siteData || (field.when && !field.when(values))) continue;
+      if ((values.scalars[field.key] ?? "").trim() === "") {
+        missing.push(field.label);
+      }
+    }
+  }
+  return missing;
+}
+
 const inputClass =
   "mt-1 h-11 w-full rounded-lg border border-border/60 bg-background px-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring";
 const labelClass =
@@ -211,6 +240,8 @@ function Field({
           step="any"
           className={inputClass}
           value={value}
+          placeholder={field.placeholder ? t(field.placeholder) : undefined}
+          aria-required={field.siteData ? true : undefined}
           onChange={(e) => onChange(e.target.value)}
         />
       )}
@@ -234,14 +265,20 @@ export default function SpecialistToolPage<R extends SpecialistResult>({
   const [values, setValues] = useState<FormValues>(config.defaults);
 
   const outcome = useMemo(() => {
+    const awaiting = missingSiteData(config.groups, values);
+    if (awaiting.length > 0) {
+      return { result: null, error: null as string | null, awaiting };
+    }
     try {
       return {
         result: config.compute(values, { marketCode: marketCode || "NG" }),
         error: null as string | null,
+        awaiting: [] as string[],
       };
     } catch (error) {
       return {
         result: null,
+        awaiting: [] as string[],
         error:
           error instanceof SpecialistInputError
             ? error.message
@@ -471,6 +508,27 @@ export default function SpecialistToolPage<R extends SpecialistResult>({
             aria-live="polite"
           >
             {config.renderVisual?.(values, result, setScalar)}
+            {outcome.awaiting.length > 0 && (
+              <div
+                role="status"
+                data-testid="awaiting-site-data"
+                className="rounded-2xl border border-border/60 bg-muted/40 p-4 text-sm text-foreground"
+              >
+                <p className="font-medium">
+                  {t("Enter your local figures to see results:")}
+                </p>
+                <ul className="mt-2 list-disc pl-5">
+                  {outcome.awaiting.map((label) => (
+                    <li key={label}>{t(label)}</li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-muted-foreground">
+                  {t(
+                    "These depend on your site and your authority's data, so there is no default.",
+                  )}
+                </p>
+              </div>
+            )}
             {outcome.error && (
               <div
                 role="alert"

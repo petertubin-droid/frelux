@@ -145,6 +145,12 @@ export interface FoundationDesignResult {
   punching_shear_stress?: number; // N/mm² (pad only, ULS)
   punching_shear_capacity?: number; // N/mm² (pad only)
   punching_shear_check_pass?: boolean; // pad only
+  /**
+   * Pad only: true when no column size was entered and the punching and face
+   * shear checks ran against an assumed column. Those checks are provisional
+   * until the real column size from the structural drawings is entered.
+   */
+  column_size_assumed?: boolean;
   /** Full engineering-code and project-specific column structural validation (pad footings only). */
   column_validation?: ColumnValidationResult;
   recommended_foundation_type?: FoundationShape | "pile";
@@ -492,7 +498,7 @@ export function validateAndResolveColumnFace(
     if (resolved === 200 && !input.market_code) {
       engineering_status = "code_governed_minimum";
       validation_notes.push(
-        `Punching shear assumed a standard 200 mm column face (practical engineering minimum; verified for axial compression and code conformance); pass column_width_mm or market_code for the real support size.`,
+        `Punching shear assumed a standard 200 mm column face (practical code minimum, not a design value for this building); pass column_width_mm for the real support size.`,
       );
     } else if (
       market_module_mm &&
@@ -795,6 +801,13 @@ export function designFoundation(
       }
     }
 
+    const column_size_assumed = !columnValidation.is_user_specified;
+    if (column_size_assumed) {
+      warnings.push(
+        `Column size not entered: punching and face shear were checked against an assumed ${col_face}×${col_len} mm column. Treat those checks as provisional and enter the column size from the structural drawings to confirm them.`,
+      );
+    }
+
     // Structural pad footing detailing: footing must physically extend past column face (>= 150mm each side)
     const min_pad_for_col = roundUpTo100(Math.max(col_face, col_len) + 300);
     const recommended_side = Math.max(roundUpTo100(side), 600, min_pad_for_col);
@@ -885,7 +898,7 @@ export function designFoundation(
         : `Punching shear: perimeter u1 = 2×(${col_face} + 3×${pad_d}) + 2×(${col_len} + 3×${pad_d}) = ${u1} mm (1.5d from column face, d = ${pad_d} mm)`,
     );
     formulas.push(
-      `Applied v = ${ULS_N.toFixed(0)} / (${u1} × ${pad_d}) = ${v_punch.toFixed(3)} N/mm² vs v_c ≈ ${v_c_punch.toFixed(3)} N/mm² (min steel 0.15% assumed, gamma_m 1.25 applied) → ${punching_ok ? "PASS" : "FAIL"}`,
+      `Applied v = ${ULS_N.toFixed(0)} / (${u1} × ${pad_d}) = ${v_punch.toFixed(3)} N/mm² vs v_c ≈ ${v_c_punch.toFixed(3)} N/mm² (min steel 0.15% assumed, gamma_m 1.25 applied) → ${punching_ok ? "PASS" : "FAIL"}${column_size_assumed ? " (provisional: assumed column size)" : ""}`,
     );
     formulas.push(
       `Column face shear: v_0 = ${ULS_N.toFixed(0)} / (${u0} × ${pad_d}) = ${v_face.toFixed(3)} N/mm² vs limit v_max = ${v_max.toFixed(3)} N/mm² (0.8√fcu ≤ 5 N/mm²) → ${face_ok ? "PASS" : "FAIL"}`,
@@ -933,6 +946,7 @@ export function designFoundation(
       punching_shear_stress: Math.round(v_punch * 1000) / 1000,
       punching_shear_capacity: Math.round(v_c_punch * 1000) / 1000,
       punching_shear_check_pass: punching_ok,
+      column_size_assumed,
       column_validation: columnValidation,
       warnings,
       formula_transparency: formulas,

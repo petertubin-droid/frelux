@@ -9,6 +9,7 @@ import { demolitionCalculatorGuide } from "./demolition-calculator";
 import { popCeilingCostEstimatorGuide } from "./pop-ceiling-cost-estimator";
 import { roofCoveringCostEstimatorGuide } from "./roof-covering-cost-estimator";
 import { screedingCostEstimatorGuide } from "./screeding-cost-estimator";
+import { stormwaterSoakawayGuide } from "./stormwater-soakaway";
 import { suspendedSlabStairCalculatorGuide } from "./suspended-slab-stair-calculator";
 import { tileCostEstimatorGuide } from "./tile-cost-estimator";
 import { timberFrameEstimatorGuide } from "./timber-frame-estimator";
@@ -42,6 +43,7 @@ export const CALCULATOR_GUIDES_BY_PATH: Record<string, CalculatorGuide> = {
   "/paving-calculator": pavingCalculatorGuide,
   "/insulation-calculator": insulationCalculatorGuide,
   "/demolition-calculator": demolitionCalculatorGuide,
+  "/stormwater-soakaway": stormwaterSoakawayGuide,
 };
 
 /** Normalise a path so a trailing slash finds the same guide. */

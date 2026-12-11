@@ -15,3 +15,8 @@ The sample does not include engineer-designed columns, beams, lintels, rebar, fo
 ## Fingerprint
 
 The sample SHA-256 is only a fingerprint of the document content. It is not a professional certification, price verification, or blockchain timestamp.
+
+## Homepage full-building sample: lintels
+
+The homepage full-building sample (`buildFullBuildingSample` in `src/lib/home/bungalow-sample.ts`) now prices the lintels' concrete, main bars, binding wire and formwork from the market book, on a stated nominal detailing: a 225 x 150 mm section, four Y12 bars with 10% for laps and cutting, links at 200 mm, 10 kg of binding wire per tonne of bar and one-use formwork to the soffit and both sides. Links are counted but not priced (the book has no link-bar rate), and casting labour is not included. This is a takeoff basis for short domestic openings, not a design; the engineer's lintel schedule replaces it. Columns, beams other than the lintels, and their reinforcement and formwork remain unpriced.
+

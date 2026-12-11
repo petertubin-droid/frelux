@@ -19,7 +19,7 @@ export const STORMWATER_CONFIG: SpecialistToolConfig<StormwaterResult> = {
   fileSlug: "stormwater-soakaway",
   defaults: {
     scalars: {
-      rainfallIntensityMmHr: "75",
+      rainfallIntensityMmHr: "",
       gradientOneIn: "100",
       manningN: "0.010",
       pipeRunM: "40",
@@ -30,9 +30,9 @@ export const STORMWATER_CONFIG: SpecialistToolConfig<StormwaterResult> = {
       trenchDepthM: "0.9",
       beddingDepthMm: "100",
       withSoakaway: "true",
-      infiltrationRateMs: "0.00001",
+      infiltrationRateMs: "",
       stormDurationMin: "60",
-      stormRainfallMm: "40",
+      stormRainfallMm: "",
       effectiveDepthM: "1.5",
       porosity: "0.95",
     },
@@ -68,6 +68,8 @@ export const STORMWATER_CONFIG: SpecialistToolConfig<StormwaterResult> = {
           label: "Design rainfall intensity",
           unit: "mm/h",
           help: "From your local intensity, duration and frequency data for the return period your authority sets. There is no global default.",
+          placeholder: "From local IDF data",
+          siteData: true,
         },
         { key: "gradientOneIn", label: "Pipe gradient, 1 in" },
         {
@@ -110,6 +112,8 @@ export const STORMWATER_CONFIG: SpecialistToolConfig<StormwaterResult> = {
           label: "Infiltration rate",
           unit: "m/s",
           help: "Measured by a BRE 365 or percolation test at the soakaway depth.",
+          placeholder: "From your soakaway test",
+          siteData: true,
           when: soak,
         },
         {
@@ -123,6 +127,8 @@ export const STORMWATER_CONFIG: SpecialistToolConfig<StormwaterResult> = {
           label: "Rainfall depth for that storm",
           unit: "mm",
           help: "From local rainfall data for the same return period.",
+          placeholder: "From local rainfall data",
+          siteData: true,
           when: soak,
         },
         {
@@ -178,6 +184,16 @@ export const STORMWATER_CONFIG: SpecialistToolConfig<StormwaterResult> = {
   scopeNote:
     "Rational method and full-bore Manning sizing for small sites. Larger catchments, attenuation with a controlled outfall, and sewer connections need a drainage engineer.",
 };
+
+/**
+ * Figures for tests and worked examples only. They are not a design basis
+ * anywhere and are never loaded into the form.
+ */
+export const STORMWATER_EXAMPLE_SITE_DATA = {
+  rainfallIntensityMmHr: "75",
+  infiltrationRateMs: "0.00001",
+  stormRainfallMm: "40",
+} as const;
 
 export default function StormwaterSoakaway() {
   return <SpecialistToolPage config={STORMWATER_CONFIG} />;

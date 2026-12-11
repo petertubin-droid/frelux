@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import type { ComponentType } from "react";
 import StormwaterSoakaway, {
   STORMWATER_CONFIG,
+  STORMWATER_EXAMPLE_SITE_DATA,
 } from "@/pages/StormwaterSoakaway";
 import SuspendedSlabStairCalculator, {
   SUSPENDED_SLAB_STAIR_CONFIG,
@@ -46,7 +47,8 @@ vi.mock("@/lib/auth", () => ({
 type AnyConfig = {
   route: string;
   toolName: string;
-  defaults: unknown;
+  defaults: { scalars: Record<string, string>; rows: unknown };
+  groups: { fields: { key: string; label: string }[] }[];
   compute: (v: never, context: { marketCode: string }) => SpecialistResult;
 };
 
@@ -79,8 +81,34 @@ export const SPECIALIST_PAGES: [string, ComponentType, AnyConfig][] = [
   ],
 ];
 
+/**
+ * Site figures a page ships blank (siteData fields). The shared checks fill
+ * them with example values, the way a visitor would, before comparing.
+ */
+const SITE_DATA_EXAMPLES: Record<string, Record<string, string>> = {
+  [STORMWATER_CONFIG.route]: { ...STORMWATER_EXAMPLE_SITE_DATA },
+};
+
+const filledValues = (c: AnyConfig) => ({
+  ...c.defaults,
+  scalars: { ...c.defaults.scalars, ...(SITE_DATA_EXAMPLES[c.route] ?? {}) },
+});
+
 const resultOf = (c: AnyConfig) =>
-  c.compute(c.defaults as never, { marketCode: "NG" });
+  c.compute(filledValues(c) as never, { marketCode: "NG" });
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Types the example site figures into the rendered page. */
+export function fillSiteData(c: AnyConfig) {
+  for (const [key, value] of Object.entries(SITE_DATA_EXAMPLES[c.route] ?? {})) {
+    const field = c.groups.flatMap((g) => g.fields).find((f) => f.key === key);
+    if (!field) throw new Error(`no field ${key} on ${c.route}`);
+    fireEvent.change(screen.getByLabelText(new RegExp(escapeRe(field.label))), {
+      target: { value },
+    });
+  }
+}
 
 export function renderPage(Page: ComponentType) {
   return render(
@@ -111,6 +139,7 @@ describe.each(SPECIALIST_PAGES)("%s page", (_name, Page, config) => {
 
   it("renders the default result inside the tool shell", () => {
     renderPage(Page);
+    fillSiteData(config);
     const result = resultOf(config);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       tool!.heading ?? tool!.title,
@@ -146,12 +175,45 @@ describe.each(SPECIALIST_PAGES)("%s page", (_name, Page, config) => {
 });
 
 describe("stormwater page", () => {
+  const stormConfig = STORMWATER_CONFIG as unknown as AnyConfig;
+
+  it("ships with no borrowed rainfall or soil figures and asks for them", () => {
+    renderPage(StormwaterSoakaway);
+    expect(screen.getByLabelText(/Design rainfall intensity/)).toHaveValue(null);
+    expect(screen.getByLabelText(/Infiltration rate/)).toHaveValue(null);
+    expect(screen.getByLabelText(/Rainfall depth for that storm/)).toHaveValue(
+      null,
+    );
+    const prompt = screen.getByTestId("awaiting-site-data");
+    expect(prompt).toHaveTextContent(/Design rainfall intensity/);
+    expect(prompt).toHaveTextContent(/Infiltration rate/);
+    expect(prompt).toHaveTextContent(/Rainfall depth for that storm/);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Bill of quantities" }),
+    ).toBeNull();
+  });
+
+  it("stops asking for soakaway figures when the soakaway is off", () => {
+    renderPage(StormwaterSoakaway);
+    fireEvent.click(screen.getByLabelText(/Discharge to a soakaway/));
+    const prompt = screen.getByTestId("awaiting-site-data");
+    expect(prompt).toHaveTextContent(/Design rainfall intensity/);
+    expect(prompt).not.toHaveTextContent(/Infiltration rate/);
+  });
+
   it("refuses to size a pipe without a local rainfall intensity", () => {
     renderPage(StormwaterSoakaway);
+    fillSiteData(stormConfig);
+    expect(
+      screen.getByRole("heading", { name: "Bill of quantities" }),
+    ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Design rainfall intensity/), {
       target: { value: "" },
     });
-    expect(screen.getByRole("alert")).toHaveTextContent(/rainfall intensity/i);
+    expect(screen.getByTestId("awaiting-site-data")).toHaveTextContent(
+      /rainfall intensity/i,
+    );
     expect(
       screen.queryByRole("heading", { name: "Bill of quantities" }),
     ).toBeNull();
@@ -159,6 +221,7 @@ describe("stormwater page", () => {
 
   it("picks a bigger bore when the rain gets heavier", () => {
     renderPage(StormwaterSoakaway);
+    fillSiteData(stormConfig);
     expect(screen.getByTestId("summary-3")).toHaveTextContent("100");
     fireEvent.change(screen.getByLabelText(/Design rainfall intensity/), {
       target: { value: "200" },
@@ -169,6 +232,7 @@ describe("stormwater page", () => {
 
   it("drops the soakaway lines when the soakaway is switched off", () => {
     renderPage(StormwaterSoakaway);
+    fillSiteData(stormConfig);
     expect(screen.getByText("Soakaway excavation")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText(/Discharge to a soakaway/));
     expect(screen.queryByText("Soakaway excavation")).toBeNull();
@@ -182,6 +246,7 @@ describe("stormwater page", () => {
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => {});
     renderPage(StormwaterSoakaway);
+    fillSiteData(stormConfig);
     fireEvent.click(screen.getByRole("button", { name: /CSV for BOQ Studio/ }));
     expect(create).toHaveBeenCalledTimes(1);
     expect(click).toHaveBeenCalledTimes(1);

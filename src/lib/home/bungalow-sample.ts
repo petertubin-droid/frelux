@@ -1342,6 +1342,34 @@ export function buildFullBuildingSample(
   );
   const lintelVolumeM3 = round(lintelLengthM * 0.225 * 0.15, 3);
   const lintelMix = concreteToMaterials(lintelVolumeM3, 1, 2, 4);
+  // Nominal detailing for short domestic openings: four Y12 bars and links at
+  // 200 mm. It is a takeoff basis, not a design: the engineer's lintel schedule
+  // replaces it, and longer spans or point loads need their own design.
+  const LINTEL_MAIN_BARS = 4;
+  const LINTEL_LAP_WASTE_PERCENT = 10;
+  const LINTEL_LINK_SPACING_M = 0.2;
+  const LINTEL_WIRE_KG_PER_TONNE = 10;
+  const Y12_KG_PER_M = 0.888;
+  const lintelBarRunM = lintelLengthM * LINTEL_MAIN_BARS;
+  const lintelBarLengths = Math.ceil(
+    (lintelBarRunM * (1 + LINTEL_LAP_WASTE_PERCENT / 100)) / 12,
+  );
+  const lintelSteelKg = lintelBarLengths * 12 * Y12_KG_PER_M;
+  const lintelWireKg = Math.ceil(
+    (lintelSteelKg / 1000) * LINTEL_WIRE_KG_PER_TONNE,
+  );
+  const lintelLinks =
+    doors *
+      (Math.floor(
+        (DOOR_WIDTH_M + LINTEL_BEARING_M * 2) / LINTEL_LINK_SPACING_M,
+      ) +
+        1) +
+    windows *
+      (Math.floor(
+        (WINDOW_WIDTH_M + LINTEL_BEARING_M * 2) / LINTEL_LINK_SPACING_M,
+      ) +
+        1);
+  const lintelFormworkM2 = round(lintelLengthM * (0.225 + 2 * 0.15), 2);
   const lintelLines: SampleLine[] = [
     {
       label: "Lintel length",
@@ -1382,6 +1410,36 @@ export function buildFullBuildingSample(
       "granite-per-m3",
       `${lintelVolumeM3} m³ of 1:2:4 concrete`,
     ),
+    pricedLine(
+      "12 mm bars for lintels, 12 m lengths",
+      lintelBarLengths,
+      "lengths",
+      "rebar-12mm-per-length",
+      `${LINTEL_MAIN_BARS} Y12 bars along ${lintelLengthM} m of lintel = ${round(lintelBarRunM, 1)} m, plus ${LINTEL_LAP_WASTE_PERCENT}% for laps and cutting, in 12 m lengths`,
+    ),
+    {
+      label: "Links for lintels",
+      quantity: lintelLinks,
+      unit: "nr",
+      rate: null,
+      cost: null,
+      source: "Counted only: the book has no rate for link bar",
+      basis: `One link every ${LINTEL_LINK_SPACING_M * 1000} mm along each lintel, plus one at each end`,
+    },
+    pricedLine(
+      "Binding wire for lintels",
+      lintelWireKg,
+      "kg",
+      "binding-wire-per-kg",
+      `${LINTEL_WIRE_KG_PER_TONNE} kg per tonne of bar over ${round(lintelSteelKg, 1)} kg of Y12 (0.888 kg/m)`,
+    ),
+    pricedLine(
+      "Lintel formwork",
+      lintelFormworkM2,
+      "m²",
+      "formwork-per-m2",
+      `Soffit plus two sides, (0.225 + 2 x 0.15) m x ${lintelLengthM} m, one use`,
+    ),
   ];
   const lintelStage: FullBuildingStage = {
     key: "lintels",
@@ -1389,7 +1447,7 @@ export function buildFullBuildingSample(
     lines: lintelLines,
     total: sumCost(lintelLines),
     priced: sumCost(lintelLines) > 0,
-    note: "Materials priced from the bundled book. Lintel casting labour is quoted by the gang and is not included; confirm the lintel schedule with the engineer.",
+    note: "Concrete, main bars, binding wire and formwork priced from the bundled book on nominal detailing (four Y12 bars, links at 200 mm). Links are counted but not priced, and casting labour is quoted by the gang and not included. The engineer's lintel schedule replaces this detailing.",
   };
   const roofingIndex = structureStages.findIndex((stage) =>
     /roof/i.test(stage.label),
@@ -2002,7 +2060,7 @@ export function buildFullBuildingSample(
         {
           label: "Reinforced-concrete frame and reinforcement",
           detail:
-            "Columns, beams, reinforcement and formwork require a project-specific engineer's schedule; no quantities or prices are assumed here",
+            "Columns, beams other than the lintels, their reinforcement and formwork require a project-specific engineer's schedule; no quantities or prices are assumed here",
         },
         ...(storeys > 1 && !structure.suspended_floor_takeoff
           ? [

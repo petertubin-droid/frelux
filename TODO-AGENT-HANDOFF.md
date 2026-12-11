@@ -4,6 +4,17 @@ Last updated: October 31, 2026
 
 ---
 
+## Latest session: older open items (December 11, 2026)
+
+- **Stormwater / soakaway** (`/stormwater-soakaway`): rainfall intensity, storm rainfall and infiltration rate now start blank and are marked as site data. The shared specialist page shows a neutral "enter your local data" status instead of an error or a result until they are filled. Example values live only in tests (`STORMWATER_EXAMPLE_SITE_DATA`). Added a guide (`src/content/calculator-guides/stormwater-soakaway.ts`) whose figures come from `calculateStormwater()`.
+- **Foundation punching shear**: when no column size is entered, the result is flagged `column_size_assumed`, carries a provisional warning, and the page shows an amber badge plus a note asking for the column size from the structural drawings. The green verification badge only appears with a user-supplied column size.
+- **Homepage full-building sample**: lintel stage now prices main bars, binding wire and formwork on stated nominal detailing (see `docs/SAMPLE-BOQ-PRICING-LIMITATIONS.md`). Nigeria totals: Economy ₦21,376,123, Standard ₦22,546,783, Luxury ₦26,153,263 (each up ₦234,140). `scripts/lib/home-samples.mjs` regenerated. Columns, other beams and frame reinforcement remain unpriced on purpose. The other 42 markets still show the full sample only where a verified market book exists.
+- **Calculator guides**: all 60 written guides are mounted (inline or via the registry). The old "10 of 44" figure is stale. "Authentic engineering takeoff" wording no longer exists in the code; the Wallpaper and two POP guides cover different topics with no repeated questions. Calculators still without a guide include cladding, decking, water tank, steel weight, air-conditioning load, drywall, drainage, septic sizing, temporary works, concrete takeoff, US framing, joinery/metalwork, excavation, site clearance and scaffolding.
+- **Build blockers**: the Sentry and `@cantoo/pdf-lib` type errors no longer reproduce; `tsc` and the production build pass.
+- **Not done**: the legacy static 3-bedroom BOQ (`src/lib/boq/sample-bungalow-boq.ts`) still has zero-rate design-dependent lines by design; no price conversions were added for other markets.
+
+---
+
 ## 0. STANDING INSTRUCTIONS & NON-NEGOTIABLE CONSTRAINTS
 
 Every agent, developer, and automated pipeline working on FRELUX must strictly obey these hard rules:
