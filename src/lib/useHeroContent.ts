@@ -11,6 +11,12 @@
  * two figures corrected against the codebase (105+ tools -> 100+, which is the
  * catalogue's real route count; "Shoring" -> "Props", because the product
  * prices steel props and formwork, not a shoring design engine).
+ *
+ * 2026-12-11, owner-authorised: the count moved from 100+ to 110+ so the hero
+ * agrees with the page title ("110+ Free Construction Calculators") and with
+ * CONSTRUCTION_TOOLS, which holds 110 routes. The owner was shown the conflict
+ * and replied "Change it I give you the authority". Nothing else in the copy
+ * was touched; the 30+ markets and the eleven Pro design sheets still stand.
  * It must NOT be rewritten, paraphrased, or "optimized" by any AI or
  * automated process (see Hero.tsx comment block).
  */
@@ -33,8 +39,8 @@ export const DEFAULT_HERO_CONTENT: HeroContent = {
   headline:
     "Calculate Exact Construction Materials, Props & Building Costs in Seconds",
   subheadline:
-    "FRELUXTOOLS is an all-in-one construction estimation and site management platform with 100+ engineering, structural, MEP and finishing calculators calibrated to real market sizes in 30+ countries, including Nigeria. From foundation concrete and reinforcement to steel props, scaffolding, POP ceilings and AI photo material counting, build accurate Bills of Quantities, compare live local prices, and track actual site spending. Free to use with no sign-up; the eleven heaviest design sheets unlock on Pro.",
-  ctaPrimaryLabel: "Explore All 100+ Calculators",
+    "FRELUXTOOLS is an all-in-one construction estimation and site management platform with 110+ engineering, structural, MEP and finishing calculators calibrated to real market sizes in 30+ countries, including Nigeria. From foundation concrete and reinforcement to steel props, scaffolding, POP ceilings and AI photo material counting, build accurate Bills of Quantities, compare live local prices, and track actual site spending. Free to use with no sign-up; the eleven heaviest design sheets unlock on Pro.",
+  ctaPrimaryLabel: "Explore All 110+ Calculators",
   ctaPrimaryHref: "/construction-tools",
   ctaSecondaryLabel: "Start a Full Building BOQ",
   ctaSecondaryHref: "/boq-generator",

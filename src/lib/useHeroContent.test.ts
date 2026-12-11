@@ -7,15 +7,18 @@ import {
 
 describe("useHeroContent", () => {
   it("exports DEFAULT_HERO_CONTENT with correct fields", () => {
-    // 2026-12-03 owner-supplied positioning copy. The figures in it are the
-    // ones the codebase can back: 100 catalogue routes and 30+ markets.
+    // 2026-12-03 owner-supplied positioning copy, with the tool count moved to
+    // 110+ on the owner's authority of 2026-12-11 so the hero agrees with the
+    // page title and CONSTRUCTION_TOOLS. The figures in it are the ones the
+    // codebase can back: 110 catalogue routes and 30+ markets.
     expect(DEFAULT_HERO_CONTENT.headline).toContain(
       "Calculate Exact Construction Materials",
     );
-    expect(DEFAULT_HERO_CONTENT.subheadline).toContain("100+");
+    expect(DEFAULT_HERO_CONTENT.subheadline).toContain("110+");
+    expect(DEFAULT_HERO_CONTENT.subheadline).not.toContain("100+");
     expect(DEFAULT_HERO_CONTENT.subheadline).toContain("30+ countries");
     expect(DEFAULT_HERO_CONTENT.ctaPrimaryLabel).toBe(
-      "Explore All 100+ Calculators",
+      "Explore All 110+ Calculators",
     );
     expect(DEFAULT_HERO_CONTENT.ctaPrimaryHref).toBe("/construction-tools");
     expect(DEFAULT_HERO_CONTENT.ctaSecondaryLabel).toBe(
@@ -30,5 +33,13 @@ describe("useHeroContent", () => {
 
   it("invalidateHeroContentCache is a function", () => {
     expect(typeof invalidateHeroContentCache).toBe("function");
+  });
+});
+
+describe("the hero count is the registry's count", () => {
+  it("states the same number of tools the registry ships", async () => {
+    const { CONSTRUCTION_TOOLS } = await import("@/config/construction-tools");
+    const claimed = DEFAULT_HERO_CONTENT.subheadline.match(/(\d+)\+/)?.[1];
+    expect(Number(claimed)).toBe(CONSTRUCTION_TOOLS.length);
   });
 });
