@@ -56,10 +56,16 @@ export function deckingTakeoff(input: DeckingInput): DeckingResult {
   const rows = Math.ceil((deck_width_m * 1000) / cover);
   const boardsPerRow = Math.ceil(deck_length_m / boardLength);
   const boards = rows * boardsPerRow;
-  const withWaste = Math.ceil(boards * (1 + waste / 100));
+  const withWaste = Math.ceil(boards * (1 + waste / 100) - 1e-9);
   const joists = Math.ceil((deck_length_m * 1000) / joistSpacing) + 1;
   const joistLength = deck_width_m;
-  const screws = withWaste * 2 * joists;
+  // Two screws wherever a board crosses a joist. Each row crosses every joist
+  // once, and each butt joint puts a second board end on a joist, which needs
+  // its own pair. Counting every bought board against every joist charged a
+  // 5 m deck of 4.8 m boards for twice the screws it can take.
+  const fixingsPerRow = joists + (boardsPerRow - 1);
+  const screwsNet = rows * fixingsPerRow * 2;
+  const screws = Math.ceil(screwsNet * (1 + waste / 100) - 1e-9);
 
   return {
     deck_area_m2: round(deck_length_m * deck_width_m, 2),
@@ -78,7 +84,7 @@ export function deckingTakeoff(input: DeckingInput): DeckingResult {
       `Boards per row = ceil(${deck_length_m} m / ${boardLength} m) = ${boardsPerRow}`,
       `Boards = ${rows} x ${boardsPerRow} = ${boards}, with ${waste} percent waste = ${withWaste}`,
       `Joists = ceil(${deck_length_m} m / ${joistSpacing} mm) + 1 = ${joists}, each ${round(joistLength, 2)} m long`,
-      `Screws = ${withWaste} boards x 2 per joist x ${joists} joists = ${screws}`,
+      `Screws = ${rows} rows x (${joists} joists + ${boardsPerRow - 1} butt joints) x 2 = ${screwsNet}, with ${waste} percent waste = ${screws}`,
     ],
   };
 }

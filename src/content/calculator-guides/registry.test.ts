@@ -18,6 +18,21 @@ const PAGE_FOR_PATH: Record<string, string> = {
   "/timber-frame-estimator": "TimberFrameEstimator",
   "/finish-estimator": "FinishEstimator",
   "/stormwater-soakaway": "StormwaterSoakaway",
+  "/cladding": "CladdingSheets",
+  "/decking": "DeckingTakeoff",
+  "/water-tank": "WaterTankSizing",
+  "/steel-weight": "SteelWeight",
+  "/air-conditioning-load-calculator": "AirConditioningLoad",
+  "/drywall-calculator": "StandaloneTakeoffPage",
+  "/drainage-calculator": "StandaloneTakeoffPage",
+  "/septic-sizing-calculator": "StandaloneTakeoffPage",
+  "/temporary-works-calculator": "StandaloneTakeoffPage",
+  "/concrete-takeoff-calculator": "ConcreteTakeoffPage",
+  "/us-framing-drywall": "UsFramingTakeoff",
+  "/joinery-metalwork": "JoineryMetalworkEstimator",
+  "/excavation": "Excavation",
+  "/site-clearance": "SiteClearance",
+  "/scaffolding": "Scaffolding",
 };
 
 const words = (text: string) => (text.match(/[A-Za-z0-9']+/g) ?? []).length;

@@ -2,8 +2,8 @@
  * Cladding sheets for a wall.
  *
  * Sheets are counted, not estimated: the wall is divided by the cover width
- * (the sheet width less its side lap), and each run of height is divided by the
- * sheet length less its end lap. Waste is applied last and rounded up, because
+ * (the sheet width less its side lap). The first sheet in a vertical run covers
+ * its full length, and each sheet above it covers its length less the end lap. Waste is applied last and rounded up, because
  * a sheet is bought whole.
  */
 
@@ -53,9 +53,17 @@ export function claddingSheets(input: CladdingInput): CladdingResult {
 
   const effective = sheet_length_mm - endLap;
   const sheetsAcross = Math.ceil((wall_length_m * 1000) / cover_width_mm);
-  const rows = Math.ceil((wall_height_m * 1000) / effective);
+  // The first sheet covers its full length; only each sheet added above it
+  // loses the end lap. Dividing the whole height by the lapped length gave a
+  // 3 m wall in 3 m sheets two rows, doubling the order for a wall that needs
+  // no end lap at all.
+  const heightMm = wall_height_m * 1000;
+  const rows =
+    heightMm <= sheet_length_mm + 1e-6
+      ? 1
+      : 1 + Math.ceil((heightMm - sheet_length_mm) / effective - 1e-9);
   const sheets = sheetsAcross * rows;
-  const withWaste = Math.ceil(sheets * (1 + waste / 100));
+  const withWaste = Math.ceil(sheets * (1 + waste / 100) - 1e-9);
 
   return {
     wall_area_m2: round(wall_length_m * wall_height_m, 2),
@@ -66,7 +74,9 @@ export function claddingSheets(input: CladdingInput): CladdingResult {
     effective_length_mm: effective,
     derivation: [
       `Sheets across = ceil(${wall_length_m} m / ${cover_width_mm} mm) = ${sheetsAcross}`,
-      `Rows = ceil(${wall_height_m} m / (${sheet_length_mm} - ${endLap}) mm) = ${rows}`,
+      rows === 1
+        ? `Rows = 1, because one ${sheet_length_mm} mm sheet covers the ${wall_height_m} m height without an end lap`
+        : `Rows = 1 + ceil((${wall_height_m} m - ${sheet_length_mm} mm) / (${sheet_length_mm} - ${endLap}) mm) = ${rows}`,
       `Sheets = ${sheetsAcross} x ${rows} = ${sheets}`,
       `With ${waste} percent waste = ceil(${sheets} x ${round(1 + waste / 100, 2)}) = ${withWaste}`,
     ],

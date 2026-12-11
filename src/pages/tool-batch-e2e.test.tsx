@@ -32,8 +32,10 @@ describe("end to end: a changed input changes the figure", () => {
   it("cladding: halving the wall halves the sheets", () => {
     renderPage(<CladdingSheets />);
     setNumber(/Wall length/, "10");
-    // 10 m / 1000 mm = 10 across, 2 rows, 20 sheets, 22 with 10 percent
-    expect(screen.getAllByText("22").length).toBeGreaterThan(0);
+    // 10 m / 1000 mm = 10 across, 1 row (a 3 m sheet covers 3 m), 10 sheets,
+    // 11 with 10 percent; the full 20 m wall was 22
+    expect(screen.getAllByText("11").length).toBeGreaterThan(0);
+    expect(screen.queryAllByText("22")).toHaveLength(0);
   });
 
   it("decking: a 3 m wide deck halves the rows and the boards", () => {

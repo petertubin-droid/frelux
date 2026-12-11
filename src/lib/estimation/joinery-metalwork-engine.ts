@@ -83,6 +83,15 @@ export const RAILING_BAR_SPACING_M = 0.11;
 export const BURGLARY_VERTICAL_SPACING_M = 0.1;
 export const BURGLARY_HORIZONTAL_SPACING_M = 0.3;
 
+/**
+ * Whole counts that survive floating point. 2.1 / 0.3 is 7.000000000000001 in
+ * binary, so a plain ceil gave a 2.1 m opening an eighth horizontal bar, and
+ * 3.3 / 0.11 is 29.999999999999996, so a plain floor dropped a baluster. The
+ * tolerance is far below any real measurement.
+ */
+const ceilCount = (value: number) => Math.ceil(value - 1e-9);
+const floorCount = (value: number) => Math.floor(value + 1e-9);
+
 const round = (value: number, places = 2) => {
   const factor = 10 ** places;
   return Math.round(value * factor) / factor;
@@ -107,8 +116,8 @@ function openingTotals(openings: OpeningRun[] | undefined) {
     const height = positive(opening.heightM, "Opening height");
     const repeats = Math.floor(positive(opening.count, "Opening count"));
     if (width === 0 || height === 0 || repeats === 0) continue;
-    const vertical = Math.ceil(width / BURGLARY_VERTICAL_SPACING_M) + 1;
-    const horizontal = Math.ceil(height / BURGLARY_HORIZONTAL_SPACING_M) + 1;
+    const vertical = ceilCount(width / BURGLARY_VERTICAL_SPACING_M) + 1;
+    const horizontal = ceilCount(height / BURGLARY_HORIZONTAL_SPACING_M) + 1;
     count += repeats;
     area += width * height * repeats;
     verticalBars += vertical * repeats;
@@ -160,7 +169,7 @@ export function calculateJoineryMetalwork(input: JoineryInput): JoineryResult {
 
   // Kitchen. One cabinet per 600 mm module, and the worktop follows the run.
   const baseCabinets =
-    baseRun > 0 ? Math.ceil(baseRun / BASE_CABINET_MODULE_M) : 0;
+    baseRun > 0 ? ceilCount(baseRun / BASE_CABINET_MODULE_M) : 0;
   push(
     "base-cabinets",
     "Base cabinets",
@@ -204,9 +213,9 @@ export function calculateJoineryMetalwork(input: JoineryInput): JoineryResult {
 
   // Wardrobes. Doors at the 600 mm module, one bay per 1.2 m.
   const wardrobeDoors =
-    wardrobeRun > 0 ? Math.ceil(wardrobeRun / WARDROBE_DOOR_MODULE_M) : 0;
+    wardrobeRun > 0 ? ceilCount(wardrobeRun / WARDROBE_DOOR_MODULE_M) : 0;
   const wardrobeBays =
-    wardrobeRun > 0 ? Math.ceil(wardrobeRun / WARDROBE_BAY_M) : 0;
+    wardrobeRun > 0 ? ceilCount(wardrobeRun / WARDROBE_BAY_M) : 0;
   push(
     "wardrobe-doors",
     "Wardrobe doors",
@@ -242,9 +251,9 @@ export function calculateJoineryMetalwork(input: JoineryInput): JoineryResult {
 
   // Balustrade. Posts at the 1.8 m maximum spacing, bars at 110 mm.
   const posts =
-    railingRun > 0 ? Math.ceil(railingRun / RAILING_POST_SPACING_M) + 1 : 0;
+    railingRun > 0 ? ceilCount(railingRun / RAILING_POST_SPACING_M) + 1 : 0;
   const railingBars =
-    railingRun > 0 ? Math.floor(railingRun / RAILING_BAR_SPACING_M) : 0;
+    railingRun > 0 ? floorCount(railingRun / RAILING_BAR_SPACING_M) : 0;
   push(
     "railing-posts",
     "Railing posts",

@@ -48,8 +48,8 @@ describe("bolt torque", () => {
 
 describe("cladding", () => {
   it("counts a 20 by 3 m wall in 1 m sheets at 3 m long", () => {
-    // across = ceil(20000 / 1000) = 20; rows = ceil(3000 / 2850) = 2
-    // sheets = 40; with 10 percent waste = 44
+    // across = ceil(20000 / 1000) = 20; one 3 m sheet covers the 3 m height,
+    // so rows = 1; sheets = 20; with 10 percent waste = 22
     const result = claddingSheets({
       wall_length_m: 20,
       wall_height_m: 3,
@@ -57,10 +57,27 @@ describe("cladding", () => {
       sheet_length_mm: 3000,
     });
     expect(result.sheets_across).toBe(20);
-    expect(result.rows).toBe(2);
-    expect(result.sheets).toBe(40);
-    expect(result.sheets_with_waste).toBe(44);
+    expect(result.rows).toBe(1);
+    expect(result.sheets).toBe(20);
+    expect(result.sheets_with_waste).toBe(22);
     expect(result.effective_length_mm).toBe(2850);
+  });
+
+  it("loses the end lap only where one sheet meets the next", () => {
+    // 5.85 m = one 3 m sheet + one more covering 2.85 m after the lap: 2 rows.
+    // 5.9 m needs a third. Dividing the whole height by 2850 gave 3 and 3.
+    const at = (h: number) =>
+      claddingSheets({
+        wall_length_m: 1,
+        wall_height_m: h,
+        cover_width_mm: 1000,
+        sheet_length_mm: 3000,
+        waste_pct: 0,
+      }).rows;
+    expect(at(3)).toBe(1);
+    expect(at(3.1)).toBe(2);
+    expect(at(5.85)).toBe(2);
+    expect(at(5.9)).toBe(3);
   });
 
   it("refuses an end lap as long as the sheet", () => {
@@ -81,7 +98,7 @@ describe("decking", () => {
     // cover = 145 + 5 = 150 mm; rows = ceil(4000 / 150) = 27
     // per row = ceil(5 / 4.8) = 2; boards = 54; with waste = 60
     // joists = ceil(5000 / 400) + 1 = 14; timber = 14 x 4 = 56 m
-    // screws = 60 x 2 x 14 = 1680
+    // screws = 27 rows x (14 joists + 1 butt joint) x 2 = 810, +10% = 891
     const result = deckingTakeoff({
       deck_length_m: 5,
       deck_width_m: 4,
@@ -96,7 +113,23 @@ describe("decking", () => {
     expect(result.boards_with_waste).toBe(60);
     expect(result.joists).toBe(14);
     expect(result.joist_total_m).toBe(56);
-    expect(result.screws).toBe(1680);
+    expect(result.screws).toBe(891);
+  });
+
+  it("does not charge every bought board against every joist", () => {
+    // One 4.8 m board per row on a 4.8 m deck: each row crosses 13 joists.
+    const result = deckingTakeoff({
+      deck_length_m: 4.8,
+      deck_width_m: 1.5,
+      board_width_mm: 145,
+      gap_mm: 5,
+      board_length_m: 4.8,
+      joist_spacing_mm: 400,
+      waste_pct: 0,
+    });
+    expect(result.rows).toBe(10);
+    expect(result.joists).toBe(13);
+    expect(result.screws).toBe(10 * 13 * 2);
   });
 });
 

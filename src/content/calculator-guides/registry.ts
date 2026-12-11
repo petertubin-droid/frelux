@@ -13,6 +13,21 @@ import { stormwaterSoakawayGuide } from "./stormwater-soakaway";
 import { suspendedSlabStairCalculatorGuide } from "./suspended-slab-stair-calculator";
 import { tileCostEstimatorGuide } from "./tile-cost-estimator";
 import { timberFrameEstimatorGuide } from "./timber-frame-estimator";
+import { airConditioningLoadGuide } from "./air-conditioning-load";
+import { claddingSheetsGuide } from "./cladding-sheets";
+import { concreteTakeoffCalculatorGuide } from "./concrete-takeoff-calculator";
+import { deckingTakeoffGuide } from "./decking-takeoff";
+import { drainageCalculatorGuide } from "./drainage-calculator";
+import { drywallCalculatorGuide } from "./drywall-calculator";
+import { excavationGuide } from "./excavation";
+import { joineryMetalworkGuide } from "./joinery-metalwork";
+import { scaffoldingGuide } from "./scaffolding";
+import { septicSizingCalculatorGuide } from "./septic-sizing-calculator";
+import { siteClearanceGuide } from "./site-clearance";
+import { steelWeightGuide } from "./steel-weight";
+import { temporaryWorksCalculatorGuide } from "./temporary-works-calculator";
+import { usFramingDrywallGuide } from "./us-framing-drywall";
+import { waterTankSizingGuide } from "./water-tank-sizing";
 
 /**
  * Guides rendered by path, for pages that do not mount the block themselves.
@@ -44,6 +59,24 @@ export const CALCULATOR_GUIDES_BY_PATH: Record<string, CalculatorGuide> = {
   "/insulation-calculator": insulationCalculatorGuide,
   "/demolition-calculator": demolitionCalculatorGuide,
   "/stormwater-soakaway": stormwaterSoakawayGuide,
+  // The calculators that still had no guide after the thin-page batch. Each
+  // worked example is the engine's own output, mostly for the page's opening
+  // figures, so the guide and the calculator never disagree.
+  "/cladding": claddingSheetsGuide,
+  "/decking": deckingTakeoffGuide,
+  "/water-tank": waterTankSizingGuide,
+  "/steel-weight": steelWeightGuide,
+  "/air-conditioning-load-calculator": airConditioningLoadGuide,
+  "/drywall-calculator": drywallCalculatorGuide,
+  "/drainage-calculator": drainageCalculatorGuide,
+  "/septic-sizing-calculator": septicSizingCalculatorGuide,
+  "/temporary-works-calculator": temporaryWorksCalculatorGuide,
+  "/concrete-takeoff-calculator": concreteTakeoffCalculatorGuide,
+  "/us-framing-drywall": usFramingDrywallGuide,
+  "/joinery-metalwork": joineryMetalworkGuide,
+  "/excavation": excavationGuide,
+  "/site-clearance": siteClearanceGuide,
+  "/scaffolding": scaffoldingGuide,
 };
 
 /** Normalise a path so a trailing slash finds the same guide. */

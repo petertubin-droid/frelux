@@ -26,14 +26,18 @@ describe("batch tool pages", () => {
     expect(screen.getAllByText(/567\.9/).length).toBeGreaterThan(0);
   });
 
-  it("shows 44 sheets on the cladding page", () => {
+  it("shows 22 sheets on the cladding page", () => {
+    // A 3 m wall in 3 m sheets is one row: 20 sheets, 22 with 10% waste.
     renderPage(<CladdingSheets />);
-    expect(screen.getAllByText("44").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("22").length).toBeGreaterThan(0);
+    expect(screen.queryAllByText("44")).toHaveLength(0);
   });
 
   it("shows 60 boards on the decking page", () => {
     renderPage(<DeckingTakeoff />);
     expect(screen.getAllByText("60").length).toBeGreaterThan(0);
+    // 27 rows x (14 joists + 1 butt joint) x 2 = 810 screws, 891 with waste.
+    expect(screen.getAllByText("891").length).toBeGreaterThan(0);
   });
 
   it("shows 3,000 litres on the tank page", () => {

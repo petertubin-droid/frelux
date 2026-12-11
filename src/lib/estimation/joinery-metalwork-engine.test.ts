@@ -142,3 +142,23 @@ describe("calculateJoineryMetalwork", () => {
     expect(result.assumptions.length).toBeGreaterThan(0);
   });
 });
+
+describe("joinery counts and floating point", () => {
+  const qty = (r: ReturnType<typeof calculateJoineryMetalwork>, key: string) =>
+    r.lines.find((line) => line.key === key)?.quantity;
+
+  it("gives a 2.1 m opening eight horizontal bars, not nine", () => {
+    // 2.1 / 0.3 is 7.000000000000001 in binary; the count is 7 spaces + 1.
+    const r = calculateJoineryMetalwork({
+      burglaryOpenings: [{ widthM: 1, heightM: 2.1, count: 1 }],
+    });
+    // vertical: 1 / 0.1 + 1 = 11 bars of 2.1 m; horizontal: 8 bars of 1 m.
+    expect(qty(r, "burglary-bars")).toBeCloseTo(11 * 2.1 + 8 * 1, 6);
+  });
+
+  it("does not drop a baluster on a 3.3 m run", () => {
+    // 3.3 / 0.11 is 29.999999999999996 in binary; the run takes 30 bars.
+    const r = calculateJoineryMetalwork({ railingRunM: 3.3, railingHeightM: 1 });
+    expect(qty(r, "railing-bars")).toBe(30);
+  });
+});
