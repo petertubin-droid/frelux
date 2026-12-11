@@ -1,6 +1,7 @@
 import Hero from "@/components/home/Hero";
 import FlagshipToolsSection from "@/components/home/FlagshipToolsSection";
 import HowItWorks from "@/components/home/HowItWorks";
+import CommunityProof from "@/components/home/CommunityProof";
 const WorkedSamples = lazy(() => import("@/components/home/WorkedSamples"));
 const PlanPresetsStrip = lazy(
   () => import("@/components/home/PlanPresetsStrip"),
@@ -196,6 +197,10 @@ export default function Home() {
     <>
       {/* What FRELUX is: clear headline + primary CTA */}
       <Hero />
+
+      {/* Proof band under the hero: verifiable engineering authority until
+          100 verified accounts, then the real community size. */}
+      <CommunityProof />
 
       {/* Flagship shelf: the whole-building, AI and price tools lead, so the
           first thing a visitor sees is what sets FRELUX apart from a
