@@ -31,7 +31,13 @@ import type {
  */
 
 export type HouseClassKey =
-  "2br-bungalow" | "1br-flat" | "2br-flat" | "3br-bungalow" | "3br-duplex";
+  | "2br-bungalow"
+  | "1br-flat"
+  | "2br-flat"
+  | "3br-bungalow"
+  | "3br-duplex"
+  | "4br-bungalow"
+  | "4br-duplex";
 
 interface HouseClass {
   key: HouseClassKey;
@@ -77,6 +83,19 @@ const CLASSES: HouseClass[] = [
     key: "3br-duplex",
     label: "Duplex (3-Bedroom)",
     bedrooms: 3,
+    match: /duplex/i,
+  },
+  {
+    key: "4br-bungalow",
+    label: "4-Bedroom Bungalow",
+    bedrooms: 4,
+    match: /bungalow|single storey|single-storey|single family|detached|house/i,
+    skip: /duplex|terrace|apartment|penthouse|maisonette|townhouse|flat|semi|double.storey|two.storey/i,
+  },
+  {
+    key: "4br-duplex",
+    label: "Duplex (4-Bedroom)",
+    bedrooms: 4,
     match: /duplex/i,
   },
 ];

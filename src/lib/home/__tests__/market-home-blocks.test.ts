@@ -70,6 +70,8 @@ describe("homepage building cost table", () => {
       "wa-2br-flat",
       "wa-3br-bungalow",
       "wa-3br-duplex",
+      "wa-4br-bungalow",
+      "wa-4br-duplex",
     ]);
     expect(table.currency).toBe("NGN");
   });
@@ -93,6 +95,12 @@ describe("homepage building cost table", () => {
         row("2br-bungalow")[tier]!,
       );
       expect(row("2br-flat")[tier]!).toBeGreaterThan(row("1br-flat")[tier]!);
+      expect(row("4br-bungalow")[tier]!).toBeGreaterThan(
+        row("3br-bungalow")[tier]!,
+      );
+      expect(row("4br-duplex")[tier]!).toBeGreaterThan(
+        row("3br-duplex")[tier]!,
+      );
     }
   });
 
@@ -112,5 +120,12 @@ describe("homepage building cost table", () => {
     expect(duplex.storeys).toBe(2);
     expect(duplex.excludes).toEqual([]);
     expect(duplex.economy!).toBeGreaterThan(bungalow.economy!);
+  });
+
+  it("keeps a double-storey house out of the 4 bedroom bungalow row", () => {
+    const za = buildBuildingCostTable("ZA");
+    const row = za.rows.find((entry) => entry.key === "4br-bungalow")!;
+    expect(row.presetId).toBe("sa-4br-bungalow");
+    expect(row.storeys).toBe(1);
   });
 });
