@@ -189,15 +189,37 @@ present in some engineering engines but not surfaced as a per-result field.
 ### Part 11 — Security
 
 **Verified good:** no service-role key in frontend code (the only match is a
-redaction pattern in error handling). 199 migrations contain RLS statements;
-payments run through edge functions, not the browser.
+redaction pattern in error handling); payments run through edge functions, not
+the browser.
 
-**Gap 11.1 — RLS coverage is unproven per table.** 511 tables were created and
-199 migrations mention RLS. That is not the same as every table having policies.
-This needs a generated matrix: table × policy present × tested.
+**RLS coverage, proved 11 Dec (phase 2).** `scripts/rls-coverage.mjs` reads every
+migration in the order Postgres applies them and classifies each table. The
+result, with the full table-by-table matrix in `docs/audit/rls-coverage.md`:
 
-**Gap 11.2 — cross-user isolation has no automated test** in the repository that
-this audit could find (a test that user B cannot read user A's project).
+- 846 migrations read, 623 tables created, 236 of them carrying a user column.
+- **0 user-scoped tables have RLS never enabled.** The first draft of the
+  checker reported 99, then 17: the first number was a broken policy-name
+  regex, the second was counting policies that scope through `is_admin()` and
+  friends as unscoped. Both were corrected before this figure was believed.
+- 17 user-scoped tables run RLS with no policy, which denies every client read
+  and write. Spot-checked: they are service-role-only ledgers such as
+  `user_roles` and `subscription_purchases`, which revoke `anon` and
+  `authenticated` outright.
+- 2 user-scoped tables carry a client policy that does not scope to the caller,
+  both deliberate and now named in the test that guards them:
+  `archie_legal_documents` (read published or archived, no client write policy)
+  and `rewarded_ad_events` (insert-only ledger, reads denied).
+
+**Gap 11.2 — cross-user isolation has no runtime test.** The schema proof is
+static: it cannot see a policy changed in the Supabase dashboard, and it does not
+attempt to read user A's project as user B. That needs a seeded test database
+with two accounts, which is the next security step.
+
+**Gap 11.3 — `rewarded_ad_events` insert policy does not bind `user_id` to the
+caller.** A signed-in client can insert an event row naming another user's id.
+Reads are denied and the reward is credited server-side, so this is not a direct
+credit-granting path, but the column should be constrained. Not changed here:
+the rewarded-ad flow writes before auth in some paths and needs its own test.
 
 ### Part 12 — Analytics
 
@@ -231,7 +253,10 @@ data exists in tables; the read model does not.
 **Phase 1 (done):** registry-derived counts; gated routes test-linked to the
 registry; audit baseline.
 
-**Phase 2 — trust and correctness:** calculation version on every result;
+**Phase 2 (part done):** RLS coverage checker and test (`scripts/rls-coverage.mjs`,
+`src/lib/security/rls-coverage.test.ts`); matrix at `docs/audit/rls-coverage.md`.
+
+**Phase 2b — trust and correctness:** calculation version on every result;
 wallpaper onto shared opening rows with whole-area deduction (owner decision);
 design-standard field on engineering results; the disclaimer constant shared and
 tested.

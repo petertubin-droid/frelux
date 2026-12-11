@@ -1,0 +1,6096 @@
+{
+  "generatedFrom": "supabase/migrations",
+  "migrations": 846,
+  "tables": 623,
+  "userScopedTables": 236,
+  "userScopedRlsMissing": 0,
+  "userScopedDenyAll": 17,
+  "userScopedUnscopedPolicies": 2,
+  "rows": [
+    {
+      "table": "activity_streaks",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260825040000_phase40_credits_rewards.sql"
+    },
+    {
+      "table": "ad_analytics_events",
+      "rls": true,
+      "policies": 7,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260803075924_phase15_ad_management_system.sql"
+    },
+    {
+      "table": "ad_campaign_audit",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031210000_ad_campaigns.sql"
+    },
+    {
+      "table": "ad_campaign_events",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261031210000_ad_campaigns.sql"
+    },
+    {
+      "table": "ad_campaigns",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261031210000_ad_campaigns.sql"
+    },
+    {
+      "table": "ad_placements",
+      "rls": true,
+      "policies": 10,
+      "scopedPolicies": 6,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260803075924_phase15_ad_management_system.sql"
+    },
+    {
+      "table": "ad_postback_handlers",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260822140000_phase36b_additional_ad_providers.sql"
+    },
+    {
+      "table": "ad_providers",
+      "rls": true,
+      "policies": 12,
+      "scopedPolicies": 8,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260803075924_phase15_ad_management_system.sql"
+    },
+    {
+      "table": "admin_account_events",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261112240000_admin_account_controls.sql"
+    },
+    {
+      "table": "admin_ai_actions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260827063000_ai_admin_assistant.sql"
+    },
+    {
+      "table": "advanced_estimates",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 5,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260803072141_phase13_screeding_mix_and_rewarded_access.sql"
+    },
+    {
+      "table": "agent_events",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260907000000_ai_foundation.sql"
+    },
+    {
+      "table": "ai_facts",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260907000000_ai_foundation.sql"
+    },
+    {
+      "table": "ai_feature_costs",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825140000_frelux_credits_rewarded_ads_system.sql"
+    },
+    {
+      "table": "ai_feature_usage",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260825140000_frelux_credits_rewarded_ads_system.sql"
+    },
+    {
+      "table": "ai_gateway_daily_allowance",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261014010000_frelux_centralized_ai_gateway_and_ad_monetization.sql"
+    },
+    {
+      "table": "ai_gateway_operations_log",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261014010000_frelux_centralized_ai_gateway_and_ad_monetization.sql"
+    },
+    {
+      "table": "ai_gateway_settings",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261014010000_frelux_centralized_ai_gateway_and_ad_monetization.sql"
+    },
+    {
+      "table": "ai_learn_chat",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260801103429_phase12_pop_tile_ai_learn.sql"
+    },
+    {
+      "table": "ai_logo_generations",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260901090000_brand_studio.sql"
+    },
+    {
+      "table": "ai_request_log",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260727093924_phase4_ai_color_assistant.sql"
+    },
+    {
+      "table": "ai_studio_artifacts",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260801071629_phase10_ai_developer_studio.sql"
+    },
+    {
+      "table": "ai_studio_chat",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260801071629_phase10_ai_developer_studio.sql"
+    },
+    {
+      "table": "ai_studio_features",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260801071629_phase10_ai_developer_studio.sql"
+    },
+    {
+      "table": "ai_studio_integrations",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260801071629_phase10_ai_developer_studio.sql"
+    },
+    {
+      "table": "ai_studio_metrics",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260801071629_phase10_ai_developer_studio.sql"
+    },
+    {
+      "table": "ai_studio_plugins",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260801071629_phase10_ai_developer_studio.sql"
+    },
+    {
+      "table": "ai_studio_prompts",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260801071629_phase10_ai_developer_studio.sql"
+    },
+    {
+      "table": "ai_studio_roles",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260801071629_phase10_ai_developer_studio.sql"
+    },
+    {
+      "table": "ai_studio_sessions",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260801071629_phase10_ai_developer_studio.sql"
+    },
+    {
+      "table": "ai_studio_versions",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260801071629_phase10_ai_developer_studio.sql"
+    },
+    {
+      "table": "ai_usage_daily",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260727100330_phase5_ai_access_and_ads.sql"
+    },
+    {
+      "table": "analytics_events",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260726165930_phase2_foundation.sql"
+    },
+    {
+      "table": "application_errors",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260825100000_error_monitoring_system.sql"
+    },
+    {
+      "table": "archie_calculation_traces",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260911220000_archie_code_intelligence.sql"
+    },
+    {
+      "table": "archie_change_audit",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260909160000_archie_evolution.sql"
+    },
+    {
+      "table": "archie_change_requests",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260909160000_archie_evolution.sql"
+    },
+    {
+      "table": "archie_claim_evidence",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260920120000_archie_evidence_truth_engine.sql"
+    },
+    {
+      "table": "archie_claim_relations",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260920120000_archie_evidence_truth_engine.sql"
+    },
+    {
+      "table": "archie_claims",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260920120000_archie_evidence_truth_engine.sql"
+    },
+    {
+      "table": "archie_code_findings",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260911220000_archie_code_intelligence.sql"
+    },
+    {
+      "table": "archie_constitution",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260910200000_archie_cognitive_anatomy.sql"
+    },
+    {
+      "table": "archie_engine_states",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260914160000_archie_engine_states.sql"
+    },
+    {
+      "table": "archie_evidence_conflicts",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260920120000_archie_evidence_truth_engine.sql"
+    },
+    {
+      "table": "archie_evidence_records",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260920120000_archie_evidence_truth_engine.sql"
+    },
+    {
+      "table": "archie_evolution_memory",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260909160000_archie_evolution.sql"
+    },
+    {
+      "table": "archie_evolution_settings",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260909160000_archie_evolution.sql"
+    },
+    {
+      "table": "archie_global_authorizations",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 6,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260911120000_archie_global_intelligence_engine.sql"
+    },
+    {
+      "table": "archie_global_market_observations",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260911120000_archie_global_intelligence_engine.sql"
+    },
+    {
+      "table": "archie_governance_rules",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260913160000_archie_legal_governance.sql"
+    },
+    {
+      "table": "archie_inspection_reports",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260911120000_archie_global_intelligence_engine.sql"
+    },
+    {
+      "table": "archie_installation_identity",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260918140000_reconcile_out_of_band_tables.sql"
+    },
+    {
+      "table": "archie_installations",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260910160000_archie_migration_system.sql"
+    },
+    {
+      "table": "archie_language_entries",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "profile_id"
+      ],
+      "createdIn": "20260909160000_archie_evolution.sql"
+    },
+    {
+      "table": "archie_language_evidence",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260909160000_archie_evolution.sql"
+    },
+    {
+      "table": "archie_language_profiles",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260909160000_archie_evolution.sql"
+    },
+    {
+      "table": "archie_legal_documents",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260913160000_archie_legal_governance.sql"
+    },
+    {
+      "table": "archie_legal_events",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260913160000_archie_legal_governance.sql"
+    },
+    {
+      "table": "archie_memory_rights_requests",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260913160000_archie_legal_governance.sql"
+    },
+    {
+      "table": "archie_migration_environments",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260918140000_reconcile_out_of_band_tables.sql"
+    },
+    {
+      "table": "archie_migration_history",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260910160000_archie_migration_system.sql"
+    },
+    {
+      "table": "archie_offensive_engagements",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260911210000_archie_offensive_security_engine.sql"
+    },
+    {
+      "table": "archie_offensive_findings",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260911210000_archie_offensive_security_engine.sql"
+    },
+    {
+      "table": "archie_offensive_targets",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260911210000_archie_offensive_security_engine.sql"
+    },
+    {
+      "table": "archie_patch_proposals",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260911220000_archie_code_intelligence.sql"
+    },
+    {
+      "table": "archie_privacy_consents",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260913160000_archie_legal_governance.sql"
+    },
+    {
+      "table": "archie_scheduler_runs",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260916040000_archie_scheduler.sql"
+    },
+    {
+      "table": "archie_scheduler_state",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260916040000_archie_scheduler.sql"
+    },
+    {
+      "table": "archie_scheduler_tokens",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260916040000_archie_scheduler.sql"
+    },
+    {
+      "table": "archie_subsystem_status",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260910200000_archie_cognitive_anatomy.sql"
+    },
+    {
+      "table": "archie_subsystems",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260910200000_archie_cognitive_anatomy.sql"
+    },
+    {
+      "table": "archie_task_states",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260919100000_archie_durable_task_state.sql"
+    },
+    {
+      "table": "ayet_rewarded_sessions",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261023100000_ayet_rewarded_video.sql"
+    },
+    {
+      "table": "bim_model_revisions",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261119200000_bim_project_persistence.sql"
+    },
+    {
+      "table": "bim_projects",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by",
+        "owner_id"
+      ],
+      "createdIn": "20261119200000_bim_project_persistence.sql"
+    },
+    {
+      "table": "blockchain_document_records",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261122080000_frelux_pay_and_verify.sql"
+    },
+    {
+      "table": "blockchain_timestamp_proofs",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261122080000_frelux_pay_and_verify.sql"
+    },
+    {
+      "table": "blockchain_verification_logs",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261122080000_frelux_pay_and_verify.sql"
+    },
+    {
+      "table": "boq_quote_revisions",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261015400000_boq_revisions_bank.sql"
+    },
+    {
+      "table": "boq_quote_shares",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261105230000_boq_quote_shares.sql"
+    },
+    {
+      "table": "boq_quotes",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261003000000_boq_quote_engine.sql"
+    },
+    {
+      "table": "boq_section_library",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031150000_boq_studio.sql"
+    },
+    {
+      "table": "boq_templates",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261031150000_boq_studio.sql"
+    },
+    {
+      "table": "brand_profiles",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260901090000_brand_studio.sql"
+    },
+    {
+      "table": "building_plan_presets",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261210170000_building_plan_presets.sql"
+    },
+    {
+      "table": "calculation_reports",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260822130000_phase36_calc_defaults_and_reporting.sql"
+    },
+    {
+      "table": "calculator_templates",
+      "rls": true,
+      "policies": 10,
+      "scopedPolicies": 8,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260805165553_phase19_calculator_templates.sql"
+    },
+    {
+      "table": "calibration_approvals",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261114230000_estimation_actuals_calibration.sql"
+    },
+    {
+      "table": "calibration_audit_events",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261114230000_estimation_actuals_calibration.sql"
+    },
+    {
+      "table": "carbon_factors",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261003140000_embodied_carbon_engine.sql"
+    },
+    {
+      "table": "case_studies",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261010000000_case_studies.sql"
+    },
+    {
+      "table": "cash_flow_templates",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261003180000_cash_flow_timeline_engine.sql"
+    },
+    {
+      "table": "catalogue_products",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261030190000_catalogue_staging.sql"
+    },
+    {
+      "table": "catalogue_sync_requests",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261030190500_catalogue_sync.sql"
+    },
+    {
+      "table": "certification_controls",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261027210000_governance_audit_approvals.sql"
+    },
+    {
+      "table": "client_communications",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "client_id",
+        "user_id"
+      ],
+      "createdIn": "20260821090000_phase22_template_crm_analytics.sql"
+    },
+    {
+      "table": "client_estimates",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260828200000_phase56_project_intelligence.sql"
+    },
+    {
+      "table": "client_verifications",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261112170000_worker_safety_rules.sql"
+    },
+    {
+      "table": "clients",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260821090000_phase22_template_crm_analytics.sql"
+    },
+    {
+      "table": "code_registry_history",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261030233000_code_registry.sql"
+    },
+    {
+      "table": "code_registry_status",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261030233000_code_registry.sql"
+    },
+    {
+      "table": "color_categories",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260726165930_phase2_foundation.sql"
+    },
+    {
+      "table": "color_combinations",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260726165930_phase2_foundation.sql"
+    },
+    {
+      "table": "color_families",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260728094722_phase8_tables_and_policies.sql"
+    },
+    {
+      "table": "color_relationship_overrides",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260729084027_phase9_production_tables.sql"
+    },
+    {
+      "table": "compliance_reviews",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261017200000_compliance_engine5.sql"
+    },
+    {
+      "table": "comprehensive_engine_inventory",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261014150000_comprehensive_engine_inventory.sql"
+    },
+    {
+      "table": "construction_extractions",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260905233000_phase42_construction_extraction.sql"
+    },
+    {
+      "table": "construction_standards",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261014140000_construction_standards_evidence.sql"
+    },
+    {
+      "table": "construction_term_versions",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260910140000_construction_dictionary.sql"
+    },
+    {
+      "table": "construction_terms",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260910140000_construction_dictionary.sql"
+    },
+    {
+      "table": "contact_messages",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260805115114_phase17_contact_messages.sql"
+    },
+    {
+      "table": "content_translations",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261029020000_content_translations_reviewed.sql"
+    },
+    {
+      "table": "contractor_credit_profiles",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261005060000_contractor_credit_engine.sql"
+    },
+    {
+      "table": "contractor_projects",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 6,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260817100000_phase5_contractor_experience.sql"
+    },
+    {
+      "table": "conversational_language_packs",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261005080000_conversational_estimator.sql"
+    },
+    {
+      "table": "conversational_parse_log",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261005080000_conversational_estimator.sql"
+    },
+    {
+      "table": "count_vision_log",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261005093000_count_vision.sql"
+    },
+    {
+      "table": "credential_verification_sources",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261025090000_pro_credentials_phase2.sql"
+    },
+    {
+      "table": "credit_task_completions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261014020000_frelux_ai_credit_economy_and_profile_rewards.sql"
+    },
+    {
+      "table": "credit_task_definitions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261014020000_frelux_ai_credit_economy_and_profile_rewards.sql"
+    },
+    {
+      "table": "credit_transactions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260825040000_phase40_credits_rewards.sql"
+    },
+    {
+      "table": "credit_wallets",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260825040000_phase40_credits_rewards.sql"
+    },
+    {
+      "table": "cross_state_approvals",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261112170000_worker_safety_rules.sql"
+    },
+    {
+      "table": "crowdsourced_market_benchmarks",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261016040000_hybrid_pricing_systems.sql"
+    },
+    {
+      "table": "crowdsourced_material_expenses",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261016040000_hybrid_pricing_systems.sql"
+    },
+    {
+      "table": "crypto_payment_invoices",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261122080000_frelux_pay_and_verify.sql"
+    },
+    {
+      "table": "crypto_payment_transactions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261122080000_frelux_pay_and_verify.sql"
+    },
+    {
+      "table": "data_subject_requests",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261007130000_data_subject_requests.sql"
+    },
+    {
+      "table": "data_tenancy_policies",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261027210000_governance_audit_approvals.sql"
+    },
+    {
+      "table": "defect_causes",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261004040000_defect_diagnosis_engine.sql"
+    },
+    {
+      "table": "defects",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261004040000_defect_diagnosis_engine.sql"
+    },
+    {
+      "table": "diaspora_plan_limits",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031093000_diaspora_site_tracker.sql"
+    },
+    {
+      "table": "document_lead_requests",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261202150000_document_lead_requests.sql"
+    },
+    {
+      "table": "document_leads",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261202140000_document_leads.sql"
+    },
+    {
+      "table": "document_print_passes",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261124120000_document_print_passes.sql"
+    },
+    {
+      "table": "em_ai_verification_states",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825000000_phase42_engine_integration.sql"
+    },
+    {
+      "table": "em_engine_settings",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825000000_phase42_engine_integration.sql"
+    },
+    {
+      "table": "em_material_profiles",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825000000_phase42_engine_integration.sql"
+    },
+    {
+      "table": "em_roof_materials",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825000000_phase42_engine_integration.sql"
+    },
+    {
+      "table": "em_roof_sections",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825000000_phase42_engine_integration.sql"
+    },
+    {
+      "table": "em_rule_metadata",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825000000_phase42_engine_integration.sql"
+    },
+    {
+      "table": "em_waste_configs",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825000000_phase42_engine_integration.sql"
+    },
+    {
+      "table": "encryption_key_registry",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261027210000_governance_audit_approvals.sql"
+    },
+    {
+      "table": "engine_capabilities",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261014130000_engine_capability_registry.sql"
+    },
+    {
+      "table": "engine_capability_state",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261024170001_engine_capability_state_model.sql"
+    },
+    {
+      "table": "engine_capability_verified",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261014130000_engine_capability_registry.sql"
+    },
+    {
+      "table": "engine_market_support_matrix",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261014150000_comprehensive_engine_inventory.sql"
+    },
+    {
+      "table": "error_alert_config",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825100000_error_monitoring_system.sql"
+    },
+    {
+      "table": "error_fix_history",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825110000_error_fix_history.sql"
+    },
+    {
+      "table": "error_logs",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260817010000_phase4_error_logs.sql"
+    },
+    {
+      "table": "escrow_contracts",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261112090200_escrow_settlement.sql"
+    },
+    {
+      "table": "escrow_milestones",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261112090200_escrow_settlement.sql"
+    },
+    {
+      "table": "estimate_approval_events",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261027210000_governance_audit_approvals.sql"
+    },
+    {
+      "table": "estimate_approval_policies",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261027210000_governance_audit_approvals.sql"
+    },
+    {
+      "table": "estimate_approvals",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261027210000_governance_audit_approvals.sql"
+    },
+    {
+      "table": "estimate_history",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260821090000_phase22_template_crm_analytics.sql"
+    },
+    {
+      "table": "estimation_actuals",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "client_id",
+        "owner_id"
+      ],
+      "createdIn": "20261114230000_estimation_actuals_calibration.sql"
+    },
+    {
+      "table": "estimation_adjustments",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_audit_log",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_calc_rules",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_calc_versions",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_colour_conditions",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_estimate_items",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 6,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_estimates",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 6,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_materials",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_pack_sizes",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_price_history",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_prices",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_prices_pre_promotion",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261202220000_promote_all_material_prices.sql"
+    },
+    {
+      "table": "estimation_product_quality",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_production_rules",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260820200000_phase2_painting_production_rules.sql"
+    },
+    {
+      "table": "estimation_products",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_results",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260823100000_phase31_premium_estimation.sql"
+    },
+    {
+      "table": "estimation_surface_conditions",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_units",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260818000000_phase1_estimation_engine.sql"
+    },
+    {
+      "table": "estimation_usage_daily",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260823100000_phase31_premium_estimation.sql"
+    },
+    {
+      "table": "feature_gate_prices",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261208120000_feature_gates.sql"
+    },
+    {
+      "table": "feature_gates",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261208120000_feature_gates.sql"
+    },
+    {
+      "table": "feedback_suggestions",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261004150000_feedback_and_price_submissions.sql"
+    },
+    {
+      "table": "field_capture_log",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261005090000_offline_field_engine.sql"
+    },
+    {
+      "table": "foundation_scenarios",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261031090000_site_intelligence.sql"
+    },
+    {
+      "table": "free_export_grants",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261202130000_free_export_grant.sql"
+    },
+    {
+      "table": "frelux_account_pauses",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908200000_phase8_ts_account_pauses.sql"
+    },
+    {
+      "table": "frelux_api_autotopup_attempts",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261031220000_api_auto_topup.sql"
+    },
+    {
+      "table": "frelux_api_entitlements",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908120000_phase7_stage4_api_plan_billing.sql"
+    },
+    {
+      "table": "frelux_api_keys",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 6,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908100000_phase7_frelux_api.sql"
+    },
+    {
+      "table": "frelux_api_payment_methods",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261031220000_api_auto_topup.sql"
+    },
+    {
+      "table": "frelux_api_plans",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908100000_phase7_frelux_api.sql"
+    },
+    {
+      "table": "frelux_api_transactions",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908120000_phase7_stage4_api_plan_billing.sql"
+    },
+    {
+      "table": "frelux_api_usage",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908100000_phase7_frelux_api.sql"
+    },
+    {
+      "table": "frelux_api_wallet_topups",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261031170000_api_wallet_topups.sql"
+    },
+    {
+      "table": "frelux_api_wallets",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261031140000_api_key_billing.sql"
+    },
+    {
+      "table": "frelux_archie_agent_events",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260909000000_phase8p5_archie_crypto_agents_costs.sql"
+    },
+    {
+      "table": "frelux_archie_agent_reports",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260918150000_archie_agent_execution.sql"
+    },
+    {
+      "table": "frelux_archie_api_credentials",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260917000000_archie_api_credentials.sql"
+    },
+    {
+      "table": "frelux_archie_api_global_state",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260917000000_archie_api_credentials.sql"
+    },
+    {
+      "table": "frelux_archie_audit_events",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260910000000_archie_stage1_owner_pwa.sql"
+    },
+    {
+      "table": "frelux_archie_audit_log",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260913000000_archie_cognitive_engine.sql"
+    },
+    {
+      "table": "frelux_archie_change_requests",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908160000_phase8p3_archie_intelligence.sql"
+    },
+    {
+      "table": "frelux_archie_cognitive_traces",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260913000000_archie_cognitive_engine.sql"
+    },
+    {
+      "table": "frelux_archie_connection_events",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260913130000_archie_connected_intelligence.sql"
+    },
+    {
+      "table": "frelux_archie_connections",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260913130000_archie_connected_intelligence.sql"
+    },
+    {
+      "table": "frelux_archie_contradictions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908160000_phase8p3_archie_intelligence.sql"
+    },
+    {
+      "table": "frelux_archie_contributions",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908170000_phase8p4_trusted_devices_subscribers.sql"
+    },
+    {
+      "table": "frelux_archie_contributors",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908140000_phase8_archie_foundation.sql"
+    },
+    {
+      "table": "frelux_archie_conversations",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260908203000_archie_stage1_owner_chat.sql"
+    },
+    {
+      "table": "frelux_archie_core_principles",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260911230000_archie_engineering_objective.sql"
+    },
+    {
+      "table": "frelux_archie_crypto_analysis",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260909000000_phase8p5_archie_crypto_agents_costs.sql"
+    },
+    {
+      "table": "frelux_archie_crypto_assets",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260909000000_phase8p5_archie_crypto_agents_costs.sql"
+    },
+    {
+      "table": "frelux_archie_crypto_observations",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260909000000_phase8p5_archie_crypto_agents_costs.sql"
+    },
+    {
+      "table": "frelux_archie_crypto_portfolio",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260909000000_phase8p5_archie_crypto_agents_costs.sql"
+    },
+    {
+      "table": "frelux_archie_datasets",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260918140000_reconcile_out_of_band_tables.sql"
+    },
+    {
+      "table": "frelux_archie_device_accounts",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260913130000_archie_connected_intelligence.sql"
+    },
+    {
+      "table": "frelux_archie_device_data_consents",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908170000_phase8p4_trusted_devices_subscribers.sql"
+    },
+    {
+      "table": "frelux_archie_device_health",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260913130000_archie_connected_intelligence.sql"
+    },
+    {
+      "table": "frelux_archie_device_sessions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260918140000_reconcile_out_of_band_tables.sql"
+    },
+    {
+      "table": "frelux_archie_devices",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260910000000_archie_stage1_owner_pwa.sql"
+    },
+    {
+      "table": "frelux_archie_domain_constants",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260916000000_archie_construction_domain_data.sql"
+    },
+    {
+      "table": "frelux_archie_domain_gaps",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908160000_phase8p3_archie_intelligence.sql"
+    },
+    {
+      "table": "frelux_archie_domains",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908140000_phase8_archie_foundation.sql"
+    },
+    {
+      "table": "frelux_archie_engine_counters",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260915210000_archie_episodic_memory.sql"
+    },
+    {
+      "table": "frelux_archie_engine_locks",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260913010000_archie_engine_locks.sql"
+    },
+    {
+      "table": "frelux_archie_episodic_turns",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260915210000_archie_episodic_memory.sql"
+    },
+    {
+      "table": "frelux_archie_execution_runs",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260910040000_archie_execution_engine.sql"
+    },
+    {
+      "table": "frelux_archie_execution_targets",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260910040000_archie_execution_engine.sql"
+    },
+    {
+      "table": "frelux_archie_family_members",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260918140000_reconcile_out_of_band_tables.sql"
+    },
+    {
+      "table": "frelux_archie_infrastructure_snapshots",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260912100000_archie_infrastructure_engine.sql"
+    },
+    {
+      "table": "frelux_archie_ingestions",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908140000_phase8_archie_foundation.sql"
+    },
+    {
+      "table": "frelux_archie_internal_agents",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260909000000_phase8p5_archie_crypto_agents_costs.sql"
+    },
+    {
+      "table": "frelux_archie_invitations",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260910100000_archie_stage2_family_people.sql"
+    },
+    {
+      "table": "frelux_archie_knowledge_history",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260910120000_archie_stage2_knowledge_history.sql"
+    },
+    {
+      "table": "frelux_archie_knowledge_links",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908160000_phase8p3_archie_intelligence.sql"
+    },
+    {
+      "table": "frelux_archie_languages",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260909090000_phase9_archie_global_intelligence.sql"
+    },
+    {
+      "table": "frelux_archie_market_observations",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260909090000_phase9_archie_global_intelligence.sql"
+    },
+    {
+      "table": "frelux_archie_memory",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260918140000_reconcile_out_of_band_tables.sql"
+    },
+    {
+      "table": "frelux_archie_messages",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260908203000_archie_stage1_owner_chat.sql"
+    },
+    {
+      "table": "frelux_archie_mobile_consents",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908150000_phase8b_archie_mobile_security.sql"
+    },
+    {
+      "table": "frelux_archie_mobile_learnings",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908170000_phase8p4_trusted_devices_subscribers.sql"
+    },
+    {
+      "table": "frelux_archie_model_experiments",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260918140000_reconcile_out_of_band_tables.sql"
+    },
+    {
+      "table": "frelux_archie_model_invocations",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260918140000_reconcile_out_of_band_tables.sql"
+    },
+    {
+      "table": "frelux_archie_model_registry",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260918140000_reconcile_out_of_band_tables.sql"
+    },
+    {
+      "table": "frelux_archie_model_runtimes",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260918140000_reconcile_out_of_band_tables.sql"
+    },
+    {
+      "table": "frelux_archie_native_facts",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260912120000_archie_native_engine.sql"
+    },
+    {
+      "table": "frelux_archie_native_outcomes",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260912120000_archie_native_engine.sql"
+    },
+    {
+      "table": "frelux_archie_paid_capabilities",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908150000_phase8b_archie_mobile_security.sql"
+    },
+    {
+      "table": "frelux_archie_people",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id",
+        "user_id"
+      ],
+      "createdIn": "20260910100000_archie_stage2_family_people.sql"
+    },
+    {
+      "table": "frelux_archie_recovery_events",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260912090000_archie_recovery_engine.sql"
+    },
+    {
+      "table": "frelux_archie_recovery_jobs",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260915180000_archie_recovery_jobs.sql"
+    },
+    {
+      "table": "frelux_archie_shares",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260910100000_archie_stage2_family_people.sql"
+    },
+    {
+      "table": "frelux_archie_speaker_profile",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260918110000_archie_speaker_profile.sql"
+    },
+    {
+      "table": "frelux_archie_terminology",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260909090000_phase9_archie_global_intelligence.sql"
+    },
+    {
+      "table": "frelux_archie_trading_positions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260915170000_archie_trading_surface.sql"
+    },
+    {
+      "table": "frelux_archie_trading_state",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260915170000_archie_trading_surface.sql"
+    },
+    {
+      "table": "frelux_archie_trusted_devices",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908170000_phase8p4_trusted_devices_subscribers.sql"
+    },
+    {
+      "table": "frelux_archie_voice_samples",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908142000_phase8d_archie_voice_bank.sql"
+    },
+    {
+      "table": "frelux_archie_whatsapp_accounts",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260914100000_archie_whatsapp_assistant.sql"
+    },
+    {
+      "table": "frelux_archie_whatsapp_events",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260914100000_archie_whatsapp_assistant.sql"
+    },
+    {
+      "table": "frelux_archie_whatsapp_messages",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260914100000_archie_whatsapp_assistant.sql"
+    },
+    {
+      "table": "frelux_archie_whatsapp_reminders",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260914100000_archie_whatsapp_assistant.sql"
+    },
+    {
+      "table": "frelux_archie_whatsapp_settings",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260914100000_archie_whatsapp_assistant.sql"
+    },
+    {
+      "table": "frelux_archie_world_model",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260913000000_archie_cognitive_engine.sql"
+    },
+    {
+      "table": "frelux_crawl_runs",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908090100_phase65a_web_intelligence.sql"
+    },
+    {
+      "table": "frelux_crawled_pages",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908090100_phase65a_web_intelligence.sql"
+    },
+    {
+      "table": "frelux_escrow_disputes",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260916190000_archie_escrow_23.sql"
+    },
+    {
+      "table": "frelux_escrow_events",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260916190000_archie_escrow_23.sql"
+    },
+    {
+      "table": "frelux_escrow_evidence",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260916190000_archie_escrow_23.sql"
+    },
+    {
+      "table": "frelux_escrow_flags",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908200000_phase8_ts_account_pauses.sql"
+    },
+    {
+      "table": "frelux_escrow_milestones",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260916190000_archie_escrow_23.sql"
+    },
+    {
+      "table": "frelux_escrow_transactions",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "client_id"
+      ],
+      "createdIn": "20260916190000_archie_escrow_23.sql"
+    },
+    {
+      "table": "frelux_evaluation_cases",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908090000_phase65_learning_engine.sql"
+    },
+    {
+      "table": "frelux_evaluation_datasets",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908090000_phase65_learning_engine.sql"
+    },
+    {
+      "table": "frelux_evaluation_results",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908090000_phase65_learning_engine.sql"
+    },
+    {
+      "table": "frelux_extracted_products",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908090100_phase65a_web_intelligence.sql"
+    },
+    {
+      "table": "frelux_improvement_proposals",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908090000_phase65_learning_engine.sql"
+    },
+    {
+      "table": "frelux_infrastructure_budgets",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260909000000_phase8p5_archie_crypto_agents_costs.sql"
+    },
+    {
+      "table": "frelux_infrastructure_costs",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260909000000_phase8p5_archie_crypto_agents_costs.sql"
+    },
+    {
+      "table": "frelux_intelligence_sources",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908090100_phase65a_web_intelligence.sql"
+    },
+    {
+      "table": "frelux_internal_config",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031220000_api_auto_topup.sql"
+    },
+    {
+      "table": "frelux_knowledge_items",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908090000_phase65_learning_engine.sql"
+    },
+    {
+      "table": "frelux_learning_audit",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908090000_phase65_learning_engine.sql"
+    },
+    {
+      "table": "frelux_learning_events",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908090000_phase65_learning_engine.sql"
+    },
+    {
+      "table": "frelux_learning_rate_limits",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908090000_phase65_learning_engine.sql"
+    },
+    {
+      "table": "frelux_learning_records",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908090000_phase65_learning_engine.sql"
+    },
+    {
+      "table": "frelux_learning_versions",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908090000_phase65_learning_engine.sql"
+    },
+    {
+      "table": "frelux_owner_authorizations",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908150000_phase8b_archie_mobile_security.sql"
+    },
+    {
+      "table": "frelux_owner_credentials",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908150000_phase8b_archie_mobile_security.sql"
+    },
+    {
+      "table": "frelux_price_observations",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908090100_phase65a_web_intelligence.sql"
+    },
+    {
+      "table": "frelux_professional_profiles",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908160000_phase8p3_archie_intelligence.sql"
+    },
+    {
+      "table": "frelux_protected_item_versions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908150000_phase8b_archie_mobile_security.sql"
+    },
+    {
+      "table": "frelux_protected_items",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908150000_phase8b_archie_mobile_security.sql"
+    },
+    {
+      "table": "frelux_search_providers",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908090100_phase65a_web_intelligence.sql"
+    },
+    {
+      "table": "frelux_security_events",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908150000_phase8b_archie_mobile_security.sql"
+    },
+    {
+      "table": "frelux_security_sessions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260908150000_phase8b_archie_mobile_security.sql"
+    },
+    {
+      "table": "frelux_social_accounts",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908210000_phase8_social_brand_center.sql"
+    },
+    {
+      "table": "frelux_social_analyses",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908210000_phase8_social_brand_center.sql"
+    },
+    {
+      "table": "frelux_social_tokens",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260908210000_phase8_social_brand_center.sql"
+    },
+    {
+      "table": "frelux_studio_files",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260912000000_archie_studio.sql"
+    },
+    {
+      "table": "frelux_studio_projects",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20260912000000_archie_studio.sql"
+    },
+    {
+      "table": "frelux_studio_reviews",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260912000000_archie_studio.sql"
+    },
+    {
+      "table": "frelux_studio_versions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260912000000_archie_studio.sql"
+    },
+    {
+      "table": "frelux_trust_safety_events",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260908200000_phase8_ts_account_pauses.sql"
+    },
+    {
+      "table": "frelux_vocabulary",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260913090000_archie_vocabulary.sql"
+    },
+    {
+      "table": "fx_rates",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261017160000_tax_fx_engine4.sql"
+    },
+    {
+      "table": "fx_refresh_requests",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261112270000_fx_rate_refresh.sql"
+    },
+    {
+      "table": "gallery_entries",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 5,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260828200000_phase56_project_intelligence.sql"
+    },
+    {
+      "table": "gallery_images",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260828200000_phase56_project_intelligence.sql"
+    },
+    {
+      "table": "geotechnical_reports",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261031090000_site_intelligence.sql"
+    },
+    {
+      "table": "governance_audit_log",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261027210000_governance_audit_approvals.sql"
+    },
+    {
+      "table": "header_image_overrides",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261010171500_header_image_overrides.sql"
+    },
+    {
+      "table": "integration_secrets",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261015420000_integration_secrets.sql"
+    },
+    {
+      "table": "integration_settings",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260821090000_phase22_template_crm_analytics.sql"
+    },
+    {
+      "table": "intelligence_preferences",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261031190001_intelligence_dashboard.sql"
+    },
+    {
+      "table": "intelligence_report_runs",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261031190001_intelligence_dashboard.sql"
+    },
+    {
+      "table": "invoice_counters",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261022100000_invoices.sql"
+    },
+    {
+      "table": "invoice_payments",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261022100000_invoices.sql"
+    },
+    {
+      "table": "invoices",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261022100000_invoices.sql"
+    },
+    {
+      "table": "iot_devices",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261018000000_iot_engine7.sql"
+    },
+    {
+      "table": "iot_safety_thresholds",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261019000000_iot_safety_thresholds.sql"
+    },
+    {
+      "table": "iot_telemetry",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261018000000_iot_engine7.sql"
+    },
+    {
+      "table": "labor_rates",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260726165930_phase2_foundation.sql"
+    },
+    {
+      "table": "labour_categories",
+      "rls": true,
+      "policies": 7,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260803183429_phase16_labour_settings_system.sql"
+    },
+    {
+      "table": "labour_rates",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261003230000_labour_crew_engine.sql"
+    },
+    {
+      "table": "labour_settings",
+      "rls": true,
+      "policies": 7,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260803183429_phase16_labour_settings_system.sql"
+    },
+    {
+      "table": "learn_article_faqs",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260829010000_learn_article_faqs.sql"
+    },
+    {
+      "table": "learn_article_inserts",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260905120000_phase37_screeding_bond_and_article_inserts.sql"
+    },
+    {
+      "table": "learn_article_versions",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260801103429_phase12_pop_tile_ai_learn.sql"
+    },
+    {
+      "table": "learn_articles",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260801075114_phase11_learn_section.sql"
+    },
+    {
+      "table": "learn_categories",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260801075114_phase11_learn_section.sql"
+    },
+    {
+      "table": "learn_wall_finishing_article_slots",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261024000000_global_wall_finishing_knowledge_library.sql"
+    },
+    {
+      "table": "learn_wall_finishing_article_themes",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261024000000_global_wall_finishing_knowledge_library.sql"
+    },
+    {
+      "table": "learn_wall_finishing_market_status",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261024000000_global_wall_finishing_knowledge_library.sql"
+    },
+    {
+      "table": "learn_wall_finishing_sources",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261024000000_global_wall_finishing_knowledge_library.sql"
+    },
+    {
+      "table": "learn_wall_finishing_topics",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261024000000_global_wall_finishing_knowledge_library.sql"
+    },
+    {
+      "table": "legal_pages",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260726165930_phase2_foundation.sql"
+    },
+    {
+      "table": "lexicon_imports",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260916163000_archie_lexicon_engine.sql"
+    },
+    {
+      "table": "lexicon_relationships",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260916163000_archie_lexicon_engine.sql"
+    },
+    {
+      "table": "lexicon_sense_relations",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260916163000_archie_lexicon_engine.sql"
+    },
+    {
+      "table": "lexicon_senses",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260916163000_archie_lexicon_engine.sql"
+    },
+    {
+      "table": "lexicon_sources",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260916163000_archie_lexicon_engine.sql"
+    },
+    {
+      "table": "lexicon_words",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260916163000_archie_lexicon_engine.sql"
+    },
+    {
+      "table": "macro_economic_indicators",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261016040000_hybrid_pricing_systems.sql"
+    },
+    {
+      "table": "macro_elasticity_rules",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261016040000_hybrid_pricing_systems.sql"
+    },
+    {
+      "table": "maintenance_plans",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "profile_id",
+        "user_id"
+      ],
+      "createdIn": "20261002230000_maintenance_schedule_engine.sql"
+    },
+    {
+      "table": "maintenance_profiles",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261002230000_maintenance_schedule_engine.sql"
+    },
+    {
+      "table": "margin_presets",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261004020000_margin_engine.sql"
+    },
+    {
+      "table": "market_calculator_config",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260824160000_phase40_international_architecture.sql"
+    },
+    {
+      "table": "market_cities",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261030235500_price_index_core.sql"
+    },
+    {
+      "table": "market_index_series",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261030182000_seven_country_integration.sql"
+    },
+    {
+      "table": "market_material_prices",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261030182000_seven_country_integration.sql"
+    },
+    {
+      "table": "market_material_roles",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261005210000_market_material_roles.sql"
+    },
+    {
+      "table": "market_material_rules",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260824160000_phase40_international_architecture.sql"
+    },
+    {
+      "table": "market_price_alerts",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261030182000_seven_country_integration.sql"
+    },
+    {
+      "table": "market_price_observations",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261030182000_seven_country_integration.sql"
+    },
+    {
+      "table": "market_pricing",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260824160000_phase40_international_architecture.sql"
+    },
+    {
+      "table": "market_products",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260824160000_phase40_international_architecture.sql"
+    },
+    {
+      "table": "market_profiles",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260824160000_phase40_international_architecture.sql"
+    },
+    {
+      "table": "market_rankings",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261014120000_market_rankings.sql"
+    },
+    {
+      "table": "market_scan_runs",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261030182000_seven_country_integration.sql"
+    },
+    {
+      "table": "market_scan_settings",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261030182000_seven_country_integration.sql"
+    },
+    {
+      "table": "marketplace_artisan_nominations",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261112092000_marketplace_seeding_requests.sql"
+    },
+    {
+      "table": "marketplace_bids",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 5,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260822160000_phase38a_marketplace.sql"
+    },
+    {
+      "table": "marketplace_concierge_requests",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261112092000_marketplace_seeding_requests.sql"
+    },
+    {
+      "table": "marketplace_disputes",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260822160000_phase38a_marketplace.sql"
+    },
+    {
+      "table": "marketplace_favorites",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260825020000_phase44_marketplace_expansion.sql"
+    },
+    {
+      "table": "marketplace_inquiry_messages",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261120010000_marketplace_inquiry_thread.sql"
+    },
+    {
+      "table": "marketplace_listings",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 5,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260822160000_phase38a_marketplace.sql"
+    },
+    {
+      "table": "marketplace_milestones",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 5,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260822160000_phase38a_marketplace.sql"
+    },
+    {
+      "table": "marketplace_order_disputes",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261112234000_marketplace_order_disputes.sql"
+    },
+    {
+      "table": "marketplace_orders",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "client_id"
+      ],
+      "createdIn": "20260822160000_phase38a_marketplace.sql"
+    },
+    {
+      "table": "marketplace_payments",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260822160000_phase38a_marketplace.sql"
+    },
+    {
+      "table": "marketplace_pricing_units",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825020000_phase44_marketplace_expansion.sql"
+    },
+    {
+      "table": "marketplace_product_categories",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260823070000_phase39_marketplace_products.sql"
+    },
+    {
+      "table": "marketplace_product_inquiries",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "buyer_id"
+      ],
+      "createdIn": "20260823070000_phase39_marketplace_products.sql"
+    },
+    {
+      "table": "marketplace_products",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "seller_id"
+      ],
+      "createdIn": "20260823070000_phase39_marketplace_products.sql"
+    },
+    {
+      "table": "marketplace_promotion_packages",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261113180000_marketplace_promotions.sql"
+    },
+    {
+      "table": "marketplace_promotions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261113180000_marketplace_promotions.sql"
+    },
+    {
+      "table": "marketplace_reports",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825020000_phase44_marketplace_expansion.sql"
+    },
+    {
+      "table": "marketplace_reviews",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 5,
+      "userScoped": true,
+      "ownerColumns": [
+        "seller_id"
+      ],
+      "createdIn": "20260825020000_phase44_marketplace_expansion.sql"
+    },
+    {
+      "table": "marketplace_search_logs",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260825020000_phase44_marketplace_expansion.sql"
+    },
+    {
+      "table": "marketplace_seller_profiles",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260825020000_phase44_marketplace_expansion.sql"
+    },
+    {
+      "table": "material_aliases",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261030190000_catalogue_staging.sql"
+    },
+    {
+      "table": "material_catalog",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260817100000_phase5_contractor_experience.sql"
+    },
+    {
+      "table": "material_categories",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261030182000_seven_country_integration.sql"
+    },
+    {
+      "table": "material_order_events",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031160001_supplier_network.sql"
+    },
+    {
+      "table": "material_orders",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "buyer_id"
+      ],
+      "createdIn": "20261031160001_supplier_network.sql"
+    },
+    {
+      "table": "material_price_history",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260828200000_phase56_project_intelligence.sql"
+    },
+    {
+      "table": "material_prices",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260726165930_phase2_foundation.sql"
+    },
+    {
+      "table": "material_request_items",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031160001_supplier_network.sql"
+    },
+    {
+      "table": "material_request_quotes",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031160001_supplier_network.sql"
+    },
+    {
+      "table": "material_requests",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "buyer_id"
+      ],
+      "createdIn": "20261031160001_supplier_network.sql"
+    },
+    {
+      "table": "material_reuse_factors",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261005050000_circular_reuse_engine.sql"
+    },
+    {
+      "table": "materials",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261016050000_materials_pricing_automation_columns.sql"
+    },
+    {
+      "table": "media_folders",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260729084027_phase9_production_tables.sql"
+    },
+    {
+      "table": "media_items",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260729084027_phase9_production_tables.sql"
+    },
+    {
+      "table": "merchant_punchout_configs",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261027200000_merchant_punchout_rfq.sql"
+    },
+    {
+      "table": "mi_anomaly_flags",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260824170000_phase41_market_intelligence.sql"
+    },
+    {
+      "table": "mi_approved_prices",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260824170000_phase41_market_intelligence.sql"
+    },
+    {
+      "table": "mi_companies",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261101220000_market_intelligence.sql"
+    },
+    {
+      "table": "mi_crawl_logs",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260824170000_phase41_market_intelligence.sql"
+    },
+    {
+      "table": "mi_investor_access",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261101220000_market_intelligence.sql"
+    },
+    {
+      "table": "mi_investor_documents",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261101220000_market_intelligence.sql"
+    },
+    {
+      "table": "mi_market_news",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261101220000_market_intelligence.sql"
+    },
+    {
+      "table": "mi_price_observations",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260824170000_phase41_market_intelligence.sql"
+    },
+    {
+      "table": "mi_product_aliases",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260824170000_phase41_market_intelligence.sql"
+    },
+    {
+      "table": "mi_provider_config",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261101220000_market_intelligence.sql"
+    },
+    {
+      "table": "mi_provider_usage",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260824170000_phase41_market_intelligence.sql"
+    },
+    {
+      "table": "mi_providers",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260824170000_phase41_market_intelligence.sql"
+    },
+    {
+      "table": "mi_sources",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260824170000_phase41_market_intelligence.sql"
+    },
+    {
+      "table": "mi_stock_candles",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261101220000_market_intelligence.sql"
+    },
+    {
+      "table": "mi_stock_quotes",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261101220000_market_intelligence.sql"
+    },
+    {
+      "table": "newsletter_campaign_deliveries",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261121160000_newsletter_broadcast_campaigns.sql"
+    },
+    {
+      "table": "newsletter_campaigns",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261121160000_newsletter_broadcast_campaigns.sql"
+    },
+    {
+      "table": "newsletter_scheduler_tokens",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261121160000_newsletter_broadcast_campaigns.sql"
+    },
+    {
+      "table": "newsletter_subscribers",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261009200000_newsletter_price_digest.sql"
+    },
+    {
+      "table": "notification_preferences",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260821030000_phase27_push_notifications.sql"
+    },
+    {
+      "table": "objects",
+      "rls": false,
+      "policies": 81,
+      "scopedPolicies": 59,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": ""
+    },
+    {
+      "table": "order_work_proofs",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261112170000_worker_safety_rules.sql"
+    },
+    {
+      "table": "paint_colors",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260728094722_phase8_tables_and_policies.sql"
+    },
+    {
+      "table": "paint_comparisons",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260828200000_phase56_project_intelligence.sql"
+    },
+    {
+      "table": "paint_products",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260726165930_phase2_foundation.sql"
+    },
+    {
+      "table": "paint_types",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260726165930_phase2_foundation.sql"
+    },
+    {
+      "table": "partnership_inquiries",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261007150000_partnership_inquiries.sql"
+    },
+    {
+      "table": "pdf_branding_templates",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260901090000_brand_studio.sql"
+    },
+    {
+      "table": "pdf_export_unlocks",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260901090000_brand_studio.sql"
+    },
+    {
+      "table": "pdf_studio_admin_audit",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261028100000_pdf_document_studio_foundation.sql"
+    },
+    {
+      "table": "pdf_studio_documents",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261028100000_pdf_document_studio_foundation.sql"
+    },
+    {
+      "table": "pdf_studio_export_reservations",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261028100000_pdf_document_studio_foundation.sql"
+    },
+    {
+      "table": "pdf_studio_plan_limits",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261028100000_pdf_document_studio_foundation.sql"
+    },
+    {
+      "table": "pdf_studio_template_versions",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261028100000_pdf_document_studio_foundation.sql"
+    },
+    {
+      "table": "pdf_studio_templates",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261028100000_pdf_document_studio_foundation.sql"
+    },
+    {
+      "table": "plan_documents",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260907120000_phase57_plan_vision.sql"
+    },
+    {
+      "table": "plan_extractions",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260907120000_phase57_plan_vision.sql"
+    },
+    {
+      "table": "plan_studio_presets",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261208100000_plan_studio_presets.sql"
+    },
+    {
+      "table": "pop_materials",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260801103429_phase12_pop_tile_ai_learn.sql"
+    },
+    {
+      "table": "pop_workflows",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260801103429_phase12_pop_tile_ai_learn.sql"
+    },
+    {
+      "table": "predictive_model_validations",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261017140000_predictive_model_validations.sql"
+    },
+    {
+      "table": "price_accuracy_reports",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261202221000_price_accuracy_reports.sql"
+    },
+    {
+      "table": "price_auto_apply_rules",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261024070000_plumbing_market_coverage_and_auto_apply.sql"
+    },
+    {
+      "table": "price_book_entries",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261110030000_price_book_entries.sql"
+    },
+    {
+      "table": "price_digest_tokens",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261009200000_newsletter_price_digest.sql"
+    },
+    {
+      "table": "price_index_audit",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261030235500_price_index_core.sql"
+    },
+    {
+      "table": "price_index_repair_snapshot",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261107203000_price_index_integrity_repair.sql"
+    },
+    {
+      "table": "price_intel_tokens",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261014110000_price_intel_pipeline.sql"
+    },
+    {
+      "table": "price_scan_candidates",
+      "rls": true,
+      "policies": 7,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261005220000_price_scan_pipeline.sql"
+    },
+    {
+      "table": "price_scan_history",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260824080000_price_scan_history.sql"
+    },
+    {
+      "table": "price_scan_runs",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261014110000_price_intel_pipeline.sql"
+    },
+    {
+      "table": "price_scan_sources",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261005220000_price_scan_pipeline.sql"
+    },
+    {
+      "table": "price_submissions",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261004150000_feedback_and_price_submissions.sql"
+    },
+    {
+      "table": "pro_categories",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260821000000_phase25_pro_connect.sql"
+    },
+    {
+      "table": "pro_category_merges",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261112193000_pro_category_duplicate_cleanup.sql"
+    },
+    {
+      "table": "pro_conversations",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260821000000_phase25_pro_connect.sql"
+    },
+    {
+      "table": "pro_credential_events",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261025090000_pro_credentials_phase2.sql"
+    },
+    {
+      "table": "pro_credentials",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "profile_id"
+      ],
+      "createdIn": "20260821000001_phase26_verification_system.sql"
+    },
+    {
+      "table": "pro_locations",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260821000000_phase25_pro_connect.sql"
+    },
+    {
+      "table": "pro_messages",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260821000000_phase25_pro_connect.sql"
+    },
+    {
+      "table": "pro_mobile_otp_log",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "profile_id"
+      ],
+      "createdIn": "20260821150000_phase31_channel_verification_gating.sql"
+    },
+    {
+      "table": "pro_nin_verification_log",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "profile_id"
+      ],
+      "createdIn": "20260821150000_phase31_channel_verification_gating.sql"
+    },
+    {
+      "table": "pro_portfolio_items",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "profile_id"
+      ],
+      "createdIn": "20260821000000_phase25_pro_connect.sql"
+    },
+    {
+      "table": "pro_profile_category_moves",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "profile_id"
+      ],
+      "createdIn": "20261112193000_pro_category_duplicate_cleanup.sql"
+    },
+    {
+      "table": "pro_profile_locations",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "profile_id"
+      ],
+      "createdIn": "20260821000000_phase25_pro_connect.sql"
+    },
+    {
+      "table": "pro_profile_services",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "profile_id"
+      ],
+      "createdIn": "20260821000000_phase25_pro_connect.sql"
+    },
+    {
+      "table": "pro_profiles",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260821000000_phase25_pro_connect.sql"
+    },
+    {
+      "table": "pro_reports",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260821000000_phase25_pro_connect.sql"
+    },
+    {
+      "table": "pro_reviews",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260821000000_phase25_pro_connect.sql"
+    },
+    {
+      "table": "pro_services",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260821000000_phase25_pro_connect.sql"
+    },
+    {
+      "table": "pro_settings",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260821000001_phase26_verification_system.sql"
+    },
+    {
+      "table": "pro_verification_documents",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 5,
+      "userScoped": true,
+      "ownerColumns": [
+        "profile_id"
+      ],
+      "createdIn": "20260821000001_phase26_verification_system.sql"
+    },
+    {
+      "table": "pro_verification_logs",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "profile_id"
+      ],
+      "createdIn": "20260821000000_phase25_pro_connect.sql"
+    },
+    {
+      "table": "pro_verification_requests",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "profile_id"
+      ],
+      "createdIn": "20260821000001_phase26_verification_system.sql"
+    },
+    {
+      "table": "procurement_events",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261025150000_procurement_state_model.sql"
+    },
+    {
+      "table": "procurement_records",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261025150000_procurement_state_model.sql"
+    },
+    {
+      "table": "product_category_merges",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261112213000_product_category_duplicate_cleanup.sql"
+    },
+    {
+      "table": "product_category_moves",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261112213000_product_category_duplicate_cleanup.sql"
+    },
+    {
+      "table": "product_update_deliveries",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261105103000_product_updates_digest.sql"
+    },
+    {
+      "table": "product_updates",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261105103000_product_updates_digest.sql"
+    },
+    {
+      "table": "product_updates_digest_tokens",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261105103000_product_updates_digest.sql"
+    },
+    {
+      "table": "profiles",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260726165930_phase2_foundation.sql"
+    },
+    {
+      "table": "project_activity",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031093000_diaspora_site_tracker.sql"
+    },
+    {
+      "table": "project_agent_actions",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260907190000_phase6_stage6_prepared_actions.sql"
+    },
+    {
+      "table": "project_agent_activity",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260907144000_phase6_stage1_project_agent.sql"
+    },
+    {
+      "table": "project_agent_alerts",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260907234000_phase6_stage9_proactive_monitoring.sql"
+    },
+    {
+      "table": "project_agent_approvals",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260907190000_phase6_stage6_prepared_actions.sql"
+    },
+    {
+      "table": "project_agent_memory",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260907144000_phase6_stage1_project_agent.sql"
+    },
+    {
+      "table": "project_agent_sessions",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260907144000_phase6_stage1_project_agent.sql"
+    },
+    {
+      "table": "project_agent_state_baselines",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260907233000_phase6_stage8_change_detection.sql"
+    },
+    {
+      "table": "project_attachments",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260817100000_phase5_contractor_experience.sql"
+    },
+    {
+      "table": "project_calculations",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260828200000_phase56_project_intelligence.sql"
+    },
+    {
+      "table": "project_estimate_revisions",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by",
+        "user_id"
+      ],
+      "createdIn": "20261031190001_intelligence_dashboard.sql"
+    },
+    {
+      "table": "project_expenses",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261015390000_project_expenses.sql"
+    },
+    {
+      "table": "project_folders",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260821090000_phase22_template_crm_analytics.sql"
+    },
+    {
+      "table": "project_imagery",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261017120000_project_imagery.sql"
+    },
+    {
+      "table": "project_invitations",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031093000_diaspora_site_tracker.sql"
+    },
+    {
+      "table": "project_invoices",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261109210000_project_invoices_payments.sql"
+    },
+    {
+      "table": "project_labour_plan",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260817100000_phase5_contractor_experience.sql"
+    },
+    {
+      "table": "project_material_deliveries",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261031093000_diaspora_site_tracker.sql"
+    },
+    {
+      "table": "project_members",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261031093000_diaspora_site_tracker.sql"
+    },
+    {
+      "table": "project_notifications",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261031093000_diaspora_site_tracker.sql"
+    },
+    {
+      "table": "project_outcomes",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261017130000_project_outcomes.sql"
+    },
+    {
+      "table": "project_passes",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261202120000_project_passes.sql"
+    },
+    {
+      "table": "project_payments",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261109210000_project_invoices_payments.sql"
+    },
+    {
+      "table": "project_predictive_analyses",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260907130000_phase4_predictive_intelligence.sql"
+    },
+    {
+      "table": "project_progress_stages",
+      "rls": true,
+      "policies": 7,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260828200000_phase56_project_intelligence.sql"
+    },
+    {
+      "table": "project_quotations",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260817100000_phase5_contractor_experience.sql"
+    },
+    {
+      "table": "project_rooms",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260817100000_phase5_contractor_experience.sql"
+    },
+    {
+      "table": "project_shopping_list",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260817100000_phase5_contractor_experience.sql"
+    },
+    {
+      "table": "project_site_locations",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261016100000_project_site_locations.sql"
+    },
+    {
+      "table": "project_site_logs",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261017000000_enterprise_workspaces_rbac.sql"
+    },
+    {
+      "table": "project_sites",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261031090000_site_intelligence.sql"
+    },
+    {
+      "table": "project_stage_templates",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260828200000_phase56_project_intelligence.sql"
+    },
+    {
+      "table": "project_takeoffs",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261110020000_project_takeoffs.sql"
+    },
+    {
+      "table": "project_timelines",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260817100000_phase5_contractor_experience.sql"
+    },
+    {
+      "table": "project_versions",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260817100000_phase5_contractor_experience.sql"
+    },
+    {
+      "table": "properties",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260906000000_phase43_properties.sql"
+    },
+    {
+      "table": "purchase_orders",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261027200000_merchant_punchout_rfq.sql"
+    },
+    {
+      "table": "push_subscriptions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260821030000_phase27_push_notifications.sql"
+    },
+    {
+      "table": "quotation_settings",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260817100000_phase5_contractor_experience.sql"
+    },
+    {
+      "table": "recently_viewed_colors",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260728094722_phase8_tables_and_policies.sql"
+    },
+    {
+      "table": "regional_cost_indices",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261003060000_regional_cost_engine.sql"
+    },
+    {
+      "table": "regional_site_profiles",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031090000_site_intelligence.sql"
+    },
+    {
+      "table": "registration_countries",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261124160000_identity_rules_and_country_source.sql"
+    },
+    {
+      "table": "release_notices",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261120100000_release_notices.sql"
+    },
+    {
+      "table": "reward_catalogue",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825040000_phase40_credits_rewards.sql"
+    },
+    {
+      "table": "reward_events",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260825040000_phase40_credits_rewards.sql"
+    },
+    {
+      "table": "reward_redemptions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260825040000_phase40_credits_rewards.sql"
+    },
+    {
+      "table": "reward_settings",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825040000_phase40_credits_rewards.sql"
+    },
+    {
+      "table": "rewarded_ad_credit_config",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825140000_frelux_credits_rewarded_ads_system.sql"
+    },
+    {
+      "table": "rewarded_ad_credit_events",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260825140000_frelux_credits_rewarded_ads_system.sql"
+    },
+    {
+      "table": "rewarded_ad_events",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260803072141_phase13_screeding_mix_and_rewarded_access.sql"
+    },
+    {
+      "table": "rewarded_feature_config",
+      "rls": true,
+      "policies": 7,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260803075924_phase15_ad_management_system.sql"
+    },
+    {
+      "table": "rewarded_tool_config",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260803072141_phase13_screeding_mix_and_rewarded_access.sql"
+    },
+    {
+      "table": "rewarded_unlock_log",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260803072141_phase13_screeding_mix_and_rewarded_access.sql"
+    },
+    {
+      "table": "rfq_quotes",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261027200000_merchant_punchout_rfq.sql"
+    },
+    {
+      "table": "rfq_records",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261027200000_merchant_punchout_rfq.sql"
+    },
+    {
+      "table": "roof_view_config",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825010000_phase43_roof_view.sql"
+    },
+    {
+      "table": "saved_estimate_allowances",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261119090000_saved_estimate_allowance.sql"
+    },
+    {
+      "table": "screeding_materials",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260728081744_phase7_screeding_materials.sql"
+    },
+    {
+      "table": "screeding_mix_config",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260803072141_phase13_screeding_mix_and_rewarded_access.sql"
+    },
+    {
+      "table": "screeding_system_config",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260903120000_screeding_material_systems.sql"
+    },
+    {
+      "table": "security_grant_findings",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261101040000_privileged_grant_monitor.sql"
+    },
+    {
+      "table": "security_posture_reviews",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261021210000_security_posture_reviews.sql"
+    },
+    {
+      "table": "semantic_graph_edges",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260920100000_archie_semantic_graph_engine.sql"
+    },
+    {
+      "table": "semantic_graph_imports",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260920100000_archie_semantic_graph_engine.sql"
+    },
+    {
+      "table": "semantic_graph_nodes",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260920100000_archie_semantic_graph_engine.sql"
+    },
+    {
+      "table": "seo_page_settings",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260822180000_phase38b_location_seo.sql"
+    },
+    {
+      "table": "settlement_fx_config",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261024210001_settlement_fx_config.sql"
+    },
+    {
+      "table": "shareable_links",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260729084027_phase9_production_tables.sql"
+    },
+    {
+      "table": "signup_digest_tokens",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261008140000_welcome_email_and_signup_digest.sql"
+    },
+    {
+      "table": "site_branding",
+      "rls": true,
+      "policies": 7,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260803074143_phase14_site_branding.sql"
+    },
+    {
+      "table": "site_health_probes",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261029030000_translations_service_role_and_sitemap_quality.sql"
+    },
+    {
+      "table": "site_intelligence_audit",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031090000_site_intelligence.sql"
+    },
+    {
+      "table": "site_settings",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260726165930_phase2_foundation.sql"
+    },
+    {
+      "table": "site_testimonials",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261010139999_site_testimonials_base.sql"
+    },
+    {
+      "table": "soil_classifications",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031090000_site_intelligence.sql"
+    },
+    {
+      "table": "solar_component_prices",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261005070000_solar_pv_estimator.sql"
+    },
+    {
+      "table": "solar_panel_models",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261005070000_solar_pv_estimator.sql"
+    },
+    {
+      "table": "subscription_checkout_quotes",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261029170000_usd_subscription_pricing.sql"
+    },
+    {
+      "table": "subscription_currency_policy",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261112260000_subscription_price_reconciliation.sql"
+    },
+    {
+      "table": "subscription_local_prices",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261029183000_subscription_local_prices.sql"
+    },
+    {
+      "table": "subscription_plan_prices",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260911090001_subscription_pricing_guard.sql"
+    },
+    {
+      "table": "subscription_price_audit",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261112260000_subscription_price_reconciliation.sql"
+    },
+    {
+      "table": "subscription_purchases",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261009180000_subscription_purchase_ledger.sql"
+    },
+    {
+      "table": "subscription_tier_configs",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261121090000_subscription_tier_configs_and_settings.sql"
+    },
+    {
+      "table": "supplier_audit_log",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031160001_supplier_network.sql"
+    },
+    {
+      "table": "supplier_bills",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261117170000_supplier_bills.sql"
+    },
+    {
+      "table": "supplier_delivery_zones",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031160001_supplier_network.sql"
+    },
+    {
+      "table": "supplier_inventory_items",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261016040000_hybrid_pricing_systems.sql"
+    },
+    {
+      "table": "supplier_plans",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031160001_supplier_network.sql"
+    },
+    {
+      "table": "supplier_profiles",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261016040000_hybrid_pricing_systems.sql"
+    },
+    {
+      "table": "supplier_verification_events",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031160001_supplier_network.sql"
+    },
+    {
+      "table": "surface_assessments",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260828200000_phase56_project_intelligence.sql"
+    },
+    {
+      "table": "system_health_checks",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825100000_error_monitoring_system.sql"
+    },
+    {
+      "table": "tax_catalog",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261017160000_tax_fx_engine4.sql"
+    },
+    {
+      "table": "tax_jurisdiction_rules",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261024180001_tax_jurisdiction_rules.sql"
+    },
+    {
+      "table": "tax_rule_audit",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261112290000_tax_rule_integrity.sql"
+    },
+    {
+      "table": "tax_rule_validations",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261024220001_tax_rule_validations.sql"
+    },
+    {
+      "table": "thermal_finish_factors",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261004070000_heat_comfort_engine.sql"
+    },
+    {
+      "table": "tile_materials",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260801103429_phase12_pop_tile_ai_learn.sql"
+    },
+    {
+      "table": "tile_sizes",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260801103429_phase12_pop_tile_ai_learn.sql"
+    },
+    {
+      "table": "timeline_templates",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260817100000_phase5_contractor_experience.sql"
+    },
+    {
+      "table": "token_purchase_config",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260905133000_token_purchase.sql"
+    },
+    {
+      "table": "token_purchase_packs",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261016060000_token_purchase_packs.sql"
+    },
+    {
+      "table": "token_purchase_prices",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261008170000_token_purchase_international.sql"
+    },
+    {
+      "table": "token_purchases",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260905133000_token_purchase.sql"
+    },
+    {
+      "table": "tool_faq_articles",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261031770000_tool_faq_articles.sql"
+    },
+    {
+      "table": "user_collection_items",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260728094722_phase8_tables_and_policies.sql"
+    },
+    {
+      "table": "user_collections",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260728094722_phase8_tables_and_policies.sql"
+    },
+    {
+      "table": "user_favorites",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260728094722_phase8_tables_and_policies.sql"
+    },
+    {
+      "table": "user_market_preferences",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 5,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260824160000_phase40_international_architecture.sql"
+    },
+    {
+      "table": "user_mission_progress",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260825040000_phase40_credits_rewards.sql"
+    },
+    {
+      "table": "user_paid_status",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 6,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260727103029_phase6_auth_ai_usage_foundation.sql"
+    },
+    {
+      "table": "user_projects",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260728094722_phase8_tables_and_policies.sql"
+    },
+    {
+      "table": "user_roles",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260918140000_reconcile_out_of_band_tables.sql"
+    },
+    {
+      "table": "user_settings",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261030213001_user_settings.sql"
+    },
+    {
+      "table": "vendor_price_locks",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261119121000_vendor_price_locks.sql"
+    },
+    {
+      "table": "wallfin_labour_rates",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261007140000_wallfin_international_wall_systems.sql"
+    },
+    {
+      "table": "warranty_records",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 2,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261004060000_warranty_dispute_engine.sql"
+    },
+    {
+      "table": "weather_cache",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260817100000_phase5_contractor_experience.sql"
+    },
+    {
+      "table": "web_vitals",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261113160000_web_vitals.sql"
+    },
+    {
+      "table": "weekly_missions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260825040000_phase40_credits_rewards.sql"
+    },
+    {
+      "table": "withholding_rules",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261017160000_tax_fx_engine4.sql"
+    },
+    {
+      "table": "work_calendars",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261025140000_work_calendars.sql"
+    },
+    {
+      "table": "worker_channel_categories",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260821140000_phase30_worker_channels.sql"
+    },
+    {
+      "table": "worker_channel_members",
+      "rls": true,
+      "policies": 6,
+      "scopedPolicies": 6,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260821140000_phase30_worker_channels.sql"
+    },
+    {
+      "table": "worker_channel_messages",
+      "rls": true,
+      "policies": 5,
+      "scopedPolicies": 5,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260821140000_phase30_worker_channels.sql"
+    },
+    {
+      "table": "worker_channel_reactions",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20260821140000_phase30_worker_channels.sql"
+    },
+    {
+      "table": "worker_channels",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20260821140000_phase30_worker_channels.sql"
+    },
+    {
+      "table": "worker_moderation_config",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260821140000_phase30_worker_channels.sql"
+    },
+    {
+      "table": "worker_moderation_log",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260821140000_phase30_worker_channels.sql"
+    },
+    {
+      "table": "worker_reports",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20260821150000_phase31_channel_verification_gating.sql"
+    },
+    {
+      "table": "worker_safety_settings",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261112170000_worker_safety_rules.sql"
+    },
+    {
+      "table": "workflow_attachments",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 0,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261016030000_workflow_attachments.sql"
+    },
+    {
+      "table": "workflow_documents",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261015410000_workflow_rfi_submittals_co.sql"
+    },
+    {
+      "table": "workflow_events",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261015410000_workflow_rfi_submittals_co.sql"
+    },
+    {
+      "table": "workflow_notify_log",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261015440000_workflow_notify.sql"
+    },
+    {
+      "table": "workflow_participants",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261016020000_workflow_participants.sql"
+    },
+    {
+      "table": "workflow_push_log",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261015450000_workflow_push.sql"
+    },
+    {
+      "table": "workflow_push_subscriptions",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261015450000_workflow_push.sql"
+    },
+    {
+      "table": "workflow_revisions",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 2,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261015410000_workflow_rfi_submittals_co.sql"
+    },
+    {
+      "table": "workspace_activity_logs",
+      "rls": true,
+      "policies": 2,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261017000000_enterprise_workspaces_rbac.sql"
+    },
+    {
+      "table": "workspace_invitations",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261017000000_enterprise_workspaces_rbac.sql"
+    },
+    {
+      "table": "workspace_members",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261017000000_enterprise_workspaces_rbac.sql"
+    },
+    {
+      "table": "workspaces",
+      "rls": true,
+      "policies": 4,
+      "scopedPolicies": 4,
+      "userScoped": true,
+      "ownerColumns": [
+        "owner_id"
+      ],
+      "createdIn": "20261017000000_enterprise_workspaces_rbac.sql"
+    }
+  ]
+}
