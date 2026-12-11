@@ -44,14 +44,21 @@ describe("template to plan coverage", () => {
     expect(drifted).toEqual([]);
   });
 
-  it("gives a three bedroom duplex a three bedroom duplex plan", () => {
-    const preset = getBuildingPresets("EG").find(
-      (candidate) => candidate.id === "na-3br-duplex",
+  it("gives a four bedroom duplex a four bedroom plan", () => {
+    const preset = getBuildingPresets("NG").find(
+      (candidate) => candidate.id === "wa-4br-duplex",
     )!;
     const programme = programmeForPreset(preset)!;
-    expect(programme.bedrooms).toBe(3);
-    // Two storeys, as a duplex is: not the single storey bungalow.
-    expect(programme.key).toBe("3br-duplex");
+    expect(programme.bedrooms).toBe(4);
+    // Two storeys, as a duplex is: not the single storey four bedroom bungalow.
+    expect(programme.key).not.toBe("4br-bungalow");
+  });
+
+  it("gives a detached house the semi-detached plans, not the terraced ones", () => {
+    const preset = getBuildingPresets("GB").find(
+      (candidate) => candidate.id === "uk-4br-detached",
+    )!;
+    expect(programmeForPreset(preset)?.key).toBe("4br-semi-detached");
   });
 
   it("gives a block of flats the plan of one flat", () => {
@@ -60,6 +67,13 @@ describe("template to plan coverage", () => {
     )!;
     expect(isMultiUnitPreset(preset)).toBe(true);
     expect(programmeForPreset(preset)?.key).toBe("2br-apartment");
+  });
+
+  it("gives a commercial template a commercial plan", () => {
+    const preset = getBuildingPresets("NG").find(
+      (candidate) => candidate.id === "wa-shop-unit",
+    )!;
+    expect(programmeForPreset(preset)?.key).toBe("shop-unit");
   });
 
   it("reads a block of dwellings as multi-unit even without a units field", () => {

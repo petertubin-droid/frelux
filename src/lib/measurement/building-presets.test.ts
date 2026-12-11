@@ -84,29 +84,32 @@ describe("building presets — market coverage", () => {
     }
   });
 
-  it("offers a full range of one to three bedroom homes in every market (owner directive)", () => {
+  it("offers 20 or more building types in every market (owner directive)", () => {
     for (const code of ALL_32_MARKETS) {
       const presets = getBuildingPresets(code);
       expect(
         presets.length,
         `${code} has only ${presets.length} presets`,
-      ).toBeGreaterThanOrEqual(12);
-      for (const bedrooms of [1, 2, 3]) {
-        expect(
-          presets.some((p) => p.bedrooms === bedrooms),
-          `${code} has no ${bedrooms} bedroom home`,
-        ).toBe(true);
-      }
+      ).toBeGreaterThanOrEqual(20);
     }
   });
 
-  it("offers only residential homes of one to three bedrooms", () => {
+  it("covers residential and commercial buildings in every market", () => {
     for (const code of ALL_32_MARKETS) {
-      for (const preset of getBuildingPresets(code)) {
-        expect(preset.category ?? "residential", preset.id).toBe("residential");
-        expect(preset.residential, preset.id).not.toBe(false);
-        expect(preset.bedrooms, preset.id).toBeGreaterThanOrEqual(1);
-        expect(preset.bedrooms, preset.id).toBeLessThanOrEqual(3);
+      const presets = getBuildingPresets(code);
+      const categories = new Set(
+        presets.map((p) => p.category ?? "residential"),
+      );
+      for (const needed of [
+        "residential",
+        "commercial",
+        "institutional",
+        "industrial",
+      ] as const) {
+        expect(
+          categories.has(needed),
+          `${code} has no ${needed} building type`,
+        ).toBe(true);
       }
     }
   });
@@ -165,8 +168,8 @@ describe("building presets — per-market house types", () => {
     const labels = getBuildingPresets("NG").map((p) => p.label);
     expect(labels).toContain("2 Bedroom Bungalow");
     expect(labels).toContain("3 Bedroom Bungalow");
-    expect(labels).toContain("2 Bedroom Duplex");
-    expect(labels).toContain("3 Bedroom Duplex");
+    expect(labels).toContain("4 Bedroom Duplex");
+    expect(labels).toContain("5 Bedroom Duplex");
   });
 
   it("gives the US North American house stock", () => {
@@ -428,7 +431,7 @@ describe("presetFootprint", () => {
   });
 
   it("derives two-storey geometry and staircase for duplexes", () => {
-    const preset = findBuildingPreset("NG", "wa-3br-duplex")!;
+    const preset = findBuildingPreset("NG", "wa-4br-duplex")!;
     const fp = presetFootprint(preset);
     expect(fp.storeys).toBe(2);
     expect(fp.buildingType).toBe("duplex");
@@ -442,6 +445,17 @@ describe("presetFootprint", () => {
       fp.floorAreaM2,
       0,
     );
-    expect(fp.bedroomCount).toBe(3);
+    expect(fp.bedroomCount).toBe(4);
+  });
+
+  it("derives commercial characteristics for commercial presets", () => {
+    const presets = getBuildingPresets("NG");
+    const preset = presets.find(
+      (p) => p.category === "commercial" || p.residential === false,
+    )!;
+    const fp = presetFootprint(preset);
+    expect(["office", "shop"]).toContain(fp.buildingType);
+    expect(fp.roofType).toBe("gable");
+    expect(fp.roofPitchDeg).toBe(15);
   });
 });

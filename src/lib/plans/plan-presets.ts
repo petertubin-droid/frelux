@@ -373,8 +373,13 @@ function arrangeHouse(
         room.name = "Lobby";
 
   // An ante room is a lobby that serves a run of bedrooms, and every house
-  // enters through one.
-  if (tier !== "economy" && programme.bedrooms > 0)
+  // enters through one. A studio is a single room, so an ante room there is a
+  // corridor with a bed in it.
+  if (
+    tier !== "economy" &&
+    programme.bedrooms > 0 &&
+    programme.key !== "studio"
+  )
     out.push(make("Ante Room", "corridor", 3.0, 2.6, { doors: 1 }));
 
   if (profile.storeys <= 1) return out;

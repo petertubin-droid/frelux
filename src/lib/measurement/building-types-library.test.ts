@@ -34,7 +34,7 @@ describe("building type library", () => {
   });
 
   it("computes floor and wall area from the room schedule", () => {
-    const type = findBuildingTypeProgramme("3br-bungalow");
+    const type = findBuildingTypeProgramme("4br-bungalow");
     expect(type).toBeDefined();
     if (!type) return;
 
@@ -59,10 +59,10 @@ describe("building type library", () => {
   });
 
   it("summarises a type for its page and its prerendered metadata", () => {
-    const summary = buildingTypeProgrammeSummary("2br-duplex");
+    const summary = buildingTypeProgrammeSummary("office-suite");
     expect(summary).not.toBeNull();
-    expect(summary?.path).toBe("/building-types/2br-duplex");
-    expect(summary?.title).toContain("2 Bedroom Duplex");
+    expect(summary?.path).toBe("/building-types/office-suite");
+    expect(summary?.title).toContain("Office Suite");
     expect(summary?.description.length).toBeLessThanOrEqual(160);
     expect(summary?.spaces).toBeGreaterThan(0);
     expect(buildingTypeProgrammeSummary("not-a-building")).toBeNull();

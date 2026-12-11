@@ -15,7 +15,7 @@ import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-sche
 import { PRESET_MARKET_CODES } from "@/lib/measurement/building-presets";
 
 const markets = PRESET_MARKET_CODES;
-const SAMPLE_TYPES = ["1br-apartment", "2br-bungalow", "3br-duplex", "3br-terrace"];
+const SAMPLE_TYPES = ["2br-bungalow", "3br-duplex", "office-suite", "warehouse"];
 
 describe("plan to calculator handoff", () => {
   it("prices the same floor area the plan draws, in every market", () => {

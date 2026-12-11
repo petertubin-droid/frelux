@@ -31,13 +31,11 @@ const find = (placed: PlacedRoom[], test: (type: string) => boolean) =>
 
 describe("kitchen, dining and living", () => {
   it("has residential plans with kitchens to check", () => {
-    // Every plan is a one to three bedroom home, so every plan has a kitchen.
-    expect(plans.length).toBeGreaterThanOrEqual(36);
     expect(
       plans.filter(({ plan }) =>
         plan.geometry.placed.some((room) => room.room.spaceType === "kitchen"),
       ).length,
-    ).toBe(plans.length);
+    ).toBeGreaterThan(100);
   });
 
   it("puts the kitchen against the dining room, or the living room when there is no dining", () => {

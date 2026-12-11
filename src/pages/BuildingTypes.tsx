@@ -29,7 +29,7 @@ const CATEGORY_ORDER: BuildingCategory[] = [
 
 const CATEGORY_INTRO: Record<BuildingCategory, string> = {
   residential:
-    "Homes of one to three bedrooms: bungalows, duplexes, terraces, apartments, a maisonette and a penthouse.",
+    "Houses and flats from a single room studio to a six bedroom mansion, including bungalows, duplexes, terraces, townhouses and apartments.",
   commercial:
     "Shops, supermarkets, showrooms, pharmacies, offices and mixed use blocks measured the way a fit out is actually priced.",
   hospitality:
@@ -64,7 +64,7 @@ export default function BuildingTypes() {
   useSeo({
     title: "Building Types: Room Schedules, Floor and Wall Areas | FRELUX",
     description:
-      "One to three bedroom homes: bungalows, duplexes, terraces, apartments, a maisonette and a penthouse, each with a room schedule and floor and wall areas.",
+      "Every building type the FRELUX construction calculators understand, from studio flats and bungalows to supermarkets, hospitals and warehouses. Each type lists its room schedule with length, width, height and the floor and wall area it produces.",
     canonicalPath: "/building-types",
   });
 
@@ -97,7 +97,7 @@ export default function BuildingTypes() {
       <PageHeader
         eyebrow="Building library"
         title="Building types"
-        subtitle="Room schedules for one to three bedroom homes. Pick a type, check the rooms, then estimate paint, screeding, tiles, POP ceiling or finishes for that building."
+        subtitle="Room schedules for residential, commercial and industrial buildings. Pick a type, check the rooms, then estimate paint, screeding, tiles, POP ceiling or finishes for that building."
         breadcrumbs={[
           { label: "Home", path: "/" },
           { label: "Building types", path: "/building-types" },

@@ -163,12 +163,12 @@ export const buildingTypeRoutes = [
     path: "/building-types",
     title: "Building Types: Room Schedules, Floor and Wall Areas | FRELUX",
     description:
-      "One to three bedroom homes: bungalows, duplexes, terraces, apartments, a maisonette and a penthouse, each with a room schedule and floor and wall areas.",
+      "Every building type the FRELUX construction calculators understand, from studio flats and bungalows to supermarkets, hospitals and warehouses. Each type lists its room schedule with length, width, height and the floor and wall area it produces.",
     priority: "0.9",
     changefreq: "monthly",
     content:
       `<h1>Building types</h1>` +
-      `<p>${BUILDING_TYPE_CATALOGUE.length} one to three bedroom home types with full room schedules. Each type carries length, width and height for every room, so the calculators measure walls and floors the way the building is laid out. Sizes scale to the market you select. Every type carries six design plans, two economy, two standard and two luxury, each with its own floor plan drawing and a whole-building price.</p>` +
+      `<p>${BUILDING_TYPE_CATALOGUE.length} building types with full room schedules for residential, commercial, hospitality, institutional and industrial buildings. Each type carries length, width and height for every room, so the calculators measure walls and floors the way the building is laid out. Sizes scale to the market you select. Every type carries six design plans, two economy, two standard and two luxury, each with its own floor plan drawing and a whole-building price.</p>` +
       BUILDING_TYPE_CATALOGUE.map(
         (type) =>
           `<h2>${BUILDING_CATEGORY_LABELS[type.category]}</h2>` +
