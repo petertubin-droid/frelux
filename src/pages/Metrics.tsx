@@ -3,13 +3,14 @@ import Container from "@/components/ui/Container";
 import PageHeader from "@/components/ui/PageHeader";
 import { SITE_URL } from "@/lib/seo";
 import { useLanguage } from "@/lib/i18n";
+import { TOOLS_SHIPPED } from "@/config/tool-count";
 
 /**
  * Public platform metrics - real, verifiable numbers, no vanity
  * inflation. Update the constants after each release (they are the
  * same numbers CI validates).
  */
-const TOOLS_SHIPPED = 45; // calculators + construction tools (Oct 2026)
+
 const TESTS_PASSING = 6627; // vitest suite, verified 2026-10-04
 const TEST_FILES = 764;
 const REPO = "petertubin-droid/frelux";
