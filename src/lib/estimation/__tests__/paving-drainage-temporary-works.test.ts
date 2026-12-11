@@ -48,3 +48,26 @@ describe("standalone external works quantity engines", () => {
     expect(result.safetyNotice).toContain("Quantity estimate only");
   });
 });
+
+describe("drainage bedding depth input", () => {
+  const base = {
+    marketCode: "GB",
+    runs: [{ lengthM: 20, pipeDiameterMm: 110, fallMmPerM: 12.5 }],
+  };
+  it("uses the supplied depth, including a deliberate 0", () => {
+    const at100 = calculateDrainageTakeoff(base);
+    const at30 = calculateDrainageTakeoff({ ...base, beddingDepthM: 0.03 });
+    const at0 = calculateDrainageTakeoff({ ...base, beddingDepthM: 0 });
+    expect(at30.beddingVolumeM3).toBeCloseTo(at100.beddingVolumeM3 * 0.3, 3);
+    expect(at0.beddingVolumeM3).toBe(0);
+  });
+  it("null or missing depth falls back to 100 mm", () => {
+    const missing = calculateDrainageTakeoff(base);
+    const nulled = calculateDrainageTakeoff({
+      ...base,
+      beddingDepthM: null as unknown as number,
+    });
+    expect(nulled.beddingVolumeM3).toBe(missing.beddingVolumeM3);
+    expect(missing.cautions.join(" ")).not.toMatch(/thinner than the 100 mm/);
+  });
+});

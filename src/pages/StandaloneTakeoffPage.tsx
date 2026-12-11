@@ -270,6 +270,11 @@ export default function StandaloneTakeoffPage({
     paverLength: "200",
     paverWidth: "100",
     beddingDepth: "30",
+    // Drainage keeps its own bedding fields: "beddingDepth" and "waste" are the
+    // paving page's 30 mm sand bed and 5% cutting allowance, and sharing them
+    // let the drainage page hold 30 mm while its engine used 100 mm.
+    pipeBeddingDepth: "100",
+    pipeBeddingWaste: "10",
     subbaseDepth: "150",
     spacing: "600",
     runLength: "20",
@@ -448,17 +453,17 @@ export default function StandaloneTakeoffPage({
                   },
                   {
                     rules: takeoffRules,
-                    field: "beddingDepth",
+                    field: "pipeBeddingDepth",
                     key: "default_bedding_depth_mm",
-                    fallback: 30,
+                    fallback: 100,
                     min: 0,
                     max: 500,
                   },
                   {
                     rules: takeoffRules,
-                    field: "waste",
+                    field: "pipeBeddingWaste",
                     key: "default_waste_margin_pct",
-                    fallback: 5,
+                    fallback: 10,
                     min: 0,
                     max: 50,
                   },
@@ -930,6 +935,9 @@ export default function StandaloneTakeoffPage({
           ],
           trenchWidthM: number("trenchWidth", 0.45),
           trenchDepthM: number("trenchDepth", 0.75),
+          // The bed the page shows is the bed the engine sizes.
+          beddingDepthM: number("pipeBeddingDepth", 100) / 1000,
+          beddingWastePercent: number("pipeBeddingWaste", 10),
         });
       else if (engine === "insulation") {
         // A wall is insulated between its openings, so they come off the area
@@ -1005,6 +1013,8 @@ export default function StandaloneTakeoffPage({
           "fall",
           "trenchWidth",
           "trenchDepth",
+          "pipeBeddingDepth",
+          "pipeBeddingWaste",
         ],
         septic: [
           "occupants",
@@ -1116,7 +1126,8 @@ export default function StandaloneTakeoffPage({
       ...(Array.isArray(record.assumptions)
         ? (record.assumptions as string[])
         : []),
-    ].slice(0, 6);
+      ...(Array.isArray(record.cautions) ? (record.cautions as string[]) : []),
+    ].slice(0, 8);
     return {
       title: `${title} takeoff`,
       subtitle: `Market ${marketCode} · ${lines.length} measured quantities`,
@@ -1452,7 +1463,9 @@ export default function StandaloneTakeoffPage({
                     {field("diameter", "Pipe diameter", "mm")}{" "}
                     {field("fall", "Specified fall", "mm/m")}{" "}
                     {field("trenchWidth", "Trench width")}{" "}
-                    {field("trenchDepth", "Trench depth")}
+                    {field("trenchDepth", "Trench depth")}{" "}
+                    {field("pipeBeddingDepth", "Bedding depth under pipe", "mm")}{" "}
+                    {field("pipeBeddingWaste", "Bedding waste", "%")}
                   </>
                 )}
                 {engine === "septic" && (
@@ -1615,6 +1628,30 @@ export default function StandaloneTakeoffPage({
                               aria-hidden="true"
                             />
                             <span>{notice.message}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  {/* Drainage returns its fall, trench-depth and bedding
+                      checks as cautions; the page used to drop them. */}
+                  {Array.isArray(
+                    (result as unknown as { cautions?: unknown }).cautions,
+                  ) &&
+                    (result as unknown as { cautions: string[] }).cautions
+                      .length > 0 && (
+                      <ul
+                        className="mb-5 space-y-2 rounded-xl border border-amber-300/70 bg-amber-50 p-4 text-sm text-amber-900"
+                        aria-label={t("Design cautions")}
+                      >
+                        {(
+                          result as unknown as { cautions: string[] }
+                        ).cautions.map((caution) => (
+                          <li key={caution} className="flex gap-2">
+                            <AlertTriangle
+                              className="mt-0.5 h-4 w-4 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>{caution}</span>
                           </li>
                         ))}
                       </ul>

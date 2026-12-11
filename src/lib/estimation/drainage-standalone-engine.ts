@@ -82,7 +82,13 @@ export function calculateDrainageTakeoff(
     runs.length > 0
       ? totalPipeLengthM
       : Math.max(0, Number(input.trenchLengthM) || 0);
-  const beddingDepth = Math.max(0, Number(input.beddingDepthM) || 0.1);
+  // 100 mm when not given. A typed 0 is honoured (pipe laid on a prepared
+  // trench bottom), not silently replaced by 100 mm.
+  const suppliedDepth = Number(input.beddingDepthM);
+  const beddingDepth =
+    input.beddingDepthM == null || !Number.isFinite(suppliedDepth)
+      ? 0.1
+      : Math.max(0, suppliedDepth);
   const waste = 1 + Math.max(0, input.beddingWastePercent ?? 10) / 100;
   const coverDepth = Math.max(0, Number(input.coverDepthM) || 0.75);
   // Working space either side of the pipe for a person to joint and compact.
@@ -193,6 +199,11 @@ export function calculateDrainageTakeoff(
       "Pipe diameter, gradient, capacity, material, connection and chamber spacing require project-specific hydraulic and local-code design.",
       `Trench width allows ${WORKING_SPACE_M * 1000} mm of working space each side of the pipe and depth is cover plus pipe and bedding, measured per run; it excludes battering, groundwater, shoring and swell.`,
       ...gradientCautions,
+      ...(beddingDepth < 0.1
+        ? [
+            `A ${Math.round(beddingDepth * 1000)} mm bed is thinner than the 100 mm granular bed under the pipe that is usual for flexible drain pipes (for example BS EN 1610 and Approved Document H). Confirm the bedding class with the pipe maker and the drainage design before ordering.`,
+          ]
+        : []),
     ],
   };
 }

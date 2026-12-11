@@ -14,7 +14,7 @@ export const drainageCalculatorGuide: CalculatorGuide = {
     "Enter the length of the drain run, the pipe diameter and the fall in millimetres per metre. A fall of 12.5 mm per metre is the same as a gradient of 1 in 80.",
     "Pipe is counted in 6 m stock lengths and rounded up, and the total fall over the run is shown so you can check the invert levels at each end.",
     "Inspection chambers are counted at one per 30 m of run, rounded up, so even a short run gets one. Add more where the drain changes direction or a branch joins.",
-    "Bedding is the pipe diameter plus 150 mm of granular material each side, 100 mm deep under the pipe, with 10% waste. Excavation is the trench width times its depth times the run length.",
+    "Bedding is the pipe diameter plus 150 mm of granular material each side, 100 mm deep under the pipe, with 10% waste; both the depth and the waste can be changed on the page, and a bed under 100 mm is flagged. Excavation is the trench width times its depth times the run length.",
     "If you leave the trench size blank, the calculator works it out: the pipe plus 300 mm of working space each side, and a depth of 750 mm cover plus the pipe and its bedding. If the depth you enter is shallower than that, or the fall is below the self-cleansing minimum for the pipe size, it warns you.",
   ],
   workedExample: {
