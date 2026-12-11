@@ -1,0 +1,12 @@
+{
+  // The app without its tests, for the build's type check gate (see
+  // scripts/typecheck.mjs). CI type checks the full tsconfig.app.json, tests
+  // included, in its own step.
+  "extends": "./tsconfig.app.json",
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/**/__tests__/**",
+    "src/test/**"
+  ]
+}

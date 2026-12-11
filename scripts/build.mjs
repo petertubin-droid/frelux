@@ -17,7 +17,7 @@ import os from "node:os";
 
 const steps = [
   ["verify supabase target", "node", ["scripts/verify-supabase-target.mjs"]],
-  ["typecheck", "npm", ["run", "typecheck"]],
+  ["typecheck", "npm", ["run", "typecheck:build"]],
   ["faq prerender", "npm", ["run", "faqs:prerender"]],
   ["calculator guide prerender", "npm", ["run", "guides:prerender"]],
   ["building type prerender", "npm", ["run", "buildings:prerender"]],
