@@ -18,6 +18,30 @@ import type { OcrPage, OcrWord, TextRecognizer } from "./types";
 export const OCR_LANGUAGES = ["eng"] as const;
 
 /**
+ * Where the text reader's own files live.
+ *
+ * Tesseract is three downloads: the worker script, the wasm core, and the
+ * language data. They come from the project's CDN by default, and the site's
+ * Content-Security-Policy blocked every one of them, which is why a photograph
+ * on the live site failed with a bare "could not read the drawing" while the
+ * same file worked in development, where no policy is served. The hosts are
+ * named here and allowed in netlify.toml and public/_headers, so the policy and
+ * the code cannot drift apart without the test in recognizer.test.ts failing.
+ */
+export const OCR_ASSET_HOSTS = [
+  "https://cdn.jsdelivr.net",
+  "https://tessdata.projectnaptha.com",
+] as const;
+
+/** The worker script and the wasm core both come from the same CDN package. */
+export const OCR_WORKER_PATH =
+  "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/worker.min.js";
+export const OCR_CORE_PATH =
+  "https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0";
+/** Language data. `langPath` is a folder; Tesseract appends `<lang>.traineddata.gz`. */
+export const OCR_LANG_PATH = "https://tessdata.projectnaptha.com/4.0.0";
+
+/**
  * The drawing languages a visitor can choose, each read together with English
  * because dimension text, codes and many labels are English on drawings in
  * every market. The code is the trained-data name the recogniser loads.
@@ -90,6 +114,10 @@ export interface TesseractOptions {
   lang?: string;
   /** Where the trained data lives. Defaults to the Tesseract CDN. */
   langPath?: string;
+  /** Where the worker script lives. Defaults to the Tesseract CDN. */
+  workerPath?: string;
+  /** Where the wasm core lives. Defaults to the Tesseract CDN. */
+  corePath?: string;
   /** Hard stop, so a huge photograph cannot hang a phone. */
   timeoutMs?: number;
   /** Progress from 0 to 1 with a short stage name, for the reader's progress bar. */
@@ -166,7 +194,12 @@ export function createTesseractRecognizer(
         options.lang ?? OCR_LANGUAGES[0],
         undefined,
         {
-          ...(options.langPath ? { langPath: options.langPath } : {}),
+          // Pinned rather than left to the package's own defaults: the policy
+          // allows these two hosts, and a version bump must not quietly point
+          // the reader at a third one.
+          workerPath: options.workerPath ?? OCR_WORKER_PATH,
+          corePath: options.corePath ?? OCR_CORE_PATH,
+          langPath: options.langPath ?? OCR_LANG_PATH,
           // Nothing is logged to the page console: this runs on a visitor's phone.
           logger: (message: { status?: string; progress?: number }) => {
             if (!report) return;

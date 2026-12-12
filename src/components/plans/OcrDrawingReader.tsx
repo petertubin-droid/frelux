@@ -68,6 +68,36 @@ const confidenceTone = (value: number) =>
 const fieldClass =
   "mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+/**
+ * What to tell a person whose photograph did not read.
+ *
+ * The reader is three downloads and a wasm build, so it can fail before it ever
+ * looks at the paper: a content blocker, a strict browser policy, or a phone
+ * that cannot compile WebAssembly all stop it the same way, with an error that
+ * says nothing useful. Those cases are named, because "could not read the
+ * drawing" sends someone off to retake a photograph that was never the problem.
+ */
+export function explainReadFailure(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  const detail = message.trim();
+  if (
+    /content security|refused to|violates the policy|not allowed by|importScripts|cross-origin|blocked by/i.test(
+      detail,
+    )
+  ) {
+    return "The text reader was blocked before it could start, usually by a content blocker or a strict browser setting. Turn the blocker off for this site and try again, or place the doors and windows by hand in Plan Studio.";
+  }
+  if (/wasm|webassembly|compile/i.test(detail)) {
+    return "This browser could not start the text reader's WebAssembly. A current Chrome, Safari, Edge or Firefox reads drawings; in-app browsers often do not, so open the page in the browser itself.";
+  }
+  if (/timed out|timeout/i.test(detail)) {
+    return "The read took too long to finish. A smaller, sharper photograph, cropped to the drawing, usually reads in a few seconds.";
+  }
+  return detail
+    ? `Could not read the drawing: ${detail}`
+    : "Could not read the drawing.";
+}
+
 export default function OcrDrawingReader({
   onUse,
   useLabel = "Use this plan",
@@ -160,11 +190,7 @@ export default function OcrDrawingReader({
           : null,
       );
     } catch (error) {
-      setStatus(
-        error instanceof Error
-          ? `Could not read the drawing: ${error.message}`
-          : "Could not read the drawing.",
-      );
+      setStatus(explainReadFailure(error));
     } finally {
       setBusy(false);
       setProgress(null);
