@@ -14,14 +14,7 @@
  * engines, where the same rooms are what the calculators price.
  */
 
-import {
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -443,22 +436,14 @@ export default function PlanStudio() {
    * published plan. This is the proof the editor is not a picture: the floor
    * area and wall areas below come from the takeoff schedule, not from the page.
    */
-  /**
-   * The drawing is what the visitor is looking at while they type, so the
-   * engines read a deferred copy of it. React renders the keystroke at once and
-   * runs the takeoff and the cost when the browser is free, which is the
-   * difference between a dimension that follows the finger and one that stalls
-   * on every digit.
-   */
-  const deferredDocument = useDeferredValue(document);
   const engineTotals = useMemo(() => {
-    if (deferredDocument.rooms.length === 0) return null;
+    if (document.rooms.length === 0) return null;
     try {
       const schedule = draftsToSchedule(
-        documentToRoomDrafts(deferredDocument),
+        documentToRoomDrafts(document),
         "meters",
         {
-          label: deferredDocument.name,
+          label: document.name,
           marketCode,
         },
       );
@@ -466,7 +451,7 @@ export default function PlanStudio() {
     } catch {
       return null;
     }
-  }, [deferredDocument, marketCode]);
+  }, [document, marketCode]);
 
   /**
    * What the drawing costs, from the engine that prices a building.
@@ -478,8 +463,8 @@ export default function PlanStudio() {
    * printing naira in dollars.
    */
   const cost = useMemo(
-    () => planCost(deferredDocument, marketCode),
-    [deferredDocument, marketCode],
+    () => planCost(document, marketCode),
+    [document, marketCode],
   );
   const walls = useMemo(() => wallsOf(document), [document]);
 
