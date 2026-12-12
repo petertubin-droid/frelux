@@ -1,3 +1,4 @@
+import { ceilCount } from "./rounding";
 /**
  * Scaffolding quantities from the face it covers.
  *
@@ -88,8 +89,8 @@ export function scaffold(input: ScaffoldingInput): ScaffoldingResult {
     "Tie spacing",
   );
 
-  const lifts = Math.ceil(height / lift);
-  const bays = Math.ceil(perimeter / bay);
+  const lifts = ceilCount(height / lift);
+  const bays = ceilCount(perimeter / bay);
   const standards = 2 * (bays + 1);
   // A ledger spans between two standards, so a row of bays needs one tube per
   // bay, and there are two rows (inner and outer) at every lift. Counting one
@@ -101,7 +102,7 @@ export function scaffold(input: ScaffoldingInput): ScaffoldingResult {
   const transoms = (bays + 1) * lifts;
   const boards = lifts * bays * boardsPerBay;
   const ties =
-    Math.ceil(perimeter / tieSpacing) * Math.ceil(height / tieSpacing);
+    ceilCount(perimeter / tieSpacing) * ceilCount(height / tieSpacing);
   const area = perimeter * height;
 
   const rate = input.hire_rate_per_m2_week;

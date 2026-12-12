@@ -19,6 +19,7 @@ import TypologyAssemblyComparison, {
   TYPOLOGY_COMPARISON_CONFIG,
 } from "@/pages/TypologyAssemblyComparison";
 import AirConditioningLoad, {
+  COOLING_EXAMPLE_SITE_DATA,
   COOLING_LOAD_CONFIG,
 } from "@/pages/AirConditioningLoad";
 import { specialistBoqCsv } from "@/components/tools/specialist/boq-csv";
@@ -87,6 +88,7 @@ export const SPECIALIST_PAGES: [string, ComponentType, AnyConfig][] = [
  */
 const SITE_DATA_EXAMPLES: Record<string, Record<string, string>> = {
   [STORMWATER_CONFIG.route]: { ...STORMWATER_EXAMPLE_SITE_DATA },
+  [COOLING_LOAD_CONFIG.route]: { ...COOLING_EXAMPLE_SITE_DATA },
 };
 
 const filledValues = (c: AnyConfig) => ({
@@ -101,7 +103,9 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Types the example site figures into the rendered page. */
 export function fillSiteData(c: AnyConfig) {
-  for (const [key, value] of Object.entries(SITE_DATA_EXAMPLES[c.route] ?? {})) {
+  for (const [key, value] of Object.entries(
+    SITE_DATA_EXAMPLES[c.route] ?? {},
+  )) {
     const field = c.groups.flatMap((g) => g.fields).find((f) => f.key === key);
     if (!field) throw new Error(`no field ${key} on ${c.route}`);
     fireEvent.change(screen.getByLabelText(new RegExp(escapeRe(field.label))), {
@@ -179,7 +183,9 @@ describe("stormwater page", () => {
 
   it("ships with no borrowed rainfall or soil figures and asks for them", () => {
     renderPage(StormwaterSoakaway);
-    expect(screen.getByLabelText(/Design rainfall intensity/)).toHaveValue(null);
+    expect(screen.getByLabelText(/Design rainfall intensity/)).toHaveValue(
+      null,
+    );
     expect(screen.getByLabelText(/Infiltration rate/)).toHaveValue(null);
     expect(screen.getByLabelText(/Rainfall depth for that storm/)).toHaveValue(
       null,
@@ -255,18 +261,43 @@ describe("stormwater page", () => {
 });
 
 describe("air conditioning load page", () => {
+  const coolingConfig = COOLING_LOAD_CONFIG as unknown as AnyConfig;
+
+  it("ships with no borrowed outdoor climate and asks for it", () => {
+    renderPage(AirConditioningLoad);
+    expect(screen.getByLabelText(/Outdoor design temperature/)).toHaveValue(
+      null,
+    );
+    expect(screen.getByLabelText(/Outdoor moisture content/)).toHaveValue(null);
+    const prompt = screen.getByTestId("awaiting-site-data");
+    expect(prompt).toHaveTextContent(/Outdoor design temperature/);
+    expect(prompt).toHaveTextContent(/Outdoor moisture content/);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Bill of quantities" }),
+    ).toBeNull();
+  });
+
   it("refuses to size without a local design temperature", () => {
     renderPage(AirConditioningLoad);
+    fillSiteData(coolingConfig);
+    expect(
+      screen.getByRole("heading", { name: "Bill of quantities" }),
+    ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Outdoor design temperature/), {
       target: { value: "" },
     });
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(screen.getByTestId("awaiting-site-data")).toHaveTextContent(
       /Outdoor design temperature/,
     );
+    expect(
+      screen.queryByRole("heading", { name: "Bill of quantities" }),
+    ).toBeNull();
   });
 
   it("needs a bigger unit when the climate is hotter", () => {
     renderPage(AirConditioningLoad);
+    fillSiteData(coolingConfig);
     expect(
       screen.getByText("Living room: split unit 24,000 BTU/h"),
     ).toBeInTheDocument();
@@ -280,6 +311,7 @@ describe("air conditioning load page", () => {
 
   it("shows where the heat comes from in each room", () => {
     renderPage(AirConditioningLoad);
+    fillSiteData(coolingConfig);
     expect(
       screen.getByText("Where the heat comes from, W"),
     ).toBeInTheDocument();

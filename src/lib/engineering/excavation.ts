@@ -1,3 +1,4 @@
+import { ceilCount } from "./rounding";
 /**
  * Excavation volumes: how much comes out of the ground, how much goes back, and
  * how much is carted away.
@@ -132,13 +133,13 @@ export function excavate(input: ExcavationInput): ExcavationResult {
     loose_volume_m3: loose,
     backfill_volume_m3: backfill,
     disposal_volume_m3: disposal,
-    loads: Math.ceil(disposal / truck),
+    loads: ceilCount(disposal / truck),
     bank_volume_yd3: bank * CUBIC_METRES_TO_CUBIC_YARDS,
     disposal_volume_yd3: disposal * CUBIC_METRES_TO_CUBIC_YARDS,
     expression:
       `${length} x ${dugWidth.toFixed(2)} x ${depth}` +
       (count === 1 ? "" : ` x ${count}`) +
       ` = ${bank.toFixed(2)} m3 bank, x (1 + ${(bulking * 100).toFixed(0)}% bulking) = ${loose.toFixed(2)} m3 loose, ` +
-      `disposal ${disposal.toFixed(2)} m3 loose in ${Math.ceil(disposal / truck)} load(s)`,
+      `disposal ${disposal.toFixed(2)} m3 loose in ${ceilCount(disposal / truck)} load(s)`,
   };
 }

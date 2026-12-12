@@ -38,8 +38,9 @@ export const COOLING_LOAD_CONFIG: SpecialistToolConfig<CoolingResult> = {
   fileSlug: "air-conditioning-load",
   defaults: {
     scalars: {
-      outdoorDesignC: "35",
-      outdoorMoistureGPerKg: "20",
+      // Local climate figures: blank until the visitor enters them.
+      outdoorDesignC: "",
+      outdoorMoistureGPerKg: "",
       indoorDesignC: "24",
       indoorMoistureGPerKg: "9.3",
       wallU: "2.0",
@@ -94,12 +95,14 @@ export const COOLING_LOAD_CONFIG: SpecialistToolConfig<CoolingResult> = {
           label: "Outdoor design temperature",
           unit: "°C",
           help: "Dry bulb at the cooling design condition. There is no global default.",
+          siteData: true,
         },
         {
           key: "outdoorMoistureGPerKg",
           label: "Outdoor moisture content",
           unit: "g/kg",
           help: "Humid tropics about 18 to 22, hot dry climates about 6 to 10.",
+          siteData: true,
         },
         { key: "indoorDesignC", label: "Indoor setpoint", unit: "°C" },
         {
@@ -295,6 +298,15 @@ export const COOLING_LOAD_CONFIG: SpecialistToolConfig<CoolingResult> = {
   scopeNote:
     "Room by room peak loads for split and multi-split units. Hourly simulation, diversity across rooms, duct design and commercial ventilation rates need a mechanical engineer.",
 };
+
+/**
+ * Figures for tests and worked examples only (a humid tropical design day).
+ * They are not a design basis anywhere and are never loaded into the form.
+ */
+export const COOLING_EXAMPLE_SITE_DATA = {
+  outdoorDesignC: "35",
+  outdoorMoistureGPerKg: "20",
+} as const;
 
 export default function AirConditioningLoad() {
   return <SpecialistToolPage config={COOLING_LOAD_CONFIG} />;

@@ -4,7 +4,12 @@ Last updated: October 31, 2026
 
 ---
 
-## Latest session: older open items (December 11, 2026)
+## Latest session: rounding and cooling climate (December 12, 2026)
+
+- **Piece counts ignore floating point noise**: added `ceilCount` / `floorCount` to `src/lib/engineering/rounding.ts` and used `ceilCount` for every count in scaffolding, excavation, site clearance, temporary works, drywall and drainage. Exact divisions used to gain a piece (16.8 m / 2.4 m bays = 7.000000000000001, so 8 bays; a 4.2 m wall at 600 mm got 9 studs instead of 8; 40.6 m of pipe in 5.8 m lengths ordered 8). Joinery, cladding and decking were already fixed in `4fe9cd39`. Regression tests: `src/lib/engineering/piece-count-rounding.test.ts` (6 of 7 fail without the fix).
+- **Air conditioning load**: outdoor design temperature and moisture now start blank and are marked `siteData`, like stormwater; the page shows the "enter your local data" prompt until both are filled. Example values (35 °C, 20 g/kg) live only in `COOLING_EXAMPLE_SITE_DATA` for tests and the guide's worked example. Guide wording and `scripts/generated/calculator-guides.mjs` updated.
+
+## Earlier session: older open items (December 11, 2026)
 
 - **Stormwater / soakaway** (`/stormwater-soakaway`): rainfall intensity, storm rainfall and infiltration rate now start blank and are marked as site data. The shared specialist page shows a neutral "enter your local data" status instead of an error or a result until they are filled. Example values live only in tests (`STORMWATER_EXAMPLE_SITE_DATA`). Added a guide (`src/content/calculator-guides/stormwater-soakaway.ts`) whose figures come from `calculateStormwater()`.
 - **Foundation punching shear**: when no column size is entered, the result is flagged `column_size_assumed`, carries a provisional warning, and the page shows an amber badge plus a note asking for the column size from the structural drawings. The green verification badge only appears with a user-supplied column size.

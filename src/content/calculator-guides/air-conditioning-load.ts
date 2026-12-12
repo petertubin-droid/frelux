@@ -4,13 +4,13 @@ import type { CalculatorGuide } from "@/components/calculators/CalculatorGuideBl
  * Guide text for the air conditioning load calculator. The worked example is
  * the engine's output for the page's example rooms and example climate
  * (35 °C, 20 g/kg outside; 24 °C, 9.3 g/kg inside). The climate figures are an
- * example only: the page and this guide both tell the user to replace them.
+ * example only: the page leaves both outdoor fields blank for local data.
  */
 export const airConditioningLoadGuide: CalculatorGuide = {
   slug: "air-conditioning-load",
   heading: "How the air conditioning load calculator works",
   howItWorks: [
-    "Enter your design climate: the outdoor temperature and moisture content at the cooling design condition your code or engineer uses, such as the 1% design day. There is no global default. The page opens with an example humid tropical climate that you should replace with local data.",
+    "Enter your design climate: the outdoor temperature and moisture content at the cooling design condition your code or engineer uses, such as the 1% design day. There is no global default, so both outdoor fields start blank and the page waits for your local figures before it sizes anything.",
     "Add one row per room that will get its own indoor unit: floor area, ceiling height, length of outside wall, window area and which way the window faces, any shading, whether the roof above is exposed, how many people use the room and the wattage of equipment in it.",
     "For each room the calculator adds up the heat coming in: through walls, roof and glass by U-value times area times temperature difference, with an allowance for sun on the outside; sun through the glass by orientation; outdoor air leaking in; and the heat given off by people, lights and equipment. Moisture from outdoor air and people is added as latent load.",
     "It adds the safety margin, 10% by default, converts watts to BTU per hour, and picks the next split unit size on sale that covers the room. A room too big for the largest size is given more than one unit and a warning.",
@@ -18,10 +18,13 @@ export const airConditioningLoadGuide: CalculatorGuide = {
   ],
   workedExample: {
     intro:
-      "The page's example: a 24 m² living room with 10 m of outside wall and 4 m² of west-facing glass, four people and 300 W of equipment, and a 14 m² bedroom with 2 m² of east glass and two people. Both have 3 m ceilings, an exposed roof and 70% shading on the glass. Example climate: 35 °C and 20 g/kg outside, 24 °C and 9.3 g/kg inside.",
+      "The page's example rooms: a 24 m² living room with 10 m of outside wall and 4 m² of west-facing glass, four people and 300 W of equipment, and a 14 m² bedroom with 2 m² of east glass and two people. Both have 3 m ceilings, an exposed roof and 70% shading on the glass. With an example humid tropical climate typed in: 35 °C and 20 g/kg outside, 24 °C and 9.3 g/kg inside.",
     steps: [
       { label: "Living room: walls, roof, glass and sun", value: "2,691 W" },
-      { label: "Living room: outdoor air, people, lights, equipment", value: "1,333 W" },
+      {
+        label: "Living room: outdoor air, people, lights, equipment",
+        value: "1,333 W",
+      },
       { label: "Living room: moisture (latent)", value: "1,508 W" },
       { label: "Living room with 10% margin", value: "6,086 W, 20,766 BTU/h" },
       { label: "Living room unit", value: "24,000 BTU/h" },

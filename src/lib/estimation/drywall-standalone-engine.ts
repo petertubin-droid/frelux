@@ -1,3 +1,4 @@
+import { ceilCount } from "@/lib/engineering/rounding";
 /**
  * FRELUX Drywall & Stud Partitioning Engine
  * Deterministic panel, framing, fastener, jointing, and insulation takeoff.
@@ -428,7 +429,7 @@ export function calculateDrywallTakeoff(
   const boardWastePercent = Math.max(0, input.wastePercent ?? 10);
   const boardSheets =
     boardSheetAreaM2 > 0
-      ? Math.ceil(
+      ? ceilCount(
           (boardAreaM2 / boardSheetAreaM2) * (1 + boardWastePercent / 100),
         )
       : 0;
@@ -440,7 +441,7 @@ export function calculateDrywallTakeoff(
   const studSpacingM = studSpacingMm / 1000;
   let studCount = 0;
   for (let wallIndex = 0; wallIndex < wallCount; wallIndex += 1) {
-    const runStuds = Math.ceil(wallLengthM / studSpacingM) + 1;
+    const runStuds = ceilCount(wallLengthM / studSpacingM) + 1;
     studCount += runStuds;
   }
   // Opening framing. A door or window in a stud wall is not just a hole: it
@@ -463,7 +464,7 @@ export function calculateDrywallTakeoff(
     0.1,
     input.trackStockLengthM ?? profile.trackStockLengthM,
   );
-  const trackStockPieces = Math.ceil(trackLinearMeters / trackStockLengthM);
+  const trackStockPieces = ceilCount(trackLinearMeters / trackStockLengthM);
 
   // A boarded ceiling hangs on furring channels at a fixed spacing, so its
   // channel run is the area divided by that spacing, plus the same waste the
@@ -478,11 +479,11 @@ export function calculateDrywallTakeoff(
     0.1,
     Number(input.channelStockLengthM) || profile.trackStockLengthM,
   );
-  const ceilingChannelPieces = Math.ceil(
+  const ceilingChannelPieces = ceilCount(
     ceilingChannelLinearMeters / channelStockLengthM,
   );
 
-  const drywallScrews = Math.ceil(boardAreaM2 * profile.screwDensityPerM2);
+  const drywallScrews = ceilCount(boardAreaM2 * profile.screwDensityPerM2);
   // Tape and compound finish the face you look at. On a double-layered wall the
   // second layer covers the first layer's joints, so the finishing quantities
   // follow the boarded faces, not every layer of board: a two-layer wall was

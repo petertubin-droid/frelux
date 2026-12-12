@@ -1,3 +1,4 @@
+import { ceilCount } from "@/lib/engineering/rounding";
 /** Preliminary gravity drainage material takeoff. Not a hydraulic or code-compliance design. */
 export interface DrainageRun {
   lengthM: number;
@@ -57,7 +58,7 @@ export function calculateDrainageTakeoff(
       fallTotalMm: Number(
         (length * Math.max(0, Number(r.fallMmPerM) || 0)).toFixed(0),
       ),
-      pipePieces: Math.ceil(length / stock),
+      pipePieces: ceilCount(length / stock),
     };
   });
   const totalPipeLengthM = runs.reduce((sum, r) => sum + r.lengthM, 0);
@@ -68,12 +69,12 @@ export function calculateDrainageTakeoff(
       ? runs.reduce(
           (sum, r) =>
             sum +
-            Math.ceil(
+            ceilCount(
               r.lengthM / Math.max(1, input.chambersPerConnection ?? 30),
             ),
           0,
         )
-      : Math.ceil(
+      : ceilCount(
           Math.max(0, Number(input.trenchLengthM) || 0) /
             Math.max(1, input.chambersPerConnection ?? 30),
         ));

@@ -1,3 +1,4 @@
+import { ceilCount } from "./rounding";
 /**
  * Site clearance: what has to come off the site before anything is set out.
  *
@@ -19,10 +20,7 @@
  */
 
 export type VegetationClass =
-  | "grass"
-  | "light_shrub"
-  | "medium_bush"
-  | "heavy_trees";
+  "grass" | "light_shrub" | "medium_bush" | "heavy_trees";
 
 /** Square metres cleared per machine day, by vegetation class. */
 export const VEGETATION_PRODUCTIVITY_M2_PER_DAY: Record<
@@ -107,12 +105,12 @@ export function clearSite(input: SiteClearanceInput): SiteClearanceResult {
     area_ft2: area * M2_TO_FT2,
     topsoil_volume_m3: topsoil,
     loose_volume_m3: loose,
-    loads: Math.ceil(loose / truck),
+    loads: ceilCount(loose / truck),
     machine_days: Math.round((area / productivity) * 10) / 10,
     expression:
       `strip ${area} m2 x ${stripDepth} m = ${topsoil.toFixed(2)} m3 topsoil, ` +
       `x (1 + ${(TOPSOIL_BULKING * 100).toFixed(0)}% bulking) = ${loose.toFixed(2)} m3 loose, ` +
-      `${Math.ceil(loose / truck)} load(s); clearing ${area} m2 / ${productivity} m2 per day = ` +
+      `${ceilCount(loose / truck)} load(s); clearing ${area} m2 / ${productivity} m2 per day = ` +
       `${(area / productivity).toFixed(1)} machine day(s)`,
   };
 }

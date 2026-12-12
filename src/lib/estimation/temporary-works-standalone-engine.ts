@@ -3,6 +3,7 @@ import {
   type PricedRoles,
   type RoleQuantity,
 } from "@/lib/estimation/role-pricing";
+import { ceilCount } from "@/lib/engineering/rounding";
 
 /** Preliminary quantity takeoff for formwork and access scaffold components. Never a structural safety design. */
 export interface FormworkElement {
@@ -76,8 +77,8 @@ export function calculateTemporaryWorksTakeoff(
   // still returned one frame (two standards) because ceil(0) is 0 but the
   // position count is bays + 1.
   const hasScaffold = run > 0 && height > 0;
-  const bays = hasScaffold ? Math.ceil(run / bay) : 0,
-    lifts = hasScaffold ? Math.ceil(height / lift) : 0;
+  const bays = hasScaffold ? ceilCount(run / bay) : 0,
+    lifts = hasScaffold ? ceilCount(height / lift) : 0;
   // A scaffold stands on two rows of standards, inner and outer, at every bay
   // position. Counting one row halved the standards while the ledgers and
   // guardrails beside them were counted in pairs.
@@ -94,7 +95,7 @@ export function calculateTemporaryWorksTakeoff(
     (input.formworkSheetWidthMm ?? 1220) / 1000,
   );
   const sheetAreaM2 = sheetLengthM * sheetWidthM;
-  const formworkSheets = Math.ceil(
+  const formworkSheets = ceilCount(
     reusableFormworkSheetEquivalentM2 / sheetAreaM2,
   );
   return {

@@ -35,3 +35,19 @@ export const round1 = (value: number): number => roundTo(value, 1);
 export const round2 = (value: number): number => roundTo(value, 2);
 export const round3 = (value: number): number => roundTo(value, 3);
 export const round4 = (value: number): number => roundTo(value, 4);
+
+/**
+ * Whole-piece counts that ignore floating point noise.
+ *
+ * Dividing two lengths that divide exactly can land a hair off the whole
+ * number: 16.8 / 2.4 is 7.000000000000001, so a plain Math.ceil orders an
+ * eighth scaffold bay, and 2.53 / 0.11 is 22.999999999999996, so a plain
+ * Math.floor drops a bar. A tolerance far below any real fraction of a piece
+ * (1e-9) absorbs that noise and leaves genuine fractions untouched.
+ * `|| 0` turns the -0 an empty quantity would give into 0.
+ */
+export const ceilCount = (value: number): number =>
+  Math.ceil(value - 1e-9) || 0;
+
+export const floorCount = (value: number): number =>
+  Math.floor(value + 1e-9) || 0;
