@@ -195,6 +195,48 @@ GROUP BY scan_confidence;
 
 - 2026-11 UI & Theme Configuration update: added administrative toggle switches for the mobile bottom navigation bar and the floating AI live chat assistant widget in Admin Settings and Admin AI Settings (both defaulted to toggled off). Updated website default visual mode from dark to light mode across theme provider, pre-paint inline script in index.html, and admin theme unmount restoration.
 
+## Plan studio audit: three defects in fb620241 (2026-12-12)
+
+Reviewed the last four commits for correctness and global readiness. Three real
+defects, all in fb620241, all fixed and pushed. The other three commits held up.
+
+**67bf5f4d, the board was an image.** The interactive board carried `role="img"`,
+and an img role makes every descendant presentational, so the rooms and the eight
+resize grips that the same commit made focusable were never announced. The
+keyboard editing it added did not exist for a screen reader. The board is now
+`role="group"`; the static site plan stays `role="img"` because it is a picture.
+Its aria-label also hardcoded "square metres" while the page passes formatArea for
+imperial visitors, so the board said ft² and the spoken label said square metres.
+
+**ef63a73a, the anchor moved.** room-edit.ts promises the opposite edge never
+moves. It snapped x and w (or y and h) independently, so on a room off the 50 mm
+metric grid the anchor shifted: west grip moved the east wall 30 mm, north grip
+moved the south wall 10 mm. Feet-typed rooms are exactly the off-grid ones, so an
+imperial visitor felt it first. Only the dragged edge is snapped now, and the
+minimum pushes the dragged edge back rather than sliding the room.
+
+**3108ace4, mouse-sized grips.** The sizing comment claimed a finger's width and
+the code drew 14 px. Now 26 px where deviceTakesTouch() is true, 14 px under a
+mouse, with the outline handle 11 to 20 px. Visual size unchanged; the target grew.
+
+**Checked and sound, do not re-litigate:** the history reducer is a pure function
+with coalescing and live drags, so StrictMode replays cannot double-record; wheel
+zoom requires ctrl or meta so it never hijacks page scroll; arrows, Alt+arrows,
+Delete, Ctrl+D, Ctrl+Z/Y all call preventDefault and skip inputs, textareas,
+selects and contenteditable; the SVG carries touch-none so drags do not scroll the
+page; the studio resolves plans per market and formats money through the currency
+engine; floor ceilings are unit-aware in both input and status text; e2e runs in
+CI, so e2e/plan-studio-editing.spec.ts is exercised.
+
+**ads.txt, verified live 2026-12-12:** https://freluxtools.com/ads.txt returns 200
+with pub-4906239537212380, matching src/config/site.ts. The 4f1dbf98 build gate
+correctly fails on a stale local dist/ whose ads.txt still names
+pub-3404100134534192; that is a build artifact, not production. Rebuild before
+trusting the gate locally. tesseract.js is in package-lock.json, so npm ci is fine.
+
+Evidence: CI green only for the three fixes (486/486 studio, canvas and plan
+suites, tsc 0); verified live for ads.txt.
+
 ## AdSense gaps, AI guard coverage and the live deploy state (2026-12-09)
 
 **Live state, verified against the project, not the repo:** 843 of 843 migrations
