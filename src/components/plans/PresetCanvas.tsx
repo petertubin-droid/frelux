@@ -800,6 +800,18 @@ export function PresetCanvas({
                         })()}
                       </>
                     )}
+                    {/* A wide, invisible grip along the opening: the drawn
+                        lines are a few pixels thick, and the middle of a door's
+                        swing is empty, so without this a door was hard to pick
+                        up and a press beside it moved the room instead. */}
+                    <line
+                      {...line}
+                      data-opening-grip
+                      stroke="transparent"
+                      strokeWidth={0.4}
+                      strokeLinecap="butt"
+                      pointerEvents="stroke"
+                    />
                   </g>
                 );
               })}

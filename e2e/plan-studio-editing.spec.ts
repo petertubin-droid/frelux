@@ -147,8 +147,9 @@ test.describe("Plan Studio editing", () => {
     const offsetField = page.getByLabel(`At mm of ${id}`, { exact: true });
     const before = Number(await offsetField.inputValue());
     const mark = page.locator(`[data-opening-id="${id}"]`);
-    await mark.scrollIntoViewIfNeeded();
-    const m = (await mark.boundingBox())!;
+    const grip = mark.locator("[data-opening-grip]");
+    await grip.scrollIntoViewIfNeeded();
+    const m = (await grip.boundingBox())!;
     await page.mouse.move(m.x + m.width / 2, m.y + m.height / 2);
     await page.mouse.down();
     await page.mouse.move(m.x + m.width / 2 + 40, m.y + m.height / 2, {

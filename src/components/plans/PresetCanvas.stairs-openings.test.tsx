@@ -198,6 +198,17 @@ describe("PresetCanvas: openings, stairs and the floor below", () => {
     expect(offset + width).toBe(4000);
   });
 
+  it("gives every opening a wide grip on its wall line", () => {
+    render(<Harness />);
+    const grip = document.querySelector(
+      "[data-opening-id] [data-opening-grip]",
+    )!;
+    expect(grip.getAttribute("pointer-events")).toBe("stroke");
+    expect(Number(grip.getAttribute("stroke-width"))).toBeGreaterThanOrEqual(
+      0.3,
+    );
+  });
+
   it("draws a door leaf and its swing", () => {
     render(<Harness />);
     expect(document.querySelector("[data-door-leaf]")).not.toBeNull();
