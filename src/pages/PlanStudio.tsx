@@ -62,6 +62,7 @@ import {
 } from "@/content/plan-studio";
 import { FLOOR_PLAN_OCR_PATH } from "@/content/floor-plan-ocr";
 import PresetCanvas from "@/components/plans/PresetCanvas";
+import { lazy, Suspense as LazySuspense } from "react";
 import PlotInset from "@/components/plans/PlotInset";
 import { planCost } from "@/lib/plans/plan-costing";
 import { DraftNumberField } from "@/components/plans/DraftNumberField";
@@ -196,6 +197,8 @@ function lengthReadout(metres: number): string {
     : `${metres.toFixed(2)} m`;
 }
 
+const PresetShell3D = lazy(() => import("@/components/plans/PresetShell3D"));
+
 const STORAGE_KEY = "frelux.preset-studio.v1";
 
 /** A room's name as a person reads it in an undo label. */
@@ -307,6 +310,12 @@ export default function PlanStudio() {
   const [library, setLibrary] = useState<SavedPreset[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [floor, setFloor] = useState(0);
+  /**
+   * The 3D shell is a second view of the same drawing, opened on demand. It is
+   * lazy-loaded and off by default, so a visitor who only wants the numbers
+   * never pays for the renderer.
+   */
+  const [showShell, setShowShell] = useState(false);
   const [selectedOpeningId, setSelectedOpeningId] = useState<string | null>(
     null,
   );
@@ -950,7 +959,7 @@ export default function PlanStudio() {
               type="button"
               onClick={() => {
                 commit(
-                  emptyPreset("Untitled plan"),
+                  emptyPreset("Untitled plan", marketCode),
                   undefined,
                   "new blank plan",
                 );
@@ -1287,6 +1296,47 @@ export default function PlanStudio() {
                       </div>
                     }
                   />
+                </div>
+                {/* The drawing as a solid: the same rooms and openings, seen
+                  from above and turned by hand. Off until asked for. */}
+                <div className="rounded-xl border border-border bg-card p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        3D shell
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Rooms, walls and openings as a solid, at your market's
+                        wall thicknesses.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-pressed={showShell}
+                      aria-controls="preset-shell-3d"
+                      onClick={() => setShowShell((open) => !open)}
+                      className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
+                    >
+                      {showShell ? "Hide 3D shell" : "Show 3D shell"}
+                    </button>
+                  </div>
+                  <div id="preset-shell-3d" hidden={!showShell}>
+                    {showShell && (
+                      <LazySuspense
+                        fallback={
+                          <p className="mt-3 text-xs text-muted-foreground">
+                            Building the shell…
+                          </p>
+                        }
+                      >
+                        <PresetShell3D
+                          document={document}
+                          marketCode={marketCode}
+                          className="mt-3"
+                        />
+                      </LazySuspense>
+                    )}
+                  </div>
                 </div>
                 {/* The chosen room, edited where the eye already is: step it
                   about, step its size, copy it or delete it without scrolling
@@ -2714,7 +2764,11 @@ export default function PlanStudio() {
               <button
                 type="button"
                 onClick={() => {
-                  commit(emptyPreset(), undefined, "clear the board");
+                  commit(
+                    emptyPreset("Untitled plan", marketCode),
+                    undefined,
+                    "clear the board",
+                  );
                   setSelectedId(null);
                   setSelectedOpeningId(null);
                   setFloor(0);

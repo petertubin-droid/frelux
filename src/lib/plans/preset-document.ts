@@ -395,6 +395,12 @@ export interface PresetDocument {
   description: string;
   /** Catalogue type the preset started from, when it started from one. */
   typeKey: string | null;
+  /**
+   * The market the drawing is for. The wall thicknesses below are that market's
+   * unless the visitor picks another block, so a preset reopened in Lagos is
+   * not silently re-specified in 9-inch sandcrete after being drawn in Toronto.
+   */
+  marketCode?: string;
   storeys: number;
   rooms: PresetRoom[];
   /** Wall thicknesses. Absent means the defaults above. */
@@ -1206,12 +1212,16 @@ export function updateRoom(
 }
 
 /** A fresh, empty preset. */
-export function emptyPreset(name = "Untitled plan"): PresetDocument {
+export function emptyPreset(
+  name = "Untitled plan",
+  marketCode?: string,
+): PresetDocument {
   return {
     id: `preset-${Date.now().toString(36)}`,
     name,
     description: "",
     typeKey: null,
+    marketCode,
     storeys: 1,
     rooms: [],
   };
@@ -1988,6 +1998,17 @@ export function documentFromPlan(plan: PlanSpecification): PresetDocument {
     name: plan.name,
     description: plan.summary,
     typeKey: plan.typeKey,
+    marketCode: plan.marketCode,
+    // The plan is specified in its market's wall, so the drawing opens with the
+    // same thicknesses the plan card states.
+    walls: {
+      externalThicknessMm:
+        plan.walls.find((wall) => wall.kind === "external")?.thicknessMm ||
+        DEFAULT_WALLS.externalThicknessMm,
+      internalThicknessMm:
+        plan.walls.find((wall) => wall.kind === "internal")?.thicknessMm ||
+        DEFAULT_WALLS.internalThicknessMm,
+    },
     storeys: plan.storeys,
     rooms: plan.geometry.placed
       .filter((entry) => (entry.floor ?? 0) === 0)
