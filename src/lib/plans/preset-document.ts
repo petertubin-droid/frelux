@@ -1079,9 +1079,8 @@ export function setRoomRect(
   rect: Partial<Pick<PresetRoom, "x" | "y" | "w" | "h">>,
   grid: number = PRESET_GRID_M,
 ): PresetDocument {
-  return {
-    ...document,
-    rooms: document.rooms.map((room) => {
+  let changed = false;
+  const rooms = document.rooms.map((room) => {
       if (room.id !== roomId) return room;
       const next = { ...room };
       // A side is held to this room's own floor (1 m for a corridor or WC,
@@ -1097,9 +1096,20 @@ export function setRoomRect(
       if (rect.y !== undefined) next.y = snapToGrid(rect.y, grid);
       if (rect.w !== undefined) next.w = side(rect.w);
       if (rect.h !== undefined) next.h = side(rect.h);
+      // Nothing moved: hand back the same room, so a click that ends where it
+      // started is not recorded as an edit and does not fill the undo history.
+      if (
+        next.x === room.x &&
+        next.y === room.y &&
+        next.w === room.w &&
+        next.h === room.h
+      ) {
+        return room;
+      }
+      changed = true;
       return next;
-    }),
-  };
+    });
+  return changed ? { ...document, rooms } : document;
 }
 
 let roomSequence = 0;
@@ -1386,6 +1396,74 @@ function firstGap(
     cursor = Math.max(cursor, entry.offsetMm + entry.widthMm);
   }
   return cursor + widthMm <= wallMm ? cursor : null;
+}
+
+/**
+ * The start offset on a wall nearest to the one wanted where an opening of
+ * this width fits without overlapping another, or null when no gap on the wall
+ * is wide enough. This is what the board uses when a door or window is dropped
+ * at a point: it lands where it was pointed at, or slides to the closest free
+ * stretch of the same wall, and is never laid over another opening.
+ */
+export function nearestFreeOffset(
+  openings: readonly PresetOpening[],
+  wall: OpeningWall,
+  widthMm: number,
+  wallMm: number,
+  wantedMm: number,
+  ignoreId?: string,
+): number | null {
+  if (!(widthMm > 0) || !(wallMm >= widthMm)) return null;
+  const taken = openings
+    .filter((entry) => entry.wall === wall && entry.id !== ignoreId)
+    .map((entry) => ({
+      start: entry.offsetMm,
+      end: entry.offsetMm + entry.widthMm,
+    }))
+    .sort((a, b) => a.start - b.start);
+  const gaps: { start: number; end: number }[] = [];
+  let cursor = 0;
+  for (const range of taken) {
+    if (range.start > cursor) gaps.push({ start: cursor, end: range.start });
+    cursor = Math.max(cursor, range.end);
+  }
+  if (wallMm > cursor) gaps.push({ start: cursor, end: wallMm });
+  const wanted = Number.isFinite(wantedMm) ? wantedMm : 0;
+  let best: number | null = null;
+  for (const gap of gaps) {
+    if (gap.end - gap.start < widthMm) continue;
+    const candidate = Math.min(Math.max(wanted, gap.start), gap.end - widthMm);
+    if (best === null || Math.abs(candidate - wanted) < Math.abs(best - wanted)) {
+      best = candidate;
+    }
+  }
+  return best === null ? null : Math.round(best);
+}
+
+/**
+ * Where a new opening would land on a room's wall when dropped near a point,
+ * counting the doors and windows the room only holds as counts (they are put
+ * on its walls the moment the first opening is placed). Null when the wall has
+ * no free stretch wide enough.
+ */
+export function freeOffsetOnWall(
+  room: PresetRoom,
+  wall: OpeningWall,
+  widthMm: number,
+  wantedMm: number,
+  marketCode?: string | null,
+): number | null {
+  const base =
+    roomOpenings(room).length > 0
+      ? roomOpenings(room)
+      : seedFromCounts(room, openingDefaultsForMarket(marketCode));
+  return nearestFreeOffset(
+    base,
+    wall,
+    widthMm,
+    wallLengthM(room, wall) * 1000,
+    wantedMm,
+  );
 }
 
 /**
