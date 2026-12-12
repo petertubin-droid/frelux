@@ -31,6 +31,7 @@ import {
   Camera,
   Coins,
   Copy,
+  Footprints,
   DoorOpen,
   Download,
   LandPlot,
@@ -78,6 +79,10 @@ import {
   addFloor,
   addOpening,
   addRoom,
+  addStaircase,
+  alignStairAbove,
+  isStair,
+  stairFlightFrom,
   DEFAULT_SETBACKS,
   WALL_PRESETS,
   customPlotFor,
@@ -718,6 +723,21 @@ export default function PlanStudio() {
     }
   };
 
+  /**
+   * Add a staircase rising from the floor being drawn, with its stairwell on
+   * the floor above (created when there is none), and open it.
+   */
+  const addStaircaseAndSelect = () => {
+    const { document: next, stairId } = addStaircase(document, floor);
+    commit(next, undefined, `add staircase on floor ${floor + 1}`);
+    setSelectedId(stairId);
+    setSelectedOpeningId(null);
+    const flight = stairFlightFrom(next, floor);
+    setStatus(
+      `Added a staircase from floor ${floor + 1} to floor ${floor + 2}: ${flight.risers} risers of about ${Math.round(flight.riserMm)} mm. Drag it into place, then use "Line up floor ${floor + 2}".`,
+    );
+  };
+
   useEffect(() => {
     if (floor > floors - 1) setFloor(floors - 1);
   }, [floor, floors]);
@@ -918,6 +938,13 @@ export default function PlanStudio() {
               className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
             >
               <Plus className="h-4 w-4" aria-hidden /> Add room
+            </button>
+            <button
+              type="button"
+              onClick={addStaircaseAndSelect}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent"
+            >
+              <Footprints className="h-4 w-4" aria-hidden /> Add staircase
             </button>
             <button
               type="button"
@@ -1176,6 +1203,15 @@ export default function PlanStudio() {
                       setSelectedId(roomId);
                       setSelectedOpeningId(openingId);
                     }}
+                    onMoveOpening={(roomId, openingId, offsetMm) =>
+                      liveEdit(
+                        (current) =>
+                          updateOpening(current, roomId, openingId, {
+                            offsetMm,
+                          }),
+                        "slide opening",
+                      )
+                    }
                     document={document}
                     selectedId={selectedId}
                     onSelect={(roomId) => {
@@ -1938,6 +1974,56 @@ export default function PlanStudio() {
                         ))}
                       </select>
                     </label>
+                    {isStair(selected) &&
+                      (() => {
+                        const flight = stairFlightFrom(
+                          document,
+                          floorOf(selected),
+                        );
+                        const upper = floorOf(selected) + 2;
+                        return (
+                          <div
+                            role="group"
+                            aria-label="Staircase"
+                            className="space-y-2 rounded-lg border border-border p-2 text-xs"
+                          >
+                            <p className="font-semibold uppercase tracking-wider text-muted-foreground">
+                              Staircase
+                            </p>
+                            <p
+                              className="text-muted-foreground"
+                              data-testid="stair-flight"
+                            >
+                              Rises {lengthReadout(flight.riseMm / 1000)} to
+                              floor {upper}: {flight.risers} risers of about{" "}
+                              {Math.round(flight.riserMm)} mm and{" "}
+                              {flight.treads} treads of {flight.goingMm} mm. A
+                              straight flight needs{" "}
+                              {lengthReadout(flight.straightRunM)}; a dog-leg
+                              fits in {lengthReadout(flight.dogLeg.w)} ×{" "}
+                              {lengthReadout(flight.dogLeg.h)}. Planning
+                              figures, not a regulation check.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                commit(
+                                  (current) =>
+                                    alignStairAbove(current, selected.id),
+                                  undefined,
+                                  `line up stairwell on floor ${upper}`,
+                                );
+                                setStatus(
+                                  `The stairwell on floor ${upper} now sits over this staircase.`,
+                                );
+                              }}
+                              className="w-full rounded border border-border px-2 py-1 hover:bg-accent"
+                            >
+                              Line up floor {upper}
+                            </button>
+                          </div>
+                        );
+                      })()}
                     {selectedOpenings.length > 0 ? (
                       <p className="text-xs text-muted-foreground">
                         {selectedOpenings.length} placed openings:{" "}
@@ -2145,6 +2231,66 @@ export default function PlanStudio() {
                                   </label>
                                 ))}
                               </div>
+                              {opening.category !== "window" && (
+                                <div className="grid grid-cols-2 gap-1">
+                                  <button
+                                    type="button"
+                                    aria-label={`Hinge side of ${opening.id}`}
+                                    onClick={() =>
+                                      commit(
+                                        (current) =>
+                                          updateOpening(
+                                            current,
+                                            selected.id,
+                                            opening.id,
+                                            {
+                                              hinge:
+                                                opening.hinge === "end"
+                                                  ? "start"
+                                                  : "end",
+                                            },
+                                          ),
+                                        undefined,
+                                        "flip door hinge",
+                                      )
+                                    }
+                                    className="rounded border border-border px-1 py-0.5 text-[11px] hover:bg-accent"
+                                  >
+                                    Hinge:{" "}
+                                    {opening.hinge === "end"
+                                      ? "far end"
+                                      : "near end"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={`Swing of ${opening.id}`}
+                                    onClick={() =>
+                                      commit(
+                                        (current) =>
+                                          updateOpening(
+                                            current,
+                                            selected.id,
+                                            opening.id,
+                                            {
+                                              swing:
+                                                opening.swing === "out"
+                                                  ? "in"
+                                                  : "out",
+                                            },
+                                          ),
+                                        undefined,
+                                        "flip door swing",
+                                      )
+                                    }
+                                    className="rounded border border-border px-1 py-0.5 text-[11px] hover:bg-accent"
+                                  >
+                                    Opens{" "}
+                                    {opening.swing === "out"
+                                      ? "outward"
+                                      : "inward"}
+                                  </button>
+                                </div>
+                              )}
                             </li>
                           ))}
                         </ul>

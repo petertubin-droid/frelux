@@ -127,4 +127,52 @@ test.describe("Plan Studio editing", () => {
     await page.getByRole("button", { name: "Fit the plan" }).click();
     await expect(page.getByLabel("Zoom level")).toHaveText("100%");
   });
+
+  test("openings, door swings and a staircase to a second floor", async ({
+    page,
+  }) => {
+    await openStudio(page);
+    await page.getByRole("button", { name: /^New blank preset$/ }).click();
+    await page.getByRole("button", { name: /^Add room$/ }).click();
+    await page.getByLabel("Room name").fill("Lounge");
+    await page.getByLabel("New opening wall").selectOption("south");
+    await page.getByRole("button", { name: /^Place opening$/ }).click();
+
+    // The door just placed is the last listed; slide it along its wall.
+    const hinge = page.getByRole("button", { name: /^Hinge side of / }).last();
+    const id = (await hinge.getAttribute("aria-label"))!.replace(
+      "Hinge side of ",
+      "",
+    );
+    const offsetField = page.getByLabel(`At mm of ${id}`, { exact: true });
+    const before = Number(await offsetField.inputValue());
+    const mark = page.locator(`[data-opening-id="${id}"]`);
+    await mark.scrollIntoViewIfNeeded();
+    const m = (await mark.boundingBox())!;
+    await page.mouse.move(m.x + m.width / 2, m.y + m.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(m.x + m.width / 2 + 40, m.y + m.height / 2, {
+      steps: 6,
+    });
+    await page.mouse.up();
+    await expect
+      .poll(async () => Number(await offsetField.inputValue()))
+      .toBeGreaterThan(before);
+
+    // Flip the hinge and swing.
+    await hinge.click();
+    await expect(hinge).toContainText("far end");
+    await page.getByRole("button", { name: `Swing of ${id}` }).click();
+    await expect(mark.locator("[data-door-swing='out']")).toHaveCount(1);
+
+    // A staircase brings floor 2 with it.
+    await page.getByRole("button", { name: /^Add staircase$/ }).click();
+    const tabs = page.getByRole("tablist", { name: "Floors" }).getByRole("tab");
+    await expect(tabs).toHaveCount(2);
+    await expect(page.getByTestId("stair-flight")).toContainText("risers");
+    await expect(page.getByText(/has no staircase/)).toHaveCount(0);
+    await tabs.nth(1).click();
+    await expect(page.locator("[data-ghost-room]")).toHaveCount(2);
+    await expect(roomNamed(page, "Staircase")).toHaveCount(1);
+  });
 });

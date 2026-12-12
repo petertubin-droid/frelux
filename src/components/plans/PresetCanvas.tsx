@@ -49,6 +49,11 @@ import {
   type ResizeHandle,
 } from "@/lib/plans/room-edit";
 import { deviceTakesTouch } from "@/lib/display-viewport";
+import {
+  doorGeometry,
+  openingLine,
+  stairTreads,
+} from "@/lib/plans/preset-marks";
 
 const FILL: Partial<Record<SpaceType, string>> = {
   bedroom: "rgba(59,130,246,0.12)",
@@ -67,18 +72,6 @@ const FILL: Partial<Record<SpaceType, string>> = {
   other: "rgba(148,163,184,0.12)",
 };
 
-/** Where an opening sits on the drawing: a line along its wall, in metres. */
-function openingLine(room: PresetRoom, opening: PresetOpening) {
-  const start = opening.offsetMm / 1000;
-  const width = opening.widthMm / 1000;
-  if (opening.wall === "north" || opening.wall === "south") {
-    const y = opening.wall === "north" ? room.y : room.y + room.h;
-    return { x1: room.x + start, y1: y, x2: room.x + start + width, y2: y };
-  }
-  const x = opening.wall === "west" ? room.x : room.x + room.w;
-  return { x1: x, y1: room.y + start, x2: x, y2: room.y + start + width };
-}
-
 /**
  * A pointer movement on the drafting grid, keeping its sign. snapToGrid is for
  * positions and never returns less than zero, so using it on a movement turned
@@ -92,8 +85,12 @@ function snapDelta(value: number, grid = PRESET_GRID_M): number {
 }
 
 interface DragState {
-  kind: "room" | "resize" | "segment" | "pan";
+  kind: "room" | "resize" | "segment" | "pan" | "opening";
   roomId?: string;
+  /** The opening being slid along its wall. */
+  openingId?: string;
+  /** Its offset when picked up, mm. */
+  startOffsetMm?: number;
   segment?: OutlineSegment;
   originX: number;
   originY: number;
@@ -140,6 +137,11 @@ export interface PresetCanvasProps {
   floor?: number;
   /** Called when an opening mark is clicked. */
   onSelectOpening?: (roomId: string, openingId: string) => void;
+  /**
+   * An opening dragged along its wall. The offset is the near edge's distance
+   * from the wall's start corner in millimetres, as the inspector shows it.
+   */
+  onMoveOpening?: (roomId: string, openingId: string, offsetMm: number) => void;
   selectedOpeningId?: string | null;
   /** Rooms an error names; they are outlined in red on the board. */
   errorRoomIds?: ReadonlySet<string>;
@@ -169,6 +171,7 @@ export function PresetCanvas({
   onDragEnd,
   floor = 0,
   onSelectOpening,
+  onMoveOpening,
   selectedOpeningId = null,
   errorRoomIds,
   formatLength = metres,
@@ -192,6 +195,15 @@ export function PresetCanvas({
     [preset, floor],
   );
   const outline = useMemo(() => outlineOf(rooms), [rooms]);
+  // The floor below, traced faintly under an upper floor, so walls and the
+  // stairwell can be lined up with what holds them up.
+  const roomsBelow = useMemo(
+    () =>
+      floor > 0
+        ? preset.rooms.filter((room) => floorOf(room) === floor - 1)
+        : [],
+    [preset.rooms, floor],
+  );
 
   // A margin wide enough for the dimension lines on every side.
   const margin = 2.4;
@@ -341,6 +353,31 @@ export function PresetCanvas({
     });
   };
 
+  const beginOpeningDrag = (
+    event: React.PointerEvent,
+    room: PresetRoom,
+    opening: PresetOpening,
+  ) => {
+    event.stopPropagation();
+    onSelect(room.id);
+    onSelectOpening?.(room.id, opening.id);
+    if (!onMoveOpening) return;
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    const frame = captureFrame();
+    const point = toPlan(event.clientX, event.clientY, frame);
+    onDragStart?.();
+    setDrag({
+      kind: "opening",
+      roomId: room.id,
+      openingId: opening.id,
+      startOffsetMm: opening.offsetMm,
+      originX: point.x,
+      originY: point.y,
+      start: { x: room.x, y: room.y, w: room.w, h: room.h },
+      frame,
+    });
+  };
+
   const beginSegmentDrag = (
     event: React.PointerEvent,
     segment: OutlineSegment,
@@ -384,6 +421,30 @@ export function PresetCanvas({
         drag.roomId,
         snapToGrid(Math.max(0, drag.start.x + dx)),
         snapToGrid(Math.max(0, drag.start.y + dy)),
+      );
+      return;
+    }
+
+    if (drag.kind === "opening" && drag.roomId && drag.openingId) {
+      const room = preset.rooms.find((entry) => entry.id === drag.roomId);
+      const opening = room?.openings?.find(
+        (entry) => entry.id === drag.openingId,
+      );
+      if (!room || !opening) return;
+      const horizontal = opening.wall === "north" || opening.wall === "south";
+      const delta = snapDelta(
+        horizontal ? point.x - drag.originX : point.y - drag.originY,
+      );
+      // Measured from where it was picked up, so the pointer and the opening
+      // stay together and bringing the pointer back puts it back.
+      // Held inside its wall: an opening dragged past a corner stops there.
+      const wallMm = Math.round((horizontal ? room.w : room.h) * 1000);
+      const maxOffset = Math.max(0, wallMm - opening.widthMm);
+      const offset = Math.round((drag.startOffsetMm ?? 0) + delta * 1000);
+      onMoveOpening?.(
+        drag.roomId,
+        drag.openingId,
+        Math.min(Math.max(0, offset), maxOffset),
       );
       return;
     }
@@ -513,6 +574,31 @@ export function PresetCanvas({
           }}
         />
 
+        {/* The floor below, traced and not editable. */}
+        {roomsBelow.length > 0 && (
+          <g
+            data-floor-below={floor}
+            aria-hidden
+            className="pointer-events-none"
+          >
+            {roomsBelow.map((room) => (
+              <rect
+                key={room.id}
+                data-ghost-room={room.id}
+                x={room.x}
+                y={room.y}
+                width={room.w}
+                height={room.h}
+                fill="none"
+                stroke="#64748b"
+                strokeOpacity={0.45}
+                strokeWidth={0.03}
+                strokeDasharray="0.15 0.1"
+              />
+            ))}
+          </g>
+        )}
+
         {/* Rooms. Filled by use, outlined as walls. */}
         {rooms.map((room) => {
           const selected = room.id === selectedId;
@@ -552,6 +638,26 @@ export function PresetCanvas({
                   onSelect(room.id);
                 }}
               />
+              {room.spaceType === "staircase" &&
+                (() => {
+                  const treads = stairTreads(room);
+                  return (
+                    <g
+                      data-stair-treads={treads.lines.length}
+                      className="pointer-events-none"
+                      stroke="#475569"
+                      strokeWidth={0.015}
+                      strokeOpacity={0.7}
+                    >
+                      {treads.lines.map((line, index) => (
+                        <line key={index} {...line} />
+                      ))}
+                      {treads.divider && (
+                        <line {...treads.divider} strokeWidth={0.03} />
+                      )}
+                    </g>
+                  );
+                })()}
               <text
                 x={room.x + room.w / 2}
                 y={room.y + room.h / 2 - 0.15}
@@ -609,10 +715,21 @@ export function PresetCanvas({
                     aria-label={`${opening.label ?? opening.category} on the ${opening.wall} wall of ${room.name}`}
                     aria-pressed={chosen}
                     className="cursor-pointer"
-                    onPointerDown={(event) => {
-                      event.stopPropagation();
-                      onSelectOpening?.(room.id, opening.id);
-                    }}
+                    data-opening-id={opening.id}
+                    style={
+                      onMoveOpening
+                        ? {
+                            cursor:
+                              opening.wall === "north" ||
+                              opening.wall === "south"
+                                ? "ew-resize"
+                                : "ns-resize",
+                          }
+                        : undefined
+                    }
+                    onPointerDown={(event) =>
+                      beginOpeningDrag(event, room, opening)
+                    }
                     onClick={(event) => {
                       event.stopPropagation();
                       onSelect(room.id);
@@ -660,16 +777,27 @@ export function PresetCanvas({
                           strokeWidth={0.05}
                           strokeDasharray="0.12 0.08"
                         />
-                        <path
-                          d={
-                            opening.wall === "north" || opening.wall === "south"
-                              ? `M ${line.x1} ${line.y1} A ${line.x2 - line.x1} ${line.x2 - line.x1} 0 0 1 ${line.x1} ${line.y1 + (opening.wall === "north" ? line.x2 - line.x1 : -(line.x2 - line.x1))}`
-                              : `M ${line.x1} ${line.y1} A ${line.y2 - line.y1} ${line.y2 - line.y1} 0 0 1 ${line.x1 + (opening.wall === "west" ? line.y2 - line.y1 : -(line.y2 - line.y1))} ${line.y1}`
-                          }
-                          fill="none"
-                          stroke={chosen ? "#b45309" : "#7c3aed"}
-                          strokeWidth={0.02}
-                        />
+                        {(() => {
+                          const door = doorGeometry(room, opening);
+                          const colour = chosen ? "#b45309" : "#7c3aed";
+                          return (
+                            <>
+                              <line
+                                {...door.leaf}
+                                data-door-leaf
+                                stroke={colour}
+                                strokeWidth={0.04}
+                              />
+                              <path
+                                d={door.arc}
+                                data-door-swing={opening.swing ?? "in"}
+                                fill="none"
+                                stroke={colour}
+                                strokeWidth={0.02}
+                              />
+                            </>
+                          );
+                        })()}
                       </>
                     )}
                   </g>

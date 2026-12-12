@@ -114,6 +114,13 @@ export interface PresetOpening extends OpeningGroup {
   wall: OpeningWall;
   /** Offset of the near edge from the wall's start corner, millimetres. */
   offsetMm: number;
+  /**
+   * Doors only. Which jamb carries the hinges: the end of the opening nearest
+   * the wall's start corner, or the far end. Absent means the start.
+   */
+  hinge?: "start" | "end";
+  /** Doors only. Whether the leaf swings into this room or out of it. Absent means in. */
+  swing?: "in" | "out";
 }
 
 /** Wall names as a reader of the drawing sees them. */
@@ -467,7 +474,10 @@ export interface PresetIssue {
     | "opening-too-tall"
     | "openings-overlap"
     | "outside-plot"
-    | "plot-too-small";
+    | "plot-too-small"
+    | "no-stair"
+    | "stair-misaligned"
+    | "stair-too-small";
   message: string;
   roomIds?: string[];
 }
@@ -871,6 +881,10 @@ export function validatePreset(document: PresetDocument): PresetIssue[] {
       });
     }
   }
+
+  // A storey has to be reachable: a stair on every floor below the top, landing
+  // on a stair drawn on the floor above.
+  issues.push(...stairIssues(document));
 
   // Openings have to fit the wall they sit on, and cannot sit on top of each
   // other. Both are checked in millimetres, the shared model's unit.
@@ -1336,6 +1350,252 @@ export function materialiseFloors(document: PresetDocument): PresetDocument {
     }
   }
   return next;
+}
+
+// =========================================================
+// Staircases
+//
+// A storey nobody can reach is not a storey. A stair is drawn as a room of use
+// "staircase" on the floor it rises from, with the same footprint on the floor
+// it arrives at, so the two plans line up the way a builder sets them out. The
+// flight itself is sized from the floor-to-floor height using the common
+// domestic limits (riser at most 175 mm, going at least 250 mm); these are
+// planning figures, not a check against any one country's regulations.
+// =========================================================
+
+/** Largest riser the flight is sized to, mm. */
+export const STAIR_MAX_RISER_MM = 175;
+/** Going (tread depth) the flight is sized to, mm. */
+export const STAIR_GOING_MM = 250;
+/** Clear width of one flight, metres. */
+export const STAIR_FLIGHT_WIDTH_M = 1;
+/** Depth of a quarter or half landing, metres. */
+export const STAIR_LANDING_M = 1;
+/** Floor build-up added to a ceiling height to give floor-to-floor, metres. */
+export const STAIR_SLAB_M = 0.15;
+
+export interface StairFlight {
+  /** Floor-to-floor height the flight climbs, mm. */
+  riseMm: number;
+  risers: number;
+  riserMm: number;
+  treads: number;
+  goingMm: number;
+  /** Plan length of one straight flight with no landing, metres. */
+  straightRunM: number;
+  /** A dog-leg (two flights and a half landing) footprint, metres. */
+  dogLeg: { w: number; h: number };
+}
+
+/** Size a flight for a floor-to-floor height in metres. */
+export function stairFlight(floorToFloorM: number): StairFlight {
+  const riseMm = Math.round(Math.max(1, floorToFloorM) * 1000);
+  const risers = Math.ceil(riseMm / STAIR_MAX_RISER_MM);
+  const riserMm = Math.round((riseMm / risers) * 10) / 10;
+  const treads = risers - 1;
+  const straightRunM = clean((treads * STAIR_GOING_MM) / 1000);
+  // Two flights side by side with a half landing at the far end. The longer
+  // flight carries the odd tread.
+  const longFlightTreads = Math.ceil(treads / 2);
+  const depth = snapUp(
+    (longFlightTreads * STAIR_GOING_MM) / 1000 + STAIR_LANDING_M,
+  );
+  const width = snapUp(STAIR_FLIGHT_WIDTH_M * 2 + 0.1);
+  return {
+    riseMm,
+    risers,
+    riserMm,
+    treads,
+    goingMm: STAIR_GOING_MM,
+    straightRunM,
+    dogLeg: { w: width, h: depth },
+  };
+}
+
+/** Round up to the drafting grid, so a stair is never drawn short. */
+function snapUp(value: number): number {
+  return clean(Math.ceil(value / PRESET_GRID_M - 1e-9) * PRESET_GRID_M);
+}
+
+/** The flight a stair rising from this floor needs. */
+export function stairFlightFrom(
+  document: PresetDocument,
+  floor: number,
+): StairFlight {
+  const below = roomsOnFloor(document, floor);
+  const ceiling = below.length
+    ? Math.max(...below.map((room) => room.ceilingM))
+    : 3;
+  return stairFlight(ceiling + STAIR_SLAB_M);
+}
+
+export function isStair(room: PresetRoom): boolean {
+  return room.spaceType === "staircase";
+}
+
+/**
+ * Add a staircase rising from `floor`. A floor above is created when there is
+ * none, because a stair to nowhere is not a stair. The same footprint is drawn
+ * on the floor above so the two plans agree on where the stairwell is.
+ * Returns the document and the id of the stair on `floor`.
+ */
+export function addStaircase(
+  document: PresetDocument,
+  floor: number,
+  at?: { x: number; y: number },
+): { document: PresetDocument; stairId: string } {
+  const from = Math.max(0, Math.trunc(floor));
+  const flight = stairFlightFrom(document, from);
+  const onFloor = roomsOnFloor(document, from);
+  // Beside the rooms of the two floors it joins, so it lands clear of both.
+  const neighbours = [...onFloor, ...roomsOnFloor(document, from + 1)];
+  const x =
+    at?.x ??
+    (neighbours.length
+      ? Math.max(...neighbours.map((room) => room.x + room.w))
+      : 0);
+  const y = at?.y ?? 0;
+  const stairId = nextRoomId("stair");
+  const base = {
+    spaceType: "staircase" as SpaceType,
+    x: snapToGrid(x),
+    y: snapToGrid(y),
+    w: flight.dogLeg.w,
+    h: flight.dogLeg.h,
+    doors: 0,
+    windows: 0,
+  };
+  let next = addRoom(document, {
+    ...base,
+    id: stairId,
+    name: "Staircase",
+    floor: from,
+    ceilingM: onFloor[0]?.ceilingM ?? 3,
+  });
+  const above = roomsOnFloor(next, from + 1);
+  const aligned = above.some(
+    (room) => isStair(room) && rectsOverlap(room, base),
+  );
+  if (!aligned) {
+    next = addRoom(next, {
+      ...base,
+      name: "Staircase",
+      floor: from + 1,
+      ceilingM: above[0]?.ceilingM ?? onFloor[0]?.ceilingM ?? 3,
+    });
+  }
+  return {
+    document: {
+      ...next,
+      storeys: Math.max(next.storeys ?? 1, from + 2),
+    },
+    stairId,
+  };
+}
+
+/**
+ * Put the stairwell on the floor above in the same place as this stair: the
+ * nearest staircase drawn there is moved and resized to match, or one is added
+ * when there is none. Used after a stair is moved, so the two plans stay in line.
+ */
+export function alignStairAbove(
+  document: PresetDocument,
+  stairId: string,
+): PresetDocument {
+  const stair = document.rooms.find((room) => room.id === stairId);
+  if (!stair || !isStair(stair)) return document;
+  const above = floorOf(stair) + 1;
+  const candidates = roomsOnFloor(document, above).filter(isStair);
+  const rect = { x: stair.x, y: stair.y, w: stair.w, h: stair.h };
+  if (candidates.length === 0) {
+    return {
+      ...addRoom(document, {
+        ...rect,
+        name: stair.name || "Staircase",
+        spaceType: "staircase",
+        floor: above,
+        ceilingM: roomsOnFloor(document, above)[0]?.ceilingM ?? stair.ceilingM,
+        doors: 0,
+        windows: 0,
+      }),
+      storeys: Math.max(document.storeys ?? 1, above + 1),
+    };
+  }
+  const distance = (room: PresetRoom) =>
+    Math.hypot(room.x - stair.x, room.y - stair.y);
+  const target = [...candidates].sort((a, b) => distance(a) - distance(b))[0];
+  return {
+    ...document,
+    rooms: document.rooms.map((room) =>
+      room.id === target.id ? fitOpeningsToRoom({ ...room, ...rect }) : room,
+    ),
+  };
+}
+
+function rectsOverlap(
+  a: Pick<PresetRoom, "x" | "y" | "w" | "h">,
+  b: Pick<PresetRoom, "x" | "y" | "w" | "h">,
+): boolean {
+  const tol = 1e-6;
+  return (
+    a.x < b.x + b.w - tol &&
+    b.x < a.x + a.w - tol &&
+    a.y < b.y + b.h - tol &&
+    b.y < a.y + a.h - tol
+  );
+}
+
+/**
+ * Stair checks for a plan of more than one floor: every floor below the top
+ * needs a stair, and each stair has to land on a stair drawn on the floor
+ * above. Warnings, not errors, so a draughtsman can draw floors in any order.
+ */
+export function stairIssues(document: PresetDocument): PresetIssue[] {
+  const floors = floorCount(document);
+  if (floors < 2) return [];
+  const issues: PresetIssue[] = [];
+  for (let floor = 0; floor < floors - 1; floor += 1) {
+    const stairs = roomsOnFloor(document, floor).filter(isStair);
+    if (stairs.length === 0) {
+      issues.push({
+        level: "warning",
+        code: "no-stair",
+        message: `Floor ${floor + 1} has no staircase, so floor ${floor + 2} cannot be reached. Use Add staircase.`,
+      });
+      continue;
+    }
+    const upper = roomsOnFloor(document, floor + 1).filter(isStair);
+    for (const stair of stairs) {
+      if (!upper.some((room) => rectsOverlap(room, stair))) {
+        issues.push({
+          level: "warning",
+          code: "stair-misaligned",
+          message: `${stair.name.trim() || "The staircase"} on floor ${floor + 1} does not line up with a staircase on floor ${floor + 2}. Draw the stairwell in the same place on both floors.`,
+          roomIds: [stair.id],
+        });
+      }
+    }
+    const flight = stairFlightFrom(document, floor);
+    for (const stair of stairs) {
+      const long = Math.max(stair.w, stair.h);
+      const short = Math.min(stair.w, stair.h);
+      const fitsStraight =
+        long + GRID_TOLERANCE_M >= flight.straightRunM &&
+        short + GRID_TOLERANCE_M >= STAIR_FLIGHT_WIDTH_M;
+      const fitsDogLeg =
+        long + GRID_TOLERANCE_M >= flight.dogLeg.h &&
+        short + GRID_TOLERANCE_M >= flight.dogLeg.w;
+      if (!fitsStraight && !fitsDogLeg) {
+        issues.push({
+          level: "warning",
+          code: "stair-too-small",
+          message: `${stair.name.trim() || "The staircase"} on floor ${floor + 1} is too small for its flight: ${flight.risers} risers of about ${Math.round(flight.riserMm)} mm need a straight run of ${flight.straightRunM.toFixed(2)} m by ${STAIR_FLIGHT_WIDTH_M.toFixed(2)} m, or a dog-leg of ${flight.dogLeg.w.toFixed(2)} × ${flight.dogLeg.h.toFixed(2)} m.`,
+          roomIds: [stair.id],
+        });
+      }
+    }
+  }
+  return issues;
 }
 
 // =========================================================
@@ -1862,6 +2122,8 @@ function parseOpenings(raw: unknown): PresetOpening[] {
         ? Math.round(entry.offsetMm as number)
         : 0,
       room: typeof entry.room === "string" ? entry.room : undefined,
+      ...(entry.hinge === "end" ? { hinge: "end" as const } : {}),
+      ...(entry.swing === "out" ? { swing: "out" as const } : {}),
     });
   }
   return openings;
