@@ -2,16 +2,22 @@
  * The drawn plan as a solid shell.
  *
  * The studio draws rooms, walls and openings in two dimensions; this builds the
- * same plan as boxes so it can be looked at in three: floors as slabs, the
- * outer wall and the partitions at the market's own thicknesses, and a real gap
- * where every opening was placed, with the lintel above it.
+ * same plan as boxes so it can be looked at in three: floors as slabs, the outer
+ * wall and the partitions at the market's own thicknesses, and a real gap where
+ * every opening was placed, with the lintel above it and the wall below a
+ * window's sill.
  *
- * Everything here is derived from the document. Nothing is invented: the wall
- * thicknesses are the document's (or the market's verified methodology when the
- * document has none), the heights are each room's own ceiling, and the floors
- * stack at the storey height the drawing already states. The scene is built
- * headless and tested without WebGL, so the numbers a visitor reads in the
- * caption are the numbers the geometry was built from.
+ * Walls are measured line by line, not room by room. A wall belongs to the line
+ * it sits on: the stretch with a solid room on both sides is a partition, the
+ * stretch with a room on one side only is an outer wall, and every opening on
+ * that line is cut out of it whichever room it was placed from. Measuring per
+ * room instead lost half of a wall shared with two neighbours, and left a door
+ * on a shared wall drawn solid because the room that owned the opening was not
+ * the room that emitted the wall.
+ *
+ * Everything is derived from the document. Nothing is invented: thicknesses are
+ * the document's (or the market's verified methodology), heights are each room's
+ * own ceiling, and the floors stack at the storey height the drawing states.
  */
 
 import {
@@ -21,6 +27,7 @@ import {
   type PresetRoom,
   type PresetWalls,
 } from "./preset-document";
+import { isOpenSpace } from "./plan-walls";
 import { planWallSpecFor } from "./plan-wall-spec";
 
 export type ShellBoxKind = "slab" | "wall" | "lintel";
@@ -44,7 +51,14 @@ export interface PresetShell {
   summary: {
     rooms: number;
     floors: number;
+    /** Openings placed on a wall, which are the ones drawn as gaps. */
     openings: number;
+    /**
+     * Doors and windows a room counts but has not placed on a wall. They are
+     * real to the estimators, so the shell says they are not drawn rather than
+     * pretending the wall is solid or inventing a position for them.
+     */
+    unplacedOpenings: number;
     floorAreaM2: number;
     externalThicknessMm: number;
     internalThicknessMm: number;
@@ -62,9 +76,10 @@ export interface PresetShell {
  *
  * A drawing made in the United States is not a 9-inch sandcrete house. The
  * thicknesses come from the same verified wall methodology the plans are
- * specified with; a market without one keeps the document's own figures and the
- * caption says the thickness is not verified for it, rather than presenting a
- * Nigerian wall as that market's.
+ * specified with. A market without a verified figure keeps the document's own
+ * thicknesses and the caption says so, rather than presenting a Nigerian wall as
+ * that market's — including a verified profile that carries no thickness, which
+ * must not borrow one silently.
  */
 export function wallsForMarket(marketCode: string): {
   walls: PresetWalls;
@@ -72,7 +87,11 @@ export function wallsForMarket(marketCode: string): {
   marketCode: string;
 } {
   const spec = planWallSpecFor(marketCode);
-  if (!spec.external.verified) {
+  const usable =
+    spec.external.verified &&
+    spec.external.thicknessMm > 0 &&
+    spec.internal.thicknessMm > 0;
+  if (!usable) {
     return {
       walls: DEFAULT_WALLS,
       verified: false,
@@ -81,10 +100,8 @@ export function wallsForMarket(marketCode: string): {
   }
   return {
     walls: {
-      externalThicknessMm:
-        spec.external.thicknessMm || DEFAULT_WALLS.externalThicknessMm,
-      internalThicknessMm:
-        spec.internal.thicknessMm || DEFAULT_WALLS.internalThicknessMm,
+      externalThicknessMm: spec.external.thicknessMm,
+      internalThicknessMm: spec.internal.thicknessMm,
     },
     verified: true,
     marketCode: spec.marketCode,
@@ -96,10 +113,18 @@ export const SLAB_M = 0.15;
 
 /** Round to the millimetre so the geometry carries no float noise. */
 const mm = (value: number) => Math.round(value * 1000) / 1000;
+/** Coordinates are compared at the millimetre, which is the drafting grid. */
+const key = (value: number) => Math.round(value * 1000) / 1000;
 
 interface Interval {
   from: number;
   to: number;
+}
+
+interface Hole {
+  span: Interval;
+  sillM: number;
+  topM: number;
 }
 
 const overlapOf = (a: Interval, b: Interval): Interval | null => {
@@ -127,61 +152,51 @@ const subtract = (base: Interval[], holes: Interval[]): Interval[] => {
   return pieces;
 };
 
-/** Every opening on one room's wall, as an interval along that wall. */
-function openingsOn(
+/** Where one room's openings sit along one of its walls, in plan metres. */
+function holesFor(
   room: PresetRoom,
-  wall: "north" | "south" | "east" | "west",
-): { span: Interval; sillMm: number; topMm: number }[] {
-  const groups = (room.openings ?? []).filter(
-    (opening) => opening.wall === wall,
-  );
-  const lengthMm =
-    (wall === "north" || wall === "south" ? room.w : room.h) * 1000;
-  return groups.flatMap((group) => {
-    const widthMm = Math.min(group.widthMm, Math.max(0, lengthMm - 10));
+): Map<"north" | "south" | "east" | "west", Hole[]> {
+  const byWall = new Map<"north" | "south" | "east" | "west", Hole[]>();
+  for (const opening of room.openings ?? []) {
+    const lengthMm =
+      (opening.wall === "north" || opening.wall === "south" ? room.w : room.h) *
+      1000;
+    const widthMm = Math.min(opening.widthMm, Math.max(0, lengthMm - 10));
     const start = Math.min(
-      Math.max(0, group.offsetMm),
+      Math.max(0, opening.offsetMm),
       Math.max(0, lengthMm - widthMm),
     );
-    const sillMm = Math.max(0, group.sillMm ?? 0);
-    const topMm = sillMm + Math.max(300, group.heightMm);
-    return [
-      {
-        span: { from: start / 1000, to: (start + widthMm) / 1000 },
-        sillMm,
-        topMm,
-      },
-    ];
-  });
+    const sillM = Math.max(0, opening.sillMm ?? 0) / 1000;
+    const topM = sillM + Math.max(300, opening.heightMm) / 1000;
+    const list = byWall.get(opening.wall) ?? [];
+    list.push({
+      span: { from: start / 1000, to: (start + widthMm) / 1000 },
+      sillM,
+      topM,
+    });
+    byWall.set(opening.wall, list);
+  }
+  return byWall;
 }
 
-/** The edges of a room, in plan coordinates. */
-function edgesOf(room: PresetRoom) {
-  return {
-    north: { at: room.y, from: room.x, to: room.x + room.w, vertical: false },
-    south: {
-      at: room.y + room.h,
-      from: room.x,
-      to: room.x + room.w,
-      vertical: false,
-    },
-    west: { at: room.x, from: room.y, to: room.y + room.h, vertical: true },
-    east: {
-      at: room.x + room.w,
-      from: room.y,
-      to: room.y + room.h,
-      vertical: true,
-    },
-  } as const;
+/** One wall line on one floor: where it is, what is on each side, its holes. */
+interface WallLine {
+  vertical: boolean;
+  at: number;
+  spans: { from: number; to: number; solid: boolean; ceilingM: number }[];
+  holes: Hole[];
+  /** Offset along the wall where the room's own coordinates start. */
+  origin: number;
 }
 
 /**
  * Wall runs for one floor.
  *
- * An edge shared by two rooms is a partition and is built once; an edge with no
- * room on its far side is an outer wall. Openings are cut out of the run, and
- * the strip above each opening is built as a lintel so the wall reads as a wall
- * with a hole in it rather than as a gap.
+ * Every room edge is filed against the line it lies on. Each elementary stretch
+ * of a line is then classified once — partition where a solid room is on both
+ * sides, outer wall where only one is — and every opening filed on that line is
+ * cut out of it. Adjacent stretches of the same class merge, so a straight wall
+ * is one box rather than a row of fragments.
  */
 function wallBoxes(
   rooms: PresetRoom[],
@@ -191,128 +206,147 @@ function wallBoxes(
   const boxes: ShellBox[] = [];
   const externalM = walls.externalThicknessMm / 1000;
   const internalM = walls.internalThicknessMm / 1000;
+  const lines = new Map<string, WallLine>();
 
-  /** One run of wall between two coordinates, with its openings removed. */
-  const emit = (
-    vertical: boolean,
-    at: number,
-    from: number,
-    to: number,
-    thickness: number,
-    height: number,
-    holes: { span: Interval; sillMm: number; topMm: number }[],
-  ) => {
-    const full: Interval = { from, to };
-    const spans = holes.map((hole) => hole.span);
-    for (const piece of subtract([full], spans)) {
-      boxes.push({
-        kind: "wall",
-        x: mm(vertical ? at - thickness / 2 : piece.from),
-        z: mm(vertical ? piece.from : at - thickness / 2),
-        y: mm(floorY),
-        w: mm(vertical ? thickness : piece.to - piece.from),
-        d: mm(vertical ? piece.to - piece.from : thickness),
-        h: mm(height),
-      });
+  const lineFor = (vertical: boolean, at: number): WallLine => {
+    const id = `${vertical ? "v" : "h"}@${key(at)}`;
+    let line = lines.get(id);
+    if (!line) {
+      line = { vertical, at: key(at), spans: [], holes: [], origin: 0 };
+      lines.set(id, line);
     }
-    // The strip above every opening, and below a window's sill.
-    for (const hole of holes) {
-      const width = hole.span.to - hole.span.from;
-      if (width <= 0.001) continue;
-      const top = Math.min(hole.topMm / 1000, height);
-      if (top < height - 0.001) {
-        boxes.push({
-          kind: "lintel",
-          x: mm(vertical ? at - thickness / 2 : hole.span.from),
-          z: mm(vertical ? hole.span.from : at - thickness / 2),
-          y: mm(floorY + top),
-          w: mm(vertical ? thickness : width),
-          d: mm(vertical ? width : thickness),
-          h: mm(height - top),
-        });
-      }
-      const sill = hole.sillMm / 1000;
-      if (sill > 0.001) {
-        boxes.push({
-          kind: "wall",
-          x: mm(vertical ? at - thickness / 2 : hole.span.from),
-          z: mm(vertical ? hole.span.from : at - thickness / 2),
-          y: mm(floorY),
-          w: mm(vertical ? thickness : width),
-          d: mm(vertical ? width : thickness),
-          h: mm(Math.min(sill, height)),
-        });
-      }
-    }
+    return line;
   };
 
   for (const room of rooms) {
-    const height = room.ceilingM;
-    const edges = edgesOf(room);
+    const solid = !isOpenSpace(room.spaceType);
+    const holes = holesFor(room);
+    const edges = {
+      north: { vertical: false, at: room.y, from: room.x, to: room.x + room.w },
+      south: {
+        vertical: false,
+        at: room.y + room.h,
+        from: room.x,
+        to: room.x + room.w,
+      },
+      west: { vertical: true, at: room.x, from: room.y, to: room.y + room.h },
+      east: {
+        vertical: true,
+        at: room.x + room.w,
+        from: room.y,
+        to: room.y + room.h,
+      },
+    } as const;
     for (const wall of ["north", "south", "east", "west"] as const) {
       const edge = edges[wall];
-      const holes = openingsOn(room, wall);
-      // The far side of this edge, which decides outer wall or partition.
-      const across =
-        wall === "north"
-          ? { at: edge.at - 0.001, from: edge.from, to: edge.to }
-          : wall === "south"
-            ? { at: edge.at + 0.001, from: edge.from, to: edge.to }
-            : wall === "west"
-              ? { at: edge.at - 0.001, from: edge.from, to: edge.to }
-              : { at: edge.at + 0.001, from: edge.from, to: edge.to };
-      const neighbours = rooms.filter((other) => {
-        if (other.id === room.id) return false;
-        const otherEdges = edgesOf(other);
-        return Object.values(otherEdges).some(
-          (candidate) =>
-            candidate.vertical === edge.vertical &&
-            Math.abs(candidate.at - across.at) < 0.01 &&
-            overlapOf(
-              { from: candidate.from, to: candidate.to },
-              { from: edge.from, to: edge.to },
-            ) !== null,
-        );
+      const line = lineFor(edge.vertical, edge.at);
+      line.spans.push({
+        from: key(edge.from),
+        to: key(edge.to),
+        solid,
+        ceilingM: room.ceilingM,
       });
-      // A partition is emitted once, by the room on the near side of it.
-      const isPartition = neighbours.length > 0;
-      if (isPartition) {
-        const outwardIsPositive = wall === "south" || wall === "east";
-        if (outwardIsPositive) continue;
-      }
-      const thickness = isPartition ? internalM : externalM;
-      // Only the stretch with no neighbour is an outer wall.
-      const covered: Interval[] = neighbours.flatMap((other) => {
-        const otherEdges = edgesOf(other);
-        const match = Object.values(otherEdges).find(
-          (candidate) =>
-            candidate.vertical === edge.vertical &&
-            Math.abs(candidate.at - across.at) < 0.01,
-        );
-        return match ? [{ from: match.from, to: match.to }] : [];
-      });
-      const runs = isPartition
-        ? [
-            overlapOf({ from: edge.from, to: edge.to }, covered[0]) ?? {
-              from: edge.from,
-              to: edge.to,
+      // Only a solid room's openings cut a wall: a veranda has no wall of its
+      // own for a hole to sit in.
+      if (solid) {
+        for (const hole of holes.get(wall) ?? []) {
+          line.holes.push({
+            span: {
+              from: key(edge.from + hole.span.from),
+              to: key(edge.from + hole.span.to),
             },
-          ]
-        : subtract([{ from: edge.from, to: edge.to }], covered);
-      for (const run of runs) {
-        if (run.to - run.from <= 0.001) continue;
-        emit(
-          edge.vertical,
-          edge.at,
-          run.from,
-          run.to,
-          thickness,
-          height,
-          holes.filter((hole) => overlapOf(hole.span, run) !== null),
-        );
+            sillM: hole.sillM,
+            topM: hole.topM,
+          });
+        }
       }
     }
   }
+
+  const emit = (
+    line: WallLine,
+    run: Interval,
+    thickness: number,
+    height: number,
+    holes: Hole[],
+  ) => {
+    const place = (
+      from: number,
+      to: number,
+      y: number,
+      h: number,
+      kind: ShellBoxKind,
+    ) => {
+      if (to - from <= 0.001 || h <= 0.001) return;
+      boxes.push({
+        kind,
+        x: mm(line.vertical ? line.at - thickness / 2 : from),
+        z: mm(line.vertical ? from : line.at - thickness / 2),
+        y: mm(floorY + y),
+        w: mm(line.vertical ? thickness : to - from),
+        d: mm(line.vertical ? to - from : thickness),
+        h: mm(h),
+      });
+    };
+    for (const piece of subtract(
+      [run],
+      holes.map((hole) => hole.span),
+    )) {
+      place(piece.from, piece.to, 0, height, "wall");
+    }
+    for (const hole of holes) {
+      const cut = overlapOf(hole.span, run);
+      if (!cut) continue;
+      const top = Math.min(hole.topM, height);
+      if (top < height - 0.001)
+        place(cut.from, cut.to, top, height - top, "lintel");
+      if (hole.sillM > 0.001)
+        place(cut.from, cut.to, 0, Math.min(hole.sillM, height), "wall");
+    }
+  };
+
+  for (const line of lines.values()) {
+    const marks = [
+      ...new Set(line.spans.flatMap((span) => [span.from, span.to])),
+    ].sort((a, b) => a - b);
+    // Classify each elementary stretch, then merge neighbours of one class.
+    type Run = { from: number; to: number; thickness: number; height: number };
+    const runs: Run[] = [];
+    for (let i = 0; i < marks.length - 1; i += 1) {
+      const from = marks[i];
+      const to = marks[i + 1];
+      if (to - from <= 0.001) continue;
+      const covering = line.spans.filter(
+        (span) => span.from <= from + 0.001 && span.to >= to - 0.001,
+      );
+      const solidCount = covering.filter((span) => span.solid).length;
+      // A wall needs a solid room; a stretch between two verandas has none.
+      if (solidCount === 0) continue;
+      const thickness = solidCount >= 2 ? internalM : externalM;
+      const height = Math.max(...covering.map((span) => span.ceilingM));
+      const last = runs[runs.length - 1];
+      if (
+        last &&
+        Math.abs(last.to - from) < 0.001 &&
+        Math.abs(last.thickness - thickness) < 0.001 &&
+        Math.abs(last.height - height) < 0.001
+      ) {
+        last.to = to;
+      } else {
+        runs.push({ from, to, thickness, height });
+      }
+    }
+    for (const run of runs) {
+      emit(
+        line,
+        { from: run.from, to: run.to },
+        run.thickness,
+        run.height,
+        line.holes.filter((hole) => overlapOf(hole.span, run) !== null),
+      );
+    }
+  }
+
   return boxes;
 }
 
@@ -362,8 +396,13 @@ export function buildPresetShell(
   }
 
   const measures = measuresOf(document);
-  const openings = rooms.reduce(
+  const placed = rooms.reduce(
     (total, room) => total + (room.openings?.length ?? 0),
+    0,
+  );
+  const counted = rooms.reduce(
+    (total, room) =>
+      total + Math.max(0, room.doors ?? 0) + Math.max(0, room.windows ?? 0),
     0,
   );
   const heightM =
@@ -375,7 +414,8 @@ export function buildPresetShell(
     summary: {
       rooms: rooms.length,
       floors,
-      openings,
+      openings: placed,
+      unplacedOpenings: Math.max(0, counted - placed),
       floorAreaM2: measures.floorAreaM2,
       externalThicknessMm: walls.externalThicknessMm,
       internalThicknessMm: walls.internalThicknessMm,

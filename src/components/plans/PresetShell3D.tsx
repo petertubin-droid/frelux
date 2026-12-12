@@ -175,7 +175,14 @@ export default function PresetShell3D({
         {summary.thicknessVerified
           ? ` (${summary.marketCode})`
           : ` (${t("thickness not verified for")} ${summary.marketCode})`}
-        . {t("Rooms only: no foundation, structure or roof is modelled.")}
+        {summary.unplacedOpenings > 0 && (
+          <>
+            {" "}
+            {t("Counted but not yet placed on a wall:")}{" "}
+            {summary.unplacedOpenings}.
+          </>
+        )}{" "}
+        {t("Rooms only: no foundation, structure or roof is modelled.")}
       </p>
     </div>
   );
