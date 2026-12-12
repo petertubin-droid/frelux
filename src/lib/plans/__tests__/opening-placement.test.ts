@@ -10,7 +10,11 @@ import {
   type PresetOpening,
 } from "@/lib/plans/preset-document";
 
-const opening = (offsetMm: number, widthMm: number, wall: PresetOpening["wall"] = "south"): PresetOpening => ({
+const opening = (
+  offsetMm: number,
+  widthMm: number,
+  wall: PresetOpening["wall"] = "south",
+): PresetOpening => ({
   id: `o-${offsetMm}-${wall}`,
   category: "window",
   widthMm,
@@ -40,7 +44,9 @@ describe("nearestFreeOffset: a dropped opening lands where pointed, or the neare
   });
 
   it("ignores openings on other walls", () => {
-    expect(nearestFreeOffset([opening(0, 4000, "north")], "south", 900, 4000, 500)).toBe(500);
+    expect(
+      nearestFreeOffset([opening(0, 4000, "north")], "south", 900, 4000, 500),
+    ).toBe(500);
   });
 
   it("returns null when no stretch of the wall is wide enough", () => {
@@ -57,7 +63,8 @@ describe("nearestFreeOffset: a dropped opening lands where pointed, or the neare
       expect(at).toBeGreaterThanOrEqual(0);
       expect(at + 700).toBeLessThanOrEqual(4000);
       for (const entry of taken) {
-        const overlaps = at < entry.offsetMm + entry.widthMm && entry.offsetMm < at + 700;
+        const overlaps =
+          at < entry.offsetMm + entry.widthMm && entry.offsetMm < at + 700;
         expect(overlaps).toBe(false);
       }
     }
@@ -66,14 +73,29 @@ describe("nearestFreeOffset: a dropped opening lands where pointed, or the neare
 
 describe("freeOffsetOnWall: counted doors and windows are respected", () => {
   it("does not land on the door a room only holds as a count", () => {
-    const doc = addRoom(emptyPreset("T"), { id: "r", x: 0, y: 0, w: 4, h: 3, doors: 1, windows: 0 });
+    const doc = addRoom(emptyPreset("T"), {
+      id: "r",
+      x: 0,
+      y: 0,
+      w: 4,
+      h: 3,
+      doors: 1,
+      windows: 0,
+    });
     const room = doc.rooms[0];
     // The counted door is carried onto the south wall from 0 when the first
     // opening is placed; a window pointed at 0 must go beside it.
     const at = freeOffsetOnWall(room, "south", 900, 0, "NG");
     expect(at).not.toBeNull();
-    const placed = addOpening(doc, "r", { category: "window", wall: "south", widthMm: 900, offsetMm: at! }, "NG");
-    const onSouth = roomOpenings(placed.rooms[0]).filter((o) => o.wall === "south");
+    const placed = addOpening(
+      doc,
+      "r",
+      { category: "window", wall: "south", widthMm: 900, offsetMm: at! },
+      "NG",
+    );
+    const onSouth = roomOpenings(placed.rooms[0]).filter(
+      (o) => o.wall === "south",
+    );
     expect(onSouth).toHaveLength(2);
     const [a, b] = onSouth.sort((x, y) => x.offsetMm - y.offsetMm);
     expect(a.offsetMm + a.widthMm).toBeLessThanOrEqual(b.offsetMm);

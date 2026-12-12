@@ -1081,34 +1081,34 @@ export function setRoomRect(
 ): PresetDocument {
   let changed = false;
   const rooms = document.rooms.map((room) => {
-      if (room.id !== roomId) return room;
-      const next = { ...room };
-      // A side is held to this room's own floor (1 m for a corridor or WC,
-      // 1.5 m for a habitable room) and to the single-room maximum. Holding
-      // every room to 1.5 m turned a 1.2 m corridor into 1.5 m the moment it
-      // was touched.
-      const side = (value: number) =>
-        snapToGrid(
-          Math.min(PRESET_MAX_ROOM_M, Math.max(minSideForRoom(room), value)),
-          grid,
-        );
-      if (rect.x !== undefined) next.x = snapToGrid(rect.x, grid);
-      if (rect.y !== undefined) next.y = snapToGrid(rect.y, grid);
-      if (rect.w !== undefined) next.w = side(rect.w);
-      if (rect.h !== undefined) next.h = side(rect.h);
-      // Nothing moved: hand back the same room, so a click that ends where it
-      // started is not recorded as an edit and does not fill the undo history.
-      if (
-        next.x === room.x &&
-        next.y === room.y &&
-        next.w === room.w &&
-        next.h === room.h
-      ) {
-        return room;
-      }
-      changed = true;
-      return next;
-    });
+    if (room.id !== roomId) return room;
+    const next = { ...room };
+    // A side is held to this room's own floor (1 m for a corridor or WC,
+    // 1.5 m for a habitable room) and to the single-room maximum. Holding
+    // every room to 1.5 m turned a 1.2 m corridor into 1.5 m the moment it
+    // was touched.
+    const side = (value: number) =>
+      snapToGrid(
+        Math.min(PRESET_MAX_ROOM_M, Math.max(minSideForRoom(room), value)),
+        grid,
+      );
+    if (rect.x !== undefined) next.x = snapToGrid(rect.x, grid);
+    if (rect.y !== undefined) next.y = snapToGrid(rect.y, grid);
+    if (rect.w !== undefined) next.w = side(rect.w);
+    if (rect.h !== undefined) next.h = side(rect.h);
+    // Nothing moved: hand back the same room, so a click that ends where it
+    // started is not recorded as an edit and does not fill the undo history.
+    if (
+      next.x === room.x &&
+      next.y === room.y &&
+      next.w === room.w &&
+      next.h === room.h
+    ) {
+      return room;
+    }
+    changed = true;
+    return next;
+  });
   return changed ? { ...document, rooms } : document;
 }
 
@@ -1433,7 +1433,10 @@ export function nearestFreeOffset(
   for (const gap of gaps) {
     if (gap.end - gap.start < widthMm) continue;
     const candidate = Math.min(Math.max(wanted, gap.start), gap.end - widthMm);
-    if (best === null || Math.abs(candidate - wanted) < Math.abs(best - wanted)) {
+    if (
+      best === null ||
+      Math.abs(candidate - wanted) < Math.abs(best - wanted)
+    ) {
       best = candidate;
     }
   }

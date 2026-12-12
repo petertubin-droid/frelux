@@ -77,7 +77,11 @@ describe("PresetCanvas: moving a room", () => {
     render(<Harness />);
     const svg = sizeBoard();
     const kitchen = screen.getByRole("button", { name: "Select Kitchen" });
-    fireEvent.pointerDown(kitchen, { clientX: 300, clientY: 200, pointerId: 1 });
+    fireEvent.pointerDown(kitchen, {
+      clientX: 300,
+      clientY: 200,
+      pointerId: 1,
+    });
     // Far out to the right and down: the drawing grows under the drag.
     fireEvent.pointerMove(svg, { clientX: 520, clientY: 260, pointerId: 1 });
     // The board draws the room where the pointer has it; the page is only
@@ -93,14 +97,23 @@ describe("PresetCanvas: moving a room", () => {
   it("moves a room up and to the left, not only right and down", () => {
     render(<Harness />);
     const svg = sizeBoard();
-    const kitchen = () => screen.getByRole("button", { name: "Select Kitchen" });
-    fireEvent.pointerDown(kitchen(), { clientX: 300, clientY: 200, pointerId: 1 });
+    const kitchen = () =>
+      screen.getByRole("button", { name: "Select Kitchen" });
+    fireEvent.pointerDown(kitchen(), {
+      clientX: 300,
+      clientY: 200,
+      pointerId: 1,
+    });
     fireEvent.pointerMove(svg, { clientX: 400, clientY: 320, pointerId: 1 });
     fireEvent.pointerUp(svg, { pointerId: 1 });
     const [x1, y1] = at()!.split(",").map(Number);
     expect(x1).toBeGreaterThan(4);
     expect(y1).toBeGreaterThan(0);
-    fireEvent.pointerDown(kitchen(), { clientX: 400, clientY: 320, pointerId: 2 });
+    fireEvent.pointerDown(kitchen(), {
+      clientX: 400,
+      clientY: 320,
+      pointerId: 2,
+    });
     fireEvent.pointerMove(svg, { clientX: 350, clientY: 260, pointerId: 2 });
     fireEvent.pointerUp(svg, { pointerId: 2 });
     const [x2, y2] = at()!.split(",").map(Number);
@@ -111,8 +124,13 @@ describe("PresetCanvas: moving a room", () => {
   it("keeps a room where it was dropped, and can take it back from there", () => {
     render(<Harness />);
     const svg = sizeBoard();
-    const kitchen = () => screen.getByRole("button", { name: "Select Kitchen" });
-    fireEvent.pointerDown(kitchen(), { clientX: 300, clientY: 200, pointerId: 1 });
+    const kitchen = () =>
+      screen.getByRole("button", { name: "Select Kitchen" });
+    fireEvent.pointerDown(kitchen(), {
+      clientX: 300,
+      clientY: 200,
+      pointerId: 1,
+    });
     fireEvent.pointerMove(svg, { clientX: 300, clientY: 320, pointerId: 1 });
     fireEvent.pointerUp(svg, { pointerId: 1 });
     const dropped = at();
@@ -121,7 +139,11 @@ describe("PresetCanvas: moving a room", () => {
     fireEvent.pointerMove(svg, { clientX: 10, clientY: 10, pointerId: 1 });
     expect(at()).toBe(dropped);
     // A second drag starts from the dropped position and returns it to 4,0.
-    fireEvent.pointerDown(kitchen(), { clientX: 300, clientY: 320, pointerId: 2 });
+    fireEvent.pointerDown(kitchen(), {
+      clientX: 300,
+      clientY: 320,
+      pointerId: 2,
+    });
     fireEvent.pointerMove(svg, { clientX: 300, clientY: 200, pointerId: 2 });
     fireEvent.pointerUp(svg, { pointerId: 2 });
     expect(at()).toBe("4,0");
@@ -132,11 +154,14 @@ describe("PresetCanvas: moving a room", () => {
     const end = vi.fn();
     render(<Harness onDragStart={start} onDragEnd={end} />);
     const svg = sizeBoard();
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Select Kitchen" }), {
-      clientX: 300,
-      clientY: 200,
-      pointerId: 1,
-    });
+    fireEvent.pointerDown(
+      screen.getByRole("button", { name: "Select Kitchen" }),
+      {
+        clientX: 300,
+        clientY: 200,
+        pointerId: 1,
+      },
+    );
     fireEvent.pointerMove(svg, { clientX: 350, clientY: 200, pointerId: 1 });
     fireEvent.pointerMove(svg, { clientX: 400, clientY: 200, pointerId: 1 });
     fireEvent.pointerUp(svg, { pointerId: 1 });
@@ -152,8 +177,26 @@ describe("PresetCanvas: moving a room", () => {
 
 function seedEmpty(): PresetDocument {
   let doc = emptyPreset("Test");
-  doc = addRoom(doc, { id: "a", name: "Living Room", x: 0, y: 0, w: 4, h: 4, doors: 0, windows: 0 });
-  doc = addRoom(doc, { id: "b", name: "Kitchen", x: 4, y: 0, w: 3, h: 4, doors: 0, windows: 0 });
+  doc = addRoom(doc, {
+    id: "a",
+    name: "Living Room",
+    x: 0,
+    y: 0,
+    w: 4,
+    h: 4,
+    doors: 0,
+    windows: 0,
+  });
+  doc = addRoom(doc, {
+    id: "b",
+    name: "Kitchen",
+    x: 4,
+    y: 0,
+    w: 3,
+    h: 4,
+    doors: 0,
+    windows: 0,
+  });
   return doc;
 }
 
@@ -167,9 +210,11 @@ function toPx(x: number, y: number) {
   return { clientX: (x + 2.4) / scale, clientY: (y + 2.4) / scale + offsetY };
 }
 
-function Board(props: Partial<React.ComponentProps<typeof PresetCanvas>> & {
-  onCommit?: (doc: PresetDocument) => void;
-}) {
+function Board(
+  props: Partial<React.ComponentProps<typeof PresetCanvas>> & {
+    onCommit?: (doc: PresetDocument) => void;
+  },
+) {
   const [doc, setDoc] = useState(seedEmpty);
   const [selected, setSelected] = useState<string | null>(null);
   const update = (next: (d: PresetDocument) => PresetDocument) =>
@@ -212,10 +257,9 @@ describe("PresetCanvas: choosing a room", () => {
     fireEvent.pointerUp(kitchen, { pointerId: 1 });
     fireEvent.click(kitchen);
     expect(screen.getByTestId("selected").textContent).toBe("b");
-    expect(screen.getByRole("button", { name: "Select Kitchen" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      screen.getByRole("button", { name: "Select Kitchen" }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 
   it("clears the selection only on a click on the empty board", () => {
@@ -225,7 +269,9 @@ describe("PresetCanvas: choosing a room", () => {
     fireEvent.pointerDown(kitchen, { ...toPx(5.5, 2), pointerId: 1 });
     fireEvent.pointerUp(kitchen, { pointerId: 1 });
     fireEvent.click(kitchen);
-    const background = document.querySelector('[data-board-background="true"]')!;
+    const background = document.querySelector(
+      '[data-board-background="true"]',
+    )!;
     fireEvent.click(background);
     expect(screen.getByTestId("selected").textContent).toBe("none");
   });
@@ -268,7 +314,10 @@ describe("PresetCanvas: a drag is one edit", () => {
     const kitchen = screen.getByRole("button", { name: "Select Kitchen" });
     fireEvent.pointerDown(kitchen, { ...toPx(5.5, 2), pointerId: 1 });
     for (let step = 1; step <= 20; step += 1) {
-      fireEvent.pointerMove(svg, { ...toPx(5.5 + step * 0.1, 2), pointerId: 1 });
+      fireEvent.pointerMove(svg, {
+        ...toPx(5.5 + step * 0.1, 2),
+        pointerId: 1,
+      });
     }
     expect(commits).not.toHaveBeenCalled();
     fireEvent.pointerUp(svg, { pointerId: 1 });
@@ -310,7 +359,11 @@ describe("PresetCanvas: a drag is one edit", () => {
 });
 
 describe("PresetCanvas: placing doors and windows", () => {
-  const door = { category: "internal_door" as const, widthMm: 900, label: "Door" };
+  const door = {
+    category: "internal_door" as const,
+    widthMm: 900,
+    label: "Door",
+  };
 
   it("places the opening on the wall nearest the click, centred on it", () => {
     const place = vi.fn();
@@ -336,10 +389,13 @@ describe("PresetCanvas: placing doors and windows", () => {
     const place = vi.fn();
     render(<Board placing={door} onPlaceOpening={place} />);
     sizeBoard();
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Select Kitchen" }), {
-      ...toPx(6.95, 3.95),
-      pointerId: 1,
-    });
+    fireEvent.pointerDown(
+      screen.getByRole("button", { name: "Select Kitchen" }),
+      {
+        ...toPx(6.95, 3.95),
+        pointerId: 1,
+      },
+    );
     // East wall or south wall, the door ends at the wall's end, not past it.
     const [, wall, offset] = place.mock.calls[0];
     expect(["east", "south"]).toContain(wall);
@@ -357,10 +413,13 @@ describe("PresetCanvas: placing doors and windows", () => {
       />,
     );
     sizeBoard();
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Select Kitchen" }), {
-      ...toPx(5.5, 3.9),
-      pointerId: 1,
-    });
+    fireEvent.pointerDown(
+      screen.getByRole("button", { name: "Select Kitchen" }),
+      {
+        ...toPx(5.5, 3.9),
+        pointerId: 1,
+      },
+    );
     expect(place).not.toHaveBeenCalled();
     expect(blocked).toHaveBeenCalledWith("Kitchen", "south");
   });

@@ -1019,10 +1019,12 @@ export default function PlanStudio() {
                           id: copyId,
                           name: `${selected.name} copy`,
                           x: snapToGrid(selected.x + selected.w),
-                          openings: selected.openings?.map((opening, index) => ({
-                            ...opening,
-                            id: `${copyId}-opening-${index}`,
-                          })),
+                          openings: selected.openings?.map(
+                            (opening, index) => ({
+                              ...opening,
+                              id: `${copyId}-opening-${index}`,
+                            }),
+                          ),
                         },
                       ],
                     }));
@@ -1098,7 +1100,9 @@ export default function PlanStudio() {
                         },
                         marketCode,
                       );
-                      const room = next.rooms.find((entry) => entry.id === roomId);
+                      const room = next.rooms.find(
+                        (entry) => entry.id === roomId,
+                      );
                       const added = room
                         ? roomOpenings(room).filter(
                             (opening) =>

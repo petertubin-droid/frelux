@@ -35,9 +35,7 @@ import {
   floorOf,
   freeOffsetOnWall,
   measuresOfFloor,
-  minSideForRoom,
   moveOutlineSegment,
-  PRESET_MAX_ROOM_M,
   setRoomRect,
   outlineOf,
   PRESET_GRID_M,
@@ -50,10 +48,12 @@ import {
   type PresetRoom,
 } from "@/lib/plans/preset-document";
 import type { SpaceType } from "@/lib/measurement/types";
-import type {
-  OpeningCategory,
-  OpeningWall,
-} from "@/lib/estimation/openings";
+import {
+  nearestWall,
+  resizeFromCorner,
+  wallStartAndAxis,
+} from "@/lib/plans/board-geometry";
+import type { OpeningCategory, OpeningWall } from "@/lib/estimation/openings";
 
 const FILL: Partial<Record<SpaceType, string>> = {
   bedroom: "rgba(59,130,246,0.12)",
@@ -150,102 +150,6 @@ interface Placement {
   alongM: number;
 }
 
-/** How far outside a room a click still counts as on its wall, metres. */
-const WALL_REACH_M = 0.6;
-
-function wallStartAndAxis(room: PresetRoom, wall: OpeningWall) {
-  if (wall === "north") return { x: room.x, y: room.y, horizontal: true };
-  if (wall === "south") return { x: room.x, y: room.y + room.h, horizontal: true };
-  if (wall === "west") return { x: room.x, y: room.y, horizontal: false };
-  return { x: room.x + room.w, y: room.y, horizontal: false };
-}
-
-/**
- * The wall nearest to a point among the rooms on the board, and where along it
- * the point falls. A point inside a room picks that room's nearest wall; a point
- * just outside picks the wall it is beside. On a wall two rooms share, the room
- * the pointer is in wins, then the selected room.
- */
-export function nearestWall(
-  rooms: readonly PresetRoom[],
-  point: { x: number; y: number },
-  selectedId: string | null = null,
-): { room: PresetRoom; wall: OpeningWall; alongM: number } | null {
-  let best: {
-    room: PresetRoom;
-    wall: OpeningWall;
-    alongM: number;
-    distance: number;
-    rank: number;
-  } | null = null;
-  for (const room of rooms) {
-    const inside =
-      point.x >= room.x &&
-      point.x <= room.x + room.w &&
-      point.y >= room.y &&
-      point.y <= room.y + room.h;
-    const near =
-      point.x >= room.x - WALL_REACH_M &&
-      point.x <= room.x + room.w + WALL_REACH_M &&
-      point.y >= room.y - WALL_REACH_M &&
-      point.y <= room.y + room.h + WALL_REACH_M;
-    if (!near) continue;
-    const rank = (inside ? 2 : 0) + (room.id === selectedId ? 1 : 0);
-    for (const wall of ["north", "east", "south", "west"] as const) {
-      const start = wallStartAndAxis(room, wall);
-      const length = start.horizontal ? room.w : room.h;
-      const along = start.horizontal ? point.x - start.x : point.y - start.y;
-      if (along < 0 || along > length) continue;
-      const distance = Math.abs(
-        start.horizontal ? point.y - start.y : point.x - start.x,
-      );
-      if (distance > WALL_REACH_M) continue;
-      const better =
-        !best ||
-        distance < best.distance - 0.001 ||
-        (Math.abs(distance - best.distance) <= 0.001 && rank > best.rank);
-      if (better) best = { room, wall, alongM: along, distance, rank };
-    }
-  }
-  return best
-    ? { room: best.room, wall: best.wall, alongM: best.alongM }
-    : null;
-}
-
-/** A corner drag as a rectangle: each moved edge held to the room's limits. */
-export function resizeFromCorner(
-  room: Pick<PresetRoom, "spaceType">,
-  start: { x: number; y: number; w: number; h: number },
-  corner: "nw" | "ne" | "sw" | "se",
-  dx: number,
-  dy: number,
-): { x: number; y: number; w: number; h: number } {
-  const min = minSideForRoom(room);
-  const max = PRESET_MAX_ROOM_M;
-  let left = start.x;
-  let right = start.x + start.w;
-  let top = start.y;
-  let bottom = start.y + start.h;
-  const clamp = (value: number, low: number, high: number) =>
-    Math.min(Math.max(value, low), high);
-  if (corner === "nw" || corner === "sw") {
-    left = snapToGrid(clamp(start.x + dx, Math.max(0, right - max), right - min));
-  } else {
-    right = snapToGrid(clamp(right + dx, left + min, left + max));
-  }
-  if (corner === "nw" || corner === "ne") {
-    top = snapToGrid(clamp(start.y + dy, Math.max(0, bottom - max), bottom - min));
-  } else {
-    bottom = snapToGrid(clamp(bottom + dy, top + min, top + max));
-  }
-  return {
-    x: left,
-    y: top,
-    w: snapToGrid(right - left),
-    h: snapToGrid(bottom - top),
-  };
-}
-
 const defaultSize = (w: number, h: number, area: number) =>
   `${w.toFixed(2)} × ${h.toFixed(2)} · ${area.toFixed(1)} m²`;
 const defaultLength = (metres: number) => `${metres.toFixed(2)} m`;
@@ -275,7 +179,11 @@ export interface PresetCanvasProps {
   placing?: PlacingOpening | null;
   /** The market whose standard sizes fill a room's counted openings. */
   marketCode?: string | null;
-  onPlaceOpening?: (roomId: string, wall: OpeningWall, offsetMm: number) => void;
+  onPlaceOpening?: (
+    roomId: string,
+    wall: OpeningWall,
+    offsetMm: number,
+  ) => void;
   /** A click on a wall that has no free stretch wide enough. */
   onPlacementBlocked?: (roomName: string, wall: OpeningWall) => void;
   /** Escape, with a tool in the hand. */
@@ -341,10 +249,7 @@ export function PresetCanvas({
     () => shown.rooms.filter((room) => floorOf(room) === floor),
     [shown.rooms, floor],
   );
-  const measures = useMemo(
-    () => measuresOfFloor(shown, floor),
-    [shown, floor],
-  );
+  const measures = useMemo(() => measuresOfFloor(shown, floor), [shown, floor]);
   const outline = useMemo(() => outlineOf(rooms), [rooms]);
 
   // A margin wide enough for the dimension lines on every side.
@@ -369,7 +274,12 @@ export function PresetCanvas({
       width: liveWidth,
       depth: liveDepth,
       rect: rect
-        ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+        ? {
+            left: rect.left,
+            top: rect.top,
+            width: rect.width,
+            height: rect.height,
+          }
         : { left: 0, top: 0, width: 0, height: 0 },
     };
   }, [liveWidth, liveDepth]);
@@ -381,20 +291,23 @@ export function PresetCanvas({
    * offset is taken off before scaling. Stretching each axis separately, as
    * before, put the room off the pointer on any board that was not square.
    */
-  const toPlan = useCallback((clientX: number, clientY: number, frame: BoardFrame) => {
-    const { rect } = frame;
-    if (!rect.width || !rect.height) return { x: clientX, y: clientY };
-    const scale = Math.max(
-      (frame.width + margin * 2) / rect.width,
-      (frame.depth + margin * 2) / rect.height,
-    );
-    const offsetX = (rect.width - (frame.width + margin * 2) / scale) / 2;
-    const offsetY = (rect.height - (frame.depth + margin * 2) / scale) / 2;
-    return {
-      x: -margin + (clientX - rect.left - offsetX) * scale,
-      y: -margin + (clientY - rect.top - offsetY) * scale,
-    };
-  }, []);
+  const toPlan = useCallback(
+    (clientX: number, clientY: number, frame: BoardFrame) => {
+      const { rect } = frame;
+      if (!rect.width || !rect.height) return { x: clientX, y: clientY };
+      const scale = Math.max(
+        (frame.width + margin * 2) / rect.width,
+        (frame.depth + margin * 2) / rect.height,
+      );
+      const offsetX = (rect.width - (frame.width + margin * 2) / scale) / 2;
+      const offsetY = (rect.height - (frame.depth + margin * 2) / scale) / 2;
+      return {
+        x: -margin + (clientX - rect.left - offsetX) * scale,
+        y: -margin + (clientY - rect.top - offsetY) * scale,
+      };
+    },
+    [],
+  );
 
   const startDrag = (state: DragState) => {
     dragRef.current = state;
@@ -527,7 +440,13 @@ export function PresetCanvas({
       const roomId = current.roomId;
       const room = current.base.rooms.find((entry) => entry.id === roomId);
       if (!room) return;
-      const rect = resizeFromCorner(room, current.start, current.corner, dx, dy);
+      const rect = resizeFromCorner(
+        room,
+        current.start,
+        current.corner,
+        dx,
+        dy,
+      );
       const same =
         rect.x === current.start.x &&
         rect.y === current.start.y &&
@@ -606,7 +525,7 @@ export function PresetCanvas({
   }, [placing, onCancelPlacing]);
 
   const hoverRoom = hover
-    ? rooms.find((room) => room.id === hover.roomId) ?? null
+    ? (rooms.find((room) => room.id === hover.roomId) ?? null)
     : null;
 
   return (
@@ -690,9 +609,7 @@ export function PresetCanvas({
           key={room.id}
           room={room}
           selected={room.id === selectedId}
-          selectedOpeningId={
-            room.id === selectedId ? selectedOpeningId : null
-          }
+          selectedOpeningId={room.id === selectedId ? selectedOpeningId : null}
           api={api}
           formatSize={formatSize}
         />
@@ -757,15 +674,14 @@ export function PresetCanvas({
 
       {/* Where the opening in the hand would land. */}
       {placing && hover && hoverRoom && (
-        <PlacementGhost
-          room={hoverRoom}
-          placement={hover}
-          placing={placing}
-        />
+        <PlacementGhost room={hoverRoom} placement={hover} placing={placing} />
       )}
 
       {/* Overall dimensions. */}
-      <g className="pointer-events-none fill-slate-700 dark:fill-slate-200" fontSize={0.34}>
+      <g
+        className="pointer-events-none fill-slate-700 dark:fill-slate-200"
+        fontSize={0.34}
+      >
         <line
           x1={0}
           y1={-1.1}
@@ -827,14 +743,33 @@ function PlacementGhost({
     : (placement.offsetMm as number) / 1000;
   const length = blocked ? 0.6 : placing.widthMm / 1000;
   const line = start.horizontal
-    ? { x1: start.x + from, y1: start.y, x2: start.x + from + length, y2: start.y }
-    : { x1: start.x, y1: start.y + from, x2: start.x, y2: start.y + from + length };
+    ? {
+        x1: start.x + from,
+        y1: start.y,
+        x2: start.x + from + length,
+        y2: start.y,
+      }
+    : {
+        x1: start.x,
+        y1: start.y + from,
+        x2: start.x,
+        y2: start.y + from + length,
+      };
   const colour = blocked ? "#dc2626" : "#d97706";
   const labelX = (line.x1 + line.x2) / 2 + (start.horizontal ? 0 : 0.35);
   const labelY = (line.y1 + line.y2) / 2 + (start.horizontal ? -0.3 : 0);
   return (
-    <g className="pointer-events-none" data-testid="placement-ghost" data-blocked={blocked}>
-      <line {...line} stroke="white" strokeWidth={0.2} className="dark:stroke-slate-950" />
+    <g
+      className="pointer-events-none"
+      data-testid="placement-ghost"
+      data-blocked={blocked}
+    >
+      <line
+        {...line}
+        stroke="white"
+        strokeWidth={0.2}
+        className="dark:stroke-slate-950"
+      />
       <line
         {...line}
         stroke={colour}
@@ -965,10 +900,19 @@ const RoomShape = memo(function RoomShape({
             }}
           >
             {/* The wall is opened: paint over it, then draw the joinery. */}
-            <line {...line} stroke="white" strokeWidth={0.14} className="dark:stroke-slate-950" />
+            <line
+              {...line}
+              stroke="white"
+              strokeWidth={0.14}
+              className="dark:stroke-slate-950"
+            />
             {isWindow ? (
               <>
-                <line {...line} stroke={chosen ? "#b45309" : "#0284c7"} strokeWidth={0.05} />
+                <line
+                  {...line}
+                  stroke={chosen ? "#b45309" : "#0284c7"}
+                  strokeWidth={0.05}
+                />
                 <line
                   x1={line.x1}
                   y1={line.y1}
@@ -1032,7 +976,9 @@ const RoomShape = memo(function RoomShape({
                 ? "cursor-nwse-resize"
                 : "cursor-nesw-resize"
             }
-            onPointerDown={(event) => api.current.beginRoomDrag(event, room, corner)}
+            onPointerDown={(event) =>
+              api.current.beginRoomDrag(event, room, corner)
+            }
           />
         ))}
     </g>
