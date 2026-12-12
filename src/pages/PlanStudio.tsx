@@ -16,6 +16,7 @@
 
 import {
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useReducer,
@@ -35,6 +36,7 @@ import {
   DoorOpen,
   Download,
   LandPlot,
+  Magnet,
   PencilRuler,
   Grid2x2,
   Plus,
@@ -66,6 +68,14 @@ import { lazy, Suspense as LazySuspense } from "react";
 import PlotInset from "@/components/plans/PlotInset";
 import { planCost } from "@/lib/plans/plan-costing";
 import { DraftNumberField } from "@/components/plans/DraftNumberField";
+import {
+  OPENING_POSITIONS,
+  OPENING_POSITION_LABELS,
+  OPENING_WALL_START_CORNER,
+  offsetOnAnotherWall,
+  openingOffsetFor,
+  openingPositionOf,
+} from "@/lib/plans/opening-position";
 import { useSearchParams } from "react-router-dom";
 import { useSeo, useBreadcrumbJsonLd, useFaqJsonLd } from "@/lib/seo";
 import {
@@ -323,6 +333,11 @@ export default function PlanStudio() {
     useState<OpeningCategory>("internal_door");
   const [openingWall, setOpeningWall] =
     useState<PresetOpening["wall"]>("south");
+  /**
+   * The magnet, on unless switched off. Rooms hold an edge or a centre when one
+   * comes near, and openings hold the corners and middle of their wall.
+   */
+  const [magnet, setMagnet] = useState(true);
   const { user } = useAuthSafe();
   const [accountPresets, setAccountPresets] = useState<AccountPreset[]>([]);
   const [accountPresetId, setAccountPresetId] = useState<string | null>(null);
@@ -432,13 +447,24 @@ export default function PlanStudio() {
   const undo = useCallback(() => dispatchHistory({ type: "undo" }), []);
   const redo = useCallback(() => dispatchHistory({ type: "redo" }), []);
 
+  /**
+   * The drawing settles a moment behind the pointer.
+   *
+   * A drag reports dozens of positions a second and every one of them changes
+   * the document. The board itself must follow the pointer frame by frame, but
+   * the costing engine, the takeoff schedule and the validation list are not
+   * cheap, and running all three per pointer sample is what made a room feel
+   * heavy to drag. React's deferred value lets the board stay on the live
+   * document while those three catch up a frame later.
+   */
+  const settled = useDeferredValue(document);
   const measures = useMemo(() => measuresOf(document), [document]);
   const floors = useMemo(() => floorCount(document), [document]);
   const floorMeasures = useMemo(
     () => measuresOfFloor(document, floor),
     [document, floor],
   );
-  const issues = useMemo(() => validatePreset(document), [document]);
+  const issues = useMemo(() => validatePreset(settled), [settled]);
   const errors = issues.filter((issue) => issue.level === "error");
   const selected =
     document.rooms.find((room) => room.id === selectedId) ?? null;
@@ -452,13 +478,13 @@ export default function PlanStudio() {
    * area and wall areas below come from the takeoff schedule, not from the page.
    */
   const engineTotals = useMemo(() => {
-    if (document.rooms.length === 0) return null;
+    if (settled.rooms.length === 0) return null;
     try {
       const schedule = draftsToSchedule(
-        documentToRoomDrafts(document),
+        documentToRoomDrafts(settled),
         "meters",
         {
-          label: document.name,
+          label: settled.name,
           marketCode,
         },
       );
@@ -466,7 +492,7 @@ export default function PlanStudio() {
     } catch {
       return null;
     }
-  }, [document, marketCode]);
+  }, [settled, marketCode]);
 
   /**
    * What the drawing costs, from the engine that prices a building.
@@ -478,8 +504,8 @@ export default function PlanStudio() {
    * printing naira in dollars.
    */
   const cost = useMemo(
-    () => planCost(document, marketCode),
-    [document, marketCode],
+    () => planCost(settled, marketCode),
+    [settled, marketCode],
   );
   const walls = useMemo(() => wallsOf(document), [document]);
 
@@ -1206,6 +1232,7 @@ export default function PlanStudio() {
                   className="h-[58svh] min-h-[340px] overflow-hidden rounded-lg border border-border bg-white sm:h-[520px] dark:bg-slate-950"
                 >
                   <PresetCanvas
+                    magnet={magnet}
                     floor={floor}
                     selectedOpeningId={selectedOpeningId}
                     onSelectOpening={(roomId, openingId) => {
@@ -1261,6 +1288,30 @@ export default function PlanStudio() {
                         aria-label="History"
                         className="flex items-center gap-0.5 rounded-lg border border-border bg-card/95 p-0.5 shadow-sm"
                       >
+                        <button
+                          type="button"
+                          aria-pressed={magnet}
+                          aria-label={
+                            magnet
+                              ? "Magnet on: rooms and openings snap to the lines beside them"
+                              : "Magnet off: rooms and openings move freehand"
+                          }
+                          title={
+                            magnet
+                              ? "Magnet on: hold an edge or centre near a neighbour's"
+                              : "Magnet off"
+                          }
+                          onClick={() => setMagnet((on) => !on)}
+                          className={`rounded-md p-1.5 hover:bg-accent ${
+                            magnet ? "text-primary" : "text-muted-foreground"
+                          }`}
+                        >
+                          <Magnet className="h-4 w-4" aria-hidden />
+                        </button>
+                        <span
+                          aria-hidden
+                          className="mx-0.5 h-4 w-px bg-border"
+                        />
                         <button
                           type="button"
                           onClick={undo}
@@ -2216,19 +2267,37 @@ export default function PlanStudio() {
                                   <select
                                     value={opening.wall}
                                     aria-label={`Wall of ${opening.id}`}
-                                    onChange={(event) =>
-                                      commit((current) =>
-                                        updateOpening(
-                                          current,
-                                          selected.id,
-                                          opening.id,
-                                          {
-                                            wall: event.target
-                                              .value as PresetOpening["wall"],
-                                          },
-                                        ),
-                                      )
-                                    }
+                                    onChange={(event) => {
+                                      const wall = event.target
+                                        .value as PresetOpening["wall"];
+                                      // The place the opening held travels with
+                                      // it: a window centred on the south wall
+                                      // is centred on the east wall too, and a
+                                      // door at a corner stays at that corner
+                                      // rather than sliding to a new offset.
+                                      commit(
+                                        (current) =>
+                                          updateOpening(
+                                            updateOpening(
+                                              current,
+                                              selected.id,
+                                              opening.id,
+                                              { wall },
+                                            ),
+                                            selected.id,
+                                            opening.id,
+                                            {
+                                              offsetMm: offsetOnAnotherWall(
+                                                selected,
+                                                opening,
+                                                wall,
+                                              ),
+                                            },
+                                          ),
+                                        `opening:${opening.id}:wall`,
+                                        `move the ${OPENING_CATEGORY_LABELS[opening.category].toLowerCase()} to the ${wall} wall`,
+                                      );
+                                    }}
                                     className="w-full rounded border border-border bg-background px-1 py-0.5 text-xs"
                                   >
                                     {PRESET_WALLS.map((wall) => (
@@ -2239,6 +2308,62 @@ export default function PlanStudio() {
                                   </select>
                                 </label>
                               </div>
+                              {/* Every wall has three places a plan reaches
+                                  for, and one click puts the opening on one:
+                                  a door centred, a window at a corner. The
+                                  offsets run left to right along a horizontal
+                                  wall and top to bottom along a vertical one,
+                                  which the caption says rather than leaving the
+                                  reader to guess which end is the start. */}
+                              <div className="grid grid-cols-3 gap-1">
+                                {OPENING_POSITIONS.map((position) => {
+                                  const at = openingPositionOf(
+                                    selected,
+                                    opening,
+                                  );
+                                  const active = at === position;
+                                  return (
+                                    <button
+                                      key={position}
+                                      type="button"
+                                      aria-pressed={active}
+                                      aria-label={`${OPENING_POSITION_LABELS[position]} of the ${opening.wall} wall`}
+                                      onClick={() =>
+                                        commit(
+                                          (current) =>
+                                            updateOpening(
+                                              current,
+                                              selected.id,
+                                              opening.id,
+                                              {
+                                                offsetMm: openingOffsetFor(
+                                                  selected,
+                                                  opening.wall,
+                                                  opening.widthMm,
+                                                  position,
+                                                ),
+                                              },
+                                            ),
+                                          `opening:${opening.id}:place`,
+                                          `${position === "centre" ? "centre" : `move to the ${position} of`} the ${opening.wall} wall`,
+                                        )
+                                      }
+                                      className={`rounded border px-1 py-0.5 text-[11px] transition ${
+                                        active
+                                          ? "border-primary bg-primary/10 font-medium text-foreground"
+                                          : "border-border text-muted-foreground hover:border-primary/60 hover:bg-accent"
+                                      }`}
+                                    >
+                                      {OPENING_POSITION_LABELS[position]}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              <p className="text-[10px] text-muted-foreground">
+                                Measured from the{" "}
+                                {OPENING_WALL_START_CORNER[opening.wall]}, or
+                                drag the opening on the board.
+                              </p>
                               <div className="grid grid-cols-4 gap-1">
                                 {(
                                   [
@@ -2374,6 +2499,75 @@ export default function PlanStudio() {
                               className="rounded-full border border-border bg-background px-2 py-0.5 text-[11px] text-foreground transition hover:border-primary/60 hover:bg-primary/10"
                             >
                               {entry.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Four walls, one click each: the type chosen below,
+                          placed in the middle of that wall. "South centre" is
+                          a place a draughtsman asks for by name, and asking for
+                          it should not mean placing a door and then nudging it
+                          until the numbers agree. */}
+                      <div className="space-y-1">
+                        <span className="text-[10px] uppercase text-muted-foreground">
+                          Place a{" "}
+                          {OPENING_CATEGORY_LABELS[
+                            openingCategory
+                          ].toLowerCase()}{" "}
+                          in the middle of
+                        </span>
+                        <div className="grid grid-cols-2 gap-1">
+                          {PRESET_WALLS.map((wall) => (
+                            <button
+                              key={wall}
+                              type="button"
+                              onClick={() => {
+                                commit(
+                                  (current) => {
+                                    const room = current.rooms.find(
+                                      (entry) => entry.id === selected.id,
+                                    );
+                                    const before = new Set(
+                                      (room?.openings ?? []).map(
+                                        (entry) => entry.id,
+                                      ),
+                                    );
+                                    const added = addOpening(
+                                      current,
+                                      selected.id,
+                                      { category: openingCategory, wall },
+                                      marketCode,
+                                    );
+                                    const after = added.rooms.find(
+                                      (entry) => entry.id === selected.id,
+                                    );
+                                    const placed = after?.openings?.find(
+                                      (entry) => !before.has(entry.id),
+                                    );
+                                    if (!after || !placed) return added;
+                                    return updateOpening(
+                                      added,
+                                      selected.id,
+                                      placed.id,
+                                      {
+                                        offsetMm: openingOffsetFor(
+                                          after,
+                                          wall,
+                                          placed.widthMm,
+                                          "centre",
+                                        ),
+                                      },
+                                    );
+                                  },
+                                  undefined,
+                                  `place a ${OPENING_CATEGORY_LABELS[openingCategory].toLowerCase()} centred on the ${wall} wall`,
+                                );
+                                setOpeningWall(wall);
+                              }}
+                              className="rounded border border-border px-1.5 py-1 text-[11px] capitalize hover:border-primary/60 hover:bg-primary/10"
+                            >
+                              {wall} centre
                             </button>
                           ))}
                         </div>

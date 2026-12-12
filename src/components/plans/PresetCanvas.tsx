@@ -54,6 +54,11 @@ import {
   openingLine,
   stairTreads,
 } from "@/lib/plans/preset-marks";
+import {
+  snapOpeningOffset,
+  snapToNeighbours,
+  type AlignmentGuide,
+} from "@/lib/plans/align-snap";
 
 const FILL: Partial<Record<SpaceType, string>> = {
   bedroom: "rgba(59,130,246,0.12)",
@@ -150,6 +155,14 @@ export interface PresetCanvasProps {
   formatArea?: (squareMetres: number) => string;
   /** Controls drawn over the board's corner, such as undo and redo. */
   overlay?: ReactNode;
+  /**
+   * The magnet. While a room is dragged, an edge or centre that comes within a
+   * few pixels of a neighbour's is held exactly on it and a guide line shows
+   * what it is holding onto; a dragged opening is held on the two corners and
+   * the middle of its wall. On by default, and the studio lets it be switched
+   * off for a drawing that has to be nudged freehand.
+   */
+  magnet?: boolean;
 }
 
 const MIN_ZOOM = 1;
@@ -177,9 +190,24 @@ export function PresetCanvas({
   formatLength = metres,
   formatArea = squareMetres,
   overlay,
+  magnet = true,
 }: PresetCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
+  /**
+   * What the magnet is holding onto right now, drawn as guide lines. Held in a
+   * ref as well so a move that changes nothing does not re-render the board:
+   * a pointer reports dozens of positions a second and most of them are the
+   * same alignment as the one before.
+   */
+  const [guides, setGuides] = useState<AlignmentGuide[]>([]);
+  const guideKey = useRef("");
+  /** The wall place a dragged opening is held on, mm from the wall's corner. */
+  const [openingHold, setOpeningHold] = useState<{
+    roomId: string;
+    wall: PresetOpening["wall"];
+    atMm: number;
+  } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
 
@@ -247,6 +275,14 @@ export function PresetCanvas({
     0.5,
     Math.max(0.08, perPixel * (fingerPx === 14 ? 11 : 20)),
   );
+  /**
+   * How near counts as near, in plan metres: about a fingertip on the screen at
+   * whatever the zoom is, so the magnet feels the same on a phone looking at a
+   * whole plan and on a desktop zoomed into one corner. Never so wide that two
+   * different alignments are both in reach.
+   */
+  const magnetM = Math.min(0.4, Math.max(0.05, perPixel * 12));
+  const magnetMm = Math.round(magnetM * 1000);
 
   /** The board's current size and place on screen. */
   const captureFrame = useCallback((): BoardFrame => {
@@ -417,11 +453,22 @@ export function PresetCanvas({
       // last step, so bringing the pointer back brings the room back exactly.
       const dx = snapDelta(point.x - drag.originX);
       const dy = snapDelta(point.y - drag.originY);
-      onMoveRoom(
-        drag.roomId,
-        snapToGrid(Math.max(0, drag.start.x + dx)),
-        snapToGrid(Math.max(0, drag.start.y + dy)),
+      const gridX = snapToGrid(Math.max(0, drag.start.x + dx));
+      const gridY = snapToGrid(Math.max(0, drag.start.y + dy));
+      if (!magnet) {
+        setHeldGuides([]);
+        onMoveRoom(drag.roomId, gridX, gridY);
+        return;
+      }
+      // The grid puts the room on a 50 mm step; the magnet is what makes it
+      // line up with the rooms around it.
+      const aligned = snapToNeighbours(
+        { x: gridX, y: gridY, w: drag.start.w, h: drag.start.h },
+        rooms.filter((room) => room.id !== drag.roomId),
+        magnetM,
       );
+      setHeldGuides(aligned.guides);
+      onMoveRoom(drag.roomId, aligned.x, aligned.y);
       return;
     }
 
@@ -441,11 +488,25 @@ export function PresetCanvas({
       const wallMm = Math.round((horizontal ? room.w : room.h) * 1000);
       const maxOffset = Math.max(0, wallMm - opening.widthMm);
       const offset = Math.round((drag.startOffsetMm ?? 0) + delta * 1000);
-      onMoveOpening?.(
-        drag.roomId,
-        drag.openingId,
-        Math.min(Math.max(0, offset), maxOffset),
+      const held = Math.min(Math.max(0, offset), maxOffset);
+      if (!magnet) {
+        setOpeningHold(null);
+        onMoveOpening?.(drag.roomId, drag.openingId, held);
+        return;
+      }
+      // The same two corners and middle the inspector offers as buttons, so a
+      // window dragged towards the middle of its wall lands on it exactly.
+      const snap = snapOpeningOffset(
+        held,
+        { wallMm, widthMm: opening.widthMm },
+        magnetMm,
       );
+      setOpeningHold(
+        snap.atMm === null
+          ? null
+          : { roomId: drag.roomId, wall: opening.wall, atMm: snap.atMm },
+      );
+      onMoveOpening?.(drag.roomId, drag.openingId, snap.offsetMm);
       return;
     }
 
@@ -484,6 +545,20 @@ export function PresetCanvas({
     }
   };
 
+  /**
+   * Guides only re-render when the alignment itself changes. Comparing the
+   * rendered lines rather than the array identity keeps a slow drag along one
+   * edge from repainting the board on every pointer sample.
+   */
+  const setHeldGuides = useCallback((next: AlignmentGuide[]) => {
+    const key = next
+      .map((guide) => `${guide.axis}:${guide.at}:${guide.from}:${guide.to}`)
+      .join("|");
+    if (key === guideKey.current) return;
+    guideKey.current = key;
+    setGuides(next);
+  }, []);
+
   // A release and the lost capture that follows it are one drag ending.
   const dragging = useRef(false);
   dragging.current = drag !== null;
@@ -492,6 +567,8 @@ export function PresetCanvas({
     dragging.current = false;
     const wasPan = drag?.kind === "pan";
     setDrag(null);
+    setHeldGuides([]);
+    setOpeningHold(null);
     if (!wasPan) onDragEnd?.();
   };
 
@@ -853,6 +930,51 @@ export function PresetCanvas({
             </g>
           );
         })}
+
+        {/* What the magnet is holding: a dashed line where an edge or centre
+            has been made to agree with a neighbour, and a tick through the wall
+            where a dragged opening has landed on a place. Drawn over the rooms
+            and under nothing, so it reads as a guide rather than as geometry. */}
+        {(guides.length > 0 || openingHold) && (
+          <g className="pointer-events-none" data-magnet-guides>
+            {guides.map((guide) => (
+              <line
+                key={`${guide.axis}:${guide.at}`}
+                x1={guide.axis === "x" ? guide.at : guide.from}
+                y1={guide.axis === "x" ? guide.from : guide.at}
+                x2={guide.axis === "x" ? guide.at : guide.to}
+                y2={guide.axis === "x" ? guide.to : guide.at}
+                stroke="#f59e0b"
+                strokeWidth={perPixel * 1.5}
+                strokeDasharray={`${perPixel * 6} ${perPixel * 4}`}
+              />
+            ))}
+            {openingHold
+              ? (() => {
+                  const room = rooms.find(
+                    (entry) => entry.id === openingHold.roomId,
+                  );
+                  if (!room) return null;
+                  const along = openingHold.atMm / 1000;
+                  const horizontal =
+                    openingHold.wall === "north" ||
+                    openingHold.wall === "south";
+                  return (
+                    <line
+                      data-opening-hold
+                      x1={horizontal ? room.x + along : room.x}
+                      y1={horizontal ? room.y : room.y + along}
+                      x2={horizontal ? room.x + along : room.x + room.w}
+                      y2={horizontal ? room.y + room.h : room.y + along}
+                      stroke="#f59e0b"
+                      strokeWidth={perPixel * 1.5}
+                      strokeDasharray={`${perPixel * 6} ${perPixel * 4}`}
+                    />
+                  );
+                })()
+              : null}
+          </g>
+        )}
 
         {/* The outline, drawn over the rooms, with a grab handle per segment. */}
         {outline.outer.length > 0 && (
