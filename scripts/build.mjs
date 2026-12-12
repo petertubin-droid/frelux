@@ -36,6 +36,9 @@ const steps = [
   ],
   ["service worker", "node", ["scripts/generate-sw.mjs"]],
   ["sitemap", "node", ["scripts/generate-sitemap.mjs"]],
+  // AdSense marks ads.txt "Not found" when a deploy ships without it; fail the
+  // build instead of publishing a site with a missing or overwritten file.
+  ["ads.txt", "node", ["scripts/verify-ads-txt.mjs"]],
   ["bundle budget", "node", ["scripts/check-bundle-budget.mjs"]],
   // A text box nobody can submit is invisible to the type checker and to every
   // other audit, so it gets a gate of its own before the build is called done.
