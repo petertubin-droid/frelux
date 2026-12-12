@@ -49,7 +49,8 @@
     "prices:notice": "tsx --tsconfig tsconfig.app.json scripts/price-scan/publish-notice.ts",
     "prices:notice:dry": "tsx --tsconfig tsconfig.app.json scripts/price-scan/publish-notice.ts --dry-run",
     "price-index:coverage": "tsx --tsconfig tsconfig.app.json scripts/price-index-coverage.ts",
-    "prices:provenance": "node scripts/check-price-provenance.mjs"
+    "prices:provenance": "node scripts/check-price-provenance.mjs",
+    "cf:crawler-skip": "node scripts/cloudflare/crawler-files-skip-rule.mjs"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
