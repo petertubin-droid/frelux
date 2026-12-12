@@ -56,7 +56,7 @@ describe("choosing a room on the drawing", () => {
     // Deselect by clicking the empty board, the way a draughtsman does.
     fireEvent.click(screen.getByRole("button", { name: `Select ${ROOM}` }));
     fireEvent.click(
-      screen.getByRole("img", { name: /Draft of .*, \d+ rooms/ }),
+      screen.getByRole("group", { name: /Draft of .*, \d+ rooms/ }),
     );
     expect(screen.queryByLabelText("Room name")).toBeNull();
 

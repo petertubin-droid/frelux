@@ -298,12 +298,14 @@ describe("Plan Studio: floors", () => {
     fireEvent.click(screen.getByRole("button", { name: /Add floor/ }));
 
     // The board is drawing floor 2, which holds the copy.
-    const board = screen.getByRole("img", { name: /Draft of/ });
+    const board = screen.getByRole("group", { name: /Draft of/ });
     expect(board.getAttribute("aria-label")).toContain("1 rooms");
 
     fireEvent.click(screen.getByRole("tab", { name: /Floor 1/ }));
     expect(
-      screen.getByRole("img", { name: /Draft of/ }).getAttribute("aria-label"),
+      screen
+        .getByRole("group", { name: /Draft of/ })
+        .getAttribute("aria-label"),
     ).toContain("1 rooms");
   });
 

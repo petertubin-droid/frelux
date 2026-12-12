@@ -437,8 +437,11 @@ export function PresetCanvas({
         ref={svgRef}
         viewBox={viewBox}
         data-zoom={zoom}
-        role="img"
-        aria-label={`Draft of ${preset.name}, ${measures.rooms} rooms, ${measures.floorAreaM2} square metres`}
+        // role="group", not "img": the board holds focusable rooms and grips,
+        // and an img role makes every descendant presentational, which hid the
+        // whole keyboard editing surface from a screen reader.
+        role="group"
+        aria-label={`Draft of ${preset.name}, ${measures.rooms} rooms, ${formatArea(measures.floorAreaM2)}`}
         className="h-full w-full touch-none select-none"
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
