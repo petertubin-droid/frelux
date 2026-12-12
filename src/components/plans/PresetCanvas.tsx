@@ -163,7 +163,12 @@ export function PresetCanvas({
       width: liveWidth,
       depth: liveDepth,
       rect: rect
-        ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+        ? {
+            left: rect.left,
+            top: rect.top,
+            width: rect.width,
+            height: rect.height,
+          }
         : { left: 0, top: 0, width: 0, height: 0 },
     };
   }, [liveWidth, liveDepth]);
@@ -175,20 +180,23 @@ export function PresetCanvas({
    * offset is taken off before scaling. Stretching each axis separately, as
    * before, put the room off the pointer on any board that was not square.
    */
-  const toPlan = useCallback((clientX: number, clientY: number, frame: BoardFrame) => {
-    const { rect } = frame;
-    if (!rect.width || !rect.height) return { x: clientX, y: clientY };
-    const scale = Math.max(
-      (frame.width + margin * 2) / rect.width,
-      (frame.depth + margin * 2) / rect.height,
-    );
-    const offsetX = (rect.width - (frame.width + margin * 2) / scale) / 2;
-    const offsetY = (rect.height - (frame.depth + margin * 2) / scale) / 2;
-    return {
-      x: -margin + (clientX - rect.left - offsetX) * scale,
-      y: -margin + (clientY - rect.top - offsetY) * scale,
-    };
-  }, []);
+  const toPlan = useCallback(
+    (clientX: number, clientY: number, frame: BoardFrame) => {
+      const { rect } = frame;
+      if (!rect.width || !rect.height) return { x: clientX, y: clientY };
+      const scale = Math.max(
+        (frame.width + margin * 2) / rect.width,
+        (frame.depth + margin * 2) / rect.height,
+      );
+      const offsetX = (rect.width - (frame.width + margin * 2) / scale) / 2;
+      const offsetY = (rect.height - (frame.depth + margin * 2) / scale) / 2;
+      return {
+        x: -margin + (clientX - rect.left - offsetX) * scale,
+        y: -margin + (clientY - rect.top - offsetY) * scale,
+      };
+    },
+    [],
+  );
 
   const beginRoomDrag = (
     event: React.PointerEvent,
@@ -323,7 +331,13 @@ export function PresetCanvas({
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
       onLostPointerCapture={endDrag}
-      onClick={() => onSelect(null)}
+      // Only the empty board clears the selection. A click that landed on a
+      // room or an opening bubbles up to here after it has selected something,
+      // and clearing on every click meant a room could never stay chosen: the
+      // drawer closed the moment it opened.
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onSelect(null);
+      }}
     >
       <defs>
         <pattern
@@ -364,6 +378,11 @@ export function PresetCanvas({
         height={depth + margin * 2}
         fill="url(#preset-grid-major)"
         className="text-slate-500"
+        // Clicking the empty grid is how a draughtsman deselects.
+        onClick={(event) => {
+          event.stopPropagation();
+          onSelect(null);
+        }}
       />
 
       {/* Rooms. Filled by use, outlined as walls. */}
@@ -387,6 +406,12 @@ export function PresetCanvas({
               tabIndex={0}
               aria-label={`Select ${room.name}`}
               aria-pressed={selected}
+              onClick={(event) => {
+                // The pointerdown already selected it; this keeps the click
+                // from reaching the board and undoing that.
+                event.stopPropagation();
+                onSelect(room.id);
+              }}
               onKeyDown={(event) => {
                 if (event.key !== "Enter" && event.key !== " ") return;
                 event.preventDefault();
@@ -435,6 +460,11 @@ export function PresetCanvas({
                   className="cursor-pointer"
                   onPointerDown={(event) => {
                     event.stopPropagation();
+                    onSelectOpening?.(room.id, opening.id);
+                  }}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onSelect(room.id);
                     onSelectOpening?.(room.id, opening.id);
                   }}
                   onKeyDown={(event) => {

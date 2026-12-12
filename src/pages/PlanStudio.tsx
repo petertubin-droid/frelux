@@ -14,7 +14,14 @@
  * engines, where the same rooms are what the calculators price.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -282,13 +289,35 @@ export default function PlanStudio() {
     };
   }, [user]);
 
+  /**
+   * The last commit that a run of typing belongs to.
+   *
+   * Typing a room name is one edit to a person, not one edit per character. A
+   * key that matches the previous commit inside the window reuses its history
+   * entry, so undo returns the name to what it was before the typing rather than
+   * walking back a letter at a time.
+   */
+  const lastCommit = useRef<{ key: string; at: number } | null>(null);
+  const COMMIT_COALESCE_MS = 1200;
+
   /** Every edit goes through here, so undo is one place rather than twenty. */
   const commit = useCallback(
-    (next: PresetDocument | ((current: PresetDocument) => PresetDocument)) => {
+    (
+      next: PresetDocument | ((current: PresetDocument) => PresetDocument),
+      coalesceKey?: string,
+    ) => {
       setDocument((current) => {
         const resolved = typeof next === "function" ? next(current) : next;
         if (resolved === current) return current;
-        setHistory((entries) => [...entries, current].slice(-HISTORY_LIMIT));
+        const now = Date.now();
+        const continues =
+          Boolean(coalesceKey) &&
+          lastCommit.current?.key === coalesceKey &&
+          now - (lastCommit.current?.at ?? 0) < COMMIT_COALESCE_MS;
+        if (!continues) {
+          setHistory((entries) => [...entries, current].slice(-HISTORY_LIMIT));
+        }
+        lastCommit.current = coalesceKey ? { key: coalesceKey, at: now } : null;
         setFuture([]);
         return resolved;
       });
@@ -405,14 +434,22 @@ export default function PlanStudio() {
    * published plan. This is the proof the editor is not a picture: the floor
    * area and wall areas below come from the takeoff schedule, not from the page.
    */
+  /**
+   * The drawing is what the visitor is looking at while they type, so the
+   * engines read a deferred copy of it. React renders the keystroke at once and
+   * runs the takeoff and the cost when the browser is free, which is the
+   * difference between a dimension that follows the finger and one that stalls
+   * on every digit.
+   */
+  const deferredDocument = useDeferredValue(document);
   const engineTotals = useMemo(() => {
-    if (document.rooms.length === 0) return null;
+    if (deferredDocument.rooms.length === 0) return null;
     try {
       const schedule = draftsToSchedule(
-        documentToRoomDrafts(document),
+        documentToRoomDrafts(deferredDocument),
         "meters",
         {
-          label: document.name,
+          label: deferredDocument.name,
           marketCode,
         },
       );
@@ -420,7 +457,7 @@ export default function PlanStudio() {
     } catch {
       return null;
     }
-  }, [document, marketCode]);
+  }, [deferredDocument, marketCode]);
 
   /**
    * What the drawing costs, from the engine that prices a building.
@@ -432,8 +469,8 @@ export default function PlanStudio() {
    * printing naira in dollars.
    */
   const cost = useMemo(
-    () => planCost(document, marketCode),
-    [document, marketCode],
+    () => planCost(deferredDocument, marketCode),
+    [deferredDocument, marketCode],
   );
   const walls = useMemo(() => wallsOf(document), [document]);
 
@@ -657,9 +694,23 @@ export default function PlanStudio() {
     setStatus(`Started from ${type.label}, ${plan.name}.`);
   };
 
-  const patchSelected = (patch: Partial<Omit<PresetRoom, "id">>) => {
+  const patchSelected = (
+    patch: Partial<Omit<PresetRoom, "id">>,
+    coalesceKey?: string,
+  ) => {
     if (!selected) return;
-    commit((current) => updateRoom(current, selected.id, patch));
+    commit((current) => updateRoom(current, selected.id, patch), coalesceKey);
+  };
+
+  /** Add a room and open it, so it is ready to name and to hang doors on. */
+  const addRoomAndSelect = () => {
+    const next = addRoom(document, { spaceType: "bedroom" });
+    commit(next);
+    const added = next.rooms[next.rooms.length - 1];
+    if (added) {
+      setSelectedId(added.id);
+      setSelectedOpeningId(null);
+    }
   };
 
   useEffect(() => {
@@ -727,17 +778,7 @@ export default function PlanStudio() {
           >
             <button
               type="button"
-              onClick={() => {
-                const next = addRoom(document, { spaceType: "bedroom" });
-                commit(next);
-                // The room just added is the one being worked on, so it opens
-                // ready to name and to hang doors and windows on.
-                const added = next.rooms[next.rooms.length - 1];
-                if (added) {
-                  setSelectedId(added.id);
-                  setSelectedOpeningId(null);
-                }
-              }}
+              onClick={addRoomAndSelect}
               className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
             >
               <Plus className="h-4 w-4" aria-hidden /> Add room
@@ -1287,6 +1328,58 @@ export default function PlanStudio() {
               </section>
 
               <section className="rounded-xl border border-border bg-card p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                    Rooms
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={addRoomAndSelect}
+                    className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs font-medium hover:bg-accent"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden /> Add
+                  </button>
+                </div>
+                {document.rooms.length === 0 ? (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    No rooms yet. Add one, then name it and hang its doors and
+                    windows on the walls.
+                  </p>
+                ) : (
+                  <ul
+                    className="mt-2 space-y-1"
+                    aria-label="Rooms in this plan"
+                  >
+                    {document.rooms.map((room) => {
+                      const isChosen = room.id === selectedId;
+                      return (
+                        <li key={room.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedId(room.id);
+                              setSelectedOpeningId(null);
+                            }}
+                            aria-pressed={isChosen}
+                            className={`flex w-full items-center justify-between gap-2 rounded border px-2 py-1.5 text-left text-sm transition ${
+                              isChosen
+                                ? "border-primary bg-primary/10 text-foreground"
+                                : "border-border hover:bg-accent"
+                            }`}
+                          >
+                            <span className="truncate">{room.name}</span>
+                            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                              {areaReadout(room.w * room.h)}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+
+              <section className="rounded-xl border border-border bg-card p-4">
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Selected room
                 </h2>
@@ -1300,7 +1393,10 @@ export default function PlanStudio() {
                         value={selected.name}
                         aria-label="Room name"
                         onChange={(event) =>
-                          patchSelected({ name: event.target.value })
+                          patchSelected(
+                            { name: event.target.value },
+                            `room-name:${selected.id}`,
+                          )
                         }
                         className="mt-1 w-full rounded border border-border bg-background px-2 py-1"
                       />
@@ -1355,13 +1451,15 @@ export default function PlanStudio() {
                               // on that unit's grid: the inch for feet, so
                               // 12 ft is stored as 12 ft and not 11.98.
                               const system = getStoredUnitSystem();
-                              commit((current) =>
-                                setRoomRect(
-                                  current,
-                                  selected.id,
-                                  { [key]: typedToMetres(next, system) },
-                                  presetGridFor(system),
-                                ),
+                              commit(
+                                (current) =>
+                                  setRoomRect(
+                                    current,
+                                    selected.id,
+                                    { [key]: typedToMetres(next, system) },
+                                    presetGridFor(system),
+                                  ),
+                                `room-size:${selected.id}:${key}`,
                               );
                             }}
                             className="mt-1 w-full rounded border border-border bg-background px-2 py-1 tabular-nums"
@@ -1396,13 +1494,16 @@ export default function PlanStudio() {
                         value={metresToInput(selected.ceilingM)}
                         aria-label={`Ceiling (${inputUnitLabel()})`}
                         onCommit={(next) =>
-                          patchSelected({
-                            ceilingM:
-                              Math.round(
-                                typedToMetres(next, getStoredUnitSystem()) *
-                                  1000,
-                              ) / 1000,
-                          })
+                          patchSelected(
+                            {
+                              ceilingM:
+                                Math.round(
+                                  typedToMetres(next, getStoredUnitSystem()) *
+                                    1000,
+                                ) / 1000,
+                            },
+                            `room-ceiling:${selected.id}`,
+                          )
                         }
                         className="mt-1 w-full rounded border border-border bg-background px-2 py-1 tabular-nums"
                       />
@@ -1621,15 +1722,17 @@ export default function PlanStudio() {
                                       value={value}
                                       aria-label={`${label} of ${opening.id}`}
                                       onCommit={(next) =>
-                                        commit((current) =>
-                                          updateOpening(
-                                            current,
-                                            selected.id,
-                                            opening.id,
-                                            {
-                                              [key]: Math.round(next),
-                                            },
-                                          ),
+                                        commit(
+                                          (current) =>
+                                            updateOpening(
+                                              current,
+                                              selected.id,
+                                              opening.id,
+                                              {
+                                                [key]: Math.round(next),
+                                              },
+                                            ),
+                                          `opening:${opening.id}:${key}`,
                                         )
                                       }
                                       className="w-full rounded border border-border bg-background px-1 py-0.5 text-xs tabular-nums"
@@ -1776,10 +1879,19 @@ export default function PlanStudio() {
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Pick a room on the board to edit its name, use, position and
-                    size.
-                  </p>
+                  <div className="mt-2 space-y-2">
+                    <p className="text-sm text-muted-foreground">
+                      Click a room on the drawing, or pick one above, to edit
+                      its name, use, position, size, doors and windows.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={addRoomAndSelect}
+                      className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden /> Add a room
+                    </button>
+                  </div>
                 )}
               </section>
 
