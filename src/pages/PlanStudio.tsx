@@ -1132,10 +1132,42 @@ export default function PlanStudio() {
                   )}
                 </div>
 
+                {/* Rooms as chips. On a phone the board is small and a room can
+                    be a few millimetres of glass, so choosing one by name is the
+                    reliable way in, and the shortest route to that room's
+                    openings, which live in the panel for the chosen room. */}
+                {roomsOnBoard.length > 0 && (
+                  <div
+                    role="group"
+                    aria-label="Rooms on this floor"
+                    className="mb-2 flex flex-wrap gap-1.5"
+                  >
+                    {roomsOnBoard.map((room) => (
+                      <button
+                        key={room.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedId(room.id);
+                          setSelectedOpeningId(null);
+                        }}
+                        aria-pressed={room.id === selectedId}
+                        className={
+                          "rounded-full border px-2.5 py-1 text-xs transition " +
+                          (room.id === selectedId
+                            ? "border-primary bg-primary/10 text-foreground"
+                            : "border-border bg-background text-muted-foreground hover:border-primary/50")
+                        }
+                      >
+                        {roomLabel(room)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 <div
                   ref={boardRef}
                   onKeyDown={onBoardKeyDown}
-                  className="h-[420px] overflow-hidden rounded-lg border border-border bg-white sm:h-[520px] dark:bg-slate-950"
+                  className="h-[58svh] min-h-[340px] overflow-hidden rounded-lg border border-border bg-white sm:h-[520px] dark:bg-slate-950"
                 >
                   <PresetCanvas
                     floor={floor}
@@ -1825,6 +1857,7 @@ export default function PlanStudio() {
                         </p>
                       </div>
                     </div>
+
                     <div className="block">
                       <label className="block">
                         <span className="text-xs text-muted-foreground">
