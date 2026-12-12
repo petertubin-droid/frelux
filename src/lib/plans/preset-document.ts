@@ -1212,6 +1212,52 @@ export function updateRoom(
 }
 
 /** A fresh, empty preset. */
+/**
+ * Put the doors and windows a room counts onto its walls.
+ *
+ * A published plan, and every preset saved before the board placed openings,
+ * carries counts rather than positions: two doors, three windows. The
+ * estimators only ever needed the counts, so the drawing could get away with
+ * them, but a 3D view cannot: a wall with a count and no position is a solid
+ * wall, and the model then disagrees with the schedule it was built from.
+ *
+ * So the counts are placed once, with the market's own opening sizes and the
+ * first gap on a wall that fits them, which is what the studio already does
+ * when a visitor adds a door by hand. Placement is deterministic and idempotent:
+ * a room that already has openings is left exactly as it is, so opening a plan
+ * twice cannot double its doors.
+ */
+export function placeCountedOpenings(
+  document: PresetDocument,
+  marketCode?: string | null,
+  /**
+   * Only these rooms are considered. An import uses it to seed the rooms that
+   * arrived with counts alone, and to leave alone a room whose saved openings
+   * were rejected: the file had positions and they were wrong, so guessing new
+   * ones would hide the damage instead of dropping it.
+   */
+  onlyRoomIds?: ReadonlySet<string>,
+): PresetDocument {
+  const defaults = openingDefaultsForMarket(
+    marketCode ?? document.marketCode ?? null,
+  );
+  let changed = false;
+  const rooms = document.rooms.map((room) => {
+    if (onlyRoomIds && !onlyRoomIds.has(room.id)) return room;
+    if (roomOpenings(room).length > 0) return room;
+    const counted =
+      Math.max(0, Math.round(room.doors ?? 0)) +
+      Math.max(0, Math.round(room.windows ?? 0));
+    if (counted === 0) return room;
+    const openings = seedFromCounts(room, defaults);
+    if (openings.length === 0) return room;
+    changed = true;
+    const counts = openingCounts({ ...room, openings });
+    return { ...room, openings, doors: counts.doors, windows: counts.windows };
+  });
+  return changed ? { ...document, rooms } : document;
+}
+
 export function emptyPreset(
   name = "Untitled plan",
   marketCode?: string,
@@ -1668,6 +1714,24 @@ const DEFAULT_SILL_MM: Record<OpeningCategory, number> = {
 };
 
 /** The first offset on a wall where an opening of this width fits, or null. */
+/** The widest gap left on a wall, in millimetres. */
+function largestGap(
+  openings: PresetOpening[],
+  wall: OpeningWall,
+  wallMm: number,
+): number {
+  const onWall = openings
+    .filter((entry) => entry.wall === wall)
+    .sort((a, b) => a.offsetMm - b.offsetMm);
+  let widest = 0;
+  let cursor = 0;
+  for (const entry of onWall) {
+    widest = Math.max(widest, entry.offsetMm - cursor);
+    cursor = Math.max(cursor, entry.offsetMm + entry.widthMm);
+  }
+  return Math.max(widest, wallMm - cursor);
+}
+
 function firstGap(
   openings: PresetOpening[],
   wall: OpeningWall,
@@ -1704,10 +1768,11 @@ function seedFromCounts(
   const place = (category: OpeningCategory, preferred: OpeningWall) => {
     const size = defaults[category];
     let wall = preferred;
+    let widthMm = size.widthMm;
     let offset = firstGap(
       seeded,
       wall,
-      size.widthMm,
+      widthMm,
       wallLengthM(room, wall) * 1000,
     );
     if (offset === null) {
@@ -1715,7 +1780,7 @@ function seedFromCounts(
         const gap = firstGap(
           seeded,
           candidate,
-          size.widthMm,
+          widthMm,
           wallLengthM(room, candidate) * 1000,
         );
         if (gap !== null) {
@@ -1725,18 +1790,48 @@ function seedFromCounts(
         }
       }
     }
+    // A small room cannot take the market's standard size: an ensuite with a
+    // 1.4 m wall cannot hold a 750 mm door and a 1200 mm window side by side.
+    // The opening narrows to the space that is there, which is what a designer
+    // does, rather than being stacked on top of the door.
+    if (offset === null) {
+      let best = { wall: preferred, gap: 0 };
+      for (const candidate of walls) {
+        const gap = largestGap(
+          seeded,
+          candidate,
+          wallLengthM(room, candidate) * 1000,
+        );
+        if (gap > best.gap) best = { wall: candidate, gap };
+      }
+      const narrow = Math.min(widthMm, Math.floor(best.gap / 10) * 10);
+      if (narrow >= 300) {
+        const gap = firstGap(
+          seeded,
+          best.wall,
+          narrow,
+          wallLengthM(room, best.wall) * 1000,
+        );
+        if (gap !== null) {
+          wall = best.wall;
+          widthMm = narrow;
+          offset = gap;
+        }
+      }
+    }
+    // Nothing on any wall can hold it: the room's walls are already full, so
+    // the count is not drawn rather than drawn on top of something else.
+    if (offset === null) return;
     seeded.push({
       id: nextRoomId("opening"),
       category,
       label: OPENING_CATEGORY_LABELS[category],
-      widthMm: size.widthMm,
+      widthMm,
       heightMm: size.heightMm,
       sillMm: DEFAULT_SILL_MM[category],
       count: 1,
       wall,
-      // When no wall has room, it lands at the start of its wall and the
-      // checks list says it overlaps, rather than being dropped.
-      offsetMm: offset ?? 0,
+      offsetMm: offset,
       room: room.name,
     });
   };
@@ -1993,7 +2088,7 @@ export function documentToRoomDrafts(document: PresetDocument) {
  * those parts.
  */
 export function documentFromPlan(plan: PlanSpecification): PresetDocument {
-  return {
+  const document: PresetDocument = {
     id: `preset-${plan.id}`,
     name: plan.name,
     description: plan.summary,
@@ -2037,6 +2132,8 @@ export function documentFromPlan(plan: PlanSpecification): PresetDocument {
         };
       }),
   };
+  // The plan states counts; the drawing needs positions for them to be holes.
+  return placeCountedOpenings(document, plan.marketCode);
 }
 
 /** Serialise for saving and for the export button. */
@@ -2057,6 +2154,8 @@ export function parsePreset(raw: string): PresetDocument | null {
   if (typeof candidate.name !== "string") return null;
   if (!Array.isArray(candidate.rooms)) return null;
   const rooms: PresetRoom[] = [];
+  /** Rooms that arrived with counts alone, which is where a position is safe. */
+  const seedable = new Set<string>();
   for (const entry of candidate.rooms as Array<Partial<PresetRoom>>) {
     if (!entry || typeof entry.name !== "string") return null;
     if (
@@ -2085,8 +2184,12 @@ export function parsePreset(raw: string): PresetDocument | null {
           : 0,
       openings: parseOpenings(entry.openings),
     });
+    const added = rooms[rooms.length - 1];
+    if (!Array.isArray(entry.openings) || entry.openings.length === 0) {
+      seedable.add(added.id);
+    }
   }
-  return materialiseFloors({
+  const restored = materialiseFloors({
     id:
       typeof candidate.id === "string"
         ? candidate.id
@@ -2098,8 +2201,13 @@ export function parsePreset(raw: string): PresetDocument | null {
     storeys: Number.isFinite(candidate.storeys)
       ? (candidate.storeys as number)
       : 1,
+    marketCode:
+      typeof candidate.marketCode === "string"
+        ? candidate.marketCode
+        : undefined,
     rooms,
   });
+  return placeCountedOpenings(restored, undefined, seedable);
 }
 
 /** Read placed openings from a saved document, dropping anything malformed. */
