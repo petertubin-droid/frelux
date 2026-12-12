@@ -51,6 +51,9 @@ import {
 } from "@/content/plan-studio";
 import { FLOOR_PLAN_OCR_PATH } from "@/content/floor-plan-ocr";
 import PresetCanvas from "@/components/plans/PresetCanvas";
+import RoomQuickBar, {
+  type OpeningTool,
+} from "@/components/plans/RoomQuickBar";
 import PlotInset from "@/components/plans/PlotInset";
 import { planCost } from "@/lib/plans/plan-costing";
 import { DraftNumberField } from "@/components/plans/DraftNumberField";
@@ -254,6 +257,11 @@ export default function PlanStudio() {
     useState<OpeningCategory>("internal_door");
   const [openingWall, setOpeningWall] =
     useState<PresetOpening["wall"]>("south");
+  /** The door or window tool in the hand, by key; a click on a wall places it. */
+  const [activeTool, setActiveTool] = useState<string | null>(null);
+  /** A line on the board itself: what the tool in the hand will do, or why it could not. */
+  const [boardNote, setBoardNote] = useState<string | null>(null);
+  const roomNameRef = useRef<HTMLInputElement | null>(null);
   const { user } = useAuthSafe();
   const [accountPresets, setAccountPresets] = useState<AccountPreset[]>([]);
   const [accountPresetId, setAccountPresetId] = useState<string | null>(null);
@@ -489,6 +497,51 @@ export default function PlanStudio() {
       },
     ];
   }, [marketCode]);
+
+  /** The tools on the board: this market's standard door, entrance door and window. */
+  const openingTools = useMemo<OpeningTool[]>(() => {
+    const defaults = openingDefaultsForMarket(marketCode);
+    return [
+      {
+        key: "door",
+        label: "Door",
+        category: "internal_door",
+        widthMm: defaults.internal_door.widthMm,
+      },
+      {
+        key: "entrance",
+        label: "Entrance",
+        category: "entrance_door",
+        widthMm: defaults.entrance_door.widthMm,
+      },
+      {
+        key: "window",
+        label: "Window",
+        category: "window",
+        widthMm: defaults.window.widthMm,
+      },
+    ];
+  }, [marketCode]);
+  const placing = openingTools.find((tool) => tool.key === activeTool) ?? null;
+  const pickTool = useCallback(
+    (key: string | null) => {
+      setActiveTool(key);
+      const tool = openingTools.find((entry) => entry.key === key);
+      setBoardNote(
+        tool
+          ? `Click a wall to place the ${tool.label.toLowerCase()} (${tool.widthMm} mm). Esc to cancel.`
+          : null,
+      );
+    },
+    [openingTools],
+  );
+  const cancelPlacing = useCallback(() => pickTool(null), [pickTool]);
+  // A note about something done fades; a note about the tool in the hand stays.
+  useEffect(() => {
+    if (!boardNote || activeTool) return;
+    const timer = window.setTimeout(() => setBoardNote(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [boardNote, activeTool]);
   const plot = useMemo(() => plotOf(document), [document]);
   const fit = useMemo(() => plotFit(document), [document]);
   const buildable = useMemo(() => buildableArea(document), [document]);
@@ -500,6 +553,22 @@ export default function PlanStudio() {
   );
   const unitSystem = getStoredUnitSystem();
   const unitLabel = inputUnitLabel(unitSystem);
+  /** Room sizes on the board in the visitor's units; metric keeps the board's own figures. */
+  const boardSize = useMemo(
+    () =>
+      unitSystem === "imperial"
+        ? (w: number, h: number, area: number) =>
+            `${formatLength(w, unitSystem)} × ${formatLength(h, unitSystem)} · ${formatArea(area, unitSystem)}`
+        : undefined,
+    [unitSystem],
+  );
+  const boardLength = useMemo(
+    () =>
+      unitSystem === "imperial"
+        ? (metres: number) => formatLength(metres, unitSystem)
+        : undefined,
+    [unitSystem],
+  );
 
   /** Choose a plot: a named size, a custom one, or none. */
   const choosePlot = (key: string) => {
@@ -918,8 +987,137 @@ export default function PlanStudio() {
                   )}
                 </div>
 
-                <div className="h-[520px] overflow-hidden rounded-lg border border-border bg-white dark:bg-slate-950">
+                <RoomQuickBar
+                  room={selected}
+                  tools={openingTools}
+                  activeTool={activeTool}
+                  onPickTool={pickTool}
+                  spaceTypes={SPACE_TYPES}
+                  onRename={(name) => patchSelected({ name })}
+                  onChangeUse={(spaceType) => patchSelected({ spaceType })}
+                  onResize={(side, typed) => {
+                    if (!selected) return;
+                    const system = getStoredUnitSystem();
+                    commit((current) =>
+                      setRoomRect(
+                        current,
+                        selected.id,
+                        { [side]: typedToMetres(typed, system) },
+                        presetGridFor(system),
+                      ),
+                    );
+                  }}
+                  onDuplicate={() => {
+                    if (!selected) return;
+                    const copyId = `${selected.id}-copy-${Date.now().toString(36)}`;
+                    commit((current) => ({
+                      ...current,
+                      rooms: [
+                        ...current.rooms,
+                        {
+                          ...selected,
+                          id: copyId,
+                          name: `${selected.name} copy`,
+                          x: snapToGrid(selected.x + selected.w),
+                          openings: selected.openings?.map((opening, index) => ({
+                            ...opening,
+                            id: `${copyId}-opening-${index}`,
+                          })),
+                        },
+                      ],
+                    }));
+                    setSelectedId(copyId);
+                    setSelectedOpeningId(null);
+                  }}
+                  onDelete={() => {
+                    if (!selected) return;
+                    commit((current) => removeRoom(current, selected.id));
+                    setSelectedId(null);
+                    setSelectedOpeningId(null);
+                  }}
+                  unitLabel={unitLabel}
+                  toInput={(metres) => metresToInput(metres)}
+                  minSideM={selected ? minSideForRoom(selected) : 1}
+                  maxSideM={PRESET_MAX_ROOM_M}
+                  nameRef={roomNameRef}
+                />
+
+                <div className="relative h-[520px] overflow-hidden rounded-lg border border-border bg-white dark:bg-slate-950">
+                  {/* Laid over the drawing, so a message never pushes the
+                      board down under the pointer. */}
+                  {boardNote && (
+                    <p
+                      role="status"
+                      className={`pointer-events-none absolute left-1/2 top-2 z-10 max-w-[92%] -translate-x-1/2 rounded-full px-3 py-1 text-center text-xs font-medium shadow ${
+                        placing
+                          ? "bg-amber-500 text-white"
+                          : "bg-slate-900/85 text-white"
+                      }`}
+                    >
+                      {boardNote}
+                    </p>
+                  )}
                   <PresetCanvas
+                    placing={placing}
+                    marketCode={marketCode}
+                    formatSize={boardSize}
+                    formatLength={boardLength}
+                    onCancelPlacing={cancelPlacing}
+                    onRequestRename={(roomId) => {
+                      setSelectedId(roomId);
+                      // The bar renders the name field for the newly chosen
+                      // room on the next paint; focus it then.
+                      requestAnimationFrame(() => {
+                        roomNameRef.current?.focus();
+                        roomNameRef.current?.select();
+                      });
+                    }}
+                    onPlacementBlocked={(roomName, wall) =>
+                      setBoardNote(
+                        `The ${wall} wall of ${roomName || "this room"} has no free space for a ${placing?.label.toLowerCase() ?? "opening"} that wide. Try another wall.`,
+                      )
+                    }
+                    onPlaceOpening={(roomId, wall, offsetMm) => {
+                      if (!placing) return;
+                      // Worked out here rather than inside the state update,
+                      // so the opening just placed can be selected at once.
+                      const before = new Set(
+                        roomOpenings(
+                          document.rooms.find((room) => room.id === roomId) ??
+                            ({} as PresetRoom),
+                        ).map((opening) => opening.id),
+                      );
+                      const next = addOpening(
+                        document,
+                        roomId,
+                        {
+                          category: placing.category,
+                          wall,
+                          widthMm: placing.widthMm,
+                          offsetMm,
+                        },
+                        marketCode,
+                      );
+                      const room = next.rooms.find((entry) => entry.id === roomId);
+                      const added = room
+                        ? roomOpenings(room).filter(
+                            (opening) =>
+                              !before.has(opening.id) &&
+                              opening.category === placing.category &&
+                              opening.wall === wall &&
+                              opening.offsetMm === offsetMm,
+                          )
+                        : [];
+                      const placedId = added[added.length - 1]?.id ?? null;
+                      commit(next);
+                      setSelectedId(roomId);
+                      setSelectedOpeningId(placedId);
+                      setOpeningWall(wall);
+                      setActiveTool(null);
+                      setBoardNote(
+                        `${placing.label} placed on the ${wall} wall. Pick a tool again to add another.`,
+                      );
+                    }}
                     floor={floor}
                     selectedOpeningId={selectedOpeningId}
                     onSelectOpening={(roomId, openingId) => {
