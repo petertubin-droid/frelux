@@ -1069,7 +1069,34 @@ export function moveOutlineSegment(
     }
   }
 
-  return { ...document, rooms };
+  return { ...document, rooms: rooms.map(fitOpeningsToRoom) };
+}
+
+/**
+ * Keep a room's placed openings on its walls after the room changes size.
+ *
+ * An opening is placed by its offset along a wall. Shrinking the wall used to
+ * leave the offset where it was, so a window was drawn hanging in the garden and
+ * the checks blamed the window rather than the resize. The offset is pulled back
+ * so the opening ends at the wall's end; an opening wider than the whole wall
+ * starts at its corner and the checks list it as too wide.
+ */
+export function fitOpeningsToRoom(room: PresetRoom): PresetRoom {
+  if (!room.openings || room.openings.length === 0) return room;
+  let changed = false;
+  const openings = room.openings.map((opening) => {
+    const wallMm = Math.round(wallLengthM(room, opening.wall) * 1000);
+    const offsetMm = Math.round(
+      Math.min(
+        Math.max(0, opening.offsetMm),
+        Math.max(0, wallMm - opening.widthMm),
+      ),
+    );
+    if (offsetMm === opening.offsetMm) return opening;
+    changed = true;
+    return { ...opening, offsetMm };
+  });
+  return changed ? { ...room, openings } : room;
 }
 
 /** Move or resize a room, snapped to the grid. */
@@ -1097,7 +1124,7 @@ export function setRoomRect(
       if (rect.y !== undefined) next.y = snapToGrid(rect.y, grid);
       if (rect.w !== undefined) next.w = side(rect.w);
       if (rect.h !== undefined) next.h = side(rect.h);
-      return next;
+      return fitOpeningsToRoom(next);
     }),
   };
 }

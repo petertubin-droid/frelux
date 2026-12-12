@@ -13,7 +13,9 @@
  * commits as it is typed, so the drawing keeps up; anything else (empty,
  * half-typed, out of range) waits. On blur or Enter an out-of-range number is
  * brought to the nearest limit and an empty box returns to the stored value.
- * Escape abandons the edit.
+ * Escape abandons the edit. With a `step`, the arrow keys step the value up and
+ * down (Shift for ten steps), so a size can be walked to the one wanted without
+ * retyping it.
  */
 import { useEffect, useRef, useState } from "react";
 import { parseDraftNumber, settleDraftNumber } from "@/lib/plans/draft-number";
@@ -31,6 +33,8 @@ export interface DraftNumberFieldProps {
   "aria-describedby"?: string;
   className?: string;
   disabled?: boolean;
+  /** ArrowUp / ArrowDown change the value by this much; Shift for ten times. */
+  step?: number;
 }
 
 const show = (value: number, decimals: number) =>
@@ -47,17 +51,23 @@ export function DraftNumberField({
   id,
   className,
   disabled,
+  step,
   ...aria
 }: DraftNumberFieldProps) {
   const [draft, setDraft] = useState(() => show(value, decimals));
   const editing = useRef(false);
   const abandoned = useRef(false);
   const atFocus = useRef(value);
+  const input = useRef<HTMLInputElement>(null);
 
   // Follow the stored value (undo, a drag on the board, a unit switch) unless
-  // the visitor is mid-edit.
+  // the visitor is mid-edit. An edit only counts while the box still has focus:
+  // a field that lost focus without a blur event (removed from view, focus
+  // moved by script) must not hold a stale draft over a newer stored value.
   useEffect(() => {
-    if (!editing.current) setDraft(show(value, decimals));
+    if (editing.current && input.current === document.activeElement) return;
+    editing.current = false;
+    setDraft(show(value, decimals));
   }, [value, decimals]);
 
   const finish = () => {
@@ -85,6 +95,7 @@ export function DraftNumberField({
   return (
     <input
       {...aria}
+      ref={input}
       id={id}
       type="text"
       inputMode="decimal"
@@ -109,6 +120,22 @@ export function DraftNumberField({
         } else if (event.key === "Escape") {
           abandoned.current = true;
           (event.target as HTMLInputElement).blur();
+        } else if (
+          step &&
+          (event.key === "ArrowUp" || event.key === "ArrowDown")
+        ) {
+          event.preventDefault();
+          const base = parseDraftNumber(draft) ?? value;
+          const delta =
+            (event.key === "ArrowUp" ? 1 : -1) *
+            step *
+            (event.shiftKey ? 10 : 1);
+          const factor = 10 ** Math.max(decimals, 3);
+          const next =
+            Math.round(Math.min(max, Math.max(min, base + delta)) * factor) /
+            factor;
+          setDraft(show(next, decimals));
+          if (Math.abs(next - value) > 1e-9) onCommit(next);
         }
       }}
       className={className}

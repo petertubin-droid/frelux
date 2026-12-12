@@ -104,7 +104,7 @@ describe("writing a room name", () => {
     }
     expect(nameField().value).toBe("Guest suite");
 
-    fireEvent.click(screen.getByRole("button", { name: /Undo/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(nameField().value).toBe(ROOM);
   });
 });
@@ -117,14 +117,14 @@ describe("undo across a run of typing", () => {
     addRoom();
 
     fireEvent.change(nameField(), { target: { value: "Master" } });
-    fireEvent.click(screen.getByRole("button", { name: /Undo/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(nameField().value).toBe(ROOM);
 
     // Typing again immediately must not join the entry that was just undone:
     // one more undo returns to the name, not past the room itself.
     fireEvent.change(nameField(), { target: { value: "Guest" } });
     expect(nameField().value).toBe("Guest");
-    fireEvent.click(screen.getByRole("button", { name: /Undo/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(nameField().value).toBe(ROOM);
     expect(roomOnDrawing(ROOM)).toBeDefined();
   });

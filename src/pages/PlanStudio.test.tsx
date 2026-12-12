@@ -148,9 +148,9 @@ describe("Plan Studio", () => {
     renderStudio();
     fireEvent.click(screen.getByRole("button", { name: /Add room/ }));
     expect(screen.getByText(/3\.60 × 3\.00/)).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: /Undo/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.getByText(/The plan has no rooms yet/)).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: /Redo/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Redo" }));
     expect(screen.getByText(/3\.60 × 3\.00/)).toBeDefined();
   });
 

@@ -10,11 +10,26 @@
  * Three things can be dragged, and each one is a real edit rather than a visual
  * nudge: a room (moves it), a room's corner (resizes it), and a segment of the
  * outer wall (moves that edge, taking the rooms behind it with it).
+ *
+ * A selected room has eight grips, four corners and four edges, and the edge
+ * opposite the grip never moves. The board zooms (buttons, or Ctrl + wheel and a
+ * trackpad pinch) and, once zoomed, pans by dragging the empty grid. Grips and
+ * wall handles keep the same size on screen at any zoom, so a large plan is not
+ * edited through pin-head targets.
  */
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import {
   floorOf,
+  minSideForRoom,
   measuresOfFloor,
   outlineOf,
   PRESET_GRID_M,
@@ -27,6 +42,12 @@ import {
   type PresetRoom,
 } from "@/lib/plans/preset-document";
 import type { SpaceType } from "@/lib/measurement/types";
+import {
+  HANDLE_CURSOR,
+  RESIZE_HANDLES,
+  resizeFromHandle,
+  type ResizeHandle,
+} from "@/lib/plans/room-edit";
 
 const FILL: Partial<Record<SpaceType, string>> = {
   bedroom: "rgba(59,130,246,0.12)",
@@ -70,14 +91,16 @@ function snapDelta(value: number, grid = PRESET_GRID_M): number {
 }
 
 interface DragState {
-  kind: "room" | "resize" | "segment";
+  kind: "room" | "resize" | "segment" | "pan";
   roomId?: string;
   segment?: OutlineSegment;
   originX: number;
   originY: number;
   start: { x: number; y: number; w: number; h: number };
-  /** Which corner is being dragged, for a resize. */
-  corner?: "nw" | "ne" | "sw" | "se";
+  /** Which grip is being dragged, for a resize. */
+  handle?: ResizeHandle;
+  /** The pan in force when a pan drag began. */
+  panStart?: { x: number; y: number };
   /**
    * The board as it stood when the drag began. The drawing keeps this frame
    * until the pointer is released, so the pointer and the room stay locked
@@ -90,6 +113,8 @@ interface DragState {
 interface BoardFrame {
   width: number;
   depth: number;
+  /** The visible part of the drawing, in plan metres. */
+  view: { x: number; y: number; w: number; h: number };
   /** The board's box on screen, captured at the start of the drag. */
   rect: { left: number; top: number; width: number; height: number };
 }
@@ -115,7 +140,22 @@ export interface PresetCanvasProps {
   /** Called when an opening mark is clicked. */
   onSelectOpening?: (roomId: string, openingId: string) => void;
   selectedOpeningId?: string | null;
+  /** Rooms an error names; they are outlined in red on the board. */
+  errorRoomIds?: ReadonlySet<string>;
+  /** Lengths and areas in the visitor's own units. Metres when absent. */
+  formatLength?: (metres: number) => string;
+  formatArea?: (squareMetres: number) => string;
+  /** Controls drawn over the board's corner, such as undo and redo. */
+  overlay?: ReactNode;
 }
+
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 8;
+const metres = (value: number) => `${value.toFixed(2)} m`;
+/** "11.81 ft" → "11.81": the unit is said once per label. */
+const stripUnit = (text: string) => text.replace(/\s*[a-z²′″'"]+$/i, "");
+
+const squareMetres = (value: number) => `${value.toFixed(2)} m²`;
 
 export function PresetCanvas({
   document: preset,
@@ -129,9 +169,15 @@ export function PresetCanvas({
   floor = 0,
   onSelectOpening,
   selectedOpeningId = null,
+  errorRoomIds,
+  formatLength = metres,
+  formatArea = squareMetres,
+  overlay,
 }: PresetCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
 
   // The board draws one floor. A duplex is two drawings, not one drawing with a
   // storey count, so the rooms on other floors are left off the canvas and out
@@ -152,9 +198,35 @@ export function PresetCanvas({
   const liveDepth = Math.max(measures.depthM, 6);
   // While a drag is under way the board keeps the size it had when the drag
   // began; it settles to the new drawing when the pointer is released.
-  const width = drag ? drag.frame.width : liveWidth;
-  const depth = drag ? drag.frame.depth : liveDepth;
-  const viewBox = `${-margin} ${-margin} ${width + margin * 2} ${depth + margin * 2}`;
+  const width = drag && drag.kind !== "pan" ? drag.frame.width : liveWidth;
+  const depth = drag && drag.kind !== "pan" ? drag.frame.depth : liveDepth;
+  const liveView = useMemo(() => {
+    const fullW = width + margin * 2;
+    const fullH = depth + margin * 2;
+    const w = fullW / zoom;
+    const h = fullH / zoom;
+    // The pan is held inside the drawing, so zooming never loses the plan.
+    const maxX = (fullW - w) / 2;
+    const maxY = (fullH - h) / 2;
+    const px = Math.min(maxX, Math.max(-maxX, pan.x));
+    const py = Math.min(maxY, Math.max(-maxY, pan.y));
+    return {
+      x: -margin + (fullW - w) / 2 + px,
+      y: -margin + (fullH - h) / 2 + py,
+      w,
+      h,
+    };
+  }, [width, depth, zoom, pan]);
+  const view = drag && drag.kind !== "pan" ? drag.frame.view : liveView;
+  const viewBox = `${view.x} ${view.y} ${view.w} ${view.h}`;
+  /**
+   * Plan metres per screen pixel, roughly. Grips are sized from this so they
+   * stay a finger's width on screen however large the plan or deep the zoom.
+   */
+  const boxWidth = svgRef.current?.getBoundingClientRect().width || 600;
+  const perPixel = view.w / boxWidth;
+  const grip = Math.min(0.6, Math.max(0.08, perPixel * 14));
+  const handleRadius = Math.min(0.5, Math.max(0.08, perPixel * 11));
 
   /** The board's current size and place on screen. */
   const captureFrame = useCallback((): BoardFrame => {
@@ -162,6 +234,7 @@ export function PresetCanvas({
     return {
       width: liveWidth,
       depth: liveDepth,
+      view: liveView,
       rect: rect
         ? {
             left: rect.left,
@@ -171,7 +244,7 @@ export function PresetCanvas({
           }
         : { left: 0, top: 0, width: 0, height: 0 },
     };
-  }, [liveWidth, liveDepth]);
+  }, [liveWidth, liveDepth, liveView]);
 
   /**
    * Client pixels to plan metres, in the frame captured when the drag began.
@@ -182,26 +255,66 @@ export function PresetCanvas({
    */
   const toPlan = useCallback(
     (clientX: number, clientY: number, frame: BoardFrame) => {
-      const { rect } = frame;
+      const { rect, view: box } = frame;
       if (!rect.width || !rect.height) return { x: clientX, y: clientY };
-      const scale = Math.max(
-        (frame.width + margin * 2) / rect.width,
-        (frame.depth + margin * 2) / rect.height,
-      );
-      const offsetX = (rect.width - (frame.width + margin * 2) / scale) / 2;
-      const offsetY = (rect.height - (frame.depth + margin * 2) / scale) / 2;
+      const scale = Math.max(box.w / rect.width, box.h / rect.height);
+      const offsetX = (rect.width - box.w / scale) / 2;
+      const offsetY = (rect.height - box.h / scale) / 2;
       return {
-        x: -margin + (clientX - rect.left - offsetX) * scale,
-        y: -margin + (clientY - rect.top - offsetY) * scale,
+        x: box.x + (clientX - rect.left - offsetX) * scale,
+        y: box.y + (clientY - rect.top - offsetY) * scale,
       };
     },
     [],
   );
 
+  const zoomBy = useCallback((factor: number) => {
+    setZoom((current) => {
+      const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, current * factor));
+      if (next === MIN_ZOOM) setPan({ x: 0, y: 0 });
+      return Math.round(next * 100) / 100;
+    });
+  }, []);
+  const fitBoard = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, []);
+
+  /**
+   * Ctrl + wheel, and a trackpad pinch (which arrives as one), zoom the board;
+   * a plain wheel still scrolls the page. Bound natively and not passive, so
+   * the browser's own page zoom does not fire as well.
+   */
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      zoomBy(event.deltaY < 0 ? 1.2 : 1 / 1.2);
+    };
+    svg.addEventListener("wheel", onWheel, { passive: false });
+    return () => svg.removeEventListener("wheel", onWheel);
+  }, [zoomBy]);
+
+  const beginPan = (event: React.PointerEvent) => {
+    if (zoom <= MIN_ZOOM) return;
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    const frame = captureFrame();
+    setDrag({
+      kind: "pan",
+      originX: event.clientX,
+      originY: event.clientY,
+      start: { x: 0, y: 0, w: 0, h: 0 },
+      panStart: pan,
+      frame,
+    });
+  };
+
   const beginRoomDrag = (
     event: React.PointerEvent,
     room: PresetRoom,
-    corner?: DragState["corner"],
+    handle?: ResizeHandle,
   ) => {
     event.stopPropagation();
     onSelect(room.id);
@@ -210,9 +323,9 @@ export function PresetCanvas({
     const point = toPlan(event.clientX, event.clientY, frame);
     onDragStart?.();
     setDrag({
-      kind: corner ? "resize" : "room",
+      kind: handle ? "resize" : "room",
       roomId: room.id,
-      corner,
+      handle,
       originX: point.x,
       originY: point.y,
       start: { x: room.x, y: room.y, w: room.w, h: room.h },
@@ -241,6 +354,17 @@ export function PresetCanvas({
 
   const onPointerMove = (event: React.PointerEvent) => {
     if (!drag) return;
+    if (drag.kind === "pan" && drag.panStart) {
+      const { rect, view: box } = drag.frame;
+      const scale = rect.width
+        ? Math.max(box.w / rect.width, box.h / (rect.height || 1))
+        : 0;
+      setPan({
+        x: drag.panStart.x - (event.clientX - drag.originX) * scale,
+        y: drag.panStart.y - (event.clientY - drag.originY) * scale,
+      });
+      return;
+    }
     const point = toPlan(event.clientX, event.clientY, drag.frame);
 
     if (drag.kind === "room" && drag.roomId) {
@@ -256,32 +380,20 @@ export function PresetCanvas({
       return;
     }
 
-    if (drag.kind === "resize" && drag.roomId && drag.corner) {
+    if (drag.kind === "resize" && drag.roomId && drag.handle) {
+      const room = preset.rooms.find((entry) => entry.id === drag.roomId);
       const dx = snapDelta(point.x - drag.originX);
       const dy = snapDelta(point.y - drag.originY);
-      const start = drag.start;
-      if (drag.corner === "se") {
-        onResizeRoom(drag.roomId, { w: start.w + dx, h: start.h + dy });
-      } else if (drag.corner === "ne") {
-        onResizeRoom(drag.roomId, {
-          w: start.w + dx,
-          y: start.y + dy,
-          h: start.h - dy,
-        });
-      } else if (drag.corner === "sw") {
-        onResizeRoom(drag.roomId, {
-          x: start.x + dx,
-          w: start.w - dx,
-          h: start.h + dy,
-        });
-      } else {
-        onResizeRoom(drag.roomId, {
-          x: start.x + dx,
-          y: start.y + dy,
-          w: start.w - dx,
-          h: start.h - dy,
-        });
-      }
+      onResizeRoom(
+        drag.roomId,
+        resizeFromHandle(
+          drag.start,
+          drag.handle,
+          dx,
+          dy,
+          minSideForRoom(room ?? {}),
+        ),
+      );
       return;
     }
 
@@ -309,350 +421,456 @@ export function PresetCanvas({
   const endDrag = () => {
     if (!dragging.current) return;
     dragging.current = false;
+    const wasPan = drag?.kind === "pan";
     setDrag(null);
-    onDragEnd?.();
+    if (!wasPan) onDragEnd?.();
   };
 
-  const gridLines = (extent: number) => {
-    const lines: number[] = [];
-    for (let value = 0; value <= Math.ceil(extent); value += 0.5)
-      lines.push(value);
-    return lines;
-  };
+  const draggedRoom =
+    drag && (drag.kind === "room" || drag.kind === "resize")
+      ? (rooms.find((room) => room.id === drag.roomId) ?? null)
+      : null;
 
   return (
-    <svg
-      ref={svgRef}
-      viewBox={viewBox}
-      role="img"
-      aria-label={`Draft of ${preset.name}, ${measures.rooms} rooms, ${measures.floorAreaM2} square metres`}
-      className="h-full w-full touch-none select-none"
-      onPointerMove={onPointerMove}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
-      onLostPointerCapture={endDrag}
-      // Only the empty board clears the selection. A click that landed on a
-      // room or an opening bubbles up to here after it has selected something,
-      // and clearing on every click meant a room could never stay chosen: the
-      // drawer closed the moment it opened.
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onSelect(null);
-      }}
-    >
-      <defs>
-        <pattern
-          id="preset-grid"
-          width="0.5"
-          height="0.5"
-          patternUnits="userSpaceOnUse"
-        >
-          <path
-            d="M 0.5 0 L 0.5 0.5 L 0 0.5"
-            fill="none"
-            stroke="currentColor"
-            strokeOpacity="0.12"
-            strokeWidth="0.012"
-          />
-        </pattern>
-        <pattern
-          id="preset-grid-major"
-          width="2"
-          height="2"
-          patternUnits="userSpaceOnUse"
-        >
-          <rect width="2" height="2" fill="url(#preset-grid)" />
-          <path
-            d="M 2 0 L 2 2 L 0 2"
-            fill="none"
-            stroke="currentColor"
-            strokeOpacity="0.22"
-            strokeWidth="0.02"
-          />
-        </pattern>
-      </defs>
-
-      <rect
-        x={-margin}
-        y={-margin}
-        width={width + margin * 2}
-        height={depth + margin * 2}
-        fill="url(#preset-grid-major)"
-        className="text-slate-500"
-        // Clicking the empty grid is how a draughtsman deselects.
+    <div className="relative h-full w-full">
+      <svg
+        ref={svgRef}
+        viewBox={viewBox}
+        data-zoom={zoom}
+        role="img"
+        aria-label={`Draft of ${preset.name}, ${measures.rooms} rooms, ${measures.floorAreaM2} square metres`}
+        className="h-full w-full touch-none select-none"
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onLostPointerCapture={endDrag}
+        // Only the empty board clears the selection. A click that landed on a
+        // room or an opening bubbles up to here after it has selected something,
+        // and clearing on every click meant a room could never stay chosen: the
+        // drawer closed the moment it opened.
         onClick={(event) => {
-          event.stopPropagation();
-          onSelect(null);
+          if (event.target === event.currentTarget) onSelect(null);
         }}
-      />
-
-      {/* Rooms. Filled by use, outlined as walls. */}
-      {rooms.map((room) => {
-        const selected = room.id === selectedId;
-        return (
-          <g key={room.id}>
-            <rect
-              x={room.x}
-              y={room.y}
-              width={room.w}
-              height={room.h}
-              fill={FILL[room.spaceType] ?? FILL.other}
-              stroke={selected ? "#0f766e" : "#1f2937"}
-              strokeWidth={selected ? 0.08 : 0.05}
-              className="cursor-move dark:stroke-slate-200"
-              onPointerDown={(event) => beginRoomDrag(event, room)}
-              // A drawing is still an interface: a room can be reached and
-              // chosen from the keyboard, not only by pointing at it.
-              role="button"
-              tabIndex={0}
-              aria-label={`Select ${room.name.trim() || "unnamed room"}`}
-              aria-pressed={selected}
-              onClick={(event) => {
-                // The pointerdown already selected it; this keeps the click
-                // from reaching the board and undoing that.
-                event.stopPropagation();
-                onSelect(room.id);
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter" && event.key !== " ") return;
-                event.preventDefault();
-                onSelect(room.id);
-              }}
+      >
+        <defs>
+          <pattern
+            id="preset-grid"
+            width="0.5"
+            height="0.5"
+            patternUnits="userSpaceOnUse"
+          >
+            <path
+              d="M 0.5 0 L 0.5 0.5 L 0 0.5"
+              fill="none"
+              stroke="currentColor"
+              strokeOpacity="0.12"
+              strokeWidth="0.012"
             />
-            <text
-              x={room.x + room.w / 2}
-              y={room.y + room.h / 2 - 0.15}
-              textAnchor="middle"
-              fontSize={Math.min(
-                0.34,
-                Math.max(0.2, Math.min(room.w, room.h) / 6),
-              )}
-              className="pointer-events-none fill-slate-800 dark:fill-slate-100"
-              style={{ fontWeight: 600 }}
+          </pattern>
+          <pattern
+            id="preset-grid-major"
+            width="2"
+            height="2"
+            patternUnits="userSpaceOnUse"
+          >
+            <rect width="2" height="2" fill="url(#preset-grid)" />
+            <path
+              d="M 2 0 L 2 2 L 0 2"
+              fill="none"
+              stroke="currentColor"
+              strokeOpacity="0.22"
+              strokeWidth="0.02"
+            />
+          </pattern>
+        </defs>
+
+        <rect
+          x={-margin}
+          y={-margin}
+          width={width + margin * 2}
+          height={depth + margin * 2}
+          fill="url(#preset-grid-major)"
+          className={
+            zoom > MIN_ZOOM ? "cursor-grab text-slate-500" : "text-slate-500"
+          }
+          // Once zoomed, dragging the empty grid moves the view.
+          onPointerDown={beginPan}
+          // Clicking the empty grid is how a draughtsman deselects.
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect(null);
+          }}
+        />
+
+        {/* Rooms. Filled by use, outlined as walls. */}
+        {rooms.map((room) => {
+          const selected = room.id === selectedId;
+          const faulty = errorRoomIds?.has(room.id) ?? false;
+          return (
+            <g
+              key={room.id}
+              data-room-id={room.id}
+              data-faulty={faulty || undefined}
             >
-              {room.name}
-            </text>
-            <text
-              x={room.x + room.w / 2}
-              y={room.y + room.h / 2 + 0.45}
-              textAnchor="middle"
-              fontSize={Math.min(
-                0.28,
-                Math.max(0.16, Math.min(room.w, room.h) / 7),
-              )}
-              className="pointer-events-none fill-slate-500 dark:fill-slate-400"
-            >
-              {room.w.toFixed(2)} × {room.h.toFixed(2)} ·{" "}
-              {roomArea(room).toFixed(1)} m²
-            </text>
-            {/* Openings sit on the wall they are placed on: a window as a pair
-                of lines across the wall, a door as a gap with its swing. */}
-            {roomOpenings(room).map((opening) => {
-              const line = openingLine(room, opening);
-              const chosen = opening.id === selectedOpeningId;
-              const isWindow = opening.category === "window";
-              return (
-                <g
-                  key={opening.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${opening.label ?? opening.category} on the ${opening.wall} wall of ${room.name}`}
-                  aria-pressed={chosen}
-                  className="cursor-pointer"
-                  onPointerDown={(event) => {
-                    event.stopPropagation();
-                    onSelectOpening?.(room.id, opening.id);
-                  }}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onSelect(room.id);
-                    onSelectOpening?.(room.id, opening.id);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter" && event.key !== " ") return;
-                    event.preventDefault();
-                    onSelectOpening?.(room.id, opening.id);
-                  }}
-                >
-                  {/* The wall is opened: paint over it, then draw the joinery. */}
-                  <line
-                    {...line}
-                    stroke="white"
-                    strokeWidth={0.14}
-                    className="dark:stroke-slate-950"
-                  />
-                  {isWindow ? (
-                    <>
-                      <line
-                        {...line}
-                        stroke={chosen ? "#b45309" : "#0284c7"}
-                        strokeWidth={0.05}
-                      />
-                      <line
-                        x1={line.x1}
-                        y1={line.y1}
-                        x2={line.x2}
-                        y2={line.y2}
-                        stroke={chosen ? "#b45309" : "#0284c7"}
-                        strokeWidth={0.05}
-                        transform={
-                          opening.wall === "north" || opening.wall === "south"
-                            ? "translate(0 -0.06)"
-                            : "translate(-0.06 0)"
-                        }
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <line
-                        {...line}
-                        stroke={chosen ? "#b45309" : "#7c3aed"}
-                        strokeWidth={0.05}
-                        strokeDasharray="0.12 0.08"
-                      />
-                      <path
-                        d={
-                          opening.wall === "north" || opening.wall === "south"
-                            ? `M ${line.x1} ${line.y1} A ${line.x2 - line.x1} ${line.x2 - line.x1} 0 0 1 ${line.x1} ${line.y1 + (opening.wall === "north" ? line.x2 - line.x1 : -(line.x2 - line.x1))}`
-                            : `M ${line.x1} ${line.y1} A ${line.y2 - line.y1} ${line.y2 - line.y1} 0 0 1 ${line.x1 + (opening.wall === "west" ? line.y2 - line.y1 : -(line.y2 - line.y1))} ${line.y1}`
-                        }
-                        fill="none"
-                        stroke={chosen ? "#b45309" : "#7c3aed"}
-                        strokeWidth={0.02}
-                      />
-                    </>
+              <rect
+                x={room.x}
+                y={room.y}
+                width={room.w}
+                height={room.h}
+                fill={FILL[room.spaceType] ?? FILL.other}
+                stroke={selected ? "#0f766e" : faulty ? "#dc2626" : "#1f2937"}
+                strokeWidth={selected ? 0.08 : faulty ? 0.07 : 0.05}
+                strokeDasharray={faulty && !selected ? "0.2 0.12" : undefined}
+                className="cursor-move dark:stroke-slate-200"
+                onPointerDown={(event) => beginRoomDrag(event, room)}
+                // A drawing is still an interface: a room can be reached and
+                // chosen from the keyboard, not only by pointing at it.
+                role="button"
+                tabIndex={0}
+                aria-label={`Select ${room.name.trim() || "unnamed room"}`}
+                aria-pressed={selected}
+                onClick={(event) => {
+                  // The pointerdown already selected it; this keeps the click
+                  // from reaching the board and undoing that.
+                  event.stopPropagation();
+                  onSelect(room.id);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" && event.key !== " ") return;
+                  event.preventDefault();
+                  onSelect(room.id);
+                }}
+              />
+              <text
+                x={room.x + room.w / 2}
+                y={room.y + room.h / 2 - 0.15}
+                textAnchor="middle"
+                fontSize={Math.min(
+                  0.34,
+                  Math.max(0.2, Math.min(room.w, room.h) / 6),
+                )}
+                className="pointer-events-none fill-slate-800 dark:fill-slate-100"
+                style={{ fontWeight: 600 }}
+              >
+                {room.name}
+              </text>
+              <text
+                x={room.x + room.w / 2}
+                y={room.y + room.h / 2 + 0.45}
+                textAnchor="middle"
+                fontSize={Math.min(
+                  0.28,
+                  Math.max(0.16, Math.min(room.w, room.h) / 7),
+                )}
+                className="pointer-events-none fill-slate-500 dark:fill-slate-400"
+              >
+                {formatLength === metres
+                  ? `${room.w.toFixed(2)} × ${room.h.toFixed(2)} · ${roomArea(room).toFixed(1)} m²`
+                  : // Feet run longer: the unit once, and the area on its own
+                    // line, so the label stays inside a normal room.
+                    `${stripUnit(formatLength(room.w))} × ${formatLength(room.h)}`}
+              </text>
+              {formatLength !== metres && (
+                <text
+                  x={room.x + room.w / 2}
+                  y={room.y + room.h / 2 + 0.85}
+                  textAnchor="middle"
+                  fontSize={Math.min(
+                    0.28,
+                    Math.max(0.16, Math.min(room.w, room.h) / 7),
                   )}
-                </g>
-              );
-            })}
-            {selected && (
-              <>
-                {(
-                  [
-                    ["nw", room.x, room.y],
-                    ["ne", room.x + room.w, room.y],
-                    ["sw", room.x, room.y + room.h],
-                    ["se", room.x + room.w, room.y + room.h],
-                  ] as const
-                ).map(([corner, cx, cy]) => (
-                  <rect
-                    key={corner}
-                    x={cx - 0.13}
-                    y={cy - 0.13}
-                    width={0.26}
-                    height={0.26}
-                    fill="#ffffff"
-                    stroke="#0f766e"
-                    strokeWidth={0.05}
-                    className="cursor-nwse-resize"
-                    onPointerDown={(event) =>
-                      beginRoomDrag(event, room, corner)
-                    }
-                  />
-                ))}
-              </>
-            )}
-          </g>
-        );
-      })}
+                  className="pointer-events-none fill-slate-500 dark:fill-slate-400"
+                >
+                  {formatArea(roomArea(room))}
+                </text>
+              )}
+              {/* Openings sit on the wall they are placed on: a window as a pair
+                of lines across the wall, a door as a gap with its swing. */}
+              {roomOpenings(room).map((opening) => {
+                const line = openingLine(room, opening);
+                const chosen = opening.id === selectedOpeningId;
+                const isWindow = opening.category === "window";
+                return (
+                  <g
+                    key={opening.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${opening.label ?? opening.category} on the ${opening.wall} wall of ${room.name}`}
+                    aria-pressed={chosen}
+                    className="cursor-pointer"
+                    onPointerDown={(event) => {
+                      event.stopPropagation();
+                      onSelectOpening?.(room.id, opening.id);
+                    }}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onSelect(room.id);
+                      onSelectOpening?.(room.id, opening.id);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter" && event.key !== " ") return;
+                      event.preventDefault();
+                      onSelectOpening?.(room.id, opening.id);
+                    }}
+                  >
+                    {/* The wall is opened: paint over it, then draw the joinery. */}
+                    <line
+                      {...line}
+                      stroke="white"
+                      strokeWidth={0.14}
+                      className="dark:stroke-slate-950"
+                    />
+                    {isWindow ? (
+                      <>
+                        <line
+                          {...line}
+                          stroke={chosen ? "#b45309" : "#0284c7"}
+                          strokeWidth={0.05}
+                        />
+                        <line
+                          x1={line.x1}
+                          y1={line.y1}
+                          x2={line.x2}
+                          y2={line.y2}
+                          stroke={chosen ? "#b45309" : "#0284c7"}
+                          strokeWidth={0.05}
+                          transform={
+                            opening.wall === "north" || opening.wall === "south"
+                              ? "translate(0 -0.06)"
+                              : "translate(-0.06 0)"
+                          }
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <line
+                          {...line}
+                          stroke={chosen ? "#b45309" : "#7c3aed"}
+                          strokeWidth={0.05}
+                          strokeDasharray="0.12 0.08"
+                        />
+                        <path
+                          d={
+                            opening.wall === "north" || opening.wall === "south"
+                              ? `M ${line.x1} ${line.y1} A ${line.x2 - line.x1} ${line.x2 - line.x1} 0 0 1 ${line.x1} ${line.y1 + (opening.wall === "north" ? line.x2 - line.x1 : -(line.x2 - line.x1))}`
+                              : `M ${line.x1} ${line.y1} A ${line.y2 - line.y1} ${line.y2 - line.y1} 0 0 1 ${line.x1 + (opening.wall === "west" ? line.y2 - line.y1 : -(line.y2 - line.y1))} ${line.y1}`
+                          }
+                          fill="none"
+                          stroke={chosen ? "#b45309" : "#7c3aed"}
+                          strokeWidth={0.02}
+                        />
+                      </>
+                    )}
+                  </g>
+                );
+              })}
+              {selected && (
+                <>
+                  {RESIZE_HANDLES.map((handle) => {
+                    const cx = handle.includes("w")
+                      ? room.x
+                      : handle.includes("e")
+                        ? room.x + room.w
+                        : room.x + room.w / 2;
+                    const cy = handle.includes("n")
+                      ? room.y
+                      : handle.includes("s")
+                        ? room.y + room.h
+                        : room.y + room.h / 2;
+                    return (
+                      <rect
+                        key={handle}
+                        data-handle={handle}
+                        aria-label={`Resize ${room.name.trim() || "room"} from the ${HANDLE_NAMES[handle]}`}
+                        x={cx - grip / 2}
+                        y={cy - grip / 2}
+                        width={grip}
+                        height={grip}
+                        rx={handle.length === 1 ? grip / 2 : 0}
+                        fill="#ffffff"
+                        stroke="#0f766e"
+                        strokeWidth={grip / 5}
+                        style={{ cursor: HANDLE_CURSOR[handle] }}
+                        onPointerDown={(event) =>
+                          beginRoomDrag(event, room, handle)
+                        }
+                      />
+                    );
+                  })}
+                </>
+              )}
+            </g>
+          );
+        })}
 
-      {/* The outline, drawn over the rooms, with a grab handle per segment. */}
-      {outline.outer.length > 0 && (
-        <polygon
-          points={outline.outer
-            .map((point) => `${point.x},${point.y}`)
-            .join(" ")}
-          fill="none"
-          stroke="#0f172a"
-          strokeWidth={0.14}
-          strokeLinejoin="miter"
-          className="pointer-events-none dark:stroke-slate-50"
-        />
+        {/* The outline, drawn over the rooms, with a grab handle per segment. */}
+        {outline.outer.length > 0 && (
+          <polygon
+            points={outline.outer
+              .map((point) => `${point.x},${point.y}`)
+              .join(" ")}
+            fill="none"
+            stroke="#0f172a"
+            strokeWidth={0.14}
+            strokeLinejoin="miter"
+            className="pointer-events-none dark:stroke-slate-50"
+          />
+        )}
+        {outline.segments.map((segment) => {
+          const midX = (segment.from.x + segment.to.x) / 2;
+          const midY = (segment.from.y + segment.to.y) / 2;
+          return (
+            <g key={`${segment.index}-${segment.at}-${segment.start}`}>
+              <circle
+                cx={midX}
+                cy={midY}
+                r={handleRadius}
+                fill="#0f766e"
+                fillOpacity={0.9}
+                className={
+                  segment.axis === "vertical"
+                    ? "cursor-ew-resize"
+                    : "cursor-ns-resize"
+                }
+                onPointerDown={(event) => beginSegmentDrag(event, segment)}
+              />
+              <text
+                x={
+                  segment.axis === "vertical"
+                    ? midX + (segment.at === 0 ? -0.5 : 0.5)
+                    : midX
+                }
+                y={
+                  segment.axis === "vertical"
+                    ? midY
+                    : midY + (segment.at === 0 ? -0.4 : 0.9)
+                }
+                textAnchor="middle"
+                fontSize={0.3}
+                className="pointer-events-none fill-slate-600 dark:fill-slate-300"
+              >
+                {formatLength(segment.lengthM)}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Overall dimensions. */}
+        <g className="fill-slate-700 dark:fill-slate-200" fontSize={0.34}>
+          <line
+            x1={0}
+            y1={-1.1}
+            x2={measures.widthM}
+            y2={-1.1}
+            stroke="currentColor"
+            strokeWidth={0.03}
+            className="text-slate-500"
+            markerStart="url(#dim-tick)"
+            markerEnd="url(#dim-tick)"
+          />
+          <text x={measures.widthM / 2} y={-1.4} textAnchor="middle">
+            {formatLength(measures.widthM)}
+          </text>
+          <line
+            x1={-1.1}
+            y1={0}
+            x2={-1.1}
+            y2={measures.depthM}
+            stroke="currentColor"
+            strokeWidth={0.03}
+            className="text-slate-500"
+          />
+          <text
+            x={-1.5}
+            y={measures.depthM / 2}
+            textAnchor="middle"
+            transform={`rotate(-90 -1.5 ${measures.depthM / 2})`}
+          >
+            {formatLength(measures.depthM)}
+          </text>
+          <text
+            x={0}
+            y={measures.depthM + 1.2}
+            fontSize={0.3}
+            className="fill-slate-500"
+          >
+            {formatArea(measures.floorAreaM2)} floor ·{" "}
+            {formatLength(measures.externalWallM)} external wall ·{" "}
+            {formatLength(measures.internalWallM)} partitions
+          </text>
+        </g>
+      </svg>
+      {/* While a room is held, its size is read out large, so the drag can
+          stop on the number wanted rather than on a guess. */}
+      {draggedRoom && (
+        <div
+          aria-live="polite"
+          data-testid="drag-readout"
+          className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full bg-slate-900/90 px-3 py-1 text-xs font-semibold tabular-nums text-white shadow"
+        >
+          {draggedRoom.name.trim() || "Room"}: {formatLength(draggedRoom.w)} ×{" "}
+          {formatLength(draggedRoom.h)} · {formatArea(roomArea(draggedRoom))} ·
+          at {formatLength(draggedRoom.x)}, {formatLength(draggedRoom.y)}
+        </div>
       )}
-      {outline.segments.map((segment) => {
-        const midX = (segment.from.x + segment.to.x) / 2;
-        const midY = (segment.from.y + segment.to.y) / 2;
-        return (
-          <g key={`${segment.index}-${segment.at}-${segment.start}`}>
-            <circle
-              cx={midX}
-              cy={midY}
-              r={0.22}
-              fill="#0f766e"
-              fillOpacity={0.9}
-              className={
-                segment.axis === "vertical"
-                  ? "cursor-ew-resize"
-                  : "cursor-ns-resize"
-              }
-              onPointerDown={(event) => beginSegmentDrag(event, segment)}
-            />
-            <text
-              x={
-                segment.axis === "vertical"
-                  ? midX + (segment.at === 0 ? -0.5 : 0.5)
-                  : midX
-              }
-              y={
-                segment.axis === "vertical"
-                  ? midY
-                  : midY + (segment.at === 0 ? -0.4 : 0.9)
-              }
-              textAnchor="middle"
-              fontSize={0.3}
-              className="pointer-events-none fill-slate-600 dark:fill-slate-300"
-            >
-              {segment.lengthM.toFixed(2)}
-            </text>
-          </g>
-        );
-      })}
-
-      {/* Overall dimensions. */}
-      <g className="fill-slate-700 dark:fill-slate-200" fontSize={0.34}>
-        <line
-          x1={0}
-          y1={-1.1}
-          x2={measures.widthM}
-          y2={-1.1}
-          stroke="currentColor"
-          strokeWidth={0.03}
-          className="text-slate-500"
-          markerStart="url(#dim-tick)"
-          markerEnd="url(#dim-tick)"
-        />
-        <text x={measures.widthM / 2} y={-1.4} textAnchor="middle">
-          {measures.widthM.toFixed(2)} m
-        </text>
-        <line
-          x1={-1.1}
-          y1={0}
-          x2={-1.1}
-          y2={measures.depthM}
-          stroke="currentColor"
-          strokeWidth={0.03}
-          className="text-slate-500"
-        />
-        <text
-          x={-1.5}
-          y={measures.depthM / 2}
-          textAnchor="middle"
-          transform={`rotate(-90 -1.5 ${measures.depthM / 2})`}
+      <div className="absolute right-2 top-2 flex flex-wrap items-center justify-end gap-1">
+        {overlay}
+        <div
+          role="group"
+          aria-label="Zoom"
+          className="flex items-center gap-0.5 rounded-lg border border-border bg-card/95 p-0.5 shadow-sm"
         >
-          {measures.depthM.toFixed(2)} m
-        </text>
-        <text
-          x={0}
-          y={measures.depthM + 1.2}
-          fontSize={0.3}
-          className="fill-slate-500"
-        >
-          {measures.floorAreaM2.toFixed(2)} m² floor ·{" "}
-          {measures.externalWallM.toFixed(2)} m external wall ·{" "}
-          {measures.internalWallM.toFixed(2)} m partitions
-        </text>
-      </g>
-    </svg>
+          <button
+            type="button"
+            onClick={() => zoomBy(1 / 1.25)}
+            disabled={zoom <= MIN_ZOOM}
+            aria-label="Zoom out"
+            title="Zoom out (Ctrl + wheel)"
+            className="rounded-md p-1.5 hover:bg-accent disabled:opacity-40"
+          >
+            <ZoomOut className="h-4 w-4" aria-hidden />
+          </button>
+          <span
+            className="min-w-[3ch] text-center text-[11px] tabular-nums text-muted-foreground"
+            aria-label="Zoom level"
+          >
+            {Math.round(zoom * 100)}%
+          </span>
+          <button
+            type="button"
+            onClick={() => zoomBy(1.25)}
+            disabled={zoom >= MAX_ZOOM}
+            aria-label="Zoom in"
+            title="Zoom in (Ctrl + wheel)"
+            className="rounded-md p-1.5 hover:bg-accent disabled:opacity-40"
+          >
+            <ZoomIn className="h-4 w-4" aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={fitBoard}
+            disabled={zoom === MIN_ZOOM}
+            aria-label="Fit the plan"
+            title="Fit the whole plan"
+            className="rounded-md p-1.5 hover:bg-accent disabled:opacity-40"
+          >
+            <Maximize2 className="h-4 w-4" aria-hidden />
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
+
+const HANDLE_NAMES: Record<ResizeHandle, string> = {
+  n: "top edge",
+  s: "bottom edge",
+  e: "right edge",
+  w: "left edge",
+  ne: "top-right corner",
+  nw: "top-left corner",
+  se: "bottom-right corner",
+  sw: "bottom-left corner",
+};
 
 export default PresetCanvas;

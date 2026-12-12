@@ -14,10 +14,20 @@
  * engines, where the same rooms are what the calculators price.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { Link } from "react-router-dom";
 import {
+  ArrowDown,
+  ArrowLeft,
   ArrowRight,
+  ArrowUp,
   Camera,
   Coins,
   Copy,
@@ -61,6 +71,7 @@ import {
   PRESET_MAX_ROOM_M,
   PRESET_MIN_CEILING_M,
   PRESET_WALLS,
+  PRESET_GRID_M,
   minSideForRoom,
   presetGridFor,
   PRESET_WALL_LABELS,
@@ -90,7 +101,6 @@ import {
   serializePreset,
   setRoomFloor,
   setRoomRect,
-  snapToGrid,
   updateOpening,
   updateRoom,
   validatePreset,
@@ -139,6 +149,20 @@ import { useBuildingSize } from "@/lib/measurement/building-size-context";
 import { rememberSelectedPlan } from "@/lib/plans/selected-plan-store";
 import { FieldHelper } from "@/components/calculators/InputHelper";
 import { formatMoney } from "@/lib/currency/engine";
+import {
+  createHistory,
+  historyReducer,
+  redoLabel,
+  undoLabel,
+  type HistoryAction,
+  type StudioHistory,
+} from "@/lib/plans/studio-history";
+import {
+  duplicateRoom,
+  nudgeRoom,
+  roomsWithErrors,
+  setCeilingOnFloor,
+} from "@/lib/plans/room-edit";
 
 /**
  * Studio readouts.
@@ -168,7 +192,28 @@ function lengthReadout(metres: number): string {
 }
 
 const STORAGE_KEY = "frelux.preset-studio.v1";
-const HISTORY_LIMIT = 60;
+
+/** A room's name as a person reads it in an undo label. */
+const roomLabel = (room: { name: string } | null | undefined) =>
+  room?.name.trim() || "room";
+
+/** Typing in a field owns its keys: the board's shortcuts stand aside. */
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    target.isContentEditable
+  );
+}
+
+/** Ctrl on Windows and Linux, Cmd on a Mac. */
+const IS_MAC =
+  typeof navigator !== "undefined" &&
+  /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
+const MOD_KEY = IS_MAC ? "⌘" : "Ctrl";
 
 const SPACE_TYPES: SpaceType[] = [
   "living_room",
@@ -240,9 +285,19 @@ export default function PlanStudio() {
     { name: "Plan Studio", path: "/plan-studio" },
   ]);
 
-  const [document, setDocument] = useState<PresetDocument>(() => emptyPreset());
-  const [history, setHistory] = useState<PresetDocument[]>([]);
-  const [future, setFuture] = useState<PresetDocument[]>([]);
+  const [history, dispatchHistory] = useReducer(
+    historyReducer as (
+      state: StudioHistory<PresetDocument>,
+      action: HistoryAction<PresetDocument>,
+    ) => StudioHistory<PresetDocument>,
+    undefined,
+    () => createHistory<PresetDocument>(emptyPreset()),
+  );
+  const document = history.present;
+  const canUndo = history.past.length > 0;
+  const canRedo = history.future.length > 0;
+  const nextUndo = undoLabel(history);
+  const nextRedo = redoLabel(history);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [library, setLibrary] = useState<SavedPreset[]>([]);
   const [status, setStatus] = useState<string | null>(null);
@@ -283,39 +338,26 @@ export default function PlanStudio() {
   }, [user]);
 
   /**
-   * The last commit that a run of typing belongs to.
+   * Every edit goes through here, so undo is one place rather than twenty.
    *
-   * Typing a room name is one edit to a person, not one edit per character. A
-   * key that matches the previous commit inside the window reuses its history
-   * entry, so undo returns the name to what it was before the typing rather than
-   * walking back a letter at a time.
+   * Typing a room name is one edit to a person, not one edit per character: a
+   * commit with the same coalesce key inside a short window joins the previous
+   * history entry, so undo returns the name to what it was before the typing
+   * rather than walking back a letter at a time. The label is what the Undo
+   * button will say it takes back.
    */
-  const lastCommit = useRef<{ key: string; at: number } | null>(null);
-  const COMMIT_COALESCE_MS = 1200;
-
-  /** Every edit goes through here, so undo is one place rather than twenty. */
   const commit = useCallback(
     (
       next: PresetDocument | ((current: PresetDocument) => PresetDocument),
       coalesceKey?: string,
+      label?: string,
     ) => {
-      // Decided before the updater runs: React may call an updater more than
-      // once (StrictMode, a replayed render), and the decision has to be the
-      // same every time it does.
-      const now = Date.now();
-      const continues =
-        Boolean(coalesceKey) &&
-        lastCommit.current?.key === coalesceKey &&
-        now - (lastCommit.current?.at ?? 0) < COMMIT_COALESCE_MS;
-      lastCommit.current = coalesceKey ? { key: coalesceKey, at: now } : null;
-      setDocument((current) => {
-        const resolved = typeof next === "function" ? next(current) : next;
-        if (resolved === current) return current;
-        if (!continues) {
-          setHistory((entries) => [...entries, current].slice(-HISTORY_LIMIT));
-        }
-        setFuture([]);
-        return resolved;
+      dispatchHistory({
+        type: "commit",
+        value: next,
+        coalesceKey,
+        label,
+        now: Date.now(),
       });
     },
     [],
@@ -323,38 +365,22 @@ export default function PlanStudio() {
 
   /**
    * A drag on the board is one edit. Every step of it redraws the room, but
-   * only the document from before the drag goes into the undo history, so the
-   * history is not flooded with every pointer step and one undo returns the
-   * room to where it was picked up.
+   * only the document from before the drag goes into the undo history, so one
+   * undo returns the room to where it was picked up.
    */
-  const beforeDrag = useRef<PresetDocument | null>(null);
-  const liveDragging = useRef(false);
+  const dragLabel = useRef("drag");
   const startLiveEdit = useCallback(() => {
-    liveDragging.current = true;
-    beforeDrag.current = null;
+    dispatchHistory({ type: "beginLive" });
   }, []);
   const liveEdit = useCallback(
-    (next: (current: PresetDocument) => PresetDocument) => {
-      if (!liveDragging.current) {
-        commit(next);
-        return;
-      }
-      setDocument((current) => {
-        const resolved = next(current);
-        if (resolved === current) return current;
-        if (!beforeDrag.current) beforeDrag.current = current;
-        return resolved;
-      });
+    (next: (current: PresetDocument) => PresetDocument, label = "drag") => {
+      dragLabel.current = label;
+      dispatchHistory({ type: "live", value: next });
     },
-    [commit],
+    [],
   );
   const endLiveEdit = useCallback(() => {
-    liveDragging.current = false;
-    const base = beforeDrag.current;
-    beforeDrag.current = null;
-    if (!base) return;
-    setHistory((entries) => [...entries, base].slice(-HISTORY_LIMIT));
-    setFuture([]);
+    dispatchHistory({ type: "endLive", label: dragLabel.current });
   }, []);
 
   /**
@@ -389,33 +415,8 @@ export default function PlanStudio() {
     );
   }, [commit]);
 
-  const undo = () => {
-    // A step back ends the run of typing: the next keystroke starts a new
-    // history entry rather than joining the one just undone.
-    lastCommit.current = null;
-    setHistory((entries) => {
-      if (entries.length === 0) return entries;
-      const previous = entries[entries.length - 1];
-      setDocument((current) => {
-        setFuture((forward) => [current, ...forward]);
-        return previous;
-      });
-      return entries.slice(0, -1);
-    });
-  };
-
-  const redo = () => {
-    lastCommit.current = null;
-    setFuture((entries) => {
-      if (entries.length === 0) return entries;
-      const [next, ...rest] = entries;
-      setDocument((current) => {
-        setHistory((past) => [...past, current].slice(-HISTORY_LIMIT));
-        return next;
-      });
-      return rest;
-    });
-  };
+  const undo = useCallback(() => dispatchHistory({ type: "undo" }), []);
+  const redo = useCallback(() => dispatchHistory({ type: "redo" }), []);
 
   const measures = useMemo(() => measuresOf(document), [document]);
   const floors = useMemo(() => floorCount(document), [document]);
@@ -693,7 +694,15 @@ export default function PlanStudio() {
     coalesceKey?: string,
   ) => {
     if (!selected) return;
-    commit((current) => updateRoom(current, selected.id, patch), coalesceKey);
+    commit(
+      (current) => updateRoom(current, selected.id, patch),
+      coalesceKey,
+      patch.name !== undefined
+        ? `rename ${roomLabel(selected)}`
+        : patch.ceilingM !== undefined
+          ? `ceiling of ${roomLabel(selected)}`
+          : `edit ${roomLabel(selected)}`,
+    );
   };
 
   /** Add a room and open it, so it is ready to name and to hang doors on. */
@@ -701,7 +710,7 @@ export default function PlanStudio() {
     // On the floor being drawn: a room added while looking at the first floor
     // must not land on the ground floor where nobody can see it.
     const next = addRoom(document, { spaceType: "bedroom", floor });
-    commit(next);
+    commit(next, undefined, "add room");
     const added = next.rooms[next.rooms.length - 1];
     if (added) {
       setSelectedId(added.id);
@@ -712,6 +721,137 @@ export default function PlanStudio() {
   useEffect(() => {
     if (floor > floors - 1) setFloor(floors - 1);
   }, [floor, floors]);
+
+  /** The rooms an error names, outlined in red on the board. */
+  const errorRoomIds = useMemo(() => roomsWithErrors(issues), [issues]);
+
+  /** A selection that undo or a floor change removed is let go. */
+  useEffect(() => {
+    if (selectedId && !document.rooms.some((room) => room.id === selectedId)) {
+      setSelectedId(null);
+      setSelectedOpeningId(null);
+    }
+  }, [document, selectedId]);
+
+  const boardRef = useRef<HTMLDivElement | null>(null);
+
+  /** Move the chosen room by a step in the visitor's grid. */
+  const nudgeSelected = useCallback(
+    (dx: number, dy: number) => {
+      if (!selected) return;
+      const grid = presetGridFor(getStoredUnitSystem());
+      commit(
+        (current) => nudgeRoom(current, selected.id, dx, dy, grid),
+        `nudge:${selected.id}`,
+        `move ${roomLabel(selected)}`,
+      );
+    },
+    [commit, selected],
+  );
+
+  /** Grow or shrink the chosen room from its top-left corner by a step. */
+  const resizeSelected = useCallback(
+    (dw: number, dh: number) => {
+      if (!selected) return;
+      const grid = presetGridFor(getStoredUnitSystem());
+      commit(
+        (current) =>
+          setRoomRect(
+            current,
+            selected.id,
+            { w: selected.w + dw, h: selected.h + dh },
+            grid,
+          ),
+        `nudge-size:${selected.id}`,
+        `resize ${roomLabel(selected)}`,
+      );
+    },
+    [commit, selected],
+  );
+
+  const duplicateSelected = useCallback(() => {
+    if (!selected) return;
+    const result = duplicateRoom(document, selected.id);
+    if (!result.roomId) return;
+    commit(result.document, undefined, `duplicate ${roomLabel(selected)}`);
+    setSelectedId(result.roomId);
+    setSelectedOpeningId(null);
+    setStatus(
+      `Duplicated "${roomLabel(selected)}" beside the plan. Drag it into place.`,
+    );
+  }, [commit, document, selected]);
+
+  const deleteSelected = useCallback(() => {
+    if (!selected) return;
+    commit(
+      (current) => removeRoom(current, selected.id),
+      undefined,
+      `delete ${roomLabel(selected)}`,
+    );
+    setSelectedId(null);
+    setSelectedOpeningId(null);
+    setStatus(`Deleted "${roomLabel(selected)}". Undo brings it back.`);
+  }, [commit, selected]);
+
+  /**
+   * Keys on the board: arrows move the chosen room one grid step (Shift for
+   * ten), Alt + arrows resize it, Delete removes it, Ctrl+D copies it and
+   * Escape lets it go. Typing in a field is left alone.
+   */
+  const onBoardKeyDown = (event: React.KeyboardEvent) => {
+    if (isTypingTarget(event.target)) return;
+    if (event.key === "Escape") {
+      setSelectedId(null);
+      setSelectedOpeningId(null);
+      return;
+    }
+    if (!selected) return;
+    const grid = presetGridFor(getStoredUnitSystem());
+    const step = grid * (event.shiftKey ? 10 : 1);
+    const arrows: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    const arrow = arrows[event.key];
+    if (arrow) {
+      event.preventDefault();
+      if (event.altKey) resizeSelected(arrow[0], arrow[1]);
+      else nudgeSelected(arrow[0], arrow[1]);
+      return;
+    }
+    if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
+      deleteSelected();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "d") {
+      event.preventDefault();
+      duplicateSelected();
+    }
+  };
+
+  /**
+   * Undo and redo from the keyboard, anywhere on the page except inside a
+   * text field, where the browser's own undo belongs to what is being typed.
+   */
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      if (isTypingTarget(event.target)) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey) {
+        event.preventDefault();
+        undo();
+      } else if ((key === "z" && event.shiftKey) || key === "y") {
+        event.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
 
   return (
     <div className="min-h-screen bg-background pb-16">
@@ -781,7 +921,19 @@ export default function PlanStudio() {
             </button>
             <button
               type="button"
-              onClick={() => commit(emptyPreset("Untitled plan"))}
+              onClick={() => {
+                commit(
+                  emptyPreset("Untitled plan"),
+                  undefined,
+                  "new blank plan",
+                );
+                setSelectedId(null);
+                setSelectedOpeningId(null);
+                setFloor(0);
+                setStatus(
+                  "Started a blank plan. Undo brings the last one back.",
+                );
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent"
             >
               <Grid2x2 className="h-4 w-4" aria-hidden /> New blank preset
@@ -789,7 +941,11 @@ export default function PlanStudio() {
             <button
               type="button"
               onClick={undo}
-              disabled={history.length === 0}
+              disabled={!canUndo}
+              title={
+                nextUndo ? `Undo ${nextUndo} (${MOD_KEY}+Z)` : "Nothing to undo"
+              }
+              aria-keyshortcuts={IS_MAC ? "Meta+Z" : "Control+Z"}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-40"
             >
               <Undo2 className="h-4 w-4" aria-hidden /> Undo
@@ -797,7 +953,15 @@ export default function PlanStudio() {
             <button
               type="button"
               onClick={redo}
-              disabled={future.length === 0}
+              disabled={!canRedo}
+              title={
+                nextRedo
+                  ? `Redo ${nextRedo} (${MOD_KEY}+Shift+Z)`
+                  : "Nothing to redo"
+              }
+              aria-keyshortcuts={
+                IS_MAC ? "Meta+Shift+Z" : "Control+Shift+Z Control+Y"
+              }
               className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-40"
             >
               <Redo2 className="h-4 w-4" aria-hidden /> Redo
@@ -878,19 +1042,24 @@ export default function PlanStudio() {
                     <input
                       value={document.name}
                       onChange={(event) =>
-                        commit((current) => ({
-                          ...current,
-                          name: event.target.value,
-                        }))
+                        commit(
+                          (current) => ({
+                            ...current,
+                            name: event.target.value,
+                          }),
+                          "plan-name",
+                          "rename plan",
+                        )
                       }
                       className="ml-2 rounded border border-border bg-background px-2 py-1 text-sm font-medium normal-case tracking-normal text-foreground"
                       aria-label="Plan name"
                     />
                   </label>
                   <p className="text-xs text-muted-foreground">
-                    Drag a room to move it, a corner to resize it, a green
-                    handle to move an outer wall. Everything snaps to{" "}
-                    {PRESET_GRID_LABEL}.
+                    Drag a room to move it, a corner or edge grip to resize it,
+                    a green handle to move an outer wall. Everything snaps to{" "}
+                    {unitSystem === "imperial" ? "1 inch" : PRESET_GRID_LABEL};
+                    zoom with the buttons or {MOD_KEY} + wheel.
                   </p>
                 </div>
                 {/* One floor per drawing. The tabs are the storeys, so a duplex
@@ -932,7 +1101,11 @@ export default function PlanStudio() {
                   <button
                     type="button"
                     onClick={() => {
-                      commit((current) => addFloor(current));
+                      commit(
+                        (current) => addFloor(current),
+                        undefined,
+                        "add floor",
+                      );
                       setFloor(floors);
                     }}
                     className="rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent"
@@ -943,7 +1116,11 @@ export default function PlanStudio() {
                     <button
                       type="button"
                       onClick={() => {
-                        commit((current) => removeFloor(current, floor));
+                        commit(
+                          (current) => removeFloor(current, floor),
+                          undefined,
+                          `remove floor ${floor + 1}`,
+                        );
                         setSelectedId(null);
                         setSelectedOpeningId(null);
                         setFloor(Math.max(0, floor - 1));
@@ -955,7 +1132,11 @@ export default function PlanStudio() {
                   )}
                 </div>
 
-                <div className="h-[520px] overflow-hidden rounded-lg border border-border bg-white dark:bg-slate-950">
+                <div
+                  ref={boardRef}
+                  onKeyDown={onBoardKeyDown}
+                  className="h-[420px] overflow-hidden rounded-lg border border-border bg-white sm:h-[520px] dark:bg-slate-950"
+                >
                   <PresetCanvas
                     floor={floor}
                     selectedOpeningId={selectedOpeningId}
@@ -972,20 +1153,170 @@ export default function PlanStudio() {
                     onDragStart={startLiveEdit}
                     onDragEnd={endLiveEdit}
                     onMoveRoom={(roomId, x, y) =>
-                      liveEdit((current) =>
-                        setRoomRect(current, roomId, { x, y }),
+                      liveEdit(
+                        (current) => setRoomRect(current, roomId, { x, y }),
+                        `move ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
                       )
                     }
                     onResizeRoom={(roomId, rect) =>
-                      liveEdit((current) => setRoomRect(current, roomId, rect))
+                      liveEdit(
+                        (current) => setRoomRect(current, roomId, rect),
+                        `resize ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
+                      )
                     }
                     onMoveSegment={(segment, delta) =>
-                      liveEdit((current) =>
-                        moveOutlineSegment(current, segment, delta),
+                      liveEdit(
+                        (current) =>
+                          moveOutlineSegment(current, segment, delta),
+                        "move outer wall",
                       )
+                    }
+                    errorRoomIds={errorRoomIds}
+                    formatLength={
+                      unitSystem === "imperial" ? lengthReadout : undefined
+                    }
+                    formatArea={
+                      unitSystem === "imperial" ? areaReadout : undefined
+                    }
+                    overlay={
+                      <div
+                        role="group"
+                        aria-label="History"
+                        className="flex items-center gap-0.5 rounded-lg border border-border bg-card/95 p-0.5 shadow-sm"
+                      >
+                        <button
+                          type="button"
+                          onClick={undo}
+                          disabled={!canUndo}
+                          aria-label={
+                            nextUndo ? `Undo ${nextUndo}` : "Nothing to undo"
+                          }
+                          title={
+                            nextUndo
+                              ? `Undo ${nextUndo} (${MOD_KEY}+Z)`
+                              : "Nothing to undo"
+                          }
+                          className="rounded-md p-1.5 hover:bg-accent disabled:opacity-40"
+                        >
+                          <Undo2 className="h-4 w-4" aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={redo}
+                          disabled={!canRedo}
+                          aria-label={
+                            nextRedo ? `Redo ${nextRedo}` : "Nothing to redo"
+                          }
+                          title={
+                            nextRedo
+                              ? `Redo ${nextRedo} (${MOD_KEY}+Shift+Z)`
+                              : "Nothing to redo"
+                          }
+                          className="rounded-md p-1.5 hover:bg-accent disabled:opacity-40"
+                        >
+                          <Redo2 className="h-4 w-4" aria-hidden />
+                        </button>
+                      </div>
                     }
                   />
                 </div>
+                {/* The chosen room, edited where the eye already is: step it
+                  about, step its size, copy it or delete it without scrolling
+                  to the inspector. */}
+                {selected ? (
+                  <div
+                    role="group"
+                    aria-label={`Quick edit ${roomLabel(selected)}`}
+                    className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-2 text-xs"
+                  >
+                    <span className="min-w-0 max-w-[12rem] truncate font-semibold text-foreground">
+                      {roomLabel(selected)}
+                    </span>
+                    <span className="tabular-nums text-muted-foreground">
+                      {lengthReadout(selected.w)} × {lengthReadout(selected.h)}{" "}
+                      · {areaReadout(selected.w * selected.h)}
+                    </span>
+                    <div
+                      className="flex items-center gap-0.5"
+                      role="group"
+                      aria-label="Move the room"
+                    >
+                      {(
+                        [
+                          ["Move left", ArrowLeft, -1, 0],
+                          ["Move up", ArrowUp, 0, -1],
+                          ["Move down", ArrowDown, 0, 1],
+                          ["Move right", ArrowRight, 1, 0],
+                        ] as const
+                      ).map(([label, Icon, dx, dy]) => (
+                        <button
+                          key={label}
+                          type="button"
+                          aria-label={label}
+                          title={`${label} one grid step (arrow keys; Shift for ten)`}
+                          onClick={() => {
+                            const grid = presetGridFor(getStoredUnitSystem());
+                            nudgeSelected(dx * grid, dy * grid);
+                          }}
+                          className="rounded-md border border-border bg-background p-1.5 hover:bg-accent"
+                        >
+                          <Icon className="h-3.5 w-3.5" aria-hidden />
+                        </button>
+                      ))}
+                    </div>
+                    <div
+                      className="flex items-center gap-0.5"
+                      role="group"
+                      aria-label="Resize the room"
+                    >
+                      {(
+                        [
+                          ["Narrower", -1, 0, "W−"],
+                          ["Wider", 1, 0, "W+"],
+                          ["Shallower", 0, -1, "D−"],
+                          ["Deeper", 0, 1, "D+"],
+                        ] as const
+                      ).map(([label, dw, dh, short]) => (
+                        <button
+                          key={label}
+                          type="button"
+                          aria-label={label}
+                          title={`${label} by ${presetGridFor(getStoredUnitSystem()) === PRESET_GRID_M ? "50 mm" : "1 inch"} (Alt + arrow keys)`}
+                          onClick={() => {
+                            const grid = presetGridFor(getStoredUnitSystem());
+                            resizeSelected(dw * grid * 2, dh * grid * 2);
+                          }}
+                          className="rounded-md border border-border bg-background px-1.5 py-1 font-semibold tabular-nums hover:bg-accent"
+                        >
+                          {short}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={duplicateSelected}
+                      title={`Duplicate (${MOD_KEY}+D)`}
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 hover:bg-accent"
+                    >
+                      <Copy className="h-3.5 w-3.5" aria-hidden /> Copy
+                    </button>
+                    <button
+                      type="button"
+                      onClick={deleteSelected}
+                      title="Delete (Delete key)"
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete
+                    </button>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    Click a room to edit it. Arrow keys move the chosen room
+                    (Shift for ten steps), Alt + arrows resize it, Delete
+                    removes it, {MOD_KEY}+D copies it, {MOD_KEY}+Z undoes and{" "}
+                    {MOD_KEY}+Shift+Z redoes.
+                  </p>
+                )}
               </div>
 
               {/* Live measures, from the drawing */}
@@ -1450,6 +1781,11 @@ export default function PlanStudio() {
                             )}
                             value={metresToInput(metres)}
                             aria-label={label}
+                            step={
+                              getStoredUnitSystem() === "imperial"
+                                ? 1 / 12
+                                : PRESET_GRID_M
+                            }
                             onCommit={(next) => {
                               // Typed in the visitor's unit, stored in metres
                               // on that unit's grid: the inch for feet, so
@@ -1464,6 +1800,7 @@ export default function PlanStudio() {
                                     presetGridFor(system),
                                   ),
                                 `room-size:${selected.id}:${key}`,
+                                `${key === "x" || key === "y" ? "move" : "resize"} ${roomLabel(selected)}`,
                               );
                             }}
                             className="mt-1 w-full rounded border border-border bg-background px-2 py-1 tabular-nums"
@@ -1488,30 +1825,61 @@ export default function PlanStudio() {
                         </p>
                       </div>
                     </div>
-                    <label className="block">
-                      <span className="text-xs text-muted-foreground">
-                        Ceiling ({inputUnitLabel()})
-                      </span>
-                      <DraftNumberField
-                        min={metresToInput(PRESET_MIN_CEILING_M)}
-                        max={metresToInput(PRESET_MAX_CEILING_M)}
-                        value={metresToInput(selected.ceilingM)}
-                        aria-label={`Ceiling (${inputUnitLabel()})`}
-                        onCommit={(next) =>
-                          patchSelected(
-                            {
-                              ceilingM:
-                                Math.round(
-                                  typedToMetres(next, getStoredUnitSystem()) *
-                                    1000,
-                                ) / 1000,
-                            },
-                            `room-ceiling:${selected.id}`,
-                          )
-                        }
-                        className="mt-1 w-full rounded border border-border bg-background px-2 py-1 tabular-nums"
-                      />
-                    </label>
+                    <div className="block">
+                      <label className="block">
+                        <span className="text-xs text-muted-foreground">
+                          Ceiling ({inputUnitLabel()})
+                        </span>
+                        <DraftNumberField
+                          min={metresToInput(PRESET_MIN_CEILING_M)}
+                          max={metresToInput(PRESET_MAX_CEILING_M)}
+                          value={metresToInput(selected.ceilingM)}
+                          aria-label={`Ceiling (${inputUnitLabel()})`}
+                          step={
+                            getStoredUnitSystem() === "imperial" ? 1 / 12 : 0.05
+                          }
+                          onCommit={(next) =>
+                            patchSelected(
+                              {
+                                ceilingM:
+                                  Math.round(
+                                    typedToMetres(next, getStoredUnitSystem()) *
+                                      1000,
+                                  ) / 1000,
+                              },
+                              `room-ceiling:${selected.id}`,
+                            )
+                          }
+                          className="mt-1 w-full rounded border border-border bg-background px-2 py-1 tabular-nums"
+                        />
+                      </label>
+                      {roomsOnBoard.some(
+                        (room) => room.ceilingM !== selected.ceilingM,
+                      ) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            commit(
+                              (current) =>
+                                setCeilingOnFloor(
+                                  current,
+                                  floorOf(selected),
+                                  selected.ceilingM,
+                                ),
+                              undefined,
+                              `ceiling on floor ${floorOf(selected) + 1}`,
+                            );
+                            setStatus(
+                              `Every room on floor ${floorOf(selected) + 1} now has a ${lengthReadout(selected.ceilingM)} ceiling.`,
+                            );
+                          }}
+                          className="mt-1 text-[11px] font-medium text-primary hover:underline"
+                        >
+                          Use this ceiling for every room on floor{" "}
+                          {floorOf(selected) + 1}
+                        </button>
+                      )}
+                    </div>
                     <label className="block">
                       <span className="text-xs text-muted-foreground">
                         Floor
@@ -1851,30 +2219,14 @@ export default function PlanStudio() {
                     <div className="flex gap-2">
                       <button
                         type="button"
-                        onClick={() =>
-                          commit((current) => ({
-                            ...current,
-                            rooms: [
-                              ...current.rooms,
-                              {
-                                ...selected,
-                                id: `${selected.id}-copy-${Date.now().toString(36)}`,
-                                name: `${selected.name} copy`,
-                                x: snapToGrid(selected.x + selected.w),
-                              },
-                            ],
-                          }))
-                        }
+                        onClick={duplicateSelected}
                         className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs hover:bg-accent"
                       >
                         <Copy className="h-3.5 w-3.5" aria-hidden /> Duplicate
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          commit((current) => removeRoom(current, selected.id));
-                          setSelectedId(null);
-                        }}
+                        onClick={deleteSelected}
                         className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete
@@ -2183,9 +2535,11 @@ export default function PlanStudio() {
               <button
                 type="button"
                 onClick={() => {
-                  commit(emptyPreset());
+                  commit(emptyPreset(), undefined, "clear the board");
                   setSelectedId(null);
-                  setStatus("Board cleared.");
+                  setSelectedOpeningId(null);
+                  setFloor(0);
+                  setStatus("Board cleared. Undo brings the plan back.");
                 }}
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent"
               >
