@@ -7,6 +7,10 @@
  * and hanging a door or a window) are kept here, next to the drawing, so a plan
  * can be drawn without leaving it.
  *
+ * The field captions are drawn beside the fields and each field carries its
+ * own accessible name ("Selected room width"), so the bar never repeats the
+ * inspector's labels and a screen reader can tell the two apart.
+ *
  * The door and window tools put an opening "in the hand": the board then shows
  * where it would land on the wall under the pointer, and a click places it.
  */
@@ -111,8 +115,11 @@ export function RoomQuickBar({
 
       {room ? (
         <>
-          <label className="flex min-w-[9rem] flex-1 flex-col">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <div className="flex min-w-[9rem] flex-1 flex-col">
+            <span
+              aria-hidden
+              className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
+            >
               Room name
             </span>
             <input
@@ -126,9 +133,12 @@ export function RoomQuickBar({
               }}
               className="mt-0.5 rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium"
             />
-          </label>
-          <label className="flex flex-col">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          </div>
+          <div className="flex flex-col">
+            <span
+              aria-hidden
+              className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
+            >
               Use
             </span>
             <select
@@ -143,15 +153,18 @@ export function RoomQuickBar({
                 </option>
               ))}
             </select>
-          </label>
+          </div>
           {(
             [
               ["w", room.w, "Width"],
               ["h", room.h, "Depth"],
             ] as const
           ).map(([side, metres, label]) => (
-            <label key={side} className="flex w-24 flex-col">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <div key={side} className="flex w-24 flex-col">
+              <span
+                aria-hidden
+                className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
+              >
                 {label} ({unitLabel})
               </span>
               <DraftNumberField
@@ -162,7 +175,7 @@ export function RoomQuickBar({
                 onCommit={(typed) => onResize(side, typed)}
                 className="mt-0.5 rounded-md border border-border bg-background px-2 py-1.5 text-sm tabular-nums"
               />
-            </label>
+            </div>
           ))}
           <div className="flex items-center gap-1">
             <button
