@@ -404,7 +404,7 @@ export function PresetCanvas({
               // chosen from the keyboard, not only by pointing at it.
               role="button"
               tabIndex={0}
-              aria-label={`Select ${room.name}`}
+              aria-label={`Select ${room.name.trim() || "unnamed room"}`}
               aria-pressed={selected}
               onClick={(event) => {
                 // The pointerdown already selected it; this keeps the click

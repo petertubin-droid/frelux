@@ -109,6 +109,27 @@ describe("writing a room name", () => {
   });
 });
 
+describe("undo across a run of typing", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("gives the typing after an undo its own step", () => {
+    renderStudio();
+    addRoom();
+
+    fireEvent.change(nameField(), { target: { value: "Master" } });
+    fireEvent.click(screen.getByRole("button", { name: /Undo/ }));
+    expect(nameField().value).toBe(ROOM);
+
+    // Typing again immediately must not join the entry that was just undone:
+    // one more undo returns to the name, not past the room itself.
+    fireEvent.change(nameField(), { target: { value: "Guest" } });
+    expect(nameField().value).toBe("Guest");
+    fireEvent.click(screen.getByRole("button", { name: /Undo/ }));
+    expect(nameField().value).toBe(ROOM);
+    expect(roomOnDrawing(ROOM)).toBeDefined();
+  });
+});
+
 describe("placing doors and windows", () => {
   beforeEach(() => window.localStorage.clear());
 
@@ -287,5 +308,58 @@ describe("drawing a room in one sitting", () => {
       within(list).getByRole("button", { name: /Master bedroom/ }),
     );
     expect(screen.getByLabelText("Drawn size").textContent).toMatch(/^4\.5/);
+  });
+});
+
+/**
+ * The drawer on a duplex, and in a market that thinks in feet. Both are the
+ * same complaint from a different user: the panel has to describe the drawing
+ * in front of them, not some other floor or some other unit.
+ */
+describe("a plan with more than one floor", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("lists only the floor being drawn, and adds onto that floor", () => {
+    renderStudio();
+    addRoom();
+
+    // Adding a floor copies the floor below it, so floor 2 opens with the same
+    // room. What matters is that the drawer describes the floor on the board.
+    fireEvent.click(screen.getByRole("button", { name: "Add floor" }));
+    const upstairs = screen.getByRole("list", { name: "Rooms on floor 2" });
+    expect(within(upstairs).getAllByRole("button").length).toBe(1);
+
+    // A room added while drawing floor 2 lands on floor 2.
+    fireEvent.click(screen.getByRole("button", { name: /^Add room$/ }));
+    expect(within(upstairs).getByText("Room 3")).toBeDefined();
+
+    // Floor 1 does not list the room added upstairs.
+    fireEvent.click(screen.getByRole("tab", { name: /^Floor 1/ }));
+    const downstairs = screen.getByRole("list", {
+      name: "Rooms on floor 1",
+    });
+    expect(within(downstairs).getAllByRole("button").length).toBe(1);
+    expect(within(downstairs).queryByText("Room 3")).toBeNull();
+  });
+});
+
+describe("a market that measures in feet", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.localStorage.setItem("frelux_unit_system", "imperial");
+  });
+
+  it("types a room size in feet and keeps it in feet", () => {
+    renderStudio();
+    addRoom();
+    const width = screen.getByLabelText(/^Width \(/) as HTMLInputElement;
+    expect(width.value).toBe("11.81");
+
+    fireEvent.change(width, { target: { value: "12" } });
+    // 12 ft stored as 12 ft on the inch grid, not as 11.98.
+    expect((screen.getByLabelText(/^Width \(/) as HTMLInputElement).value).toBe(
+      "12",
+    );
+    expect(screen.getByLabelText("Drawn size").textContent).toMatch(/ft/);
   });
 });

@@ -306,18 +306,21 @@ export default function PlanStudio() {
       next: PresetDocument | ((current: PresetDocument) => PresetDocument),
       coalesceKey?: string,
     ) => {
+      // Decided before the updater runs: React may call an updater more than
+      // once (StrictMode, a replayed render), and the decision has to be the
+      // same every time it does.
+      const now = Date.now();
+      const continues =
+        Boolean(coalesceKey) &&
+        lastCommit.current?.key === coalesceKey &&
+        now - (lastCommit.current?.at ?? 0) < COMMIT_COALESCE_MS;
+      lastCommit.current = coalesceKey ? { key: coalesceKey, at: now } : null;
       setDocument((current) => {
         const resolved = typeof next === "function" ? next(current) : next;
         if (resolved === current) return current;
-        const now = Date.now();
-        const continues =
-          Boolean(coalesceKey) &&
-          lastCommit.current?.key === coalesceKey &&
-          now - (lastCommit.current?.at ?? 0) < COMMIT_COALESCE_MS;
         if (!continues) {
           setHistory((entries) => [...entries, current].slice(-HISTORY_LIMIT));
         }
-        lastCommit.current = coalesceKey ? { key: coalesceKey, at: now } : null;
         setFuture([]);
         return resolved;
       });
@@ -394,6 +397,9 @@ export default function PlanStudio() {
   }, [commit]);
 
   const undo = () => {
+    // A step back ends the run of typing: the next keystroke starts a new
+    // history entry rather than joining the one just undone.
+    lastCommit.current = null;
     setHistory((entries) => {
       if (entries.length === 0) return entries;
       const previous = entries[entries.length - 1];
@@ -406,6 +412,7 @@ export default function PlanStudio() {
   };
 
   const redo = () => {
+    lastCommit.current = null;
     setFuture((entries) => {
       if (entries.length === 0) return entries;
       const [next, ...rest] = entries;
@@ -428,6 +435,8 @@ export default function PlanStudio() {
   const selected =
     document.rooms.find((room) => room.id === selectedId) ?? null;
   const selectedOpenings = selected ? roomOpenings(selected) : [];
+  /** The rooms the drawer lists: the ones on the floor the board is drawing. */
+  const roomsOnBoard = document.rooms.filter((room) => floorOf(room) === floor);
 
   /**
    * The same rooms the drawing holds, measured by the engines that price a
@@ -704,7 +713,9 @@ export default function PlanStudio() {
 
   /** Add a room and open it, so it is ready to name and to hang doors on. */
   const addRoomAndSelect = () => {
-    const next = addRoom(document, { spaceType: "bedroom" });
+    // On the floor being drawn: a room added while looking at the first floor
+    // must not land on the ground floor where nobody can see it.
+    const next = addRoom(document, { spaceType: "bedroom", floor });
     commit(next);
     const added = next.rooms[next.rooms.length - 1];
     if (added) {
@@ -969,7 +980,10 @@ export default function PlanStudio() {
                     }}
                     document={document}
                     selectedId={selectedId}
-                    onSelect={setSelectedId}
+                    onSelect={(roomId) => {
+                      setSelectedId(roomId);
+                      setSelectedOpeningId(null);
+                    }}
                     onDragStart={startLiveEdit}
                     onDragEnd={endLiveEdit}
                     onMoveRoom={(roomId, x, y) =>
@@ -1340,17 +1354,20 @@ export default function PlanStudio() {
                     <Plus className="h-3.5 w-3.5" aria-hidden /> Add
                   </button>
                 </div>
-                {document.rooms.length === 0 ? (
+                {roomsOnBoard.length === 0 ? (
                   <p className="mt-2 text-sm text-muted-foreground">
-                    No rooms yet. Add one, then name it and hang its doors and
-                    windows on the walls.
+                    {`No rooms ${floors > 1 ? `on floor ${floor + 1} ` : ""}yet. Add one, then name it and hang its doors and windows on the walls.`}
                   </p>
                 ) : (
                   <ul
                     className="mt-2 space-y-1"
-                    aria-label="Rooms in this plan"
+                    aria-label={
+                      floors > 1
+                        ? `Rooms on floor ${floor + 1}`
+                        : "Rooms in this plan"
+                    }
                   >
-                    {document.rooms.map((room) => {
+                    {roomsOnBoard.map((room) => {
                       const isChosen = room.id === selectedId;
                       return (
                         <li key={room.id}>
@@ -1367,7 +1384,9 @@ export default function PlanStudio() {
                                 : "border-border hover:bg-accent"
                             }`}
                           >
-                            <span className="truncate">{room.name}</span>
+                            <span className="min-w-0 flex-1 truncate">
+                              {room.name.trim() || "Unnamed room"}
+                            </span>
                             <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                               {areaReadout(room.w * room.h)}
                             </span>
