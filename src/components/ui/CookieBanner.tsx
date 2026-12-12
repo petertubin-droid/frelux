@@ -54,10 +54,16 @@ export function CookieBanner() {
 
   return (
     <>
-      {/* Scrim, subtle darkening to draw focus, but non-blocking */}
+      {/* Scrim: a subtle darkening that draws the eye, and nothing else.
+          It used to carry onClick={dismiss} and no pointer-events rule, so it
+          was a full-screen layer at z-90 with pointer-events: auto. Every tap
+          aimed at the page underneath hit the scrim instead: on a phone the
+          Plan Studio board and its drawer could not be dragged, resized or even
+          selected until the banner was dismissed, and the dimmed sheet read as a
+          black field over the drawing. The banner has its own buttons; the scrim
+          must never intercept. */}
       <div
-        className="fixed inset-0 z-[90] bg-black/20 backdrop-blur-[2px] animate-[fade-in_0.2s_ease-out]"
-        onClick={dismiss}
+        className="pointer-events-none fixed inset-0 z-[90] bg-black/20 backdrop-blur-[2px] animate-[fade-in_0.2s_ease-out]"
         aria-hidden="true"
       />
 

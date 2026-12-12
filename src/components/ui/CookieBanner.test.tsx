@@ -109,4 +109,16 @@ describe("CookieBanner", () => {
     renderBanner();
     expect(screen.getByText("Customize")).toBeTruthy();
   });
+
+  it("never lets its scrim intercept a tap", () => {
+    // The scrim is a full-screen layer at z-90. With pointer-events: auto it
+    // swallowed every tap aimed at the page underneath, so on a phone the Plan
+    // Studio board and drawer could not be dragged, resized or selected until
+    // the banner was dismissed, and the dimmed layer read as a black field over
+    // the drawing.
+    const { container } = renderBanner();
+    const scrim = container.querySelector('[aria-hidden="true"].fixed.inset-0');
+    expect(scrim).not.toBeNull();
+    expect(scrim?.className).toContain("pointer-events-none");
+  });
 });
