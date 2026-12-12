@@ -12,9 +12,32 @@ import { dismissCookieBanner } from "./helpers";
 
 async function openStudio(page: Page) {
   await dismissCookieBanner(page);
+  // The site scrolls smoothly; a pointer aimed at a spot on the board while
+  // the page is still gliding lands somewhere else. Scroll at once in tests.
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent = "html, body { scroll-behavior: auto !important; }";
+      document.head.appendChild(style);
+    });
+  });
   await page.goto("/plan-studio");
   await page.getByRole("button", { name: /Add room/ }).click();
   await expect(page.getByLabel("Selected room name")).toBeVisible();
+  await centreBoard(page);
+}
+
+/**
+ * Bring the board to the middle of the screen. Playwright's own
+ * scrollIntoViewIfNeeded does not reliably move an SVG shape into view, and
+ * pointer positions are read off the screen, so the board must be on it.
+ */
+async function centreBoard(page: Page) {
+  await page.evaluate(() =>
+    document
+      .querySelector('svg[aria-label^="Draft of"]')
+      ?.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
 }
 
 /** A point on a room's wall, a few pixels inside it. */
@@ -36,6 +59,7 @@ test.describe("Plan Studio board", () => {
   test("a clicked room stays selected and can be named", async ({ page }) => {
     await openStudio(page);
     const board = page.getByRole("img", { name: /^Draft of/ });
+    await centreBoard(page);
     const boardBox = (await board.boundingBox())!;
     // An empty corner of the board clears the selection...
     await page.mouse.click(boardBox.x + 8, boardBox.y + 8);
@@ -68,6 +92,7 @@ test.describe("Plan Studio board", () => {
     await expect(
       page.getByText(/Click a wall to place the door/),
     ).toBeVisible();
+    await centreBoard(page);
     const south = await wallPoint(room, "south");
     await page.mouse.move(south.x, south.y);
     await expect(page.getByTestId("placement-ghost")).toBeVisible();
@@ -81,6 +106,8 @@ test.describe("Plan Studio board", () => {
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Window", exact: true }).click();
+    await centreBoard(page);
+    await centreBoard(page);
     const north = await wallPoint(room, "north");
     await page.mouse.click(north.x, north.y);
     await expect(
@@ -94,8 +121,11 @@ test.describe("Plan Studio board", () => {
     page,
   }) => {
     await openStudio(page);
-    const width = page.getByLabel("Selected room width (m)");
-    await expect(width).toHaveValue("3.6");
+    // Metres or feet, as the browser's locale chooses; the test reads either.
+    const width = page.getByLabel(/^Selected room width/);
+    const before = await width.inputValue();
+    expect(Number(before)).toBeGreaterThan(0);
+    await centreBoard(page);
     const corner = page.locator('[data-corner="se"]');
     const box = (await corner.boundingBox())!;
     const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -105,9 +135,11 @@ test.describe("Plan Studio board", () => {
       await page.mouse.move(start.x + step * 3, start.y + step * 2);
     }
     await page.mouse.up();
-    const grown = Number(await width.inputValue());
-    expect(grown).toBeGreaterThan(3.6);
+    // The drag is saved on release; the fields follow on the next render.
+    await expect
+      .poll(async () => Number(await width.inputValue()))
+      .toBeGreaterThan(Number(before));
     await page.getByRole("button", { name: /^Undo$/ }).click();
-    await expect(width).toHaveValue("3.6");
+    await expect(width).toHaveValue(before);
   });
 });
