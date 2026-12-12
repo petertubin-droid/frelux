@@ -207,4 +207,24 @@ describe("rooms named by an error", () => {
     ]);
     expect(roomsWithErrors(validatePreset(seed())).size).toBe(0);
   });
+
+  it("holds the anchor on a room that sits off the metric grid", () => {
+    // A room typed in feet is off the 50 mm grid. Snapping the dragged edge and
+    // the size independently moved the wall nobody touched: 30 mm on the west
+    // grip, 10 mm on the north grip.
+    const west = { x: 3.07, y: 1.0, w: 1.96, h: 3.0 };
+    const afterWest = resizeFromHandle(west, "w", -0.2, 0, 1.0);
+    expect(afterWest.x + afterWest.w).toBeCloseTo(west.x + west.w, 3);
+
+    const north = { x: 1.0, y: 2.03, w: 3.0, h: 1.96 };
+    const afterNorth = resizeFromHandle(north, "n", 0, -0.2, 1.0);
+    expect(afterNorth.y + afterNorth.h).toBeCloseTo(north.y + north.h, 3);
+  });
+
+  it("never slides the room sideways to satisfy a minimum", () => {
+    const start = { x: 2.0, y: 1.0, w: 3.0, h: 3.0 };
+    const squeezed = resizeFromHandle(start, "w", 5, 0, 1.5);
+    expect(squeezed.w).toBeCloseTo(1.5);
+    expect(squeezed.x + squeezed.w).toBeCloseTo(start.x + start.w);
+  });
 });

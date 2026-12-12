@@ -74,39 +74,51 @@ export function resizeFromHandle(
   maxSide: number = PRESET_MAX_ROOM_M,
   grid: number = PRESET_GRID_M,
 ): Rect {
-  let { x, y, w, h } = start;
-  const right = start.x + start.w;
-  const bottom = start.y + start.h;
+  const left0 = start.x;
+  const right0 = start.x + start.w;
+  const top0 = start.y;
+  const bottom0 = start.y + start.h;
 
+  // Snap the edge being dragged, and only that edge. Snapping x and w (or y and
+  // h) independently moved the anchor too: a room typed in feet sits off the
+  // 50 mm metric grid, so dragging its west grip shifted the untouched east
+  // wall by 30 mm, and its north grip shifted the south wall by 10 mm.
+  let left = left0;
+  let right = right0;
+  let top = top0;
+  let bottom = bottom0;
+
+  if (handle.includes("e")) right = snapToGrid(right0 + dx, grid);
+  if (handle.includes("w")) left = snapToGrid(left0 + dx, grid);
+  if (handle.includes("s")) bottom = snapToGrid(bottom0 + dy, grid);
+  if (handle.includes("n")) top = snapToGrid(top0 + dy, grid);
+
+  // Hold the anchor and the limits by pushing the dragged edge back, never the
+  // anchor: the room never slides sideways to satisfy a minimum.
   if (handle.includes("e")) {
-    w = Math.min(maxSide, Math.max(minSide, start.w + dx));
+    right = Math.max(left0 + minSide, Math.min(left0 + maxSide, right));
   }
   if (handle.includes("w")) {
-    // The right edge is the anchor. The left edge may travel from the origin
-    // to the point that leaves the minimum width.
-    const left = Math.min(
-      right - minSide,
-      Math.max(0, right - maxSide, start.x + dx),
+    left = Math.max(
+      0,
+      Math.min(right0 - minSide, Math.max(right0 - maxSide, left)),
     );
-    x = left;
-    w = right - left;
   }
   if (handle.includes("s")) {
-    h = Math.min(maxSide, Math.max(minSide, start.h + dy));
+    bottom = Math.max(top0 + minSide, Math.min(top0 + maxSide, bottom));
   }
   if (handle.includes("n")) {
-    const top = Math.min(
-      bottom - minSide,
-      Math.max(0, bottom - maxSide, start.y + dy),
+    top = Math.max(
+      0,
+      Math.min(bottom0 - minSide, Math.max(bottom0 - maxSide, top)),
     );
-    y = top;
-    h = bottom - top;
   }
+
   return {
-    x: round3(snapToGrid(x, grid)),
-    y: round3(snapToGrid(y, grid)),
-    w: round3(snapToGrid(w, grid)),
-    h: round3(snapToGrid(h, grid)),
+    x: round3(left),
+    y: round3(top),
+    w: round3(right - left),
+    h: round3(bottom - top),
   };
 }
 
