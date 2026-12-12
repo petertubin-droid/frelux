@@ -147,6 +147,7 @@ export const BUILD_STAGES: BuildStage[] = [
     blurb:
       "First fix before the finishes close over it: wiring, pipework, drainage, water supply and the power that keeps the building running.",
     tools: [
+      { slug: "lift-traffic", purpose: "calc" },
       { slug: "air-conditioning-load", purpose: "calc" },
       { slug: "electrical", purpose: "calc" },
       { slug: "conduit-wiring", purpose: "calc" },
@@ -190,6 +191,7 @@ export const BUILD_STAGES: BuildStage[] = [
     blurb:
       "Paving, boundary walls and what is recovered rather than dumped. The last work before the site is handed back.",
     tools: [
+      { slug: "swimming-pool", purpose: "calc" },
       { slug: "stormwater-soakaway", purpose: "calc" },
       { slug: "paving-calculator", purpose: "calc" },
       { slug: "fence-block", purpose: "calc" },

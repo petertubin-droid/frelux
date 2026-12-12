@@ -3502,6 +3502,94 @@ export const faqSchemaByPath = {
       "a": "Divide the cooling output by the COP. The two rooms in the example need 9.3 kilowatts of cooling, and at a COP of 3.2 that draws about 2.9 kilowatts of electricity at peak. An inverter unit with a higher COP draws less, which matters when the power comes from a generator or batteries."
     }
   ],
+  "/faq/swimming-pool": [
+    {
+      "q": "How many litres of water does a pool hold?",
+      "a": "Multiply the length by the width by the average depth. For a pool whose floor slopes evenly, the average depth is halfway between the shallow and deep ends. A 10 by 5 metre pool from 1.0 to 2.0 metres averages 1.5 metres and holds 75 cubic metres. Each cubic metre is 1,000 litres, so that is 75,000 litres to fill."
+    },
+    {
+      "q": "How much concrete does a pool shell take?",
+      "a": "Measure the walls on their centreline, which is the inside perimeter plus one wall thickness on each side, and multiply by the average wall height to the coping and the thickness. Add the floor slab measured along its slope. The example pool with 200 millimetre walls and floor takes about 10.2 cubic metres in the walls and 11.3 in the floor, about 21.5 cubic metres in all before any wastage allowance."
+    },
+    {
+      "q": "What size pump does a pool need?",
+      "a": "The pump must pass the whole pool through the filter in the turnover time. Divide the volume by that time: 75 cubic metres every 6 hours is 12.5 cubic metres an hour. Then choose a pump that delivers that flow at the working head of your filter, pipework, fittings and any heater, which comes from the maker's pump curve."
+    },
+    {
+      "q": "How big should the sand filter be?",
+      "a": "A sand filter is rated for a flow per square metre of bed. Divide the pump flow by that rate: 12.5 cubic metres an hour at 35 per square metre needs at least 0.36 square metres. Filters are sold by vessel diameter, so pick the next size up whose bed area is at least that figure."
+    },
+    {
+      "q": "How many tiles does a pool need?",
+      "a": "Tile the floor along its slope and all four walls up to the coping. The example pool has 50.25 square metres of sloped floor and 49.5 square metres of wall, about 99.75 square metres in all. With 10 per cent waste for cuts and breakage that is about 110 square metres, plus a 30 metre waterline band if a different tile is used there."
+    }
+  ],
+  "/swimming-pool-calculator": [
+    {
+      "q": "How many litres of water does a pool hold?",
+      "a": "Multiply the length by the width by the average depth. For a pool whose floor slopes evenly, the average depth is halfway between the shallow and deep ends. A 10 by 5 metre pool from 1.0 to 2.0 metres averages 1.5 metres and holds 75 cubic metres. Each cubic metre is 1,000 litres, so that is 75,000 litres to fill."
+    },
+    {
+      "q": "How much concrete does a pool shell take?",
+      "a": "Measure the walls on their centreline, which is the inside perimeter plus one wall thickness on each side, and multiply by the average wall height to the coping and the thickness. Add the floor slab measured along its slope. The example pool with 200 millimetre walls and floor takes about 10.2 cubic metres in the walls and 11.3 in the floor, about 21.5 cubic metres in all before any wastage allowance."
+    },
+    {
+      "q": "What size pump does a pool need?",
+      "a": "The pump must pass the whole pool through the filter in the turnover time. Divide the volume by that time: 75 cubic metres every 6 hours is 12.5 cubic metres an hour. Then choose a pump that delivers that flow at the working head of your filter, pipework, fittings and any heater, which comes from the maker's pump curve."
+    },
+    {
+      "q": "How big should the sand filter be?",
+      "a": "A sand filter is rated for a flow per square metre of bed. Divide the pump flow by that rate: 12.5 cubic metres an hour at 35 per square metre needs at least 0.36 square metres. Filters are sold by vessel diameter, so pick the next size up whose bed area is at least that figure."
+    },
+    {
+      "q": "How many tiles does a pool need?",
+      "a": "Tile the floor along its slope and all four walls up to the coping. The example pool has 50.25 square metres of sloped floor and 49.5 square metres of wall, about 99.75 square metres in all. With 10 per cent waste for cuts and breakage that is about 110 square metres, plus a 30 metre waterline band if a different tile is used there."
+    }
+  ],
+  "/faq/lift-traffic": [
+    {
+      "q": "How many lifts does an office building need?",
+      "a": "Work out the people arriving in the busiest five minutes, from the population and the arrival rate your guide sets for the building type, and the longest interval you will accept. Then add lifts until the group carries that many and leaves the entrance often enough. For ten floors of 80 people with 13 person cars at 1.6 metres a second, 12 per cent arrival and a 30 second interval need five lifts."
+    },
+    {
+      "q": "What is round trip time?",
+      "a": "Round trip time is how long one lift takes for a full cycle in the morning peak: loading at the entrance, running up with its stops, reaching the highest floor and returning. It is the sum of twice the run to the highest floor at rated speed, the time lost at every stop plus the return to the entrance, and the time for each passenger to get in and out."
+    },
+    {
+      "q": "What is handling capacity?",
+      "a": "Handling capacity is the number of people the whole group carries up in five minutes, usually quoted as a percentage of the building population. It is 300 seconds times the passengers per trip times the number of lifts, divided by the round trip time. It must be at least the arrival rate your design guide sets."
+    },
+    {
+      "q": "What interval should lifts have?",
+      "a": "The interval is the average time between lifts leaving the entrance, the round trip time divided by the number of lifts. Your design guide sets the target for the building type. Many office designs aim for 30 seconds or less, while residential buildings commonly accept longer intervals."
+    },
+    {
+      "q": "Does this replace a lift consultant?",
+      "a": "No. This is the first check a designer makes to size the core. A lift consultant and the chosen maker confirm the group with a full traffic simulation covering all the day's traffic patterns, and set the car, shaft, pit and headroom dimensions under the local lift code."
+    }
+  ],
+  "/lift-traffic-calculator": [
+    {
+      "q": "How many lifts does an office building need?",
+      "a": "Work out the people arriving in the busiest five minutes, from the population and the arrival rate your guide sets for the building type, and the longest interval you will accept. Then add lifts until the group carries that many and leaves the entrance often enough. For ten floors of 80 people with 13 person cars at 1.6 metres a second, 12 per cent arrival and a 30 second interval need five lifts."
+    },
+    {
+      "q": "What is round trip time?",
+      "a": "Round trip time is how long one lift takes for a full cycle in the morning peak: loading at the entrance, running up with its stops, reaching the highest floor and returning. It is the sum of twice the run to the highest floor at rated speed, the time lost at every stop plus the return to the entrance, and the time for each passenger to get in and out."
+    },
+    {
+      "q": "What is handling capacity?",
+      "a": "Handling capacity is the number of people the whole group carries up in five minutes, usually quoted as a percentage of the building population. It is 300 seconds times the passengers per trip times the number of lifts, divided by the round trip time. It must be at least the arrival rate your design guide sets."
+    },
+    {
+      "q": "What interval should lifts have?",
+      "a": "The interval is the average time between lifts leaving the entrance, the round trip time divided by the number of lifts. Your design guide sets the target for the building type. Many office designs aim for 30 seconds or less, while residential buildings commonly accept longer intervals."
+    },
+    {
+      "q": "Does this replace a lift consultant?",
+      "a": "No. This is the first check a designer makes to size the core. A lift consultant and the chosen maker confirm the group with a full traffic simulation covering all the day's traffic patterns, and set the car, shaft, pit and headroom dimensions under the local lift code."
+    }
+  ],
   "/faq/roof-covering": [
     {
       "q": "How many long-span aluminium sheets do I need for my roof?",

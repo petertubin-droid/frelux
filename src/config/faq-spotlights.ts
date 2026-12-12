@@ -48,6 +48,8 @@ export const FAQ_SPOTLIGHT_PLACEMENTS: FaqSpotlightPlacementConfig[] = [
       { slug: "steel-beam-calculator", questionIndexes: [1, 4] },
       { slug: "us-framing-drywall", questionIndexes: [0, 4] },
       { slug: "stormwater-soakaway", questionIndexes: [0, 1] },
+      { slug: "lift-traffic", questionIndexes: [0, 1] },
+      { slug: "swimming-pool", questionIndexes: [0, 1] },
       { slug: "air-conditioning-load", questionIndexes: [0, 1] },
       { slug: "roof-covering", questionIndexes: [0, 3] },
       { slug: "suspended-slab-stair", questionIndexes: [1, 2] },

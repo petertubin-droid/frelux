@@ -74,6 +74,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/insulation-calculator",
   "/joinery-metalwork",
   "/labour-estimator",
+  "/lift-traffic-calculator",
   "/maintenance-planner",
   "/margin-calculator",
   "/masonry-calculator",
@@ -117,6 +118,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/structural-steel-i-beam-calculator",
   "/surface-assessment",
   "/suspended-slab-stair-takeoff",
+  "/swimming-pool-calculator",
   "/tall-building-structure",
   "/temporary-works-calculator",
   "/tile-calculator",
@@ -336,6 +338,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/paving-calculator",
         label: "Paving & External Works",
+        benefit: "",
+      },
+      {
+        to: "/swimming-pool-calculator",
+        label: "Swimming Pool Calculator",
         benefit: "",
       },
       {
@@ -613,6 +620,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/septic-sizing-calculator",
         label: "Septic & Soakaway Worksheet",
+        benefit: "",
+      },
+      {
+        to: "/lift-traffic-calculator",
+        label: "Lift Traffic Calculator",
         benefit: "",
       },
       {

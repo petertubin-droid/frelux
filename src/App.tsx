@@ -692,6 +692,12 @@ const SteelUnitConverter = lazy(() => import("@/pages/SteelUnitConverter"));
 const RateAnalysis = lazy(() => import("@/pages/RateAnalysis"));
 const UsFramingTakeoff = lazy(() => import("@/pages/UsFramingTakeoff"));
 const StormwaterSoakaway = lazy(() => import("@/pages/StormwaterSoakaway"));
+const LiftTrafficCalculator = lazy(
+  () => import("@/pages/LiftTrafficCalculator"),
+);
+const SwimmingPoolCalculator = lazy(
+  () => import("@/pages/SwimmingPoolCalculator"),
+);
 const AirConditioningLoad = lazy(() => import("@/pages/AirConditioningLoad"));
 const SuspendedSlabStairCalculator = lazy(
   () => import("@/pages/SuspendedSlabStairCalculator"),
@@ -2585,6 +2591,14 @@ export default function App() {
                         <Route
                           path="/stormwater-soakaway"
                           element={<StormwaterSoakaway />}
+                        />
+                        <Route
+                          path="/lift-traffic-calculator"
+                          element={<LiftTrafficCalculator />}
+                        />
+                        <Route
+                          path="/swimming-pool-calculator"
+                          element={<SwimmingPoolCalculator />}
                         />
                         <Route
                           path="/air-conditioning-load-calculator"

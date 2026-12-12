@@ -1,7 +1,7 @@
 {
   "/": {
-    "lastmod": "2026-12-11",
-    "hash": "9e3b78d580ec3b2e"
+    "lastmod": "2026-12-12",
+    "hash": "c09979124203606f"
   },
   "/about": {
     "lastmod": "2026-12-08",
@@ -16,8 +16,8 @@
     "hash": "92c08459e8d1b19a"
   },
   "/air-conditioning-load-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "bcb2e449dcb00fde"
+    "lastmod": "2026-12-12",
+    "hash": "5d56a1427856f1d5"
   },
   "/beam-analysis": {
     "lastmod": "2026-12-07",
@@ -60,8 +60,8 @@
     "hash": "c153e8be442b73b1"
   },
   "/building-types": {
-    "lastmod": "2026-12-11",
-    "hash": "c599648ec3e90fcf"
+    "lastmod": "2026-12-12",
+    "hash": "ab51f0177339fb0c"
   },
   "/building-types/1br-apartment": {
     "lastmod": "2026-12-11",
@@ -112,132 +112,132 @@
     "hash": "dbe26c4efd211eb0"
   },
   "/building-types/4br-bungalow": {
-    "lastmod": "2026-12-08",
-    "hash": "ae0ca179bd27bf02"
+    "lastmod": "2026-12-12",
+    "hash": "ab3bd3a25570a30c"
   },
   "/building-types/4br-semi-detached": {
-    "lastmod": "2026-12-08",
-    "hash": "b77aa3ce40d6f9fe"
+    "lastmod": "2026-12-12",
+    "hash": "19e181c228972665"
   },
   "/building-types/4br-terrace": {
-    "lastmod": "2026-12-08",
-    "hash": "161cf3d8944209d5"
+    "lastmod": "2026-12-12",
+    "hash": "0bba89d87eab3692"
   },
   "/building-types/4br-townhouse": {
-    "lastmod": "2026-12-08",
-    "hash": "efce21eedf4564c4"
+    "lastmod": "2026-12-12",
+    "hash": "9b0eb9f80f45c4f0"
   },
   "/building-types/5br-detached": {
-    "lastmod": "2026-12-08",
-    "hash": "a416b169303bfea5"
+    "lastmod": "2026-12-12",
+    "hash": "4dc292b7ebde98f2"
   },
   "/building-types/5br-duplex": {
-    "lastmod": "2026-12-08",
-    "hash": "99a8584e86fa02a1"
+    "lastmod": "2026-12-12",
+    "hash": "56258e3a97238393"
   },
   "/building-types/6br-mansion": {
-    "lastmod": "2026-12-08",
-    "hash": "7787ef0d9e42ba5d"
+    "lastmod": "2026-12-12",
+    "hash": "fe2efb2f9103aad9"
   },
   "/building-types/bar-lounge": {
-    "lastmod": "2026-12-08",
-    "hash": "896c9e87707c542b"
+    "lastmod": "2026-12-12",
+    "hash": "443275ecd78b5a8b"
   },
   "/building-types/clinic": {
-    "lastmod": "2026-12-08",
-    "hash": "f9e393b257da0a27"
+    "lastmod": "2026-12-12",
+    "hash": "0f2305aa692e1574"
   },
   "/building-types/cold-store": {
-    "lastmod": "2026-12-08",
-    "hash": "29763b82f656011e"
+    "lastmod": "2026-12-12",
+    "hash": "b7b7668ca63e035d"
   },
   "/building-types/community-hall": {
-    "lastmod": "2026-12-08",
-    "hash": "fa1f4047ed2d5616"
+    "lastmod": "2026-12-12",
+    "hash": "42c8d56eeaf5178d"
   },
   "/building-types/event-hall": {
-    "lastmod": "2026-12-08",
-    "hash": "729d7de939850400"
+    "lastmod": "2026-12-12",
+    "hash": "15d6f1a94abaa4bc"
   },
   "/building-types/factory-shed": {
-    "lastmod": "2026-12-08",
-    "hash": "3d424bec5b19bd07"
+    "lastmod": "2026-12-12",
+    "hash": "a5a9e4b130a8c358"
   },
   "/building-types/guest-house": {
-    "lastmod": "2026-12-08",
-    "hash": "db9309417e221f7d"
+    "lastmod": "2026-12-12",
+    "hash": "ff477bf114609592"
   },
   "/building-types/hospital-ward": {
-    "lastmod": "2026-12-08",
-    "hash": "0eeb435def9e7575"
+    "lastmod": "2026-12-12",
+    "hash": "82a685db635b59d4"
   },
   "/building-types/hostel-block": {
-    "lastmod": "2026-12-08",
-    "hash": "88a0520b0af98162"
+    "lastmod": "2026-12-12",
+    "hash": "842e8dd05aca70b1"
   },
   "/building-types/hotel": {
-    "lastmod": "2026-12-08",
-    "hash": "892a42365a446af3"
+    "lastmod": "2026-12-12",
+    "hash": "fdbcfcc0b25e4676"
   },
   "/building-types/laboratory": {
-    "lastmod": "2026-12-08",
-    "hash": "6c1fc5f275b9b557"
+    "lastmod": "2026-12-12",
+    "hash": "6fa8b4b9f17dc2ac"
   },
   "/building-types/library": {
-    "lastmod": "2026-12-08",
-    "hash": "682c7817cbfb416a"
+    "lastmod": "2026-12-12",
+    "hash": "86fe19f02b5bc79e"
   },
   "/building-types/mixed-use-block": {
-    "lastmod": "2026-12-08",
-    "hash": "861dffd2abaa881e"
+    "lastmod": "2026-12-12",
+    "hash": "9e85196756c5dbf0"
   },
   "/building-types/office-suite": {
-    "lastmod": "2026-12-08",
-    "hash": "802c8e2553ab45ce"
+    "lastmod": "2026-12-12",
+    "hash": "e782457e9e67dcf1"
   },
   "/building-types/pharmacy": {
-    "lastmod": "2026-12-08",
-    "hash": "e2af282682d74052"
+    "lastmod": "2026-12-12",
+    "hash": "e7e86f0b83c2e073"
   },
   "/building-types/place-of-worship": {
-    "lastmod": "2026-12-08",
-    "hash": "c605a39c2c5eae63"
+    "lastmod": "2026-12-12",
+    "hash": "db6d49e223b1bd42"
   },
   "/building-types/poultry-pen": {
-    "lastmod": "2026-12-08",
-    "hash": "b8d61cc424704bbd"
+    "lastmod": "2026-12-12",
+    "hash": "00071c4b299ee563"
   },
   "/building-types/restaurant": {
-    "lastmod": "2026-12-08",
-    "hash": "957133ded8c9db0b"
+    "lastmod": "2026-12-12",
+    "hash": "8c85446789def937"
   },
   "/building-types/school-block": {
-    "lastmod": "2026-12-08",
-    "hash": "5e73e8e3827c2a8a"
+    "lastmod": "2026-12-12",
+    "hash": "9806501f6a88be86"
   },
   "/building-types/shop-unit": {
-    "lastmod": "2026-12-08",
-    "hash": "f3a1f191ae33fbbc"
+    "lastmod": "2026-12-12",
+    "hash": "5d329de0b2e26014"
   },
   "/building-types/showroom": {
-    "lastmod": "2026-12-08",
-    "hash": "8f1016faed3adf81"
+    "lastmod": "2026-12-12",
+    "hash": "3c3f3fd48b2cc18b"
   },
   "/building-types/studio": {
-    "lastmod": "2026-12-08",
-    "hash": "b6e044ca49e45f8e"
+    "lastmod": "2026-12-12",
+    "hash": "1b97728bb818b825"
   },
   "/building-types/supermarket": {
-    "lastmod": "2026-12-08",
-    "hash": "4a562447b06d0a38"
+    "lastmod": "2026-12-12",
+    "hash": "fd751fd9e301dfcb"
   },
   "/building-types/warehouse": {
-    "lastmod": "2026-12-08",
-    "hash": "da513ab4a965fedf"
+    "lastmod": "2026-12-12",
+    "hash": "b88d1ad5bfe43d72"
   },
   "/building-types/workshop": {
-    "lastmod": "2026-12-08",
-    "hash": "609e37671a43dc1a"
+    "lastmod": "2026-12-12",
+    "hash": "97b7fbd45dbade53"
   },
   "/building-typology-comparison": {
     "lastmod": "2026-12-05",
@@ -260,8 +260,8 @@
     "hash": "3d29b2bea48a2c00"
   },
   "/cladding": {
-    "lastmod": "2026-12-08",
-    "hash": "35746574ee6bb62b"
+    "lastmod": "2026-12-12",
+    "hash": "d060c44e72a34a33"
   },
   "/code-reference": {
     "lastmod": "2026-12-08",
@@ -280,16 +280,16 @@
     "hash": "b540b25cd3f443a3"
   },
   "/concrete-takeoff-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "f5c9044509103e22"
+    "lastmod": "2026-12-12",
+    "hash": "a67695a678f5b425"
   },
   "/construction-sequence": {
     "lastmod": "2026-12-08",
     "hash": "b188482a74c2dd2d"
   },
   "/construction-tools": {
-    "lastmod": "2026-12-08",
-    "hash": "c6b8dd749b6d4af9"
+    "lastmod": "2026-12-12",
+    "hash": "46e621b4b3f96621"
   },
   "/contact": {
     "lastmod": "2026-12-08",
@@ -320,8 +320,8 @@
     "hash": "a30e5a2b3386bc46"
   },
   "/decking": {
-    "lastmod": "2026-12-08",
-    "hash": "329f274fa9697f21"
+    "lastmod": "2026-12-12",
+    "hash": "7153e32141bfe0e5"
   },
   "/defect-diagnosis": {
     "lastmod": "2026-12-08",
@@ -336,8 +336,8 @@
     "hash": "9c8982961e10156a"
   },
   "/design-plans": {
-    "lastmod": "2026-12-11",
-    "hash": "cd483ea54bf77590"
+    "lastmod": "2026-12-12",
+    "hash": "ec6c1c8414829623"
   },
   "/developers": {
     "lastmod": "2026-12-08",
@@ -368,12 +368,12 @@
     "hash": "d29338efc963910c"
   },
   "/drainage-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "70dc7195315ca8c8"
+    "lastmod": "2026-12-12",
+    "hash": "feceeab9304dfed9"
   },
   "/drywall-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "94f72ebce4c9a339"
+    "lastmod": "2026-12-12",
+    "hash": "96929e2d928dad70"
   },
   "/earthworks-cut-fill": {
     "lastmod": "2026-12-08",
@@ -384,12 +384,12 @@
     "hash": "c533ac0ec39c6353"
   },
   "/electrical": {
-    "lastmod": "2026-12-08",
-    "hash": "33e1558a5e661960"
+    "lastmod": "2026-12-12",
+    "hash": "bc93bf02b931451e"
   },
   "/electrical-conduit-wiring-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "7287d1dee050b565"
+    "lastmod": "2026-12-12",
+    "hash": "b8846ce3f8a6b0c3"
   },
   "/engineering-standards": {
     "lastmod": "2026-12-08",
@@ -1004,492 +1004,500 @@
     "hash": "33006e978d4aad58"
   },
   "/excavation": {
-    "lastmod": "2026-12-05",
-    "hash": "cba053ad08da2086"
+    "lastmod": "2026-12-12",
+    "hash": "3e2debe8f4a03e72"
   },
   "/external-scaffolding-calculator": {
     "lastmod": "2026-12-07",
     "hash": "84779ba238d38a10"
   },
   "/faq": {
-    "lastmod": "2026-12-08",
-    "hash": "9c07f61700c221f3"
+    "lastmod": "2026-12-12",
+    "hash": "0147469e31ac4d36"
   },
   "/faq/air-conditioning-load": {
-    "lastmod": "2026-12-05",
-    "hash": "1356b68042a74cda"
+    "lastmod": "2026-12-12",
+    "hash": "35e6059e821b15ea"
   },
   "/faq/beam-analysis": {
-    "lastmod": "2026-12-05",
-    "hash": "38e0c0582b7b7798"
+    "lastmod": "2026-12-12",
+    "hash": "3fb38c91d3d77860"
   },
   "/faq/bim-ifc-import": {
-    "lastmod": "2026-12-08",
-    "hash": "22711ab4d9d6ca91"
+    "lastmod": "2026-12-12",
+    "hash": "41fb5529c0cfa067"
   },
   "/faq/blueprint-takeoff": {
-    "lastmod": "2026-12-08",
-    "hash": "489ac36119ff3c64"
+    "lastmod": "2026-12-12",
+    "hash": "7fc26bf5f15f3f73"
   },
   "/faq/boq-generator": {
-    "lastmod": "2026-12-08",
-    "hash": "5d7c59099e24f353"
+    "lastmod": "2026-12-12",
+    "hash": "1cc31d5519bc8494"
   },
   "/faq/borehole-water-system": {
-    "lastmod": "2026-12-08",
-    "hash": "2097b54a799f2fe0"
+    "lastmod": "2026-12-12",
+    "hash": "cba14f4b0afb20ad"
   },
   "/faq/borehole-water-system-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "52ec219f0c244f61"
+    "lastmod": "2026-12-12",
+    "hash": "c501a0c950466b5c"
   },
   "/faq/build-to-roof-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "c1d0dd90c9791d3a"
+    "lastmod": "2026-12-12",
+    "hash": "f11f95fc19dc4a05"
   },
   "/faq/building-typology-comparison": {
-    "lastmod": "2026-12-05",
-    "hash": "976dfec74c981787"
+    "lastmod": "2026-12-12",
+    "hash": "0263df586f19914a"
   },
   "/faq/carbon-footprint": {
-    "lastmod": "2026-12-08",
-    "hash": "ff51d6d0370ac9c1"
+    "lastmod": "2026-12-12",
+    "hash": "08b79fac5fc1f130"
   },
   "/faq/cash-flow-timeline": {
-    "lastmod": "2026-12-08",
-    "hash": "1c07c492ac3ca1e5"
+    "lastmod": "2026-12-12",
+    "hash": "f9c7cce1b9a8c734"
   },
   "/faq/circular-reuse": {
-    "lastmod": "2026-12-08",
-    "hash": "b7a167de2af38535"
+    "lastmod": "2026-12-12",
+    "hash": "d088200e0bcb2d63"
   },
   "/faq/client-estimate": {
-    "lastmod": "2026-12-08",
-    "hash": "630ffd2a85896049"
+    "lastmod": "2026-12-12",
+    "hash": "0044260bc8226cf2"
   },
   "/faq/code-reference": {
-    "lastmod": "2026-12-08",
-    "hash": "c21263017bdfd5d2"
+    "lastmod": "2026-12-12",
+    "hash": "3fc87eacfb6d681b"
   },
   "/faq/color-assistant": {
-    "lastmod": "2026-12-08",
-    "hash": "334adc2189c41d1e"
+    "lastmod": "2026-12-12",
+    "hash": "2a39f23bdef8b28c"
   },
   "/faq/color-preview": {
-    "lastmod": "2026-12-08",
-    "hash": "c831a3b49be7d329"
+    "lastmod": "2026-12-12",
+    "hash": "295b288a29ad9fe0"
   },
   "/faq/concrete-takeoff-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "85523db8e8dea5cd"
+    "lastmod": "2026-12-12",
+    "hash": "64ae721753cbd338"
   },
   "/faq/conduit-wiring-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "41b71ce6bd703216"
+    "lastmod": "2026-12-12",
+    "hash": "0cb1f6ecf1fab6f9"
   },
   "/faq/construction-sequence": {
-    "lastmod": "2026-12-08",
-    "hash": "2c59623e4cfa68b1"
+    "lastmod": "2026-12-12",
+    "hash": "d8a2de5325b35391"
   },
   "/faq/contractor-credit": {
-    "lastmod": "2026-12-08",
-    "hash": "9c4c5b1857689641"
+    "lastmod": "2026-12-12",
+    "hash": "6f6c13fc467f1356"
   },
   "/faq/conversational-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "c73f1e93e4c82957"
+    "lastmod": "2026-12-12",
+    "hash": "318fdd85e4eaf7ed"
   },
   "/faq/count-vision": {
-    "lastmod": "2026-12-08",
-    "hash": "9afe7a25f0214379"
+    "lastmod": "2026-12-12",
+    "hash": "dbbcae3a048e7ab9"
   },
   "/faq/defect-diagnosis": {
-    "lastmod": "2026-12-08",
-    "hash": "84e50f834fcd40fc"
+    "lastmod": "2026-12-12",
+    "hash": "a3a80bb848790925"
   },
   "/faq/defs-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "1bba569d48acea96"
+    "lastmod": "2026-12-12",
+    "hash": "3803169a0e7c6ee8"
   },
   "/faq/demolition-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "004dd2d78e36d288"
+    "lastmod": "2026-12-12",
+    "hash": "aff1428767782ea1"
   },
   "/faq/diaspora-budget-tracker": {
-    "lastmod": "2026-12-08",
-    "hash": "50bed53c2657d5dd"
+    "lastmod": "2026-12-12",
+    "hash": "f6abce67e4d05c33"
   },
   "/faq/doors-windows": {
-    "lastmod": "2026-12-08",
-    "hash": "b7932597ccc9f073"
+    "lastmod": "2026-12-12",
+    "hash": "7033285c274dad71"
   },
   "/faq/drainage-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "ca0a25acdf45be7c"
+    "lastmod": "2026-12-12",
+    "hash": "7d198a20d49a08d0"
   },
   "/faq/drywall-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "51c1d4e1e6090903"
+    "lastmod": "2026-12-12",
+    "hash": "c556b0cfcad91e59"
   },
   "/faq/earthworks-cut-fill": {
-    "lastmod": "2026-12-08",
-    "hash": "7681822e3f0984e4"
+    "lastmod": "2026-12-12",
+    "hash": "f41eaf76a8411f5f"
   },
   "/faq/eifs-wall-estimator": {
-    "lastmod": "2026-12-05",
-    "hash": "69abd3fd0466d5ec"
+    "lastmod": "2026-12-12",
+    "hash": "a040edeb9f8e15fa"
   },
   "/faq/electrical": {
-    "lastmod": "2026-12-08",
-    "hash": "3d389ae92d6c64f5"
+    "lastmod": "2026-12-12",
+    "hash": "90f7e2131ad4848a"
   },
   "/faq/estimate-refresh": {
-    "lastmod": "2026-12-08",
-    "hash": "0aed7ef336b38836"
+    "lastmod": "2026-12-12",
+    "hash": "8f4df4455874d1c8"
   },
   "/faq/excavation": {
-    "lastmod": "2026-12-05",
-    "hash": "33aca327b5be3da1"
+    "lastmod": "2026-12-12",
+    "hash": "7fb930b50c26b8a9"
   },
   "/faq/external-scaffolding-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "f0e5c57054706725"
+    "lastmod": "2026-12-12",
+    "hash": "8e2990c9d08763b5"
   },
   "/faq/fence-block-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "54670f5bf3e474f0"
+    "lastmod": "2026-12-12",
+    "hash": "03f621130a55be98"
   },
   "/faq/field-sync": {
-    "lastmod": "2026-12-08",
-    "hash": "f79d10d268c6a103"
+    "lastmod": "2026-12-12",
+    "hash": "b3b8c93f8e70a8a2"
   },
   "/faq/finish-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "4b00d1290b71b3e6"
+    "lastmod": "2026-12-12",
+    "hash": "6830e9902c9a5086"
   },
   "/faq/flooring": {
-    "lastmod": "2026-12-08",
-    "hash": "80b830b069dc9e9d"
+    "lastmod": "2026-12-12",
+    "hash": "5ea2a5c3176717dd"
   },
   "/faq/foundation-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "50f4d1ae6634b791"
+    "lastmod": "2026-12-12",
+    "hash": "f5327a2811d6681f"
   },
   "/faq/foundation-designer": {
-    "lastmod": "2026-12-08",
-    "hash": "4dc6d3dcab7f4dfd"
+    "lastmod": "2026-12-12",
+    "hash": "c856442f36079a65"
   },
   "/faq/four-view-envelope": {
-    "lastmod": "2026-12-05",
-    "hash": "d5cda952798c052d"
+    "lastmod": "2026-12-12",
+    "hash": "1ec7ca289cc5dc4d"
   },
   "/faq/generator": {
-    "lastmod": "2026-12-08",
-    "hash": "1a2ca7cdf31b19bd"
+    "lastmod": "2026-12-12",
+    "hash": "73efade262aa9e01"
   },
   "/faq/german-floor-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "7ef9d90f82363495"
+    "lastmod": "2026-12-12",
+    "hash": "54ee9108ab15db16"
   },
   "/faq/global-site-safety-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "08ffd86d76923aee"
+    "lastmod": "2026-12-12",
+    "hash": "f7ab02b884fe3403"
   },
   "/faq/heat-comfort": {
-    "lastmod": "2026-12-08",
-    "hash": "5eeded6440aefe8c"
+    "lastmod": "2026-12-12",
+    "hash": "f5e3128a715c7750"
   },
   "/faq/icf-wall-estimator": {
-    "lastmod": "2026-12-05",
-    "hash": "6f8e2ed748533404"
+    "lastmod": "2026-12-12",
+    "hash": "b41aa7394c7a4d64"
   },
   "/faq/increte-flooring-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "ebdf99d755cb6b7a"
+    "lastmod": "2026-12-12",
+    "hash": "6c7dc77897b43546"
   },
   "/faq/insulation-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "ff8e8769ba7775a3"
+    "lastmod": "2026-12-12",
+    "hash": "59262d7f2a3e2040"
   },
   "/faq/joinery-metalwork": {
-    "lastmod": "2026-12-05",
-    "hash": "eaf69e2a78205047"
+    "lastmod": "2026-12-12",
+    "hash": "e953a4ef64493c22"
   },
   "/faq/labour-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "73f64f92cffe1da6"
+    "lastmod": "2026-12-12",
+    "hash": "a4c407f7c4cbb8b1"
+  },
+  "/faq/lift-traffic": {
+    "lastmod": "2026-12-12",
+    "hash": "e2dae734907abfde"
   },
   "/faq/maintenance-planner": {
-    "lastmod": "2026-12-08",
-    "hash": "705486dc8ef7edba"
+    "lastmod": "2026-12-12",
+    "hash": "bf3a95ec91006e89"
   },
   "/faq/margin-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "75263edcadd649d5"
+    "lastmod": "2026-12-12",
+    "hash": "60b04cdf48d2a42f"
   },
   "/faq/masonry-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "c37eac1ca5c358ee"
+    "lastmod": "2026-12-12",
+    "hash": "3f4673d5688a3bca"
   },
   "/faq/material-advisor": {
-    "lastmod": "2026-12-08",
-    "hash": "4376e1fd8225cfb2"
+    "lastmod": "2026-12-12",
+    "hash": "9f990729138508d1"
   },
   "/faq/material-price-index": {
-    "lastmod": "2026-12-08",
-    "hash": "908ec80943e75fcc"
+    "lastmod": "2026-12-12",
+    "hash": "1621156cafe5152a"
   },
   "/faq/material-prices": {
-    "lastmod": "2026-12-08",
-    "hash": "54e79a935171e4b6"
+    "lastmod": "2026-12-12",
+    "hash": "84cfbb48b56db645"
   },
   "/faq/mathematical-plan-elevation": {
-    "lastmod": "2026-12-08",
-    "hash": "c2aea1e5d8407e5e"
+    "lastmod": "2026-12-12",
+    "hash": "ceb09d7c773f40b1"
   },
   "/faq/measurement-converter": {
-    "lastmod": "2026-12-08",
-    "hash": "bbb16d76b6d6db63"
+    "lastmod": "2026-12-12",
+    "hash": "4250279efddb36bd"
   },
   "/faq/mobilisation": {
-    "lastmod": "2026-12-05",
-    "hash": "1f1816c7564cee81"
+    "lastmod": "2026-12-12",
+    "hash": "879f1e4a072aa3f7"
   },
   "/faq/paint-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "b05db9c6dccc4c11"
+    "lastmod": "2026-12-12",
+    "hash": "d0de45e4a1be962e"
   },
   "/faq/paint-comparison": {
-    "lastmod": "2026-12-08",
-    "hash": "b0a168d5cf0026e5"
+    "lastmod": "2026-12-12",
+    "hash": "9702275de1399731"
   },
   "/faq/painting-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "fe5369f1d372cb09"
+    "lastmod": "2026-12-12",
+    "hash": "45c37feb945f5807"
   },
   "/faq/parapet-fascia-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "0528971f8cd61cff"
+    "lastmod": "2026-12-12",
+    "hash": "0e0b5985f7443977"
   },
   "/faq/paving-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "5195627875f667da"
+    "lastmod": "2026-12-12",
+    "hash": "e3002da67a518c9f"
   },
   "/faq/photo-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "7bb02a1a2fe6d96e"
+    "lastmod": "2026-12-12",
+    "hash": "096c9e381187caca"
   },
   "/faq/plaster-render-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "4e90a9d2014d7581"
+    "lastmod": "2026-12-12",
+    "hash": "76421bc41d9ae439"
   },
   "/faq/plastering-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "8f71d8a504683ab7"
+    "lastmod": "2026-12-12",
+    "hash": "871adf2ce7e59a83"
   },
   "/faq/plumbing": {
-    "lastmod": "2026-12-08",
-    "hash": "f92b2a77e4bc0d96"
+    "lastmod": "2026-12-12",
+    "hash": "611d01a412b2d513"
   },
   "/faq/pop-ceiling-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "41e6ec7bd3b99133"
+    "lastmod": "2026-12-12",
+    "hash": "ed5d1e5b5622ced3"
   },
   "/faq/preliminaries": {
-    "lastmod": "2026-12-05",
-    "hash": "de22d0e1517bddb9"
+    "lastmod": "2026-12-12",
+    "hash": "0f6997e06230286b"
   },
   "/faq/project-timeline": {
-    "lastmod": "2026-12-08",
-    "hash": "f650e525d8b573d1"
+    "lastmod": "2026-12-12",
+    "hash": "076d7325952f8c79"
   },
   "/faq/quote-check": {
-    "lastmod": "2026-12-08",
-    "hash": "0e7215612e5e8fee"
+    "lastmod": "2026-12-12",
+    "hash": "35e78f2535e640d5"
   },
   "/faq/quotes": {
-    "lastmod": "2026-12-08",
-    "hash": "6a6c2d8c780bacb7"
+    "lastmod": "2026-12-12",
+    "hash": "12d1f1a32fa151fa"
   },
   "/faq/regional-cost-index": {
-    "lastmod": "2026-12-08",
-    "hash": "05934f7b21a66612"
+    "lastmod": "2026-12-12",
+    "hash": "37e7db9ceb65040a"
   },
   "/faq/reinforcement": {
-    "lastmod": "2026-12-08",
-    "hash": "59670692c9cb2e70"
+    "lastmod": "2026-12-12",
+    "hash": "d9202dab2eb2c311"
   },
   "/faq/renovation-ceilings": {
-    "lastmod": "2026-12-08",
-    "hash": "29de08962d326ebf"
+    "lastmod": "2026-12-12",
+    "hash": "9fa00ae95a0df3ff"
   },
   "/faq/renovation-electrical-points": {
-    "lastmod": "2026-12-08",
-    "hash": "972d419e3d2dbc5e"
+    "lastmod": "2026-12-12",
+    "hash": "dec712299cfc4763"
   },
   "/faq/renovation-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "e498f5ecd9667a77"
+    "lastmod": "2026-12-12",
+    "hash": "0571ddd825f0c624"
   },
   "/faq/renovation-flooring": {
-    "lastmod": "2026-12-08",
-    "hash": "64680aa0ae34282f"
+    "lastmod": "2026-12-12",
+    "hash": "b1ec7701f0330e18"
   },
   "/faq/renovation-plastering": {
-    "lastmod": "2026-12-08",
-    "hash": "a74d2ff8fc7cc08e"
+    "lastmod": "2026-12-12",
+    "hash": "ef734ec352fbc2f5"
   },
   "/faq/renovation-plumbing-points": {
-    "lastmod": "2026-12-08",
-    "hash": "45b56c26dbf9a5aa"
+    "lastmod": "2026-12-12",
+    "hash": "0c8a8db4951e0ff4"
   },
   "/faq/renovation-repaint": {
-    "lastmod": "2026-12-08",
-    "hash": "5f00e70dc4eb42c5"
+    "lastmod": "2026-12-12",
+    "hash": "4a0ea7d82907d572"
   },
   "/faq/renovation-screed": {
-    "lastmod": "2026-12-08",
-    "hash": "38b736c5a39a1b56"
+    "lastmod": "2026-12-12",
+    "hash": "d19ad26fd766d16f"
   },
   "/faq/renovation-strip-out": {
-    "lastmod": "2026-12-08",
-    "hash": "f0b7c02c14037b2d"
+    "lastmod": "2026-12-12",
+    "hash": "d84c0e1846e8bec7"
   },
   "/faq/renovation-tiling": {
-    "lastmod": "2026-12-08",
-    "hash": "62cdf9261b62bebf"
+    "lastmod": "2026-12-12",
+    "hash": "cd3b6644eb49e455"
   },
   "/faq/renovation-waste": {
-    "lastmod": "2026-12-08",
-    "hash": "30223fcea7115259"
+    "lastmod": "2026-12-12",
+    "hash": "134eba279a64ceef"
   },
   "/faq/retaining-wall-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "01b19dceff7e9f8a"
+    "lastmod": "2026-12-12",
+    "hash": "e6d762ca6f7d90ca"
   },
   "/faq/roof-covering": {
-    "lastmod": "2026-12-05",
-    "hash": "071f5d292ebcb92a"
+    "lastmod": "2026-12-12",
+    "hash": "bcb5e29b71a75a32"
   },
   "/faq/roof-framing-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "c209255b496d8177"
+    "lastmod": "2026-12-12",
+    "hash": "f7d66cf3c2eb6627"
   },
   "/faq/roof-geometry-editor": {
-    "lastmod": "2026-12-05",
-    "hash": "3017b0913aed7829"
+    "lastmod": "2026-12-12",
+    "hash": "664f080f2ddb8d1f"
   },
   "/faq/scaffolding": {
-    "lastmod": "2026-12-05",
-    "hash": "6714fb106a973e3c"
+    "lastmod": "2026-12-12",
+    "hash": "98f8dbf841edb605"
   },
   "/faq/screeding-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "03f98db1d6194161"
+    "lastmod": "2026-12-12",
+    "hash": "43b766637c9901fd"
   },
   "/faq/section-properties": {
-    "lastmod": "2026-12-05",
-    "hash": "3b62b335bac277a4"
+    "lastmod": "2026-12-12",
+    "hash": "50bb57cb85af9551"
   },
   "/faq/septic-sizing-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "b6dc552e0440f297"
+    "lastmod": "2026-12-12",
+    "hash": "6bb2c2e2e70017d0"
   },
   "/faq/site-clearance": {
-    "lastmod": "2026-12-05",
-    "hash": "beaff88113d75094"
+    "lastmod": "2026-12-12",
+    "hash": "355a1ccf654dfe8b"
   },
   "/faq/slab-prop-formwork-calculator": {
-    "lastmod": "2026-12-05",
-    "hash": "80d19f6c7428e742"
+    "lastmod": "2026-12-12",
+    "hash": "4d5caef1282135d8"
   },
   "/faq/smart-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "adcc92b3df43e05c"
+    "lastmod": "2026-12-12",
+    "hash": "0ddebd74d6a1f2e8"
   },
   "/faq/soffit-gutter-cost-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "221d3ad229e97611"
+    "lastmod": "2026-12-12",
+    "hash": "245c4d2e819faf8e"
   },
   "/faq/solar-pv-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "6ac533fe0e0c1795"
+    "lastmod": "2026-12-12",
+    "hash": "564a55e99a99746d"
   },
   "/faq/steel-beam-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "36a4adfd52a01848"
+    "lastmod": "2026-12-12",
+    "hash": "24689b170a3c11b0"
   },
   "/faq/steel-weight": {
-    "lastmod": "2026-12-05",
-    "hash": "4eb1c093ab360c3d"
+    "lastmod": "2026-12-12",
+    "hash": "147c7ec9e4152de9"
   },
   "/faq/stormwater-soakaway": {
-    "lastmod": "2026-12-05",
-    "hash": "155a15fc41a2ffb2"
+    "lastmod": "2026-12-12",
+    "hash": "08ba87775de338fb"
   },
   "/faq/structural-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "9edb30a682ff5c3d"
+    "lastmod": "2026-12-12",
+    "hash": "4668eea4deb4a591"
   },
   "/faq/surface-assessment": {
-    "lastmod": "2026-12-08",
-    "hash": "7825e027216aa8d0"
+    "lastmod": "2026-12-12",
+    "hash": "cff6a059d1b57d7b"
   },
   "/faq/suspended-slab-stair": {
-    "lastmod": "2026-12-05",
-    "hash": "1c94b589fd3c824f"
+    "lastmod": "2026-12-12",
+    "hash": "935351338f8adf25"
+  },
+  "/faq/swimming-pool": {
+    "lastmod": "2026-12-12",
+    "hash": "6d44b52200cd1f1e"
   },
   "/faq/tall-building-structure": {
-    "lastmod": "2026-12-08",
-    "hash": "fdedc0b45402b802"
+    "lastmod": "2026-12-12",
+    "hash": "27ca6c87fa61e10d"
   },
   "/faq/temporary-works-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "49157fdf65f01afe"
+    "lastmod": "2026-12-12",
+    "hash": "62bc522d815b8400"
   },
   "/faq/tile-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "9546cdaecd816dd1"
+    "lastmod": "2026-12-12",
+    "hash": "89b7e35be14cff4b"
   },
   "/faq/timber-frame": {
-    "lastmod": "2026-12-05",
-    "hash": "af5d97fc92952bcf"
+    "lastmod": "2026-12-12",
+    "hash": "37019e40e1f08805"
   },
   "/faq/tv-console-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "feccd94d24549586"
+    "lastmod": "2026-12-12",
+    "hash": "03b32be4b35e341c"
   },
   "/faq/us-framing-drywall": {
-    "lastmod": "2026-12-05",
-    "hash": "3a3958e1434be0d6"
+    "lastmod": "2026-12-12",
+    "hash": "3ab4f67c16290dc4"
   },
   "/faq/using-frelux": {
-    "lastmod": "2026-12-08",
-    "hash": "4397dab8edd3a1d5"
+    "lastmod": "2026-12-12",
+    "hash": "bb26b3226a479dd5"
   },
   "/faq/wall-finish-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "a46d40d74f6b1be8"
+    "lastmod": "2026-12-12",
+    "hash": "2e9d48aaf519db9a"
   },
   "/faq/wallpaper-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "68f718d9db2dadc3"
+    "lastmod": "2026-12-12",
+    "hash": "c17b456f94403728"
   },
   "/faq/warranty-certificate": {
-    "lastmod": "2026-12-08",
-    "hash": "7a459e418a755b28"
+    "lastmod": "2026-12-12",
+    "hash": "f9354d8d1e72226a"
   },
   "/faq/water-tower-staging-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "d2fc078912b44aec"
+    "lastmod": "2026-12-12",
+    "hash": "e7b12df9f6eb79b2"
   },
   "/faq/waterproofing": {
-    "lastmod": "2026-12-08",
-    "hash": "6d49abf902e4d73f"
+    "lastmod": "2026-12-12",
+    "hash": "66198d860e416aa1"
   },
   "/faq/window-blinds": {
-    "lastmod": "2026-12-08",
-    "hash": "dbb10c16b0cc7bd2"
+    "lastmod": "2026-12-12",
+    "hash": "702addd87b1c36e9"
   },
   "/feedback": {
     "lastmod": "2026-12-08",
@@ -1532,8 +1540,8 @@
     "hash": "033183bcc2a94f02"
   },
   "/generator": {
-    "lastmod": "2026-12-08",
-    "hash": "1c067cd6f052c341"
+    "lastmod": "2026-12-12",
+    "hash": "6fdd363cbc1b3291"
   },
   "/german-floor-calculator": {
     "lastmod": "2026-12-08",
@@ -1552,8 +1560,8 @@
     "hash": "3fc985b5a2c8306e"
   },
   "/heat-comfort": {
-    "lastmod": "2026-12-08",
-    "hash": "4527bc42343833be"
+    "lastmod": "2026-12-12",
+    "hash": "0749f7093495b164"
   },
   "/icf-wall-estimator": {
     "lastmod": "2026-12-05",
@@ -1572,8 +1580,8 @@
     "hash": "ff5a7cb4c78e3771"
   },
   "/joinery-metalwork": {
-    "lastmod": "2026-12-07",
-    "hash": "27ceb6892fa0025f"
+    "lastmod": "2026-12-12",
+    "hash": "e43dd8cafef64864"
   },
   "/labour-estimator": {
     "lastmod": "2026-12-08",
@@ -3607,6 +3615,10 @@
     "lastmod": "2026-12-05",
     "hash": "4db6c27ab83e9fc6"
   },
+  "/lift-traffic-calculator": {
+    "lastmod": "2026-12-12",
+    "hash": "7c4a32785a5a16ec"
+  },
   "/maintenance-planner": {
     "lastmod": "2026-12-08",
     "hash": "ee03590bba2e46a5"
@@ -5200,12 +5212,12 @@
     "hash": "006d478394d80a36"
   },
   "/material-advisor": {
-    "lastmod": "2026-12-08",
-    "hash": "e63bca56887f081a"
+    "lastmod": "2026-12-12",
+    "hash": "07dbc1f73cddd695"
   },
   "/material-price-index": {
-    "lastmod": "2026-12-11",
-    "hash": "b3f673e6d6c5dec1"
+    "lastmod": "2026-12-12",
+    "hash": "4efd52b945d6cdbe"
   },
   "/material-prices": {
     "lastmod": "2026-12-08",
@@ -5260,8 +5272,8 @@
     "hash": "42fe34de01077607"
   },
   "/plumbing": {
-    "lastmod": "2026-12-08",
-    "hash": "5b6b73f3683c9812"
+    "lastmod": "2026-12-12",
+    "hash": "545dbbf130500659"
   },
   "/pop-ceiling-calculator": {
     "lastmod": "2026-12-08",
@@ -5344,8 +5356,8 @@
     "hash": "2168edefc55ccd77"
   },
   "/scaffolding": {
-    "lastmod": "2026-12-07",
-    "hash": "4a96537b6d98e4c4"
+    "lastmod": "2026-12-12",
+    "hash": "622a4f458f000091"
   },
   "/screeding-calculator": {
     "lastmod": "2026-12-08",
@@ -5356,12 +5368,12 @@
     "hash": "a3c5661530b2466c"
   },
   "/septic-sizing-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "4d125b7ff3a58791"
+    "lastmod": "2026-12-12",
+    "hash": "d99ec2e54b1782cf"
   },
   "/site-clearance": {
-    "lastmod": "2026-12-07",
-    "hash": "9d9b9fff5f373590"
+    "lastmod": "2026-12-12",
+    "hash": "f4c25372469a6c42"
   },
   "/site-intelligence": {
     "lastmod": "2026-12-08",
@@ -5376,8 +5388,8 @@
     "hash": "a7734336024f159c"
   },
   "/solar-pv-estimator": {
-    "lastmod": "2026-12-08",
-    "hash": "fecf3b868a445cb0"
+    "lastmod": "2026-12-12",
+    "hash": "d68fcf187f36cd74"
   },
   "/start-building": {
     "lastmod": "2026-12-08",
@@ -5388,12 +5400,12 @@
     "hash": "2cdd99934c980d08"
   },
   "/steel-weight": {
-    "lastmod": "2026-12-07",
-    "hash": "e77f83a39d95eba7"
+    "lastmod": "2026-12-12",
+    "hash": "dd8437ca79052885"
   },
   "/stormwater-soakaway": {
-    "lastmod": "2026-12-11",
-    "hash": "198a0070a6963865"
+    "lastmod": "2026-12-12",
+    "hash": "298a898a6bd6c0ab"
   },
   "/structural-calculator": {
     "lastmod": "2026-12-08",
@@ -5426,6 +5438,10 @@
   "/suspended-slab-stair-takeoff": {
     "lastmod": "2026-12-05",
     "hash": "39a5a9ad60daccaa"
+  },
+  "/swimming-pool-calculator": {
+    "lastmod": "2026-12-12",
+    "hash": "8300b392805e5385"
   },
   "/tall-building-structure": {
     "lastmod": "2026-12-08",
@@ -5624,8 +5640,8 @@
     "hash": "5b3f747557b7e9ff"
   },
   "/temporary-works-calculator": {
-    "lastmod": "2026-12-08",
-    "hash": "3d3dc606789d09c9"
+    "lastmod": "2026-12-12",
+    "hash": "ce2a534a9cfb9a48"
   },
   "/terms": {
     "lastmod": "2026-12-08",
@@ -5664,12 +5680,12 @@
     "hash": "65183a28a010fe19"
   },
   "/tools/services": {
-    "lastmod": "2026-12-08",
-    "hash": "edc1c037bbd6c6d8"
+    "lastmod": "2026-12-12",
+    "hash": "2940be83b0798110"
   },
   "/tools/structure": {
-    "lastmod": "2026-12-08",
-    "hash": "5dac21991d9d7db1"
+    "lastmod": "2026-12-12",
+    "hash": "f2e3c64145a3f303"
   },
   "/tools/visual-finishing-estimator": {
     "lastmod": "2026-12-08",
@@ -5684,8 +5700,8 @@
     "hash": "bccbe72b3f8fcec3"
   },
   "/us-framing-drywall": {
-    "lastmod": "2026-12-05",
-    "hash": "da318e47354e535b"
+    "lastmod": "2026-12-12",
+    "hash": "058d9f77abba922a"
   },
   "/user-guide": {
     "lastmod": "2026-12-08",
@@ -5708,8 +5724,8 @@
     "hash": "55397069cf4bc5e8"
   },
   "/water-tank": {
-    "lastmod": "2026-12-08",
-    "hash": "b5897d0ad0987b7a"
+    "lastmod": "2026-12-12",
+    "hash": "0fec1f864daeb059"
   },
   "/water-tower-staging-estimator": {
     "lastmod": "2026-12-08",

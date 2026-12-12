@@ -50,6 +50,8 @@ import {
   Recycle,
   Stethoscope,
   CloudRain,
+  ArrowUpDown,
+  Waves,
   Snowflake,
 } from "lucide-react";
 
@@ -976,6 +978,43 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     seoDescription:
       "Rational method runoff from your own local rainfall, Manning pipe sizing with a self-cleansing check, and a BRE 365 soakaway balance, with gullies, chambers and trench volumes for the bill.",
     to: "/stormwater-soakaway",
+    navVisible: true,
+  },
+  {
+    slug: "lift-traffic",
+    title: "Lift Traffic Calculator",
+    category: "services",
+    audience: "engineers",
+    icon: ArrowUpDown,
+    does: "Check how many passenger lifts a building needs for the morning peak, by the round trip time method used in CIBSE Guide D.",
+    enters:
+      "Floors above the entrance, floor height, population per floor, the arrival rate and interval your design guide sets, and the lifts' number, car size, speed, acceleration and door times.",
+    gets: "Passengers per trip, probable stops, highest floor reached, round trip time, interval, five minute handling capacity, average wait, the number of lifts that meets both targets, and landing entrances and travel for the BOQ.",
+    heading: "Lift Traffic",
+    lede: "Find out whether the lifts you have drawn will move the morning rush, before the shafts are fixed.",
+    seoTitle:
+      "Lift Traffic Calculator: Round Trip Time, Interval and Handling Capacity",
+    seoDescription:
+      "Up-peak lift traffic analysis by the round trip time method: probable stops, highest reversal floor, round trip time, interval, five minute handling capacity, average waiting time and the number of lifts needed.",
+    to: "/lift-traffic-calculator",
+    navVisible: true,
+  },
+  {
+    slug: "swimming-pool",
+    title: "Swimming Pool Calculator",
+    category: "structure",
+    audience: "builders",
+    icon: Waves,
+    does: "Measure a rectangular in-ground pool: water, dig, concrete shell, steel, waterproofing, tiles and coping, then size the pump, sand filter and pipes.",
+    enters:
+      "Length, width, shallow and deep water depths, wall and floor thickness, steel ratio, tile waste and coping, and the turnover time, filtration rate and velocity limits from your pool standard.",
+    gets: "Water volume, excavation, blinding, shell concrete, reinforcement, formwork, waterproofing, tiles, waterline band, coping and backfill, plus pump flow, filter area and suction and return bores.",
+    heading: "Swimming Pool",
+    lede: "Everything a rectangular pool takes, from the hole in the ground to the pump that keeps the water clean.",
+    seoTitle: "Swimming Pool Calculator: Volume, Concrete, Tiles and Pump",
+    seoDescription:
+      "Pool volume, excavation, concrete shell, steel, waterproofing, tiles and coping for a sloping floor pool, with pump flow from turnover time, sand filter area and pipe bores checked for velocity.",
+    to: "/swimming-pool-calculator",
     navVisible: true,
   },
   {

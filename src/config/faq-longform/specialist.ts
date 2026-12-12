@@ -77,4 +77,72 @@ export const SPECIALIST_LONGFORM: Record<string, LongFormArticle> = {
       "Divide the cooling output by the COP. The two rooms in the example need 9.3 kilowatts of cooling, and at a COP of 3.2 that draws about 2.9 kilowatts of electricity at peak. An inverter unit with a higher COP draws less, which matters when the power comes from a generator or batteries.",
     ],
   },
+  "swimming-pool": {
+    description:
+      "A swimming pool is a concrete tank sunk in the ground, finished to hold water and fitted with a pump and filter that pass the whole volume through clean sand several times a day. Budgets go wrong on pools when they are priced from the water area alone: the tiles cover the walls as well as the floor, the dig is bigger than the pool because the shell and the working space sit outside it, and the floor is longer than the pool because it slopes.\n\nThis page measures a rectangular pool with a floor that falls evenly from the shallow end to the deep end. It gives the water volume, the dig with working space, the blinding, the sloped floor slab and the walls up to the coping, the steel at a planning ratio, the waterproofing and tiles, the waterline band, the coping and the backfill. It then sizes the circulation. The pump must turn the pool over in the time your pool standard sets, the filter must be big enough for that flow at its rated filtration rate, and the pipes must keep the water slow enough to avoid noise, wear and a starved pump. Each of those figures is an input, because they are set by local standards and equipment makers.",
+    functions: [
+      "Multiplies the length and width by the average of the shallow and deep water depths to give the volume of water.",
+      "Measures the excavation as the shell plus the working space on every side, down to the underside of the blinding.",
+      "Measures the floor slab along its slope and the walls from the centreline length times the average height to the coping.",
+      "Converts shell concrete into steel weight with the ratio you enter, and measures the inner and outer wall faces for formwork.",
+      "Measures the floor and walls for waterproofing and tiling, adds tile waste, and gives the waterline band and coping lengths.",
+      "Divides the volume by the turnover time for the pump flow, and the flow by the filtration rate for the filter area, then picks pipe bores by velocity.",
+    ],
+    worked:
+      "Take a pool 10 metres long and 5 metres wide, 1.0 metre deep at the shallow end and 2.0 metres at the deep end, with walls 0.15 metres above the water to the coping. The average depth is 1.5 metres, so the pool holds 10 times 5 times 1.5, which is 75 cubic metres of water. With 200 millimetre walls and floor, the outside of the shell is 10.4 by 5.4 metres, and 0.6 metres of working space makes the dig 11.6 by 6.6 metres. Its average depth is 1.5 plus 0.15 plus 0.2 plus 0.05 of blinding, which is 1.9 metres, so about 145.5 cubic metres come out. The walls measure 30.8 metres on the centreline by 1.65 metres average height by 0.2 metres, which is 10.16 cubic metres, and the floor slab measures 5.4 metres by 10.45 metres along the slope by 0.2 metres, 11.28 cubic metres. At 110 kilograms per cubic metre, the 21.45 cubic metres of shell take about 2,360 kilograms of steel. The floor along its slope is 50.25 square metres and the walls 49.5, so about 99.75 square metres are waterproofed and about 109.7 square metres of tiles are bought with 10 per cent waste. Turning 75 cubic metres over in 6 hours needs 12.5 cubic metres an hour. A sand filter rated at 35 cubic metres an hour per square metre needs 0.36 square metres of bed. At 1.5 metres a second the suction needs a 65 millimetre bore, and at 2 metres a second the return can be 50 millimetres.",
+    advantages: [
+      "Measures the floor along its slope and the walls to the coping, so the tile and waterproofing quantities are not short.",
+      "Includes the working space and the shell in the dig, so the excavation and backfill are not underpriced.",
+      "Takes the turnover time, filtration rate and velocity limits from the user, so the equipment matches the local standard.",
+      "Flags shallow deep ends that should be marked no diving and steep floors in standing depth.",
+      "Exports a CSV that BOQ Studio imports with each line in its section.",
+    ],
+    limits: [
+      "Covers rectangular pools with one even floor slope; hopper bottoms, freeform shapes and overflow edges need a pool designer.",
+      "The shell thickness and steel ratio are planning figures; a water-retaining shell needs an engineer's design for cracking, uplift and earth pressure.",
+      "The pump is sized for flow only; the working head through the filter, fittings and heater must be added from the maker's data.",
+      "Balance tanks, heating, chemical dosing, lighting and the pool house are outside this calculation.",
+    ],
+    answers: [
+      "Multiply the length by the width by the average depth. For a pool whose floor slopes evenly, the average depth is halfway between the shallow and deep ends. A 10 by 5 metre pool from 1.0 to 2.0 metres averages 1.5 metres and holds 75 cubic metres. Each cubic metre is 1,000 litres, so that is 75,000 litres to fill.",
+      "Measure the walls on their centreline, which is the inside perimeter plus one wall thickness on each side, and multiply by the average wall height to the coping and the thickness. Add the floor slab measured along its slope. The example pool with 200 millimetre walls and floor takes about 10.2 cubic metres in the walls and 11.3 in the floor, about 21.5 cubic metres in all before any wastage allowance.",
+      "The pump must pass the whole pool through the filter in the turnover time. Divide the volume by that time: 75 cubic metres every 6 hours is 12.5 cubic metres an hour. Then choose a pump that delivers that flow at the working head of your filter, pipework, fittings and any heater, which comes from the maker's pump curve.",
+      "A sand filter is rated for a flow per square metre of bed. Divide the pump flow by that rate: 12.5 cubic metres an hour at 35 per square metre needs at least 0.36 square metres. Filters are sold by vessel diameter, so pick the next size up whose bed area is at least that figure.",
+      "Tile the floor along its slope and all four walls up to the coping. The example pool has 50.25 square metres of sloped floor and 49.5 square metres of wall, about 99.75 square metres in all. With 10 per cent waste for cuts and breakage that is about 110 square metres, plus a 30 metre waterline band if a different tile is used there.",
+    ],
+  },
+  "lift-traffic": {
+    description:
+      "Lifts are fixed early, because the shafts sit in the core and the core is fixed before almost anything else. Too few lifts, or lifts that are too small or too slow, and the building queues every morning for its whole life. The standard first check is the up-peak calculation: everyone arrives at the ground floor in a short period and travels up.\n\nThis page uses the round trip time method published in CIBSE Guide D and ISO 8100-32. From the car capacity and loading it works out how many passengers board each trip. From the number of floors it works out how many stops the lift will probably make and how high it will probably go. It adds the time to run up and down at rated speed, the time lost at each stop for slowing, doors closing and opening, and the time for passengers to get in and out. That round trip time gives the interval between lifts and the number of people the group can carry in five minutes. The arrival rate and the interval you need are inputs, because they depend on the building type and the guide you design to.",
+    functions: [
+      "Multiplies the rated car capacity by the car loading to give the passengers carried on each trip.",
+      "Works out the probable number of stops and the highest floor reached for that many passengers spread over the floors.",
+      "Calculates the time lost at each stop from the one floor flight time, the door closing and opening times and the rated speed.",
+      "Adds the travel, stopping and passenger transfer times into the round trip time.",
+      "Divides by the number of lifts for the interval and gives the five minute handling capacity and the average waiting time.",
+      "Tries one lift upwards until both your arrival rate and interval targets are met, and reports that number.",
+    ],
+    worked:
+      "Take ten floors above the entrance, 3.5 metres apart, with 80 people on each, 800 in all. Four lifts of 13 persons run at 1.6 metres a second with 0.8 metres a second squared acceleration, doors that open in 2 seconds and close in 3, and 1.2 seconds per passenger. At 80 per cent loading each car carries 10.4 passengers. Spread over ten floors that gives 6.66 probable stops and a highest floor reached of 9.54. Passing one floor at rated speed takes 2.19 seconds, and each stop costs 7.0 seconds for slowing, doors and starting again. The round trip is 2 times 9.54 times 2.19, plus 7.66 times 7.0, plus 2 times 10.4 times 1.2, which is about 120.3 seconds. Four lifts leave the entrance every 30.1 seconds and carry 103.8 people in five minutes, 13 per cent of the population. That meets a 12 per cent arrival rate but just misses a 30 second interval, so the analysis says 5 lifts are needed. A fifth lift, or a faster or larger car, would close the gap.",
+    advantages: [
+      "Uses the published classical up-peak method, so the figures can be checked against CIBSE Guide D by hand.",
+      "Reports the number of lifts needed against both the arrival rate and the interval.",
+      "Lets the designer test larger cars, faster lifts or more lifts in seconds before the core is fixed.",
+      "Flags tall buildings where the speed looks low and groups that cannot meet the targets at any size.",
+      "Gives landing entrances and travel for the bill of quantities.",
+    ],
+    limits: [
+      "Morning up-peak with a single entrance floor and equal populations on each floor only.",
+      "Lunch time and down-peak traffic, zoned or express groups, double deck cars and destination control need a traffic simulation.",
+      "The average waiting time relation holds for car loadings of about 50 to 80 per cent.",
+      "Shaft dimensions, pits, headroom, machine rooms and fire fighting lifts come from the lift maker and local codes.",
+    ],
+    answers: [
+      "Work out the people arriving in the busiest five minutes, from the population and the arrival rate your guide sets for the building type, and the longest interval you will accept. Then add lifts until the group carries that many and leaves the entrance often enough. For ten floors of 80 people with 13 person cars at 1.6 metres a second, 12 per cent arrival and a 30 second interval need five lifts.",
+      "Round trip time is how long one lift takes for a full cycle in the morning peak: loading at the entrance, running up with its stops, reaching the highest floor and returning. It is the sum of twice the run to the highest floor at rated speed, the time lost at every stop plus the return to the entrance, and the time for each passenger to get in and out.",
+      "Handling capacity is the number of people the whole group carries up in five minutes, usually quoted as a percentage of the building population. It is 300 seconds times the passengers per trip times the number of lifts, divided by the round trip time. It must be at least the arrival rate your design guide sets.",
+      "The interval is the average time between lifts leaving the entrance, the round trip time divided by the number of lifts. Your design guide sets the target for the building type. Many office designs aim for 30 seconds or less, while residential buildings commonly accept longer intervals.",
+      "No. This is the first check a designer makes to size the core. A lift consultant and the chosen maker confirm the group with a full traffic simulation covering all the day's traffic patterns, and set the car, shaft, pit and headroom dimensions under the local lift code.",
+    ],
+  },
 };

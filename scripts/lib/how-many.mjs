@@ -403,6 +403,14 @@ export const HOW_MANY = {
     q: "What size air conditioner do I need for my room?",
     a: "Enter your local design temperature and moisture, then the room's area, outside wall, windows and their direction, people and equipment, to get the cooling load in watts and BTU/h and the next split unit size up, with the heat broken down by source.",
   },
+  "/swimming-pool-calculator": {
+    q: "How much concrete and how many tiles does a swimming pool need?",
+    a: "Enter the length, width and the shallow and deep water depths to get the water volume, excavation, shell concrete and steel, waterproofing, tiles with waste, coping and backfill, and the pump flow, filter area and pipe bores for your turnover time.",
+  },
+  "/lift-traffic-calculator": {
+    q: "How many lifts does a building need?",
+    a: "Enter the floors above the entrance, the floor height, the population per floor, your arrival rate and target interval, and the car size and speed, to get the round trip time, interval, handling capacity and the number of lifts that meets both targets.",
+  },
   "/stormwater-soakaway": {
     q: "What size pipe and soakaway do I need for my roof and yard?",
     a: "Enter each surface with its area and runoff coefficient and the design rainfall intensity from your local data to get the peak flow, the smallest pipe bore that carries it full bore, gullies, chambers and trench volumes, and a soakaway sized from your measured infiltration rate.",

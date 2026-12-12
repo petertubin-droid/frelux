@@ -2894,6 +2894,108 @@ const ENGINE_FAQ_ENTRIES: EngineFaqEntry[] = [
     },
   },
   {
+    slug: "swimming-pool",
+    route: "/swimming-pool-calculator",
+    name: "Swimming Pool Calculator",
+    category: "sitework",
+    questions: [
+      {
+        q: "How many litres of water does a pool hold?",
+        a: "Length times width times the average depth. A 10 by 5 metre pool that runs from 1.0 to 2.0 metres averages 1.5 metres, so it holds 75 cubic metres, which is 75,000 litres.",
+      },
+      {
+        q: "How much concrete does a pool shell take?",
+        a: "The walls are their centreline length times the average wall height times the thickness, and the floor is the slab measured along its slope. The 10 by 5 metre pool with 200 mm walls and floor takes about 21.5 cubic metres of concrete.",
+      },
+      {
+        q: "What size pump does a pool need?",
+        a: "Divide the volume by the turnover time your pool standard sets. 75 cubic metres turned over every 6 hours needs 12.5 cubic metres an hour at the working head of your pipework and filter.",
+      },
+      {
+        q: "How big should the sand filter be?",
+        a: "Divide the pump flow by the filtration rate the filter is rated for. 12.5 cubic metres an hour at 35 cubic metres per square metre needs at least 0.36 square metres of sand bed.",
+      },
+      {
+        q: "How many tiles does a pool need?",
+        a: "The floor along its slope plus all four walls up to the coping, with waste for cuts. The example pool has about 100 square metres of surface, so about 110 square metres of tiles with 10 per cent waste.",
+      },
+    ],
+    article: {
+      summary:
+        "Measures a rectangular in-ground pool from the dig to the finishes and sizes its pump, filter and pipes.",
+      description:
+        "A preliminary takeoff for a concrete pool with a floor that slopes from a shallow end to a deep end. It measures the water, the excavation, the shell, the waterproofing and tiling, and sizes the circulation from the turnover time and filtration rate you enter.",
+      functions: [
+        "Works out the water volume from the length, width and the average of the two depths.",
+        "Measures the dig with working space, the blinding, the sloped floor slab and the walls up to the coping.",
+        "Turns the shell concrete into a reinforcement weight with a planning ratio you can change.",
+        "Measures waterproofing, tiles with waste, the waterline band and the coping.",
+        "Sizes pump flow, sand filter area and the smallest suction and return bores within your velocity limits.",
+      ],
+      advantages: [
+        "Shows the measurement behind every line, so a quantity surveyor can check it quickly.",
+        "Takes the turnover time and filtration rate from your own standard or filter maker.",
+        "Exports a CSV that BOQ Studio imports beside the rest of the project.",
+      ],
+      limits: [
+        "Rectangular pools with one even floor slope only; freeform and overflow pools need a pool designer.",
+        "The shell thickness and steel ratio are planning figures until an engineer designs the shell.",
+        "Pump head, balance tanks, heating and chemical dosing are not sized here.",
+      ],
+    },
+  },
+  {
+    slug: "lift-traffic",
+    route: "/lift-traffic-calculator",
+    name: "Lift Traffic Calculator",
+    category: "services",
+    questions: [
+      {
+        q: "How many lifts does an office building need?",
+        a: "Enough that the group moves the share of people arriving in the busiest five minutes, with a lift leaving the entrance often enough. Ten floors of 80 people with 13 person cars at 1.6 m/s needs 5 lifts for 12 per cent arrival and a 30 second interval.",
+      },
+      {
+        q: "What is round trip time?",
+        a: "The time a lift takes to load at the entrance, run up making its stops, reach the highest floor and come back. It adds the travel at rated speed, the time lost at each stop for slowing and the doors, and the time for passengers to get in and out.",
+      },
+      {
+        q: "What is handling capacity?",
+        a: "The number of people the group can carry up in five minutes, as a share of the building population. It is 300 times the passengers per trip times the number of lifts, divided by the round trip time.",
+      },
+      {
+        q: "What interval should lifts have?",
+        a: "Your design guide sets it for the building type. Offices often aim for 30 seconds or less between lifts leaving the entrance, and homes accept longer.",
+      },
+      {
+        q: "Does this replace a lift consultant?",
+        a: "No. It is a preliminary up-peak check with one entrance and equal floors. Lunch time traffic, zoning, destination control and the final layout need a lift consultant and the maker.",
+      },
+    ],
+    article: {
+      summary:
+        "Checks whether a lift group moves the morning peak, by the round trip time method.",
+      description:
+        "A preliminary up-peak traffic analysis for a group of passenger lifts serving floors of equal population above one entrance. It works out the round trip time, interval, handling capacity and average wait, and the number of lifts that meets the targets you set.",
+      functions: [
+        "Works out passengers per trip from the car size and loading.",
+        "Calculates probable stops and the highest floor reached on an average trip.",
+        "Adds travel, stopping, door and passenger times into a round trip time.",
+        "Gives the interval, five minute handling capacity and average waiting time.",
+        "Finds the smallest number of lifts that meets your arrival rate and interval.",
+      ],
+      advantages: [
+        "Uses the classical method published in CIBSE Guide D and ISO 8100-32.",
+        "Takes the targets from your own design guide for the building type.",
+        "Tests car size, speed and lift count quickly before the core is fixed.",
+      ],
+      limits: [
+        "Up-peak only, with one entrance and equal floor populations.",
+        "Zoned, express, double deck and destination controlled groups need simulation.",
+        "Shaft sizes, pits and headroom come from the chosen maker.",
+      ],
+    },
+  },
+  {
     slug: "roof-covering",
     route: "/roof-covering-calculator",
     name: "Roof Covering Calculator",

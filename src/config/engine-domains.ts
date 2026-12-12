@@ -72,6 +72,8 @@ export const TOOL_DOMAINS: Readonly<Record<string, EngineDomain>> = {
   "rate-analysis": "qs-renovation",
   "us-framing-drywall": "superstructure",
   "stormwater-soakaway": "infrastructure",
+  "lift-traffic": "mep",
+  "swimming-pool": "infrastructure",
   "air-conditioning-load": "mep",
   "suspended-slab-stair": "superstructure",
   "roof-covering": "superstructure",

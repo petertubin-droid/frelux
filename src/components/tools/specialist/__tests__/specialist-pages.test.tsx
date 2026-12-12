@@ -22,6 +22,12 @@ import AirConditioningLoad, {
   COOLING_EXAMPLE_SITE_DATA,
   COOLING_LOAD_CONFIG,
 } from "@/pages/AirConditioningLoad";
+import SwimmingPoolCalculator, {
+  SWIMMING_POOL_CONFIG,
+} from "@/pages/SwimmingPoolCalculator";
+import LiftTrafficCalculator, {
+  LIFT_TRAFFIC_CONFIG,
+} from "@/pages/LiftTrafficCalculator";
 import { specialistBoqCsv } from "@/components/tools/specialist/boq-csv";
 import { formatNumber } from "@/components/tools/specialist/units";
 import { parseSpreadsheetBoq } from "@/lib/boq/spreadsheet-import";
@@ -79,6 +85,16 @@ export const SPECIALIST_PAGES: [string, ComponentType, AnyConfig][] = [
     "air conditioning load",
     AirConditioningLoad,
     COOLING_LOAD_CONFIG as unknown as AnyConfig,
+  ],
+  [
+    "swimming pool",
+    SwimmingPoolCalculator,
+    SWIMMING_POOL_CONFIG as unknown as AnyConfig,
+  ],
+  [
+    "lift traffic",
+    LiftTrafficCalculator,
+    LIFT_TRAFFIC_CONFIG as unknown as AnyConfig,
   ],
 ];
 
@@ -316,5 +332,43 @@ describe("air conditioning load page", () => {
       screen.getByText("Where the heat comes from, W"),
     ).toBeInTheDocument();
     expect(screen.getByText("Sun through glass")).toBeInTheDocument();
+  });
+});
+
+describe("swimming pool page", () => {
+  it("needs a turnover time from the pool standard", () => {
+    renderPage(SwimmingPoolCalculator);
+    fireEvent.change(screen.getByLabelText(/Turnover time/), {
+      target: { value: "" },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(/Turnover time/);
+  });
+
+  it("doubles the pump flow when the turnover time halves", () => {
+    renderPage(SwimmingPoolCalculator);
+    expect(screen.getByTestId("summary-1")).toHaveTextContent("12.5");
+    fireEvent.change(screen.getByLabelText(/Turnover time/), {
+      target: { value: "3" },
+    });
+    expect(screen.getByTestId("summary-1")).toHaveTextContent("25");
+  });
+});
+
+describe("lift traffic page", () => {
+  it("needs the arrival rate from the design guide", () => {
+    renderPage(LiftTrafficCalculator);
+    fireEvent.change(screen.getByLabelText(/Arrival rate/), {
+      target: { value: "" },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(/Arrival rate/);
+  });
+
+  it("shortens the interval when a fifth lift is added", () => {
+    renderPage(LiftTrafficCalculator);
+    expect(screen.getByTestId("summary-1")).toHaveTextContent("30.1");
+    fireEvent.change(screen.getByLabelText(/Number of lifts/), {
+      target: { value: "5" },
+    });
+    expect(screen.getByTestId("summary-1")).toHaveTextContent("24.1");
   });
 });
