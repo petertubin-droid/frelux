@@ -195,4 +195,36 @@ describe("PresetCanvas zoom", () => {
     // The rooms did not move: a pan is a view change, not an edit.
     expect(kitchen()).toEqual([4, 0, 3, 4]);
   });
+
+  it("gives the grips a finger's target on a touch screen", () => {
+    // 14 px is a mouse target. The grips are clamped in plan metres, so the
+    // comparison is made on the same plan: only the pointer changes.
+    const original = window.matchMedia;
+    const coarse = (() => ({
+      matches: true,
+      media: "(pointer: coarse)",
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+
+    const fine = render(<Harness />);
+    const fineWidth = Number(
+      fine.container.querySelector('[data-handle="e"]')?.getAttribute("width"),
+    );
+    fine.unmount();
+
+    window.matchMedia = coarse;
+    const touch = render(<Harness />);
+    const touchWidth = Number(
+      touch.container.querySelector('[data-handle="e"]')?.getAttribute("width"),
+    );
+    window.matchMedia = original;
+
+    expect(fineWidth).toBeGreaterThan(0);
+    expect(touchWidth).toBeGreaterThan(fineWidth * 1.5);
+  });
 });

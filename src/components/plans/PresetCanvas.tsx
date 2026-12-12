@@ -48,6 +48,7 @@ import {
   resizeFromHandle,
   type ResizeHandle,
 } from "@/lib/plans/room-edit";
+import { deviceTakesTouch } from "@/lib/display-viewport";
 
 const FILL: Partial<Record<SpaceType, string>> = {
   bedroom: "rgba(59,130,246,0.12)",
@@ -225,8 +226,15 @@ export function PresetCanvas({
    */
   const boxWidth = svgRef.current?.getBoundingClientRect().width || 600;
   const perPixel = view.w / boxWidth;
-  const grip = Math.min(0.6, Math.max(0.08, perPixel * 14));
-  const handleRadius = Math.min(0.5, Math.max(0.08, perPixel * 11));
+  // A mouse can hit 14 px; a thumb cannot. The grips keep their look and gain
+  // a target a finger can actually land on, which matters because the studio is
+  // used on phones far more than on a desktop in most of our markets.
+  const fingerPx = deviceTakesTouch() ? 26 : 14;
+  const grip = Math.min(0.6, Math.max(0.08, perPixel * fingerPx));
+  const handleRadius = Math.min(
+    0.5,
+    Math.max(0.08, perPixel * (fingerPx === 14 ? 11 : 20)),
+  );
 
   /** The board's current size and place on screen. */
   const captureFrame = useCallback((): BoardFrame => {
