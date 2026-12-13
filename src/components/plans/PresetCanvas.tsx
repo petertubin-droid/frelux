@@ -34,6 +34,8 @@ import {
   outlineOf,
   PRESET_GRID_M,
   roomArea,
+  roomCentre,
+  roomRotationDeg,
   roomOpenings,
   snapSigned,
   type OutlineSegment,
@@ -102,7 +104,7 @@ function snapDelta(value: number, grid = PRESET_GRID_M): number {
 
 interface DragState {
   /** "page" scrolls the page: a finger on the empty board at full view. */
-  kind: "room" | "resize" | "segment" | "pan" | "opening" | "page";
+  kind: "room" | "resize" | "segment" | "pan" | "opening" | "page" | "rotate";
   roomId?: string;
   /** The opening being slid along its wall. */
   openingId?: string;
@@ -116,6 +118,9 @@ interface DragState {
   handle?: ResizeHandle;
   /** The pan in force when a pan drag began. */
   panStart?: { x: number; y: number };
+  /** A rotate drag: the angle at pickup, and where the pointer started. */
+  startDeg?: number;
+  startAngleDeg?: number;
   /**
    * The board as it stood when the drag began. The drawing keeps this frame
    * until the pointer is released, so the pointer and the room stay locked
@@ -144,6 +149,12 @@ export interface PresetCanvasProps {
     rect: Partial<Pick<PresetRoom, "x" | "y" | "w" | "h">>,
   ) => void;
   onMoveSegment: (segment: OutlineSegment, deltaM: number) => void;
+  /**
+   * A room turned by its handle or by an arrow key. The angle is absolute and
+   * in whole degrees, so a drag reports where it has reached rather than how
+   * far it has come.
+   */
+  onRotateRoom?: (roomId: string, degrees: number) => void;
   /**
    * A drag begins and ends. The page records the whole drag as one edit, so a
    * single undo puts the room back where it was picked up.
@@ -203,6 +214,7 @@ export function PresetCanvas({
   formatArea = squareMetres,
   overlay,
   magnet = true,
+  onRotateRoom,
 }: PresetCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -444,6 +456,36 @@ export function PresetCanvas({
       originY: event.clientY,
       start: { x: 0, y: 0, w: 0, h: 0 },
       panStart: pan,
+      frame,
+    });
+  };
+
+  /**
+   * The rotate handle.
+   *
+   * The drag remembers the angle the room was at and the direction the pointer
+   * came from, so the room follows the pointer rather than accumulating steps:
+   * bringing the pointer back brings the room back exactly.
+   */
+  const beginRotateDrag = (event: React.PointerEvent, room: PresetRoom) => {
+    if (!onRotateRoom) return;
+    event.stopPropagation();
+    event.preventDefault();
+    onSelect(room.id);
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    const frame = captureFrame();
+    const point = toPlan(event.clientX, event.clientY, frame);
+    const centre = roomCentre(room);
+    onDragStart?.();
+    setDrag({
+      kind: "rotate",
+      roomId: room.id,
+      originX: point.x,
+      originY: point.y,
+      start: { x: room.x, y: room.y, w: room.w, h: room.h },
+      startDeg: roomRotationDeg(room),
+      startAngleDeg:
+        (Math.atan2(point.y - centre.y, point.x - centre.x) * 180) / Math.PI,
       frame,
     });
   };
@@ -728,10 +770,41 @@ export function PresetCanvas({
       return;
     }
 
+    if (drag.kind === "rotate" && drag.roomId && onRotateRoom) {
+      const room = preset.rooms.find((entry) => entry.id === drag.roomId);
+      if (!room) return;
+      const centre = roomCentre(room);
+      const angle =
+        (Math.atan2(point.y - centre.y, point.x - centre.x) * 180) / Math.PI;
+      // A whole degree by default, fifteen with shift, which is the step people
+      // expect for a room set out on a diagonal.
+      const step = event.shiftKey ? 15 : 1;
+      const raw = (drag.startDeg ?? 0) + angle - (drag.startAngleDeg ?? 0);
+      const snapped = Math.round(raw / step) * step;
+      const normalised = ((snapped % 360) + 360) % 360;
+      onRotateRoom(drag.roomId, normalised);
+      return;
+    }
+
     if (drag.kind === "resize" && drag.roomId && drag.handle) {
       const room = preset.rooms.find((entry) => entry.id === drag.roomId);
-      const dx = snapDelta(point.x - drag.originX);
-      const dy = snapDelta(point.y - drag.originY);
+      let rawX = point.x - drag.originX;
+      let rawY = point.y - drag.originY;
+      const angle = room ? roomRotationDeg(room) : 0;
+      if (angle !== 0) {
+        // The grip sits on the room's own edge, so the pointer has to be read
+        // in the room's frame; otherwise a turned room would resize along the
+        // drawing's axes instead of its own.
+        const rad = (-angle * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const turnedX = rawX * cos - rawY * sin;
+        const turnedY = rawX * sin + rawY * cos;
+        rawX = turnedX;
+        rawY = turnedY;
+      }
+      const dx = snapDelta(rawX);
+      const dy = snapDelta(rawY);
       onResizeRoom(
         drag.roomId,
         resizeFromHandle(
@@ -921,11 +994,20 @@ export function PresetCanvas({
         ].map((room) => {
           const selected = room.id === selectedId;
           const faulty = errorRoomIds?.has(room.id) ?? false;
+          const angle = roomRotationDeg(room);
+          const centre = roomCentre(room);
           return (
             <g
               key={room.id}
               data-room-id={room.id}
               data-faulty={faulty || undefined}
+              data-rotation={angle || undefined}
+              // Everything about the room is drawn in its own frame: the walls,
+              // the label, the openings and the handles all turn together, so
+              // what is drawn is what the costing reads.
+              transform={
+                angle ? `rotate(${angle} ${centre.x} ${centre.y})` : undefined
+              }
             >
               <rect
                 x={room.x}
@@ -954,11 +1036,53 @@ export function PresetCanvas({
                   onSelect(room.id);
                 }}
                 onKeyDown={(event) => {
+                  if (
+                    onRotateRoom &&
+                    event.altKey &&
+                    (event.key === "ArrowLeft" || event.key === "ArrowRight")
+                  ) {
+                    // Turning a room has to be possible without a pointer: the
+                    // same two steps the handle offers, on the arrow keys.
+                    event.preventDefault();
+                    const step = (event.shiftKey ? 15 : 1) *
+                      (event.key === "ArrowRight" ? 1 : -1);
+                    onDragStart?.();
+                    onRotateRoom(room.id, roomRotationDeg(room) + step);
+                    onDragEnd?.();
+                    return;
+                  }
                   if (event.key !== "Enter" && event.key !== " ") return;
                   event.preventDefault();
                   onSelect(room.id);
                 }}
               />
+              {selected && onRotateRoom && (
+                <g
+                  data-rotate-handle={room.id}
+                  className="cursor-grab"
+                  onPointerDown={(event) => beginRotateDrag(event, room)}
+                >
+                  {/* A grip on a short arm above the room, drawn in the room's
+                      own frame so it follows the walls it turns. */}
+                  <line
+                    x1={centre.x}
+                    y1={room.y - 0.12}
+                    x2={centre.x}
+                    y2={room.y - 0.55}
+                    stroke="#0f766e"
+                    strokeWidth={0.035}
+                  />
+                  <circle
+                    cx={centre.x}
+                    cy={room.y - 0.62}
+                    r={0.16}
+                    fill="#ffffff"
+                    stroke="#0f766e"
+                    strokeWidth={0.05}
+                  />
+                  <circle cx={centre.x} cy={room.y - 0.62} r={0.05} fill="#0f766e" />
+                </g>
+              )}
               {room.spaceType === "staircase" &&
                 (() => {
                   const treads = stairTreads(room);

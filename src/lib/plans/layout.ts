@@ -28,6 +28,12 @@ export interface PlacedRoom {
   h: number;
   /** 0 for the ground floor, 1 for the first floor. Omitted means ground. */
   floor?: number;
+  /**
+   * Degrees clockwise about the room's centre. Omitted means square to the
+   * drawing. `x`, `y`, `w` and `h` stay the un-rotated box, so area and every
+   * quantity derived from it are unchanged by turning the room.
+   */
+  rotationDeg?: number;
 }
 
 /**

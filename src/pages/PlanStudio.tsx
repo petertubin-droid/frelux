@@ -120,6 +120,8 @@ import {
   serializePreset,
   setRoomFloor,
   setRoomRect,
+  roomRotationDeg,
+  setRoomRotation,
   shiftToOrigin,
   updateOpening,
   updateRoom,
@@ -1488,6 +1490,12 @@ export default function PlanStudio() {
                         `resize ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
                       )
                     }
+                    onRotateRoom={(roomId, degrees) =>
+                      liveEdit(
+                        (current) => setRoomRotation(current, roomId, degrees),
+                        `rotate ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
+                      )
+                    }
                     onMoveSegment={(segment, delta) =>
                       liveEdit(
                         (current) =>
@@ -2213,6 +2221,89 @@ export default function PlanStudio() {
                           {areaReadout(selected.w * selected.h)}
                         </p>
                       </div>
+                    </div>
+
+                    <div className="block">
+                      <span className="text-xs text-muted-foreground">
+                        Rotation
+                      </span>
+                      <div className="mt-1 flex items-center gap-1">
+                        <button
+                          type="button"
+                          aria-label="Turn this room 15 degrees anticlockwise"
+                          className="rounded border border-border px-2 py-1 text-sm tabular-nums"
+                          onClick={() =>
+                            commit(
+                              (current) =>
+                                setRoomRotation(
+                                  current,
+                                  selected.id,
+                                  roomRotationDeg(selected) - 15,
+                                ),
+                              `rotate ${roomLabel(selected)}`,
+                            )
+                          }
+                        >
+                          −15°
+                        </button>
+                        <input
+                          type="number"
+                          min={0}
+                          max={359}
+                          step={1}
+                          value={Math.round(roomRotationDeg(selected))}
+                          aria-label="Rotation in degrees"
+                          onChange={(event) => {
+                            const next = Number(event.target.value);
+                            if (!Number.isFinite(next)) return;
+                            commit(
+                              (current) =>
+                                setRoomRotation(current, selected.id, next),
+                              `rotate ${roomLabel(selected)}`,
+                            );
+                          }}
+                          className="w-full rounded border border-border bg-background px-2 py-1 text-center tabular-nums"
+                        />
+                        <button
+                          type="button"
+                          aria-label="Turn this room 15 degrees clockwise"
+                          className="rounded border border-border px-2 py-1 text-sm tabular-nums"
+                          onClick={() =>
+                            commit(
+                              (current) =>
+                                setRoomRotation(
+                                  current,
+                                  selected.id,
+                                  roomRotationDeg(selected) + 15,
+                                ),
+                              `rotate ${roomLabel(selected)}`,
+                            )
+                          }
+                        >
+                          +15°
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Square this room to the drawing"
+                          className="rounded border border-border px-2 py-1 text-sm"
+                          onClick={() =>
+                            commit(
+                              (current) =>
+                                setRoomRotation(current, selected.id, 0),
+                              `square ${roomLabel(selected)}`,
+                            )
+                          }
+                        >
+                          0°
+                        </button>
+                      </div>
+                      {roomRotationDeg(selected) !== 0 && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Turned {Math.round(roomRotationDeg(selected))}°. The
+                          area and the schedule do not change; the outline,
+                          wall runs and openings follow the drawing.
+                        </p>
+                      )}
                     </div>
 
                     <div className="block">

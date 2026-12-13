@@ -14,6 +14,7 @@
  * and the tests call the same functions.
  */
 
+import polygonClipping from "polygon-clipping";
 import type { PlanGeometry, PlacedRoom } from "./layout";
 import type { PlanRoom, PlanSpecification } from "./plan-presets";
 import type { SpaceType } from "@/lib/measurement/types";
@@ -139,6 +140,15 @@ export interface PresetRoom {
   windows: number;
   /** Zero-based floor. Absent means the ground floor. */
   floor?: number;
+  /**
+   * Degrees clockwise about the room's own centre. Absent means square to the
+   * drawing, which is what every room was before this existed.
+   *
+   * `x`, `y`, `w` and `h` stay the un-rotated rectangle: `w` and `h` remain the
+   * room's real width and depth, so area, schedules and costing never change
+   * when a room is turned, and `x`/`y` still mark the same corner of the box.
+   */
+  rotationDeg?: number;
   /** Openings placed on a chosen wall of this room. */
   openings?: PresetOpening[];
 }
@@ -173,6 +183,238 @@ export const PRESET_WALLS: readonly OpeningWall[] = [
   "south",
   "west",
 ];
+
+/** A room's angle, normalised to [0, 360). */
+export function roomRotationDeg(
+  room: Pick<PresetRoom, "rotationDeg">,
+): number {
+  const raw = room.rotationDeg ?? 0;
+  if (!Number.isFinite(raw)) return 0;
+  const wrapped = ((raw % 360) + 360) % 360;
+  return Math.abs(wrapped - 360) < 1e-9 ? 0 : clean(wrapped);
+}
+
+/** True when the drawing still reads as rectangles, so the grid maths holds. */
+export function isAxisAligned(rooms: PresetRoom[]): boolean {
+  return rooms.every((room) => roomRotationDeg(room) === 0);
+}
+
+export function roomCentre(room: Pick<PresetRoom, "x" | "y" | "w" | "h">): Point {
+  return { x: room.x + room.w / 2, y: room.y + room.h / 2 };
+}
+
+/**
+ * The room's four corners in drawing space, clockwise from the top left of the
+ * un-rotated box. A room at zero returns its rectangle exactly, so nothing that
+ * worked before this existed changes.
+ */
+export function roomCorners(room: PresetRoom): Point[] {
+  const centre = roomCentre(room);
+  const hx = room.w / 2;
+  const hy = room.h / 2;
+  const corners = [
+    { x: -hx, y: -hy },
+    { x: hx, y: -hy },
+    { x: hx, y: hy },
+    { x: -hx, y: hy },
+  ];
+  const deg = roomRotationDeg(room);
+  if (deg === 0) {
+    return corners.map((corner) => ({
+      x: clean(centre.x + corner.x),
+      y: clean(centre.y + corner.y),
+    }));
+  }
+  const rad = (deg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  return corners.map((corner) => ({
+    x: clean(centre.x + corner.x * cos - corner.y * sin),
+    y: clean(centre.y + corner.x * sin + corner.y * cos),
+  }));
+}
+
+/** Whether a point falls inside a room, whatever its angle. */
+export function pointInRoom(
+  room: PresetRoom,
+  point: Point,
+): boolean {
+  const centre = roomCentre(room);
+  let dx = point.x - centre.x;
+  let dy = point.y - centre.y;
+  const deg = roomRotationDeg(room);
+  if (deg !== 0) {
+    const rad = (-deg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const rx = dx * cos - dy * sin;
+    const ry = dx * sin + dy * cos;
+    dx = rx;
+    dy = ry;
+  }
+  return Math.abs(dx) <= room.w / 2 + 1e-9 && Math.abs(dy) <= room.h / 2 + 1e-9;
+}
+
+/** The room's bounding box, which is what a rotated room actually occupies. */
+export function roomBounds(room: PresetRoom): {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+} {
+  const corners = roomCorners(room);
+  const xs = corners.map((corner) => corner.x);
+  const ys = corners.map((corner) => corner.y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return {
+    x: clean(x),
+    y: clean(y),
+    w: clean(Math.max(...xs) - x),
+    h: clean(Math.max(...ys) - y),
+  };
+}
+
+/**
+ * Two rooms overlap when neither can be separated along any edge normal of
+ * either box. For two rectangles this is exact, and it is the same answer the
+ * cheap axis test gives when both rooms are square to the drawing.
+ */
+function boxesOverlap(a: Point[], b: Point[], epsilon: number): boolean {
+  const axes: Point[] = [];
+  for (const polygon of [a, b]) {
+    for (let i = 0; i < polygon.length; i += 1) {
+      const from = polygon[i];
+      const to = polygon[(i + 1) % polygon.length];
+      const nx = -(to.y - from.y);
+      const ny = to.x - from.x;
+      const length = Math.hypot(nx, ny);
+      if (length < 1e-9) continue;
+      axes.push({ x: nx / length, y: ny / length });
+    }
+  }
+  const project = (polygon: Point[], axis: Point) => {
+    let min = Infinity;
+    let max = -Infinity;
+    for (const point of polygon) {
+      const value = point.x * axis.x + point.y * axis.y;
+      if (value < min) min = value;
+      if (value > max) max = value;
+    }
+    return { min, max };
+  };
+  for (const axis of axes) {
+    const one = project(a, axis);
+    const two = project(b, axis);
+    if (Math.min(one.max, two.max) - Math.max(one.min, two.min) <= epsilon) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** The room's outline as a closed ring, for the polygon union. */
+function roomRing(room: PresetRoom): [number, number][] {
+  const ring = roomCorners(room).map(
+    (corner) => [corner.x, corner.y] as [number, number],
+  );
+  ring.push(ring[0]);
+  return ring;
+}
+
+function ringLength(points: Point[]): number {
+  let total = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    const from = points[i];
+    const to = points[(i + 1) % points.length];
+    total += Math.hypot(to.x - from.x, to.y - from.y);
+  }
+  return total;
+}
+
+/**
+ * The union of rotated rooms, as one general polygon.
+ *
+ * The grid decomposition below cannot describe a room that is not square to the
+ * drawing, so the boundary is built by a polygon boolean instead. Area is the
+ * outer rings minus the holes, and the perimeter is every ring's length, which
+ * is the same external wall run the rectilinear path measures.
+ *
+ * The reshape handles are deliberately absent here: an edge of a rotated
+ * boundary is not horizontal or vertical, so a drag along it has no single
+ * meaning. The outline is still drawn and still measured; only the handles wait
+ * for the plan to be square again.
+ */
+function rotatedOutline(rooms: PresetRoom[]): PresetOutline {
+  if (rooms.length === 0)
+    return { outer: [], holes: [], areaM2: 0, perimeterM: 0, segments: [] };
+
+  const polygons = rooms.map(
+    (room) => [roomRing(room)] as unknown as [number, number][][],
+  );
+  const union = (polygonClipping.union as unknown as (
+    ...args: [number, number][][][]
+  ) => [number, number][][][])(...polygons);
+
+  const rings: Array<{ points: Point[]; area: number; length: number }> = [];
+  for (const polygon of union) {
+    for (const ring of polygon) {
+      // Area and perimeter are taken from the polygon as computed, and only the
+      // drawn points are rounded: rounding a corner to the millimetre first
+      // loses a few thousandths of a square metre on a diagonal wall.
+      const exact: Point[] = ring.map(([x, y]) => ({ x, y }));
+      const exactArea = signedArea(exact);
+      const exactLength = exact.reduce((total, point, index) => {
+        const next = exact[(index + 1) % exact.length];
+        return total + Math.hypot(next.x - point.x, next.y - point.y);
+      }, 0);
+      const points: Point[] = ring
+        .map(([x, y]) => ({ x: clean(x), y: clean(y) }))
+        .filter(
+          (point, index, all) =>
+            index === 0 ||
+            point.x !== all[index - 1].x ||
+            point.y !== all[index - 1].y,
+        );
+      if (
+        points.length > 2 &&
+        points[0].x === points[points.length - 1].x &&
+        points[0].y === points[points.length - 1].y
+      ) {
+        points.pop();
+      }
+      if (points.length < 3) continue;
+      rings.push({ points, area: exactArea, length: exactLength });
+    }
+  }
+
+  // polygon-clipping keeps outer rings one way and holes the other; the larger
+  // absolute area of the two orientations is the outer boundary.
+  const positive = rings.filter((ring) => ring.area > 0);
+  const negative = rings.filter((ring) => ring.area <= 0);
+  const outers = positive.length ? positive : negative;
+  const holes = positive.length ? negative : positive;
+
+  const areaM2 = clean(
+    outers.reduce((total, ring) => total + Math.abs(ring.area), 0) -
+      holes.reduce((total, ring) => total + Math.abs(ring.area), 0),
+  );
+  const perimeterM = clean(
+    rings.reduce((total, ring) => total + ring.length, 0),
+  );
+  const outer = [...outers].sort(
+    (a, b) => Math.abs(b.area) - Math.abs(a.area),
+  )[0]?.points ?? [];
+
+  return {
+    outer,
+    holes: holes.map((ring) => ring.points),
+    areaM2,
+    perimeterM,
+    segments: [],
+    derived: true,
+  };
+}
 
 /** The wall thicknesses in force, with the defaults filled in. */
 export function wallsOf(document: PresetDocument): PresetWalls {
@@ -473,6 +715,11 @@ export interface PresetOutline {
   areaM2: number;
   perimeterM: number;
   segments: OutlineSegment[];
+  /**
+   * True when the boundary came from a polygon union because a room is rotated.
+   * The outline is still drawn and measured; only the edge handles are absent.
+   */
+  derived?: boolean;
 }
 
 export interface PresetMeasures {
@@ -654,6 +901,9 @@ const overlaps1D = (a1: number, a2: number, b1: number, b2: number) =>
 
 /** True when two rooms share floor area, beyond a hairline tolerance. */
 export function roomsOverlap(a: PresetRoom, b: PresetRoom): boolean {
+  if (roomRotationDeg(a) !== 0 || roomRotationDeg(b) !== 0) {
+    return boxesOverlap(roomCorners(a), roomCorners(b), 0.001);
+  }
   const dx = overlaps1D(a.x, a.x + a.w, b.x, b.x + b.w);
   const dy = overlaps1D(a.y, a.y + a.h, b.y, b.y + b.h);
   return dx > 0.001 && dy > 0.001;
@@ -663,6 +913,9 @@ export function roomsOverlap(a: PresetRoom, b: PresetRoom): boolean {
 export function outlineOf(rooms: PresetRoom[]): PresetOutline {
   if (rooms.length === 0)
     return { outer: [], holes: [], areaM2: 0, perimeterM: 0, segments: [] };
+  // A rotated room is not a set of grid cells, so its boundary comes from a
+  // polygon union instead. Square plans keep the exact grid path unchanged.
+  if (!isAxisAligned(rooms)) return rotatedOutline(rooms);
 
   const xs = [
     ...new Set(rooms.flatMap((r) => [clean(r.x), clean(r.x + r.w)])),
@@ -748,6 +1001,16 @@ export function outlineOf(rooms: PresetRoom[]): PresetOutline {
 /** Length of wall two rooms share. Counted once, on a per-cell basis. */
 export function internalWallRun(rooms: PresetRoom[]): number {
   if (rooms.length < 2) return 0;
+  if (!isAxisAligned(rooms)) {
+    // Every wall is counted twice, once on each room's own perimeter, and the
+    // boundary walls are the union's perimeter, so half of what is left is the
+    // length of the partitions. This holds for any angles.
+    const own = rooms.reduce(
+      (total, room) => total + 2 * (room.w + room.h),
+      0,
+    );
+    return clean(Math.max(0, (own - outlineOf(rooms).perimeterM) / 2));
+  }
   const xs = [
     ...new Set(rooms.flatMap((r) => [clean(r.x), clean(r.x + r.w)])),
   ].sort((a, b) => a - b);
@@ -894,7 +1157,8 @@ function validateRooms(rooms: PresetRoom[], where: string): PresetIssue[] {
         roomIds: [room.id],
       });
     }
-    if (room.x < 0 || room.y < 0) {
+    const bounds = roomBounds(room);
+    if (bounds.x < -1e-6 || bounds.y < -1e-6) {
       issues.push({
         level: "error",
         code: "outside-origin",
@@ -1346,6 +1610,37 @@ export function removeRoom(
     ...document,
     rooms: document.rooms.filter((room) => room.id !== roomId),
   };
+}
+
+/** Turn one room to an absolute angle, snapped to whole degrees. */
+export function setRoomRotation(
+  document: PresetDocument,
+  roomId: string,
+  degrees: number,
+): PresetDocument {
+  return {
+    ...document,
+    rooms: document.rooms.map((room) =>
+      room.id === roomId
+        ? { ...room, rotationDeg: roomRotationDeg({ rotationDeg: degrees }) }
+        : room,
+    ),
+  };
+}
+
+/** Turn one room by a step, the way a rotate handle or an arrow key does. */
+export function rotateRoomBy(
+  document: PresetDocument,
+  roomId: string,
+  degrees: number,
+): PresetDocument {
+  const room = document.rooms.find((entry) => entry.id === roomId);
+  if (!room) return document;
+  return setRoomRotation(
+    document,
+    roomId,
+    roomRotationDeg(room) + degrees,
+  );
 }
 
 export function updateRoom(
@@ -2189,6 +2484,7 @@ export function documentToGeometry(document: PresetDocument): PlanGeometry {
     w: room.w,
     h: room.h,
     floor: floorOf(room),
+    rotationDeg: roomRotationDeg(room),
   }));
   return {
     placed,
@@ -2328,6 +2624,11 @@ export function parsePreset(raw: string): PresetDocument | null {
         : 3,
       doors: Number.isFinite(entry.doors) ? (entry.doors as number) : 1,
       windows: Number.isFinite(entry.windows) ? (entry.windows as number) : 1,
+      rotationDeg: roomRotationDeg({
+        rotationDeg: Number.isFinite(entry.rotationDeg)
+          ? (entry.rotationDeg as number)
+          : 0,
+      }),
       floor:
         Number.isFinite(entry.floor) && (entry.floor as number) >= 0
           ? Math.trunc(entry.floor as number)

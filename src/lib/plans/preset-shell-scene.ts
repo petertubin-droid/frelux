@@ -23,6 +23,7 @@
 import {
   DEFAULT_WALLS,
   measuresOf,
+  roomRotationDeg,
   type PresetDocument,
   type PresetRoom,
   type PresetWalls,
@@ -43,6 +44,11 @@ export interface ShellBox {
   w: number;
   d: number;
   h: number;
+  /**
+   * Degrees the box is turned about its own centre, in plan space. Absent means
+   * square to the drawing, which is every box until a room is turned.
+   */
+  rotY?: number;
 }
 
 export interface PresetShell {
@@ -198,6 +204,169 @@ interface WallLine {
  * cut out of it. Adjacent stretches of the same class merge, so a straight wall
  * is one box rather than a row of fragments.
  */
+/**
+ * Walls for one room that is turned.
+ *
+ * The merged-line path cannot help here: a line is either vertical or
+ * horizontal, and a turned wall is neither. So the room is built in its own
+ * frame — four edges, each split by its own openings — and every box is placed
+ * by turning its local centre about the room's centre. The renderer turns the
+ * box by the same angle, so the wall ends up exactly where the drawing has it.
+ */
+function rotatedRoomBoxes(
+  room: PresetRoom,
+  floorY: number,
+  walls: PresetWalls,
+): ShellBox[] {
+  const angle = roomRotationDeg(room);
+  const boxes: ShellBox[] = [];
+  const externalM = walls.externalThicknessMm / 1000;
+  const internalM = walls.internalThicknessMm / 1000;
+  const solid = !isOpenSpace(room.spaceType);
+  const ceiling = room.ceilingM;
+  const centre = { x: room.x + room.w / 2, y: room.y + room.h / 2 };
+  const rad = (angle * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+
+  /** A box given in room-local coordinates, turned into a placed box. */
+  const place = (
+    kind: ShellBoxKind,
+    x: number,
+    z: number,
+    w: number,
+    d: number,
+    y: number,
+    h: number,
+  ) => {
+    const cx = x + w / 2;
+    const cz = z + d / 2;
+    const wx = centre.x + (cx - centre.x) * cos - (cz - centre.y) * sin;
+    const wz = centre.y + (cx - centre.x) * sin + (cz - centre.y) * cos;
+    boxes.push({
+      kind,
+      x: mm(wx - w / 2),
+      z: mm(wz - d / 2),
+      y: mm(y),
+      w: mm(w),
+      d: mm(d),
+      h: mm(h),
+      rotY: angle,
+    });
+  };
+
+  // The slab under the room, turned with it.
+  place(
+    "slab",
+    room.x,
+    room.y,
+    room.w,
+    room.h,
+    floorY - SLAB_M,
+    SLAB_M,
+  );
+
+  if (!solid) return boxes;
+
+  const holes = holesFor(room);
+  const edges: Array<{
+    wall: "north" | "south" | "east" | "west";
+    length: number;
+    thickness: number;
+    /** A wall piece in local coordinates, along its own run. */
+    at: (from: number, to: number) => { x: number; z: number; w: number; d: number };
+  }> = [
+    {
+      wall: "north",
+      length: room.w,
+      thickness: externalM,
+      at: (from, to) => ({
+        x: room.x + from,
+        z: room.y - externalM / 2,
+        w: to - from,
+        d: externalM,
+      }),
+    },
+    {
+      wall: "south",
+      length: room.w,
+      thickness: externalM,
+      at: (from, to) => ({
+        x: room.x + from,
+        z: room.y + room.h - externalM / 2,
+        w: to - from,
+        d: externalM,
+      }),
+    },
+    {
+      wall: "west",
+      length: room.h,
+      thickness: internalM,
+      at: (from, to) => ({
+        x: room.x - internalM / 2,
+        z: room.y + from,
+        w: internalM,
+        d: to - from,
+      }),
+    },
+    {
+      wall: "east",
+      length: room.h,
+      thickness: internalM,
+      at: (from, to) => ({
+        x: room.x + room.w - internalM / 2,
+        z: room.y + from,
+        w: internalM,
+        d: to - from,
+      }),
+    },
+  ];
+
+  for (const edge of edges) {
+    const cuts = (holes.get(edge.wall) ?? [])
+      .map((hole) => ({
+        from: Math.max(0, Math.min(hole.span.from, edge.length)),
+        to: Math.max(0, Math.min(hole.span.to, edge.length)),
+        sillM: hole.sillM,
+        topM: hole.topM,
+      }))
+      .filter((hole) => hole.to - hole.from > 0.001)
+      .sort((a, b) => a.from - b.from);
+
+    let cursor = 0;
+    for (const cut of cuts) {
+      if (cut.from > cursor + 0.001) {
+        const piece = edge.at(cursor, cut.from);
+        place("wall", piece.x, piece.z, piece.w, piece.d, floorY, ceiling);
+      }
+      // Below the sill and above the head, the wall is still there.
+      if (cut.sillM > 0.001) {
+        const piece = edge.at(cut.from, cut.to);
+        place("wall", piece.x, piece.z, piece.w, piece.d, floorY, cut.sillM);
+      }
+      if (cut.topM < ceiling - 0.001) {
+        const piece = edge.at(cut.from, cut.to);
+        place(
+          "lintel",
+          piece.x,
+          piece.z,
+          piece.w,
+          piece.d,
+          floorY + cut.topM,
+          ceiling - cut.topM,
+        );
+      }
+      cursor = Math.max(cursor, cut.to);
+    }
+    if (cursor < edge.length - 0.001) {
+      const piece = edge.at(cursor, edge.length);
+      place("wall", piece.x, piece.z, piece.w, piece.d, floorY, ceiling);
+    }
+  }
+
+  return boxes;
+}
+
 function wallBoxes(
   rooms: PresetRoom[],
   floorY: number,
@@ -381,7 +550,13 @@ export function buildPresetShell(
     const onFloor = rooms.filter((room) => (room.floor ?? 0) === floor);
     if (onFloor.length === 0) continue;
     const base = floorTops[floor];
+    const square: PresetRoom[] = [];
     for (const room of onFloor) {
+      if (roomRotationDeg(room) !== 0) {
+        boxes.push(...rotatedRoomBoxes(room, base, walls));
+        continue;
+      }
+      square.push(room);
       boxes.push({
         kind: "slab",
         x: mm(room.x),
@@ -392,7 +567,7 @@ export function buildPresetShell(
         h: SLAB_M,
       });
     }
-    boxes.push(...wallBoxes(onFloor, base, walls));
+    boxes.push(...wallBoxes(square, base, walls));
   }
 
   const measures = measuresOf(document);

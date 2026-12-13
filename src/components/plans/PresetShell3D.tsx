@@ -106,6 +106,9 @@ export default function PresetShell3D({
         box.y + box.h / 2,
         -(box.z + box.d / 2),
       );
+      // A turned room's walls are turned with it. The drawing's y is the
+      // model's -z, so a clockwise plan angle is a clockwise turn here too.
+      if (box.rotY) mesh.rotation.y = (box.rotY * Math.PI) / 180;
       scene.add(mesh);
       const edges = new THREE.LineSegments(
         new THREE.EdgesGeometry(geometry),
@@ -116,6 +119,7 @@ export default function PresetShell3D({
         }),
       );
       edges.position.copy(mesh.position);
+      edges.rotation.copy(mesh.rotation);
       scene.add(edges);
     }
 
