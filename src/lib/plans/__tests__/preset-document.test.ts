@@ -25,6 +25,7 @@ import {
   roomsOverlap,
   serializePreset,
   setRoomRect,
+  shiftToOrigin,
   signedArea,
   snapToGrid,
   validatePreset,
@@ -209,6 +210,21 @@ describe("reshaping an edge", () => {
     );
   });
 
+  it("moves only the floor it was drawn from", () => {
+    // An upper floor added as a copy has every wall on the same lines. Moving
+    // its outer wall used to move the ground floor's wall too, unseen.
+    const upper = pair.rooms.map((r) => ({ ...r, id: `${r.id}-up`, floor: 1 }));
+    const two = { ...pair, rooms: [...pair.rooms, ...upper] };
+    const right = outlineOf(upper).segments.find(
+      (s) => s.axis === "vertical" && s.at === 8,
+    )!;
+    const moved = moveOutlineSegment(two, right, 1, 1);
+    const widths = (floor: number) =>
+      moved.rooms.filter((r) => (r.floor ?? 0) === floor).map((r) => r.w);
+    expect(widths(0)).toEqual(pair.rooms.map((r) => r.w));
+    expect(widths(1)).toEqual([4, 5]);
+  });
+
   it("keeps the area identity after a reshape", () => {
     const outline = outlineOf(pair.rooms);
     const bottom = outline.segments.find(
@@ -217,6 +233,37 @@ describe("reshaping an edge", () => {
     const deeper = moveOutlineSegment(pair, bottom, 1.5);
     const sum = deeper.rooms.reduce((total, r) => total + r.w * r.h, 0);
     expect(measuresOf(deeper).floorAreaM2).toBeCloseTo(sum, 6);
+  });
+});
+
+describe("past the board's origin", () => {
+  it("moves the whole plan, every floor, back onto the origin", () => {
+    const upper = pair.rooms.map((r) => ({ ...r, id: `${r.id}-up`, floor: 1 }));
+    const two = { ...pair, rooms: [...pair.rooms, ...upper] };
+    const pulled = setRoomRect(
+      two,
+      pair.rooms[0].id,
+      { y: -0.5 },
+      undefined,
+      true,
+    );
+    expect(pulled.rooms[0].y).toBe(-0.5);
+    const back = shiftToOrigin(pulled);
+    expect(Math.min(...back.rooms.map((r) => r.y))).toBe(0);
+    // Everything else stepped down by the same half metre.
+    expect(back.rooms.find((r) => r.id === pair.rooms[1].id)!.y).toBe(0.5);
+    expect(back.rooms.filter((r) => r.floor === 1).map((r) => r.y)).toEqual([
+      0.5, 0.5,
+    ]);
+  });
+
+  it("leaves a plan on the origin as it is", () => {
+    expect(shiftToOrigin(pair)).toBe(pair);
+  });
+
+  it("still holds a typed position at the origin", () => {
+    const typed = setRoomRect(pair, pair.rooms[0].id, { x: -2 });
+    expect(typed.rooms[0].x).toBe(0);
   });
 });
 

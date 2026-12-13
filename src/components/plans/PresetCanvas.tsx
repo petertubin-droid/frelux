@@ -35,7 +35,7 @@ import {
   PRESET_GRID_M,
   roomArea,
   roomOpenings,
-  snapToGrid,
+  snapSigned,
   type OutlineSegment,
   type PresetDocument,
   type PresetOpening,
@@ -49,6 +49,11 @@ import {
   type ResizeHandle,
 } from "@/lib/plans/room-edit";
 import { deviceTakesTouch } from "@/lib/display-viewport";
+import {
+  gripCentres,
+  outwardSide,
+  placeSegmentHandle,
+} from "@/lib/plans/board-handles";
 import {
   doorGeometry,
   openingLine,
@@ -90,7 +95,8 @@ function snapDelta(value: number, grid = PRESET_GRID_M): number {
 }
 
 interface DragState {
-  kind: "room" | "resize" | "segment" | "pan" | "opening";
+  /** "page" scrolls the page: a finger on the empty board at full view. */
+  kind: "room" | "resize" | "segment" | "pan" | "opening" | "page";
   roomId?: string;
   /** The opening being slid along its wall. */
   openingId?: string;
@@ -209,6 +215,31 @@ export function PresetCanvas({
     atMm: number;
   } | null>(null);
   const [zoom, setZoom] = useState(1);
+  /**
+   * What has keyboard focus on the board, drawn by the board itself. The
+   * browser's own focus ring is measured in the drawing's units, which are
+   * metres here: Chrome painted a five-metre black disc over the room.
+   */
+  const [focusRing, setFocusRing] = useState<{
+    roomId: string;
+    openingId?: string;
+  } | null>(null);
+  const showFocus = (
+    event: React.FocusEvent<Element>,
+    roomId: string,
+    openingId?: string,
+  ) => {
+    if (event.target !== event.currentTarget) return;
+    const visible = (() => {
+      try {
+        return event.currentTarget.matches(":focus-visible");
+      } catch {
+        return true;
+      }
+    })();
+    setFocusRing(visible ? { roomId, openingId } : null);
+  };
+  const hideFocus = () => setFocusRing(null);
   const [pan, setPan] = useState({ x: 0, y: 0 });
 
   // The board draws one floor. A duplex is two drawings, not one drawing with a
@@ -223,6 +254,31 @@ export function PresetCanvas({
     [preset, floor],
   );
   const outline = useMemo(() => outlineOf(rooms), [rooms]);
+  /**
+   * Points an outer wall's handle keeps clear of: the selected room's grips,
+   * and every door and window on this floor, so a handle never sits on top of
+   * something else a finger is reaching for.
+   */
+  const keepClear = useMemo(() => {
+    const room = rooms.find((entry) => entry.id === selectedId);
+    const points = room ? gripCentres(room) : [];
+    for (const each of rooms) {
+      for (const opening of roomOpenings(each)) {
+        const { x1, y1, x2, y2 } = openingLine(each, opening);
+        const steps = Math.max(
+          1,
+          Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 0.1),
+        );
+        for (let i = 0; i <= steps; i += 1) {
+          points.push({
+            x: x1 + ((x2 - x1) * i) / steps,
+            y: y1 + ((y2 - y1) * i) / steps,
+          });
+        }
+      }
+    }
+    return points;
+  }, [rooms, selectedId]);
   // The floor below, traced faintly under an upper floor, so walls and the
   // stairwell can be lined up with what holds them up.
   const roomsBelow = useMemo(
@@ -239,8 +295,9 @@ export function PresetCanvas({
   const liveDepth = Math.max(measures.depthM, 6);
   // While a drag is under way the board keeps the size it had when the drag
   // began; it settles to the new drawing when the pointer is released.
-  const width = drag && drag.kind !== "pan" ? drag.frame.width : liveWidth;
-  const depth = drag && drag.kind !== "pan" ? drag.frame.depth : liveDepth;
+  const frozen = drag !== null && drag.kind !== "pan" && drag.kind !== "page";
+  const width = frozen ? drag.frame.width : liveWidth;
+  const depth = frozen ? drag.frame.depth : liveDepth;
   const liveView = useMemo(() => {
     const fullW = width + margin * 2;
     const fullH = depth + margin * 2;
@@ -258,7 +315,7 @@ export function PresetCanvas({
       h,
     };
   }, [width, depth, zoom, pan]);
-  const view = drag && drag.kind !== "pan" ? drag.frame.view : liveView;
+  const view = frozen ? drag.frame.view : liveView;
   const viewBox = `${view.x} ${view.y} ${view.w} ${view.h}`;
   /**
    * Plan metres per screen pixel, roughly. Grips are sized from this so they
@@ -275,6 +332,8 @@ export function PresetCanvas({
     0.5,
     Math.max(0.08, perPixel * (fingerPx === 14 ? 11 : 20)),
   );
+  /** The drawn wall-handle dot: small on screen, inside its larger target. */
+  const dotRadius = Math.min(handleRadius, Math.max(0.05, perPixel * 7));
   /**
    * How near counts as near, in plan metres: about a fingertip on the screen at
    * whatever the zoom is, so the magnet feels the same on a phone looking at a
@@ -354,7 +413,23 @@ export function PresetCanvas({
   }, [zoomBy]);
 
   const beginPan = (event: React.PointerEvent) => {
-    if (zoom <= MIN_ZOOM) return;
+    if (zoom <= MIN_ZOOM) {
+      // The board blocks the browser's own touch scrolling, so that a drag on
+      // a room moves the room and not the page. At full view there is nothing
+      // to pan, and a finger on the empty grid scrolls the page instead; a
+      // board most of a phone's height tall was otherwise a dead patch the
+      // page could not be scrolled past from.
+      if (event.pointerType !== "touch") return;
+      (event.target as Element).setPointerCapture?.(event.pointerId);
+      setDrag({
+        kind: "page",
+        originX: event.clientX,
+        originY: event.clientY,
+        start: { x: 0, y: 0, w: 0, h: 0 },
+        frame: captureFrame(),
+      });
+      return;
+    }
     (event.target as Element).setPointerCapture?.(event.pointerId);
     const frame = captureFrame();
     setDrag({
@@ -433,8 +508,134 @@ export function PresetCanvas({
     });
   };
 
+  /**
+   * Fingers on the board, by pointer id. Two of them pinch: the board zooms
+   * about the point between them and follows them as they move together.
+   * A trackpad pinch already arrives as Ctrl + wheel; this is the phone's.
+   */
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{
+    distance: number;
+    zoom: number;
+    /** The plan point under the middle of the two fingers at the start. */
+    anchor: { x: number; y: number };
+    frame: BoardFrame;
+  } | null>(null);
+  const [pinching, setPinching] = useState(false);
+
+  const fingerPair = () => {
+    const [a, b] = [...touches.current.values()];
+    return {
+      distance: Math.hypot(a.x - b.x, a.y - b.y),
+      mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+    };
+  };
+
+  const onPointerDownCapture = (event: React.PointerEvent) => {
+    if (event.pointerType !== "touch") return;
+    // A first finger starts the count again, so a lift the board never saw
+    // cannot leave a ghost finger behind.
+    if (event.isPrimary) touches.current.clear();
+    touches.current.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+    });
+    if (touches.current.size !== 2) return;
+    // The second finger turns whatever the first one started into a pinch.
+    // The second finger's press goes no further, so it neither selects nor
+    // starts a drag of its own.
+    event.stopPropagation();
+    // Keep hearing the second finger if it slides off the board mid-pinch.
+    try {
+      svgRef.current?.setPointerCapture?.(event.pointerId);
+    } catch {
+      // A pointer that has already gone cannot be captured.
+    }
+    if (drag) {
+      // Put back what the first finger had begun to move: a pinch is a look,
+      // not an edit.
+      if (drag.kind === "room" && drag.roomId) {
+        onMoveRoom(drag.roomId, drag.start.x, drag.start.y);
+      } else if (drag.kind === "resize" && drag.roomId) {
+        onResizeRoom(drag.roomId, drag.start);
+      } else if (
+        drag.kind === "opening" &&
+        drag.roomId &&
+        drag.openingId &&
+        drag.startOffsetMm !== undefined
+      ) {
+        onMoveOpening?.(drag.roomId, drag.openingId, drag.startOffsetMm);
+      }
+      endDrag();
+    }
+    const frame = captureFrame();
+    const { distance, mid } = fingerPair();
+    pinch.current = {
+      distance: Math.max(distance, 1),
+      zoom,
+      anchor: toPlan(mid.x, mid.y, frame),
+      frame,
+    };
+    setPinching(true);
+  };
+
+  const pinchMove = () => {
+    const start = pinch.current;
+    if (!start || touches.current.size < 2) return;
+    const { distance, mid } = fingerPair();
+    const next =
+      Math.round(
+        Math.min(
+          MAX_ZOOM,
+          Math.max(MIN_ZOOM, (start.zoom * distance) / start.distance),
+        ) * 100,
+      ) / 100;
+    const { rect } = start.frame;
+    const fullW = start.frame.width + margin * 2;
+    const fullH = start.frame.depth + margin * 2;
+    const w = fullW / next;
+    const h = fullH / next;
+    if (!rect.width || !rect.height) {
+      setZoom(next);
+      return;
+    }
+    // Keep the plan point that was under the fingers under them.
+    const scale = Math.max(w / rect.width, h / rect.height);
+    const offsetX = (rect.width - w / scale) / 2;
+    const offsetY = (rect.height - h / scale) / 2;
+    const viewX = start.anchor.x - (mid.x - rect.left - offsetX) * scale;
+    const viewY = start.anchor.y - (mid.y - rect.top - offsetY) * scale;
+    setZoom(next);
+    setPan(
+      next <= MIN_ZOOM
+        ? { x: 0, y: 0 }
+        : {
+            x: viewX + margin - (fullW - w) / 2,
+            y: viewY + margin - (fullH - h) / 2,
+          },
+    );
+  };
+
   const onPointerMove = (event: React.PointerEvent) => {
+    if (touches.current.has(event.pointerId)) {
+      touches.current.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+      });
+    }
+    if (pinch.current) {
+      pinchMove();
+      return;
+    }
     if (!drag) return;
+    if (drag.kind === "page") {
+      const dy = event.clientY - drag.originY;
+      if (dy !== 0) {
+        window.scrollBy(0, -dy);
+        setDrag({ ...drag, originX: event.clientX, originY: event.clientY });
+      }
+      return;
+    }
     if (drag.kind === "pan" && drag.panStart) {
       const { rect, view: box } = drag.frame;
       const scale = rect.width
@@ -453,8 +654,11 @@ export function PresetCanvas({
       // last step, so bringing the pointer back brings the room back exactly.
       const dx = snapDelta(point.x - drag.originX);
       const dy = snapDelta(point.y - drag.originY);
-      const gridX = snapToGrid(Math.max(0, drag.start.x + dx));
-      const gridY = snapToGrid(Math.max(0, drag.start.y + dy));
+      // Free of the origin while the drag runs: the plan is brought back onto
+      // it when the room is let go, so a room can be moved out past the
+      // plan's top or left edge.
+      const gridX = snapSigned(drag.start.x + dx);
+      const gridY = snapSigned(drag.start.y + dy);
       if (!magnet) {
         setHeldGuides([]);
         onMoveRoom(drag.roomId, gridX, gridY);
@@ -530,6 +734,9 @@ export function PresetCanvas({
           dx,
           dy,
           minSideForRoom(room ?? {}),
+          undefined,
+          undefined,
+          true,
         ),
       );
       return;
@@ -573,11 +780,24 @@ export function PresetCanvas({
   const endDrag = () => {
     if (!dragging.current) return;
     dragging.current = false;
-    const wasPan = drag?.kind === "pan";
+    const wasPan = drag?.kind === "pan" || drag?.kind === "page";
     setDrag(null);
     setHeldGuides([]);
     setOpeningHold(null);
     if (!wasPan) onDragEnd?.();
+  };
+
+  /** A finger lifted: a pinch ends when fewer than two are left. */
+  const onPointerEnd = (event: React.PointerEvent) => {
+    touches.current.delete(event.pointerId);
+    if (pinch.current) {
+      if (touches.current.size < 2) {
+        pinch.current = null;
+        setPinching(false);
+      }
+      return;
+    }
+    endDrag();
   };
 
   const draggedRoom =
@@ -597,9 +817,11 @@ export function PresetCanvas({
         role="group"
         aria-label={`Draft of ${preset.name}, ${measures.rooms} rooms, ${formatArea(measures.floorAreaM2)}`}
         className="h-full w-full touch-none select-none"
+        data-pinching={pinching || undefined}
+        onPointerDownCapture={onPointerDownCapture}
         onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
         onLostPointerCapture={endDrag}
         // Only the empty board clears the selection. A click that landed on a
         // room or an opening bubbles up to here after it has selected something,
@@ -685,7 +907,12 @@ export function PresetCanvas({
         )}
 
         {/* Rooms. Filled by use, outlined as walls. */}
-        {rooms.map((room) => {
+        {/* The chosen room is drawn last, so the half of each grip that hangs
+            over the room next door is on top of it and takes the press. */}
+        {[
+          ...rooms.filter((room) => room.id !== selectedId),
+          ...rooms.filter((room) => room.id === selectedId),
+        ].map((room) => {
           const selected = room.id === selectedId;
           const faulty = errorRoomIds?.has(room.id) ?? false;
           return (
@@ -704,6 +931,9 @@ export function PresetCanvas({
                 strokeWidth={selected ? 0.08 : faulty ? 0.07 : 0.05}
                 strokeDasharray={faulty && !selected ? "0.2 0.12" : undefined}
                 className="cursor-move dark:stroke-slate-200"
+                style={{ outline: "none" }}
+                onFocus={(event) => showFocus(event, room.id)}
+                onBlur={hideFocus}
                 onPointerDown={(event) => beginRoomDrag(event, room)}
                 // A drawing is still an interface: a room can be reached and
                 // chosen from the keyboard, not only by pointing at it.
@@ -801,8 +1031,9 @@ export function PresetCanvas({
                     aria-pressed={chosen}
                     className="cursor-pointer"
                     data-opening-id={opening.id}
-                    style={
-                      onMoveOpening
+                    style={{
+                      outline: "none",
+                      ...(onMoveOpening
                         ? {
                             cursor:
                               opening.wall === "north" ||
@@ -810,8 +1041,10 @@ export function PresetCanvas({
                                 ? "ew-resize"
                                 : "ns-resize",
                           }
-                        : undefined
-                    }
+                        : {}),
+                    }}
+                    onFocus={(event) => showFocus(event, room.id, opening.id)}
+                    onBlur={hideFocus}
                     onPointerDown={(event) =>
                       beginOpeningDrag(event, room, opening)
                     }
@@ -1000,33 +1233,64 @@ export function PresetCanvas({
         {outline.segments.map((segment) => {
           const midX = (segment.from.x + segment.to.x) / 2;
           const midY = (segment.from.y + segment.to.y) / 2;
+          // The handle steps along its wall, clear of the selected room's
+          // grips, so a grip is never hidden under it; on a wall too short for
+          // that, the room's own edge grip does the same job.
+          const handleAt = placeSegmentHandle(
+            segment,
+            keepClear,
+            handleRadius + grip / 2,
+          );
+          // The length is written outside the wall, clear of the handle.
+          const side = outwardSide(segment, rooms);
+          const labelGap = dotRadius + perPixel * 6;
           return (
             <g key={`${segment.index}-${segment.at}-${segment.start}`}>
-              <circle
-                cx={midX}
-                cy={midY}
-                r={handleRadius}
-                fill="#0f766e"
-                fillOpacity={0.9}
-                className={
-                  segment.axis === "vertical"
-                    ? "cursor-ew-resize"
-                    : "cursor-ns-resize"
-                }
-                onPointerDown={(event) => beginSegmentDrag(event, segment)}
-              />
+              {handleAt && (
+                <>
+                  <circle
+                    cx={handleAt.x}
+                    cy={handleAt.y}
+                    r={dotRadius}
+                    fill="#0f766e"
+                    fillOpacity={0.9}
+                    className="pointer-events-none"
+                  />
+                  {/* The target is a finger wide; the dot stays small. */}
+                  <circle
+                    data-segment-handle={segment.index}
+                    cx={handleAt.x}
+                    cy={handleAt.y}
+                    r={handleRadius}
+                    fill="transparent"
+                    className={
+                      segment.axis === "vertical"
+                        ? "cursor-ew-resize"
+                        : "cursor-ns-resize"
+                    }
+                    onPointerDown={(event) => beginSegmentDrag(event, segment)}
+                  />
+                </>
+              )}
               <text
+                data-segment-label={segment.index}
                 x={
                   segment.axis === "vertical"
-                    ? midX + (segment.at === 0 ? -0.5 : 0.5)
+                    ? segment.at + side * labelGap
                     : midX
                 }
                 y={
                   segment.axis === "vertical"
-                    ? midY
-                    : midY + (segment.at === 0 ? -0.4 : 0.9)
+                    ? midY + 0.1
+                    : segment.at + side * labelGap + (side > 0 ? 0.24 : -0.04)
                 }
-                textAnchor="middle"
+                textAnchor={
+                  segment.axis === "vertical"
+                    ? side > 0
+                      ? "start"
+                      : "end"
+                    : "middle"
+                }
                 fontSize={0.3}
                 className="pointer-events-none fill-slate-600 dark:fill-slate-300"
               >
@@ -1035,6 +1299,47 @@ export function PresetCanvas({
             </g>
           );
         })}
+
+        {/* Keyboard focus, drawn in screen-sized strokes. */}
+        {focusRing &&
+          (() => {
+            const room = rooms.find((entry) => entry.id === focusRing.roomId);
+            if (!room) return null;
+            const pad = perPixel * 4;
+            const opening = focusRing.openingId
+              ? room.openings?.find((entry) => entry.id === focusRing.openingId)
+              : undefined;
+            const box = opening
+              ? (() => {
+                  const line = openingLine(room, opening);
+                  return {
+                    x: Math.min(line.x1, line.x2) - pad * 2,
+                    y: Math.min(line.y1, line.y2) - pad * 2,
+                    w: Math.abs(line.x2 - line.x1) + pad * 4,
+                    h: Math.abs(line.y2 - line.y1) + pad * 4,
+                  };
+                })()
+              : {
+                  x: room.x - pad,
+                  y: room.y - pad,
+                  w: room.w + pad * 2,
+                  h: room.h + pad * 2,
+                };
+            return (
+              <rect
+                data-focus-ring={focusRing.openingId ?? focusRing.roomId}
+                x={box.x}
+                y={box.y}
+                width={box.w}
+                height={box.h}
+                fill="none"
+                stroke="#7c3aed"
+                strokeWidth={perPixel * 2.5}
+                strokeDasharray={`${perPixel * 6} ${perPixel * 4}`}
+                className="pointer-events-none"
+              />
+            );
+          })()}
 
         {/* Overall dimensions. */}
         <g className="fill-slate-700 dark:fill-slate-200" fontSize={0.34}>

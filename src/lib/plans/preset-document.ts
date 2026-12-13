@@ -508,6 +508,38 @@ export function snapToGrid(value: number, grid = PRESET_GRID_M): number {
 
 const clean = (value: number) => Math.round(value * 1000) / 1000;
 
+/** Round to the drafting grid, either side of zero: a position mid-drag. */
+export function snapSigned(value: number, grid = PRESET_GRID_M): number {
+  if (!Number.isFinite(value)) return 0;
+  const snapped = Math.round(value / grid) * grid;
+  return Math.round(snapped * 1000) / 1000 || 0;
+}
+
+/**
+ * Bring a plan that has been pulled past the board's origin back onto it, by
+ * moving every room on every floor the same distance. A room at the top-left
+ * of the plan could not be widened to the left or moved up: the origin is a
+ * hard edge of the document, so the plan now moves away from it instead. Floors
+ * move together so a stair still lands on the stair above it. Returns the same
+ * document when nothing is past the origin.
+ */
+export function shiftToOrigin(document: PresetDocument): PresetDocument {
+  if (document.rooms.length === 0) return document;
+  const minX = Math.min(...document.rooms.map((room) => room.x));
+  const minY = Math.min(...document.rooms.map((room) => room.y));
+  const dx = minX < -1e-9 ? -minX : 0;
+  const dy = minY < -1e-9 ? -minY : 0;
+  if (dx === 0 && dy === 0) return document;
+  return {
+    ...document,
+    rooms: document.rooms.map((room) => ({
+      ...room,
+      x: clean(room.x + dx),
+      y: clean(room.y + dy),
+    })),
+  };
+}
+
 export function roomArea(room: Pick<PresetRoom, "w" | "h">): number {
   return Math.max(0, room.w) * Math.max(0, room.h);
 }
@@ -1049,11 +1081,18 @@ export function moveOutlineSegment(
   document: PresetDocument,
   segment: OutlineSegment,
   deltaM: number,
+  /**
+   * The floor the outline was drawn from. The board draws one floor; without
+   * this, a room on another floor whose wall happened to sit on the same line
+   * (every room of a floor added "as a copy") moved with it, unseen.
+   */
+  floor?: number,
 ): PresetDocument {
   if (Math.abs(deltaM) < 1e-9) return document;
   const rooms = document.rooms.map((room) => ({ ...room }));
 
   for (const room of rooms) {
+    if (floor !== undefined && floorOf(room) !== floor) continue;
     if (segment.axis === "vertical") {
       const overlapsSpan =
         overlaps1D(room.y, room.y + room.h, segment.start, segment.end) > 0.001;
@@ -1125,7 +1164,13 @@ export function setRoomRect(
   roomId: string,
   rect: Partial<Pick<PresetRoom, "x" | "y" | "w" | "h">>,
   grid: number = PRESET_GRID_M,
+  /**
+   * Let the position go past the origin. Only a live drag asks for this; the
+   * plan is brought back with shiftToOrigin when the drag ends.
+   */
+  freeOrigin = false,
 ): PresetDocument {
+  const place = freeOrigin ? snapSigned : snapToGrid;
   return {
     ...document,
     rooms: document.rooms.map((room) => {
@@ -1140,8 +1185,8 @@ export function setRoomRect(
           Math.min(PRESET_MAX_ROOM_M, Math.max(minSideForRoom(room), value)),
           grid,
         );
-      if (rect.x !== undefined) next.x = snapToGrid(rect.x, grid);
-      if (rect.y !== undefined) next.y = snapToGrid(rect.y, grid);
+      if (rect.x !== undefined) next.x = place(rect.x, grid);
+      if (rect.y !== undefined) next.y = place(rect.y, grid);
       if (rect.w !== undefined) next.w = side(rect.w);
       if (rect.h !== undefined) next.h = side(rect.h);
       return fitOpeningsToRoom(next);

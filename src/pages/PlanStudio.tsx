@@ -117,6 +117,7 @@ import {
   serializePreset,
   setRoomFloor,
   setRoomRect,
+  shiftToOrigin,
   updateOpening,
   updateRoom,
   validatePreset,
@@ -420,6 +421,9 @@ export default function PlanStudio() {
     [],
   );
   const endLiveEdit = useCallback(() => {
+    // A drag may have pulled the plan past the board's origin; the whole plan
+    // moves back onto it as part of the same step, so one undo takes both.
+    dispatchHistory({ type: "live", value: shiftToOrigin });
     dispatchHistory({ type: "endLive", label: dragLabel.current });
   }, []);
 
@@ -475,7 +479,11 @@ export default function PlanStudio() {
     () => measuresOfFloor(document, floor),
     [document, floor],
   );
-  const issues = useMemo(() => validatePreset(settled), [settled]);
+  // Checked as it will be once let go: a drag may be past the origin until then.
+  const issues = useMemo(
+    () => validatePreset(shiftToOrigin(settled)),
+    [settled],
+  );
   const errors = issues.filter((issue) => issue.level === "error");
   const selected =
     document.rooms.find((room) => room.id === selectedId) ?? null;
@@ -1270,20 +1278,27 @@ export default function PlanStudio() {
                     onMoveRoom={(roomId, x, y) =>
                       liveEdit(
                         (current) =>
-                          setRoomRect(current, roomId, { x, y }, MOVE_SNAP_M),
+                          setRoomRect(
+                            current,
+                            roomId,
+                            { x, y },
+                            MOVE_SNAP_M,
+                            true,
+                          ),
                         `move ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
                       )
                     }
                     onResizeRoom={(roomId, rect) =>
                       liveEdit(
-                        (current) => setRoomRect(current, roomId, rect),
+                        (current) =>
+                          setRoomRect(current, roomId, rect, undefined, true),
                         `resize ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
                       )
                     }
                     onMoveSegment={(segment, delta) =>
                       liveEdit(
                         (current) =>
-                          moveOutlineSegment(current, segment, delta),
+                          moveOutlineSegment(current, segment, delta, floor),
                         "move outer wall",
                       )
                     }

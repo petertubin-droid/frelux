@@ -16,6 +16,8 @@ import {
   PRESET_MAX_ROOM_M,
   PRESET_MIN_CEILING_M,
   setRoomRect,
+  shiftToOrigin,
+  snapSigned,
   snapToGrid,
   type PresetDocument,
   type PresetIssue,
@@ -73,7 +75,15 @@ export function resizeFromHandle(
   minSide: number,
   maxSide: number = PRESET_MAX_ROOM_M,
   grid: number = PRESET_GRID_M,
+  /**
+   * Let the dragged edge go past the board's origin. The board asks for this
+   * and moves the whole plan back onto the origin when the drag ends, so a
+   * room at the plan's top-left can still be widened left or upward.
+   */
+  freeOrigin = false,
 ): Rect {
+  const snap = freeOrigin ? snapSigned : snapToGrid;
+  const origin = freeOrigin ? -Infinity : 0;
   const left0 = start.x;
   const right0 = start.x + start.w;
   const top0 = start.y;
@@ -89,9 +99,9 @@ export function resizeFromHandle(
   let bottom = bottom0;
 
   if (handle.includes("e")) right = snapToGrid(right0 + dx, grid);
-  if (handle.includes("w")) left = snapToGrid(left0 + dx, grid);
+  if (handle.includes("w")) left = snap(left0 + dx, grid);
   if (handle.includes("s")) bottom = snapToGrid(bottom0 + dy, grid);
-  if (handle.includes("n")) top = snapToGrid(top0 + dy, grid);
+  if (handle.includes("n")) top = snap(top0 + dy, grid);
 
   // Hold the anchor and the limits by pushing the dragged edge back, never the
   // anchor: the room never slides sideways to satisfy a minimum.
@@ -100,7 +110,7 @@ export function resizeFromHandle(
   }
   if (handle.includes("w")) {
     left = Math.max(
-      0,
+      origin,
       Math.min(right0 - minSide, Math.max(right0 - maxSide, left)),
     );
   }
@@ -109,7 +119,7 @@ export function resizeFromHandle(
   }
   if (handle.includes("n")) {
     top = Math.max(
-      0,
+      origin,
       Math.min(bottom0 - minSide, Math.max(bottom0 - maxSide, top)),
     );
   }
@@ -137,7 +147,10 @@ export function resizeRoomFromHandle(
   return setRoomRect(document, roomId, rect);
 }
 
-/** Move a room by a step, held at the board's origin. */
+/**
+ * Move a room by a step. A step past the board's origin moves the rest of the
+ * plan the other way, so a room at the plan's edge can still go further out.
+ */
 export function nudgeRoom(
   document: PresetDocument,
   roomId: string,
@@ -147,12 +160,17 @@ export function nudgeRoom(
 ): PresetDocument {
   const room = document.rooms.find((entry) => entry.id === roomId);
   if (!room) return document;
-  const x = Math.max(0, room.x + dx);
-  const y = Math.max(0, room.y + dy);
-  if (Math.abs(x - room.x) < 1e-9 && Math.abs(y - room.y) < 1e-9) {
-    return document;
-  }
-  return setRoomRect(document, roomId, { x, y }, grid);
+  if (Math.abs(dx) < 1e-9 && Math.abs(dy) < 1e-9) return document;
+  // Past the origin, the rest of the plan steps the other way instead.
+  return shiftToOrigin(
+    setRoomRect(
+      document,
+      roomId,
+      { x: room.x + dx, y: room.y + dy },
+      grid,
+      true,
+    ),
+  );
 }
 
 /** Grow or shrink a room from its top-left corner by a step. */

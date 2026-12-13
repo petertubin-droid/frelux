@@ -69,6 +69,33 @@ describe("resizeFromHandle: the edge you did not touch stays put", () => {
     expect(north.h).toBeCloseTo(5);
   });
 
+  it("goes past the origin when the board asks, and keeps the far edge", () => {
+    const west = resizeFromHandle(
+      start,
+      "w",
+      -3,
+      0,
+      1.5,
+      undefined,
+      undefined,
+      true,
+    );
+    expect(west.x).toBe(-1);
+    expect(west.x + west.w).toBeCloseTo(6);
+    const north = resizeFromHandle(
+      start,
+      "n",
+      0,
+      -2.5,
+      1.5,
+      undefined,
+      undefined,
+      true,
+    );
+    expect(north.y).toBe(-0.5);
+    expect(north.y + north.h).toBeCloseTo(5);
+  });
+
   it("holds the single-room maximum", () => {
     expect(resizeFromHandle(start, "e", 100, 0, 1.5).w).toBe(30);
   });
@@ -101,12 +128,24 @@ describe("resizeFromHandle: the edge you did not touch stays put", () => {
 });
 
 describe("nudging and stepping a room", () => {
-  it("moves by a grid step and stops at the origin", () => {
+  it("moves by a grid step", () => {
     let doc = seed();
     doc = nudgeRoom(doc, "b", 0.05, 0);
     expect(doc.rooms[1].x).toBeCloseTo(4.05);
-    const atOrigin = nudgeRoom(doc, "a", -0.05, 0);
-    expect(atOrigin).toBe(doc);
+    expect(nudgeRoom(doc, "b", 0, 0)).toBe(doc);
+  });
+
+  it("past the origin, steps the rest of the plan the other way", () => {
+    // The room at the plan's left edge used to refuse to go further left.
+    const doc = nudgeRoom(seed(), "a", -0.05, 0);
+    const [a, b] = doc.rooms;
+    expect(a.x).toBe(0);
+    expect(b.x).toBeCloseTo(4.05);
+    // The two rooms are now 50 mm further apart, as the step asked.
+    expect(b.x - a.x).toBeCloseTo(4.05);
+    expect(validatePreset(doc).some((i) => i.code === "outside-origin")).toBe(
+      false,
+    );
   });
 
   it("steps the size and refuses to go below the room's minimum", () => {
