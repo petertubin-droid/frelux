@@ -7,6 +7,7 @@ import {
   calculateLiftTraffic,
   type LiftResult,
 } from "@/lib/estimation/specialist/lift-traffic-engine";
+import LiftGroupChart from "@/components/tools/specialist/visuals/LiftGroupChart";
 
 export const LIFT_TRAFFIC_CONFIG: SpecialistToolConfig<LiftResult> = {
   route: "/lift-traffic-calculator",
@@ -19,7 +20,7 @@ export const LIFT_TRAFFIC_CONFIG: SpecialistToolConfig<LiftResult> = {
       populationPerFloor: "80",
       arrivalRatePercent: "12",
       targetIntervalS: "30",
-      lifts: "4",
+      lifts: "5",
       carCapacityPersons: "13",
       ratedSpeedMs: "1.6",
       accelerationMs2: "0.8",
@@ -110,6 +111,15 @@ export const LIFT_TRAFFIC_CONFIG: SpecialistToolConfig<LiftResult> = {
       carLoading: loading === undefined ? undefined : loading / 100,
     });
   },
+  renderVisual: (v, result, setScalar) =>
+    result ? (
+      <LiftGroupChart
+        scenarios={result.scenarios}
+        targetIntervalS={Number(v.scalars.targetIntervalS)}
+        selected={result.scenario.lifts}
+        onSelect={(n) => setScalar("lifts", String(n))}
+      />
+    ) : null,
   disclaimer:
     "A preliminary up-peak traffic check by the round trip time method. The lift maker and a lift consultant confirm the final group, car size, speed and shaft layout, and local lift codes govern safety.",
   method:

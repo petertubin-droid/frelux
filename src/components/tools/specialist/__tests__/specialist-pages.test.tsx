@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ComponentType } from "react";
 import StormwaterSoakaway, {
@@ -28,6 +28,11 @@ import SwimmingPoolCalculator, {
 import LiftTrafficCalculator, {
   LIFT_TRAFFIC_CONFIG,
 } from "@/pages/LiftTrafficCalculator";
+import SoilBearingPileCapacity, {
+  SOIL_CAPACITY_CONFIG,
+} from "@/pages/SoilBearingPileCapacity";
+import { guideForPath } from "@/content/calculator-guides/registry";
+import { resolveHeaderImage } from "@/config/page-header-images";
 import { specialistBoqCsv } from "@/components/tools/specialist/boq-csv";
 import { formatNumber } from "@/components/tools/specialist/units";
 import { parseSpreadsheetBoq } from "@/lib/boq/spreadsheet-import";
@@ -96,7 +101,19 @@ export const SPECIALIST_PAGES: [string, ComponentType, AnyConfig][] = [
     LiftTrafficCalculator,
     LIFT_TRAFFIC_CONFIG as unknown as AnyConfig,
   ],
+  [
+    "soil bearing and pile capacity",
+    SoilBearingPileCapacity,
+    SOIL_CAPACITY_CONFIG as unknown as AnyConfig,
+  ],
 ];
+
+/** Pages built with a guide, a niche header and a drawing from the start. */
+const FULL_PAGES = new Set([
+  SWIMMING_POOL_CONFIG.route,
+  LIFT_TRAFFIC_CONFIG.route,
+  SOIL_CAPACITY_CONFIG.route,
+]);
 
 /**
  * Site figures a page ships blank (siteData fields). The shared checks fill
@@ -105,12 +122,49 @@ export const SPECIALIST_PAGES: [string, ComponentType, AnyConfig][] = [
 const SITE_DATA_EXAMPLES: Record<string, Record<string, string>> = {
   [STORMWATER_CONFIG.route]: { ...STORMWATER_EXAMPLE_SITE_DATA },
   [COOLING_LOAD_CONFIG.route]: { ...COOLING_EXAMPLE_SITE_DATA },
+  // Illustrative soil report values, the guide's worked example.
+  [SOIL_CAPACITY_CONFIG.route]: {
+    fCohesionKPa: "0",
+    fPhiDeg: "30",
+    fGammaKNm3: "18",
+    fFos: "3",
+    pWaterTableM: "2",
+    pFos: "2.5",
+    pBaseNq: "40",
+    pMaxBaseKPa: "4000",
+  },
 };
 
-const filledValues = (c: AnyConfig) => ({
-  ...c.defaults,
-  scalars: { ...c.defaults.scalars, ...(SITE_DATA_EXAMPLES[c.route] ?? {}) },
-});
+/**
+ * Site figures that belong to repeated rows (the borehole layers), per group,
+ * row by row. The soil type goes in first because it decides which of the
+ * row's fields appear.
+ */
+const ROW_SITE_DATA_EXAMPLES: Record<
+  string,
+  Record<string, Record<string, string>[]>
+> = {
+  [SOIL_CAPACITY_CONFIG.route]: {
+    layers: [
+      { type: "clay", thicknessM: "6", unitWeightKNm3: "18", cuKPa: "40", alpha: "0.6" },
+      { type: "sand", thicknessM: "12", unitWeightKNm3: "19", phiDeg: "32", beta: "0.35" },
+    ],
+  },
+};
+
+const filledValues = (c: AnyConfig) => {
+  const rows = { ...(c.defaults.rows as Record<string, Record<string, string>[]>) };
+  for (const [key, examples] of Object.entries(
+    ROW_SITE_DATA_EXAMPLES[c.route] ?? {},
+  )) {
+    rows[key] = examples.map((ex, i) => ({ ...(rows[key]?.[i] ?? {}), ...ex }));
+  }
+  return {
+    ...c.defaults,
+    rows,
+    scalars: { ...c.defaults.scalars, ...(SITE_DATA_EXAMPLES[c.route] ?? {}) },
+  };
+};
 
 const resultOf = (c: AnyConfig) =>
   c.compute(filledValues(c) as never, { marketCode: "NG" });
@@ -119,6 +173,26 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Types the example site figures into the rendered page. */
 export function fillSiteData(c: AnyConfig) {
+  for (const [groupKey, examples] of Object.entries(
+    ROW_SITE_DATA_EXAMPLES[c.route] ?? {},
+  )) {
+    const group = (c.groups as { key?: string; fields: { key: string; label: string }[] }[]).find(
+      (g) => g.key === groupKey,
+    )!;
+    examples.forEach((example, i) => {
+      const row = screen.getByRole("group", { name: new RegExp(`${i + 1}$`) });
+      const ordered = Object.entries(example).sort(([a], [b]) =>
+        a === "type" ? -1 : b === "type" ? 1 : 0,
+      );
+      for (const [key, value] of ordered) {
+        const field = group.fields.find((f) => f.key === key)!;
+        fireEvent.change(
+          within(row).getByLabelText(new RegExp(`^${escapeRe(field.label)}`)),
+          { target: { value } },
+        );
+      }
+    });
+  }
   for (const [key, value] of Object.entries(
     SITE_DATA_EXAMPLES[c.route] ?? {},
   )) {
@@ -155,6 +229,12 @@ describe.each(SPECIALIST_PAGES)("%s page", (_name, Page, config) => {
     ).toBe(1);
     expect(getToolFaqGroup(tool!.slug)?.route).toBe(config.route);
     expect(LONG_FORM_ARTICLES[tool!.slug]).toBeDefined();
+    if (FULL_PAGES.has(config.route)) {
+      const guide = guideForPath(config.route);
+      expect(guide, `${config.route} guide`).not.toBeNull();
+      expect(guide!.workedExample.steps.length).toBeGreaterThan(3);
+      expect(resolveHeaderImage(config.route)).toMatch(/^\/assets\/headers\//);
+    }
   });
 
   it("renders the default result inside the tool shell", () => {
@@ -363,12 +443,116 @@ describe("lift traffic page", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/Arrival rate/);
   });
 
-  it("shortens the interval when a fifth lift is added", () => {
+  it("lengthens the interval when the fifth lift is taken away", () => {
     renderPage(LiftTrafficCalculator);
-    expect(screen.getByTestId("summary-1")).toHaveTextContent("30.1");
+    expect(screen.getByTestId("summary-1")).toHaveTextContent("24.1");
     fireEvent.change(screen.getByLabelText(/Number of lifts/), {
+      target: { value: "4" },
+    });
+    expect(screen.getByTestId("summary-1")).toHaveTextContent("30.1");
+  });
+
+  it("charts every group size against the targets and selects by tapping", () => {
+    renderPage(LiftTrafficCalculator);
+    expect(screen.getByTestId("lift-chart")).toBeInTheDocument();
+    expect(screen.getByTestId("lift-bar-4")).toHaveAttribute("data-pass", "false");
+    expect(screen.getByTestId("lift-bar-5")).toHaveAttribute("data-pass", "true");
+    expect(screen.getByTestId("lift-bar-5")).toHaveAttribute("data-selected", "true");
+    fireEvent.click(screen.getByTestId("lift-bar-6"));
+    expect(screen.getByLabelText(/Number of lifts/)).toHaveValue(6);
+    expect(screen.getByTestId("summary-1")).toHaveTextContent("20");
+    expect(screen.getByTestId("lift-bar-6")).toHaveAttribute("data-selected", "true");
+  });
+
+  it("moves the pass line when the interval target is relaxed", () => {
+    renderPage(LiftTrafficCalculator);
+    fireEvent.change(screen.getByLabelText(/Longest acceptable interval/), {
+      target: { value: "31" },
+    });
+    expect(screen.getByTestId("lift-bar-4")).toHaveAttribute("data-pass", "true");
+  });
+});
+
+describe("swimming pool drawing", () => {
+  it("draws the section from the inputs and flags a steep floor", () => {
+    renderPage(SwimmingPoolCalculator);
+    const section = screen.getByTestId("pool-section");
+    expect(within(section).getByRole("img")).toHaveAccessibleName(
+      /10 m pool, 1(\.0)? m deep at the shallow end and 2(\.0)? m/,
+    );
+    expect(section).toHaveTextContent("75 m³ of water");
+    expect(screen.getByTestId("pool-steep")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Deep end water depth/), {
+      target: { value: "1.5" },
+    });
+    expect(within(screen.getByTestId("pool-section")).getByRole("img")).toHaveAccessibleName(/1.5 m at the deep end/);
+    expect(screen.queryByTestId("pool-steep")).toBeNull();
+  });
+});
+
+describe("soil bearing and pile capacity page", () => {
+  const soilConfig = SOIL_CAPACITY_CONFIG as unknown as AnyConfig;
+
+  it("ships with no borrowed soil values and asks for each one", () => {
+    renderPage(SoilBearingPileCapacity);
+    expect(screen.getByLabelText(/Effective friction angle/)).toHaveValue(null);
+    expect(screen.getByLabelText(/Footing factor of safety/)).toHaveValue(null);
+    const prompt = screen.getByTestId("awaiting-site-data");
+    expect(prompt).toHaveTextContent(/Effective friction angle/);
+    expect(prompt).toHaveTextContent(/Layer 1: Undrained strength/);
+    expect(prompt).toHaveTextContent(/Layer 2: Shaft coefficient/);
+    expect(prompt).not.toHaveTextContent(/Layer 1: Shaft coefficient/);
+    expect(
+      screen.queryByRole("heading", { name: "Bill of quantities" }),
+    ).toBeNull();
+  });
+
+  it("asks each layer only for the values its soil type uses", () => {
+    renderPage(SoilBearingPileCapacity);
+    const layer1 = screen.getByRole("group", { name: /1$/ });
+    expect(within(layer1).getByLabelText(/^Undrained strength/)).toBeInTheDocument();
+    expect(within(layer1).queryByLabelText(/^Friction angle/)).toBeNull();
+    fireEvent.change(within(layer1).getByLabelText(/^Soil/), {
+      target: { value: "sand" },
+    });
+    expect(within(layer1).queryByLabelText(/^Undrained strength/)).toBeNull();
+    expect(within(layer1).getByLabelText(/^Friction angle/)).toBeInTheDocument();
+  });
+
+  it("asks for the sand toe factor only when the log puts the toe in sand", () => {
+    renderPage(SoilBearingPileCapacity);
+    fillSiteData(soilConfig);
+    expect(screen.getByLabelText(/Base bearing factor Nq/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Pile length/), {
       target: { value: "5" },
     });
-    expect(screen.getByTestId("summary-1")).toHaveTextContent("24.1");
+    expect(screen.queryByLabelText(/Base bearing factor Nq/)).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Bill of quantities" }),
+    ).toBeInTheDocument();
+  });
+
+  it("works the report example and draws the ground", () => {
+    renderPage(SoilBearingPileCapacity);
+    fillSiteData(soilConfig);
+    expect(screen.getByTestId("summary-1")).toHaveTextContent("389");
+    expect(screen.getByTestId("summary-4")).toHaveTextContent("822");
+    const profile = screen.getByTestId("soil-profile");
+    expect(within(profile).getByTestId("soil-water-table")).toBeInTheDocument();
+    expect(within(profile).getAllByTestId(/soil-band-/)).toHaveLength(2);
+    expect(profile).toHaveTextContent("389 kPa allowable");
+    expect(profile).toHaveTextContent("Pile allowable822 kN");
+    expect(profile).toHaveTextContent("base 1131 kN");
+  });
+
+  it("drops the pile and its layers when only the footing is checked", () => {
+    renderPage(SoilBearingPileCapacity);
+    fireEvent.change(screen.getByLabelText(/^Check/), {
+      target: { value: "footing" },
+    });
+    expect(screen.queryByLabelText(/^Pile length/)).toBeNull();
+    expect(screen.getByTestId("awaiting-site-data")).not.toHaveTextContent(
+      /Layer/,
+    );
   });
 });

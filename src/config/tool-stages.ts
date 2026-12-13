@@ -87,6 +87,7 @@ export const BUILD_STAGES: BuildStage[] = [
     blurb:
       "The part that is buried, so it is checked first and priced once. Reinforcement and concrete are measured before the floor is laid.",
     tools: [
+      { slug: "soil-bearing-pile-capacity", purpose: "calc" },
       { slug: "foundation-designer", purpose: "calc" },
       { slug: "german-floor", purpose: "calc" },
       { slug: "reinforcement", purpose: "calc" },

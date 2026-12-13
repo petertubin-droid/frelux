@@ -2996,6 +2996,57 @@ const ENGINE_FAQ_ENTRIES: EngineFaqEntry[] = [
     },
   },
   {
+    slug: "soil-bearing-pile-capacity",
+    route: "/soil-bearing-pile-capacity",
+    name: "Soil Bearing and Pile Capacity",
+    category: "structure",
+    questions: [
+      {
+        q: "Does this tool tell me the bearing capacity of my land?",
+        a: "No. The ground can only be known from a site investigation. You enter the soil strengths and unit weights from the soil report and the tool does the capacity arithmetic.",
+      },
+      {
+        q: "How is the footing bearing capacity worked out?",
+        a: "By the general bearing capacity equation with Vesić bearing factors, De Beer shape factors and Hansen depth factors. A 2 m square footing at 1.5 m in sand with φ' of 30 degrees gives about 389 kPa allowable net at a factor of safety of 3.",
+      },
+      {
+        q: "How is bored pile capacity worked out from the borehole log?",
+        a: "Shaft friction is added layer by layer, α cu in clay and β times the effective stress in sand, and the base adds 9 cu in clay, or in sand the Nq from your report times the effective stress, capped at the report's limit. The total divided by the factor of safety is the allowable load.",
+      },
+      {
+        q: "What factor of safety should I use for footings and piles?",
+        a: "The one your code or geotechnical engineer sets. Footings commonly use 2.5 to 3 and piles 2 to 3, lower only where load tests prove the pile.",
+      },
+      {
+        q: "Does the soil and pile calculator check settlement?",
+        a: "No. Many footings and piles are governed by settlement before bearing failure, so the geotechnical engineer must check settlement separately.",
+      },
+    ],
+    article: {
+      summary:
+        "Works footing bearing and bored pile capacity from the soil values in a site investigation report.",
+      description:
+        "A transparent capacity calculator for engineers. It applies the general bearing capacity equation to a pad or strip footing and the α and β methods to a bored pile through clay and sand layers, using the values and factors of safety you enter.",
+      functions: [
+        "Calculates Vesić bearing factors from the friction angle.",
+        "Applies De Beer shape and Hansen depth factors and reduces the width term for a high water table.",
+        "Gives ultimate and allowable net bearing and checks a column load.",
+        "Adds pile shaft friction layer by layer and the base resistance at the toe.",
+        "Gives the allowable pile load and checks a working load.",
+      ],
+      advantages: [
+        "Never invents soil strength: every value is taken from the soil report.",
+        "Shows the factors and the friction in each layer for checking.",
+        "Adds plate load and pile load testing to the bill of quantities.",
+      ],
+      limits: [
+        "Vertical centric loads on level ground only.",
+        "Settlement, pile groups and negative skin friction are not checked.",
+        "Driven piles and limit state partial factors need the engineer's own method.",
+      ],
+    },
+  },
+  {
     slug: "roof-covering",
     route: "/roof-covering-calculator",
     name: "Roof Covering Calculator",

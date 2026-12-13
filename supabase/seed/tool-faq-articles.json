@@ -5011,6 +5011,68 @@
     "source": "longform"
   },
   {
+    "slug": "soil-bearing-pile-capacity",
+    "name": "Soil Bearing and Pile Capacity",
+    "route": "/soil-bearing-pile-capacity",
+    "category": "structure",
+    "question_count": 5,
+    "questions": [
+      {
+        "q": "Does this tool tell me the bearing capacity of my land?",
+        "a": "No. No calculator can know your ground. The bearing capacity depends on the soil strength, its unit weight and the water table, which come from boreholes, trial pits and tests in the site investigation report. This tool takes those values and does the arithmetic that turns them into a capacity, so the engineer can see and check each step."
+      },
+      {
+        "q": "How is the footing bearing capacity worked out?",
+        "a": "It uses the general bearing capacity equation: cohesion times Nc, plus the overburden times Nq, plus half the unit weight times the width times Nγ, each with shape and depth factors. The factors come from the friction angle by Vesić's expressions. For a 2 metre square pad at 1.5 metres in sand at 30 degrees, the ultimate is about 1,195 kPa and the allowable net about 389 kPa at a factor of safety of 3."
+      },
+      {
+        "q": "How is bored pile capacity worked out from the borehole log?",
+        "a": "The shaft and the base share the load. In each clay layer the shaft friction is the adhesion factor α times the undrained strength, and in each sand layer it is β times the layer's average effective vertical stress, split at the water table so the average is exact. Each is multiplied by the pile perimeter and the layer thickness. The base adds 9 times cu in clay, or in sand the deep foundation bearing factor Nq from the report times the effective stress at the toe, capped at the report's limit, times the base area. The total divided by the factor of safety is the allowable load."
+      },
+      {
+        "q": "What factor of safety should I use for footings and piles?",
+        "a": "Use the factor your code or geotechnical engineer specifies for the method and the level of investigation. Footings are commonly designed with 2.5 to 3 on ultimate bearing, and piles with 2 to 3 on ultimate capacity. Lower values are only used where load tests on the actual piles prove the capacity."
+      },
+      {
+        "q": "Does the soil and pile calculator check settlement?",
+        "a": "No. Bearing failure and settlement are separate checks, and on many sites settlement governs: a footing can be safe against failure yet settle too much. The geotechnical engineer checks immediate and consolidation settlement, and pile settlement under working load, from the soil's stiffness and compressibility in the report."
+      }
+    ],
+    "article": {
+      "summary": "Works footing bearing and bored pile capacity from the soil values in a site investigation report.",
+      "description": "The strength of the ground decides the size of every footing and the length of every pile, and it can only be known by investigating the site: boreholes, trial pits, in situ tests and laboratory tests on samples. Once the soil report gives the design values, the capacity arithmetic follows well known methods. This page does that arithmetic in the open, so the figures can be checked line by line.\n\nFor a pad or strip footing it uses the general bearing capacity equation on effective stresses. The bearing factors Nc, Nq and Nγ come from the friction angle by Vesić's expressions, shape factors from De Beer and depth factors from Hansen, and the width term is reduced when the water table rises near the footing. The ultimate pressure less the overburden, divided by the factor of safety, is the allowable net bearing pressure. For a bored pile it adds shaft friction layer by layer through the borehole log, α times the undrained strength in clay and β times the effective vertical stress in sand, and the base resistance at the toe. The factors of safety, the friction coefficients and the limits on shaft and base resistance are inputs, because they belong to the code and the geotechnical engineer.",
+      "functions": [
+        "Calculates the bearing capacity factors Nc, Nq and Nγ from the effective friction angle by Vesić's expressions.",
+        "Applies De Beer shape factors and Hansen depth factors, and the effective unit weight below a high water table.",
+        "Gives the ultimate bearing pressure, the allowable net pressure at your factor of safety, and a check against a column load.",
+        "Works out the effective vertical stress through the soil layers, allowing for the water table.",
+        "Adds the shaft friction of each layer, α cu in clay and β σ'v in sand, capped at the shaft limit you set.",
+        "Adds the base resistance, 9 cu in clay or, in sand, the Nq you enter from the report times σ'v capped at your limit, and divides by the factor of safety for the allowable pile load."
+      ],
+      "worked": "Take a 2 by 2 metre pad founded 1.5 metres down in sand with no cohesion, a friction angle of 30 degrees and a unit weight of 18 kN per cubic metre, with the water table well below. The overburden is 18 times 1.5, which is 27 kPa. Vesić's factors at 30 degrees are Nq 18.40 and Nγ 22.40. The square shape raises the Nq term by 1.577 and lowers the Nγ term to 0.6, and the depth of 0.75 times the width raises the Nq term by 1.217. The ultimate pressure is 27 times 18.40 times 1.577 times 1.217, about 953 kPa, plus half of 18 times 2 times 22.40 times 0.6, about 242 kPa, which is about 1,195 kPa. Less the 27 kPa overburden and divided by 3, the allowable net pressure is about 389 kPa, so a 1,200 kN column, 300 kPa on the pad, passes. For a 0.6 metre bored pile 15 metres long with the water table at 2 metres, the top 6 metres are clay with cu of 40 kPa and α of 0.6, giving 24 kPa of shaft friction and 271 kN. Below is sand with φ' of 32 degrees and β of 0.35. At its mid depth of 10.5 metres the effective stress is about 110 kPa, giving 38.5 kPa and 654 kN over 9 metres. At the toe the effective stress is about 151 kPa. With the base bearing factor Nq of 40 taken from the report, that is about 6,059 kPa, above the report's 4,000 kPa limit for a bored pile base, so the base carries 4,000 kPa over 0.283 square metres, 1,131 kN. The ultimate load is about 2,056 kN, and at a factor of safety of 2.5 the allowable load is about 822 kN, so an 800 kN working load passes.",
+      "advantages": [
+        "Takes every soil value from the user's site investigation, so the ground is never guessed.",
+        "Shows the bearing factors, shape and depth factors and the friction in each layer for the engineer to check by hand.",
+        "Allows for the water table in both the footing and the pile calculations.",
+        "Lets the user cap shaft friction and base resistance at the limits the code or local practice sets.",
+        "Adds site testing and pile concrete and boring to the bill of quantities."
+      ],
+      "limits": [
+        "Covers vertical, centric loads on level ground; inclined or eccentric loads and slopes need further factors.",
+        "Assumes uniform soil under the footing; a weak layer within the stressed zone needs a layered analysis.",
+        "Does not check settlement, pile group effects, negative skin friction or the structural strength of the pile.",
+        "Uses factors of safety; codes based on partial factors, such as Eurocode 7, need the engineer to apply them to the inputs."
+      ]
+    },
+    "seo": {
+      "title": "Soil Bearing and Pile Capacity",
+      "description": "The strength of the ground decides the size of every footing and the length of every pile, and it can only be known by investigating the site: boreholes",
+      "keywords": "soil bearing and pile capacity, soil bearing and pile capacity, structural materials, construction calculator, quantity estimate, metric and imperial, Nigeria, Ghana, Kenya, South Africa, United Kingdom, United States"
+    },
+    "word_count": 1201,
+    "source": "longform"
+  },
+  {
     "slug": "roof-covering",
     "name": "Roof Covering Calculator",
     "route": "/roof-covering-calculator",

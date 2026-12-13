@@ -14,6 +14,9 @@ import { suspendedSlabStairCalculatorGuide } from "./suspended-slab-stair-calcul
 import { tileCostEstimatorGuide } from "./tile-cost-estimator";
 import { timberFrameEstimatorGuide } from "./timber-frame-estimator";
 import { airConditioningLoadGuide } from "./air-conditioning-load";
+import { swimmingPoolGuide } from "./swimming-pool";
+import { liftTrafficGuide } from "./lift-traffic";
+import { soilBearingPileCapacityGuide } from "./soil-bearing-pile-capacity";
 import { claddingSheetsGuide } from "./cladding-sheets";
 import { concreteTakeoffCalculatorGuide } from "./concrete-takeoff-calculator";
 import { deckingTakeoffGuide } from "./decking-takeoff";
@@ -67,6 +70,9 @@ export const CALCULATOR_GUIDES_BY_PATH: Record<string, CalculatorGuide> = {
   "/water-tank": waterTankSizingGuide,
   "/steel-weight": steelWeightGuide,
   "/air-conditioning-load-calculator": airConditioningLoadGuide,
+  "/swimming-pool-calculator": swimmingPoolGuide,
+  "/lift-traffic-calculator": liftTrafficGuide,
+  "/soil-bearing-pile-capacity": soilBearingPileCapacityGuide,
   "/drywall-calculator": drywallCalculatorGuide,
   "/drainage-calculator": drainageCalculatorGuide,
   "/septic-sizing-calculator": septicSizingCalculatorGuide,

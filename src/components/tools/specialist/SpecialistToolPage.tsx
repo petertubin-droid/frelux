@@ -62,6 +62,12 @@ export interface FieldDef {
   options?: { value: string; label: string }[];
   when?: (values: FormValues) => boolean;
   /**
+   * For fields in a repeatable group: whether the field applies to this row
+   * (a clay layer has no friction angle). A hidden field is neither shown nor
+   * asked for as site data.
+   */
+  rowWhen?: (row: Record<string, string>) => boolean;
+  /**
    * Renders a "custom" field: a control the plain inputs cannot express (a
    * market-dependent select, a drawing surface). The value is still a string
    * in the form state, so reset, share and compute treat it like any field.
@@ -147,7 +153,8 @@ export const bool = (v: string | undefined) => v === "true";
 
 /**
  * Labels of visible scalar fields marked siteData that are still blank, in
- * form order. Hidden groups and fields (their `when` is false) are skipped.
+ * form order, including blank site-data cells of repeated rows (named by
+ * row). Hidden groups and fields (their `when` is false) are skipped.
  */
 export function missingSiteData(
   groups: GroupDef[],
@@ -155,7 +162,21 @@ export function missingSiteData(
 ): string[] {
   const missing: string[] = [];
   for (const group of groups) {
-    if (group.repeat || (group.when && !group.when(values))) continue;
+    if (group.when && !group.when(values)) continue;
+    if (group.repeat) {
+      (values.rows[group.key] ?? []).forEach((row, index) => {
+        for (const field of group.fields) {
+          if (!field.siteData || (field.when && !field.when(values))) continue;
+          if (field.rowWhen && !field.rowWhen(row)) continue;
+          if ((row[field.key] ?? "").trim() === "") {
+            missing.push(
+              `${row.label || `${group.repeat!.itemLabel} ${index + 1}`}: ${field.label}`,
+            );
+          }
+        }
+      });
+      continue;
+    }
     for (const field of group.fields) {
       if (!field.siteData || (field.when && !field.when(values))) continue;
       if ((values.scalars[field.key] ?? "").trim() === "") {
@@ -425,7 +446,11 @@ export default function SpecialistToolPage<R extends SpecialistResult>({
                         </legend>
                         <div className="grid grid-cols-2 gap-3">
                           {group.fields
-                            .filter((f) => !f.when || f.when(values))
+                            .filter(
+                              (f) =>
+                                (!f.when || f.when(values)) &&
+                                (!f.rowWhen || f.rowWhen(row)),
+                            )
                             .map((f) => (
                               <div
                                 key={f.key}

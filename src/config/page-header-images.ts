@@ -53,6 +53,18 @@ const HEADER_IMAGE_RULES: HeaderImageRule[] = [
   { test: /^\/faq$/, image: "/assets/headers/learn.jpg" },
   { test: /^\/borehole/, image: "/assets/headers/mep.jpg" },
   {
+    // Specialist engineering tools with their own niche shots: the pool
+    // section and the ground profile. Lift traffic sits with building
+    // services.
+    test: /^\/swimming-pool-calculator/,
+    image: "/assets/headers/swimming-pool.jpg",
+  },
+  {
+    test: /^\/soil-bearing-pile-capacity/,
+    image: "/assets/headers/soil.jpg",
+  },
+  { test: /^\/lift-traffic-calculator/, image: "/assets/headers/mep.jpg" },
+  {
     // Specialty takeoffs: retaining wall, steel sections, eaves finishing,
     // conduit runs. Specific routes first, so the broad rules below only
     // catch what these do not.
@@ -191,6 +203,12 @@ export const HEADER_IMAGE_LIBRARY: HeaderImageOption[] = [
     label: "Plans & projects",
     src: "/assets/headers/projects.jpg",
   },
+  {
+    id: "swimming-pool",
+    label: "Swimming pools",
+    src: "/assets/headers/swimming-pool.jpg",
+  },
+  { id: "soil", label: "Soil & piling", src: "/assets/headers/soil.jpg" },
 ];
 
 // =========================================================
@@ -336,6 +354,21 @@ export const PAGE_CATALOG: CatalogEntry[] = [
   {
     path: "/temporary-works-calculator",
     title: "Temporary Works & Formwork Calculator",
+    group: "Calculators",
+  },
+  {
+    path: "/swimming-pool-calculator",
+    title: "Swimming Pool Calculator",
+    group: "Calculators",
+  },
+  {
+    path: "/lift-traffic-calculator",
+    title: "Lift Traffic Calculator",
+    group: "Calculators",
+  },
+  {
+    path: "/soil-bearing-pile-capacity",
+    title: "Soil Bearing and Pile Capacity",
     group: "Calculators",
   },
   {

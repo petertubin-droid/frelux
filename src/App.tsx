@@ -692,6 +692,7 @@ const SteelUnitConverter = lazy(() => import("@/pages/SteelUnitConverter"));
 const RateAnalysis = lazy(() => import("@/pages/RateAnalysis"));
 const UsFramingTakeoff = lazy(() => import("@/pages/UsFramingTakeoff"));
 const StormwaterSoakaway = lazy(() => import("@/pages/StormwaterSoakaway"));
+const SoilBearingPileCapacity = lazy(() => import("@/pages/SoilBearingPileCapacity"));
 const LiftTrafficCalculator = lazy(
   () => import("@/pages/LiftTrafficCalculator"),
 );
@@ -2591,6 +2592,10 @@ export default function App() {
                         <Route
                           path="/stormwater-soakaway"
                           element={<StormwaterSoakaway />}
+                        />
+                        <Route
+                          path="/soil-bearing-pile-capacity"
+                          element={<SoilBearingPileCapacity />}
                         />
                         <Route
                           path="/lift-traffic-calculator"

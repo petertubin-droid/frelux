@@ -55,12 +55,19 @@ export interface LiftScenario {
   averageWaitS: number;
 }
 
+/** One group size in the comparison: its figures and whether it meets both targets. */
+export interface LiftGroupOption extends LiftScenario {
+  pass: boolean;
+}
+
 export interface LiftResult extends SpecialistResult {
   passengersPerTrip: number;
   probableStops: number;
   highestReversal: number;
   scenario: LiftScenario;
   liftsNeeded: number | null;
+  /** Every group size from one lift up to the search limit (or the entered count, if larger). */
+  scenarios: LiftGroupOption[];
 }
 
 export function flightTime(distanceM: number, v: number, a: number): number {
@@ -152,14 +159,15 @@ export function calculateLiftTraffic(input: LiftInput): LiftResult {
     };
   };
   const chosen = scenario(L);
-  let liftsNeeded: number | null = null;
-  for (let n = 1; n <= maxLifts; n++) {
+  const meets = (s: LiftScenario) =>
+    s.handlingPercent >= arrival && s.intervalS <= targetInt;
+  const scenarios: LiftGroupOption[] = [];
+  for (let n = 1; n <= Math.max(maxLifts, L); n++) {
     const s = scenario(n);
-    if (s.handlingPercent >= arrival && s.intervalS <= targetInt) {
-      liftsNeeded = n;
-      break;
-    }
+    scenarios.push({ ...s, pass: meets(s) });
   }
+  const first = scenarios.find((s) => s.lifts <= maxLifts && s.pass);
+  const liftsNeeded: number | null = first ? first.lifts : null;
   if (rtt <= 0)
     throw new SpecialistInputError(
       "The round trip time came out at zero; check the inputs.",
@@ -227,6 +235,7 @@ export function calculateLiftTraffic(input: LiftInput): LiftResult {
     highestReversal: round(H, 2),
     scenario: chosen,
     liftsNeeded,
+    scenarios,
     lines,
     checks,
     warnings,

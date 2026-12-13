@@ -61,4 +61,21 @@ describe("calculateLiftTraffic", () => {
       calculateLiftTraffic({ ...base, arrivalRatePercent: Number.NaN }),
     ).toThrow(/Arrival rate/);
   });
+
+  it("lists every group size with the same pass rule as the search", () => {
+    const r = calculateLiftTraffic(base);
+    expect(r.scenarios.map((s) => s.lifts)).toEqual(
+      Array.from({ length: 12 }, (_, i) => i + 1),
+    );
+    for (const s of r.scenarios) {
+      expect(s.pass).toBe(s.handlingPercent >= 12 && s.intervalS <= 30);
+      expect(s.intervalS).toBeCloseTo(r.scenario.rttS / s.lifts, 0);
+    }
+    expect(r.scenarios.find((s) => s.pass)?.lifts).toBe(r.liftsNeeded);
+    expect(r.scenarios[3]).toMatchObject({ lifts: 4, pass: false });
+    expect(r.scenarios[4]).toMatchObject({ lifts: 5, pass: true });
+    expect(
+      calculateLiftTraffic({ ...base, lifts: 15 }).scenarios,
+    ).toHaveLength(15);
+  });
 });

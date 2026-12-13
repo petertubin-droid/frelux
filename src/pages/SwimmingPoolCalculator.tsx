@@ -8,6 +8,7 @@ import {
   type PoolResult,
 } from "@/lib/estimation/specialist/swimming-pool-engine";
 import { parseList } from "@/lib/estimation/specialist/types";
+import PoolSection from "@/components/tools/specialist/visuals/PoolSection";
 
 export const SWIMMING_POOL_CONFIG: SpecialistToolConfig<PoolResult> = {
   route: "/swimming-pool-calculator",
@@ -138,6 +139,17 @@ export const SWIMMING_POOL_CONFIG: SpecialistToolConfig<PoolResult> = {
         : undefined,
     });
   },
+  renderVisual: (v, result) => (
+    <PoolSection
+      lengthM={Number(v.scalars.lengthM)}
+      shallowM={Number(v.scalars.shallowDepthM)}
+      deepM={Number(v.scalars.deepDepthM)}
+      freeboardM={Number(v.scalars.freeboardM)}
+      wallMm={Number(v.scalars.wallThicknessMm)}
+      floorMm={Number(v.scalars.floorThicknessMm)}
+      volumeM3={result ? result.volumeM3 : null}
+    />
+  ),
   disclaimer:
     "Preliminary pool quantities and circulation sizing from the figures you enter. The shell is a water-retaining structure: an engineer designs its thickness and steel, and your pool standard governs turnover, depths and safety.",
   method:

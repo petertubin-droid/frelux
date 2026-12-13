@@ -411,6 +411,10 @@ export const HOW_MANY = {
     q: "How many lifts does a building need?",
     a: "Enter the floors above the entrance, the floor height, the population per floor, your arrival rate and target interval, and the car size and speed, to get the round trip time, interval, handling capacity and the number of lifts that meets both targets.",
   },
+  "/soil-bearing-pile-capacity": {
+    q: "How much load can a pile carry?",
+    a: "Enter the pile diameter and length and the soil layers from your borehole log to get the shaft friction in each layer, the base resistance and the allowable load at your factor of safety.",
+  },
   "/stormwater-soakaway": {
     q: "What size pipe and soakaway do I need for my roof and yard?",
     a: "Enter each surface with its area and runoff coefficient and the design rainfall intensity from your local data to get the peak flow, the smallest pipe bore that carries it full bore, gullies, chambers and trench volumes, and a soakaway sized from your measured infiltration rate.",

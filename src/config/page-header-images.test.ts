@@ -64,6 +64,9 @@ describe("resolveHeaderImage", () => {
       "/learn",
       "/gallery",
       "/my-projects",
+      "/swimming-pool-calculator",
+      "/lift-traffic-calculator",
+      "/soil-bearing-pile-capacity",
     ];
     for (const route of samples) {
       const asset = resolveHeaderImage(route).replace("/", "public/");
@@ -115,5 +118,22 @@ describe("the drawing pages", () => {
     expect(resolveHeaderImage("/some-unlisted-page")).toBe(
       DEFAULT_HEADER_IMAGE,
     );
+  });
+});
+
+describe("the specialist engineering tools", () => {
+  it("gives each new tool a niche header, a library entry and a catalog row", async () => {
+    const { HEADER_IMAGE_LIBRARY, PAGE_CATALOG } = await import("./page-header-images");
+    const expected: Record<string, string> = {
+      "/swimming-pool-calculator": "/assets/headers/swimming-pool.jpg",
+      "/soil-bearing-pile-capacity": "/assets/headers/soil.jpg",
+      "/lift-traffic-calculator": "/assets/headers/mep.jpg",
+    };
+    const library = new Set(HEADER_IMAGE_LIBRARY.map((o) => o.src));
+    for (const [path, image] of Object.entries(expected)) {
+      expect(resolveHeaderImage(path), path).toBe(image);
+      expect(library.has(image), image).toBe(true);
+      expect(PAGE_CATALOG.some((e) => e.path === path), path).toBe(true);
+    }
   });
 });

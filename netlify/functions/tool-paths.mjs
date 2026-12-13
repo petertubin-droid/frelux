@@ -95,6 +95,7 @@ export const TOOL_PATHS = [
   "/site-clearance/",
   "/slab-prop-formwork-calculator/",
   "/smart-calculator/",
+  "/soil-bearing-pile-capacity/",
   "/solar-pv-estimator/",
   "/steel-unit-converter/",
   "/steel-weight/",

@@ -3590,6 +3590,50 @@ export const faqSchemaByPath = {
       "a": "No. This is the first check a designer makes to size the core. A lift consultant and the chosen maker confirm the group with a full traffic simulation covering all the day's traffic patterns, and set the car, shaft, pit and headroom dimensions under the local lift code."
     }
   ],
+  "/faq/soil-bearing-pile-capacity": [
+    {
+      "q": "Does this tool tell me the bearing capacity of my land?",
+      "a": "No. No calculator can know your ground. The bearing capacity depends on the soil strength, its unit weight and the water table, which come from boreholes, trial pits and tests in the site investigation report. This tool takes those values and does the arithmetic that turns them into a capacity, so the engineer can see and check each step."
+    },
+    {
+      "q": "How is the footing bearing capacity worked out?",
+      "a": "It uses the general bearing capacity equation: cohesion times Nc, plus the overburden times Nq, plus half the unit weight times the width times Nγ, each with shape and depth factors. The factors come from the friction angle by Vesić's expressions. For a 2 metre square pad at 1.5 metres in sand at 30 degrees, the ultimate is about 1,195 kPa and the allowable net about 389 kPa at a factor of safety of 3."
+    },
+    {
+      "q": "How is bored pile capacity worked out from the borehole log?",
+      "a": "The shaft and the base share the load. In each clay layer the shaft friction is the adhesion factor α times the undrained strength, and in each sand layer it is β times the layer's average effective vertical stress, split at the water table so the average is exact. Each is multiplied by the pile perimeter and the layer thickness. The base adds 9 times cu in clay, or in sand the deep foundation bearing factor Nq from the report times the effective stress at the toe, capped at the report's limit, times the base area. The total divided by the factor of safety is the allowable load."
+    },
+    {
+      "q": "What factor of safety should I use for footings and piles?",
+      "a": "Use the factor your code or geotechnical engineer specifies for the method and the level of investigation. Footings are commonly designed with 2.5 to 3 on ultimate bearing, and piles with 2 to 3 on ultimate capacity. Lower values are only used where load tests on the actual piles prove the capacity."
+    },
+    {
+      "q": "Does the soil and pile calculator check settlement?",
+      "a": "No. Bearing failure and settlement are separate checks, and on many sites settlement governs: a footing can be safe against failure yet settle too much. The geotechnical engineer checks immediate and consolidation settlement, and pile settlement under working load, from the soil's stiffness and compressibility in the report."
+    }
+  ],
+  "/soil-bearing-pile-capacity": [
+    {
+      "q": "Does this tool tell me the bearing capacity of my land?",
+      "a": "No. No calculator can know your ground. The bearing capacity depends on the soil strength, its unit weight and the water table, which come from boreholes, trial pits and tests in the site investigation report. This tool takes those values and does the arithmetic that turns them into a capacity, so the engineer can see and check each step."
+    },
+    {
+      "q": "How is the footing bearing capacity worked out?",
+      "a": "It uses the general bearing capacity equation: cohesion times Nc, plus the overburden times Nq, plus half the unit weight times the width times Nγ, each with shape and depth factors. The factors come from the friction angle by Vesić's expressions. For a 2 metre square pad at 1.5 metres in sand at 30 degrees, the ultimate is about 1,195 kPa and the allowable net about 389 kPa at a factor of safety of 3."
+    },
+    {
+      "q": "How is bored pile capacity worked out from the borehole log?",
+      "a": "The shaft and the base share the load. In each clay layer the shaft friction is the adhesion factor α times the undrained strength, and in each sand layer it is β times the layer's average effective vertical stress, split at the water table so the average is exact. Each is multiplied by the pile perimeter and the layer thickness. The base adds 9 times cu in clay, or in sand the deep foundation bearing factor Nq from the report times the effective stress at the toe, capped at the report's limit, times the base area. The total divided by the factor of safety is the allowable load."
+    },
+    {
+      "q": "What factor of safety should I use for footings and piles?",
+      "a": "Use the factor your code or geotechnical engineer specifies for the method and the level of investigation. Footings are commonly designed with 2.5 to 3 on ultimate bearing, and piles with 2 to 3 on ultimate capacity. Lower values are only used where load tests on the actual piles prove the capacity."
+    },
+    {
+      "q": "Does the soil and pile calculator check settlement?",
+      "a": "No. Bearing failure and settlement are separate checks, and on many sites settlement governs: a footing can be safe against failure yet settle too much. The geotechnical engineer checks immediate and consolidation settlement, and pile settlement under working load, from the soil's stiffness and compressibility in the report."
+    }
+  ],
   "/faq/roof-covering": [
     {
       "q": "How many long-span aluminium sheets do I need for my roof?",

@@ -110,6 +110,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/site-clearance",
   "/slab-prop-formwork-calculator",
   "/smart-calculator",
+  "/soil-bearing-pile-capacity",
   "/solar-pv-estimator",
   "/steel-unit-converter",
   "/steel-weight",
@@ -570,6 +571,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/earthworks-cut-fill",
         label: "Earthworks Cut & Fill",
+        benefit: "",
+      },
+      {
+        to: "/soil-bearing-pile-capacity",
+        label: "Soil Bearing and Pile Capacity",
         benefit: "",
       },
       {
