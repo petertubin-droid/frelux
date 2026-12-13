@@ -1,0 +1,108 @@
+/**
+ * How the drafting board is framed, at every size of screen.
+ *
+ * Three complaints, one cause: the board was framed like a card. It carried a
+ * border at every width, it was capped at a fraction of the viewport height
+ * (42, 58 or 76 svh) which on a rotated phone is a strip a few centimetres tall,
+ * and it had no way to take the screen on a desktop where the drawing is the
+ * work. This module is the whole of that decision, kept pure so the framing can
+ * be tested without a browser:
+ *
+ *  - a phone gets no border, because the border is a picture frame around the
+ *    whole screen and it costs the drawing pixels it cannot spare;
+ *  - a rotated phone gets the full viewport height, not a fraction of it;
+ *  - a desktop can take the full screen, and the board then fills it;
+ *  - the height cap only applies where there is room to cap it.
+ */
+
+export type BoardSize = "compact" | "standard" | "tall";
+
+export interface Viewport {
+  width: number;
+  height: number;
+  /** A coarse pointer, i.e. a finger rather than a mouse. */
+  touch?: boolean;
+}
+
+/** Below this width the board is the phone layout. Matches Tailwind's `sm`. */
+export const PHONE_MAX_WIDTH = 640;
+/** A desktop in the site's own breakpoint terms. Matches Tailwind's `lg`. */
+export const DESKTOP_MIN_WIDTH = 1024;
+/**
+ * A phone held sideways: wider than it is tall, and not tall enough for the
+ * capped heights to be worth anything.
+ */
+export const LANDSCAPE_MAX_HEIGHT = 560;
+
+export function isPhone(viewport: Viewport): boolean {
+  return viewport.width < PHONE_MAX_WIDTH;
+}
+
+export function isDesktop(viewport: Viewport): boolean {
+  return viewport.width >= DESKTOP_MIN_WIDTH;
+}
+
+/** A phone rotated to landscape, where the board must take the whole height. */
+export function isRotatedPhone(viewport: Viewport): boolean {
+  return (
+    viewport.width > viewport.height &&
+    viewport.height <= LANDSCAPE_MAX_HEIGHT &&
+    viewport.width < DESKTOP_MIN_WIDTH
+  );
+}
+
+export interface BoardFrameInput {
+  viewport: Viewport;
+  boardSize: BoardSize;
+  /** The reader asked for the board to take the screen. */
+  fullscreen: boolean;
+}
+
+/** The height the board takes when it is not fullscreen, by size and screen. */
+export function boardHeightClass(boardSize: BoardSize, viewport: Viewport): string {
+  if (isRotatedPhone(viewport)) return "h-[100svh] min-h-0";
+  if (isPhone(viewport)) {
+    return boardSize === "compact"
+      ? "h-[46svh] min-h-[260px]"
+      : boardSize === "standard"
+        ? "h-[60svh] min-h-[320px]"
+        : "h-[78svh] min-h-[420px]";
+  }
+  return boardSize === "compact"
+    ? "h-[380px]"
+    : boardSize === "standard"
+      ? "h-[520px]"
+      : "h-[720px]";
+}
+
+/**
+ * The board's frame.
+ *
+ * No border on a phone; a border from `sm` up, where it reads as a drawing
+ * sheet rather than as a bezel eating the plan. Fullscreen removes the frame
+ * entirely and fixes the board over the page, because the Fullscreen API is not
+ * available on iOS Safari and the reader still expects the button to work.
+ */
+export function boardFrameClass({ viewport, boardSize, fullscreen }: BoardFrameInput): string {
+  if (fullscreen) {
+    return "fixed inset-0 z-50 h-[100dvh] w-screen overflow-hidden bg-white dark:bg-slate-950 p-1 sm:p-2";
+  }
+  const border = isPhone(viewport) ? "border-0" : "border border-border";
+  const rounded = isPhone(viewport) ? "rounded-none" : "rounded-lg";
+  return `${boardHeightClass(boardSize, viewport)} ${border} ${rounded} overflow-hidden bg-white dark:bg-slate-950`;
+}
+
+/** The drawer's frame: the same rule, because it is the same complaint. */
+export function drawerSectionClass(viewport: Viewport): string {
+  return isPhone(viewport)
+    ? "rounded-none border-0 bg-card p-4"
+    : "rounded-2xl border border-border bg-card p-4 shadow-sm";
+}
+
+/** The tiny note a phone shows, pointing at the desktop board. */
+export function showDesktopNote(viewport: Viewport): boolean {
+  return !isDesktop(viewport);
+}
+
+export const DESKTOP_NOTE =
+  "Tip: the board is easier to draw and edit on a desktop screen. Rotate your phone for landscape, or open this page on a computer for precise work.";

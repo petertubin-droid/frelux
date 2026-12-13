@@ -68,6 +68,13 @@ import {
 } from "@/content/plan-studio";
 import { FLOOR_PLAN_OCR_PATH } from "@/content/floor-plan-ocr";
 import PresetCanvas from "@/components/plans/PresetCanvas";
+import {
+  DESKTOP_NOTE,
+  boardFrameClass,
+  drawerSectionClass,
+  showDesktopNote,
+} from "@/lib/plans/board-view";
+import { useBoardView } from "@/lib/plans/use-board-view";
 import { lazy, Suspense as LazySuspense } from "react";
 import PlotInset from "@/components/plans/PlotInset";
 import { planCost } from "@/lib/plans/plan-costing";
@@ -1021,6 +1028,15 @@ export default function PlanStudio() {
   }, [document, selectedId]);
 
   const boardRef = useRef<HTMLDivElement | null>(null);
+  /**
+   * The board's frame: no border on a phone, the full height when the phone is
+   * rotated, and the whole screen on a desktop when the reader asks for it.
+   */
+  const boardView = useBoardView();
+  const setBoardNode = (node: HTMLDivElement | null) => {
+    boardRef.current = node;
+    boardView.frameRef.current = node;
+  };
 
   /** Move the chosen room by a step in the visitor's grid. */
   const nudgeSelected = useCallback(
@@ -1535,6 +1551,28 @@ export default function PlanStudio() {
                       </button>
                     ))}
                   </div>
+                  {/* A desktop board can take the screen; a phone can be asked
+                      for landscape without turning the phone. */}
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => void boardView.toggleFullscreen()}
+                      aria-pressed={boardView.fullscreen}
+                      aria-label={boardView.fullscreen ? "Leave full screen" : "Full screen board"}
+                      className="rounded-md border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent"
+                    >
+                      {boardView.fullscreen ? "Exit full screen" : "Full screen"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={boardView.toggleLandscape}
+                      aria-pressed={boardView.landscapeForced}
+                      aria-label={boardView.landscapeForced ? "Leave landscape board" : "Landscape board"}
+                      className="rounded-md border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent sm:hidden"
+                    >
+                      {boardView.landscapeForced ? "Portrait" : "Landscape"}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Rooms as chips. On a phone the board is small and a room can
@@ -1569,11 +1607,23 @@ export default function PlanStudio() {
                   </div>
                 )}
 
+                {showDesktopNote(boardView.viewport) ? (
+                  <p className="mb-2 text-[11px] leading-snug text-muted-foreground">
+                    {DESKTOP_NOTE}
+                  </p>
+                ) : null}
+
                 <div
-                  ref={boardRef}
+                  ref={setBoardNode}
                   onKeyDown={onBoardKeyDown}
                   data-board-size={boardSize}
-                  className={`${BOARD_SIZE_CLASS[boardSize]} overflow-hidden rounded-lg border border-border bg-white dark:bg-slate-950`}
+                  data-board-fullscreen={boardView.fullscreen ? "true" : undefined}
+                  data-board-landscape={boardView.landscape ? "true" : undefined}
+                  className={boardFrameClass({
+                    viewport: boardView.viewport,
+                    boardSize,
+                    fullscreen: boardView.fullscreen,
+                  })}
                 >
                   <PresetCanvas
                     magnet={magnet}
@@ -2225,7 +2275,7 @@ export default function PlanStudio() {
               <section
                 id="studio-plot"
                 aria-label="Plot and walls"
-                className="rounded-2xl border border-border bg-card p-4 shadow-sm"
+                className={drawerSectionClass(boardView.viewport)}
               >
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Plot and walls
@@ -2411,7 +2461,7 @@ export default function PlanStudio() {
                 </div>
               </section>
 
-              <section className="rounded-xl border border-border bg-card p-4">
+              <section className={drawerSectionClass(boardView.viewport)}>
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                     Rooms
@@ -2468,7 +2518,7 @@ export default function PlanStudio() {
                 )}
               </section>
 
-              <section className="rounded-xl border border-border bg-card p-4">
+              <section className={drawerSectionClass(boardView.viewport)}>
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Selected room
                 </h2>
@@ -3459,7 +3509,7 @@ export default function PlanStudio() {
                 )}
               </section>
 
-              <section className="rounded-xl border border-border bg-card p-4">
+              <section className={drawerSectionClass(boardView.viewport)}>
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Checks
                 </h2>
@@ -3493,7 +3543,7 @@ export default function PlanStudio() {
                 </p>
               </section>
 
-              <section className="rounded-xl border border-border bg-card p-4">
+              <section className={drawerSectionClass(boardView.viewport)}>
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Start from a published plan
                 </h2>
@@ -3523,7 +3573,7 @@ export default function PlanStudio() {
 
               {/* Reading a drawing the visitor already has: the plan comes in as
                 rooms and sizes, and the studio draws the rest. */}
-              <section className="rounded-xl border border-border bg-card p-4">
+              <section className={drawerSectionClass(boardView.viewport)}>
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Read a plan from a photo
                 </h2>
@@ -3551,7 +3601,7 @@ export default function PlanStudio() {
 
               {/* The account library. The browser save above is the guest path;
                 this one follows the account to any device. */}
-              <section className="rounded-xl border border-border bg-card p-4">
+              <section className={drawerSectionClass(boardView.viewport)}>
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Saved to your account
                 </h2>
@@ -3687,7 +3737,7 @@ export default function PlanStudio() {
                 )}
               </section>
 
-              <section className="rounded-xl border border-border bg-card p-4">
+              <section className={drawerSectionClass(boardView.viewport)}>
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Saved in this browser
                 </h2>
