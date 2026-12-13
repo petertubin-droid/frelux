@@ -18,4 +18,4 @@ export const HOME_SEO_TITLE =
   "FRELUXTOOLS: 110+ Free Construction Calculators & BOQ Engine";
 
 export const HOME_SEO_DESCRIPTION =
-  "Calculate exact building materials, structural concrete, steel props, MEP and finishing costs in 30+ countries. AI photo counting, BOQs, site ledger.";
+  "Construction calculator for concrete, cement, blocks, rebar, roofing, paint and tiles in 30+ countries, plus a BOQ generator and house building cost estimator.";

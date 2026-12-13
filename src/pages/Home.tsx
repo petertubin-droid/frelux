@@ -69,7 +69,7 @@ function SectionSkeleton({ minHeight }: { minHeight: number }) {
 export const HOME_SEO_TITLE =
   "FRELUXTOOLS: 110+ Free Construction Calculators & BOQ Engine";
 export const HOME_SEO_DESCRIPTION =
-  "Calculate exact building materials, structural concrete, steel props, MEP and finishing costs in 30+ countries. AI photo counting, BOQs, site ledger.";
+  "Construction calculator for concrete, cement, blocks, rebar, roofing, paint and tiles in 30+ countries, plus a BOQ generator and house building cost estimator.";
 
 export default function Home() {
   const { t } = useLanguage();
@@ -189,7 +189,7 @@ export default function Home() {
     canonicalPath: "/",
     ogType: "website",
     keywords:
-      "construction cost estimator, BOQ generator, build to roof estimator, AI photo estimator, material price index, quote checker, building materials calculator, formwork calculator, paint calculator, tile calculator, construction estimating, paint cost estimator, build to roof estimator, saved calculation templates, construction site map, 3D map, construction weather forecast, Pro Connect",
+      "construction calculator, construction calculators, concrete calculator, cement calculator, block calculator, brick calculator, rebar calculator, roofing calculator, paint calculator, tile calculator, drywall calculator, house construction cost calculator, building materials calculator, construction cost estimator, bill of quantities, BOQ generator, material takeoff, frelux",
     structuredDataArray: structuredData,
   });
 

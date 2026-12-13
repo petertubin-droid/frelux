@@ -378,7 +378,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Painting Calculator",
     lede: "Calculate paint quantities, painting requirements, and estimated costs, all in one place.",
     eyebrow: "Calculator",
-    seoTitle: "Painting Calculator: Buckets, Coats and Cost | FRELUX",
+    seoTitle: "Paint Calculator: How Much Paint Do I Need? | FRELUX",
     seoDescription:
       "Work out paint quantities, coats, primer and cost from your measured wall and ceiling areas, with coverage and wastage stated for each coat, in the pack sizes the market sells.",
     to: "/paint-calculator",
@@ -433,7 +433,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Finishing Calculator",
     lede: "Compare wall finishes and calculate Tyrolene material quantities, all in one place.",
     eyebrow: "Calculator",
-    seoTitle: "Finishing Calculator, Tyrolene, Grafitex & Painting Finishes",
+    seoTitle: "Finishing Calculator: Tyrolene, Grafitex & Paint Compared",
     seoDescription:
       "Free FRELUX finishing calculator. Compare Painting, Tyrolene, and Grafitex finishes. Detailed Tyrolene estimator with partition-based material calculations.",
     to: "/finish-estimator",
@@ -515,7 +515,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Flooring Estimator",
     lede: "Enter your measured floor area and skirting run. The engine sizes laminate packs, vinyl or parquet m², underlay, adhesive and skirting with the visible coverage, pack-size and waste rules. Estimation only: not a flooring specification.",
     seoTitle:
-      "Flooring Estimator: Laminate, Vinyl, Parquet, Underlay & Skirting | FRELUX",
+      "Flooring Calculator: Laminate, Vinyl, Parquet & Underlay",
     seoDescription:
       "Deterministic flooring material estimation: enter your floor area and skirting run and get laminate packs, vinyl or parquet m², underlay, adhesive and skirting quantities with pack coverage and waste shown in the breakdown. Estimation only: not a flooring specification.",
     to: "/flooring",
@@ -550,7 +550,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Layer-by-layer material quantities, labour and total cost with full calculation transparency.",
     heading: "Wall Finish Estimator",
     seoTitle:
-      "Wall Finish Estimator: country-aware wall finishing quantities & costs",
+      "Wall Finish Calculator: Render, Plaster, Primer & Paint",
     seoDescription:
       "Plan walls from structure to finish anywhere in the world: pick your country's construction method, add rooms and openings, and get layer-by-layer material quantities, labour and costs with full calculation transparency.",
     to: "/wall-finish-estimator",
@@ -570,7 +570,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Masonry Calculator",
     to: "/masonry-calculator",
     navVisible: true,
-    seoTitle: "Blockwork Calculator – Blocks, Mortar & Cost | FRELUX",
+    seoTitle: "Block Calculator: Bricks, Blocks, Mortar & Cost | FRELUX",
     seoDescription:
       "Calculate blocks, mortar and cost for a wall. Enter wall length, height and block size to get block quantity, mortar bags and a local cost estimate.",
   },
@@ -642,7 +642,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     slug: "septic-sizing-calculator",
     seoDescription:
       "Work out preliminary septic tank working and total volumes, plus an indicative soakaway absorption area, from explicit local design inputs.",
-    seoTitle: "Septic Tank & Soakaway Size Calculator | FRELUX",
+    seoTitle: "Septic Tank Size Calculator & Soakaway Area | FRELUX",
     title: "Septic & Soakaway Worksheet",
     category: "services",
     audience: "engineers",
@@ -793,7 +793,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "A complete material schedule and cost for the whole structure.",
     eyebrow: "Foundation to roof",
     lede: "Foundation, block walls, structural frame and roof in one estimate, with engineer-ready material schedules and a verified price book behind every rate.",
-    seoTitle: "Building Cost Calculator: Foundation to Roof | FRELUX",
+    seoTitle: "House Construction Cost Calculator: Foundation to Roof",
     seoDescription:
       "Estimate what it costs to build: blocks, concrete, steel, roofing and more from foundation to roof, at local rates. A planning estimate to check locally.",
     to: "/build-to-roof-estimator",
@@ -813,7 +813,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Structural Engineering Calculator",
     lede: "Size a beam, column or slab from its span and load, see the formula behind every number, and check the section you land on. Preliminary sizing only: a licensed structural engineer must verify anything that gets built.",
     eyebrow: "Engineering Tool",
-    seoTitle: "Concrete Calculator: Cement, Sand & Granite for Slabs, Beams",
+    seoTitle: "Concrete & Cement Calculator: Bags, Sand & Granite",
     seoDescription:
       "Calculate concrete volume, mix ratio, cement bags, sand, granite and reinforcement for slabs, beams, columns and lintels. Preliminary, not certified design.",
     to: "/structural-calculator",
@@ -1009,7 +1009,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Lift Traffic",
     lede: "Find out whether the lifts you have drawn will move the morning rush, before the shafts are fixed.",
     seoTitle:
-      "Lift Traffic Calculator: Round Trip Time, Interval and Handling Capacity",
+      "Lift Traffic Calculator: Round Trip Time & Lifts Needed",
     seoDescription:
       "Up-peak lift traffic analysis by the round trip time method: probable stops, highest reversal floor, round trip time, interval, five minute handling capacity, average waiting time and the number of lifts needed.",
     to: "/lift-traffic-calculator",
@@ -1045,7 +1045,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Watts and BTU/h per room with the heat broken down by source, the unit size to buy for each room, total tons of refrigeration, pipe sets and the electrical input at peak.",
     heading: "Air Conditioning Load",
     lede: "What size air conditioner each room needs, worked out from the heat that actually comes in: sun on the walls and glass, outside air, people and appliances.",
-    seoTitle: "Air Conditioning Size Calculator: BTU per Room",
+    seoTitle: "AC BTU Calculator: Air Conditioner Size per Room",
     seoDescription:
       "Room by room cooling load from your own climate data: walls, roof, glass, sun, fresh air, people and equipment, rounded up to the split unit size on sale, with tons and electrical input.",
     to: "/air-conditioning-load-calculator",
@@ -1081,7 +1081,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Beam Analysis",
     lede: "Enter a span and its loads to see the reactions, the shear and moment diagrams and how far the beam sags, with the closed-form expression printed beside each figure.",
     eyebrow: "Structural analysis",
-    seoTitle: "Beam Analysis: Shear, Moment & Deflection | FRELUX",
+    seoTitle: "Beam Calculator: Shear, Moment & Deflection | FRELUX",
     seoDescription:
       "Free beam analysis for simply supported and cantilever spans: reactions, shear force, bending moment and deflection diagrams from the closed-form expressions.",
     to: "/beam-analysis",
@@ -1100,7 +1100,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     to: "/concrete-takeoff-calculator",
     benefit: "Free quantity takeoff",
     seoTitle:
-      "Concrete Slab Quantity Calculator: Cement, Sand and Aggregate | FRELUX",
+      "Concrete Slab Calculator: Volume, Cement Bags & Aggregate",
     seoDescription:
       "Estimate measured slab concrete volume, cement bags, sand, coarse aggregate and scheduled rebar weight from your own dimensions and mix, with a step by step animated build sequence for slabs, beams, columns and footings.",
     navVisible: true,
@@ -1157,7 +1157,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     lede: "The sheets, trims and fixings for the roof you are covering, counted by the same rules as the whole-building estimate.",
     eyebrow: "Roof covering takeoff",
     seoTitle:
-      "Roofing Sheet Calculator: Long-Span, Stone-Coated, GI and Shingles",
+      "Roofing Calculator: Sheets, Long-Span & Stone-Coated Tiles",
     seoDescription:
       "Calculate roofing sheets, long-span aluminium linear metres, ridge caps, hip caps, roofing screws and fascia for gable, hip and mono-pitch roofs from the plan size and pitch.",
     to: "/roof-covering-calculator",
@@ -1196,7 +1196,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     lede: "The upper floor and the stair that reaches it, designed to your market's codes and measured for the bill.",
     eyebrow: "Upper-floor concrete takeoff",
     seoTitle:
-      "Suspended Slab and Staircase Calculator: Concrete, Rebar, Formwork",
+      "Suspended Slab & Staircase Calculator: Concrete & Rebar",
     seoDescription:
       "Calculate suspended slab thickness, stair risers, goings and waist, then concrete, cement, reinforcement by bar size, formwork and props for upper floors and dog-leg stairs.",
     to: "/suspended-slab-stair-takeoff",
@@ -1348,7 +1348,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Parapet & Concrete Fascia Calculator",
     lede: "Measure a parapet run and the fascia below it, then buy the blocks, concrete, steel and formwork it needs, priced at your own supplier rates.",
     seoTitle:
-      "Parapet & Concrete Fascia Calculator: Blocks, Concrete and Steel | FRELUX",
+      "Parapet Wall Calculator: Blocks, Concrete, Steel & Fascia",
     seoDescription:
       "Work out blocks, concrete, cement, sand, aggregate, reinforcement, formwork and coping for a parapet, plus the concrete fascia at the slab edge. Choose blockwork, cast in place or precast and see every quantity with its rule.",
     to: "/parapet-fascia-calculator",
@@ -1536,7 +1536,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Foundation Estimator",
     lede: "Enter your measured concrete volume, wall area, hardcore and formwork. The engine splits concrete into cement, sand and granite with the visible mix ratio and every constant shown, sizes blocks from the blocks-per-m² rule, and prices from the shared material database. Estimation only: not foundation design.",
     seoTitle:
-      "Foundation Estimator: Concrete Mix, Blocks, Hardcore & Formwork | FRELUX",
+      "Foundation Cost Estimator: Concrete, Blocks & Hardcore",
     seoDescription:
       "Deterministic foundation material estimation: enter your measured concrete volume, wall area, hardcore and formwork and get cement, sand, granite, blocks and formwork quantities with the mix ratio, dry factor and every step shown. Estimation only: not foundation design.",
     to: "/foundation",
@@ -1592,7 +1592,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Electrical Wiring Estimator",
     lede: "Enter your point counts and estimated average cable runs. The engine sizes each cable category separately, counts circuits and accessories from your inputs, and shows every step of the calculation. Estimation only: not professional electrical design.",
     seoTitle:
-      "Electrical Wiring Estimator: Cables, Conduit, Breakers & Boards | FRELUX",
+      "Electrical Wiring Calculator: Cable, Conduit & Breakers",
     seoDescription:
       "Deterministic electrical material estimation: enter your lighting points, socket points and average cable runs and get separate cable, conduit, junction box, breaker and accessory quantities with a full calculation breakdown. Estimation only: not electrical design.",
     to: "/electrical",
@@ -1610,7 +1610,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Plumbing Estimator",
     lede: "Enter your fixture counts and the total pipe run you measured for each category. The engine sizes each pipe category separately, applies the visible waste and fitting allowances, and shows every step. Estimation only: not professional plumbing design.",
     seoTitle:
-      "Plumbing Estimator: Pipes, Fittings, Valves & Connection Kits | FRELUX",
+      "Plumbing Materials Estimator: Pipes, Fittings & Valves",
     seoDescription:
       "Deterministic plumbing material estimation: enter fixture counts and your measured pipe runs and get separate pipe, fitting, valve and connection-kit quantities with a full calculation breakdown. Estimation only: not plumbing design.",
     to: "/plumbing",
@@ -1627,7 +1627,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Panel count, battery bank, inverter size and total cost.",
     heading: "Solar/PV Roofing Estimator",
     lede: "A complete solar installation estimate from sourced data: fit panels to your roof or size the array for your daily energy target, then get every material quantity: rails, clamps, connectors, DC/AC cabling, breakers, surge protection, earthing, batteries: with configured prices. Nothing is guessed, and unpriced components are reported honestly.",
-    seoTitle: "Solar/PV Roofing Estimator: Full Material Takeoff | FRELUX",
+    seoTitle: "Solar Panel Calculator: Panels, Inverter & Battery | FRELUX",
     seoDescription:
       "Plan a complete solar installation: panels that fit your roof or sized for your energy target, daily energy yield, inverter and strings, and every material quantity: rails, clamps, connectors, cabling, breakers, surge protection, earthing, batteries: with sourced prices. Nothing is guessed.",
     to: "/solar-pv-estimator",
@@ -1647,7 +1647,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Generator & Power Backup Estimator",
     lede: "Choose your generator bracket from your own load assessment and give the measured cable run. The engine lists generator units, ATS, battery and cable with waste visible, and prices from the shared material database. It never sizes the generator: estimation only, not an installation design.",
     seoTitle:
-      "Backup Power Estimator: Generator, ATS, Battery & Cable | FRELUX",
+      "Backup Power Estimator: Generator, ATS, Batteries & Cable",
     seoDescription:
       "Deterministic backup power material estimation: choose your generator bracket from your own load assessment, give the measured cable run, and get generator, ATS, battery and cable quantities with waste shown. The engine never sizes the generator: estimation only, not an installation design.",
     to: "/generator",
@@ -1664,7 +1664,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Comfort score and practical cooling recommendations.",
     heading: "Heat Comfort: Finish Choice & Indoor Heat",
     lede: "Brighter finishes reflect more solar energy and keep a space cooler. Compare two finishes on a roof or wall and see the honest difference in absorbed heat: computed only from sourced reflectance factors, never a guess.",
-    seoTitle: "Heat Comfort: Finish Choice & Indoor Heat | FRELUX",
+    seoTitle: "Heat Comfort Calculator: Compare Finishes by Reflectance",
     seoDescription:
       "Compare how two finishes affect indoor heat comfort using configured solar reflectance data. Every number comes from a sourced factor: never a guess.",
     to: "/heat-comfort",
@@ -1720,7 +1720,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     lede: "Choose your project location. FRELUX reads measured climate normals for that coordinate — rainfall, humidity, UV, frost, salt air — and explains which material properties belong on that site, and why.",
     eyebrow: "Climate intelligence",
     seoTitle:
-      "Climate-Responsive Material Advisor: Materials for Your Site's Climate | FRELUX",
+      "Building Materials by Climate: Rain, UV, Salt & Frost",
     seoDescription:
       "Pick your project location and get construction material guidance for its real climate: rainfall, humidity, UV, coastal exposure and frost. Exterior paints, waterproofing, roofing, tiles, concrete exposure classes, steel protection, insulation and drainage.",
     to: "/material-advisor",
@@ -2008,7 +2008,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Building Photo Estimator",
     eyebrow: "Photo takeoff",
     lede: "Upload site photos, extract the measurements, then let the deterministic engine price the work.",
-    seoTitle: "AI Photo Estimator, AI-Assisted Preliminary Estimation | FRELUX",
+    seoTitle: "AI Construction Cost Estimator from a Photo | FRELUX",
     seoDescription:
       "Upload a photo of any building for AI-assisted preliminary construction estimation. AI analyzes visible features to suggest dimensions and materials. Results are preliminary, verify with actual drawings and a qualified professional.",
     to: "/image-estimator",
@@ -2066,7 +2066,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Counter-Vision",
     lede: "Photograph your stacked materials and the engine counts what is visible. It tells you honestly when it cannot count: it never guesses a number.",
     seoTitle:
-      "Photo Counter: Count Cement Bags, Tiles & Blocks From a Photo | FRELUX",
+      "Photo Counter: Count Cement Bags, Blocks & Tiles | FRELUX",
     seoDescription:
       "Photograph a stack of cement bags, tiles, blocks or paint buckets and Counter-Vision counts what is visible. Honest verdicts only: if the photo can't be counted reliably, it says so: it never guesses.",
     to: "/count-vision",
@@ -2100,7 +2100,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     // The menu calls this a preview; the page is a before and after tool, and
     // its own heading says so.
     heading: "AI Before & After Preview",
-    seoTitle: "Color Preview Tool",
+    seoTitle: "Paint Color Visualizer: Preview Colors in a Room | FRELUX",
     lede: "Upload a photo of your room and see how different paint colors would transform it.",
     to: "/color-preview",
     navVisible: false,
@@ -2132,7 +2132,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "The same estimate recalculated with current prices.",
     heading: "Estimate Refresh: Current Cost Today",
     lede: "Inflation-proof estimating: your saved estimates snapshot the prices they were quoted at. Pick one and see what it would cost today: line by line, with every missing price flagged, never guessed.",
-    seoTitle: "Estimate Refresh: Current Cost Today | FRELUX",
+    seoTitle: "Estimate Refresh: Update Old Estimates to Today's Prices",
     seoDescription:
       "Refresh a saved estimate against today's prices. Old quotes stay honest: see exactly what changed and what has no current price, never a guess.",
     to: "/estimate-refresh",
@@ -2206,7 +2206,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Site records that sync to your FRELUX projects when back online.",
     heading: "Field Sync",
     lede: "Record site work with no network. Your captures queue on this device and sync when connectivity returns: honestly, one by one.",
-    seoTitle: "Field Sync: Capture Site Work Offline | FRELUX",
+    seoTitle: "Offline Site Data Capture: Measurements & Notes | FRELUX",
     seoDescription:
       "Record measurements, materials and progress notes on site with no network. They queue on your device and sync when you're back online: nothing is lost, nothing is invented.",
     to: "/field-sync",
@@ -2299,7 +2299,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Mobilisation Cost",
     lede: "Transport is arithmetic; establishment is a judgement. The two are kept apart so the estimator can defend each.",
     eyebrow: "Preliminaries",
-    seoTitle: "Mobilisation Cost Calculator: Transport and Site Establishment",
+    seoTitle: "Mobilisation Cost Calculator: Haulage & Site Setup",
     seoDescription:
       "Mobilisation cost from haulage distance, trips and cost per kilometre, plus a site establishment allowance as a percentage of the contract sum with a floor.",
     to: "/mobilisation",
@@ -2319,7 +2319,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     lede: "Only the time-related items move when the programme moves. Costing them separately is what makes a preliminaries figure defensible.",
     eyebrow: "Preliminaries",
     seoTitle:
-      "Preliminaries Calculator: Site Staff, Facilities, Insurance and Bonds",
+      "Preliminaries Calculator: Site Staff, Facilities & Bonds",
     seoDescription:
       "Build up preliminaries from a programme instead of a lump percentage: site staff and facilities by the week, plant standing, insurance and bond as a share of the works, and a handover allowance.",
     to: "/preliminaries",
