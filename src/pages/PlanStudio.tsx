@@ -35,6 +35,10 @@ import {
   Footprints,
   DoorOpen,
   Download,
+  FileImage,
+  FileText,
+  RotateCw,
+  Sofa,
   LandPlot,
   Magnet,
   PencilRuler,
@@ -138,6 +142,36 @@ import {
   openingDefaultsForMarket,
   type OpeningCategory,
 } from "@/lib/estimation/openings";
+import {
+  MAX_PANES,
+  openingStyleOf,
+  panesOf,
+  styleHasPaneChoice,
+  styleOptionsFor,
+  widthForStyleChange,
+  type OpeningStyle,
+} from "@/lib/plans/opening-styles";
+import {
+  FURNITURE_CATALOGUE,
+  FURNITURE_GROUP_LABELS,
+  addFurniture,
+  carryFurnitureWithRoom,
+  duplicateFurniture,
+  furnitureIssues,
+  furnitureLabelFor,
+  furnitureName,
+  furnitureOf,
+  furnitureRotation,
+  moveFurniture,
+  nudgeFurniture,
+  removeFurniture,
+  rotateFurniture,
+  updateFurniture,
+  withoutRoomFurniture,
+  type FurnitureGroup,
+  type FurnitureKind,
+} from "@/lib/plans/furniture";
+import { planSheet, planSheets, sheetFileName } from "@/lib/plans/plan-sheet";
 import {
   accountLibraryAvailable,
   deleteAccountPreset,
@@ -379,6 +413,13 @@ export default function PlanStudio() {
    * comes near, and openings hold the corners and middle of their wall.
    */
   const [magnet, setMagnet] = useState(true);
+  /** The piece of furniture chosen on the board, if any. */
+  const [selectedFurnitureId, setSelectedFurnitureId] = useState<string | null>(
+    null,
+  );
+  const [exporting, setExporting] = useState<"png" | "pdf" | null>(null);
+  const [furnitureGroup, setFurnitureGroup] =
+    useState<FurnitureGroup>("bedroom");
   const [boardSize, setBoardSize] = useState<BoardSize>(storedBoardSize);
   /**
    * A move is taken as the board gives it, to the millimetre.
@@ -516,6 +557,16 @@ export default function PlanStudio() {
   const settled = useDeferredValue(document);
   const measures = useMemo(() => measuresOf(document), [document]);
   const floors = useMemo(() => floorCount(document), [document]);
+  const selectedFurniture = useMemo(
+    () =>
+      furnitureOf(document).find((item) => item.id === selectedFurnitureId) ??
+      null,
+    [document, selectedFurnitureId],
+  );
+  const furnitureWarnings = useMemo(
+    () => furnitureIssues(document, marketCode),
+    [document, marketCode],
+  );
   const floorMeasures = useMemo(
     () => measuresOfFloor(document, floor),
     [document, floor],
@@ -780,6 +831,59 @@ export default function PlanStudio() {
     setStatus("Exported the preset as JSON.");
   };
 
+  /** Lengths and areas on the printed sheet, in the visitor's units. */
+  const sheetUnits = () =>
+    getStoredUnitSystem() === "imperial"
+      ? { formatLength: lengthReadout, formatArea: areaReadout }
+      : {};
+  const sheetDate = () =>
+    new Date().toLocaleDateString(undefined, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+
+  const exportSheet = async (kind: "png" | "pdf") => {
+    if (exporting) return;
+    setExporting(kind);
+    try {
+      const { downloadBlob, sheetToPngBlob, sheetsToPdfBlob } =
+        await import("@/lib/plans/plan-export");
+      const options = { marketCode, date: sheetDate(), ...sheetUnits() };
+      if (kind === "png") {
+        const sheet = planSheet(document, { ...options, floor });
+        downloadBlob(
+          await sheetToPngBlob(sheet),
+          sheetFileName(
+            document,
+            floorCount(document) > 1 ? floor : null,
+            "png",
+          ),
+        );
+        setStatus(
+          `Downloaded ${floorCount(document) > 1 ? `floor ${floor + 1}` : "the plan"} as a PNG at 1:${sheet.scale} on ${sheet.paper}.`,
+        );
+      } else {
+        const sheets = planSheets(document, options);
+        downloadBlob(
+          await sheetsToPdfBlob(sheets, { title: document.name }),
+          sheetFileName(document, null, "pdf"),
+        );
+        setStatus(
+          `Downloaded a PDF with ${sheets.length} sheet${sheets.length === 1 ? "" : "s"} on ${sheets[0].paper}. Print at 100% to keep the scale.`,
+        );
+      }
+    } catch (error) {
+      setStatus(
+        error instanceof Error
+          ? `Export failed: ${error.message}`
+          : "Export failed. Try again.",
+      );
+    } finally {
+      setExporting(null);
+    }
+  };
+
   const importJson = async (file: File) => {
     const text = await file.text();
     const parsed = parsePreset(text);
@@ -924,7 +1028,12 @@ export default function PlanStudio() {
       if (!selected) return;
       const grid = presetGridFor(getStoredUnitSystem());
       commit(
-        (current) => nudgeRoom(current, selected.id, dx, dy, grid),
+        (current) =>
+          carryFurnitureWithRoom(
+            current,
+            nudgeRoom(current, selected.id, dx, dy, grid),
+            selected.id,
+          ),
         `nudge:${selected.id}`,
         `move ${roomLabel(selected)}`,
       );
@@ -967,7 +1076,8 @@ export default function PlanStudio() {
   const deleteSelected = useCallback(() => {
     if (!selected) return;
     commit(
-      (current) => removeRoom(current, selected.id),
+      (current) =>
+        removeRoom(withoutRoomFurniture(current, selected.id), selected.id),
       undefined,
       `delete ${roomLabel(selected)}`,
     );
@@ -1197,6 +1307,26 @@ export default function PlanStudio() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent"
             >
               <Download className="h-4 w-4" aria-hidden /> Export JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => void exportSheet("png")}
+              disabled={exporting !== null}
+              aria-busy={exporting === "png"}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-40"
+            >
+              <FileImage className="h-4 w-4" aria-hidden />{" "}
+              {exporting === "png" ? "Exporting…" : "Export PNG"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void exportSheet("pdf")}
+              disabled={exporting !== null}
+              aria-busy={exporting === "pdf"}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-40"
+            >
+              <FileText className="h-4 w-4" aria-hidden />{" "}
+              {exporting === "pdf" ? "Exporting…" : "Export PDF"}
             </button>
             <button
               type="button"
@@ -1448,6 +1578,43 @@ export default function PlanStudio() {
                   <PresetCanvas
                     magnet={magnet}
                     floor={floor}
+                    marketCode={marketCode}
+                    selectedFurnitureId={selectedFurnitureId}
+                    onSelectFurniture={(id) => {
+                      setSelectedFurnitureId(id);
+                      if (id) {
+                        setSelectedId(null);
+                        setSelectedOpeningId(null);
+                      }
+                    }}
+                    onMoveFurniture={(id, x, y) =>
+                      liveEdit(
+                        (current) => moveFurniture(current, id, x, y, 0.001),
+                        "move furniture",
+                      )
+                    }
+                    onNudgeFurniture={(id, dx, dy) =>
+                      commit(
+                        (current) => nudgeFurniture(current, id, dx, dy),
+                        `furniture:${id}:nudge`,
+                        "move furniture",
+                      )
+                    }
+                    onRotateFurniture={(id) =>
+                      commit(
+                        (current) => rotateFurniture(current, id),
+                        undefined,
+                        "turn furniture",
+                      )
+                    }
+                    onRemoveFurniture={(id) => {
+                      commit(
+                        (current) => removeFurniture(current, id),
+                        undefined,
+                        "remove furniture",
+                      );
+                      setSelectedFurnitureId(null);
+                    }}
                     selectedOpeningId={selectedOpeningId}
                     onSelectOpening={(roomId, openingId) => {
                       setSelectedId(roomId);
@@ -1467,18 +1634,23 @@ export default function PlanStudio() {
                     onSelect={(roomId) => {
                       setSelectedId(roomId);
                       setSelectedOpeningId(null);
+                      setSelectedFurnitureId(null);
                     }}
                     onDragStart={startLiveEdit}
                     onDragEnd={endLiveEdit}
                     onMoveRoom={(roomId, x, y) =>
                       liveEdit(
                         (current) =>
-                          setRoomRect(
+                          carryFurnitureWithRoom(
                             current,
+                            setRoomRect(
+                              current,
+                              roomId,
+                              { x, y },
+                              MOVE_SNAP_M,
+                              true,
+                            ),
                             roomId,
-                            { x, y },
-                            MOVE_SNAP_M,
-                            true,
                           ),
                         `move ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
                       )
@@ -1575,6 +1747,191 @@ export default function PlanStudio() {
                       </div>
                     }
                   />
+                </div>
+                {/* Furniture: layout only, never priced. Placed in the chosen
+                  room, or in the middle of the floor when none is chosen. */}
+                <div
+                  className="rounded-xl border border-border bg-card p-3"
+                  role="group"
+                  aria-label="Furniture"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <Sofa className="h-3.5 w-3.5" aria-hidden /> Furniture
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Check the layout fits. Furniture is never priced and
+                        does not change any measure.{" "}
+                        {selected
+                          ? `Adds to ${roomLabel(selected)}.`
+                          : "Choose a room first to place it there."}
+                      </p>
+                    </div>
+                    <label className="text-xs">
+                      <span className="sr-only">Furniture group</span>
+                      <select
+                        value={furnitureGroup}
+                        aria-label="Furniture group"
+                        onChange={(event) =>
+                          setFurnitureGroup(
+                            event.target.value as FurnitureGroup,
+                          )
+                        }
+                        className="rounded border border-border bg-background px-2 py-1 text-xs"
+                      >
+                        {(
+                          Object.keys(
+                            FURNITURE_GROUP_LABELS,
+                          ) as FurnitureGroup[]
+                        ).map((group) => (
+                          <option key={group} value={group}>
+                            {FURNITURE_GROUP_LABELS[group]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {FURNITURE_CATALOGUE.filter(
+                      (spec) => spec.group === furnitureGroup,
+                    ).map((spec) => {
+                      const label = furnitureLabelFor(spec.kind, marketCode);
+                      return (
+                        <button
+                          key={spec.kind}
+                          type="button"
+                          aria-label={`Add ${label.toLowerCase()}`}
+                          onClick={() => {
+                            const result = addFurniture(
+                              document,
+                              spec.kind as FurnitureKind,
+                              {
+                                roomId: selected?.id ?? null,
+                                floor,
+                                marketCode,
+                              },
+                            );
+                            commit(
+                              result.document,
+                              undefined,
+                              `add ${label.toLowerCase()}`,
+                            );
+                            setSelectedFurnitureId(result.id);
+                            setStatus(
+                              `Added a ${label.toLowerCase()}${selected ? ` to ${roomLabel(selected)}` : ""}. Drag it, or use the arrow keys and R to turn it.`,
+                            );
+                          }}
+                          className="rounded-full border border-border bg-background px-2 py-0.5 text-[11px] text-foreground transition hover:border-primary/60 hover:bg-primary/10"
+                        >
+                          + {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {selectedFurniture ? (
+                    <div
+                      role="group"
+                      aria-label={`Edit ${furnitureName(selectedFurniture, marketCode)}`}
+                      className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-primary/30 bg-primary/5 p-2 text-xs"
+                    >
+                      <span className="self-center font-semibold text-foreground">
+                        {furnitureName(selectedFurniture, marketCode)}
+                        {furnitureRotation(selectedFurniture)
+                          ? ` · turned ${furnitureRotation(selectedFurniture)}°`
+                          : ""}
+                      </span>
+                      {(
+                        [
+                          ["w", "Width"],
+                          ["h", "Depth"],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <label key={key} className="block w-20">
+                          <span className="text-[10px] uppercase text-muted-foreground">
+                            {label} ({unitLabel})
+                          </span>
+                          <DraftNumberField
+                            min={unitSystem === "imperial" ? 0.7 : 0.2}
+                            max={unitSystem === "imperial" ? 19.6 : 6}
+                            decimals={2}
+                            value={metresToInput(
+                              selectedFurniture[key],
+                              unitSystem,
+                            )}
+                            aria-label={`${label} of ${furnitureName(selectedFurniture, marketCode)}`}
+                            onCommit={(next) =>
+                              commit(
+                                (current) =>
+                                  updateFurniture(
+                                    current,
+                                    selectedFurniture.id,
+                                    { [key]: typedToMetres(next, unitSystem) },
+                                  ),
+                                `furniture:${selectedFurniture.id}:${key}`,
+                                "resize furniture",
+                              )
+                            }
+                            className="w-full rounded border border-border bg-background px-1 py-0.5 text-xs tabular-nums"
+                          />
+                        </label>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          commit(
+                            (current) =>
+                              rotateFurniture(current, selectedFurniture.id),
+                            undefined,
+                            "turn furniture",
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 hover:bg-accent"
+                      >
+                        <RotateCw className="h-3.5 w-3.5" aria-hidden /> Turn
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const result = duplicateFurniture(
+                            document,
+                            selectedFurniture.id,
+                          );
+                          if (!result.id) return;
+                          commit(result.document, undefined, "copy furniture");
+                          setSelectedFurnitureId(result.id);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 hover:bg-accent"
+                      >
+                        <Copy className="h-3.5 w-3.5" aria-hidden /> Copy
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          commit(
+                            (current) =>
+                              removeFurniture(current, selectedFurniture.id),
+                            undefined,
+                            "remove furniture",
+                          );
+                          setSelectedFurnitureId(null);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-red-300 bg-background px-2 py-1 text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden /> Remove
+                      </button>
+                    </div>
+                  ) : null}
+                  {furnitureWarnings.length > 0 ? (
+                    <ul
+                      aria-label="Furniture checks"
+                      className="mt-2 space-y-1 text-xs text-amber-700 dark:text-amber-400"
+                    >
+                      {furnitureWarnings.map((issue, index) => (
+                        <li key={`${issue.code}-${index}`}>{issue.message}</li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </div>
                 {/* The drawing as a solid: the same rooms and openings, seen
                   from above and turned by hand. Off until asked for. */}
@@ -2300,8 +2657,8 @@ export default function PlanStudio() {
                       {roomRotationDeg(selected) !== 0 && (
                         <p className="mt-1 text-xs text-muted-foreground">
                           Turned {Math.round(roomRotationDeg(selected))}°. The
-                          area and the schedule do not change; the outline,
-                          wall runs and openings follow the drawing.
+                          area and the schedule do not change; the outline, wall
+                          runs and openings follow the drawing.
                         </p>
                       )}
                     </div>
@@ -2619,6 +2976,113 @@ export default function PlanStudio() {
                                   </select>
                                 </label>
                               </div>
+                              <div className="grid grid-cols-2 gap-1">
+                                <label className="block">
+                                  <span className="text-[10px] uppercase text-muted-foreground">
+                                    Style
+                                  </span>
+                                  <select
+                                    value={openingStyleOf(opening)}
+                                    aria-label={`Style of ${opening.id}`}
+                                    onChange={(event) => {
+                                      const style = event.target
+                                        .value as OpeningStyle;
+                                      const widthMm = widthForStyleChange(
+                                        opening,
+                                        style,
+                                        marketCode,
+                                        openingDefaultsForMarket(marketCode)[
+                                          opening.category
+                                        ].widthMm,
+                                      );
+                                      commit(
+                                        (current) =>
+                                          updateOpening(
+                                            current,
+                                            selected.id,
+                                            opening.id,
+                                            {
+                                              style,
+                                              widthMm,
+                                              panes: undefined,
+                                            },
+                                          ),
+                                        undefined,
+                                        `make it a ${styleOptionsFor(
+                                          opening.category,
+                                        )
+                                          .find(
+                                            (entry) => entry.value === style,
+                                          )
+                                          ?.label.toLowerCase()}`,
+                                      );
+                                    }}
+                                    className="w-full rounded border border-border bg-background px-1 py-0.5 text-xs"
+                                  >
+                                    {styleOptionsFor(opening.category).map(
+                                      (entry) => (
+                                        <option
+                                          key={entry.value}
+                                          value={entry.value}
+                                        >
+                                          {entry.label}
+                                        </option>
+                                      ),
+                                    )}
+                                  </select>
+                                </label>
+                                {styleHasPaneChoice(opening) ? (
+                                  <label className="block">
+                                    <span className="text-[10px] uppercase text-muted-foreground">
+                                      {opening.category === "window"
+                                        ? "Panes"
+                                        : "Leaves"}
+                                    </span>
+                                    <select
+                                      value={panesOf(opening)}
+                                      aria-label={`${opening.category === "window" ? "Panes" : "Leaves"} of ${opening.id}`}
+                                      onChange={(event) =>
+                                        commit(
+                                          (current) =>
+                                            updateOpening(
+                                              current,
+                                              selected.id,
+                                              opening.id,
+                                              {
+                                                panes: Number(
+                                                  event.target.value,
+                                                ),
+                                              },
+                                            ),
+                                          `opening:${opening.id}:panes`,
+                                          "change the panes",
+                                        )
+                                      }
+                                      className="w-full rounded border border-border bg-background px-1 py-0.5 text-xs tabular-nums"
+                                    >
+                                      {Array.from(
+                                        { length: MAX_PANES },
+                                        (_, index) => index + 1,
+                                      )
+                                        .filter(
+                                          (count) =>
+                                            !(
+                                              (openingStyleOf(opening) ===
+                                                "sliding" ||
+                                                openingStyleOf(opening) ===
+                                                  "bifold") &&
+                                              count < 2
+                                            ),
+                                        )
+                                        .map((count) => (
+                                          <option key={count} value={count}>
+                                            {count}
+                                          </option>
+                                        ))}
+                                    </select>
+                                  </label>
+                                ) : null}
+                              </div>
                               {/* Every wall has three places a plan reaches
                                   for, and one click puts the opening on one:
                                   a door centred, a window at a corner. The
@@ -2721,66 +3185,69 @@ export default function PlanStudio() {
                                   </label>
                                 ))}
                               </div>
-                              {opening.category !== "window" && (
-                                <div className="grid grid-cols-2 gap-1">
-                                  <button
-                                    type="button"
-                                    aria-label={`Hinge side of ${opening.id}`}
-                                    onClick={() =>
-                                      commit(
-                                        (current) =>
-                                          updateOpening(
-                                            current,
-                                            selected.id,
-                                            opening.id,
-                                            {
-                                              hinge:
-                                                opening.hinge === "end"
-                                                  ? "start"
-                                                  : "end",
-                                            },
-                                          ),
-                                        undefined,
-                                        "flip door hinge",
-                                      )
-                                    }
-                                    className="rounded border border-border px-1 py-0.5 text-[11px] hover:bg-accent"
-                                  >
-                                    Hinge:{" "}
-                                    {opening.hinge === "end"
-                                      ? "far end"
-                                      : "near end"}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    aria-label={`Swing of ${opening.id}`}
-                                    onClick={() =>
-                                      commit(
-                                        (current) =>
-                                          updateOpening(
-                                            current,
-                                            selected.id,
-                                            opening.id,
-                                            {
-                                              swing:
-                                                opening.swing === "out"
-                                                  ? "in"
-                                                  : "out",
-                                            },
-                                          ),
-                                        undefined,
-                                        "flip door swing",
-                                      )
-                                    }
-                                    className="rounded border border-border px-1 py-0.5 text-[11px] hover:bg-accent"
-                                  >
-                                    Opens{" "}
-                                    {opening.swing === "out"
-                                      ? "outward"
-                                      : "inward"}
-                                  </button>
-                                </div>
-                              )}
+                              {opening.category !== "window" &&
+                                ["single", "double", "bifold"].includes(
+                                  openingStyleOf(opening),
+                                ) && (
+                                  <div className="grid grid-cols-2 gap-1">
+                                    <button
+                                      type="button"
+                                      aria-label={`Hinge side of ${opening.id}`}
+                                      onClick={() =>
+                                        commit(
+                                          (current) =>
+                                            updateOpening(
+                                              current,
+                                              selected.id,
+                                              opening.id,
+                                              {
+                                                hinge:
+                                                  opening.hinge === "end"
+                                                    ? "start"
+                                                    : "end",
+                                              },
+                                            ),
+                                          undefined,
+                                          "flip door hinge",
+                                        )
+                                      }
+                                      className="rounded border border-border px-1 py-0.5 text-[11px] hover:bg-accent"
+                                    >
+                                      Hinge:{" "}
+                                      {opening.hinge === "end"
+                                        ? "far end"
+                                        : "near end"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label={`Swing of ${opening.id}`}
+                                      onClick={() =>
+                                        commit(
+                                          (current) =>
+                                            updateOpening(
+                                              current,
+                                              selected.id,
+                                              opening.id,
+                                              {
+                                                swing:
+                                                  opening.swing === "out"
+                                                    ? "in"
+                                                    : "out",
+                                              },
+                                            ),
+                                          undefined,
+                                          "flip door swing",
+                                        )
+                                      }
+                                      className="rounded border border-border px-1 py-0.5 text-[11px] hover:bg-accent"
+                                    >
+                                      Opens{" "}
+                                      {opening.swing === "out"
+                                        ? "outward"
+                                        : "inward"}
+                                    </button>
+                                  </div>
+                                )}
                             </li>
                           ))}
                         </ul>

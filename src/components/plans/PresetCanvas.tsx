@@ -57,10 +57,18 @@ import {
   placeSegmentHandle,
 } from "@/lib/plans/board-handles";
 import {
-  doorGeometry,
   openingLine,
+  openingMarks,
   stairTreads,
+  type OpeningMark,
 } from "@/lib/plans/preset-marks";
+import {
+  furnitureName,
+  furnitureOnFloor,
+  furnitureRotation,
+  furnitureSymbol,
+  type PresetFurniture,
+} from "@/lib/plans/furniture";
 import {
   snapOpeningOffset,
   snapToNeighbours,
@@ -104,8 +112,18 @@ function snapDelta(value: number, grid = PRESET_GRID_M): number {
 
 interface DragState {
   /** "page" scrolls the page: a finger on the empty board at full view. */
-  kind: "room" | "resize" | "segment" | "pan" | "opening" | "page" | "rotate";
+  kind:
+    | "room"
+    | "resize"
+    | "segment"
+    | "pan"
+    | "opening"
+    | "page"
+    | "rotate"
+    | "furniture";
   roomId?: string;
+  /** The piece of furniture being moved. */
+  furnitureId?: string;
   /** The opening being slid along its wall. */
   openingId?: string;
   /** Its offset when picked up, mm. */
@@ -186,7 +204,35 @@ export interface PresetCanvasProps {
    * off for a drawing that has to be nudged freehand.
    */
   magnet?: boolean;
+  /**
+   * Furniture on the board: drawn on top of the rooms, chosen with a click,
+   * dragged to move, and moved, turned or removed from the keyboard. Layout
+   * only; it never changes a measure.
+   */
+  selectedFurnitureId?: string | null;
+  onSelectFurniture?: (id: string | null) => void;
+  onMoveFurniture?: (id: string, x: number, y: number) => void;
+  onNudgeFurniture?: (id: string, dx: number, dy: number) => void;
+  onRotateFurniture?: (id: string) => void;
+  onRemoveFurniture?: (id: string) => void;
+  /** Market, for the bed names a North American visitor knows. */
+  marketCode?: string | null;
 }
+
+/** Stroke weight of each part of a door or window, in plan metres. */
+const MARK_WEIGHT: Partial<Record<OpeningMark["role"], number>> = {
+  frame: 0.05,
+  jamb: 0.04,
+  pane: 0.03,
+  glass: 0.02,
+  sash: 0.04,
+  louvre: 0.015,
+  leaf: 0.04,
+  swing: 0.02,
+  panel: 0.05,
+  pocket: 0.02,
+  head: 0.02,
+};
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 8;
@@ -215,6 +261,13 @@ export function PresetCanvas({
   overlay,
   magnet = true,
   onRotateRoom,
+  selectedFurnitureId = null,
+  onSelectFurniture,
+  onMoveFurniture,
+  onNudgeFurniture,
+  onRotateFurniture,
+  onRemoveFurniture,
+  marketCode,
 }: PresetCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -266,6 +319,10 @@ export function PresetCanvas({
   const rooms = useMemo(
     () => preset.rooms.filter((room) => floorOf(room) === floor),
     [preset.rooms, floor],
+  );
+  const furniture = useMemo(
+    () => furnitureOnFloor(preset, floor),
+    [preset, floor],
   );
   const measures = useMemo(
     () => measuresOfFloor(preset, floor),
@@ -537,6 +594,27 @@ export function PresetCanvas({
     });
   };
 
+  const beginFurnitureDrag = (
+    event: React.PointerEvent,
+    item: PresetFurniture,
+  ) => {
+    event.stopPropagation();
+    onSelectFurniture?.(item.id);
+    if (!onMoveFurniture) return;
+    (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+    const frame = captureFrame();
+    const point = toPlan(event.clientX, event.clientY, frame);
+    onDragStart?.();
+    setDrag({
+      kind: "furniture",
+      furnitureId: item.id,
+      originX: point.x,
+      originY: point.y,
+      start: { x: item.x, y: item.y, w: item.w, h: item.h },
+      frame,
+    });
+  };
+
   const beginSegmentDrag = (
     event: React.PointerEvent,
     segment: OutlineSegment,
@@ -696,6 +774,16 @@ export function PresetCanvas({
       return;
     }
     const point = toPlan(event.clientX, event.clientY, drag.frame);
+
+    if (drag.kind === "furniture" && drag.furnitureId) {
+      // From where it was picked up, on the 50 mm grid, like a room.
+      onMoveFurniture?.(
+        drag.furnitureId,
+        drag.start.x + snapDelta(point.x - drag.originX),
+        drag.start.y + snapDelta(point.y - drag.originY),
+      );
+      return;
+    }
 
     if (drag.kind === "room" && drag.roomId) {
       // Always measured from where the room was picked up, never from the
@@ -1044,7 +1132,8 @@ export function PresetCanvas({
                     // Turning a room has to be possible without a pointer: the
                     // same two steps the handle offers, on the arrow keys.
                     event.preventDefault();
-                    const step = (event.shiftKey ? 15 : 1) *
+                    const step =
+                      (event.shiftKey ? 15 : 1) *
                       (event.key === "ArrowRight" ? 1 : -1);
                     onDragStart?.();
                     onRotateRoom(room.id, roomRotationDeg(room) + step);
@@ -1080,7 +1169,12 @@ export function PresetCanvas({
                     stroke="#0f766e"
                     strokeWidth={0.05}
                   />
-                  <circle cx={centre.x} cy={room.y - 0.62} r={0.05} fill="#0f766e" />
+                  <circle
+                    cx={centre.x}
+                    cy={room.y - 0.62}
+                    r={0.05}
+                    fill="#0f766e"
+                  />
                 </g>
               )}
               {room.spaceType === "staircase" &&
@@ -1161,6 +1255,7 @@ export function PresetCanvas({
                     aria-pressed={chosen}
                     className="cursor-pointer"
                     data-opening-id={opening.id}
+                    data-category={opening.category}
                     style={{
                       outline: "none",
                       ...(onMoveOpening
@@ -1196,58 +1291,52 @@ export function PresetCanvas({
                       strokeWidth={0.14}
                       className="dark:stroke-slate-950"
                     />
-                    {isWindow ? (
-                      <>
+                    {/* Drawn in its style: the same marks the printed
+                        sheet uses, so the board and the print agree. */}
+                    {openingMarks(room, opening).map((mark, index) => {
+                      const colour = chosen
+                        ? "#b45309"
+                        : isWindow
+                          ? "#0284c7"
+                          : "#7c3aed";
+                      const width = MARK_WEIGHT[mark.role] ?? 0.02;
+                      const tag = {
+                        "data-mark": mark.role,
+                        ...(mark.role === "leaf"
+                          ? { "data-door-leaf": true }
+                          : {}),
+                        ...(mark.role === "swing"
+                          ? { "data-door-swing": opening.swing ?? "in" }
+                          : {}),
+                      };
+                      return mark.type === "line" ? (
                         <line
-                          {...line}
-                          stroke={chosen ? "#b45309" : "#0284c7"}
-                          strokeWidth={0.05}
-                        />
-                        <line
-                          x1={line.x1}
-                          y1={line.y1}
-                          x2={line.x2}
-                          y2={line.y2}
-                          stroke={chosen ? "#b45309" : "#0284c7"}
-                          strokeWidth={0.05}
-                          transform={
-                            opening.wall === "north" || opening.wall === "south"
-                              ? "translate(0 -0.06)"
-                              : "translate(-0.06 0)"
+                          key={index}
+                          {...tag}
+                          x1={mark.x1}
+                          y1={mark.y1}
+                          x2={mark.x2}
+                          y2={mark.y2}
+                          stroke={colour}
+                          strokeWidth={width}
+                          strokeDasharray={
+                            mark.dashed ? "0.12 0.08" : undefined
                           }
                         />
-                      </>
-                    ) : (
-                      <>
-                        <line
-                          {...line}
-                          stroke={chosen ? "#b45309" : "#7c3aed"}
-                          strokeWidth={0.05}
-                          strokeDasharray="0.12 0.08"
+                      ) : (
+                        <path
+                          key={index}
+                          {...tag}
+                          d={mark.d}
+                          fill="none"
+                          stroke={colour}
+                          strokeWidth={width}
+                          strokeDasharray={
+                            mark.dashed ? "0.12 0.08" : undefined
+                          }
                         />
-                        {(() => {
-                          const door = doorGeometry(room, opening);
-                          const colour = chosen ? "#b45309" : "#7c3aed";
-                          return (
-                            <>
-                              <line
-                                {...door.leaf}
-                                data-door-leaf
-                                stroke={colour}
-                                strokeWidth={0.04}
-                              />
-                              <path
-                                d={door.arc}
-                                data-door-swing={opening.swing ?? "in"}
-                                fill="none"
-                                stroke={colour}
-                                strokeWidth={0.02}
-                              />
-                            </>
-                          );
-                        })()}
-                      </>
-                    )}
+                      );
+                    })}
                     {/* A wide, invisible grip along the opening: the drawn
                         lines are a few pixels thick, and the middle of a door's
                         swing is empty, so without this a door was hard to pick
@@ -1301,6 +1390,119 @@ export function PresetCanvas({
             </g>
           );
         })}
+
+        {/* Furniture, over the rooms: layout only. */}
+        {furniture.length > 0 && (
+          <g data-furniture-layer>
+            {furniture.map((item) => {
+              const chosen = item.id === selectedFurnitureId;
+              const turn = furnitureRotation(item);
+              const name = furnitureName(item, marketCode ?? preset.marketCode);
+              return (
+                <g
+                  key={item.id}
+                  data-furniture-id={item.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={chosen}
+                  aria-label={`${name}, ${formatLength(item.w)} by ${formatLength(item.h)}${turn ? `, turned ${turn}°` : ""}`}
+                  transform={`translate(${item.x + item.w / 2} ${item.y + item.h / 2})${turn ? ` rotate(${turn})` : ""}`}
+                  style={{
+                    outline: "none",
+                    cursor: onMoveFurniture ? "move" : "pointer",
+                  }}
+                  onPointerDown={(event) => beginFurnitureDrag(event, item)}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onSelectFurniture?.(item.id);
+                  }}
+                  onKeyDown={(event) => {
+                    const step = event.shiftKey ? 0.5 : 0.05;
+                    const moves: Record<string, [number, number]> = {
+                      ArrowLeft: [-step, 0],
+                      ArrowRight: [step, 0],
+                      ArrowUp: [0, -step],
+                      ArrowDown: [0, step],
+                    };
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      onSelectFurniture?.(item.id);
+                    } else if (moves[event.key] && onNudgeFurniture) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      onNudgeFurniture(item.id, ...moves[event.key]);
+                    } else if (
+                      (event.key === "r" || event.key === "R") &&
+                      onRotateFurniture
+                    ) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      onRotateFurniture(item.id);
+                    } else if (
+                      (event.key === "Delete" || event.key === "Backspace") &&
+                      onRemoveFurniture
+                    ) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      onRemoveFurniture(item.id);
+                    }
+                  }}
+                >
+                  <title>{name}</title>
+                  <rect
+                    x={-item.w / 2}
+                    y={-item.h / 2}
+                    width={item.w}
+                    height={item.h}
+                    rx={Math.min(0.03, item.w / 6)}
+                    fill="#ffffff"
+                    fillOpacity={0.75}
+                    stroke={chosen ? "#b45309" : "#475569"}
+                    strokeWidth={chosen ? perPixel * 2.5 : perPixel * 1.2}
+                    className="dark:fill-slate-900"
+                  />
+                  <g
+                    fill="none"
+                    stroke={chosen ? "#b45309" : "#64748b"}
+                    strokeWidth={perPixel}
+                    transform={`translate(${-item.w / 2} ${-item.h / 2})`}
+                    className="pointer-events-none"
+                  >
+                    {furnitureSymbol(item).map((shape, index) =>
+                      shape.type === "line" ? (
+                        <line
+                          key={index}
+                          x1={shape.x1}
+                          y1={shape.y1}
+                          x2={shape.x2}
+                          y2={shape.y2}
+                        />
+                      ) : shape.type === "rect" ? (
+                        <rect
+                          key={index}
+                          x={shape.x}
+                          y={shape.y}
+                          width={shape.w}
+                          height={shape.h}
+                          rx={shape.rx}
+                        />
+                      ) : (
+                        <ellipse
+                          key={index}
+                          cx={shape.cx}
+                          cy={shape.cy}
+                          rx={shape.rx}
+                          ry={shape.ry}
+                        />
+                      ),
+                    )}
+                  </g>
+                </g>
+              );
+            })}
+          </g>
+        )}
 
         {/* What the magnet is holding: a dashed line where an edge or centre
             has been made to agree with a neighbour, and a tick through the wall

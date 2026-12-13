@@ -125,9 +125,11 @@ describe("placing and editing furniture", () => {
   });
 
   it("moves, nudges, turns, resizes, renames, copies and removes", () => {
-    let { document, id } = addFurniture(doc([room()]), "armchair", {
+    const added = addFurniture(doc([room()]), "armchair", {
       roomId: "bed",
     });
+    let document = added.document;
+    const id = added.id;
     document = moveFurniture(document, id, 0.52, 0.48);
     expect(document.furniture![0]).toMatchObject({ x: 0.5, y: 0.5 });
     document = nudgeFurniture(document, id, 0.05, 0);
