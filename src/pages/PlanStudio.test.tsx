@@ -111,9 +111,9 @@ describe("Plan Studio", () => {
     try {
       renderStudio();
       fireEvent.click(screen.getByRole("button", { name: /Add room/ }));
-      fireEvent.pointerDown(
-        screen.getAllByText(/× /)[0].closest("g")!.querySelector("rect")!,
-      );
+      // The room as drawn, not the plan-size readout above the board, which
+      // also reads "3.60 m × 3.00 m".
+      fireEvent.pointerDown(document.querySelector("[data-room-id] rect")!);
       const width = screen.getByLabelText("Width (ft)") as HTMLInputElement;
       fireEvent.focus(width);
       fireEvent.change(width, { target: { value: "" } });

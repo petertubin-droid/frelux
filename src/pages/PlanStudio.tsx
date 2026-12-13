@@ -113,7 +113,10 @@ import {
   removeFloor,
   removeOpening,
   removeRoom,
+  OUTDOOR_SPACE_SIZE_M,
+  OUTDOOR_SPACE_TYPES,
   roomOpenings,
+  scaleFloorPlan,
   serializePreset,
   setRoomFloor,
   setRoomRect,
@@ -122,6 +125,7 @@ import {
   updateRoom,
   validatePreset,
   wallsOf,
+  type OutdoorSpaceType,
   type PresetDocument,
   type PresetOpening,
   type PresetPlot,
@@ -248,9 +252,43 @@ const SPACE_TYPES: SpaceType[] = [
   "office",
   "balcony",
   "veranda",
+  "sitout",
+  "terrace",
+  "porch",
   "garage",
   "other",
 ];
+
+/**
+ * How tall the drawing board is drawn. The board is the window onto the plan,
+ * so it has three sizes rather than one: a phone-sized strip while the numbers
+ * are being typed, the standard board for drawing, and a tall board for a plan
+ * that needs the whole footprint in view. The choice is remembered.
+ */
+const BOARD_SIZES = ["compact", "standard", "tall"] as const;
+type BoardSize = (typeof BOARD_SIZES)[number];
+const BOARD_SIZE_LABELS: Record<BoardSize, string> = {
+  compact: "Compact",
+  standard: "Standard",
+  tall: "Tall",
+};
+const BOARD_SIZE_CLASS: Record<BoardSize, string> = {
+  compact: "h-[42svh] min-h-[280px] sm:h-[380px]",
+  standard: "h-[58svh] min-h-[340px] sm:h-[520px]",
+  tall: "h-[76svh] min-h-[440px] sm:h-[720px]",
+};
+const BOARD_SIZE_KEY = "frelux.plan-board-size";
+
+function storedBoardSize(): BoardSize {
+  try {
+    const stored = window.localStorage.getItem(BOARD_SIZE_KEY);
+    return BOARD_SIZES.includes(stored as BoardSize)
+      ? (stored as BoardSize)
+      : "standard";
+  } catch {
+    return "standard";
+  }
+}
 
 interface SavedPreset {
   id: string;
@@ -339,6 +377,7 @@ export default function PlanStudio() {
    * comes near, and openings hold the corners and middle of their wall.
    */
   const [magnet, setMagnet] = useState(true);
+  const [boardSize, setBoardSize] = useState<BoardSize>(storedBoardSize);
   /**
    * A move is taken as the board gives it, to the millimetre.
    *
@@ -490,6 +529,20 @@ export default function PlanStudio() {
   const selectedOpenings = selected ? roomOpenings(selected) : [];
   /** The rooms the drawer lists: the ones on the floor the board is drawing. */
   const roomsOnBoard = document.rooms.filter((room) => floorOf(room) === floor);
+
+  /**
+   * How big the plan on this floor is, corner to corner. It is read from the
+   * rooms rather than stored, so it answers after a drag, a typed size or the
+   * whole-plan scale without anything to keep in step.
+   */
+  const planWidth = roomsOnBoard.length
+    ? Math.max(...roomsOnBoard.map((room) => room.x + room.w)) -
+      Math.min(...roomsOnBoard.map((room) => room.x))
+    : 0;
+  const planDepth = roomsOnBoard.length
+    ? Math.max(...roomsOnBoard.map((room) => room.y + room.h)) -
+      Math.min(...roomsOnBoard.map((room) => room.y))
+    : 0;
 
   /**
    * The same rooms the drawing holds, measured by the engines that price a
@@ -765,6 +818,60 @@ export default function PlanStudio() {
   };
 
   /** Add a room and open it, so it is ready to name and to hang doors on. */
+  /** Remember the board size the visitor works at. */
+  const chooseBoardSize = (size: BoardSize) => {
+    setBoardSize(size);
+    try {
+      window.localStorage.setItem(BOARD_SIZE_KEY, size);
+    } catch {
+      // A private window that refuses storage still gets the bigger board.
+    }
+  };
+
+  /**
+   * Add an outdoor space where the eye is: a sit-out, balcony, veranda,
+   * terrace or porch, at the size that use is normally drawn and open to the
+   * air, so it starts with no doors and no windows. It lands beside the plan
+   * like any new room, ready to be dragged against the wall it opens from.
+   */
+  const addOutdoorSpaceAndSelect = (spaceType: OutdoorSpaceType) => {
+    const size = OUTDOOR_SPACE_SIZE_M[spaceType];
+    const label = SPACE_TYPE_LABELS[spaceType];
+    const next = addRoom(document, {
+      spaceType,
+      floor,
+      name: label,
+      w: size.w,
+      h: size.h,
+      doors: 0,
+      windows: 0,
+    });
+    commit(next, undefined, `add ${label.toLowerCase()}`);
+    const added = next.rooms[next.rooms.length - 1];
+    if (added) {
+      setSelectedId(added.id);
+      setSelectedOpeningId(null);
+      setStatus(
+        `${label} added at ${lengthReadout(size.w)} × ${lengthReadout(size.h)}. Drag it against the wall it opens from, then resize it like any other space.`,
+      );
+    }
+  };
+
+  /**
+   * Resize the whole plan on this floor, as a drawing is resized when the plot
+   * or the brief changes. Rooms keep their shape and their places relative to
+   * each other; a door stays the width a door is.
+   */
+  const scalePlan = (factor: number) => {
+    const percent = Math.round((factor - 1) * 100);
+    commit(
+      (current) =>
+        scaleFloorPlan(current, floor, factor, presetGridFor(unitSystem)),
+      undefined,
+      `${percent > 0 ? "enlarge" : "shrink"} the plan on floor ${floor + 1} by ${Math.abs(percent)}%`,
+    );
+  };
+
   const addRoomAndSelect = () => {
     // On the floor being drawn: a room added while looking at the first floor
     // must not land on the ground floor where nobody can see it.
@@ -1000,6 +1107,26 @@ export default function PlanStudio() {
             >
               <Footprints className="h-4 w-4" aria-hidden /> Add staircase
             </button>
+            {/* The spaces outside the walls, one press each: a sit-out or a
+                balcony is what most plans need next, and finding the use in a
+                list after adding a room is two steps for one thought. */}
+            <div
+              role="group"
+              aria-label="Add an outdoor space"
+              className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-background/60 p-1"
+            >
+              {OUTDOOR_SPACE_TYPES.map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => addOutdoorSpaceAndSelect(type)}
+                  aria-label={`Add a ${SPACE_TYPE_LABELS[type].toLowerCase()}`}
+                  className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+                >
+                  + {SPACE_TYPE_LABELS[type]}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => {
@@ -1213,6 +1340,71 @@ export default function PlanStudio() {
                   )}
                 </div>
 
+                {/* The board is the window onto the plan and the plan itself
+                    has a size, so both are adjustable here: the whole floor can
+                    be scaled when the plot or the brief changes, and the board
+                    can be made taller while a large footprint is drawn. */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    role="group"
+                    aria-label="Size of the plan on this floor"
+                    className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-background/60 px-2 py-1"
+                  >
+                    <span className="text-xs text-muted-foreground">Plan</span>
+                    <span
+                      data-testid="plan-size"
+                      className="text-xs font-semibold tabular-nums text-foreground"
+                    >
+                      {roomsOnBoard.length
+                        ? `${lengthReadout(planWidth)} × ${lengthReadout(planDepth)}`
+                        : "empty"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => scalePlan(0.9)}
+                      disabled={roomsOnBoard.length === 0}
+                      aria-label="Make the plan 10% smaller"
+                      title="Scale this floor to 90%"
+                      className="rounded-md border border-border px-1.5 py-0.5 text-xs font-medium hover:bg-accent disabled:opacity-40"
+                    >
+                      −10%
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scalePlan(1.1)}
+                      disabled={roomsOnBoard.length === 0}
+                      aria-label="Make the plan 10% larger"
+                      title="Scale this floor to 110%"
+                      className="rounded-md border border-border px-1.5 py-0.5 text-xs font-medium hover:bg-accent disabled:opacity-40"
+                    >
+                      +10%
+                    </button>
+                  </div>
+                  <div
+                    role="group"
+                    aria-label="Size of the drawing board"
+                    className="flex items-center gap-1 rounded-lg border border-border bg-background/60 px-2 py-1"
+                  >
+                    <span className="text-xs text-muted-foreground">Board</span>
+                    {BOARD_SIZES.map((size) => (
+                      <button
+                        key={size}
+                        type="button"
+                        aria-pressed={boardSize === size}
+                        aria-label={`${BOARD_SIZE_LABELS[size]} board`}
+                        onClick={() => chooseBoardSize(size)}
+                        className={`rounded-md px-1.5 py-0.5 text-xs font-medium ${
+                          boardSize === size
+                            ? "bg-primary/10 text-foreground"
+                            : "text-muted-foreground hover:bg-accent"
+                        }`}
+                      >
+                        {BOARD_SIZE_LABELS[size]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 {/* Rooms as chips. On a phone the board is small and a room can
                     be a few millimetres of glass, so choosing one by name is the
                     reliable way in, and the shortest route to that room's
@@ -1248,7 +1440,8 @@ export default function PlanStudio() {
                 <div
                   ref={boardRef}
                   onKeyDown={onBoardKeyDown}
-                  className="h-[58svh] min-h-[340px] overflow-hidden rounded-lg border border-border bg-white sm:h-[520px] dark:bg-slate-950"
+                  data-board-size={boardSize}
+                  className={`${BOARD_SIZE_CLASS[boardSize]} overflow-hidden rounded-lg border border-border bg-white dark:bg-slate-950`}
                 >
                   <PresetCanvas
                     magnet={magnet}

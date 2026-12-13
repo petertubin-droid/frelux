@@ -50,7 +50,43 @@ const SERVICE_SPACE_TYPES = new Set([
   "staircase",
   "balcony",
   "veranda",
+  "sitout",
+  "terrace",
+  "porch",
 ]);
+
+/**
+ * The spaces that sit outside the walls: a sit-out, balcony, veranda, terrace
+ * or porch. They are drawn and costed like any other space, but they are open
+ * to the air, so a new one starts with no doors and no windows and is placed
+ * against the wall it opens from rather than in the middle of the plan.
+ */
+export const OUTDOOR_SPACE_TYPES = [
+  "balcony",
+  "veranda",
+  "sitout",
+  "terrace",
+  "porch",
+] as const;
+
+export type OutdoorSpaceType = (typeof OUTDOOR_SPACE_TYPES)[number];
+
+/**
+ * The size each outdoor space is drawn at before anyone edits it: a sit-out or
+ * balcony is a strip along a wall, a veranda is a deeper strip, a terrace is a
+ * patch of roof and a porch is the width of a front door with room to stand.
+ * All of them are editable the moment they are placed.
+ */
+export const OUTDOOR_SPACE_SIZE_M: Record<
+  OutdoorSpaceType,
+  { w: number; h: number }
+> = {
+  balcony: { w: 3.0, h: 1.2 },
+  veranda: { w: 3.0, h: 1.8 },
+  sitout: { w: 3.0, h: 1.5 },
+  terrace: { w: 4.0, h: 3.0 },
+  porch: { w: 2.0, h: 1.5 },
+};
 
 /** The narrowest side this room may have, from what it is used for. */
 export function minSideForRoom(room: { spaceType?: string }): number {
@@ -504,6 +540,75 @@ export function snapToGrid(value: number, grid = PRESET_GRID_M): number {
   if (!Number.isFinite(value)) return 0;
   const snapped = Math.round(value / grid) * grid;
   return Math.max(0, Math.round(snapped * 1000) / 1000);
+}
+
+/**
+ * Resize a whole floor's plan by a factor.
+ *
+ * A drawing is resized as a whole when the plot is bigger or the brief changes,
+ * so every room's place and size on that floor scale together and the plan
+ * keeps its shape. Every opening keeps its share of the wall it sits on, because
+ * a door that was in the middle of a wall is still in the middle of it; door and
+ * window widths do not scale, because a 900 mm door stays a 900 mm door in a
+ * bigger house, so an opening that no longer fits is held at the end of what is
+ * left of its wall.
+ *
+ * Other floors are left alone, and so are the plot, the wall thicknesses, the
+ * ceilings and the room names. A factor that is not a positive number, or one
+ * that would leave the plan as it is, returns the document unchanged, so a
+ * caller can commit it without adding an undo step that does nothing.
+ */
+export function scaleFloorPlan(
+  document: PresetDocument,
+  floor: number,
+  factor: number,
+  grid = PRESET_GRID_M,
+): PresetDocument {
+  if (!Number.isFinite(factor) || factor <= 0) return document;
+  const scale = Math.round(factor * 1000) / 1000;
+  if (scale === 1) return document;
+  const onFloor = (room: PresetRoom) =>
+    Math.max(0, Math.trunc(room.floor ?? 0)) === floor;
+  if (!document.rooms.some(onFloor)) return document;
+  return {
+    ...document,
+    rooms: document.rooms.map((room) => {
+      if (!onFloor(room)) return room;
+      const smallest = minSideForRoom(room);
+      const w = snapToGrid(
+        Math.min(PRESET_MAX_ROOM_M, Math.max(smallest, room.w * scale)),
+        grid,
+      );
+      const h = snapToGrid(
+        Math.min(PRESET_MAX_ROOM_M, Math.max(smallest, room.h * scale)),
+        grid,
+      );
+      const scaled: PresetRoom = {
+        ...room,
+        x: snapToGrid(Math.max(0, room.x * scale), grid),
+        y: snapToGrid(Math.max(0, room.y * scale), grid),
+        w,
+        h,
+      };
+      const openings = roomOpenings(room);
+      if (!openings.length) return scaled;
+      return {
+        ...scaled,
+        openings: openings.map((opening) => {
+          const wallMm = wallLengthM(scaled, opening.wall) * 1000;
+          return {
+            ...opening,
+            offsetMm: Math.round(
+              Math.min(
+                Math.max(0, opening.offsetMm * scale),
+                Math.max(0, wallMm - opening.widthMm),
+              ),
+            ),
+          };
+        }),
+      };
+    }),
+  };
 }
 
 const clean = (value: number) => Math.round(value * 1000) / 1000;

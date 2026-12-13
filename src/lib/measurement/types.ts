@@ -18,97 +18,110 @@
  * Calculation results are stored SEPARATELY (spec section 32).
  */
 
-import type { LengthUnit, CalculatorContext } from './units';
+import type { LengthUnit, CalculatorContext } from "./units";
 
 // =========================================================
 // Space Types (spec section 6)
 // =========================================================
 
 export type SpaceType =
-  | 'bedroom'
-  | 'parlour'
-  | 'living_room'
-  | 'dining'
-  | 'kitchen'
-  | 'bathroom'
-  | 'toilet'
-  | 'corridor'
-  | 'store'
-  | 'staircase'
-  | 'office'
-  | 'garage'
-  | 'balcony'
-  | 'veranda'
-  | 'other';
+  | "bedroom"
+  | "parlour"
+  | "living_room"
+  | "dining"
+  | "kitchen"
+  | "bathroom"
+  | "toilet"
+  | "corridor"
+  | "store"
+  | "staircase"
+  | "office"
+  | "garage"
+  | "balcony"
+  | "veranda"
+  | "sitout"
+  | "terrace"
+  | "porch"
+  | "other";
 
 export const SPACE_TYPE_LABELS: Record<SpaceType, string> = {
-  bedroom: 'Bedroom',
-  parlour: 'Parlour',
-  living_room: 'Living Room',
-  dining: 'Dining',
-  kitchen: 'Kitchen',
-  bathroom: 'Bathroom',
-  toilet: 'Toilet',
-  corridor: 'Corridor',
-  store: 'Store',
-  staircase: 'Staircase',
-  office: 'Office',
-  garage: 'Garage',
-  balcony: 'Balcony',
-  veranda: 'Veranda',
-  other: 'Other / Custom',
+  bedroom: "Bedroom",
+  parlour: "Parlour",
+  living_room: "Living Room",
+  dining: "Dining",
+  kitchen: "Kitchen",
+  bathroom: "Bathroom",
+  toilet: "Toilet",
+  corridor: "Corridor",
+  store: "Store",
+  staircase: "Staircase",
+  office: "Office",
+  garage: "Garage",
+  balcony: "Balcony",
+  veranda: "Veranda",
+  sitout: "Sit-out",
+  terrace: "Terrace",
+  porch: "Porch",
+  other: "Other / Custom",
 };
 
 export const DEFAULT_SPACE_TYPES: SpaceType[] = [
-  'bedroom',
-  'parlour',
-  'living_room',
-  'dining',
-  'kitchen',
-  'bathroom',
-  'toilet',
-  'corridor',
-  'store',
-  'staircase',
-  'other',
+  "bedroom",
+  "parlour",
+  "living_room",
+  "dining",
+  "kitchen",
+  "bathroom",
+  "toilet",
+  "corridor",
+  "store",
+  "staircase",
+  "balcony",
+  "veranda",
+  "sitout",
+  "terrace",
+  "porch",
+  "other",
 ];
 
 // =========================================================
 // Surface Types (spec section 9)
 // =========================================================
 
-export type SurfaceType = 'wall' | 'ceiling' | 'floor' | 'exterior' | 'fence' | 'custom';
+export type SurfaceType =
+  "wall" | "ceiling" | "floor" | "exterior" | "fence" | "custom";
 
 export const SURFACE_TYPE_LABELS: Record<SurfaceType, string> = {
-  wall: 'Wall',
-  ceiling: 'Ceiling',
-  floor: 'Floor',
-  exterior: 'Exterior',
-  fence: 'Fence',
-  custom: 'Custom Surface',
+  wall: "Wall",
+  ceiling: "Ceiling",
+  floor: "Floor",
+  exterior: "Exterior",
+  fence: "Fence",
+  custom: "Custom Surface",
 };
 
 // =========================================================
 // Project Types (spec section 34)
 // =========================================================
 
-export type ProjectMode = 'single_room' | 'house_building' | 'exterior' | 'fence' | 'custom_section';
+export type ProjectMode =
+  "single_room" | "house_building" | "exterior" | "fence" | "custom_section";
 
 export const PROJECT_MODE_LABELS: Record<ProjectMode, string> = {
-  single_room: 'Single Room',
-  house_building: 'House / Building',
-  exterior: 'Exterior',
-  fence: 'Fence',
-  custom_section: 'Custom Section',
+  single_room: "Single Room",
+  house_building: "House / Building",
+  exterior: "Exterior",
+  fence: "Fence",
+  custom_section: "Custom Section",
 };
 
 // =========================================================
 // Tile Configuration (spec sections 12–14)
 // =========================================================
 
-export type TileSizeUnit = 'mm' | 'cm' | 'm';
+export type TileSizeUnit = "mm" | "cm" | "m";
 
-export type TilePackagingMethod = 'tiles_per_carton' | 'carton_coverage';
+export type TilePackagingMethod = "tiles_per_carton" | "carton_coverage";
 
 export interface TileConfig {
   /** Tile length in the given tile unit */

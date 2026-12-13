@@ -79,6 +79,12 @@ const FILL: Partial<Record<SpaceType, string>> = {
   office: "rgba(99,102,241,0.12)",
   balcony: "rgba(34,197,94,0.10)",
   veranda: "rgba(34,197,94,0.10)",
+  // The outdoor spaces read as one family: green for the covered ones, amber
+  // for a terrace and teal for a porch, all lighter than a room because they
+  // are open to the air.
+  sitout: "rgba(34,197,94,0.12)",
+  terrace: "rgba(245,158,11,0.10)",
+  porch: "rgba(20,184,166,0.12)",
   other: "rgba(148,163,184,0.12)",
 };
 
