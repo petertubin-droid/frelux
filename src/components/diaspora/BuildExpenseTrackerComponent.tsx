@@ -645,8 +645,7 @@ export default function BuildExpenseTrackerComponent({
                                 <img
                                   src={photo.url}
                                   alt={photo.name}
-                                  className="h-full w-full object-cover"
-                                />
+                                  className="h-full w-full object-cover" decoding="async" loading="lazy" />
                               ) : (
                                 <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary">
                                   <Receipt className="h-4 w-4" />
@@ -991,8 +990,7 @@ export default function BuildExpenseTrackerComponent({
                 <img
                   src={activeReceiptPreview.url}
                   alt={activeReceiptPreview.name}
-                  className="max-h-[70vh] w-auto object-contain rounded"
-                />
+                  className="max-h-[70vh] w-auto object-contain rounded" decoding="async" loading="lazy" />
               ) : (
                 <div className="py-16 text-center text-muted-foreground">
                   <Receipt className="mx-auto h-12 w-12 text-primary/60 mb-2" />

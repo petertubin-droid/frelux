@@ -387,7 +387,7 @@ export default function AdminPlanPresetEditor() {
                 <a href={previewUrl}>Open the PDF</a>
               </object>
             ) : (
-              <img src={previewUrl} alt="Uploaded drawing" className="w-full rounded-md border border-border object-contain" />
+              <img src={previewUrl} alt="Uploaded drawing" className="w-full rounded-md border border-border object-contain" decoding="async" loading="lazy" />
             )
           ) : (
             <p className="text-sm text-muted-foreground">No drawing uploaded yet.</p>

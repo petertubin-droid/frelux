@@ -591,8 +591,7 @@ export default function Colors() {
                         src={c.image_url}
                         alt={c.title}
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        loading="lazy"
-                      />
+                        loading="lazy" decoding="async" />
                       {/* Premium color strip */}
                       <div className="absolute bottom-0 left-0 right-0 flex gap-1 bg-white/95 p-3 backdrop-blur-md dark:bg-background/95">
                         {[

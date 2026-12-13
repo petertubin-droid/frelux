@@ -235,8 +235,7 @@ export default function BtcPayCheckoutModal({
                     src={qrUrl}
                     alt="Bitcoin payment QR code"
                     className="h-48 w-48 rounded-lg shadow-sm"
-                    loading="eager"
-                  />
+                    loading="eager" decoding="async" />
                   <span className="text-[11px] text-muted-foreground mt-2">
                     Scan with a Bitcoin wallet
                   </span>

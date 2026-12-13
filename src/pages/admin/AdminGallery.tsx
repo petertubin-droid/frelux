@@ -166,8 +166,7 @@ export default function AdminGallery() {
                       src={url}
                       alt="Gallery image preview"
                       className="h-20 w-20 rounded-lg object-cover border"
-                      loading="lazy"
-                    />
+                      loading="lazy" decoding="async" />
                   ))}
                 </div>
               )}

@@ -1446,8 +1446,7 @@ function CombinationsTab() {
                     src={item.image_url}
                     alt={item.title}
                     className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                    loading="lazy"
-                  />
+                    loading="lazy" decoding="async" />
                   <div className="absolute right-2 top-2">
                     {!item.is_published ? (
                       <span className="rounded-full bg-black/70 px-2 py-0.5 text-xs font-semibold text-primary-foreground">

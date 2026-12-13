@@ -583,8 +583,7 @@ export default function Messages() {
                           <img
                             src={avatar}
                             alt={name}
-                            className="h-11 w-11 rounded-full border border-border object-cover dark:border-white/10"
-                          />
+                            className="h-11 w-11 rounded-full border border-border object-cover dark:border-white/10" decoding="async" loading="lazy" />
                         ) : (
                           <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">
                             {name.charAt(0).toUpperCase()}
@@ -673,8 +672,7 @@ export default function Messages() {
                         <img
                           src={getAvatarUrl(activeConvo)!}
                           alt={getDisplayName(activeConvo)}
-                          className="h-10 w-10 rounded-full border border-border object-cover dark:border-white/10"
-                        />
+                          className="h-10 w-10 rounded-full border border-border object-cover dark:border-white/10" decoding="async" loading="lazy" />
                       ) : (
                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">
                           {getDisplayName(activeConvo).charAt(0).toUpperCase()}

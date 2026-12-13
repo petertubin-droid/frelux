@@ -58,7 +58,7 @@ export function verifySectionHtml(
     <p>Scan the QR code, or open ${url} and upload this ${esc(documentLabel)} to confirm it has not been altered.</p>
     <p>${fingerprintLine}</p>
   </div>
-  <img class="frelux-verify-qr" data-frelux-verify-qr src="${VERIFY_QR_TOKEN}" alt="FRELUX VERIFY QR code" width="96" height="96" />
+  <img class="frelux-verify-qr" data-frelux-verify-qr src="${VERIFY_QR_TOKEN}" alt="FRELUX VERIFY QR code" width="96" height="96" decoding="async" loading="lazy" />
 </section>
 <style>
   .frelux-verify {
@@ -106,6 +106,6 @@ export async function withVerifyQr(html: string): Promise<string> {
   if (dataUrl) return html.replace(VERIFY_QR_TOKEN, dataUrl);
   // No QR: drop the image and stop telling the reader to scan one.
   return html
-    .replace(/<img class="frelux-verify-qr"[^>]*>/, "")
+    .replace(/<img class="frelux-verify-qr"[^ decoding="async" loading="lazy">]*>/, "")
     .replace("Scan the QR code, or open", "Open");
 }

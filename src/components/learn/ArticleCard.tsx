@@ -16,8 +16,7 @@ export default function ArticleCard({ article }: { article: DbLearnArticle }) {
             src={article.cover_image_url}
             alt={article.title}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
-          />
+            loading="lazy" decoding="async" />
         </div>
       ) : (
         <div className="flex aspect-[16/10] items-center justify-center bg-gradient-to-br from-muted/50 to-primary/5 dark:from-white/5 dark:to-primary/10">

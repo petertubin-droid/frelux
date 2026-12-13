@@ -604,8 +604,7 @@ export default function ProConnectProfile() {
                       src={url}
                       alt={item.title}
                       loading="lazy"
-                      className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                    />
+                      className="h-full w-full object-cover transition-transform group-hover:scale-105" decoding="async" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
                       <p className="absolute bottom-2 left-2 right-2 text-left text-xs font-medium text-primary-foreground">
                         {item.title}

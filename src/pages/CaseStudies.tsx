@@ -155,8 +155,7 @@ export function CaseStudyCard({ view }: { view: CaseStudyView }) {
               src={beforeImage.image_url}
               alt={`Before: ${entry.title}`}
               loading="lazy"
-              className="h-full w-full object-cover"
-            />
+              className="h-full w-full object-cover" decoding="async" />
           ) : (
             <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
               {t("No photo")}
@@ -172,8 +171,7 @@ export function CaseStudyCard({ view }: { view: CaseStudyView }) {
               src={afterImage.image_url}
               alt={`After: ${entry.title}`}
               loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" decoding="async" />
           ) : (
             <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
               {t("No photo")}

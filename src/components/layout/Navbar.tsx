@@ -757,8 +757,7 @@ export default function Navbar() {
                     src={profile.avatar_url}
                     alt="Your profile photo"
                     className="h-8 w-8 rounded-full object-cover ring-1 ring-border/50 dark:ring-white/15"
-                    onError={() => setAvatarError(true)}
-                  />
+                    onError={() => setAvatarError(true)} decoding="async" loading="lazy" />
                 ) : user ? (
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary-deep text-[13px] font-bold text-primary-foreground">
                     {(profile?.full_name?.charAt(0) || (user.email ?? "?"))
@@ -792,8 +791,7 @@ export default function Navbar() {
                               src={profile.avatar_url}
                               alt="Your profile photo"
                               className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-white shadow-md dark:ring-white/15"
-                              onError={() => setAvatarError(true)}
-                            />
+                              onError={() => setAvatarError(true)} decoding="async" loading="lazy" />
                           ) : (
                             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary-deep text-lg font-bold text-primary-foreground shadow-md">
                               {(
@@ -1515,8 +1513,7 @@ export default function Navbar() {
                               src={profile.avatar_url}
                               alt="Your profile photo"
                               className="h-full w-full object-cover"
-                              onError={() => setAvatarError(true)}
-                            />
+                              onError={() => setAvatarError(true)} decoding="async" loading="lazy" />
                           )}
                         </span>
                         <div className="min-w-0 flex-1">

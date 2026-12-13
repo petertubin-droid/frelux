@@ -218,8 +218,7 @@ export default function CaseStudyDetail() {
                   src={img.image_url}
                   alt={img.caption ?? entry.title}
                   loading="lazy"
-                  className="aspect-[4/3] w-full object-cover"
-                />
+                  className="aspect-[4/3] w-full object-cover" decoding="async" />
               </figure>
             ))}
           </div>

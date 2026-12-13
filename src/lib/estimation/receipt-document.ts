@@ -310,14 +310,14 @@ export function buildReceiptDocument(opts: ReceiptShellOptions): string {
     `FLX-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
   const logoSource = opts.branding?.logoUrl || FRELUX_LOGO_DATA_URL;
-  const brandMarkHtml = `<img class="brand-mark" src="${escapeHtml(logoSource)}" alt="${escapeHtml(brandName)}" />`;
+  const brandMarkHtml = `<img class="brand-mark" src="${escapeHtml(logoSource)}" alt="${escapeHtml(brandName)}" decoding="async" loading="lazy" />`;
   // A document with no brand logo of its own gets the FRELUX mark as the faint
   // background; a branded one keeps its wordmark watermark.
   const watermarkHtml = !showWatermark
     ? ""
     : opts.branding?.logoUrl
       ? `<div class="pdf-watermark">${escapeHtml(brandName)}</div>`
-      : `<div class="pdf-watermark pdf-watermark--mark"><img src="${escapeHtml(logoSource)}" alt="" /></div>`;
+      : `<div class="pdf-watermark pdf-watermark--mark"><img src="${escapeHtml(logoSource)}" alt="" decoding="async" loading="lazy" /></div>`;
 
   const footerText = opts.footer ?? DEFAULT_RECEIPT_FOOTER;
   const subHtml = opts.subtitle

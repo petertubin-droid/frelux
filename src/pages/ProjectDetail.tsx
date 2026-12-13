@@ -1369,8 +1369,7 @@ export default function ProjectDetail() {
                           src={att.public_url}
                           alt={att.description || att.file_name}
                           className="aspect-square w-full object-cover transition-transform group-hover:scale-105"
-                          loading="lazy"
-                        />
+                          loading="lazy" decoding="async" />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-2">
                           <span className="text-xs text-primary-foreground truncate max-w-[70%]">
                             {att.file_name}

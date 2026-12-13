@@ -305,8 +305,7 @@ export default function ProConnectMessageModal({
                   <img
                     src={profile.profile_image_url}
                     alt={displayName}
-                    className="h-12 w-12 rounded-full border border-border object-cover shadow-sm dark:border-white/10"
-                  />
+                    className="h-12 w-12 rounded-full border border-border object-cover shadow-sm dark:border-white/10" decoding="async" loading="lazy" />
                 ) : (
                   <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-base font-semibold text-primary">
                     {displayName.charAt(0).toUpperCase()}

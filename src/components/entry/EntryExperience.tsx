@@ -116,7 +116,8 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
           className={`absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-1000 ease-out ${
             bgReady ? "opacity-55" : ""
           }`}
-          loading="lazy"
+          loading="eager"
+          fetchPriority="high"
           decoding="async"
         />
 
@@ -160,8 +161,7 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
               width={512}
               height={315}
               decoding="async"
-              className="h-16 w-auto object-contain sm:h-[72px]"
-            />
+              className="h-16 w-auto object-contain sm:h-[72px]" loading="lazy" />
           </div>
 
           {/* Wordmark. Tracking is open to keep the hero airy, but 0.32em broke

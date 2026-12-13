@@ -208,8 +208,7 @@ export default function PredictiveAnalytics() {
           alt="Construction cost and progress charts"
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover"
-          loading="lazy"
-        />
+          loading="lazy" decoding="async" />
         <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/70 to-background/40" />
         <div className="relative p-5">
           <div className="flex items-center gap-2">

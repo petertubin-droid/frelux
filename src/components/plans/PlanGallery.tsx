@@ -173,8 +173,7 @@ export default function PlanGallery({ plans, typeKey }: Props) {
                       src={plan.imageUrl}
                       alt={`Architectural drawing for ${plan.name}`}
                       loading="lazy"
-                      className="mx-auto max-h-72 w-auto rounded-md border border-border/60 object-contain"
-                    />
+                      className="mx-auto max-h-72 w-auto rounded-md border border-border/60 object-contain" decoding="async" />
                     <figcaption className="mt-1.5 text-center text-[11px] text-muted-foreground">
                       The drawing this plan was read from. The FRELUX plan above is drawn from its verified room schedule.
                     </figcaption>

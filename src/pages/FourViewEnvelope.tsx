@@ -5,7 +5,11 @@ import PageHeader from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/shadcn/button";
 import { ShareEstimateButton } from "@/components/ShareEstimateButton";
 import SaveToProjectButton from "@/components/calculators/SaveToProjectButton";
-import EnvelopeViewer3D from "@/components/geometry/EnvelopeViewer3D";
+import { lazy, Suspense as LazySuspense } from "react";
+
+const EnvelopeViewer3D = lazy(
+  () => import("@/components/geometry/EnvelopeViewer3D"),
+);
 import { useSeo, useBreadcrumbJsonLd } from "@/lib/seo";
 import { classNames } from "@/lib/utils";
 import { formatNumber } from "@/lib/convert/units";
@@ -515,10 +519,18 @@ export default function FourViewEnvelope() {
                   <h3 className="mb-2 text-sm font-semibold">
                     The measured solid
                   </h3>
-                  <EnvelopeViewer3D
-                    envelope={envelope}
-                    openings={sceneOpenings}
-                  />
+                  <LazySuspense
+                    fallback={
+                      <p className="mt-3 text-xs text-muted-foreground">
+                        Building the solid…
+                      </p>
+                    }
+                  >
+                    <EnvelopeViewer3D
+                      envelope={envelope}
+                      openings={sceneOpenings}
+                    />
+                  </LazySuspense>
                 </div>
 
                 <div className="mt-4 rounded-xl border border-border p-3">

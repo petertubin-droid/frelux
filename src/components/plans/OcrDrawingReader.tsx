@@ -271,8 +271,7 @@ export default function OcrDrawingReader({
             <img
               src={preview}
               alt="The drawing you chose"
-              className="h-28 w-28 rounded-lg border border-border bg-background object-contain"
-            />
+              className="h-28 w-28 rounded-lg border border-border bg-background object-contain" decoding="async" loading="lazy" />
             <div className="min-w-0 flex-1">
               <p className="flex items-center justify-center gap-1.5 truncate text-sm font-semibold sm:justify-start">
                 <FileImage

@@ -124,7 +124,7 @@ export async function uploadToR2(params: {
  *
  * When the Worker has R2 S3 keys it hands out a short-lived presigned URL. When
  * it does not, the object is streamed through the Worker and the caller's token
- * travels as `?token=`, which is what an <img src> or a download link can carry.
+ * travels as `?token=`, which is what an <img src decoding="async" loading="lazy"> or a download link can carry.
  */
 export async function createR2DownloadUrl(params: {
   bucket: StorageBucket;

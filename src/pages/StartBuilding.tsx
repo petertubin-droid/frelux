@@ -261,8 +261,7 @@ export default function StartBuilding() {
                 src="https://images.pexels.com/photos/159306/construction-site-build-construction-work-159306.jpeg?auto=compress&cs=tinysrgb&w=800"
                 alt={t("Building under construction from foundation to roof")}
                 className="absolute inset-0 h-full w-full object-cover"
-                loading="eager"
-              />
+                loading="eager" decoding="async" />
               <div className="absolute inset-0 bg-gradient-to-r from-background via-background/40 to-transparent" />
             </div>
           </div>

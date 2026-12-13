@@ -304,8 +304,7 @@ export default function WhatsAppQuoteImportModal({
                     <img
                       src={photoPreview}
                       alt="Quote Preview"
-                      className="max-h-48 w-auto object-contain"
-                    />
+                      className="max-h-48 w-auto object-contain" decoding="async" loading="lazy" />
                   </div>
                   {isProcessing && (
                     <p className="mt-2 text-xs font-medium text-primary animate-pulse text-center">

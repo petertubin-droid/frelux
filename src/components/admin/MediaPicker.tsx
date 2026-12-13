@@ -239,8 +239,7 @@ export function MediaPicker({
                             src={item.public_url}
                             alt={item.alt_text ?? item.file_name}
                             className="h-full w-full object-cover"
-                            loading="lazy"
-                          />
+                            loading="lazy" decoding="async" />
                         </div>
                         <div className="truncate p-1.5 text-xs font-medium text-muted-foreground dark:text-muted-foreground/80">
                           {item.file_name}

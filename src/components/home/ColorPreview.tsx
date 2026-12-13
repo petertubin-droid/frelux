@@ -76,8 +76,7 @@ export default function ColorPreview() {
                   src={c.image_url}
                   alt={c.title}
                   className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  loading="lazy"
-                />
+                  loading="lazy" decoding="async" />
                 <div className="absolute bottom-0 left-0 right-0 flex gap-1 bg-white/90 p-3 backdrop-blur-md">
                   {[
                     c.main_color_code,

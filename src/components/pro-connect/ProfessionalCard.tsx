@@ -58,8 +58,7 @@ export default function ProfessionalCard({
               src={profile.profile_image_url}
               alt={profile.display_name}
               loading="lazy"
-              className="h-16 w-16 rounded-full object-cover ring-2 ring-border/50 dark:ring-white/10"
-            />
+              className="h-16 w-16 rounded-full object-cover ring-2 ring-border/50 dark:ring-white/10" decoding="async" />
           ) : (
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-primary/10 to-primary-light/10 text-xl font-semibold text-brand-purple dark:text-brand-purple-lighter">
               {profile.display_name.charAt(0).toUpperCase()}

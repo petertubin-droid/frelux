@@ -390,9 +390,9 @@ export function boqToHtml(
     body > *:not(.pdf-watermark){position:relative;z-index:1}
     @media print{body{padding:12px}}
   </style></head><body>
-    <div class="pdf-watermark"><img src="${FRELUX_LOGO_DATA_URL}" alt=""/></div>
+    <div class="pdf-watermark"><img src="${FRELUX_LOGO_DATA_URL}" alt="" decoding="async" loading="lazy" /></div>
     <div class="doc-head">
-      <img src="${FRELUX_LOGO_DATA_URL}" alt="FRELUX logo"/>
+      <img src="${FRELUX_LOGO_DATA_URL}" alt="FRELUX logo" decoding="async" loading="lazy" />
       <div>
         <h1>FRELUX</h1>
         <h2>Bill of Quantities: ${escapeHtml(input.title)}</h2>

@@ -121,8 +121,7 @@ export default function QuickContactModal({
           <img
             src={imageSrc}
             alt={product.title}
-            className="h-14 w-14 shrink-0 rounded-lg object-cover border border-border/40"
-          />
+            className="h-14 w-14 shrink-0 rounded-lg object-cover border border-border/40" decoding="async" loading="lazy" />
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-sm font-semibold text-foreground">
               {product.title}

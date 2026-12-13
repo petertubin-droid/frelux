@@ -534,8 +534,7 @@ export default function AdminSeo() {
                       className="w-full h-full object-cover"
                       onError={(e) => {
                         (e.target as HTMLElement).style.display = "none";
-                      }}
-                    />
+                      }} decoding="async" loading="lazy" />
                   ) : (
                     <div className="text-slate-400 text-xs flex items-center gap-1.5">
                       <Share2 className="w-4 h-4" />

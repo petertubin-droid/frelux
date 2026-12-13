@@ -282,8 +282,7 @@ export default function Learn() {
                               loading="lazy"
                               src={a.cover_image_url}
                               alt={a.title || "FRELUX Learn article"}
-                              className="h-14 w-20 shrink-0 rounded-lg object-cover"
-                            />
+                              className="h-14 w-20 shrink-0 rounded-lg object-cover" decoding="async" />
                           )}
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold text-foreground dark:text-primary-foreground">
@@ -456,8 +455,7 @@ export default function Learn() {
                         src={article.cover_image_url}
                         alt={article.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        loading="lazy"
-                      />
+                        loading="lazy" decoding="async" />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
                       <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold uppercase tracking-widest text-accent-orange shadow-sm backdrop-blur-sm">
                         <Award className="h-3 w-3" /> {t("Featured")}

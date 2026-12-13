@@ -400,8 +400,7 @@ function HeaderImageCard({
                     src={option.src}
                     alt={option.label}
                     loading="lazy"
-                    className="h-10 w-full object-cover"
-                  />
+                    className="h-10 w-full object-cover" decoding="async" />
                 </button>
               ))}
             </div>

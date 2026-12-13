@@ -211,8 +211,7 @@ export default function AdminMedia() {
                       src={item.public_url}
                       alt={item.alt_text ?? item.file_name}
                       className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
+                      loading="lazy" decoding="async" />
                     <AdminIconButton
                       variant="ghost"
                       type="button"

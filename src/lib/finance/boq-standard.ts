@@ -812,10 +812,10 @@ export function exportBoqToPrintHtml(
   </style>
 </head>
 <body>
-  <div class="pdf-watermark"><img src="${brandLogo}" alt="" /></div>
+  <div class="pdf-watermark"><img src="${brandLogo}" alt="" decoding="async" loading="lazy" /></div>
   <div class="header">
     <div>
-      <img class="brand-mark" src="${brandLogo}" alt="${escapeHtml(brandName)}" />
+      <img class="brand-mark" src="${brandLogo}" alt="${escapeHtml(brandName)}" decoding="async" loading="lazy" />
       <div class="brand">${escapeHtml(brandName)}</div>
       ${brandTagline ? `<div class="doc-type">${escapeHtml(brandTagline)}</div>` : ""}
       ${brandContact.length ? `<div style="font-size:10px;color:#475569">${brandContact.map((line) => escapeHtml(line)).join(" · ")}</div>` : ""}

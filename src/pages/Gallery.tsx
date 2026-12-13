@@ -195,15 +195,13 @@ export default function Gallery() {
                         src={imgs.after}
                         alt={`${entry.title} - after`}
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                        loading="lazy"
-                      />
+                        loading="lazy" decoding="async" />
                     ) : imgs.before ? (
                       <img
                         src={imgs.before}
                         alt={`${entry.title} - before`}
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                        loading="lazy"
-                      />
+                        loading="lazy" decoding="async" />
                     ) : (
                       <div className="flex h-full items-center justify-center text-muted-foreground/80">
                         <ImageIcon className="h-8 w-8" />

@@ -338,8 +338,7 @@ function DisplayAd({
             alt={d.label}
             loading="lazy"
             onError={() => setLogoFailed(true)}
-            className="max-h-16 w-auto max-w-[70%] object-contain sm:max-h-20"
-          />
+            className="max-h-16 w-auto max-w-[70%] object-contain sm:max-h-20" decoding="async" />
         ) : (
           <d.creative.icon
             aria-hidden="true"

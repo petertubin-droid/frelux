@@ -146,7 +146,7 @@ function verifySealHtml(qrDataUrl: string, documentLabel = "BOQ"): string {
     <h3>${escapeHtml(copy.heading)}</h3>
     ${lines}
   </div>
-  <img src="${escapeHtml(qrDataUrl)}" alt="FRELUX VERIFY QR code" width="96" height="96" />
+  <img src="${escapeHtml(qrDataUrl)}" alt="FRELUX VERIFY QR code" width="96" height="96" decoding="async" loading="lazy" />
 </section>
 <style>
   .frelux-verify {
