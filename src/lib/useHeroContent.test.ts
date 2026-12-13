@@ -7,18 +7,19 @@ import {
 
 describe("useHeroContent", () => {
   it("exports DEFAULT_HERO_CONTENT with correct fields", () => {
-    // 2026-12-03 owner-supplied positioning copy, with the tool count moved to
-    // 110+ on the owner's authority of 2026-12-11 so the hero agrees with the
-    // page title and CONSTRUCTION_TOOLS. The figures in it are the ones the
-    // codebase can back: 110 catalogue routes and 30+ markets.
+    // 2026-12-03 owner-supplied positioning copy. The tool count moved to 110+
+    // on the owner's authority of 2026-12-11 and to 113+ on 2026-12-13 when the
+    // catalogue reached 112 routes, so the hero states the registry's number.
+    // The figures in it are the ones the codebase can back: 112 catalogue routes
+    // and 30+ markets.
     expect(DEFAULT_HERO_CONTENT.headline).toContain(
       "Calculate Exact Construction Materials",
     );
-    expect(DEFAULT_HERO_CONTENT.subheadline).toContain("110+");
+    expect(DEFAULT_HERO_CONTENT.subheadline).toContain("113+");
     expect(DEFAULT_HERO_CONTENT.subheadline).not.toContain("100+");
     expect(DEFAULT_HERO_CONTENT.subheadline).toContain("30+ countries");
     expect(DEFAULT_HERO_CONTENT.ctaPrimaryLabel).toBe(
-      "Explore All 110+ Calculators",
+      "Explore All 113+ Calculators",
     );
     expect(DEFAULT_HERO_CONTENT.ctaPrimaryHref).toBe("/construction-tools");
     expect(DEFAULT_HERO_CONTENT.ctaSecondaryLabel).toBe(

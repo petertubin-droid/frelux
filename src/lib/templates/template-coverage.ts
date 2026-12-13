@@ -213,6 +213,13 @@ export const TEMPLATE_CONSUMERS: TemplateConsumer[] = [
       "Has its own dimension form. Migrate it to the shared loader so a saved building template refills every field.",
   },
   {
+    page: "src/pages/LiftTrafficCalculator.tsx",
+    name: "LiftTrafficCalculator",
+    status: "planned",
+    reason:
+      "Has its own traffic and handling form. Migrate it to the shared loader so a saved building template refills every field.",
+  },
+  {
     page: "src/pages/MarginCalculator.tsx",
     name: "MarginCalculator",
     status: "exempt",
@@ -265,8 +272,7 @@ export const TEMPLATE_CONSUMERS: TemplateConsumer[] = [
     page: "src/pages/PopCeilingCalculator.tsx",
     name: "PopCeilingCalculator",
     status: "wired",
-    reason:
-      "Loads and saves through the shared template loader.",
+    reason: "Loads and saves through the shared template loader.",
   },
   {
     page: "src/pages/PopCeilingCostEstimator.tsx",
@@ -388,6 +394,13 @@ export const TEMPLATE_CONSUMERS: TemplateConsumer[] = [
       "Has its own dimension form. Migrate it to the shared loader so a saved building template refills every field.",
   },
   {
+    page: "src/pages/SwimmingPoolCalculator.tsx",
+    name: "SwimmingPoolCalculator",
+    status: "planned",
+    reason:
+      "Has its own pool shell and plant form. Migrate it to the shared loader so a saved building template refills every field.",
+  },
+  {
     page: "src/pages/TallBuildingCalculator.tsx",
     name: "TallBuildingCalculator",
     status: "planned",
@@ -398,8 +411,7 @@ export const TEMPLATE_CONSUMERS: TemplateConsumer[] = [
     page: "src/pages/TileCalculator.tsx",
     name: "TileCalculator",
     status: "wired",
-    reason:
-      "Loads and saves through the shared template loader.",
+    reason: "Loads and saves through the shared template loader.",
   },
   {
     page: "src/pages/TileCostEstimator.tsx",
