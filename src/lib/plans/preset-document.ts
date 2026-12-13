@@ -25,6 +25,15 @@ import {
   type OpeningGroup,
   type OpeningWall,
 } from "@/lib/estimation/openings";
+import {
+  openingStyleIssues,
+  styleFitsCategory,
+  isDoorStyle,
+  isWindowStyle,
+  MAX_PANES,
+  type OpeningStyle,
+} from "./opening-styles";
+import { parseFurniture, type PresetFurniture } from "./furniture";
 
 /** The drafting grid. 50 mm is the resolution a plan is drawn and priced at. */
 export const PRESET_GRID_M = 0.05;
@@ -167,6 +176,15 @@ export interface PresetOpening extends OpeningGroup {
   hinge?: "start" | "end";
   /** Doors only. Whether the leaf swings into this room or out of it. Absent means in. */
   swing?: "in" | "out";
+  /**
+   * What kind of door or window it is: a pair of leaves, a slider, a louvre.
+   * Absent means the plain style of its category (a single leaf, a casement),
+   * which is how every opening saved before styles existed was drawn. The
+   * style changes the drawing, the schedule label and the checks; never a price.
+   */
+  style?: OpeningStyle;
+  /** Panes across a window, or leaves in a bifold. Absent means automatic. */
+  panes?: number;
 }
 
 /** Wall names as a reader of the drawing sees them. */
@@ -185,9 +203,7 @@ export const PRESET_WALLS: readonly OpeningWall[] = [
 ];
 
 /** A room's angle, normalised to [0, 360). */
-export function roomRotationDeg(
-  room: Pick<PresetRoom, "rotationDeg">,
-): number {
+export function roomRotationDeg(room: Pick<PresetRoom, "rotationDeg">): number {
   const raw = room.rotationDeg ?? 0;
   if (!Number.isFinite(raw)) return 0;
   const wrapped = ((raw % 360) + 360) % 360;
@@ -199,7 +215,9 @@ export function isAxisAligned(rooms: PresetRoom[]): boolean {
   return rooms.every((room) => roomRotationDeg(room) === 0);
 }
 
-export function roomCentre(room: Pick<PresetRoom, "x" | "y" | "w" | "h">): Point {
+export function roomCentre(
+  room: Pick<PresetRoom, "x" | "y" | "w" | "h">,
+): Point {
   return { x: room.x + room.w / 2, y: room.y + room.h / 2 };
 }
 
@@ -235,10 +253,7 @@ export function roomCorners(room: PresetRoom): Point[] {
 }
 
 /** Whether a point falls inside a room, whatever its angle. */
-export function pointInRoom(
-  room: PresetRoom,
-  point: Point,
-): boolean {
+export function pointInRoom(room: PresetRoom, point: Point): boolean {
   const centre = roomCentre(room);
   let dx = point.x - centre.x;
   let dy = point.y - centre.y;
@@ -352,9 +367,11 @@ function rotatedOutline(rooms: PresetRoom[]): PresetOutline {
   const polygons = rooms.map(
     (room) => [roomRing(room)] as unknown as [number, number][][],
   );
-  const union = (polygonClipping.union as unknown as (
-    ...args: [number, number][][][]
-  ) => [number, number][][][])(...polygons);
+  const union = (
+    polygonClipping.union as unknown as (
+      ...args: [number, number][][][]
+    ) => [number, number][][][]
+  )(...polygons);
 
   const rings: Array<{ points: Point[]; area: number; length: number }> = [];
   for (const polygon of union) {
@@ -402,9 +419,9 @@ function rotatedOutline(rooms: PresetRoom[]): PresetOutline {
   const perimeterM = clean(
     rings.reduce((total, ring) => total + ring.length, 0),
   );
-  const outer = [...outers].sort(
-    (a, b) => Math.abs(b.area) - Math.abs(a.area),
-  )[0]?.points ?? [];
+  const outer =
+    [...outers].sort((a, b) => Math.abs(b.area) - Math.abs(a.area))[0]
+      ?.points ?? [];
 
   return {
     outer,
@@ -685,6 +702,11 @@ export interface PresetDocument {
   walls?: PresetWalls;
   /** The plot the plan must fit on. Absent means no plot is being checked. */
   plot?: PresetPlot | null;
+  /**
+   * Furniture laid out on the plan. Layout only: it is drawn, checked against
+   * the rooms and the door swings, saved and exported, and never priced.
+   */
+  furniture?: PresetFurniture[];
 }
 
 export interface Point {
@@ -766,7 +788,14 @@ export interface PresetIssue {
     | "plot-too-small"
     | "no-stair"
     | "stair-misaligned"
-    | "stair-too-small";
+    | "stair-too-small"
+    | "opening-style-too-narrow"
+    | "pocket-no-wall"
+    | "entrance-archway"
+    | "window-panes"
+    | "furniture-outside"
+    | "furniture-overlap"
+    | "furniture-blocks-door";
   message: string;
   roomIds?: string[];
 }
@@ -819,6 +848,26 @@ export function scaleFloorPlan(
   if (!document.rooms.some(onFloor)) return document;
   return {
     ...document,
+    // A bed keeps its size in a bigger house; it keeps its place in the room,
+    // so its centre scales with the plan.
+    ...(document.furniture
+      ? {
+          furniture: document.furniture.map((item) => {
+            if (Math.max(0, Math.trunc(item.floor ?? 0)) !== floor) return item;
+            return {
+              ...item,
+              x: snapToGrid(
+                Math.max(0, (item.x + item.w / 2) * scale - item.w / 2),
+                grid,
+              ),
+              y: snapToGrid(
+                Math.max(0, (item.y + item.h / 2) * scale - item.h / 2),
+                grid,
+              ),
+            };
+          }),
+        }
+      : {}),
     rooms: document.rooms.map((room) => {
       if (!onFloor(room)) return room;
       const smallest = minSideForRoom(room);
@@ -889,6 +938,16 @@ export function shiftToOrigin(document: PresetDocument): PresetDocument {
       x: clean(room.x + dx),
       y: clean(room.y + dy),
     })),
+    // Furniture is laid out in the same frame, so it moves with the rooms.
+    ...(document.furniture
+      ? {
+          furniture: document.furniture.map((item) => ({
+            ...item,
+            x: clean(item.x + dx),
+            y: clean(item.y + dy),
+          })),
+        }
+      : {}),
   };
 }
 
@@ -1005,10 +1064,7 @@ export function internalWallRun(rooms: PresetRoom[]): number {
     // Every wall is counted twice, once on each room's own perimeter, and the
     // boundary walls are the union's perimeter, so half of what is left is the
     // length of the partitions. This holds for any angles.
-    const own = rooms.reduce(
-      (total, room) => total + 2 * (room.w + room.h),
-      0,
-    );
+    const own = rooms.reduce((total, room) => total + 2 * (room.w + room.h), 0);
     return clean(Math.max(0, (own - outlineOf(rooms).perimeterM) / 2));
   }
   const xs = [
@@ -1304,6 +1360,21 @@ export function validatePreset(document: PresetDocument): PresetIssue[] {
           level: "error",
           code: "opening-too-wide",
           message: `${room.name}: a ${opening.widthMm} mm opening does not fit its ${opening.wall} wall, which is ${Math.round(wallMm)} mm.`,
+          roomIds: [room.id],
+        });
+      }
+      for (const styleIssue of openingStyleIssues(
+        opening,
+        wallMm,
+        placed.filter((entry) => entry.wall === opening.wall),
+      )) {
+        issues.push({
+          level:
+            styleIssue.code === "opening-style-too-narrow"
+              ? "error"
+              : "warning",
+          code: styleIssue.code,
+          message: `${room.name}: ${styleIssue.message}`,
           roomIds: [room.id],
         });
       }
@@ -1636,11 +1707,7 @@ export function rotateRoomBy(
 ): PresetDocument {
   const room = document.rooms.find((entry) => entry.id === roomId);
   if (!room) return document;
-  return setRoomRotation(
-    document,
-    roomId,
-    roomRotationDeg(room) + degrees,
-  );
+  return setRoomRotation(document, roomId, roomRotationDeg(room) + degrees);
 }
 
 export function updateRoom(
@@ -1810,9 +1877,17 @@ export function removeFloor(
     .map((room) =>
       floorOf(room) > floor ? { ...room, floor: floorOf(room) - 1 } : room,
     );
+  const furniture = document.furniture
+    ?.filter((item) => (item.floor ?? 0) !== floor)
+    .map((item) =>
+      (item.floor ?? 0) > floor
+        ? { ...item, floor: (item.floor ?? 0) - 1 }
+        : item,
+    );
   return {
     ...document,
     rooms,
+    ...(furniture ? { furniture } : {}),
     storeys: Math.max(
       1,
       Math.min(document.storeys ?? 1, floorCount({ ...document, rooms })),
@@ -2150,6 +2225,8 @@ export interface NewOpening {
   sillMm?: number;
   offsetMm?: number;
   label?: string;
+  style?: OpeningStyle;
+  panes?: number;
 }
 
 const DEFAULT_SILL_MM: Record<OpeningCategory, number> = {
@@ -2343,6 +2420,12 @@ export function addOpening(
     wall: opening.wall,
     offsetMm,
     room: room.name,
+    ...(opening.style && styleFitsCategory(opening.style, opening.category)
+      ? { style: opening.style }
+      : {}),
+    ...(Number.isFinite(opening.panes) && (opening.panes as number) >= 1
+      ? { panes: Math.min(MAX_PANES, Math.round(opening.panes as number)) }
+      : {}),
   };
   return {
     ...document,
@@ -2370,7 +2453,20 @@ export function updateOpening(
       if (room.id !== roomId) return room;
       const next = roomOpenings(room).map((opening) => {
         if (opening.id !== openingId) return opening;
-        const merged = { ...opening, ...patch };
+        const merged: PresetOpening = { ...opening, ...patch };
+        // A style belongs to its category: a door turned into a window stops
+        // being a pocket door rather than carrying a style windows do not have.
+        if (merged.style && !styleFitsCategory(merged.style, merged.category)) {
+          delete merged.style;
+          delete merged.panes;
+        }
+        if (merged.panes !== undefined) {
+          if (!Number.isFinite(merged.panes) || merged.panes < 1) {
+            delete merged.panes;
+          } else {
+            merged.panes = Math.min(MAX_PANES, Math.round(merged.panes));
+          }
+        }
         const wallMm = wallLengthM(room, merged.wall) * 1000;
         merged.widthMm = Math.max(300, Math.round(merged.widthMm));
         merged.heightMm = Math.max(300, Math.round(merged.heightMm));
@@ -2657,8 +2753,60 @@ export function parsePreset(raw: string): PresetDocument | null {
         ? candidate.marketCode
         : undefined,
     rooms,
+    // The wall build and the land are part of the drawing: an exported plan
+    // re-imported without them was re-specified in the default block and
+    // stopped being checked against its plot.
+    ...parseWalls(candidate.walls),
+    ...parsePlot(candidate.plot),
+    ...(Array.isArray(candidate.furniture)
+      ? { furniture: parseFurniture(candidate.furniture) }
+      : {}),
   });
   return placeCountedOpenings(restored, undefined, seedable);
+}
+
+/** Wall thicknesses from a saved document, when they are real thicknesses. */
+function parseWalls(raw: unknown): { walls?: PresetWalls } {
+  if (!raw || typeof raw !== "object") return {};
+  const entry = raw as Partial<PresetWalls>;
+  const ok = (value: unknown) =>
+    Number.isFinite(value) &&
+    (value as number) >= 50 &&
+    (value as number) <= 1000;
+  if (!ok(entry.externalThicknessMm) || !ok(entry.internalThicknessMm)) {
+    return {};
+  }
+  return {
+    walls: {
+      externalThicknessMm: Math.round(entry.externalThicknessMm as number),
+      internalThicknessMm: Math.round(entry.internalThicknessMm as number),
+    },
+  };
+}
+
+/** The plot from a saved document, when it describes real land. */
+function parsePlot(raw: unknown): { plot?: PresetPlot } {
+  if (!raw || typeof raw !== "object") return {};
+  const entry = raw as Partial<PresetPlot>;
+  const size = (value: unknown) =>
+    Number.isFinite(value) &&
+    (value as number) > 0 &&
+    (value as number) <= 10000;
+  const setback = (value: unknown) =>
+    Number.isFinite(value) && (value as number) >= 0 ? (value as number) : 0;
+  if (!size(entry.widthM) || !size(entry.depthM)) return {};
+  return {
+    plot: {
+      widthM: entry.widthM as number,
+      depthM: entry.depthM as number,
+      frontSetbackM: setback(entry.frontSetbackM),
+      sideSetbackM: setback(entry.sideSetbackM),
+      rearSetbackM: setback(entry.rearSetbackM),
+      ...(typeof entry.presetKey === "string"
+        ? { presetKey: entry.presetKey }
+        : {}),
+    },
+  };
 }
 
 /** Read placed openings from a saved document, dropping anything malformed. */
@@ -2704,6 +2852,16 @@ function parseOpenings(raw: unknown): PresetOpening[] {
       room: typeof entry.room === "string" ? entry.room : undefined,
       ...(entry.hinge === "end" ? { hinge: "end" as const } : {}),
       ...(entry.swing === "out" ? { swing: "out" as const } : {}),
+      ...((
+        category === "window"
+          ? isWindowStyle(entry.style)
+          : isDoorStyle(entry.style)
+      )
+        ? { style: entry.style as OpeningStyle }
+        : {}),
+      ...(Number.isFinite(entry.panes) && (entry.panes as number) >= 1
+        ? { panes: Math.min(MAX_PANES, Math.round(entry.panes as number)) }
+        : {}),
     });
   }
   return openings;

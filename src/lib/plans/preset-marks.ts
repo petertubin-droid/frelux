@@ -4,6 +4,7 @@
  * from the canvas component so it can be tested and reused without rendering.
  */
 import type { PresetOpening, PresetRoom } from "@/lib/plans/preset-document";
+import { openingStyleOf, panesOf } from "@/lib/plans/opening-styles";
 
 /** Where an opening sits on the drawing: a line along its wall, in metres. */
 export function openingLine(room: PresetRoom, opening: PresetOpening) {
@@ -95,4 +96,247 @@ export function stairTreads(room: PresetRoom, goingM = 0.25) {
           }
       : null;
   return { lines, divider };
+}
+
+// =========================================================
+// Styled marks
+//
+// One function draws every door and window style as a list of plain lines and
+// paths in plan metres, so the board and the exported sheet draw the same mark
+// and a test can read it without rendering anything.
+// =========================================================
+
+export type MarkRole =
+  | "frame"
+  | "pane"
+  | "glass"
+  | "sash"
+  | "louvre"
+  | "leaf"
+  | "swing"
+  | "panel"
+  | "pocket"
+  | "jamb"
+  | "head";
+
+export type OpeningMark =
+  | {
+      type: "line";
+      role: MarkRole;
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      dashed?: boolean;
+    }
+  | { type: "path"; role: MarkRole; d: string; dashed?: boolean };
+
+const rd = (value: number) => Math.round(value * 10000) / 10000;
+
+/** Unit vectors for a wall: along it (start to end) and into its room. */
+function wallFrame(opening: PresetOpening) {
+  const horizontal = opening.wall === "north" || opening.wall === "south";
+  const along = horizontal ? { x: 1, y: 0 } : { x: 0, y: 1 };
+  const inward =
+    opening.wall === "north"
+      ? { x: 0, y: 1 }
+      : opening.wall === "south"
+        ? { x: 0, y: -1 }
+        : opening.wall === "west"
+          ? { x: 1, y: 0 }
+          : { x: -1, y: 0 };
+  return { along, inward };
+}
+
+function leafAndArc(
+  hinge: { x: number; y: number },
+  free: { x: number; y: number },
+  normal: { x: number; y: number },
+  length: number,
+): OpeningMark[] {
+  const leafEnd = {
+    x: hinge.x + normal.x * length,
+    y: hinge.y + normal.y * length,
+  };
+  const cross =
+    (free.x - hinge.x) * (leafEnd.y - hinge.y) -
+    (free.y - hinge.y) * (leafEnd.x - hinge.x);
+  const sweep = cross > 0 ? 1 : 0;
+  return [
+    {
+      type: "line",
+      role: "leaf",
+      x1: rd(hinge.x),
+      y1: rd(hinge.y),
+      x2: rd(leafEnd.x),
+      y2: rd(leafEnd.y),
+    },
+    {
+      type: "path",
+      role: "swing",
+      d: `M ${rd(free.x)} ${rd(free.y)} A ${rd(length)} ${rd(length)} 0 0 ${sweep} ${rd(leafEnd.x)} ${rd(leafEnd.y)}`,
+    },
+  ];
+}
+
+/**
+ * The marks for one opening in its style. Windows: the frame as two lines
+ * either side of the wall line, with pane divisions, a pair of overlapping
+ * sashes, a glass line or louvre blades. Doors: a hinged leaf and its swing,
+ * a pair of them, a bifold's folded leaves, two sliding panels, a panel and the
+ * wall cavity it slides into, or an archway's jambs and head.
+ */
+export function openingMarks(
+  room: PresetRoom,
+  opening: PresetOpening,
+): OpeningMark[] {
+  const line = openingLine(room, opening);
+  const width = opening.widthMm / 1000;
+  const { along, inward } = wallFrame(opening);
+  const at = (t: number, n = 0) => ({
+    x: line.x1 + along.x * t + inward.x * n,
+    y: line.y1 + along.y * t + inward.y * n,
+  });
+  const seg = (
+    role: MarkRole,
+    t1: number,
+    n1: number,
+    t2: number,
+    n2: number,
+    dashed = false,
+  ): OpeningMark => {
+    const a = at(t1, n1);
+    const b = at(t2, n2);
+    return {
+      type: "line",
+      role,
+      x1: rd(a.x),
+      y1: rd(a.y),
+      x2: rd(b.x),
+      y2: rd(b.y),
+      ...(dashed ? { dashed: true } : {}),
+    };
+  };
+  const style = openingStyleOf(opening);
+  const marks: OpeningMark[] = [];
+
+  if (opening.category === "window") {
+    const f = 0.03;
+    marks.push(seg("frame", 0, -f, width, -f), seg("frame", 0, f, width, f));
+    marks.push(seg("jamb", 0, -f, 0, f), seg("jamb", width, -f, width, f));
+    const panes = panesOf(opening);
+    if (style === "casement" || style === "fixed") {
+      for (let i = 1; i < panes; i += 1) {
+        const t = (width * i) / panes;
+        marks.push(seg("pane", t, -f, t, f));
+      }
+      if (style === "fixed") marks.push(seg("glass", 0, 0, width, 0));
+    } else if (style === "sliding") {
+      const share = width / panes;
+      for (let i = 0; i < panes; i += 1) {
+        const n = i % 2 === 0 ? -0.012 : 0.012;
+        const t1 = Math.max(0, share * i - share * 0.08);
+        const t2 = Math.min(width, share * (i + 1) + share * 0.08);
+        marks.push(seg("sash", t1, n, t2, n));
+      }
+    } else if (style === "louvre") {
+      const blades = Math.max(2, Math.floor(width / 0.1));
+      const step = width / blades;
+      for (let i = 0; i < blades; i += 1) {
+        const t = step * i + step * 0.15;
+        marks.push(
+          seg("louvre", t, -f * 0.8, Math.min(width, t + step * 0.7), f * 0.8),
+        );
+      }
+      for (let i = 1; i < panes; i += 1) {
+        const t = (width * i) / panes;
+        marks.push(seg("pane", t, -f, t, f));
+      }
+    }
+    return marks;
+  }
+
+  const sideSign = opening.swing === "out" ? -1 : 1;
+  const normal = { x: inward.x * sideSign, y: inward.y * sideSign };
+  const hingeAtStart = opening.hinge !== "end";
+  switch (style) {
+    case "double": {
+      const half = width / 2;
+      marks.push(...leafAndArc(at(0), at(half), normal, half));
+      marks.push(...leafAndArc(at(width), at(half), normal, half));
+      break;
+    }
+    case "bifold": {
+      const panes = panesOf(opening);
+      const leaf = width / panes;
+      const depth = leaf * 0.7 * sideSign;
+      const points = [at(0)];
+      for (let i = 1; i <= panes; i += 1) {
+        points.push(
+          i % 2 === 1 ? at(leaf * i - leaf / 2, depth) : at(leaf * i),
+        );
+        if (i % 2 === 1 && i === panes) points.push(at(width));
+      }
+      const ordered = hingeAtStart ? points : [...points].reverse();
+      marks.push({
+        type: "path",
+        role: "leaf",
+        d: ordered
+          .map(
+            (point, index) =>
+              `${index === 0 ? "M" : "L"} ${rd(point.x)} ${rd(point.y)}`,
+          )
+          .join(" "),
+      });
+      break;
+    }
+    case "sliding": {
+      marks.push(seg("panel", 0, -0.025, width * 0.55, -0.025));
+      marks.push(seg("panel", width * 0.45, 0.025, width, 0.025));
+      marks.push(
+        seg("jamb", 0, -0.05, 0, 0.05),
+        seg("jamb", width, -0.05, width, 0.05),
+      );
+      break;
+    }
+    case "pocket": {
+      const into = hingeAtStart ? -1 : 1;
+      const base = hingeAtStart ? 0 : width;
+      marks.push(seg("pocket", base, -0.04, base + into * width, -0.04, true));
+      marks.push(seg("pocket", base, 0.04, base + into * width, 0.04, true));
+      marks.push(
+        seg(
+          "pocket",
+          base + into * width,
+          -0.04,
+          base + into * width,
+          0.04,
+          true,
+        ),
+      );
+      // The panel drawn a third of the way into its pocket.
+      const t1 = base + into * width * 0.3;
+      const t2 = t1 - into * width;
+      marks.push(seg("panel", Math.min(t1, t2), 0, Math.max(t1, t2), 0));
+      break;
+    }
+    case "archway": {
+      marks.push(
+        seg("jamb", 0, -0.08, 0, 0.08),
+        seg("jamb", width, -0.08, width, 0.08),
+      );
+      marks.push(seg("head", 0, -0.04, width, -0.04, true));
+      marks.push(seg("head", 0, 0.04, width, 0.04, true));
+      break;
+    }
+    case "single":
+    default: {
+      const door = doorGeometry(room, opening);
+      marks.push(
+        { type: "line", role: "leaf", ...door.leaf },
+        { type: "path", role: "swing", d: door.arc },
+      );
+    }
+  }
+  return marks;
 }
