@@ -118,6 +118,12 @@ export const stuccoCalculatorGuide: CalculatorGuide = {
   },
   faqs: [
     {
+      question:
+        "What is a stucco paint finish, and how is it different from stucco render?",
+      answer:
+        "Stucco or render is a cement, lime or acrylic coating trowelled onto a wall in one or more coats, usually 10 mm to 22 mm thick in total. A stucco paint finish is a textured masonry paint or elastomeric coating applied over that render, or over a smooth wall to imitate it, to add colour and weather protection. This calculator estimates the render coats; use the paint calculator for the paint finish over it.",
+    },
+    {
       question: "What is the primary difference between traditional three-coat and one-coat stucco systems?",
       answer:
         "Traditional three-coat stucco consists of a scratch coat, brown coat, and decorative finish coat over metal lath, reaching an overall thickness of 20 to 22 mm. It offers superior impact resistance, sound dampening, and fire protection. One-coat stucco is a proprietary fibre-reinforced, polymer-modified cement blend applied at 10 to 12 mm thickness over continuous rigid foam insulation, providing faster installation and enhanced thermal insulation.",

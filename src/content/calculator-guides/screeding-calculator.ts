@@ -68,6 +68,30 @@ export const screedingCalculatorGuide: CalculatorGuide = {
   },
   faqs: [
     {
+      question:
+        "What is screeding a wall?",
+      answer:
+        "Wall screeding is the thin finishing skim applied over cured cement plaster to give a smooth, level surface for paint. It is usually done with POP screeding powder, white cement skim coat or a ready-mixed acrylic putty, in two coats of 1 mm to 2 mm, then sanded. It is a finish, not a levelling plaster, so badly uneven walls are plastered straight first.",
+    },
+    {
+      question:
+        "How do I calculate materials for wall screeding?",
+      answer:
+        "Find the net wall area: the room perimeter times the wall height, minus doors and windows. Multiply by the number of coats, usually two, then by the product's consumption, typically 1.0 to 1.2 kg per m2 per coat for POP screeding powder or white cement skim. Add about 10 per cent for waste and sanding, then round up to whole bags. A 5 m by 4 m room with a 2.8 m ceiling has about 43.9 m2 of net wall and needs about 58 kg, or three 20 kg bags.",
+    },
+    {
+      question:
+        "How do you screed a wall, step by step?",
+      answer:
+        "Let the cement plaster cure, brush off dust and fill deep holes. Prime porous plaster with a bonding agent. Mix the screeding powder with water and bonding glue to a smooth paste, apply the first coat with a steel float or wide trowel, and let it dry. Apply the second, tighter finishing coat, allow 24 to 48 hours to dry, then sand with 180 to 240 grit paper before painting. Tools: mixing bucket and paddle, steel float, hawk, broad knife, straightedge, sanding float and dust mask.",
+    },
+    {
+      question:
+        "What is the screed mix ratio?",
+      answer:
+        "Wall screeding compounds are pre-blended powders mixed only with water, and bonding glue where the maker says so, so they have no site mix ratio. The 1:3 to 1:5 cement to sand ratios people search for belong to floor screed, the 50 mm to 75 mm sand and cement layer laid over a concrete slab. Use the floor and screed cost tools for floor screed, and this calculator for the thin finishing coat on walls.",
+    },
+    {
       question: "How thick should wall screeding be applied?",
       answer:
         "Wall screeding should be applied in thin coats between 1 mm and 2 mm per pass. Applying screed too thick causes surface shrinkage cracks, bubbling, and prolonged drying times. If a wall is severely out of plumb or pitted, float it straight with cement plaster first before applying screed.",

@@ -89,6 +89,30 @@ export const popCeilingCalculatorGuide: CalculatorGuide = {
   },
   faqs: [
     {
+      question:
+        "What are the types of POP ceiling?",
+      answer:
+        "The common types are: a plain or flat POP ceiling; a drop or step-down ceiling with one or more lowered borders; a tray or recessed ceiling with a concealed light trough; a cove or curved ceiling with rounded edges or circles; a coffered or grid ceiling with sunken panels; and a floating island over a bed, dining table or sitting area. Many installers combine POP with gypsum boards: boards for the flat field and cast POP for curves, cornices and mouldings. Each step, curve and drop adds surface area and labour.",
+    },
+    {
+      question:
+        "How do I calculate POP for a ceiling?",
+      answer:
+        "Multiply the room length by the width for the flat ceiling area, then add the vertical faces of every drop, trough and bulkhead. Multiply the total by the consumption of your POP and method; the guide's worked example uses 0.85 bags of 40 kg per m2 for cast work. Add cornice length around the perimeter plus 10 to 15 per cent for mitres, and the frame battens on a 600 mm grid. A 5 m by 5 m room with a simple light trough comes to about 30 m2 and 26 bags.",
+    },
+    {
+      question:
+        "How is a POP ceiling installed?",
+      answer:
+        "Mark the ceiling level around the walls, fix the wooden or metal frame to the roof members or slab, and attach the base: cast POP sheets reinforced with sisal fibre, or gypsum boards screwed to the grid. Fill joints with POP and fibre or with joint tape and compound, build the drops and mouldings, then skim the whole surface smooth. Let it dry fully before sanding, sealing and painting, and leave access panels for wiring and lights.",
+    },
+    {
+      question:
+        "How do you maintain and fix a POP ceiling?",
+      answer:
+        "Keep the roof watertight, because leaks are the main cause of stains, sagging and collapse. Small cracks and holes can be cut back, filled with fresh POP mixed with fibre, sanded and repainted. A sagging or water-soaked section should be cut out and replaced on a sound frame rather than patched, and the source of the leak fixed first. Repaint with a breathable emulsion so trapped moisture can escape.",
+    },
+    {
       question: "What is a POP ceiling and how is it constructed?",
       answer:
         "A POP (Plaster of Paris) ceiling is a decorative overhead ceiling made from quick-setting gypsum plaster. In traditional methods, it is cast with water and sisal fiber over wooden or metal ceiling frames. In dry construction, pre-manufactured gypsum boards are screwed to a metal grid and finished with joint compound.",

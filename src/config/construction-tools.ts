@@ -417,9 +417,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     to: "/screeding-calculator",
     benefit: "Quantity & cost",
     navVisible: true,
-    seoTitle: "Screeding Calculator: Wall Screed Bags, Putty & Cost",
+    seoTitle: "Wall Screeding Calculator: Screed Bags, Putty & Cost",
     seoDescription:
-      "Calculate wall screeding bags, putty and finishing materials from your wall area, then price them at local rates. Free, no account needed.",
+      "How much wall screed do you need? Enter the wall area to get screeding bags, putty and cost, with the method for screeding a wall. Free.",
   },
   {
     slug: "finish",
@@ -454,9 +454,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Material breakdown (cement, mesh, boards) and total cost estimate.",
     heading: "POP Ceiling Calculator",
     eyebrow: "Calculator",
-    seoTitle: "POP Ceiling Calculator: POP Cement Bags, Mesh & Cost",
+    seoTitle: "POP Ceiling Calculator: How Many Bags of POP Cement",
     seoDescription:
-      "How many bags of POP cement does your room need? Enter the ceiling size to get POP bags, fibreglass mesh, boards and total cost. Free, no account.",
+      "How many bags of POP cement does your room need? Get POP bags, mesh, boards and cost for flat, drop and curved POP ceiling types. Free.",
     to: "/pop-ceiling-calculator",
     benefit: "Materials & cost",
     // POP is the West African plasterboard ceiling trade. A US visitor calls
@@ -795,7 +795,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     lede: "Foundation, block walls, structural frame and roof in one estimate, with engineer-ready material schedules and a verified price book behind every rate.",
     seoTitle: "House Construction Cost Calculator: Foundation to Roof",
     seoDescription:
-      "Estimate what it costs to build: blocks, concrete, steel, roofing and more from foundation to roof, at local rates. A planning estimate to check locally.",
+      "Estimate what it costs to build a house or bungalow: blocks, concrete, steel and roofing from foundation to roof, at local rates.",
     to: "/build-to-roof-estimator",
     benefit: "Foundation to roof",
     featured: true,
@@ -1329,7 +1329,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Footing concrete, blocks, rebar and weep holes with the rule behind each quantity.",
     heading: "Retaining Wall Material Calculator",
     lede: "Size the footing, stem, reinforcement and drainage for a retaining wall, then cost the materials at your own prices.",
-    seoTitle: "Retaining Wall Material & Cost Calculator | FRELUX",
+    seoTitle: "Retaining Wall Calculator: Materials & Cost Estimator",
     seoDescription:
       "Work out footing concrete, blocks, reinforcement and weep holes for a retaining wall from wall length, height and soil type. Soil type widens the recommended footing, and every quantity shows the rule behind it.",
     to: "/retaining-wall-calculator",
@@ -1368,9 +1368,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     lede: "Deterministic takeoff for Insulated Concrete Form (ICF) construction: form blocks, concrete pump volume, reinforcement schedules, alignment bracing, and envelope ratings calculated from the foam, core and lining you enter.",
     benefit: "Blocks · Core m³ · Rebar",
     eyebrow: "Structural Engineering",
-    seoTitle: "ICF Wall Estimator & Takeoff Calculator | FRELUX",
+    seoTitle: "ICF Block Calculator: Insulated Concrete Form Walls",
     seoDescription:
-      "Calculate Insulated Concrete Form (ICF) form blocks, core concrete volume, rebar grids, alignment bracing strongbacks, rough bucking, and continuous insulation R-values.",
+      "How many ICF blocks do you need? Get insulated concrete form blocks, core concrete, rebar and bracing for ICF walls, foundations and basements.",
     to: "/icf-wall-estimator",
     navVisible: true,
   },
@@ -1387,9 +1387,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "EIFS / ETICS Wall Estimator & Takeoff",
     lede: "Deterministic material takeoff and building envelope scorecard for Exterior Insulation and Finish Systems (EIFS) and External Thermal Insulation Composite Systems (ETICS): weather barriers, continuous insulation, dual fixings, reinforcing mesh, textured finish coats, and thermal performance.",
     eyebrow: "Exterior Envelopes",
-    seoTitle: "EIFS / ETICS Wall Estimator & Takeoff Calculator | FRELUX",
+    seoTitle: "EIFS Calculator: EIFS & ETICS Material Estimator",
     seoDescription:
-      "Calculate Exterior Insulation and Finish Systems (EIFS / ETICS) materials: fluid-applied WRB, rigid continuous insulation boards, reinforcing fiberglass mesh, base coat mortar, synthetic acrylic finish, and R-value compliance.",
+      "Estimate EIFS and ETICS materials: WRB, foam insulation boards, mesh, base coat, finish coat and trims, with the wall R-value.",
     to: "/eifs-wall-estimator",
     navVisible: true,
   },
@@ -1427,7 +1427,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     lede: "Three plaster systems, calculated the way they are actually built: gypsum interior plaster to EN 13279, exterior render to EN 15824 with mesh and grain-based topcoat, and Tyrolene over a sand-cement backing, each packaged for the market you buy in.",
     eyebrow: "Plaster & Render",
     seoTitle:
-      "Plaster & Render Calculator — Gipsputz, Außenputz, Tyrolene | FRELUX",
+      "German Plaster & Render Calculator: Gipsputz, Außenputz",
     seoDescription:
       "Calculate gypsum plaster, exterior render and Tyrolene material quantities by layer: primer, plaster, mesh, beads and topcoat, with 25 kg bags, 50 lb bags and 5-gallon pails by market.",
     to: "/plaster-render-calculator",
@@ -1610,7 +1610,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Plumbing Estimator",
     lede: "Enter your fixture counts and the total pipe run you measured for each category. The engine sizes each pipe category separately, applies the visible waste and fitting allowances, and shows every step. Estimation only: not professional plumbing design.",
     seoTitle:
-      "Plumbing Materials Estimator: Pipes, Fittings & Valves",
+      "Plumbing Calculator: Rough-In Pipes, Fittings & Valves",
     seoDescription:
       "Deterministic plumbing material estimation: enter fixture counts and your measured pipe runs and get separate pipe, fitting, valve and connection-kit quantities with a full calculation breakdown. Estimation only: not plumbing design.",
     to: "/plumbing",

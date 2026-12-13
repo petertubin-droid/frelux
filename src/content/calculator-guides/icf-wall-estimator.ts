@@ -123,6 +123,48 @@ export const icfWallEstimatorGuide: CalculatorGuide = {
   faqs: [
     {
       question:
+        "What are insulated concrete forms (ICF)?",
+      answer:
+        "Insulated concrete forms are hollow blocks or panels of expanded polystyrene (EPS) foam held together by plastic or steel ties. They are stacked dry like large building blocks, reinforced with steel bars, and filled with concrete. The foam stays in place after the pour, so the finished wall is a solid reinforced concrete core with continuous insulation on both faces and fixing strips ready for drywall and cladding.",
+    },
+    {
+      question:
+        "How do I calculate how many ICF blocks I need?",
+      answer:
+        "Multiply the wall perimeter by the wall height, subtract the window and door openings, and divide the net area by the face area of one block. A common 1200 mm by 400 mm block covers 0.48 m2, about 2.08 blocks per m2; a 48 by 16 inch block covers 5.33 sq ft. Count corner blocks separately, two per corner per course, and add 5 to 8 per cent for cuts. The estimator does this and also returns the core concrete, rebar and bracing.",
+    },
+    {
+      question:
+        "How much concrete goes into an ICF wall?",
+      answer:
+        "Concrete volume equals net wall area times core thickness, less a small deduction for the internal ties. A 150 mm (6 inch) core takes about 0.145 m3 per m2 of wall and a 200 mm (8 inch) core about 0.194 m3 per m2, before a pump and consolidation allowance of around 5 per cent. Order by the core size printed by your block manufacturer, because nominal and actual core widths differ.",
+    },
+    {
+      question:
+        "ICF vs concrete block: which is better?",
+      answer:
+        "Both give a masonry-strength wall, but an ICF wall is poured as one reinforced concrete core with foam insulation built in on both sides, while a concrete block (CMU) wall is laid unit by unit and normally needs insulation and furring added afterwards. ICF usually costs more for the wall itself and saves the separate insulation, vapour control and framing layers. Compare like for like by pricing the finished, insulated wall in both systems at your local rates.",
+    },
+    {
+      question:
+        "Can ICF be used for foundations, basements and retaining walls?",
+      answer:
+        "Yes. ICF is widely used for frost walls, basement walls and stem walls, and the foam stays as insulation below grade with waterproofing applied to the outside. Basement and retaining walls resist soil pressure, so their thickness, reinforcement and drainage must come from the code tables for your height and soil or from an engineer. Treat this estimator's numbers as a material takeoff, not as a below-grade structural design.",
+    },
+    {
+      question:
+        "Are ICF walls covered by building codes in Canada and the US?",
+      answer:
+        "Yes, within limits. Section 9.20 of the National Building Code of Canada covers flat ICF walls not in contact with the ground in buildings up to two storeys, with a maximum 3 m floor-to-floor height and a seismic limit, and Part 4 design applies outside those limits. In the US the International Residential Code includes prescriptive ICF wall provisions. Provinces, states and cities adopt their own editions, so confirm the rules with your local building authority.",
+    },
+    {
+      question:
+        "Why do ICF walls crack?",
+      answer:
+        "The concrete core can show shrinkage or settlement cracks like any concrete wall, and the foam hides them until finishes crack above. Most problems trace back to voids from poor consolidation, pouring too fast, missing reinforcement at openings, or footing movement. Pour in lifts, use the slump and aggregate size the block maker specifies, and add the lintel and corner bars the code requires.",
+    },
+    {
+      question:
         "Why is concrete pour rate restricted to 1.2 metres per hour in ICF walls?",
       answer:
         "Fresh fluid concrete exerts hydrostatic lateral pressure against the EPS foam forms. Exceeding a vertical placement rate of 1.2 metres (4 feet) per hour before initial set can cause form blowout, bulging webs, or lifted blocks. Pouring in sequential 1.0 to 1.2 metre lifts around the entire building perimeter allows lower concrete lifts to begin setting, keeping lateral pressure within safe manufacturer form limits.",

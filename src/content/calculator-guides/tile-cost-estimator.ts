@@ -63,6 +63,12 @@ export const tileCostEstimatorGuide: CalculatorGuide = {
   },
   faqs: [
     {
+      question:
+        "How much does it cost to tile a bathroom?",
+      answer:
+        "Tiling cost is the tile area times the tile price, plus adhesive, grout, trims and labour per square metre or square foot. For a bathroom, measure the floor and every tiled wall face separately, deduct the door, window and bath panel, and add 10 to 15 per cent for cuts. Prices vary widely by country, tile and installer, so this estimator multiplies your measured quantities by the rates for your market instead of quoting a national average.",
+    },
+    {
       question: "Why is my box coverage different from the figure here?",
       answer:
         "Because coverage belongs to the product. A box of 600 by 600 mm porcelain holding two tiles covers 1.44 m², while a box of 300 by 300 mm holding eleven covers 0.99 m². Always divide by the number printed on the box you are buying.",

@@ -881,7 +881,7 @@ const routes = [
   },
   {
     path: "/mineral-stone-calculator",
-    title: "Mineral Stone Calculator: Quantity & Cost | FRELUX",
+    title: "Mineral Stone Paint Calculator: Coverage & Cost",
     description:
       "Enter the area and the stone product's coverage to get bags or packs, the waste allowance and the cost from the product data you select.",
     priority: "0.7",
@@ -918,7 +918,7 @@ const routes = [
   },
   {
     path: "/stucco-calculator",
-    title: "Stucco Calculator: Material Quantity & Packages | FRELUX",
+    title: "Stucco Calculator: Stucco Render Coats, Bags & Cost",
     description:
       "Enter wall area and coat thickness to get the stucco quantity, the package count and the waste allowance, priced at the rate you enter.",
     priority: "0.7",
@@ -1077,7 +1077,7 @@ const routes = [
   },
   {
     path: "/screeding-cost-estimator",
-    title: "Screeding Cost Estimator: FRELUX",
+    title: "Wall Screeding Cost Calculator: Cost per Square Metre",
     description:
       "Estimate the cost of wall screeding based on your wall area and current material prices. Cement, sand, and labour cost breakdown.",
     priority: "0.8",
@@ -1114,7 +1114,7 @@ const routes = [
   },
   {
     path: "/pop-ceiling-cost-estimator",
-    title: "POP Ceiling Cost Estimator: FRELUX",
+    title: "POP Ceiling Cost Calculator: Bags, Boards & Labour",
     description:
       "Estimate the cost of your POP ceiling project. POP cement, mesh, and other material costs based on your ceiling area.",
     priority: "0.8",
@@ -1151,9 +1151,9 @@ const routes = [
   },
   {
     path: "/tile-cost-estimator",
-    title: "Tile Cost Estimator: FRELUX",
+    title: "Tiling Cost Calculator: Tiles, Adhesive, Grout & Labour",
     description:
-      "Estimate tiling project cost. Tile, adhesive, grout, and labour costs based on your tile area and current prices.",
+      "What does tiling cost? Price a bathroom, kitchen or floor tiling job: tiles, adhesive, grout and labour from your measured area and local rates.",
     priority: "0.8",
     changefreq: "monthly",
     structuredData: [

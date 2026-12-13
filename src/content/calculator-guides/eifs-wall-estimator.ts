@@ -128,6 +128,18 @@ export const eifsWallEstimatorGuide: CalculatorGuide = {
   faqs: [
     {
       question:
+        "Where do expansion joints go in EIFS?",
+      answer:
+        "EIFS needs expansion joints wherever the building or substrate moves: at existing building expansion joints, at floor lines in wood-frame construction, where the substrate changes, at roof and deck lines, and where EIFS meets dissimilar materials such as windows and doors. The joints are left open through the coating and sealed with backer rod and sealant. Maximum panel sizes and joint widths come from the system manufacturer's details, so follow the approved system you are buying.",
+    },
+    {
+      question:
+        "Can EIFS be any colour?",
+      answer:
+        "EIFS finishes come in a wide range of colours and textures, but very dark colours absorb more solar heat and can overheat the foam. Many manufacturers set a minimum light reflectance value (LRV), commonly around 20, for standard finishes over EPS, and offer heat-reflective finishes for darker shades. Check the LRV limit in your system's data sheet before choosing a colour.",
+    },
+    {
+      question:
         "What is the difference between barrier EIFS and water-drainage EIFS?",
       answer:
         "Older barrier EIFS relied exclusively on the exterior lamina face to keep out rainwater, which caused moisture entrapment problems if caulk joints failed. Modern exterior insulation specifications mandate water-drainage EIFS (ETICS with drainage cavity), which incorporates a continuous water-resistive air barrier membrane (WRB) on the sheathing, grooved insulation boards, and starter weep screeds to allow incidental moisture to drain harmlessly outside.",

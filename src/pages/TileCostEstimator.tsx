@@ -234,9 +234,9 @@ export default function TileCostEstimator({
   useSeo(
     !embedded
       ? {
-          title: "Tile Cost Estimator, Estimate Tile Installation Cost",
+          title: "Tiling Cost Calculator: Tiles, Adhesive, Grout & Labour",
           description:
-            "Estimate the full cost of your tile installation project including tiles, adhesive, grout, labour, and waste.",
+            "What does tiling cost? Price a bathroom, kitchen or floor tiling job: tiles, adhesive, grout and labour from your measured area and local rates.",
           canonicalPath: "/tile-cost-estimator",
           ogType: "website",
           structuredData: {

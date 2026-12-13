@@ -95,9 +95,9 @@ import { useTechnicalLabels } from "@/lib/construction-dictionary/use-technical-
 export default function IcfWallEstimator() {
   const { t: tLabel } = useTechnicalLabels();
   useSeo({
-    title: "ICF Wall Estimator, Form Blocks, Concrete Core & Rebar Takeoff",
+    title: "ICF Block Calculator: Insulated Concrete Form Walls",
     description:
-      "Estimate an insulated concrete form wall: form blocks by shape, net concrete core volume, rebar by position, bracing and envelope properties, priced in your own market.",
+      "How many ICF blocks do you need? Get insulated concrete form blocks, core concrete, rebar and bracing for ICF walls, foundations and basements.",
     canonicalPath: "/icf-wall-estimator",
     ogType: "website",
     structuredData: {

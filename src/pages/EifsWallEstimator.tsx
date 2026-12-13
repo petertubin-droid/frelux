@@ -84,7 +84,7 @@ import { useTechnicalLabels } from "@/lib/construction-dictionary/use-technical-
 export default function EifsWallEstimator() {
   const { t: tLabel } = useTechnicalLabels();
   useSeo({
-    title: "EIFS Wall Estimator, Insulation, Mesh, Base Coat & Finish Takeoff",
+    title: "EIFS Calculator: EIFS & ETICS Material Estimator",
     description:
       "Estimate an EIFS or ETICS wall: insulation boards, adhesive and fixings, reinforcing mesh, base coat, primer, textured finish and trims, priced in your own market.",
     canonicalPath: "/eifs-wall-estimator",

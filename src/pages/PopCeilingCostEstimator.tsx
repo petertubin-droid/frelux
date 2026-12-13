@@ -206,9 +206,9 @@ export default function PopCeilingCostEstimator({
     !embedded
       ? {
           title:
-            "POP Ceiling Cost Estimator: Estimate POP Ceiling Project Cost",
+            "POP Ceiling Cost Calculator: Bags, Boards & Labour",
           description:
-            "Estimate the full cost of your POP ceiling project including materials and waste. Labour not included.",
+            "Estimate the full cost of your POP ceiling project: materials and waste, with an optional labour section priced at your own rates.",
           canonicalPath: "/pop-ceiling-cost-estimator",
           ogType: "website",
           structuredData: {
@@ -216,7 +216,7 @@ export default function PopCeilingCostEstimator({
             "@type": "WebApplication",
             name: "FRELUX POP Ceiling Cost Estimator",
             description:
-              "Estimate the full cost of your POP ceiling project including materials and waste. Labour not included.",
+              "Estimate the full cost of your POP ceiling project: materials and waste, with an optional labour section priced at your own rates.",
             url: `${SITE_URL}/pop-ceiling-cost-estimator`,
             applicationCategory: "CalculatorApplication",
             operatingSystem: "Web",

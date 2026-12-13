@@ -129,7 +129,7 @@ export default function ScreedingCostEstimator({
     !embedded
       ? {
           title:
-            "Wall Screeding Cost Estimator, Putty, Paint & Cement Calculator",
+            "Wall Screeding Cost Calculator: Cost per Square Metre",
           description:
             "Estimate wall screeding costs with Putty or White Cement + Screeding Paint. Configurable coverage, coats, waste, labour, and material pricing.",
           canonicalPath: "/screeding-cost-estimator",

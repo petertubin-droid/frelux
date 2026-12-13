@@ -144,7 +144,7 @@ export default function PopCeilingCalculator({
   useSeo(
     !embedded
       ? {
-          title: "POP Ceiling Calculator: POP Cement and Polystyrene Boards",
+          title: "POP Ceiling Calculator: How Many Bags of POP Cement",
           description:
             "Free POP ceiling calculator for plaster of Paris and polystyrene board ceilings. Enter room dimensions to get ceiling area, boards, cement, adhesive, fixings and labour, priced in your own market.",
           canonicalPath: "/pop-ceiling-calculator",

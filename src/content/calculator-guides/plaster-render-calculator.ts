@@ -110,6 +110,12 @@ export const plasterRenderCalculatorGuide: CalculatorGuide = {
       answer:
         "Plaster refers to mortar applied to interior wall surfaces, designed for smoothness and easy decoration with paint or wallpaper. Render refers to stronger, weather-resistant mortar applied to external walls, formulated to resist driving rain, thermal cycles, and wind erosion.",
     },
+    {
+      question:
+        "What is German plaster?",
+      answer:
+        "German plaster usually means Gipsputz, the machine-applied gypsum interior plaster used in German-speaking countries, or Aussenputz, the mineral exterior render system with mesh and a grained topcoat. Both are sold as factory-made dry mixes in 25 kg or 30 kg bags rather than mixed from site cement and sand. Choose the gypsum interior or exterior render system in this calculator to get bags, primer, mesh and beads for those build-ups.",
+    },
   ],
   limits:
     "This calculator estimates material quantities for uniform substrates. It does not account for excessive wall out-of-plumb correction exceeding 25 mm, structural movement cracks, or scaffold equipment rental costs.",

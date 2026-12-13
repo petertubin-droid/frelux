@@ -111,6 +111,12 @@ export const buildToRoofEstimatorGuide: CalculatorGuide = {
   faqs: [
     {
       question:
+        "How much does it cost to build a bungalow?",
+      answer:
+        "A bungalow's cost depends on its floor area, the number of rooms, the walling and roofing system and local material and labour rates, so a single national figure misleads. This estimator takes your plan dimensions and works out the foundation, blockwork, concrete, reinforcement and roof quantities, then prices them at your market's rates, stage by stage from foundation to roof. Finishes, services and fees are added separately.",
+    },
+    {
+      question:
         "What is the difference between substructure and superstructure in a build-to-roof estimate?",
       answer:
         "The substructure includes all building elements constructed below the damp-proof course (DPC) level, including excavation trenches, blinding concrete, strip or pad footings, foundation blockwork, hardcore fill, oversite membrane, and ground slab. The superstructure encompasses all building elements erected above the DPC level up to the roof ridge, such as external envelope walls, internal partition walls, columns, lintels, roof trusses, purlins, and roof coverings.",

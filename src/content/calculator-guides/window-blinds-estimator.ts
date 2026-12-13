@@ -130,6 +130,12 @@ export const windowBlindsEstimatorGuide: CalculatorGuide = {
   faqs: [
     {
       question:
+        "Are motorised blinds expensive?",
+      answer:
+        "Motorised blinds cost more than manual ones because each blind carries its own motor, plus a remote, hub or wall switch, and hardwired motors need an electrician. The extra cost per window is roughly fixed, so it weighs heaviest on small windows. Rechargeable battery motors avoid wiring. Price the same schedule both ways in this estimator with your supplier's rates to see the difference for your windows.",
+    },
+    {
+      question:
         "What is the difference between inside-recess and outside-face mounting?",
       answer:
         "Inside-recess mounting fits the blind completely within the window frame reveal, creating a flush, uncluttered appearance that highlights the surrounding architectural trim. Outside-face mounting attaches the blind to the wall or architrave above the window, which is ideal when window frames lack sufficient depth, when window handles obstruct operation, or when maximum blackout coverage is needed to eliminate light halos.",
