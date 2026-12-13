@@ -56,6 +56,12 @@ export interface BoardFrameInput {
   boardSize: BoardSize;
   /** The reader asked for the board to take the screen. */
   fullscreen: boolean;
+  /**
+   * The board is in landscape, whether because the phone was turned or because
+   * the reader asked for it. The frame follows the request, not the hardware:
+   * the control existed before this and set a flag the frame ignored.
+   */
+  landscape?: boolean;
 }
 
 /** The height the board takes when it is not fullscreen, by size and screen. */
@@ -83,13 +89,22 @@ export function boardHeightClass(boardSize: BoardSize, viewport: Viewport): stri
  * entirely and fixes the board over the page, because the Fullscreen API is not
  * available on iOS Safari and the reader still expects the button to work.
  */
-export function boardFrameClass({ viewport, boardSize, fullscreen }: BoardFrameInput): string {
+export function boardFrameClass({
+  viewport,
+  boardSize,
+  fullscreen,
+  landscape,
+}: BoardFrameInput): string {
   if (fullscreen) {
     return "fixed inset-0 z-50 h-[100dvh] w-screen overflow-hidden bg-white dark:bg-slate-950 p-1 sm:p-2";
   }
   const border = isPhone(viewport) ? "border-0" : "border border-border";
   const rounded = isPhone(viewport) ? "rounded-none" : "rounded-lg";
-  return `${boardHeightClass(boardSize, viewport)} ${border} ${rounded} overflow-hidden bg-white dark:bg-slate-950`;
+  const height =
+    landscape && !isRotatedPhone(viewport)
+      ? "h-[100svh] min-h-0"
+      : boardHeightClass(boardSize, viewport);
+  return `${height} ${border} ${rounded} overflow-hidden bg-white dark:bg-slate-950`;
 }
 
 /** The drawer's frame: the same rule, because it is the same complaint. */

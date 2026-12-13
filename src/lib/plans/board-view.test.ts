@@ -67,6 +67,20 @@ describe("the board frame", () => {
     expect(boardHeightClass("compact", desktop)).toBe("h-[380px]");
   });
 
+  it("honours a landscape request on an upright phone", () => {
+    const requested = boardFrameClass({
+      viewport: phone,
+      boardSize: "compact",
+      fullscreen: false,
+      landscape: true,
+    });
+    // The control set a flag the frame used to ignore, so the board stayed at
+    // 60svh: the browser test caught what jsdom could not.
+    expect(requested).toContain("h-[100svh]");
+    expect(requested).not.toContain("46svh");
+    expect(requested).toContain("border-0");
+  });
+
   it("takes the screen when fullscreen, with no border and no cap", () => {
     const className = boardFrameClass({ viewport: desktop, boardSize: "standard", fullscreen: true });
     expect(className).toContain("fixed inset-0");

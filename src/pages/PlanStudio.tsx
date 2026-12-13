@@ -1623,8 +1623,19 @@ export default function PlanStudio() {
                     viewport: boardView.viewport,
                     boardSize,
                     fullscreen: boardView.fullscreen,
+                    landscape: boardView.landscape,
                   })}
                 >
+                  {boardView.fullscreen ? (
+                    <button
+                      type="button"
+                      onClick={() => void boardView.toggleFullscreen()}
+                      aria-label="Exit full screen board"
+                      className="absolute right-2 top-2 z-20 rounded-md border border-border bg-card/95 px-2 py-1 text-xs font-semibold shadow-sm"
+                    >
+                      Exit full screen
+                    </button>
+                  ) : null}
                   <PresetCanvas
                     magnet={magnet}
                     floor={floor}
