@@ -13,15 +13,27 @@ import PlanStudio from "./PlanStudio";
 import { BuildingSizeProvider } from "@/lib/measurement/building-size-context";
 
 vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
+/**
+ * The market the page is rendered in. Mutable, so one file can prove that a
+ * place on a wall is the same place in Lagos and in Houston: the studio prints
+ * lengths in the visitor's unit, and a centre is a centre in any unit.
+ */
+const market = vi.hoisted(() => ({
+  code: "NG",
+  currency: "NGN",
+  symbol: "₦",
+}));
+
 vi.mock("@/lib/international/market-context", () => ({
   useMarket: () => ({
-    market: { marketCode: "NG", currencyCode: "NGN" },
-    marketCode: "NG",
+    market: { marketCode: market.code, currencyCode: market.currency },
+    marketCode: market.code,
   }),
-  useSeoOfferCurrency: () => "NGN",
+  useSeoOfferCurrency: () => market.currency,
   useProjectLocationCurrency: () => ({
-    projectCurrencyCode: "NGN",
-    projectCurrencySymbol: "₦",
+    projectCurrencyCode: market.currency,
+    projectCurrencySymbol: market.symbol,
   }),
 }));
 
@@ -43,6 +55,13 @@ const openingIds = (): string[] =>
     .queryAllByLabelText(/^At mm of /)
     .map((input) => input.getAttribute("aria-label")!.replace("At mm of ", ""));
 
+/**
+ * The opening the chip just placed. Openings are appended, so the newest is the
+ * last card, and placing the first one also carries the room's counted doors and
+ * windows onto walls: those come first in the list.
+ */
+const placedId = () => openingIds().slice(-1)[0];
+
 /** The inspector's card for one opening, so its buttons are the right ones. */
 const rowOf = (id: string) =>
   screen.getByLabelText(`At mm of ${id}`).closest("li") as HTMLElement;
@@ -56,7 +75,12 @@ const numberAt = (label: string): number =>
 const offsetOf = (id: string) => numberAt(`At mm of ${id}`);
 const widthOf = (id: string) => numberAt(`W mm of ${id}`);
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  market.code = "NG";
+  market.currency = "NGN";
+  market.symbol = "₦";
+});
 
 describe("places on a wall", () => {
   it("puts a chosen opening in the middle of a wall in one click", () => {
@@ -68,26 +92,23 @@ describe("places on a wall", () => {
     const ids = openingIds();
     expect(ids.length).toBeGreaterThan(before);
 
-    // The room is 3.6 m wide, so the new opening sits at half of what the wall
-    // leaves once its own width is taken out. Read from the row itself, so the
-    // figure checked is the one the drawing holds.
-    const placed = ids.find((id) => {
-      const width = widthOf(id);
-      return (
-        offsetOf(id) === Math.round((3600 - width) / 2) &&
-        within(rowOf(id))
-          .getByRole("button", { name: "Centre of the south wall" })
-          .getAttribute("aria-pressed") === "true"
-      );
-    });
-    expect(placed).toBeDefined();
+    // The room is 3.6 m wide, so the opening the chip placed sits at half of
+    // what the wall leaves once its own width is taken out, and the card says
+    // it is on the centre.
+    const id = placedId();
+    expect(offsetOf(id)).toBe(Math.round((3600 - widthOf(id)) / 2));
+    expect(
+      within(rowOf(id))
+        .getByRole("button", { name: "Centre of the south wall" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 
   it("moves an opening to a corner and back to the middle", () => {
     renderStudio();
     startWithRoom();
     fireEvent.click(screen.getByRole("button", { name: "south centre" }));
-    const id = openingIds()[0];
+    const id = placedId();
     const width = widthOf(id);
 
     pressInRow(id, "Start of the south wall");
@@ -113,7 +134,7 @@ describe("places on a wall", () => {
     renderStudio();
     startWithRoom();
     fireEvent.click(screen.getByRole("button", { name: "south centre" }));
-    const id = openingIds()[0];
+    const id = placedId();
     const width = widthOf(id);
     expect(offsetOf(id)).toBe(Math.round((3600 - width) / 2));
 
@@ -151,6 +172,65 @@ describe("the magnet switch", () => {
     expect(
       screen
         .getByRole("button", { name: /^Magnet on/ })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+});
+
+describe("every market", () => {
+  it("centres an opening the same way in a market that measures in feet", () => {
+    market.code = "US";
+    market.currency = "USD";
+    market.symbol = "$";
+    // The unit the page prints in is the visitor's own choice, kept in the
+    // browser, so a US visitor who asked for feet gets feet.
+    window.localStorage.setItem("frelux_unit_system", "imperial");
+    renderStudio();
+    startWithRoom();
+
+    // The studio is drawing in feet: 3.6 m is 11.81 ft, and that is what the
+    // room's own width field says.
+    expect(
+      Number((screen.getByLabelText(/^Width \(/) as HTMLInputElement).value),
+    ).toBeCloseTo(11.81, 2);
+
+    // The place is still the place: a 900 mm door centred on a 3.6 m wall is
+    // 1350 mm from the corner, whatever unit the page prints.
+    fireEvent.click(screen.getByRole("button", { name: "south centre" }));
+    const ids = openingIds();
+    const centred = ids.find((id) => {
+      const width = widthOf(id);
+      return (
+        offsetOf(id) === Math.round((3600 - width) / 2) &&
+        within(rowOf(id))
+          .getByRole("button", { name: "Centre of the south wall" })
+          .getAttribute("aria-pressed") === "true"
+      );
+    });
+    expect(centred).toBeDefined();
+  });
+
+  it("offers the places on a window as well as a door", () => {
+    renderStudio();
+    startWithRoom();
+    fireEvent.change(screen.getByLabelText("New opening type"), {
+      target: { value: "window" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "east centre" }));
+    const id = placedId();
+    // The placed opening is a window on the east wall, and it is centred there.
+    expect(
+      (screen.getByLabelText(`Wall of ${id}`) as HTMLSelectElement).value,
+    ).toBe("east");
+    expect(
+      (screen.getByLabelText(`Type of ${id}`) as HTMLSelectElement).value,
+    ).toBe("window");
+    // The room is 3.0 m deep, so the east wall centres a window at half of what
+    // its own width leaves.
+    expect(offsetOf(id)).toBe(Math.round((3000 - widthOf(id)) / 2));
+    expect(
+      within(rowOf(id))
+        .getByRole("button", { name: "Centre of the east wall" })
         .getAttribute("aria-pressed"),
     ).toBe("true");
   });

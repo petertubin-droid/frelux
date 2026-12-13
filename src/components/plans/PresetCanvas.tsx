@@ -501,11 +501,19 @@ export function PresetCanvas({
         { wallMm, widthMm: opening.widthMm },
         magnetMm,
       );
-      setOpeningHold(
-        snap.atMm === null
-          ? null
-          : { roomId: drag.roomId, wall: opening.wall, atMm: snap.atMm },
-      );
+      const roomId = drag.roomId;
+      setOpeningHold((held) => {
+        if (snap.atMm === null) return held === null ? held : null;
+        if (
+          held &&
+          held.roomId === roomId &&
+          held.wall === opening.wall &&
+          held.atMm === snap.atMm
+        ) {
+          return held;
+        }
+        return { roomId, wall: opening.wall, atMm: snap.atMm };
+      });
       onMoveOpening?.(drag.roomId, drag.openingId, snap.offsetMm);
       return;
     }

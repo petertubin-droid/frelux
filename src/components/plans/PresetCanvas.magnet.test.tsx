@@ -38,7 +38,11 @@ function Harness({ magnet }: { magnet?: boolean }) {
         selectedId="b"
         magnet={magnet}
         onSelect={() => {}}
-        onMoveRoom={(id, x, y) => setDoc((d) => setRoomRect(d, id, { x, y }))}
+        // The page takes a move to the millimetre, so an alignment the board
+        // held survives the trip to the document.
+        onMoveRoom={(id, x, y) =>
+          setDoc((d) => setRoomRect(d, id, { x, y }, 0.001))
+        }
         onResizeRoom={(id, rect) => setDoc((d) => setRoomRect(d, id, rect))}
         onMoveSegment={() => {}}
         onMoveOpening={(id, openingId, offsetMm) =>
@@ -142,6 +146,107 @@ describe("room magnet", () => {
     expect(document.querySelector("[data-magnet-guides]")).toBeNull();
   });
 
+  it("holds a centre that sits half a grid step off the 50 mm grid", () => {
+    // 3.55 and 2 m are both on the grid, but their centres are 1.775 and 1.0:
+    // a centre-aligned pair starts at 0.775, which is not a grid step at all.
+    function OddHarness() {
+      const [doc, setDoc] = useState(() => {
+        let next = emptyPreset("Odd");
+        next = addRoom(next, {
+          id: "a",
+          name: "Living",
+          x: 0,
+          y: 0,
+          w: 3.55,
+          h: 4,
+        });
+        next = addRoom(next, {
+          id: "b",
+          name: "Kitchen",
+          x: 5,
+          y: 5,
+          w: 2,
+          h: 3,
+        });
+        return next;
+      });
+      const kitchenRoom = doc.rooms.find((room) => room.id === "b")!;
+      return (
+        <>
+          <PresetCanvas
+            document={doc}
+            selectedId="b"
+            onSelect={() => {}}
+            onMoveRoom={(id, x, y) =>
+              setDoc((d) => setRoomRect(d, id, { x, y }, 0.001))
+            }
+            onResizeRoom={() => {}}
+            onMoveSegment={() => {}}
+          />
+          <output data-testid="kitchen">{`${kitchenRoom.x},${kitchenRoom.y}`}</output>
+        </>
+      );
+    }
+    render(<OddHarness />);
+    // From x = 5 towards 0.78: a 4.22 m pull, which the grid makes 4.2, so the
+    // room lands at 0.8 and the magnet carries it to 0.775.
+    dragRoom(6, 6, 1.78, 6);
+    const [x] = kitchen();
+    expect(x).toBe(0.775);
+  });
+
+  it("ignores rooms on another floor", () => {
+    // A duplex is two drawings. The room above must not pull the room below.
+    function TwoFloors() {
+      const [doc, setDoc] = useState(() => {
+        let next = emptyPreset("Duplex");
+        next = addRoom(next, {
+          id: "a",
+          name: "Living",
+          x: 0,
+          y: 0,
+          w: 4,
+          h: 4,
+        });
+        next = addRoom(next, {
+          id: "b",
+          name: "Kitchen",
+          x: 5,
+          y: 5,
+          w: 2,
+          h: 3,
+          floor: 1,
+        });
+        return next;
+      });
+      const kitchenRoom = doc.rooms.find((room) => room.id === "b")!;
+      return (
+        <>
+          <PresetCanvas
+            document={doc}
+            selectedId="b"
+            floor={1}
+            onSelect={() => {}}
+            onMoveRoom={(id, x, y) =>
+              setDoc((d) => setRoomRect(d, id, { x, y }, 0.001))
+            }
+            onResizeRoom={() => {}}
+            onMoveSegment={() => {}}
+          />
+          <output data-testid="kitchen">{`${kitchenRoom.x},${kitchenRoom.y}`}</output>
+        </>
+      );
+    }
+    render(<TwoFloors />);
+    // Only the upstairs room is drawn, so the downstairs living room's edges are
+    // not candidates: the kitchen keeps the grid position it was dragged to.
+    dragRoom(6, 6, 5.05, 5.05);
+    const [x, y] = kitchen();
+    expect(x).toBe(4.05);
+    expect(y).toBe(4.05);
+    expect(document.querySelector("[data-magnet-guides]")).toBeNull();
+  });
+
   it("moves freehand when the magnet is switched off", () => {
     render(<Harness magnet={false} />);
     dragRoom(6, 6, 6, 5.05);
@@ -208,6 +313,77 @@ describe("opening magnet", () => {
       </>
     );
   }
+
+  it("holds a door on the middle of a vertical wall too", () => {
+    function EastHarness() {
+      const [doc, setDoc] = useState(() => {
+        let next = emptyPreset("East");
+        next = addRoom(next, {
+          id: "a",
+          name: "Living Room",
+          x: 0,
+          y: 0,
+          w: 4,
+          h: 4,
+          doors: 0,
+          windows: 0,
+        });
+        return addOpening(next, "a", {
+          category: "internal_door",
+          wall: "east",
+          widthMm: 900,
+          heightMm: 2100,
+          offsetMm: 0,
+        });
+      });
+      const door = doc.rooms[0].openings![0];
+      return (
+        <>
+          <PresetCanvas
+            document={doc}
+            selectedId="a"
+            onSelect={() => {}}
+            onMoveRoom={() => {}}
+            onResizeRoom={() => {}}
+            onMoveSegment={() => {}}
+            onMoveOpening={(roomId, openingId, offsetMm) =>
+              setDoc((d) => ({
+                ...d,
+                rooms: d.rooms.map((room) =>
+                  room.id === roomId
+                    ? {
+                        ...room,
+                        openings: (room.openings ?? []).map((entry) =>
+                          entry.id === openingId
+                            ? { ...entry, offsetMm }
+                            : entry,
+                        ),
+                      }
+                    : room,
+                ),
+              }))
+            }
+          />
+          <output data-testid="door">{door.offsetMm}</output>
+        </>
+      );
+    }
+    render(<EastHarness />);
+    const svg = sizeBoard();
+    const door = document.querySelector(
+      "[data-opening-id] [data-opening-grip]",
+    ) as Element;
+    // The east wall runs top to bottom and is 4 m: a 900 mm door is centred at
+    // 1550 mm from the north corner.
+    fireEvent.pointerDown(door, { ...toClient(4, 0.45), pointerId: 1 });
+    fireEvent.pointerMove(svg, { ...toClient(4, 1.9), pointerId: 1 });
+    expect(Number(screen.getByTestId("door").textContent)).toBe(1550);
+    // The tick runs across the room, because the wall is vertical.
+    const tick = document.querySelector("[data-opening-hold]")!;
+    expect(Number(tick.getAttribute("x1"))).toBe(0);
+    expect(Number(tick.getAttribute("x2"))).toBe(4);
+    expect(Number(tick.getAttribute("y1"))).toBeCloseTo(2, 2);
+  });
 
   it("holds a dragged door on the middle of its wall", () => {
     render(<DoorHarness />);

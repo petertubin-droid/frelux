@@ -94,6 +94,35 @@ describe("opening positions", () => {
     expect(offsetOnAnotherWall(room(), free, "north")).toBe(2900);
   });
 
+  it("works the same on a vertical wall, measured from the north corner", () => {
+    const east = room({ w: 4, h: 3 });
+    expect(openingOffsetFor(east, "east", 900, "start")).toBe(0);
+    expect(openingOffsetFor(east, "east", 900, "centre")).toBe(1050);
+    expect(openingOffsetFor(east, "east", 900, "end")).toBe(2100);
+    expect(openingOffsetFor(east, "west", 900, "centre")).toBe(1050);
+  });
+
+  it("has one place, not three, when the opening fills its wall", () => {
+    // A 900 mm door on a 900 mm wall leaves nothing to choose: every place is
+    // the same place, and the inspector says so by naming the first.
+    const narrow = room({ w: 0.9 });
+    expect(openingOffsetFor(narrow, "south", 900, "start")).toBe(0);
+    expect(openingOffsetFor(narrow, "south", 900, "centre")).toBe(0);
+    expect(openingOffsetFor(narrow, "south", 900, "end")).toBe(0);
+    expect(
+      openingPositionOf(narrow, { wall: "south", widthMm: 900, offsetMm: 0 }),
+    ).toBe("start");
+  });
+
+  it("keeps an end place on a shorter wall", () => {
+    // At the far end of a 4 m wall (3100), moved to a 2 m wall: still the far
+    // end of what is there, which is 1100.
+    const wide = room({ w: 4, h: 2 });
+    const atEnd = { wall: "south" as const, widthMm: 900, offsetMm: 3100 };
+    expect(openingPositionOf(wide, atEnd)).toBe("end");
+    expect(offsetOnAnotherWall(wide, atEnd, "east")).toBe(1100);
+  });
+
   it("spells a place the way the inspector asks for it", () => {
     expect(openingPlaceLabel("south", "centre")).toBe("South centre");
     expect(openingPlaceLabel("east", "start")).toBe("East start");

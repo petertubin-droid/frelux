@@ -338,6 +338,17 @@ export default function PlanStudio() {
    * comes near, and openings hold the corners and middle of their wall.
    */
   const [magnet, setMagnet] = useState(true);
+  /**
+   * A move is taken as the board gives it, to the millimetre.
+   *
+   * The board has already snapped the room to the 50 mm grid, or held it on a
+   * neighbour's centre, which can sit half a step off that grid: two rooms 3.55
+   * and 2 m wide are centred on each other at 0.775 m. Snapping the move again
+   * here put the room back on the grid and broke the alignment the guide line
+   * had just promised, so the value is only held to the millimetre. Typed
+   * figures still go through the grid, because a typed figure is not a drag.
+   */
+  const MOVE_SNAP_M = 0.001;
   const { user } = useAuthSafe();
   const [accountPresets, setAccountPresets] = useState<AccountPreset[]>([]);
   const [accountPresetId, setAccountPresetId] = useState<string | null>(null);
@@ -1258,7 +1269,8 @@ export default function PlanStudio() {
                     onDragEnd={endLiveEdit}
                     onMoveRoom={(roomId, x, y) =>
                       liveEdit(
-                        (current) => setRoomRect(current, roomId, { x, y }),
+                        (current) =>
+                          setRoomRect(current, roomId, { x, y }, MOVE_SNAP_M),
                         `move ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
                       )
                     }
@@ -2315,7 +2327,11 @@ export default function PlanStudio() {
                                   wall and top to bottom along a vertical one,
                                   which the caption says rather than leaving the
                                   reader to guess which end is the start. */}
-                              <div className="grid grid-cols-3 gap-1">
+                              <div
+                                role="group"
+                                aria-label={`Place of this opening on the ${opening.wall} wall`}
+                                className="grid grid-cols-3 gap-1"
+                              >
                                 {OPENING_POSITIONS.map((position) => {
                                   const at = openingPositionOf(
                                     selected,
@@ -2517,7 +2533,11 @@ export default function PlanStudio() {
                           ].toLowerCase()}{" "}
                           in the middle of
                         </span>
-                        <div className="grid grid-cols-2 gap-1">
+                        <div
+                          role="group"
+                          aria-label="Place a new opening in the middle of a wall"
+                          className="grid grid-cols-2 gap-1"
+                        >
                           {PRESET_WALLS.map((wall) => (
                             <button
                               key={wall}
@@ -2528,36 +2548,35 @@ export default function PlanStudio() {
                                     const room = current.rooms.find(
                                       (entry) => entry.id === selected.id,
                                     );
-                                    const before = new Set(
-                                      (room?.openings ?? []).map(
-                                        (entry) => entry.id,
-                                      ),
-                                    );
-                                    const added = addOpening(
+                                    if (!room) return current;
+                                    // The width the market's own opening model
+                                    // gives this type, said explicitly so the
+                                    // centred offset is computed from the same
+                                    // number the opening is placed at. Reading
+                                    // the width back afterwards centred the
+                                    // wrong opening: placing the first opening
+                                    // on a room also carries its counted doors
+                                    // and windows onto walls, and the counted
+                                    // door was the first new one in the list.
+                                    const widthMm =
+                                      openingDefaultsForMarket(marketCode)[
+                                        openingCategory
+                                      ].widthMm;
+                                    return addOpening(
                                       current,
                                       selected.id,
-                                      { category: openingCategory, wall },
-                                      marketCode,
-                                    );
-                                    const after = added.rooms.find(
-                                      (entry) => entry.id === selected.id,
-                                    );
-                                    const placed = after?.openings?.find(
-                                      (entry) => !before.has(entry.id),
-                                    );
-                                    if (!after || !placed) return added;
-                                    return updateOpening(
-                                      added,
-                                      selected.id,
-                                      placed.id,
                                       {
+                                        category: openingCategory,
+                                        wall,
+                                        widthMm,
                                         offsetMm: openingOffsetFor(
-                                          after,
+                                          room,
                                           wall,
-                                          placed.widthMm,
+                                          widthMm,
                                           "centre",
                                         ),
                                       },
+                                      marketCode,
                                     );
                                   },
                                   undefined,
