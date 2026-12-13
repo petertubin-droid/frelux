@@ -1,0 +1,68 @@
+name: ads.txt availability
+
+# AdSense flips ads.txt between "Authorized" and "Not found" whenever its
+# crawler gets anything but a 200 text/plain answer. Every 30 minutes, and
+# after any change to the files or routing that serve it, this job fetches
+# every host/scheme variant of /ads.txt (and /app-ads.txt) as Google-adstxt,
+# Googlebot and Mediapartners-Google, and records each hop's status, Location,
+# cf-ray and x-nf-request-id. A failed run, or a FLAKY warning, is the
+# timestamped evidence of an intermittent block. Logic and tests:
+# scripts/monitor-ads-txt.mjs, src/lib/monitor-ads-txt.test.ts.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "public/ads.txt"
+      - "public/app-ads.txt"
+      - "public/robots.txt"
+      - "public/_headers"
+      - "public/_redirects"
+      - "netlify.toml"
+      - "scripts/monitor-ads-txt.mjs"
+      - "scripts/verify-ads-txt.mjs"
+      - ".github/workflows/ads-txt-monitor.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ads-txt-monitor
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/monitor-ads-txt.mjs
+            scripts/verify-ads-txt.mjs
+            src/config/site.ts
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # A push only reaches visitors once Netlify publishes it.
+      - name: Wait for the deploy
+        if: github.event_name == 'push'
+        run: sleep 240
+
+      - name: Fetch ads.txt as Google crawlers
+        run: node scripts/monitor-ads-txt.mjs --json ads-txt-report.json
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ads-txt-report-${{ github.run_id }}
+          path: ads-txt-report.json
+          retention-days: 30
+          if-no-files-found: ignore
