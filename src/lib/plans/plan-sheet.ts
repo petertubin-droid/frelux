@@ -25,6 +25,7 @@ import {
   type PresetDocument,
   type PresetRoom,
 } from "./preset-document";
+import { wallLengthMm, wallsOnFloor } from "./partition-walls";
 import { openingLine, openingMarks, type OpeningMark } from "./preset-marks";
 import {
   furnitureFootprint,
@@ -322,6 +323,46 @@ export function planSheet(
       `<polygon data-room="${escapeXml(room.id)}" points="${corners}" fill="${FILL[room.spaceType] ?? "#f1f5f9"}" stroke="#0f172a" stroke-width="0.5" stroke-linejoin="miter"/>`,
     );
     labels.push(roomLabel(room, tx, ty, k, formatArea));
+  }
+
+  // Walls drawn by hand, poched like the rest, with their openings cut.
+  const handWalls = wallsOnFloor(document, floor);
+  for (const wall of handWalls) {
+    const thickness = (wall.thicknessMm ?? 115) / 1000;
+    const length = wallLengthMm(wall) / 1000;
+    const ux = length ? (wall.x2 - wall.x1) / length : 0;
+    const uy = length ? (wall.y2 - wall.y1) / length : 0;
+    const at = (m: number) => ({
+      x: wall.x1 + ux * m,
+      y: wall.y1 + uy * m,
+    });
+    parts.push(
+      `<line data-wall="${escapeXml(wall.id)}" x1="${n(tx(wall.x1))}" y1="${n(ty(wall.y1))}" x2="${n(tx(wall.x2))}" y2="${n(ty(wall.y2))}" stroke="#0f172a" stroke-width="${n(thickness * k)}" stroke-linecap="butt"/>`,
+    );
+    for (const opening of wall.openings ?? []) {
+      const from = at(opening.offsetMm / 1000);
+      const to = at((opening.offsetMm + opening.widthMm) / 1000);
+      parts.push(
+        `<line data-wall-opening="${escapeXml(opening.id)}" x1="${n(tx(from.x))}" y1="${n(ty(from.y))}" x2="${n(tx(to.x))}" y2="${n(ty(to.y))}" stroke="#ffffff" stroke-width="${n(thickness * k + 0.6)}"/>`,
+      );
+      if (opening.category === "window") {
+        for (const offset of [-0.25, 0.25]) {
+          const nx = -uy * thickness * offset;
+          const ny = ux * thickness * offset;
+          parts.push(
+            `<line x1="${n(tx(from.x + nx))}" y1="${n(ty(from.y + ny))}" x2="${n(tx(to.x + nx))}" y2="${n(ty(to.y + ny))}" stroke="#0f172a" stroke-width="0.35"/>`,
+          );
+        }
+      } else if (opening.category === "door") {
+        const leaf = opening.widthMm / 1000;
+        const hinge = at(opening.offsetMm / 1000);
+        const tipX = hinge.x - uy * leaf;
+        const tipY = hinge.y + ux * leaf;
+        parts.push(
+          `<line x1="${n(tx(hinge.x))}" y1="${n(ty(hinge.y))}" x2="${n(tx(tipX))}" y2="${n(ty(tipY))}" stroke="#0f172a" stroke-width="0.5"/>`,
+        );
+      }
+    }
   }
 
   // Furniture under the openings, so a door's swing reads over a rug of beds.

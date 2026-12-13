@@ -34,6 +34,7 @@ import {
   type OpeningStyle,
 } from "./opening-styles";
 import { parseFurniture, type PresetFurniture } from "./furniture";
+import type { PresetWall, PresetWallOpening } from "./partition-walls";
 
 /** The drafting grid. 50 mm is the resolution a plan is drawn and priced at. */
 export const PRESET_GRID_M = 0.05;
@@ -707,6 +708,13 @@ export interface PresetDocument {
    * the rooms and the door swings, saved and exported, and never priced.
    */
   furniture?: PresetFurniture[];
+  /**
+   * Walls drawn by hand: a screen, a nib, a store partitioned off a kitchen.
+   * The walls a room schedule already implies are still derived from the rooms;
+   * these are the ones a draughtsman adds on top, and they carry their own
+   * doors and windows.
+   */
+  partitions?: PresetWall[];
 }
 
 export interface Point {
@@ -795,7 +803,11 @@ export interface PresetIssue {
     | "window-panes"
     | "furniture-outside"
     | "furniture-overlap"
-    | "furniture-blocks-door";
+    | "furniture-blocks-door"
+    | "wall-too-short"
+    | "wall-outside"
+    | "wall-opening-too-wide"
+    | "wall-opening-overlap";
   message: string;
   roomIds?: string[];
 }
@@ -2678,6 +2690,105 @@ export function documentFromPlan(plan: PlanSpecification): PresetDocument {
   return placeCountedOpenings(document, plan.marketCode);
 }
 
+/**
+ * Walls drawn by hand, from a saved document.
+ *
+ * A wall arrives from a file, a shared link or an older export, so it is held
+ * to the same rules the studio keeps: a real length, a buildable thickness and
+ * openings that sit inside it. A wall that fails is dropped rather than loaded
+ * half-drawn, and a wall the file did not carry simply is not there.
+ */
+function parsePartitions(raw: unknown): { partitions?: PresetWall[] } {
+  if (!Array.isArray(raw)) return {};
+  const walls: PresetWall[] = [];
+  for (const entry of raw as Array<Partial<PresetWall>>) {
+    if (!entry || typeof entry !== "object") continue;
+    const numbers = [entry.x1, entry.y1, entry.x2, entry.y2];
+    if (numbers.some((value) => !Number.isFinite(value))) continue;
+    const x1 = snapToGrid(entry.x1 as number);
+    const y1 = snapToGrid(entry.y1 as number);
+    const x2 = snapToGrid(entry.x2 as number);
+    const y2 = snapToGrid(entry.y2 as number);
+    const length = Math.hypot(x2 - x1, y2 - y1);
+    if (length < 0.05) continue;
+    const thickness = Number.isFinite(entry.thicknessMm)
+      ? Math.round(entry.thicknessMm as number)
+      : undefined;
+    walls.push({
+      id:
+        typeof entry.id === "string" && entry.id
+          ? entry.id
+          : nextWallIdFor(walls),
+      x1,
+      y1,
+      x2,
+      y2,
+      ...(thickness && thickness >= 50 && thickness <= 1000
+        ? { thicknessMm: thickness }
+        : {}),
+      ...(Number.isFinite(entry.heightMm) && (entry.heightMm as number) > 0
+        ? { heightMm: Math.round(entry.heightMm as number) }
+        : {}),
+      floor:
+        Number.isFinite(entry.floor) && (entry.floor as number) >= 0
+          ? Math.trunc(entry.floor as number)
+          : 0,
+      ...(typeof entry.note === "string" && entry.note
+        ? { note: entry.note }
+        : {}),
+      openings: parseWallOpenings(entry.openings),
+    });
+  }
+  return walls.length ? { partitions: walls } : {};
+}
+
+function nextWallIdFor(existing: readonly PresetWall[]): string {
+  let index = existing.length + 1;
+  const taken = new Set(existing.map((wall) => wall.id));
+  while (taken.has(`wall-${index}`)) index += 1;
+  return `wall-${index}`;
+}
+
+/** The doors and windows cut into a saved wall. */
+function parseWallOpenings(raw: unknown): PresetWallOpening[] {
+  if (!Array.isArray(raw)) return [];
+  const openings: PresetWallOpening[] = [];
+  for (const entry of raw as Array<Partial<PresetWallOpening>>) {
+    if (!entry || typeof entry !== "object") continue;
+    if (!Number.isFinite(entry.widthMm) || !Number.isFinite(entry.offsetMm))
+      continue;
+    const category =
+      entry.category === "window" || entry.category === "opening"
+        ? entry.category
+        : "door";
+    openings.push({
+      id:
+        typeof entry.id === "string" && entry.id
+          ? entry.id
+          : `wall-opening-${openings.length + 1}`,
+      category,
+      widthMm: Math.round(entry.widthMm as number),
+      offsetMm: Math.max(0, Math.round(entry.offsetMm as number)),
+      ...(Number.isFinite(entry.heightMm)
+        ? { heightMm: Math.round(entry.heightMm as number) }
+        : {}),
+      ...(Number.isFinite(entry.sillMm)
+        ? { sillMm: Math.round(entry.sillMm as number) }
+        : {}),
+      ...(typeof entry.label === "string" && entry.label
+        ? { label: entry.label }
+        : {}),
+      ...(entry.hinge === "start" || entry.hinge === "end"
+        ? { hinge: entry.hinge }
+        : {}),
+      ...(entry.swing === "in" || entry.swing === "out"
+        ? { swing: entry.swing }
+        : {}),
+    });
+  }
+  return openings;
+}
+
 /** Serialise for saving and for the export button. */
 export function serializePreset(document: PresetDocument): string {
   return JSON.stringify(document, null, 2);
@@ -2761,6 +2872,7 @@ export function parsePreset(raw: string): PresetDocument | null {
     ...(Array.isArray(candidate.furniture)
       ? { furniture: parseFurniture(candidate.furniture) }
       : {}),
+    ...parsePartitions(candidate.partitions),
   });
   return placeCountedOpenings(restored, undefined, seedable);
 }

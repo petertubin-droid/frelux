@@ -221,6 +221,29 @@ import {
   type HistoryAction,
   type StudioHistory,
 } from "@/lib/plans/studio-history";
+import { WallInspector } from "@/components/plans/WallInspector";
+import {
+  addWall,
+  addWallOpening,
+  findWall,
+  moveWall,
+  moveWallEnd,
+  moveWallOpening,
+  placeWallCentre,
+  removeWall,
+  removeWallOpening,
+  rotateWallBy,
+  setWallAngle,
+  setWallLength,
+  setWallThickness,
+  wallIssues,
+  wallLengthMm,
+  wallAngleDeg,
+  wallsOnFloor,
+  type PresetWall,
+  type PresetWallOpening,
+  type WallOpeningCategory,
+} from "@/lib/plans/partition-walls";
 import {
   duplicateRoom,
   nudgeRoom,
@@ -399,6 +422,8 @@ export default function PlanStudio() {
   const nextUndo = undoLabel(history);
   const nextRedo = redoLabel(history);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  /** The wall drawn by hand that the panel and the board are working on. */
+  const [selectedWallId, setSelectedWallId] = useState<string | null>(null);
   const [library, setLibrary] = useState<SavedPreset[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [floor, setFloor] = useState(0);
@@ -579,10 +604,12 @@ export default function PlanStudio() {
     [document, floor],
   );
   // Checked as it will be once let go: a drag may be past the origin until then.
-  const issues = useMemo(
-    () => validatePreset(shiftToOrigin(settled)),
-    [settled],
-  );
+  const issues = useMemo(() => {
+    const drawn = shiftToOrigin(settled);
+    // The walls drawn by hand are checked alongside the rooms: an opening that
+    // runs off its wall is as much a fault as a room that overlaps another.
+    return [...validatePreset(drawn), ...wallIssues(drawn)];
+  }, [settled]);
   const errors = issues.filter((issue) => issue.level === "error");
   const selected =
     document.rooms.find((room) => room.id === selectedId) ?? null;
@@ -1112,7 +1139,53 @@ export default function PlanStudio() {
     if (event.key === "Escape") {
       setSelectedId(null);
       setSelectedOpeningId(null);
+      setSelectedWallId(null);
       return;
+    }
+    // A wall drawn by hand answers the same keys as a room: arrows move it a
+    // grid step (Shift for ten), Delete removes it, R turns it a quarter.
+    const wall = selectedWallId
+      ? wallsOnFloor(document, floor).find((item) => item.id === selectedWallId)
+      : null;
+    if (wall) {
+      const wallGrid = presetGridFor(getStoredUnitSystem());
+      const wallStep = wallGrid * (event.shiftKey ? 10 : 1);
+      const moves: Record<string, [number, number]> = {
+        ArrowLeft: [-wallStep, 0],
+        ArrowRight: [wallStep, 0],
+        ArrowUp: [0, -wallStep],
+        ArrowDown: [0, wallStep],
+      };
+      const move = moves[event.key];
+      if (move) {
+        event.preventDefault();
+        commit(
+          (current) => moveWall(current, wall.id, move[0], move[1]),
+          `wall:${wall.id}:nudge`,
+          "move wall",
+        );
+        return;
+      }
+      if (event.key === "Delete" || event.key === "Backspace") {
+        event.preventDefault();
+        commit(
+          (current) => removeWall(current, wall.id),
+          undefined,
+          "delete wall",
+        );
+        setSelectedWallId(null);
+        return;
+      }
+      if (event.key.toLowerCase() === "r") {
+        event.preventDefault();
+        commit(
+          (current) =>
+            rotateWallBy(current, wall.id, event.shiftKey ? -90 : 90),
+          undefined,
+          "turn wall",
+        );
+        return;
+      }
     }
     if (!selected) return;
     const grid = presetGridFor(getStoredUnitSystem());
@@ -1558,16 +1631,26 @@ export default function PlanStudio() {
                       type="button"
                       onClick={() => void boardView.toggleFullscreen()}
                       aria-pressed={boardView.fullscreen}
-                      aria-label={boardView.fullscreen ? "Leave full screen" : "Full screen board"}
+                      aria-label={
+                        boardView.fullscreen
+                          ? "Leave full screen"
+                          : "Full screen board"
+                      }
                       className="rounded-md border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent"
                     >
-                      {boardView.fullscreen ? "Exit full screen" : "Full screen"}
+                      {boardView.fullscreen
+                        ? "Exit full screen"
+                        : "Full screen"}
                     </button>
                     <button
                       type="button"
                       onClick={boardView.toggleLandscape}
                       aria-pressed={boardView.landscapeForced}
-                      aria-label={boardView.landscapeForced ? "Leave landscape board" : "Landscape board"}
+                      aria-label={
+                        boardView.landscapeForced
+                          ? "Leave landscape board"
+                          : "Landscape board"
+                      }
                       className="rounded-md border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent sm:hidden"
                     >
                       {boardView.landscapeForced ? "Portrait" : "Landscape"}
@@ -1617,8 +1700,12 @@ export default function PlanStudio() {
                   ref={setBoardNode}
                   onKeyDown={onBoardKeyDown}
                   data-board-size={boardSize}
-                  data-board-fullscreen={boardView.fullscreen ? "true" : undefined}
-                  data-board-landscape={boardView.landscape ? "true" : undefined}
+                  data-board-fullscreen={
+                    boardView.fullscreen ? "true" : undefined
+                  }
+                  data-board-landscape={
+                    boardView.landscape ? "true" : undefined
+                  }
                   className={boardFrameClass({
                     viewport: boardView.viewport,
                     boardSize,
@@ -1676,6 +1763,28 @@ export default function PlanStudio() {
                       );
                       setSelectedFurnitureId(null);
                     }}
+                    walls={wallsOnFloor(document, floor)}
+                    selectedWallId={selectedWallId}
+                    onSelectWall={(wallId) => {
+                      setSelectedWallId(wallId);
+                      if (wallId) {
+                        setSelectedId(null);
+                        setSelectedOpeningId(null);
+                        setSelectedFurnitureId(null);
+                      }
+                    }}
+                    onMoveWallTo={(wallId, centre) =>
+                      liveEdit(
+                        (current) => placeWallCentre(current, wallId, centre),
+                        "move wall",
+                      )
+                    }
+                    onMoveWallEndTo={(wallId, end, point) =>
+                      liveEdit(
+                        (current) => moveWallEnd(current, wallId, end, point),
+                        "move wall end",
+                      )
+                    }
                     selectedOpeningId={selectedOpeningId}
                     onSelectOpening={(roomId, openingId) => {
                       setSelectedId(roomId);
@@ -1696,6 +1805,7 @@ export default function PlanStudio() {
                       setSelectedId(roomId);
                       setSelectedOpeningId(null);
                       setSelectedFurnitureId(null);
+                      setSelectedWallId(null);
                     }}
                     onDragStart={startLiveEdit}
                     onDragEnd={endLiveEdit}
@@ -2283,6 +2393,23 @@ export default function PlanStudio() {
             {/* Inspector */}
             <aside className="space-y-4">
               {/* Plot and walls: the land the plan must fit, and what it is built from */}
+              <WallInspector
+                document={document}
+                floor={floor}
+                selectedWallId={selectedWallId}
+                onSelectWall={(wallId) => {
+                  setSelectedWallId(wallId);
+                  if (wallId) {
+                    setSelectedId(null);
+                    setSelectedOpeningId(null);
+                    setSelectedFurnitureId(null);
+                  }
+                }}
+                commit={(next, label) =>
+                  commit(next, undefined, label ?? "wall edit")
+                }
+              />
+
               <section
                 id="studio-plot"
                 aria-label="Plot and walls"

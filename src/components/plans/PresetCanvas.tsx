@@ -74,6 +74,15 @@ import {
   snapToNeighbours,
   type AlignmentGuide,
 } from "@/lib/plans/align-snap";
+import {
+  distanceToWall,
+  wallLengthM,
+  wallThicknessM,
+  type PresetWall,
+  type PresetWallOpening,
+  type WallEnd,
+} from "@/lib/plans/partition-walls";
+import type { Point } from "@/lib/plans/preset-document";
 
 const FILL: Partial<Record<SpaceType, string>> = {
   bedroom: "rgba(59,130,246,0.12)",
@@ -120,7 +129,14 @@ interface DragState {
     | "opening"
     | "page"
     | "rotate"
+    | "wall"
+    | "wallEnd"
     | "furniture";
+  /** The wall being moved, and which end when only one end is held. */
+  wallId?: string;
+  wallEnd?: WallEnd;
+  /** Where the wall's centre was when the drag began. */
+  startCentre?: Point;
   roomId?: string;
   /** The piece of furniture being moved. */
   furnitureId?: string;
@@ -217,6 +233,18 @@ export interface PresetCanvasProps {
   onRemoveFurniture?: (id: string) => void;
   /** Market, for the bed names a North American visitor knows. */
   marketCode?: string | null;
+  /**
+   * Walls drawn by hand on this floor. They are picked, moved and turned on the
+   * board exactly as rooms are, because to a draughtsman they are the same kind
+   * of thing: something you put where you want it.
+   */
+  walls?: PresetWall[];
+  selectedWallId?: string | null;
+  onSelectWall?: (wallId: string | null) => void;
+  /** A wall dragged to a new centre. */
+  onMoveWallTo?: (wallId: string, centre: Point) => void;
+  /** One end of a wall dragged; the other end stays where it is. */
+  onMoveWallEndTo?: (wallId: string, end: WallEnd, point: Point) => void;
 }
 
 /** Stroke weight of each part of a door or window, in plan metres. */
@@ -262,6 +290,11 @@ export function PresetCanvas({
   magnet = true,
   onRotateRoom,
   selectedFurnitureId = null,
+  walls = [],
+  selectedWallId = null,
+  onSelectWall,
+  onMoveWallTo,
+  onMoveWallEndTo,
   onSelectFurniture,
   onMoveFurniture,
   onNudgeFurniture,
@@ -518,6 +551,63 @@ export function PresetCanvas({
   };
 
   /**
+   * A wall under the pointer, held.
+   *
+   * The board records where the wall's centre was when it was picked up, and
+   * every step is measured from there rather than from the last step, so
+   * bringing the pointer back brings the wall back exactly. The whole drag is
+   * one edit: the page opens and closes it, so one undo puts the wall back.
+   */
+  const beginWallDrag = (event: React.PointerEvent, wall: PresetWall) => {
+    if (!onMoveWallTo) return;
+    event.stopPropagation();
+    event.preventDefault();
+    onSelectWall?.(wall.id);
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    onDragStart?.();
+    setDrag({
+      kind: "wall",
+      wallId: wall.id,
+      startCentre: {
+        x: (wall.x1 + wall.x2) / 2,
+        y: (wall.y1 + wall.y2) / 2,
+      },
+      originX: event.clientX,
+      originY: event.clientY,
+      start: { x: wall.x1, y: wall.y1, w: 0, h: 0 },
+      frame: captureFrame(),
+    });
+  };
+
+  /** One end of a wall, held: the other end stays exactly where it is. */
+  const beginWallEndDrag = (
+    event: React.PointerEvent,
+    wall: PresetWall,
+    end: WallEnd,
+  ) => {
+    if (!onMoveWallEndTo) return;
+    event.stopPropagation();
+    event.preventDefault();
+    onSelectWall?.(wall.id);
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    onDragStart?.();
+    setDrag({
+      kind: "wallEnd",
+      wallId: wall.id,
+      wallEnd: end,
+      originX: event.clientX,
+      originY: event.clientY,
+      start: {
+        x: end === "start" ? wall.x1 : wall.x2,
+        y: end === "start" ? wall.y1 : wall.y2,
+        w: 0,
+        h: 0,
+      },
+      frame: captureFrame(),
+    });
+  };
+
+  /**
    * The rotate handle.
    *
    * The drag remembers the angle the room was at and the direction the pointer
@@ -691,6 +781,13 @@ export function PresetCanvas({
         drag.startOffsetMm !== undefined
       ) {
         onMoveOpening?.(drag.roomId, drag.openingId, drag.startOffsetMm);
+      } else if (drag.kind === "wall" && drag.wallId && drag.startCentre) {
+        onMoveWallTo?.(drag.wallId, drag.startCentre);
+      } else if (drag.kind === "wallEnd" && drag.wallId && drag.wallEnd) {
+        onMoveWallEndTo?.(drag.wallId, drag.wallEnd, {
+          x: drag.start.x,
+          y: drag.start.y,
+        });
       }
       endDrag();
     }
@@ -855,6 +952,38 @@ export function PresetCanvas({
         return { roomId, wall: opening.wall, atMm: snap.atMm };
       });
       onMoveOpening?.(drag.roomId, drag.openingId, snap.offsetMm);
+      return;
+    }
+
+    if (
+      drag.kind === "wall" &&
+      drag.wallId &&
+      drag.startCentre &&
+      onMoveWallTo
+    ) {
+      // Measured from the centre the wall was picked up by, so the pointer and
+      // the wall stay together and coming back puts it back.
+      const dx = snapDelta(point.x - drag.originX);
+      const dy = snapDelta(point.y - drag.originY);
+      onMoveWallTo(drag.wallId, {
+        x: drag.startCentre.x + dx,
+        y: drag.startCentre.y + dy,
+      });
+      return;
+    }
+
+    if (
+      drag.kind === "wallEnd" &&
+      drag.wallId &&
+      drag.wallEnd &&
+      onMoveWallEndTo
+    ) {
+      const dx = snapDelta(point.x - drag.originX);
+      const dy = snapDelta(point.y - drag.originY);
+      onMoveWallEndTo(drag.wallId, drag.wallEnd, {
+        x: drag.start.x + dx,
+        y: drag.start.y + dy,
+      });
       return;
     }
 
@@ -1390,6 +1519,187 @@ export function PresetCanvas({
             </g>
           );
         })}
+
+        {/* Walls drawn by hand, over the rooms: a screen, a nib, a store. */}
+        {walls.length > 0 && (
+          <g data-wall-layer>
+            {walls.map((wall) => {
+              const thickness = wallThicknessM(preset, wall);
+              const length = wallLengthM(wall);
+              const ux = (wall.x2 - wall.x1) / (length || 1);
+              const uy = (wall.y2 - wall.y1) / (length || 1);
+              const at = (metres: number) => ({
+                x: wall.x1 + ux * metres,
+                y: wall.y1 + uy * metres,
+              });
+              const chosen = wall.id === selectedWallId;
+              const openings = wall.openings ?? [];
+              return (
+                <g
+                  key={wall.id}
+                  data-wall-id={wall.id}
+                  data-wall-selected={chosen || undefined}
+                >
+                  {/* The hit area is a finger wide whatever the wall is. */}
+                  <line
+                    x1={wall.x1}
+                    y1={wall.y1}
+                    x2={wall.x2}
+                    y2={wall.y2}
+                    stroke="transparent"
+                    strokeWidth={Math.max(thickness, 0.22)}
+                    strokeLinecap="butt"
+                    style={{ cursor: "move" }}
+                    onPointerDown={(event) => beginWallDrag(event, wall)}
+                  />
+                  <line
+                    x1={wall.x1}
+                    y1={wall.y1}
+                    x2={wall.x2}
+                    y2={wall.y2}
+                    stroke={chosen ? "#0f766e" : "#334155"}
+                    strokeWidth={thickness}
+                    strokeLinecap="butt"
+                  />
+                  {/* Openings are cut out of the wall, not laid on top of it. */}
+                  {openings.map((opening) => {
+                    const from = opening.offsetMm / 1000;
+                    const width = opening.widthMm / 1000;
+                    const a = at(from);
+                    const b = at(from + width);
+                    const nx = -uy;
+                    const ny = ux;
+                    return (
+                      <g
+                        key={opening.id}
+                        data-wall-opening-id={opening.id}
+                        data-wall-opening-kind={opening.category}
+                      >
+                        <line
+                          x1={a.x}
+                          y1={a.y}
+                          x2={b.x}
+                          y2={b.y}
+                          stroke="#ffffff"
+                          strokeWidth={thickness + 0.012}
+                          strokeLinecap="butt"
+                        />
+                        {opening.category === "window" ? (
+                          <>
+                            <line
+                              x1={a.x + nx * thickness * 0.22}
+                              y1={a.y + ny * thickness * 0.22}
+                              x2={b.x + nx * thickness * 0.22}
+                              y2={b.y + ny * thickness * 0.22}
+                              stroke="#0f172a"
+                              strokeWidth={0.018}
+                            />
+                            <line
+                              x1={a.x - nx * thickness * 0.22}
+                              y1={a.y - ny * thickness * 0.22}
+                              x2={b.x - nx * thickness * 0.22}
+                              y2={b.y - ny * thickness * 0.22}
+                              stroke="#0f172a"
+                              strokeWidth={0.018}
+                            />
+                          </>
+                        ) : opening.category === "opening" ? (
+                          <>
+                            <line
+                              x1={a.x}
+                              y1={a.y}
+                              x2={a.x + nx * thickness * 0.5}
+                              y2={a.y + ny * thickness * 0.5}
+                              stroke="#0f172a"
+                              strokeWidth={0.018}
+                            />
+                            <line
+                              x1={b.x}
+                              y1={b.y}
+                              x2={b.x + nx * thickness * 0.5}
+                              y2={b.y + ny * thickness * 0.5}
+                              stroke="#0f172a"
+                              strokeWidth={0.018}
+                            />
+                          </>
+                        ) : (
+                          <>
+                            {/* A door: the leaf on its hinge, and the arc it sweeps. */}
+                            {(() => {
+                              const hingeAtStart = opening.hinge !== "end";
+                              const hinge = hingeAtStart ? a : b;
+                              const swingOut = opening.swing === "out";
+                              const side = swingOut ? -1 : 1;
+                              const leafX =
+                                hinge.x + nx * thickness * 0.5 * side;
+                              const leafY =
+                                hinge.y + ny * thickness * 0.5 * side;
+                              const tip = {
+                                x: leafX + (hingeAtStart ? ux : -ux) * width,
+                                y: leafY + (hingeAtStart ? uy : -uy) * width,
+                              };
+                              const far = hingeAtStart ? b : a;
+                              return (
+                                <>
+                                  <line
+                                    x1={leafX}
+                                    y1={leafY}
+                                    x2={tip.x}
+                                    y2={tip.y}
+                                    stroke="#0f172a"
+                                    strokeWidth={0.022}
+                                  />
+                                  <path
+                                    d={`M ${tip.x} ${tip.y} A ${width} ${width} 0 0 ${
+                                      (hingeAtStart ? 1 : 0) ^
+                                      (swingOut ? 1 : 0)
+                                        ? 0
+                                        : 1
+                                    } ${far.x + nx * thickness * 0.5 * side} ${far.y + ny * thickness * 0.5 * side}`}
+                                    fill="none"
+                                    stroke="#0f172a"
+                                    strokeWidth={0.012}
+                                    strokeDasharray="0.06 0.04"
+                                  />
+                                </>
+                              );
+                            })()}
+                          </>
+                        )}
+                      </g>
+                    );
+                  })}
+                  {chosen && (
+                    <>
+                      {/* The two ends, held to change the wall's position. */}
+                      {(
+                        [
+                          ["start", wall.x1, wall.y1],
+                          ["end", wall.x2, wall.y2],
+                        ] as const
+                      ).map(([end, x, y]) => (
+                        <circle
+                          key={end}
+                          data-wall-end={end}
+                          cx={x}
+                          cy={y}
+                          r={grip / 2}
+                          fill="#ffffff"
+                          stroke="#0f766e"
+                          strokeWidth={grip / 5}
+                          style={{ cursor: "crosshair" }}
+                          onPointerDown={(event) =>
+                            beginWallEndDrag(event, wall, end)
+                          }
+                        />
+                      ))}
+                    </>
+                  )}
+                </g>
+              );
+            })}
+          </g>
+        )}
 
         {/* Furniture, over the rooms: layout only. */}
         {furniture.length > 0 && (

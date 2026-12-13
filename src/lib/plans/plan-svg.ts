@@ -20,6 +20,7 @@
 import { doorSchedule, doorsForRoom, type DoorKind } from "./circulation";
 import type { PlanBay, PlanGeometry, PlacedRoom } from "./layout";
 import { externalSegments, isOpenSpace } from "./plan-walls";
+import { wallLengthMm, type PresetWall } from "./partition-walls";
 
 export interface PlanDrawingOptions {
   title: string;
@@ -32,6 +33,13 @@ export interface PlanDrawingOptions {
    * reader gets feet and square feet on the dimension lines and room tags.
    */
   units?: "metric" | "imperial";
+  /**
+   * Walls drawn by hand in the studio. They are part of the drawing like any
+   * other wall: poched, with their own doors and windows cut through them, so
+   * a printed sheet shows the screen the draughtsman drew and not only the
+   * rooms the schedule implies.
+   */
+  walls?: PresetWall[];
 }
 
 const FT_PER_M = 1 / 0.3048;
@@ -314,6 +322,67 @@ export function planSvg(
     parts.push(
       `<text x="${n(ox)}" y="${n(oy - 30)}" font-family="${FONT}" font-size="11" font-weight="700" letter-spacing="1" fill="${INK}">${FLOOR_TITLES[floor] ?? `FLOOR ${floor}`}</text>`,
     );
+
+    // ---- Walls drawn by hand: poched, their openings cut through them.
+    const handWalls = (options.walls ?? []).filter(
+      (wall) => (wall.floor ?? 0) === floor,
+    );
+    for (const wall of handWalls) {
+      const thickness = (wall.thicknessMm ?? 115) / 1000;
+      const length = wallLengthMm(wall) / 1000;
+      const ux = length ? (wall.x2 - wall.x1) / length : 0;
+      const uy = length ? (wall.y2 - wall.y1) / length : 0;
+      const at = (m: number) => ({
+        x: wall.x1 + ux * m,
+        y: wall.y1 + uy * m,
+      });
+      const drawn = `stroke="${INK}" stroke-width="${n(thickness * scale)}" stroke-linecap="butt"`;
+      parts.push(
+        `<line x1="${x(wall.x1)}" y1="${y(wall.y1)}" x2="${x(wall.x2)}" y2="${y(wall.y2)}" ${drawn} />`,
+      );
+      for (const opening of wall.openings ?? []) {
+        const from = at(opening.offsetMm / 1000);
+        const to = at((opening.offsetMm + opening.widthMm) / 1000);
+        // Cut the hole, then draw what fills it: a swing for a door, glazing
+        // for a window, a clean gap for an opening.
+        parts.push(
+          `<line x1="${x(from.x)}" y1="${y(from.y)}" x2="${x(to.x)}" y2="${y(to.y)}" stroke="#ffffff" stroke-width="${n(thickness * scale + 1.2)}" />`,
+        );
+        if (opening.category === "window") {
+          for (const offset of [-0.25, 0.25]) {
+            const nx = -uy * thickness * offset;
+            const ny = ux * thickness * offset;
+            parts.push(
+              `<line x1="${x(from.x + nx)}" y1="${y(from.y + ny)}" x2="${x(to.x + nx)}" y2="${y(to.y + ny)}" stroke="${INK}" stroke-width="1" />`,
+            );
+          }
+        } else if (opening.category === "door") {
+          const leaf = opening.widthMm / 1000;
+          const hinge = at(opening.offsetMm / 1000);
+          const tipX = hinge.x - uy * leaf;
+          const tipY = hinge.y + ux * leaf;
+          parts.push(
+            `<line x1="${x(hinge.x)}" y1="${y(hinge.y)}" x2="${x(tipX)}" y2="${y(tipY)}" stroke="${INK}" stroke-width="1.4" />`,
+          );
+          const steps = 10;
+          const arc = Array.from({ length: steps + 1 }, (_, index) => {
+            const angle = (Math.PI / 2) * (index / steps);
+            const ax =
+              hinge.x +
+              (tipX - hinge.x) * Math.cos(angle) -
+              (tipY - hinge.y) * Math.sin(angle);
+            const ay =
+              hinge.y +
+              (tipX - hinge.x) * Math.sin(angle) +
+              (tipY - hinge.y) * Math.cos(angle);
+            return `${index === 0 ? "M" : "L"}${x(ax)},${y(ay)}`;
+          }).join(" ");
+          parts.push(
+            `<path d="${arc}" fill="none" stroke="${INK}" stroke-width="0.9" />`,
+          );
+        }
+      }
+    }
 
     // ---- Open porches, verandas and balconies: floor, columns, no walls.
     for (const { room } of open) {
