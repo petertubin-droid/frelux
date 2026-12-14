@@ -57,13 +57,21 @@ describe("room rotation on the board", () => {
     expect(document.querySelector('[data-rotate-handle="a"]')).not.toBeNull();
   });
 
-  it("turns the focused room with alt and an arrow key", () => {
+  it("turns the focused room with [ and ]", () => {
+    const { group, onRotateRoom } = renderBoard(10);
+    const rect = group.querySelector("rect") as SVGRectElement;
+    fireEvent.keyDown(rect, { key: "]", code: "BracketRight" });
+    expect(onRotateRoom).toHaveBeenCalledWith("a", 11);
+    fireEvent.keyDown(rect, { key: "{", code: "BracketLeft", shiftKey: true });
+    expect(onRotateRoom).toHaveBeenCalledWith("a", -5);
+  });
+
+  it("leaves Alt + arrows to resizing, so one key press never also turns the room", () => {
     const { group, onRotateRoom } = renderBoard(10);
     const rect = group.querySelector("rect") as SVGRectElement;
     fireEvent.keyDown(rect, { key: "ArrowRight", altKey: true });
-    expect(onRotateRoom).toHaveBeenCalledWith("a", 11);
     fireEvent.keyDown(rect, { key: "ArrowLeft", altKey: true, shiftKey: true });
-    expect(onRotateRoom).toHaveBeenCalledWith("a", -5);
+    expect(onRotateRoom).not.toHaveBeenCalled();
   });
 
   it("leaves the plain arrow keys and the pointer drag alone", () => {

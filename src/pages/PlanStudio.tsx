@@ -2322,8 +2322,8 @@ export default function PlanStudio() {
                 ) : (
                   <p className="mt-2 text-[11px] text-muted-foreground">
                     Click a room to edit it. Arrow keys move the chosen room
-                    (Shift for ten steps), Alt + arrows resize it, Delete
-                    removes it, {MOD_KEY}+D copies it, {MOD_KEY}+Z undoes and{" "}
+                    (Shift for ten steps), Alt + arrows resize it, [ and ]
+                    turn it a degree (Shift for 15°), Delete removes it, {MOD_KEY}+D copies it, {MOD_KEY}+Z undoes and{" "}
                     {MOD_KEY}+Shift+Z redoes.
                   </p>
                 )}

@@ -11,11 +11,34 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isRotatedPhone, type Viewport } from "./board-view";
 
+/**
+ * How far the page's own display scale has zoomed the layout out.
+ *
+ * On a phone, index.html widens the layout viewport (`width=488,
+ * initial-scale=0.8` on a 390 px phone) so the site reads smaller. innerWidth
+ * then reports the widened layout, not the screen: a phone turned on its side
+ * at 844 px reads as 1,055 px, which is past the desktop line, and the board
+ * was framed as a desktop sheet on a rotated phone. Multiplying back by the
+ * meta tag's initial-scale gives the screen the visitor is actually holding.
+ * Pinch zoom is not in the meta tag, so it does not move the answer.
+ */
+export function displayScaleFactor(content: string | null | undefined): number {
+  if (!content || content.trim().startsWith("width=device-width")) return 1;
+  const match = /initial-scale\s*=\s*([\d.]+)/.exec(content);
+  const scale = match ? Number(match[1]) : NaN;
+  return Number.isFinite(scale) && scale > 0 && scale <= 1 ? scale : 1;
+}
+
 function readViewport(): Viewport {
   if (typeof window === "undefined") return { width: 1280, height: 800, touch: false };
+  const meta =
+    typeof document === "undefined"
+      ? null
+      : document.querySelector('meta[name="viewport"]');
+  const scale = displayScaleFactor(meta?.getAttribute("content"));
   return {
-    width: window.innerWidth,
-    height: window.innerHeight,
+    width: Math.round(window.innerWidth * scale),
+    height: Math.round(window.innerHeight * scale),
     touch:
       typeof window.matchMedia === "function"
         ? window.matchMedia("(pointer: coarse)").matches

@@ -9,7 +9,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useBoardView } from "./use-board-view";
+import { displayScaleFactor, useBoardView } from "./use-board-view";
 
 function Probe() {
   const view = useBoardView();
@@ -128,5 +128,32 @@ describe("useBoardView", () => {
       document.dispatchEvent(new Event("fullscreenchange"));
     });
     expect(screen.getByTestId("frame").dataset.fullscreen).toBe("false");
+  });
+});
+
+describe("the page's display scale is taken back out of the viewport", () => {
+  it("reads the meta tag the phone display scale writes", () => {
+    expect(displayScaleFactor("width=device-width, initial-scale=1.0, viewport-fit=cover")).toBe(1);
+    expect(displayScaleFactor("width=1055, initial-scale=0.8, minimum-scale=0.4, viewport-fit=cover")).toBe(0.8);
+    expect(displayScaleFactor(null)).toBe(1);
+    expect(displayScaleFactor("width=500, initial-scale=nonsense")).toBe(1);
+    // A zoomed-in scale is not a widened layout, so it is not divided out.
+    expect(displayScaleFactor("width=300, initial-scale=1.25")).toBe(1);
+  });
+
+  it("a rotated phone at 80% display scale is still a rotated phone", () => {
+    // 844 x 390 screen, laid out at 1055 x 488 by the display scale.
+    const meta = document.createElement("meta");
+    meta.name = "viewport";
+    meta.content = "width=1055, initial-scale=0.8, minimum-scale=0.4, viewport-fit=cover";
+    document.head.appendChild(meta);
+    try {
+      setViewport(1055, 488);
+      render(<Probe />);
+      expect(screen.getByTestId("size").textContent).toBe("844x390");
+      expect(screen.getByTestId("frame").dataset.landscape).toBe("true");
+    } finally {
+      meta.remove();
+    }
   });
 });

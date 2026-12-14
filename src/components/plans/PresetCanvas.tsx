@@ -1423,17 +1423,27 @@ export function PresetCanvas({
                   onSelect(room.id);
                 }}
                 onKeyDown={(event) => {
+                  const turn =
+                    event.code === "BracketRight" || event.key === "]" || event.key === "}"
+                      ? 1
+                      : event.code === "BracketLeft" || event.key === "[" || event.key === "{"
+                        ? -1
+                        : 0;
                   if (
                     onRotateRoom &&
-                    event.altKey &&
-                    (event.key === "ArrowLeft" || event.key === "ArrowRight")
+                    turn !== 0 &&
+                    !event.altKey &&
+                    !event.ctrlKey &&
+                    !event.metaKey
                   ) {
                     // Turning a room has to be possible without a pointer: the
-                    // same two steps the handle offers, on the arrow keys.
+                    // same two steps the handle offers, on [ and ]. Not on
+                    // Alt + arrows: the studio already resizes the chosen room
+                    // with those, so one key press both widened the room and
+                    // turned it a degree, and a copy placed beside the turned
+                    // room overlapped it.
                     event.preventDefault();
-                    const step =
-                      (event.shiftKey ? 15 : 1) *
-                      (event.key === "ArrowRight" ? 1 : -1);
+                    const step = (event.shiftKey ? 15 : 1) * turn;
                     onDragStart?.();
                     onRotateRoom(room.id, roomRotationDeg(room) + step);
                     onDragEnd?.();

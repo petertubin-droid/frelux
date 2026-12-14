@@ -22,7 +22,9 @@ async function openStudio(page: Page, size: { width: number; height: number }) {
   await dismissCookieBanner(page);
   await page.goto("/plan-studio");
   const board = page.locator("[data-board-size]");
-  await expect(board).toBeVisible();
+  // The studio is a large lazy chunk; the other Plan Studio specs give it a
+  // minute too. Five seconds failed intermittently on a loaded runner.
+  await expect(board).toBeVisible({ timeout: 60_000 });
   return board;
 }
 
