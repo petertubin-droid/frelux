@@ -345,6 +345,24 @@ export function PresetCanvas({
   };
   const hideFocus = () => setFocusRing(null);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  /** The board's width on screen, kept current without a layout read per render. */
+  const [boardWidth, setBoardWidth] = useState(0);
+  const [takesTouch] = useState(() =>
+    typeof window === "undefined" ? false : deviceTakesTouch(),
+  );
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const measure = () => {
+      const next = svg.getBoundingClientRect().width;
+      setBoardWidth((current) => (current === next ? current : next));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, []);
 
   // The board draws one floor. A duplex is two drawings, not one drawing with a
   // storey count, so the rooms on other floors are left off the canvas and out
@@ -429,12 +447,16 @@ export function PresetCanvas({
    * Plan metres per screen pixel, roughly. Grips are sized from this so they
    * stay a finger's width on screen however large the plan or deep the zoom.
    */
-  const boxWidth = svgRef.current?.getBoundingClientRect().width || 600;
+  // Read from the drag's own frame, or from a resize observer, never measured
+  // during render: a layout read here made the browser lay out the whole page
+  // on every pointer step of a drag.
+  const boxWidth =
+    (drag && drag.kind !== "pan" ? drag.frame.rect.width : boardWidth) || 600;
   const perPixel = view.w / boxWidth;
   // A mouse can hit 14 px; a thumb cannot. The grips keep their look and gain
   // a target a finger can actually land on, which matters because the studio is
   // used on phones far more than on a desktop in most of our markets.
-  const fingerPx = deviceTakesTouch() ? 26 : 14;
+  const fingerPx = takesTouch ? 26 : 14;
   const grip = Math.min(0.6, Math.max(0.08, perPixel * fingerPx));
   const handleRadius = Math.min(
     0.5,
@@ -1887,7 +1909,10 @@ export function PresetCanvas({
           const side = outwardSide(segment, rooms);
           const labelGap = dotRadius + perPixel * 6;
           return (
-            <g key={`${segment.index}-${segment.at}-${segment.start}`}>
+            // Keyed by its place in the outline, not by where it is: a key
+            // made of coordinates changed on every step of a drag, so React
+            // threw away and rebuilt every wall's handle and label each time.
+            <g key={segment.index}>
               {handleAt && (
                 <>
                   <circle

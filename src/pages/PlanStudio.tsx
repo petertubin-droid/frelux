@@ -586,7 +586,13 @@ export default function PlanStudio() {
    * heavy to drag. React's deferred value lets the board stay on the live
    * document while those three catch up a frame later.
    */
-  const settled = useDeferredValue(document);
+  const deferred = useDeferredValue(document);
+  // While a drag is running the costing, takeoff and checks hold the drawing as
+  // it was picked up and are worked out once, when it is let go. A deferred
+  // copy alone still re-ran all three between pointer samples, which is most of
+  // what made a large plan trail the finger on a phone.
+  const settled =
+    history.live && history.liveBase ? history.liveBase.value : deferred;
   const measures = useMemo(() => measuresOf(document), [document]);
   const floors = useMemo(() => floorCount(document), [document]);
   const selectedFurniture = useMemo(

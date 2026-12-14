@@ -46,10 +46,21 @@ export function setStoredUnitSystem(system: UnitSystem): void {
   }
 }
 
+/**
+ * One formatter per precision, built once. `toLocaleString` with options builds
+ * a fresh Intl.NumberFormat on every call, which is slow enough to show when a
+ * drawing relabels every wall on each pointer step. The output is identical.
+ */
+const numberFormats = new Map<number, Intl.NumberFormat>();
 function nf(value: number, maxDigits = 2): string {
-  return value.toLocaleString(undefined, {
-    maximumFractionDigits: maxDigits,
-  });
+  let format = numberFormats.get(maxDigits);
+  if (!format) {
+    format = new Intl.NumberFormat(undefined, {
+      maximumFractionDigits: maxDigits,
+    });
+    numberFormats.set(maxDigits, format);
+  }
+  return format.format(value);
 }
 
 /** Format an area given in square metres for the given system. */
