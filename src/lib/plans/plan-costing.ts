@@ -21,6 +21,7 @@ import { defaultBuildToRoofInput } from "@/lib/ai-foundation/engines-registry";
 import type { BuildToRoofInput } from "@/types/build-to-roof";
 import {
   floorCount,
+  floorOf,
   measuresOf,
   openingSchedule,
   wallsOf,
@@ -49,6 +50,12 @@ export interface PlanCost {
   grossWallAreaM2: number;
   /** The area the drawn openings take out of the walls. */
   openingsAreaM2: number;
+  /**
+   * The area plain openings take out of the walls. A way through with no leaf
+   * and no frame is never in the priced schedule, but the wall it cuts is still
+   * not built there.
+   */
+  plainOpeningAreaM2: number;
   /** The same wall area after those openings are taken out. */
   netWallAreaM2: number;
   storeys: number;
@@ -113,7 +120,12 @@ export function planEngineInput(
     building_width: measures.depthM,
     floor_to_floor_height: ceiling,
     wall_thickness: walls.externalThicknessMm / 1000,
-    internal_wall_length: measures.internalWallM,
+    // A plain opening is wall that is never built, so the run the engine turns
+    // into blocks and paint loses the length that area represents.
+    internal_wall_length: Math.max(
+      0,
+      round3(measures.internalWallM - plainOpeningDeduction(document).runM),
+    ),
     internal_wall_thickness: walls.internalThicknessMm / 1000,
     // Blocks are sold by width in inches, and the engine names the unit that way.
     block_width: blockInches,
@@ -131,6 +143,50 @@ export function planEngineInput(
 }
 
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
+
+/**
+ * What the plain openings in the hand-drawn walls remove.
+ *
+ * A plain opening is a way through with no leaf and no frame, so it is kept out
+ * of the priced schedule rather than sold as a door. The wall it cuts is still
+ * not built, so it has to come out of the wall area and out of the run the
+ * engines turn into blocks and paint. Measured at the opening's own height, or
+ * the full wall height where none was given, and reported as an equivalent run
+ * at that floor's ceiling, which is the length of wall the same area would have
+ * been.
+ */
+export function plainOpeningDeduction(document: PresetDocument): {
+  areaM2: number;
+  runM: number;
+} {
+  const ceilingOf = new Map<number, number>();
+  for (const room of document.rooms) {
+    const floor = floorOf(room);
+    ceilingOf.set(floor, Math.max(ceilingOf.get(floor) ?? 0, room.ceilingM));
+  }
+  let areaM2 = 0;
+  let runM = 0;
+  for (const wall of document.partitions ?? []) {
+    const ceiling = ceilingOf.get(wall.floor ?? 0) ?? 3;
+    const wallHeightM =
+      wall.heightMm && wall.heightMm > 0 ? wall.heightMm / 1000 : ceiling;
+    const lengthM = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+    if (!(lengthM > 0)) continue;
+    for (const opening of wall.openings ?? []) {
+      if (opening.category !== "opening") continue;
+      const widthM = Math.min(opening.widthMm / 1000, lengthM);
+      const heightM =
+        opening.heightMm && opening.heightMm > 0
+          ? Math.min(opening.heightMm / 1000, wallHeightM)
+          : wallHeightM;
+      if (!(widthM > 0) || !(heightM > 0)) continue;
+      const area = widthM * heightM;
+      areaM2 += area;
+      if (ceiling > 0) runM += area / ceiling;
+    }
+  }
+  return { areaM2: round3(areaM2), runM: round3(runM) };
+}
 
 /**
  * Every block line the engine produced. It reports the foundation course and the
@@ -166,6 +222,7 @@ export function planCost(
   try {
     const result = calculateBuildToRoof(planEngineInput(document, marketCode));
     const openingsAreaM2 = round3(result.openings_schedule?.totalAreaM2 ?? 0);
+    const plain = plainOpeningDeduction(document);
     const blockLines = blockLinesFrom(result.shopping_list ?? []);
     const blocks = blockLines.length
       ? Math.round(blockLines.reduce((total, line) => total + line.quantity, 0))
@@ -181,11 +238,13 @@ export function planCost(
       floorAreaM2: measures.floorAreaM2,
       grossWallAreaM2: measures.grossWallAreaM2,
       openingsAreaM2,
-      // Gross less what the openings remove: the wall a blocklayer actually
-      // builds, and the figure the estimator prints.
+      plainOpeningAreaM2: plain.areaM2,
+      // Gross less what every opening removes, doors, windows and the plain
+      // ways through alike: the wall a blocklayer actually builds, and the
+      // figure the estimator prints.
       netWallAreaM2: Math.max(
         0,
-        round3(measures.grossWallAreaM2 - openingsAreaM2),
+        round3(measures.grossWallAreaM2 - openingsAreaM2 - plain.areaM2),
       ),
       storeys: floorCount(document),
       assumptions: result.assumptions ?? [],

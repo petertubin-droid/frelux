@@ -11,11 +11,17 @@
  * Nothing here adds to `partitions`: a room wall stays a room edge, so it is
  * still counted exactly once by the room takeoff and never twice.
  *
- * Only square rooms take part. A turned room's walls are not on the grid, and
- * the studio says so rather than moving it by a guess.
+ * A turned room takes part too. Its own frame is its stored box, so the wall is
+ * found and edited in that frame and comes back turned exactly as it went in.
  */
 
 import type { OpeningCategory, OpeningWall } from "@/lib/estimation/openings";
+import {
+  inRoomFrame,
+  rotationClass,
+  toFramePoint,
+  fromFramePoint,
+} from "./room-frame";
 import {
   addOpening,
   fitOpeningsToRoom,
@@ -50,6 +56,17 @@ export interface RoomWall {
   before: string[];
   /** Rooms east of a vertical wall, or south of a horizontal one. */
   after: string[];
+  /**
+   * The frame the line is stated in, degrees. Zero for a plan whose rooms are
+   * square; the room's own angle for a turned one. `axis`, `at`, `from` and
+   * `to` are frame coordinates; the ends below are world ones.
+   */
+  frameDeg: number;
+  /** The wall's ends in world space, metres, for drawing and for dragging. */
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
 }
 
 const EPS = 0.001;
@@ -64,10 +81,32 @@ export function roomWallLength(wall: RoomWall): number {
   return r3(wall.to - wall.from);
 }
 
-/** Every wall shared by two square rooms on one floor. */
+/**
+ * Every wall shared by two rooms on one floor, square or turned. Rooms are
+ * grouped by orientation class, because only rooms whose sides run the same way
+ * can share a straight wall, and each class is measured in its own frame.
+ */
 export function roomWallsOnFloor(
   document: PresetDocument,
   floor: number,
+): RoomWall[] {
+  const classes = new Set<number>();
+  for (const room of document.rooms) {
+    if (floorOf(room) === floor) classes.add(rotationClass(room));
+  }
+  const walls: RoomWall[] = [];
+  for (const frameDeg of [...classes].sort((a, b) => a - b)) {
+    const frame = inRoomFrame(document, floor, frameDeg);
+    walls.push(...squareRoomWalls(frame.document, floor, frameDeg));
+  }
+  return walls;
+}
+
+/** The walls of the rooms that are square in this frame. */
+function squareRoomWalls(
+  document: PresetDocument,
+  floor: number,
+  frameDeg: number,
 ): RoomWall[] {
   const rooms = document.rooms.filter(
     (room) => floorOf(room) === floor && square(room),
@@ -107,9 +146,19 @@ export function roomWallsOnFloor(
           span(lo(room), lo(room) + len(room), from, to) > EPS;
         const beforeIds = before.filter(touching).map((room) => room.id);
         const afterIds = after.filter(touching).map((room) => room.id);
+        const ends =
+          axis === "vertical"
+            ? [
+                toFramePoint({ x: at, y: from }, -frameDeg),
+                toFramePoint({ x: at, y: to }, -frameDeg),
+              ]
+            : [
+                toFramePoint({ x: from, y: at }, -frameDeg),
+                toFramePoint({ x: to, y: at }, -frameDeg),
+              ];
         walls.push({
-          // Named by the rooms either side, not by where it is, so the key
-          // holds while the wall is dragged.
+          // Named by the rooms either side and the frame, not by where it is, so
+          // the key holds while the wall is dragged.
           key: `${axis === "vertical" ? "v" : "h"}:${floor}:${[...beforeIds].sort().join(",")}|${[...afterIds].sort().join(",")}`,
           floor,
           axis,
@@ -118,6 +167,11 @@ export function roomWallsOnFloor(
           to: r3(to),
           before: beforeIds,
           after: afterIds,
+          frameDeg: r3(frameDeg),
+          x1: ends[0].x,
+          y1: ends[0].y,
+          x2: ends[1].x,
+          y2: ends[1].y,
         });
       }
     }
@@ -222,6 +276,22 @@ export function moveRoomWall(
 ): PresetDocument {
   const wall = findRoomWall(document, key);
   if (!wall || !Number.isFinite(toAt)) return document;
+  if (wall.frameDeg !== 0) {
+    // A turned room is edited in its own frame, then put back as it was.
+    const frame = inRoomFrame(document, wall.floor, wall.frameDeg);
+    const framed = findRoomWall(frame.document, key);
+    if (!framed) return document;
+    return frame.restore(moveRoomWallInFrame(frame.document, framed, toAt));
+  }
+  return moveRoomWallInFrame(document, wall, toAt);
+}
+
+function moveRoomWallInFrame(
+  document: PresetDocument,
+  wall: RoomWall,
+  toAt: number,
+): PresetDocument {
+  if (!wall || !Number.isFinite(toAt)) return document;
   let delta = snapSigned(toAt - wall.at);
   const step = PRESET_GRID_M * Math.sign(delta);
   while (Math.abs(delta) > EPS && !moveIsSound(document, wall, delta)) {
@@ -274,6 +344,35 @@ export function roomWallFreeSpans(
   return spans.filter(([s, e]) => e - s > 0.1);
 }
 
+/**
+ * The stretches of a room wall clear of openings, as world segments, whatever
+ * the frame the wall is stated in. The board takes hold of the wall here, so a
+ * door in the wall stays the door's to drag.
+ */
+export function roomWallFreeSpansWorld(
+  document: PresetDocument,
+  wall: RoomWall,
+  clearanceM = 0.05,
+): Array<{ x1: number; y1: number; x2: number; y2: number }> {
+  const frame = inRoomFrame(document, wall.floor, wall.frameDeg);
+  const framed = findRoomWall(frame.document, wall.key) ?? wall;
+  const along = wall.to - wall.from;
+  const point = (at: number) => {
+    const t = along > 0 ? (at - wall.from) / along : 0;
+    return {
+      x: wall.x1 + (wall.x2 - wall.x1) * t,
+      y: wall.y1 + (wall.y2 - wall.y1) * t,
+    };
+  };
+  return roomWallFreeSpans(frame.document, framed, clearanceM).map(
+    ([from, to]) => {
+      const a = point(from);
+      const b = point(to);
+      return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+    },
+  );
+}
+
 /** The rooms either side of a room wall, by name, for a label. */
 export function roomWallLabel(
   document: PresetDocument,
@@ -299,6 +398,27 @@ export function addOpeningToRoomWall(
 ): PresetDocument {
   const wall = findRoomWall(document, key);
   if (!wall) return document;
+  if (wall.frameDeg !== 0) {
+    const frame = inRoomFrame(document, wall.floor, wall.frameDeg);
+    const framed = findRoomWall(frame.document, key);
+    if (!framed) return document;
+    const next = addOpeningToRoomWallInFrame(
+      frame.document,
+      framed,
+      category,
+      marketCode,
+    );
+    return next === frame.document ? document : frame.restore(next);
+  }
+  return addOpeningToRoomWallInFrame(document, wall, category, marketCode);
+}
+
+function addOpeningToRoomWallInFrame(
+  document: PresetDocument,
+  wall: RoomWall,
+  category: OpeningCategory,
+  marketCode?: string | null,
+): PresetDocument {
   const vertical = wall.axis === "vertical";
   // The room with the longest stretch of this wall holds the opening.
   const owners = document.rooms
@@ -353,6 +473,34 @@ export function addOpeningToRoomWall(
  * A cut that would leave either part under the minimum does nothing.
  */
 export function splitRoom(
+  document: PresetDocument,
+  roomId: string,
+  axis: RoomWallAxis,
+  at: number,
+): { document: PresetDocument; newRoomId: string | null } {
+  const room = document.rooms.find((entry) => entry.id === roomId);
+  if (!room) return { document, newRoomId: null };
+  const deg = roomRotationDeg(room);
+  if (deg !== 0) {
+    // `at` is measured along the room's own box, which is what x, y, w and h
+    // describe, so a turned room divides on the same line a square one would;
+    // only the line's place in the frame has to be worked out.
+    const frame = inRoomFrame(document, floorOf(room), deg);
+    const framed = frame.document.rooms.find((entry) => entry.id === roomId);
+    if (!framed) return { document, newRoomId: null };
+    const relative = at - (axis === "vertical" ? room.x : room.y);
+    const framedAt = (axis === "vertical" ? framed.x : framed.y) + relative;
+    const result = splitRoomInFrame(frame.document, roomId, axis, framedAt);
+    if (!result.newRoomId) return { document, newRoomId: null };
+    return {
+      document: frame.restore(result.document),
+      newRoomId: result.newRoomId,
+    };
+  }
+  return splitRoomInFrame(document, roomId, axis, at);
+}
+
+function splitRoomInFrame(
   document: PresetDocument,
   roomId: string,
   axis: RoomWallAxis,
@@ -443,6 +591,23 @@ export function removeRoomWall(
 ): { document: PresetDocument; reason: string | null } {
   const wall = findRoomWall(document, key);
   if (!wall) return { document, reason: "That wall is no longer there." };
+  if (wall.frameDeg !== 0) {
+    const frame = inRoomFrame(document, wall.floor, wall.frameDeg);
+    const framed = findRoomWall(frame.document, key);
+    if (!framed) return { document, reason: "That wall is no longer there." };
+    const result = removeRoomWallInFrame(frame.document, framed);
+    return {
+      document: result.reason ? document : frame.restore(result.document),
+      reason: result.reason,
+    };
+  }
+  return removeRoomWallInFrame(document, wall);
+}
+
+function removeRoomWallInFrame(
+  document: PresetDocument,
+  wall: RoomWall,
+): { document: PresetDocument; reason: string | null } {
   if (wall.before.length !== 1 || wall.after.length !== 1) {
     return {
       document,
