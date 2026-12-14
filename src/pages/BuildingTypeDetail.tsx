@@ -114,11 +114,7 @@ export default function BuildingTypeDetail() {
     name: `${type.label} construction estimation`,
     serviceType: `${type.label} material and cost estimation`,
     description: `${type.label} room schedule and areas, used by the FRELUX calculators to estimate paint, screeding, tiles, POP ceiling and finishing materials.`,
-    provider: {
-      "@type": "Organization",
-      name: "FRELUX",
-      url: SITE_URL,
-    },
+    provider: { "@id": `${SITE_URL}/#organization` },
     areaServed: "Worldwide",
     url: `${SITE_URL}/building-types/${type.key}/`,
   };

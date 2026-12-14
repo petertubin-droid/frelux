@@ -167,8 +167,10 @@ export default function Home() {
       {
         "@context": "https://schema.org",
         "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
         name: seoSettings.name ?? "FRELUX",
         url: SITE_URL,
+        publisher: { "@id": `${SITE_URL}/#organization` },
         potentialAction: {
           "@type": "SearchAction",
           target: {

@@ -1,51 +1,77 @@
 import { describe, it, expect } from "vitest";
 import {
   organizationSchema,
+  siteGraph,
   breadcrumbSchema,
   faqSchema,
   productSchema,
   howToSchema,
-  localBusinessSchema,
   webPageSchema,
+  SCHEMA_IDS,
 } from "./structured-data";
 
 // The canonical origin lives in site-config so a domain switch never
 // needs a test edit. Never hardcode the host here.
 import { SITE_URL } from "@/lib/site-config";
-const SITE_NAME = "FRELUX SMART CALC";
+const SITE_NAME = "FRELUX";
 
 describe("organizationSchema", () => {
-  it("returns a WebApplication schema with correct @context and @type", () => {
+  it("returns the one Organization entity with a stable @id", () => {
     const schema = organizationSchema();
     expect(schema["@context"]).toBe("https://schema.org");
-    expect(schema["@type"]).toBe("WebApplication");
+    expect(schema["@type"]).toBe("Organization");
+    expect(schema["@id"]).toBe(SCHEMA_IDS.organization);
   });
 
-  it("returns the correct site name and url", () => {
+  it("carries the legal entity and its brand aliases", () => {
     const schema = organizationSchema();
-    expect(schema.name).toBe(SITE_NAME);
+    expect(schema.name).toBe("FRELUX Technologies Ltd");
+    expect(schema.alternateName).toContain("FRELUX");
     expect(schema.url).toBe(SITE_URL);
   });
 
-  it("includes a free offer", () => {
+  it("declares a logo and no unverified social profile", () => {
     const schema = organizationSchema();
-    expect(schema.offers).toMatchObject({
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
+    expect(String(schema.logo)).toContain("/logo-mark.png");
+    // sameAs is only ever a real profile. None is verified, so none is claimed.
+    expect(schema.sameAs).toBeUndefined();
+  });
+
+  it("does not invent a price or a rating for the platform", () => {
+    const schema = organizationSchema();
+    expect(schema.offers).toBeUndefined();
+    expect(schema.aggregateRating).toBeUndefined();
+  });
+});
+
+describe("siteGraph", () => {
+  const graph = siteGraph();
+  const byType = (type: string) =>
+    graph["@graph"].find((node) => node["@type"] === type);
+
+  it("emits one node per entity type", () => {
+    expect(graph["@context"]).toBe("https://schema.org");
+    expect(graph["@graph"].map((n) => n["@type"]).sort()).toEqual([
+      "Organization",
+      "Service",
+      "SoftwareApplication",
+      "WebSite",
+    ]);
+  });
+
+  it("links every node to the organization by @id", () => {
+    expect(byType("WebSite").publisher).toEqual({ "@id": SCHEMA_IDS.organization });
+    expect(byType("SoftwareApplication").publisher).toEqual({
+      "@id": SCHEMA_IDS.organization,
     });
+    expect(byType("Service").provider).toEqual({ "@id": SCHEMA_IDS.organization });
   });
 
-  it("includes applicationCategory and operatingSystem", () => {
-    const schema = organizationSchema();
-    expect(schema.applicationCategory).toBe("BusinessApplication");
-    expect(schema.operatingSystem).toBe("Web");
-  });
-
-  it("includes a description string", () => {
-    const schema = organizationSchema();
-    expect(typeof schema.description).toBe("string");
-    expect(schema.description.length).toBeGreaterThan(0);
+  it("declares the site language and keeps the app part of the site", () => {
+    expect(byType("WebSite").inLanguage).toBe("en");
+    expect(byType("SoftwareApplication").isPartOf).toEqual({
+      "@id": SCHEMA_IDS.website,
+    });
   });
 });
 
@@ -266,38 +292,6 @@ describe("howToSchema", () => {
   });
 });
 
-describe("localBusinessSchema", () => {
-  it("returns a LocalBusiness schema with correct @context and @type", () => {
-    const schema = localBusinessSchema({});
-    expect(schema["@context"]).toBe("https://schema.org");
-    expect(schema["@type"]).toBe("LocalBusiness");
-  });
-
-  it("uses site name and url by default", () => {
-    const schema = localBusinessSchema({});
-    expect(schema.name).toBe(SITE_NAME);
-    expect(schema.url).toBe(SITE_URL);
-    expect(schema.areaServed).toBe("Worldwide");
-  });
-
-  it("includes email and telephone (whatsapp) when provided", () => {
-    const schema = localBusinessSchema({
-      name: "Custom Biz",
-      whatsapp: "+1234567890",
-      email: "hi@example.com",
-    });
-    expect(schema.name).toBe("Custom Biz");
-    expect(schema.email).toBe("hi@example.com");
-    expect(schema.telephone).toBe("+1234567890");
-  });
-
-  it("omits email and telephone when not provided", () => {
-    const schema = localBusinessSchema({});
-    expect(schema).not.toHaveProperty("email");
-    expect(schema).not.toHaveProperty("telephone");
-  });
-});
-
 describe("webPageSchema", () => {
   it("returns a WebPage schema with correct @context and @type", () => {
     const schema = webPageSchema({
@@ -374,7 +368,7 @@ describe("All schemas share @context", () => {
         "@context"
       ],
     ).toBe("https://schema.org");
-    expect(localBusinessSchema({})["@context"]).toBe("https://schema.org");
+    expect(siteGraph()["@context"]).toBe("https://schema.org");
     expect(
       webPageSchema({ name: "A", description: "d", path: "/" })["@context"],
     ).toBe("https://schema.org");

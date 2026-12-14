@@ -93,12 +93,14 @@ export default function Pricing() {
         // (Product snippets warnings, 2026-10-10). We never fabricate
         // ratings, so the honest type is the fix.
         "@type": "SoftwareApplication",
+        "@id": `${SITE_URL}/pricing/#premium`,
         name: "FRELUX Premium",
+        isPartOf: { "@id": `${SITE_URL}/#app` },
         description:
           "Premium subscription for FRELUX engineering calculators, AI estimation tools, and Pro Connect messaging.",
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web",
-        publisher: { "@type": "Organization", name: "FRELUX" },
+        publisher: { "@id": `${SITE_URL}/#organization` },
         // One Offer per purchasable plan and cycle, priced exactly as
         // advertised. The old pair of offers carried naira amounts and a
         // Premium price that did not match the card on the page.
@@ -111,7 +113,7 @@ export default function Pricing() {
               : p.yearlyPrice
             ).toFixed(2),
             priceCurrency: SUBSCRIPTION_CURRENCY,
-            url: `${SITE_URL}/pricing`,
+            url: `${SITE_URL}/pricing/`,
             availability: "https://schema.org/InStock",
             priceSpecification: {
               "@type": "UnitPriceSpecification",

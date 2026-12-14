@@ -139,8 +139,8 @@ export default function TemplateDetail() {
           "@type": "TechArticle",
           headline: countryName ? `${seoName} (${countryName})` : seoName,
           description: template.seo_description ?? template.description ?? "",
-          author: { "@type": "Organization", name: "FRELUX" },
-          publisher: { "@type": "Organization", name: "FRELUX" },
+          author: { "@id": `${SITE_URL}/#organization` },
+          publisher: { "@id": `${SITE_URL}/#organization` },
           url: `${SITE_URL}${canonicalPath}`,
         },
         {

@@ -75,16 +75,13 @@ export default function LearnArticle() {
       {
         "@context": "https://schema.org",
         "@type": "Article",
+        "@id": `${SITE_URL_}/learn/${articleSlug}/#article`,
         headline: displayTitle,
         description: article.meta_description ?? article.excerpt ?? "",
         author: article.author
           ? { "@type": "Person", name: article.author }
-          : { "@type": "Organization", name: "FRELUX SMART CALC" },
-        publisher: {
-          "@type": "Organization",
-          name: "FRELUX SMART CALC",
-          logo: { "@type": "ImageObject", url: `${SITE_URL_}/icon-512.png` },
-        },
+          : { "@type": "Organization", "@id": `${SITE_URL_}/#organization`, name: "FRELUX" },
+        publisher: { "@id": `${SITE_URL_}/#organization` },
         datePublished: article.published_at ?? article.created_at,
         dateModified: article.updated_at,
         image: article.cover_image_url ? [article.cover_image_url] : undefined,
@@ -93,7 +90,7 @@ export default function LearnArticle() {
         keywords: article.meta_keywords ?? undefined,
         mainEntityOfPage: {
           "@type": "WebPage",
-          "@id": `${SITE_URL_}/learn/${articleSlug}`,
+          "@id": `${SITE_URL_}/learn/${articleSlug}/`,
         },
       },
       {

@@ -6237,9 +6237,10 @@ const prerenderNotice = await fetchPrerenderNotice();
 prerenderNoticeHtml = noticeStripHtml(prerenderNotice);
 if (prerenderNoticeHtml) {
   console.log("  ✅ notice strip baked into the prerendered pages");
-  // The machine-readable half: the strip's own metadata and its
-  // SpecialAnnouncement. It goes into the shared template once, so every route
-  // carries the same notice head as the same notice body.
+  // The machine-readable half: the strip's own meta tags. No
+  // SpecialAnnouncement is emitted (see scripts/lib/notice-strip.mjs). It goes
+  // into the shared template once, so every route carries the same notice head
+  // as the same notice body.
   templateHtml = templateHtml.replace(
     "</head>",
     `${noticeHeadTags(prerenderNotice)}\n</head>`,

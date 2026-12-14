@@ -20,6 +20,7 @@ export default function About() {
       url: `${SITE_URL}/about`,
       mainEntity: {
         "@type": "Organization",
+        "@id": `${SITE_URL}/#organization`,
         name: "FRELUX",
         url: SITE_URL,
         logo: `${SITE_URL}/logo-mark.png`,

@@ -17,7 +17,7 @@ import { SITE_URL } from "@/lib/seo";
 /** The legal entity that publishes the site. */
 export const PUBLISHER = {
   name: "FRELUX Technologies Ltd",
-  alternateName: "FRELUX SMART CALC",
+  alternateName: ["FRELUX", "FRELUX SMART CALC", "FRELUXTOOLS"],
   registrationNumber: "RC-7492815",
   jurisdiction: "Nigeria",
   addressLocality: "Lagos",

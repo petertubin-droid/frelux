@@ -95,9 +95,12 @@ export function noticeSummary(notice, limit = 160) {
  *
  * The strip itself is baked into the body of every prerendered page, so a
  * crawler reads the sentence. This adds the machine-readable half: a name, a
- * summary and, where the notice really has one, its date. The structured data
- * is a SpecialAnnouncement, which is what schema.org provides for a notice
- * published to visitors, and it carries no date it was not given.
+ * summary and, where the notice really has one, its date.
+ *
+ * No SpecialAnnouncement is emitted. Google retired that rich result, and a
+ * promotional strip on a calculator page is not an announcement in the sense
+ * the type means, so attaching it risked a misleading-markup judgement for no
+ * eligibility gain. The visible strip and its meta tags remain.
  */
 export function noticeHeadTags(
   notice,
@@ -121,23 +124,6 @@ export function noticeHeadTags(
       `<meta name="site-notice:expires" content="${escapeHtml(notice.expiresAt)}">`,
     );
   }
-  const announcement = {
-    "@context": "https://schema.org",
-    "@type": "SpecialAnnouncement",
-    name: `${label}: ${noticeSummary(notice, 90)}`,
-    text: String(notice.message ?? "").replace(/\s+/g, " ").trim(),
-    url: `${siteUrl}/`,
-    publisher: {
-      "@type": "Organization",
-      name: "FRELUX SMART CALC",
-      url: `${siteUrl}/`,
-    },
-    ...(notice.updatedAt ? { datePosted: notice.updatedAt } : {}),
-    ...(notice.expiresAt ? { expires: notice.expiresAt } : {}),
-  };
-  tags.push(
-    `<script type="application/ld+json" id="site-notice-structured-data">${JSON.stringify(announcement)}</script>`,
-  );
   return tags.join("\n");
 }
 

@@ -274,98 +274,88 @@
 
     <title>FRELUXTOOLS: 110+ Free Construction Calculators & BOQ Engine</title>
 
-        <!-- Global SoftwareApplication Structured Data -->
-    <script type="application/ld+json" id="software-application-structured-data">
+        <!-- Site entity graph: one Organization, one WebSite, one SoftwareApplication, one Service -->
+    <script type="application/ld+json" id="site-graph-structured-data">
     {
       "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "FRELUXTOOLS",
-      "url": "https://freluxtools.com",
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "Web",
-      "description": "Global construction estimation platform offering localized material calculators, tamper-proof QR and Bitcoin blockchain-verified BOQs (FRELUX VERIFY), and borderless Bitcoin billing (FRELUX PAY).",
-      "featureList": [
-        "Multi-market construction material and cost calculators",
-        "FRELUX VERIFY: QR-coded and Bitcoin-timestamped tamper-proof BOQs",
-        "FRELUX PAY: Borderless multi-cryptocurrency subscription payments via NOWPayments & BTCPay Server",
-        "40+ localized project templates across global markets"
-      ]
-    }
-    </script>
-
-    <!-- Organization Structured Data -->
-    <script type="application/ld+json" id="org-structured-data">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "name": "FRELUX SMART CALC",
-      "alternateName": "FRELUX Paint",
-      "url": "https://freluxtools.com",
-      "description": "Construction intelligence and estimation tools for projects across markets, with localized settings and data availability disclosed by location.",
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "Web",
-      "browserRequirements": "Requires JavaScript",
-      "featureList": "Paint Calculator, Screeding Calculator, POP Ceiling Calculator, Tile Calculator, Cost Estimator, Build-to-Roof Estimator, AI Color Assistant, Color Library, Saved Calculation Templates, Interactive Site Map, Live Weather Forecast, Pro Connect, Marketplace",
-      "offers": {
-        "@type": "Offer",
-        "price": "0"
-      },
-      "audience": {
-        "@type": "Audience",
-        "audienceType": "Homeowners, Decorators, Contractors, Builders, Engineers"
-      },
-      "areaServed": {
-        "@type": "Place",
-        "name": "Worldwide"
-      },
-      "publisher": {
-        "@type": "Organization",
-        "name": "FRELUX SMART CALC",
-        "url": "https://freluxtools.com",
-        "logo": {
-          "@type": "ImageObject",
-          "url": "https://freluxtools.com/brand/icon-512.png",
-          "width": 512,
-          "height": 512
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://freluxtools.com/#organization",
+          "name": "FRELUX Technologies Ltd",
+          "alternateName": ["FRELUX", "FRELUX SMART CALC", "FRELUXTOOLS"],
+          "url": "https://freluxtools.com",
+          "logo": {
+            "@type": "ImageObject",
+            "@id": "https://freluxtools.com/#logo",
+            "url": "https://freluxtools.com/logo-mark.png",
+            "contentUrl": "https://freluxtools.com/logo-mark.png",
+            "caption": "FRELUX"
+          },
+          "image": { "@id": "https://freluxtools.com/#logo" },
+          "email": "freluxtools@gmail.com",
+          "telephone": "+2349063612439",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Lagos",
+            "addressCountry": "NG"
+          },
+          "identifier": {
+            "@type": "PropertyValue",
+            "name": "Company registration",
+            "value": "RC-7492815"
+          },
+          "publishingPrinciples": "https://freluxtools.com/editorial",
+          "areaServed": { "@type": "Place", "name": "Worldwide" }
         },
-        "image": "https://freluxtools.com/social-cover.png",
-        "sameAs": [
-          "https://freluxtools.com"
-        ]
-      }
-    }
-    </script>
-
-    <!-- Service Catalog Structured Data -->
-    <script type="application/ld+json" id="service-structured-data">
-    {
-      "@context": "https://schema.org",
-      "@type": "Service",
-      "serviceType": "Construction Calculators and Estimation",
-      "provider": {
-        "@type": "Organization",
-        "name": "FRELUX SMART CALC",
-        "url": "https://freluxtools.com"
-      },
-      "areaServed": {
-        "@type": "Place",
-        "name": "Worldwide"
-      },
-      "hasOfferCatalog": {
-        "@type": "OfferCatalog",
-        "name": "FRELUX Tools Catalog",
-        "itemListElement": [
-          { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "Paint Calculator", "url": "https://freluxtools.com/paint-calculator", "applicationCategory": "CalculatorApplication" } },
-          { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "Screeding Calculator", "url": "https://freluxtools.com/screeding-calculator", "applicationCategory": "CalculatorApplication" } },
-          { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "POP Ceiling Calculator", "url": "https://freluxtools.com/pop-ceiling-calculator", "applicationCategory": "CalculatorApplication" } },
-          { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "Tile Calculator", "url": "https://freluxtools.com/tile-calculator", "applicationCategory": "CalculatorApplication" } },
-          { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "Cost Estimator", "url": "https://freluxtools.com/cost-estimator", "applicationCategory": "CalculatorApplication" } },
-          { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "Build-to-Roof Estimator", "url": "https://freluxtools.com/build-to-roof-estimator", "applicationCategory": "CalculatorApplication" } },
-          { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "AI Color Assistant", "url": "https://freluxtools.com/ai-color-assistant", "applicationCategory": "BusinessApplication" } },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Pro Connect Directory", "url": "https://freluxtools.com/pro-connect" } },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Marketplace", "url": "https://freluxtools.com/marketplace" } }
-        ]
-      }
+        {
+          "@type": "WebSite",
+          "@id": "https://freluxtools.com/#website",
+          "url": "https://freluxtools.com",
+          "name": "FRELUX",
+          "publisher": { "@id": "https://freluxtools.com/#organization" },
+          "inLanguage": "en"
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://freluxtools.com/#app",
+          "name": "FRELUX",
+          "url": "https://freluxtools.com",
+          "applicationCategory": "BusinessApplication",
+          "operatingSystem": "Web",
+          "description": "Global construction estimation platform with localized material calculators, project templates, tamper-proof QR and Bitcoin-timestamped BOQs (FRELUX VERIFY), and borderless Bitcoin billing (FRELUX PAY).",
+          "featureList": [
+            "Multi-market construction material and cost calculators",
+            "Project estimation and build-to-roof estimators",
+            "FRELUX VERIFY: QR-coded and Bitcoin-timestamped tamper-proof BOQs",
+            "FRELUX PAY: borderless multi-cryptocurrency subscription payments",
+            "Localized price books, units and building practice per market"
+          ],
+          "publisher": { "@id": "https://freluxtools.com/#organization" },
+          "isPartOf": { "@id": "https://freluxtools.com/#website" }
+        },
+        {
+          "@type": "Service",
+          "@id": "https://freluxtools.com/#service",
+          "serviceType": "Construction calculators and estimation",
+          "provider": { "@id": "https://freluxtools.com/#organization" },
+          "areaServed": { "@type": "Place", "name": "Worldwide" },
+          "hasOfferCatalog": {
+            "@type": "OfferCatalog",
+            "name": "FRELUX tools",
+            "itemListElement": [
+              { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "Paint Calculator", "url": "https://freluxtools.com/paint-calculator/", "applicationCategory": "CalculatorApplication" } },
+              { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "Screeding Calculator", "url": "https://freluxtools.com/screeding-calculator/", "applicationCategory": "CalculatorApplication" } },
+              { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "POP Ceiling Calculator", "url": "https://freluxtools.com/pop-ceiling-calculator/", "applicationCategory": "CalculatorApplication" } },
+              { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "Tile Calculator", "url": "https://freluxtools.com/tile-calculator/", "applicationCategory": "CalculatorApplication" } },
+              { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "Cost Estimator", "url": "https://freluxtools.com/cost-estimator/", "applicationCategory": "CalculatorApplication" } },
+              { "@type": "Offer", "itemOffered": { "@type": "SoftwareApplication", "name": "Build-to-Roof Estimator", "url": "https://freluxtools.com/build-to-roof-estimator/", "applicationCategory": "CalculatorApplication" } },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Pro Connect Directory", "url": "https://freluxtools.com/pro-connect/" } },
+              { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Marketplace", "url": "https://freluxtools.com/marketplace/" } }
+            ]
+          }
+        }
+      ]
     }
     </script>
 

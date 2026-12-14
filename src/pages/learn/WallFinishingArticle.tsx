@@ -120,16 +120,13 @@ export default function WallFinishingArticle() {
       {
         "@context": "https://schema.org",
         "@type": "Article",
+        "@id": `${SITE_URL_}${canonicalPath}#article`,
         headline: article.title,
         description: article.excerpt ?? "",
         author: article.author
           ? { "@type": "Person", name: article.author }
-          : { "@type": "Organization", name: "FRELUX SMART CALC" },
-        publisher: {
-          "@type": "Organization",
-          name: "FRELUX SMART CALC",
-          logo: { "@type": "ImageObject", url: `${SITE_URL_}/icon-512.png` },
-        },
+          : { "@type": "Organization", "@id": `${SITE_URL_}/#organization`, name: "FRELUX" },
+        publisher: { "@id": `${SITE_URL_}/#organization` },
         datePublished: article.published_at ?? undefined,
         image: article.cover_image_url ? [article.cover_image_url] : undefined,
         articleBody: article.content.slice(0, 5000),

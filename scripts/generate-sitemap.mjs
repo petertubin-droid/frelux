@@ -933,14 +933,13 @@ const withSlash = (p) => (p === "/" ? p : `${p}/`);
 
 /** hreflang set for one article: English, x-default, then each translation. */
 function localesForArticlePath(articlePath, slug) {
-  // Published translation rows are the preferred source, but CI/local builds
-  // may not have Supabase credentials. The prerender manifest is the build's
-  // source of truth for indexable locale pages and must still produce reciprocal
-  // sitemap alternates when those pages were emitted.
-  const emittedLocales = INDEXABLE_LOCALE_CODES.filter((locale) =>
-    translatedLocalePaths.has(`/${locale}${articlePath}`),
-  );
-  return [...new Set([...localesForSlug(slug), ...emittedLocales])];
+  // Only published translation rows count. A localized URL that merely exists
+  // is not a translation: the route renders the English fallback, sets a
+  // canonical back to English and declares lang="en", so listing it as an
+  // alternate told Google the opposite of what the page said. When credentials
+  // are absent the set is empty, and the build omits alternates rather than
+  // claiming a language relationship it cannot verify.
+  return localesForSlug(slug);
 }
 
 function articleAlternates(articlePath, slug) {

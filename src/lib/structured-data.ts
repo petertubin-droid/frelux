@@ -1,8 +1,18 @@
 import { SITE_URL } from "@/lib/site-config";
+import { publisherSchema } from "@/lib/editorial";
 // Structured data schemas for SEO, generates JSON-LD for various page types
 // Used by the useSeo hook and injected into <head> as <script type="application/ld+json">
 
-const SITE_NAME = "FRELUX SMART CALC";
+const SITE_NAME = "FRELUX";
+
+/** Stable @id anchors so every page describes the same entities. */
+export const SCHEMA_IDS = {
+  organization: `${SITE_URL}/#organization`,
+  website: `${SITE_URL}/#website`,
+  app: `${SITE_URL}/#app`,
+  service: `${SITE_URL}/#service`,
+  logo: `${SITE_URL}/#logo`,
+} as const;
 
 export interface BreadcrumbItem {
   name: string;
@@ -14,22 +24,56 @@ export interface FaqItem {
   answer: string;
 }
 
-// Organization / WebApplication schema, used on homepage
+// Organization entity. The identity lives in src/lib/editorial.ts, which holds
+// the legal entity, registration, address and contact details the owner
+// supplied. This function only wraps it with a context and the market scope, so
+// the site never ships two different Organizations under one @id.
 export function organizationSchema() {
   return {
     "@context": "https://schema.org",
-    "@type": "WebApplication",
-    name: SITE_NAME,
-    url: SITE_URL,
-    description:
-      "Calculate paint requirements, estimate painting costs, and discover colors that transform your space.",
-    applicationCategory: "BusinessApplication",
-    operatingSystem: "Web",
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
-    },
+    ...publisherSchema(),
+    areaServed: { "@type": "Place", name: "Worldwide" },
+  };
+}
+
+/**
+ * The site entity graph: Organization, WebSite, the one SoftwareApplication and
+ * the Service that describes what the platform does. Emitted once per page so
+ * Google sees a single entity per @id instead of four competing descriptions.
+ */
+export function siteGraph(opts: { inLanguage?: string } = {}) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      organizationSchema(),
+      {
+        "@type": "WebSite",
+        "@id": SCHEMA_IDS.website,
+        url: SITE_URL,
+        name: SITE_NAME,
+        publisher: { "@id": SCHEMA_IDS.organization },
+        inLanguage: opts.inLanguage ?? "en",
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": SCHEMA_IDS.app,
+        name: SITE_NAME,
+        url: SITE_URL,
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web",
+        description:
+          "Global construction estimation platform with localized material calculators, project templates and a tamper-proof BOQ engine.",
+        publisher: { "@id": SCHEMA_IDS.organization },
+        isPartOf: { "@id": SCHEMA_IDS.website },
+      },
+      {
+        "@type": "Service",
+        "@id": SCHEMA_IDS.service,
+        serviceType: "Construction calculators and estimation",
+        provider: { "@id": SCHEMA_IDS.organization },
+        areaServed: { "@type": "Place", name: "Worldwide" },
+      },
+    ],
   };
 }
 
@@ -118,23 +162,6 @@ export function howToSchema(opts: {
   };
 }
 
-// Local Business schema
-export function localBusinessSchema(opts: {
-  name?: string;
-  whatsapp?: string;
-  email?: string;
-}) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    name: opts.name ?? SITE_NAME,
-    url: SITE_URL,
-    ...(opts.email ? { email: opts.email } : {}),
-    ...(opts.whatsapp ? { telephone: opts.whatsapp } : {}),
-    areaServed: "Worldwide",
-  };
-}
-
 // WebPage schema with breadcrumbs
 export function webPageSchema(opts: {
   name: string;
@@ -148,6 +175,8 @@ export function webPageSchema(opts: {
     name: opts.name,
     description: opts.description,
     url: `${SITE_URL}${opts.path}`,
+    inLanguage: "en",
+    isPartOf: { "@id": SCHEMA_IDS.website },
   };
   if (opts.breadcrumbs && opts.breadcrumbs.length > 0) {
     schema.breadcrumb = breadcrumbSchema(opts.breadcrumbs);

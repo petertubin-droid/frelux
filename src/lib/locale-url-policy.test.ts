@@ -77,12 +77,16 @@ describe("locale URL policy", () => {
   });
 
   it("lets only translated articles carry their own robot decision", () => {
-    // The exception must be the article tree, not the whole locale.
-    expect(headers).toContain("/es/learn/*\n  X-Robots-Tag: index, follow");
+    // The article tree is the only Spanish path that decides for itself, and it
+    // decides through the per-page meta tag rather than a blanket header. A
+    // header outranks meta, so the old blanket "index, follow" made every
+    // untranslated Spanish article indexable while it canonicalised to English.
+    expect(headers).toContain("/es/learn/*\n  ! X-Robots-Tag");
+    expect(headers).not.toContain("/es/learn/*\n  X-Robots-Tag: index");
+    // Every other Spanish path stays noindexed by the locale rule.
+    expect(headers).toContain("/es/*\n  X-Robots-Tag: noindex, nofollow");
     for (const code of LOCALE_PREFIXES.filter((c) => c !== "es")) {
-      expect(headers).not.toContain(
-        `/${code}/learn/*\n  X-Robots-Tag: index, follow`,
-      );
+      expect(headers).not.toContain(`/${code}/learn/*\n  ! X-Robots-Tag`);
     }
   });
 
