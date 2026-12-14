@@ -25,6 +25,11 @@ function clamp(text, max) {
   const at = cut.lastIndexOf(" ");
   let out = (at > max * 0.6 ? cut.slice(0, at) : t.slice(0, max)).trim();
   out = out.replace(/[\s,;:.\-–—|]+$/, "");
+  // A cut can leave a connector hanging ("Breakers &", "Sand and", "From a"),
+  // which reads as a broken listing. Drop trailing connectors until the
+  // title ends on a content word.
+  const dangling = /\s+(?:&|and|or|for|with|from|to|of|in|a|an|the|your|per|vs)$/i;
+  while (dangling.test(out)) out = out.replace(dangling, "").replace(/[\s,;:.\-–—|]+$/, "");
   return out;
 }
 

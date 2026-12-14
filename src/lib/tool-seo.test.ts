@@ -46,6 +46,27 @@ describe("tool search listings", () => {
     }
   });
 
+  it("never ends a title on a hanging connector", () => {
+    for (const tool of tools) {
+      expect(toolSeoTitle(tool)).not.toMatch(
+        /\s(?:&|and|or|for|with|from|to|of|in|a|an|the|your|per|vs)$/i,
+      );
+    }
+  });
+
+  it("trims a cut title back to a content word", () => {
+    const title = toolSeoTitle({
+      slug: "probe",
+      title: "Probe",
+      path: "/probe",
+      does: "x",
+      enters: "x",
+      gets: "x",
+      seoTitle: "Electrical Wiring Estimator: Cables, Conduit, Breakers & Boards | FRELUX",
+    });
+    expect(title).toBe("Electrical Wiring Estimator: Cables, Conduit, Breakers");
+  });
+
   it("writes descriptions long enough to be useful and short enough to show", () => {
     for (const tool of tools) {
       const d = toolSeoDescription(tool);
