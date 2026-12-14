@@ -19,10 +19,13 @@ export const LISTING_COPY = {
       "Verify the cryptographic SHA-256 fingerprint and Bitcoin blockchain timestamp of any FRELUX Bill of Quantities or construction document.",
   },
 
+  // Must equal HOME_SEO_TITLE / HOME_SEO_DESCRIPTION in ./home-seo.mjs. useSeo
+  // applies this entry after hydration, so a different string here made the
+  // homepage serve crawlers one title and swap to another once it loaded.
   "/": {
-    title: "FRELUX: Free Construction Calculators and Cost Estimates",
+    title: "FRELUXTOOLS: 110+ Free Construction Calculators & BOQ Engine",
     description:
-      "Calculate construction materials, export tamper-proof QR-verified BOQs, and pay globally with local currencies or Bitcoin on FRELUXTOOLS.",
+      "Construction calculator for concrete, cement, blocks, rebar, roofing, paint and tiles in 30+ countries, plus a BOQ generator and house building cost estimator.",
   },
   "/about": {
     title: "About FRELUX: Construction Estimation Tools",
@@ -53,6 +56,11 @@ export const LISTING_COPY = {
     title: "AI Disclaimer: Where AI Is Used in FRELUX",
     description:
       "Which parts of FRELUX use AI, which are deterministic engines, and why a quantity from an engine is authoritative while an AI reading is a starting point.",
+  },
+  "/editorial": {
+    title: "Editorial Standards: Who Writes and Reviews FRELUX",
+    description:
+      "Who writes FRELUX guides and calculator methodology, what they are qualified to check, how each page is reviewed, and how corrections are handled.",
   },
   "/engineering-standards": {
     title: "Engineering Standards: Codes FRELUX Cites",

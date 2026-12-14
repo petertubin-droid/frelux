@@ -49,6 +49,17 @@ export const publicHubRoutes = [
     changefreq: "monthly",
   },
   {
+    // The Organization schema names this page as its publishingPrinciples, and
+    // every article byline links to it, yet it was neither prerendered nor in
+    // the sitemap, so the netlify catch-all answered 404 for a live route.
+    path: "/editorial",
+    title: "Editorial Standards: Who Writes and Reviews FRELUX",
+    description:
+      "Who writes FRELUX guides and calculator methodology, what they are qualified to check, how each page is reviewed, and how corrections are handled.",
+    priority: "0.5",
+    changefreq: "monthly",
+  },
+  {
     path: "/price-index",
     title: "Construction Material Price Index | FRELUX",
     description:

@@ -9,7 +9,7 @@
 
 Public origin: https://freluxtools.com
 Languages: English
-Free to use: yes, no sign-up required for calculations.
+Free to use: most calculators are free without an account. Eleven heavier engineering tools show the inputs and working free and unlock the full result on a paid plan.
 
 ## Answer pages (prerendered, FAQPage structured data)
 
@@ -40,6 +40,7 @@ Free to use: yes, no sign-up required for calculations.
 - https://freluxtools.com/learn - guides and building knowledge
 - https://freluxtools.com/glossary - construction and material terms
 - https://freluxtools.com/about - what FRELUX is and who builds it
+- https://freluxtools.com/editorial - who writes and reviews FRELUX content, and how corrections are handled
 - https://freluxtools.com/ai-disclaimer - what the AI features do and do not do
 - https://freluxtools.com/disclaimer - estimates are not professional or engineering advice
 
