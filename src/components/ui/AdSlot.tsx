@@ -2,7 +2,6 @@ import { useEffect, useState, useRef, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import {
   canServeProviderAds,
-  hasAnyConsentChoice,
   onConsentChange,
   shouldRequestNonPersonalizedAds,
 } from "@/lib/ad-consent";
@@ -163,8 +162,9 @@ export default function AdSlot({
     }
   }
 
-  // Consent gate (Heartsyncx pattern): nothing serves until the visitor
-  // has made an explicit consent choice; re-resolve when it changes.
+  // Consent changes re-resolve the slot. AdSense serves non-personalised
+  // before any choice; other networks wait for advertising consent
+  // (canServeProviderAds decides per provider).
   const [consentTick, setConsentTick] = useState(0);
   // No-fill backfill: when a publisher-only AdSense unit renders and
   // Google marks it unfilled, the slot re-resolves without AdSense so a
@@ -260,11 +260,6 @@ export default function AdSlot({
     // Paid subscribers never see ads, resolve to "none" without fetching
     // config or logging impressions.
     if (isPaid) {
-      setResolved("none");
-      return;
-    }
-    // No explicit consent choice yet → no ad resolution at all (GDPR).
-    if (!hasAnyConsentChoice()) {
       setResolved("none");
       return;
     }
