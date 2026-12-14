@@ -222,6 +222,8 @@ import {
   type StudioHistory,
 } from "@/lib/plans/studio-history";
 import { WallInspector } from "@/components/plans/WallInspector";
+import { RoomWallPanel } from "@/components/plans/RoomWallPanel";
+import { moveRoomWall, roomWallsOnFloor } from "@/lib/plans/room-walls";
 import {
   addWall,
   addWallOpening,
@@ -426,9 +428,17 @@ export default function PlanStudio() {
   const [selectedWallId, setSelectedWallId] = useState<string | null>(null);
   /** Draw mode: the next press and drag on the board draws a wall. */
   const [drawingWall, setDrawingWall] = useState(false);
+  /** The wall between two rooms chosen on the board or in the drawer. */
+  const [selectedRoomWallKey, setSelectedRoomWallKey] = useState<string | null>(
+    null,
+  );
   const [library, setLibrary] = useState<SavedPreset[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [floor, setFloor] = useState(0);
+  const roomWalls = useMemo(
+    () => roomWallsOnFloor(document, floor),
+    [document, floor],
+  );
   /**
    * The 3D shell is a second view of the same drawing, opened on demand. It is
    * lazy-loaded and off by default, so a visitor who only wants the numbers
@@ -1149,7 +1159,38 @@ export default function PlanStudio() {
       setSelectedId(null);
       setSelectedOpeningId(null);
       setSelectedWallId(null);
+      setSelectedRoomWallKey(null);
       return;
+    }
+    // A wall between rooms slides square to itself: left and right for a
+    // wall running down the plan, up and down for one running across.
+    const roomWall = selectedRoomWallKey
+      ? roomWalls.find((item) => item.key === selectedRoomWallKey)
+      : null;
+    if (roomWall) {
+      const step =
+        presetGridFor(getStoredUnitSystem()) * (event.shiftKey ? 10 : 1);
+      const along: Record<string, number> =
+        roomWall.axis === "vertical"
+          ? { ArrowLeft: -step, ArrowRight: step }
+          : { ArrowUp: -step, ArrowDown: step };
+      const delta = along[event.key];
+      if (delta !== undefined) {
+        event.preventDefault();
+        commit(
+          (current) => {
+            const now = roomWallsOnFloor(current, floor).find(
+              (item) => item.key === roomWall.key,
+            );
+            return now
+              ? moveRoomWall(current, now.key, now.at + delta)
+              : current;
+          },
+          `roomwall:${roomWall.key}:nudge`,
+          "move room wall",
+        );
+        return;
+      }
     }
     // A wall drawn by hand answers the same keys as a room: arrows move it a
     // grid step (Shift for ten), Delete removes it, R turns it a quarter.
@@ -1772,11 +1813,29 @@ export default function PlanStudio() {
                       );
                       setSelectedFurnitureId(null);
                     }}
+                    roomWalls={roomWalls}
+                    selectedRoomWallKey={selectedRoomWallKey}
+                    onSelectRoomWall={(key) => {
+                      setSelectedRoomWallKey(key);
+                      if (key) {
+                        setSelectedId(null);
+                        setSelectedWallId(null);
+                        setSelectedOpeningId(null);
+                        setSelectedFurnitureId(null);
+                      }
+                    }}
+                    onMoveRoomWallTo={(key, at) =>
+                      liveEdit(
+                        (current) => moveRoomWall(current, key, at),
+                        "move room wall",
+                      )
+                    }
                     walls={wallsOnFloor(document, floor)}
                     selectedWallId={selectedWallId}
                     onSelectWall={(wallId) => {
                       setSelectedWallId(wallId);
                       if (wallId) {
+                        setSelectedRoomWallKey(null);
                         setSelectedId(null);
                         setSelectedOpeningId(null);
                         setSelectedFurnitureId(null);
@@ -2437,6 +2496,29 @@ export default function PlanStudio() {
                 commit={(next, label) =>
                   commit(next, undefined, label ?? "wall edit")
                 }
+              />
+
+              <RoomWallPanel
+                document={document}
+                floor={floor}
+                selectedKey={selectedRoomWallKey}
+                onSelectKey={(key) => {
+                  setSelectedRoomWallKey(key);
+                  if (key) {
+                    setSelectedId(null);
+                    setSelectedWallId(null);
+                    setSelectedOpeningId(null);
+                    setSelectedFurnitureId(null);
+                  }
+                }}
+                selectedRoomId={selectedId}
+                onSelectRoom={(roomId) => {
+                  setSelectedRoomWallKey(null);
+                  setSelectedId(roomId);
+                }}
+                unitSystem={unitSystem}
+                marketCode={marketCode}
+                commit={(next, label) => commit(next, undefined, label)}
               />
 
               <section

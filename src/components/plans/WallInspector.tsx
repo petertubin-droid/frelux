@@ -60,7 +60,7 @@ import {
  * openings millimetres in the document; a visitor in a feet market types and
  * reads feet and inches, never a metre figure under a feet label.
  */
-function unitsFor(system: UnitSystem) {
+export function unitsFor(system: UnitSystem) {
   const imperial = system === "imperial";
   return {
     long: imperial ? "ft" : "m",
@@ -115,7 +115,7 @@ export function wallLabel(
   return `Wall ${index + 1}, ${u.toLong(wallLengthMm(wall) / 1000).toFixed(2)} ${u.long}`;
 }
 
-const smallButton =
+export const smallButton =
   "inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 export function WallInspector({

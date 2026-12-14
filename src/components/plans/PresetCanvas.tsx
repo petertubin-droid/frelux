@@ -82,6 +82,7 @@ import {
   type PresetWallOpening,
   type WallEnd,
 } from "@/lib/plans/partition-walls";
+import { roomWallFreeSpans, type RoomWall } from "@/lib/plans/room-walls";
 import type { Point } from "@/lib/plans/preset-document";
 
 const FILL: Partial<Record<SpaceType, string>> = {
@@ -132,7 +133,12 @@ interface DragState {
     | "wall"
     | "wallEnd"
     | "drawWall"
+    | "roomWall"
     | "furniture";
+  /** A wall between rooms being slid: its key and the line it started on. */
+  roomWallKey?: string;
+  roomWallAxis?: "vertical" | "horizontal";
+  startAt?: number;
   /** The wall being moved, and which end when only one end is held. */
   wallId?: string;
   wallEnd?: WallEnd;
@@ -252,6 +258,14 @@ export interface PresetCanvasProps {
    */
   drawingWall?: boolean;
   onDrawWall?: (start: Point, end: Point) => void;
+  /**
+   * The walls between rooms on this floor. Taking hold of one selects it, and
+   * dragging slides it across, the rooms either side following.
+   */
+  roomWalls?: RoomWall[];
+  selectedRoomWallKey?: string | null;
+  onSelectRoomWall?: (key: string | null) => void;
+  onMoveRoomWallTo?: (key: string, at: number) => void;
 }
 
 /** Stroke weight of each part of a door or window, in plan metres. */
@@ -304,6 +318,10 @@ export function PresetCanvas({
   onMoveWallEndTo,
   drawingWall = false,
   onDrawWall,
+  roomWalls = [],
+  selectedRoomWallKey = null,
+  onSelectRoomWall,
+  onMoveRoomWallTo,
   onSelectFurniture,
   onMoveFurniture,
   onNudgeFurniture,
@@ -620,6 +638,28 @@ export function PresetCanvas({
     });
   };
 
+  /** A wall between rooms, held: it slides square to itself. */
+  const beginRoomWallDrag = (event: React.PointerEvent, wall: RoomWall) => {
+    event.stopPropagation();
+    event.preventDefault();
+    onSelectRoomWall?.(wall.key);
+    if (!onMoveRoomWallTo) return;
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    const frame = captureFrame();
+    const point = toPlan(event.clientX, event.clientY, frame);
+    onDragStart?.();
+    setDrag({
+      kind: "roomWall",
+      roomWallKey: wall.key,
+      startAt: wall.at,
+      roomWallAxis: wall.axis,
+      originX: point.x,
+      originY: point.y,
+      start: { x: 0, y: 0, w: 0, h: 0 },
+      frame,
+    });
+  };
+
   /** Draw mode: the press that starts a new wall. */
   const beginWallDraw = (event: React.PointerEvent) => {
     if (!onDrawWall) return;
@@ -852,6 +892,12 @@ export function PresetCanvas({
           x: drag.start.x,
           y: drag.start.y,
         });
+      } else if (
+        drag.kind === "roomWall" &&
+        drag.roomWallKey &&
+        drag.startAt !== undefined
+      ) {
+        onMoveRoomWallTo?.(drag.roomWallKey, drag.startAt);
       } else if (drag.kind === "drawWall") {
         // A pinch while drawing is a look: the half-drawn wall is let go.
         wallDraftRef.current = null;
@@ -1053,6 +1099,21 @@ export function PresetCanvas({
         x: drag.startCentre.x + dx,
         y: drag.startCentre.y + dy,
       });
+      return;
+    }
+
+    if (
+      drag.kind === "roomWall" &&
+      drag.roomWallKey &&
+      drag.startAt !== undefined &&
+      onMoveRoomWallTo
+    ) {
+      // A vertical wall slides along x, a horizontal one along y.
+      const delta =
+        drag.roomWallAxis === "vertical"
+          ? snapDelta(point.x - drag.originX)
+          : snapDelta(point.y - drag.originY);
+      onMoveRoomWallTo(drag.roomWallKey, drag.startAt + delta);
       return;
     }
 
@@ -1618,6 +1679,61 @@ export function PresetCanvas({
             </g>
           );
         })}
+
+        {/*
+          The walls between rooms, as things to take hold of. Only the stretches
+          clear of doors are live, so a door in the wall is still the door's to
+          drag, and a selected room keeps its own grips.
+        */}
+        {onSelectRoomWall && roomWalls.length > 0 && !drawingWall && (
+          <g data-room-wall-layer>
+            {roomWalls.map((wall) => {
+              const chosen = wall.key === selectedRoomWallKey;
+              const ownRoomChosen =
+                selectedId !== null &&
+                (wall.before.includes(selectedId) ||
+                  wall.after.includes(selectedId));
+              if (ownRoomChosen && !chosen) return null;
+              const vertical = wall.axis === "vertical";
+              const line = (from: number, to: number) =>
+                vertical
+                  ? { x1: wall.at, y1: from, x2: wall.at, y2: to }
+                  : { x1: from, y1: wall.at, x2: to, y2: wall.at };
+              const spans = roomWallFreeSpans(preset, wall);
+              return (
+                <g
+                  key={wall.key}
+                  data-room-wall-key={wall.key}
+                  data-room-wall-selected={chosen || undefined}
+                >
+                  {chosen && (
+                    <line
+                      {...line(wall.from, wall.to)}
+                      stroke="#0f766e"
+                      strokeOpacity={0.55}
+                      strokeWidth={
+                        (preset.walls?.internalThicknessMm ?? 150) / 1000
+                      }
+                      pointerEvents="none"
+                    />
+                  )}
+                  {spans.map(([from, to]) => (
+                    <line
+                      key={`${from}-${to}`}
+                      data-room-wall-hit
+                      {...line(from, to)}
+                      stroke="transparent"
+                      strokeWidth={0.16}
+                      style={{ cursor: vertical ? "ew-resize" : "ns-resize" }}
+                      onPointerDown={(event) => beginRoomWallDrag(event, wall)}
+                      onClick={(event) => event.stopPropagation()}
+                    />
+                  ))}
+                </g>
+              );
+            })}
+          </g>
+        )}
 
         {/* Walls drawn by hand, over the rooms: a screen, a nib, a store. */}
         {walls.length > 0 && (

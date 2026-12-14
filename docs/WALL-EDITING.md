@@ -74,6 +74,30 @@
 - **Overlapping openings.** Placing several openings could stack two on one
   spot; placement now picks the nearest free stretch of wall.
 
+## Walls between rooms (2026-12-14)
+
+The walls rooms share are editable too, in `src/lib/plans/room-walls.ts` and
+the "Walls between rooms" panel. They stay room edges, never partitions, so
+the takeoff counts each one exactly once (the module's test checks the walls
+it finds add up to `internalWallM`).
+
+- **Select** on the board (the live stretches skip doors, so a door is still
+  the door's to drag) or in the panel's list.
+- **Slide** by dragging, by arrow keys (square to the wall; Shift for ten
+  steps) or by typing the line. Every room on either side follows, so no gap or
+  overlap opens. A move stops at the last grid step that keeps every room at its
+  minimum and clear of the others. Doors across the move keep their place.
+- **Door or window** centred on the shared stretch, owned by the room west or
+  north of it, so it is scheduled once.
+- **Divide** a chosen room across or down. Its doors and windows go with the
+  part they sit in.
+- **Join rooms** removes a wall with one room each side of the same depth. A
+  wall that would leave an L-shaped room says so and does nothing.
+- One undo per drag, typed value or nudge run. Feet and inches throughout.
+
+Turned rooms are left out, and the divide buttons say to square the room
+first.
+
 ## Still open
 
 - Merging collinear partitions with the room walls, so two walls in line are
