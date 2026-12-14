@@ -512,7 +512,9 @@ export default function ImageEstimator() {
                     src={imageDataUrl}
                     alt="Photo selected for estimation"
                     decoding="async"
-                    className="mx-auto max-h-80 rounded-lg shadow-md object-contain" loading="lazy" />
+                    className="mx-auto max-h-80 rounded-lg shadow-md object-contain"
+                    loading="lazy"
+                  />
                   <Button
                     variant="ghost"
                     onClick={() => fileRef.current?.click()}
@@ -711,7 +713,9 @@ export default function ImageEstimator() {
                   src={imageDataUrl}
                   alt="Photo of the building being estimated"
                   decoding="async"
-                  className="mb-4 max-h-64 w-full rounded-lg bg-muted/30 object-contain" loading="lazy" />
+                  className="mb-4 max-h-64 w-full rounded-lg bg-muted/30 object-contain"
+                  loading="lazy"
+                />
               )}
 
               {/* AI detected parameters */}
@@ -1334,7 +1338,9 @@ export function EstimateResultView({
               data-testid="estimate-photo-image"
               className={`block h-auto w-auto max-w-full rounded-lg object-contain ${
                 photoExpanded ? "max-h-none" : "max-h-[34vh] sm:max-h-[46vh]"
-              }`} loading="lazy" />
+              }`}
+              loading="eager"
+            />
           </div>
           <p className="border-t border-border/60 px-5 py-3 text-xs text-muted-foreground sm:px-6">
             The photo is kept for this visit only and is not stored with the

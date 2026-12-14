@@ -19,6 +19,7 @@ import {
 import { createHash } from "crypto";
 import { marketLandingRoutes } from "./market-landing-data.mjs";
 import { TEMPLATE_CATALOG } from "./lib/template-catalog.mjs";
+import { marketPathsFromSitemap } from "./lib/sitemap-market-fallback.mjs";
 import { buildingTypeRoutes } from "./generated/building-types.mjs";
 import { SITE_URL } from "./lib/site-url.mjs";
 import { publicHubRoutes } from "./lib/public-hub-routes.mjs";
@@ -178,6 +179,17 @@ const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
  */
 const INDEXABLE_LOCALE_CODES = ["es"];
 const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || "";
+/**
+ * Whether this build can read the live catalogue. Without it the market pages
+ * are neither fetched nor prerendered as indexable, so the sitemap must keep
+ * the ones the committed file already advertises instead of quietly dropping
+ * them: a local build or an env-less CI run used to publish a sitemap 900 URLs
+ * short of the site it describes.
+ */
+const hasLiveData =
+  Boolean(SUPABASE_URL) &&
+  Boolean(SUPABASE_ANON_KEY) &&
+  !SUPABASE_URL.includes("placeholder");
 
 const routes = [
   {
@@ -967,6 +979,26 @@ for (const m of marketLandingRoutes) {
   }
 }
 
+/**
+ * The market URLs the committed sitemap already carries, kept when this build
+ * has no live price book to regenerate them from.
+ */
+function retainedMarketRoutes() {
+  if (hasLiveData) return [];
+  const sitemapUrl = new URL("../public/sitemap.xml", import.meta.url);
+  if (!existsSync(sitemapUrl)) return [];
+  try {
+    const kept = marketPathsFromSitemap(readFileSync(sitemapUrl, "utf8"));
+    if (kept.length)
+      console.log(
+        `  \u2139\ufe0f  no live price book: kept ${kept.length} market URL(s) already in public/sitemap.xml`,
+      );
+    return kept;
+  } catch {
+    return [];
+  }
+}
+
 const manifestData = (() => {
   try {
     const raw = readFileSync("dist/_prerender-manifest.json", "utf-8");
@@ -1024,12 +1056,17 @@ const manifestOnlyRoutes = manifest
   .filter((p) => !marketTemplateRoutes.some((r) => r.path === p))
   .map((path) => ({ path, priority: "0.5", changefreq: "monthly" }));
 
+const retainedMarket = retainedMarketRoutes();
+const retainedMarketPaths = new Set(retainedMarket.map((r) => r.path));
 const candidateRoutes = [
   ...routes,
   ...learnRoutes,
+  ...retainedMarket,
   // Market pages the prerenderer withheld from the index (thin book, or no
   // verified local price for that scope) are not advertised here either.
-  ...marketTemplateRoutes.filter((r) => !manifestNoindex.has(r.path)),
+  ...marketTemplateRoutes.filter(
+    (r) => !manifestNoindex.has(r.path) || retainedMarketPaths.has(r.path),
+  ),
   ...manifestOnlyRoutes,
 ];
 
@@ -1059,7 +1096,14 @@ let droppedDupCount = 0;
 
 for (const r of allRoutes) {
   const clean = r.path.replace(/\/$/, "") || "/";
-  if (EXCLUDED_SITEMAP_ROUTES.has(clean) || manifestNoindex.has(clean) || manifestNoindex.has(`${clean}/`)) {
+  // A market URL the committed sitemap already advertises was not prerendered
+  // in this build (no live price book), so the manifest cannot judge it; keep
+  // it rather than dropping a thousand pages because of a missing env var.
+  const retained = retainedMarketPaths.has(clean);
+  if (
+    EXCLUDED_SITEMAP_ROUTES.has(clean) ||
+    (!retained && (manifestNoindex.has(clean) || manifestNoindex.has(`${clean}/`)))
+  ) {
     droppedNoindexCount++;
     continue;
   }

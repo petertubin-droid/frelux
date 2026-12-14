@@ -20,7 +20,7 @@
  * stand.
  *
  * 2026-12-13: the catalogue reached 113 routes (the swimming pool, lift traffic
- * and soil bearing tools), so the figure is stated at 113+ here and in the call
+ * and soil bearing tools), so the figure is stated at 114+ here and in the call
  * to action. The rule the 2026-12-11 change established is that this number is
  * the registry's number, and useHeroContent.test.ts holds it to that. The figure
  * and the curated dictionaries' keys move together: the twelve translated hero
@@ -48,8 +48,8 @@ export const DEFAULT_HERO_CONTENT: HeroContent = {
   headline:
     "Calculate Exact Construction Materials, Props & Building Costs in Seconds",
   subheadline:
-    "FRELUXTOOLS is an all-in-one construction estimation and site management platform with 113+ engineering, structural, MEP and finishing calculators calibrated to real market sizes in 30+ countries, including Nigeria. From foundation concrete and reinforcement to steel props, scaffolding, POP ceilings and AI photo material counting, build accurate Bills of Quantities, compare live local prices, and track actual site spending. Free to use with no sign-up; the eleven heaviest design sheets unlock on Pro.",
-  ctaPrimaryLabel: "Explore All 113+ Calculators",
+    "FRELUXTOOLS is an all-in-one construction estimation and site management platform with 114+ engineering, structural, MEP and finishing calculators calibrated to real market sizes in 30+ countries, including Nigeria. From foundation concrete and reinforcement to steel props, scaffolding, POP ceilings and AI photo material counting, build accurate Bills of Quantities, compare live local prices, and track actual site spending. Free to use with no sign-up; the eleven heaviest design sheets unlock on Pro.",
+  ctaPrimaryLabel: "Explore All 114+ Calculators",
   ctaPrimaryHref: "/construction-tools",
   ctaSecondaryLabel: "Start a Full Building BOQ",
   ctaSecondaryHref: "/boq-generator",

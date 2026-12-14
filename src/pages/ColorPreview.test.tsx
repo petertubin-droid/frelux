@@ -22,7 +22,9 @@ vi.mock("@/lib/seo", async (importOriginal) => {
 });
 
 vi.mock("@/lib/auth", () => ({ useAuth: pageMocks.useAuth }));
-vi.mock("@/lib/ai-project", () => ({ aiColorPreview: pageMocks.aiColorPreview }));
+vi.mock("@/lib/ai-project", () => ({
+  aiColorPreview: pageMocks.aiColorPreview,
+}));
 vi.mock("@/lib/credits", () => ({
   getCreditWallet: vi.fn().mockResolvedValue(null),
   getActivityStreak: vi.fn().mockResolvedValue(null),
@@ -64,21 +66,29 @@ describe("ColorPreview", () => {
     expect(
       await findByRole("heading", {
         level: 1,
-        name: /before & after preview/i,
+        name: /ai before & after preview/i,
       }),
     ).toBeTruthy();
 
-    const page = pageMocks.seoCalls.find((c) => c.canonicalPath === "/color-preview");
+    const page = pageMocks.seoCalls.find(
+      (c) => c.canonicalPath === "/color-preview",
+    );
     expect(page).toBeTruthy();
     expect(page?.noIndex).toBe(true);
-    expect(String(page?.title)).toMatch(/color preview/i);
+    // The search title is the catalogue's own seoTitle, so the page and the
+    // catalogue cannot describe it differently.
+    expect(String(page?.title)).toMatch(/paint color visualizer/i);
   });
 
   it("renders the real generated image and practical recommendations", async () => {
-    pageMocks.useAuth.mockImplementation(() => ({ user: { id: "user-1" }, loading: false }));
+    pageMocks.useAuth.mockImplementation(() => ({
+      user: { id: "user-1" },
+      loading: false,
+    }));
     pageMocks.aiColorPreview.mockResolvedValue({
       previewImageUrl: "data:image/png;base64,AQID",
-      previewDescription: "Paint the window wall in slate and keep the other walls warm white.",
+      previewDescription:
+        "Paint the window wall in slate and keep the other walls warm white.",
       decorAdvice: "Pair it with oak furniture and linen curtains.",
       colorSuggestions: [],
       applicationTips: [],
@@ -86,7 +96,9 @@ describe("ColorPreview", () => {
 
     const { findByRole, findByText, getByRole } = await renderPage();
     getByRole("button", { name: /generate ai preview/i }).click();
-    expect(await findByRole("img", { name: /ai generated room design preview/i })).toBeTruthy();
+    expect(
+      await findByRole("img", { name: /ai generated room design preview/i }),
+    ).toBeTruthy();
     expect(await findByText(/keep the other walls warm white/i)).toBeTruthy();
     expect(await findByText(/oak furniture and linen curtains/i)).toBeTruthy();
   });

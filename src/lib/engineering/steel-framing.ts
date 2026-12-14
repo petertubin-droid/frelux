@@ -249,7 +249,8 @@ export function validateProfile(p: SteelProfile): void {
   const bad = (m: string) => {
     throw new Error(`${p.label || "Profile"}: ${m}`);
   };
-  if (!(p.bmtMm > 0) || p.bmtMm > 6) bad("thickness must be between 0 and 6 mm.");
+  if (!(p.bmtMm > 0) || p.bmtMm > 6)
+    bad("thickness must be between 0 and 6 mm.");
   if (!(p.webMm > 0)) bad("web depth must be greater than zero.");
   if (p.shape !== "flat_strap" && !(p.flangeMm > 0))
     bad("flange width must be greater than zero.");
@@ -290,7 +291,10 @@ const METRIC_SPACING = [300, 400, 450, 600];
 
 const FAMILY_DEFAULTS: Record<
   ProfileFamily,
-  Omit<FramingMarketProfile, "marketCode" | "references" | "referencesMaintained" | "note">
+  Omit<
+    FramingMarketProfile,
+    "marketCode" | "references" | "referencesMaintained" | "note"
+  >
 > = {
   north_america: {
     family: "north_america",
@@ -361,11 +365,15 @@ const MARKET_REFS: Record<
   },
   GB: {
     family: "metric",
-    references: ["BS EN 1993-1-3, Eurocode 3: cold-formed members and sheeting"],
+    references: [
+      "BS EN 1993-1-3, Eurocode 3: cold-formed members and sheeting",
+    ],
   },
   IE: {
     family: "metric",
-    references: ["I.S. EN 1993-1-3, Eurocode 3: cold-formed members and sheeting"],
+    references: [
+      "I.S. EN 1993-1-3, Eurocode 3: cold-formed members and sheeting",
+    ],
   },
   IN: {
     family: "metric",
@@ -375,7 +383,9 @@ const MARKET_REFS: Record<
   },
   CN: {
     family: "metric",
-    references: ["GB 50018, Technical code of cold-formed thin-wall steel structures"],
+    references: [
+      "GB 50018, Technical code of cold-formed thin-wall steel structures",
+    ],
   },
   ZA: {
     family: "metric",
@@ -384,8 +394,24 @@ const MARKET_REFS: Record<
 };
 
 const EUROCODE_MARKETS = [
-  "DE", "NL", "FR", "IT", "ES", "PT", "BE", "AT", "SE", "DK", "FI", "NO",
-  "PL", "CH", "GR", "CZ", "RO", "HU",
+  "DE",
+  "NL",
+  "FR",
+  "IT",
+  "ES",
+  "PT",
+  "BE",
+  "AT",
+  "SE",
+  "DK",
+  "FI",
+  "NO",
+  "PL",
+  "CH",
+  "GR",
+  "CZ",
+  "RO",
+  "HU",
 ];
 
 /** Framing defaults and reference documents for a market. Unknown markets get metric defaults and say so. */
@@ -637,9 +663,46 @@ function wholeCount(v: number, label: string): void {
     throw new Error(`${label} must be a whole number of zero or more.`);
 }
 
-/** Layout positions strictly inside an opening: the common studs it displaces. */
-export function studsDisplacedByOpening(widthMm: number, spacingMm: number) {
-  return Math.max(0, Math.ceil(widthMm / spacingMm) - 1);
+/**
+ * Where the common studs stand on one run: at every centre from one end, with a
+ * stud at the far end. A run that is not a whole number of centres ends with a
+ * short bay, so the last position is the run's end and not the next centre.
+ */
+export function layoutPositionsMm(
+  lengthMm: number,
+  spacingMm: number,
+): number[] {
+  if (!(lengthMm > 0) || !(spacingMm > 0)) return [];
+  const centres = Math.ceil(round(lengthMm / spacingMm, 6));
+  const positions: number[] = [];
+  for (let i = 0; i < centres; i += 1) positions.push(i * spacingMm);
+  positions.push(lengthMm);
+  return positions;
+}
+
+/**
+ * Layout positions strictly inside an opening: the common studs it displaces.
+ *
+ * With the run's length the opening is taken as centred on it, which is where
+ * a framer marks it out and where the drawing shows it, so the count is the
+ * positions that actually fall inside the rough opening rather than a general
+ * bound that can be one stud out when the opening does not line up with the
+ * centres. Without a run to place it on, the bound is kept for callers that
+ * only know the width.
+ */
+export function studsDisplacedByOpening(
+  widthMm: number,
+  spacingMm: number,
+  lengthMm?: number,
+) {
+  if (!(widthMm > 0) || !(spacingMm > 0)) return 0;
+  if (lengthMm === undefined || !(lengthMm > 0))
+    return Math.max(0, Math.ceil(widthMm / spacingMm) - 1);
+  const left = (lengthMm - widthMm) / 2;
+  const right = left + widthMm;
+  return layoutPositionsMm(lengthMm, spacingMm).filter(
+    (position) => position > left + 1e-6 && position < right - 1e-6,
+  ).length;
 }
 
 /** Studs on one run at the given centres, with a stud at each end. */
@@ -697,7 +760,8 @@ export function nestIntoStock(
     bars: remaining.length,
     usedMm,
     boughtMm,
-    offcutPct: boughtMm > 0 ? round(((boughtMm - usedMm) / boughtMm) * 100, 2) : 0,
+    offcutPct:
+      boughtMm > 0 ? round(((boughtMm - usedMm) / boughtMm) * 100, 2) : 0,
   };
 }
 
@@ -726,7 +790,10 @@ export function defaultSteelFramingInput(
   const wallHeight = imperial ? 9 * MM_PER_FOOT : 2700;
   const stud = m.family === "north_america" ? "362S162-43" : lib.studs[1].id;
   const track = m.family === "north_america" ? "362T125-43" : lib.tracks[1].id;
-  const header = m.family === "north_america" ? "600S162-54" : lib.studs[lib.studs.length - 1].id;
+  const header =
+    m.family === "north_america"
+      ? "600S162-54"
+      : lib.studs[lib.studs.length - 1].id;
   return {
     marketCode: m.marketCode,
     studSpacingMm: m.defaultSpacingMm,
@@ -749,8 +816,18 @@ export function defaultSteelFramingInput(
         role: "loadbearing",
         quantity: 1,
         openings: [
-          { widthMm: imperial ? 36 * MM_PER_INCH : 900, heightMm: imperial ? 82 * MM_PER_INCH : 2100, sillMm: 0, count: 1 },
-          { widthMm: imperial ? 48 * MM_PER_INCH : 1200, heightMm: imperial ? 48 * MM_PER_INCH : 1200, sillMm: imperial ? 36 * MM_PER_INCH : 900, count: 2 },
+          {
+            widthMm: imperial ? 36 * MM_PER_INCH : 900,
+            heightMm: imperial ? 82 * MM_PER_INCH : 2100,
+            sillMm: 0,
+            count: 1,
+          },
+          {
+            widthMm: imperial ? 48 * MM_PER_INCH : 1200,
+            heightMm: imperial ? 48 * MM_PER_INCH : 1200,
+            sillMm: imperial ? 36 * MM_PER_INCH : 900,
+            count: 2,
+          },
         ],
       },
       {
@@ -760,7 +837,12 @@ export function defaultSteelFramingInput(
         role: "loadbearing",
         quantity: 2,
         openings: [
-          { widthMm: imperial ? 48 * MM_PER_INCH : 1200, heightMm: imperial ? 48 * MM_PER_INCH : 1200, sillMm: imperial ? 36 * MM_PER_INCH : 900, count: 1 },
+          {
+            widthMm: imperial ? 48 * MM_PER_INCH : 1200,
+            heightMm: imperial ? 48 * MM_PER_INCH : 1200,
+            sillMm: imperial ? 36 * MM_PER_INCH : 900,
+            count: 1,
+          },
         ],
       },
       {
@@ -778,7 +860,12 @@ export function defaultSteelFramingInput(
         role: "partition",
         quantity: 1,
         openings: [
-          { widthMm: imperial ? 32 * MM_PER_INCH : 800, heightMm: imperial ? 82 * MM_PER_INCH : 2100, sillMm: 0, count: 2 },
+          {
+            widthMm: imperial ? 32 * MM_PER_INCH : 800,
+            heightMm: imperial ? 82 * MM_PER_INCH : 2100,
+            sillMm: 0,
+            count: 2,
+          },
         ],
       },
     ],
@@ -791,8 +878,12 @@ export function defaultSteelFramingInput(
       joistLengthMm: imperial ? 14 * MM_PER_FOOT : 4200,
       floorWidthMm: imperial ? 40 * MM_PER_FOOT : 12000,
       spacingMm: m.family === "north_america" ? Math.round(inch(16)) : 400,
-      joistProfileId: m.family === "north_america" ? "800S162-54" : lib.joists[0].id,
-      rimProfileId: m.family === "north_america" ? "800T125-54" : lib.tracks[lib.tracks.length - 2].id,
+      joistProfileId:
+        m.family === "north_america" ? "800S162-54" : lib.joists[0].id,
+      rimProfileId:
+        m.family === "north_america"
+          ? "800T125-54"
+          : lib.tracks[lib.tracks.length - 2].id,
       webStiffeners: true,
       blockingIntervalMm: imperial ? 12 * MM_PER_FOOT : 3600,
       subfloor: true,
@@ -804,7 +895,8 @@ export function defaultSteelFramingInput(
       pitchDeg: 25,
       overhangMm: imperial ? 18 * MM_PER_INCH : 450,
       spacingMm: m.family === "north_america" ? Math.round(inch(24)) : 600,
-      rafterProfileId: m.family === "north_america" ? "800S162-54" : lib.joists[0].id,
+      rafterProfileId:
+        m.family === "north_america" ? "800S162-54" : lib.joists[0].id,
       ceilingJoists: true,
     },
     fastening: {
@@ -825,8 +917,7 @@ export function defaultSteelFramingInput(
 
 function profileLookup(input: SteelFramingInput) {
   return (id: string, label: string): SteelProfile => {
-    const p =
-      input.customProfiles?.find((c) => c.id === id) ?? findProfile(id);
+    const p = input.customProfiles?.find((c) => c.id === id) ?? findProfile(id);
     if (!p) throw new Error(`${label}: unknown profile "${id}".`);
     validateProfile(p);
     return p;
@@ -869,16 +960,19 @@ export function calculateSteelFraming(
   const track = getProfile(input.trackProfileId, "Track");
   const header = getProfile(input.headerProfileId, "Header");
   if (track.shape !== "track")
-    warnings.push(`${track.label} is not a track profile; studs need an unlipped track to seat in.`);
+    warnings.push(
+      `${track.label} is not a track profile; studs need an unlipped track to seat in.`,
+    );
   if (track.webMm < stud.webMm)
     warnings.push(
       `Track web ${track.webMm} mm is narrower than the stud web ${stud.webMm} mm. Studs will not seat in this track.`,
     );
   const strap: SteelProfile = {
     id: `STRAP-${market.family === "north_america" ? "1.5in" : "40"}-${stud.bmtMm}`,
-    label: market.family === "north_america"
-      ? `Flat strap 1-1/2" x ${stud.bmtMm} mm`
-      : `Flat strap 40 x ${stud.bmtMm} mm`,
+    label:
+      market.family === "north_america"
+        ? `Flat strap 1-1/2" x ${stud.bmtMm} mm`
+        : `Flat strap 40 x ${stud.bmtMm} mm`,
     shape: "flat_strap",
     webMm: market.family === "north_america" ? inch(1.5) : 40,
     flangeMm: 0,
@@ -889,9 +983,10 @@ export function calculateSteelFraming(
   };
   const channel: SteelProfile = {
     id: market.family === "north_america" ? "150U50-54" : "CH38x12-1.5",
-    label: market.family === "north_america"
-      ? `Cold-rolled channel 1-1/2" x 1/2" (54 mil)`
-      : "Cold-rolled channel 38 x 12 x 1.5 mm",
+    label:
+      market.family === "north_america"
+        ? `Cold-rolled channel 1-1/2" x 1/2" (54 mil)`
+        : "Cold-rolled channel 38 x 12 x 1.5 mm",
     shape: "channel",
     webMm: market.family === "north_america" ? inch(1.5) : 38,
     flangeMm: market.family === "north_america" ? inch(0.5) : 12,
@@ -953,7 +1048,7 @@ export function calculateSteelFraming(
       openingWidthTotal += o.widthMm * n;
       openingAreaMm2 += o.widthMm * o.heightMm * n * q;
       const top = o.sillMm + o.heightMm;
-      const inside = studsDisplacedByOpening(o.widthMm, s);
+      const inside = studsDisplacedByOpening(o.widthMm, s, L);
       displaced += inside * n;
       kings += 2 * n;
       if (o.sillMm === 0) {
@@ -992,10 +1087,13 @@ export function calculateSteelFraming(
               .sort(
                 (a, b) =>
                   a.webMm - b.webMm ||
-                  Math.abs(a.bmtMm - header.bmtMm) - Math.abs(b.bmtMm - header.bmtMm),
+                  Math.abs(a.bmtMm - header.bmtMm) -
+                    Math.abs(b.bmtMm - header.bmtMm),
               )[0] ?? track;
           if (headerTrackProfile.webMm < header.webMm)
-            warnings.push(`No track in the library is deep enough to box the ${header.label} header; choose a custom track.`);
+            warnings.push(
+              `No track in the library is deep enough to box the ${header.label} header; choose a custom track.`,
+            );
           extraProfiles.set(headerTrackProfile.id, headerTrackProfile);
           add({
             role: "header_track",
@@ -1004,11 +1102,16 @@ export function calculateSteelFraming(
             pieces: 2 * n * q,
             cutLengthMm: headerLen,
             spliceable: false,
-            source: "Box header: one track top and one bottom closing the two C-sections",
+            source:
+              "Box header: one track top and one bottom closing the two C-sections",
           });
         }
         framingScrews +=
-          n * q * 2 * (Math.ceil(round(headerLen / 300, 6)) + 1) * (input.headerType === "box" ? 2 : 1);
+          n *
+          q *
+          2 *
+          (Math.ceil(round(headerLen / 300, 6)) + 1) *
+          (input.headerType === "box" ? 2 : 1);
         const above = H - tTrack - top - header.webMm;
         if (above > 0) {
           add({
@@ -1089,7 +1192,9 @@ export function calculateSteelFraming(
     // Each opening needs room for a king and jack each side.
     const jambRoom = (kings + jacks) * stud.flangeMm;
     if (openingWidthTotal + jambRoom > L + 1e-6)
-      warnings.push(`${name}: there is not enough wall between openings for the jamb studs.`);
+      warnings.push(
+        `${name}: there is not enough wall between openings for the jamb studs.`,
+      );
 
     const common = Math.max(0, commonStudsForRun(L, s) - displaced);
     add({
@@ -1129,15 +1234,22 @@ export function calculateSteelFraming(
       pieces: q,
       cutLengthMm: bottomLen,
       spliceable: true,
-      source: doorWidth > 0
-        ? `Run length less ${Math.round(doorWidth)} mm cut out at door openings`
-        : "Full length of the run",
+      source:
+        doorWidth > 0
+          ? `Run length less ${Math.round(doorWidth)} mm cut out at door openings`
+          : "Full length of the run",
     });
     const segments = 1 + doorSegments;
     const segLen = bottomLen / segments;
-    anchors += anchorsForSegment(segLen, f.anchorSpacingMm, f.anchorEndDistanceMm) * segments * q;
+    anchors +=
+      anchorsForSegment(segLen, f.anchorSpacingMm, f.anchorEndDistanceMm) *
+      segments *
+      q;
 
-    const rows = Math.max(0, Math.ceil(round(H / input.bridgingIntervalMm, 6)) - 1);
+    const rows = Math.max(
+      0,
+      Math.ceil(round(H / input.bridgingIntervalMm, 6)) - 1,
+    );
     if (rows > 0) {
       const studsInRun = common + kings;
       if (input.bridgingMethod === "strap_and_blocking") {
@@ -1159,7 +1271,8 @@ export function calculateSteelFraming(
           pieces: blocksPerRow * rows * q,
           cutLengthMm: Math.max(0, s - stud.flangeMm),
           spliceable: false,
-          source: "At each end of every strap row and at no more than 3.6 m (12 ft) between",
+          source:
+            "At each end of every strap row and at no more than 3.6 m (12 ft) between",
         });
         framingScrews += (studsInRun * 2 * rows + blocksPerRow * rows * 4) * q;
       } else {
@@ -1190,7 +1303,8 @@ export function calculateSteelFraming(
       spliceable: false,
       source: `${input.corners} corners x ${input.extraStudsPerCorner}, at the tallest wall`,
     });
-    framingScrews += input.corners * input.extraStudsPerCorner * 2 * f.screwsPerMemberEnd;
+    framingScrews +=
+      input.corners * input.extraStudsPerCorner * 2 * f.screwsPerMemberEnd;
   }
   if (input.junctions * input.extraStudsPerJunction > 0) {
     const tallest = Math.max(0, ...input.walls.map((w) => w.heightMm));
@@ -1203,7 +1317,8 @@ export function calculateSteelFraming(
       spliceable: false,
       source: `${input.junctions} junctions x ${input.extraStudsPerJunction}`,
     });
-    framingScrews += input.junctions * input.extraStudsPerJunction * 2 * f.screwsPerMemberEnd;
+    framingScrews +=
+      input.junctions * input.extraStudsPerJunction * 2 * f.screwsPerMemberEnd;
   }
 
   // Boards on walls
@@ -1217,11 +1332,23 @@ export function calculateSteelFraming(
     const boardArea = input.boardWidthMm * input.boardHeightMm;
     boardAreaM2 = (netWallAreaMm2 * input.sheathingFaces) / 1e6;
     boards = Math.ceil(
-      round((netWallAreaMm2 * input.sheathingFaces * (1 + input.boardWastePct / 100)) / boardArea, 6),
+      round(
+        (netWallAreaMm2 *
+          input.sheathingFaces *
+          (1 + input.boardWastePct / 100)) /
+          boardArea,
+        6,
+      ),
     );
     boardScrews =
       boards *
-      screwsPerBoard(input.boardWidthMm, input.boardHeightMm, s, f.boardEdgeSpacingMm, f.boardFieldSpacingMm);
+      screwsPerBoard(
+        input.boardWidthMm,
+        input.boardHeightMm,
+        s,
+        f.boardEdgeSpacingMm,
+        f.boardFieldSpacingMm,
+      );
   }
 
   // Floor
@@ -1237,7 +1364,9 @@ export function calculateSteelFraming(
     extraProfiles.set(joist.id, joist);
     extraProfiles.set(rim.id, rim);
     if (rim.webMm < joist.webMm)
-      warnings.push(`Rim track web ${rim.webMm} mm is shallower than the ${joist.webMm} mm joist.`);
+      warnings.push(
+        `Rim track web ${rim.webMm} mm is shallower than the ${joist.webMm} mm joist.`,
+      );
     const joists = commonStudsForRun(fl.floorWidthMm, fl.spacingMm);
     add({
       role: "floor_joist",
@@ -1266,11 +1395,15 @@ export function calculateSteelFraming(
         pieces: joists * 2,
         cutLengthMm: joist.webMm - 2 * rim.bmtMm - 3,
         spliceable: false,
-        source: "One at each bearing end, stud offcut cut to the joist web less a 3 mm clearance",
+        source:
+          "One at each bearing end, stud offcut cut to the joist web less a 3 mm clearance",
       });
       framingScrews += joists * 2 * 4;
     }
-    const rows = Math.max(0, Math.ceil(round(fl.joistLengthMm / fl.blockingIntervalMm, 6)) - 1);
+    const rows = Math.max(
+      0,
+      Math.ceil(round(fl.joistLengthMm / fl.blockingIntervalMm, 6)) - 1,
+    );
     if (rows > 0) {
       add({
         role: "floor_blocking",
@@ -1286,11 +1419,21 @@ export function calculateSteelFraming(
     if (fl.subfloor) {
       const area = fl.joistLengthMm * fl.floorWidthMm;
       subfloorSheets = Math.ceil(
-        round((area * (1 + input.boardWastePct / 100)) / (input.boardWidthMm * input.boardHeightMm), 6),
+        round(
+          (area * (1 + input.boardWastePct / 100)) /
+            (input.boardWidthMm * input.boardHeightMm),
+          6,
+        ),
       );
       boardScrews +=
         subfloorSheets *
-        screwsPerBoard(input.boardWidthMm, input.boardHeightMm, fl.spacingMm, f.boardEdgeSpacingMm, f.boardFieldSpacingMm);
+        screwsPerBoard(
+          input.boardWidthMm,
+          input.boardHeightMm,
+          fl.spacingMm,
+          f.boardEdgeSpacingMm,
+          f.boardFieldSpacingMm,
+        );
     }
     const spanRatio = fl.joistLengthMm / joist.webMm;
     if (spanRatio > 24)
@@ -1385,7 +1528,9 @@ export function calculateSteelFraming(
           }
         }
       }
-      const tooLong = lines.filter((l) => !l.spliceable && l.cutLengthMm > input.stockLengthMm);
+      const tooLong = lines.filter(
+        (l) => !l.spliceable && l.cutLengthMm > input.stockLengthMm,
+      );
       if (tooLong.length > 0) {
         warnings.push(
           `${tooLong.map((l) => l.label).join(", ")} ${tooLong.length === 1 ? "is" : "are"} longer than the ${Math.round(input.stockLengthMm)} mm stock length. Order longer stock or have them roll-formed to length; they are counted as one bar each.`,
@@ -1407,25 +1552,53 @@ export function calculateSteelFraming(
       offcutPct,
     });
   }
-  byProfile.sort((a, b) => b.massKg - a.massKg || a.profile.id.localeCompare(b.profile.id));
+  byProfile.sort(
+    (a, b) => b.massKg - a.massKg || a.profile.id.localeCompare(b.profile.id),
+  );
 
-  const steelLengthM = round(byProfile.reduce((a, p) => a + p.totalLengthM, 0), 3);
-  const steelMassKg = round(byProfile.reduce((a, p) => a + p.massKg, 0), 2);
-  const steelMassWithAllowanceKg = round(steelMassKg * (1 + input.steelAllowancePct / 100), 2);
+  const steelLengthM = round(
+    byProfile.reduce((a, p) => a + p.totalLengthM, 0),
+    3,
+  );
+  const steelMassKg = round(
+    byProfile.reduce((a, p) => a + p.massKg, 0),
+    2,
+  );
+  const steelMassWithAllowanceKg = round(
+    steelMassKg * (1 + input.steelAllowancePct / 100),
+    2,
+  );
 
   // Cost, only from user rates
   const rates = input.rates ?? {};
-  const has = (v: number | undefined): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
+  const has = (v: number | undefined): v is number =>
+    typeof v === "number" && Number.isFinite(v) && v > 0;
   const totalScrews = framingScrews + boardScrews;
   const cost = {
-    steel: has(rates.steelPerTonne) ? round((steelMassWithAllowanceKg / 1000) * rates.steelPerTonne, 2) : null,
-    screws: has(rates.screwsPerThousand) ? round((totalScrews / 1000) * rates.screwsPerThousand, 2) : null,
-    anchors: has(rates.anchorEach) ? round(anchors * rates.anchorEach, 2) : null,
-    boards: has(rates.boardEach) ? round((boards + subfloorSheets) * rates.boardEach, 2) : null,
+    steel: has(rates.steelPerTonne)
+      ? round((steelMassWithAllowanceKg / 1000) * rates.steelPerTonne, 2)
+      : null,
+    screws: has(rates.screwsPerThousand)
+      ? round((totalScrews / 1000) * rates.screwsPerThousand, 2)
+      : null,
+    anchors: has(rates.anchorEach)
+      ? round(anchors * rates.anchorEach, 2)
+      : null,
+    boards: has(rates.boardEach)
+      ? round((boards + subfloorSheets) * rates.boardEach, 2)
+      : null,
     total: null as number | null,
   };
-  const parts = [cost.steel, cost.screws, cost.anchors, cost.boards].filter((v): v is number => v !== null);
-  cost.total = parts.length > 0 ? round(parts.reduce((a, v) => a + v, 0), 2) : null;
+  const parts = [cost.steel, cost.screws, cost.anchors, cost.boards].filter(
+    (v): v is number => v !== null,
+  );
+  cost.total =
+    parts.length > 0
+      ? round(
+          parts.reduce((a, v) => a + v, 0),
+          2,
+        )
+      : null;
 
   assumptions.push(
     `Studs at ${Math.round(s)} mm centres from one end of every run with a stud at the far end; layout positions inside an opening are removed.`,
@@ -1438,8 +1611,7 @@ export function calculateSteelFraming(
     "Mass is the gross square-corner centreline section at 7,850 kg/m3 plus the metallic coating. Manufacturer tables with corner radii can differ by a few percent.",
     "Nothing is priced unless you enter a rate.",
   );
-  if (!market.referencesMaintained)
-    warnings.push(market.note);
+  if (!market.referencesMaintained) warnings.push(market.note);
 
   return {
     market,
@@ -1474,7 +1646,14 @@ export function steelFramingCsv(result: SteelFramingResult): string {
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const rows: (string | number)[][] = [
-    ["Member", "Profile", "Pieces", "Cut length (mm)", "Total length (m)", "Basis"],
+    [
+      "Member",
+      "Profile",
+      "Pieces",
+      "Cut length (mm)",
+      "Total length (m)",
+      "Basis",
+    ],
     ...result.members.map((m) => [
       m.label,
       m.profileId,
@@ -1484,7 +1663,16 @@ export function steelFramingCsv(result: SteelFramingResult): string {
       m.source,
     ]),
     [],
-    ["Profile", "Coating", "Pieces", "Total length (m)", "kg/m", "Mass (kg)", "Stock bars", "Offcut %"],
+    [
+      "Profile",
+      "Coating",
+      "Pieces",
+      "Total length (m)",
+      "kg/m",
+      "Mass (kg)",
+      "Stock bars",
+      "Offcut %",
+    ],
     ...result.byProfile.map((p) => [
       p.profile.label,
       p.profile.coating,

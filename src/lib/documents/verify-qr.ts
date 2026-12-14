@@ -106,6 +106,6 @@ export async function withVerifyQr(html: string): Promise<string> {
   if (dataUrl) return html.replace(VERIFY_QR_TOKEN, dataUrl);
   // No QR: drop the image and stop telling the reader to scan one.
   return html
-    .replace(/<img class="frelux-verify-qr"[^ decoding="async" loading="lazy">]*>/, "")
+    .replace(/<img class="frelux-verify-qr"[^>]*>/, "")
     .replace("Scan the QR code, or open", "Open");
 }

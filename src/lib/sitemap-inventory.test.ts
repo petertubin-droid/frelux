@@ -139,9 +139,15 @@ describe("build sitemap", () => {
           m[1].replace("https://freluxtools.com", "").replace(/\/$/, "") || "/",
       ),
     );
-    const leaked = (noindex ?? []).filter((p) =>
-      listed.has(p.replace(/\/$/, "")),
-    );
+    // A build without the live price book neither fetches nor prerenders the
+    // market pages, so the manifest marks them noindex and the sitemap keeps
+    // the ones the committed file already advertised rather than dropping a
+    // thousand URLs. Those pages are not judged here, only the ones this build
+    // actually rendered.
+    const judged = process.env.VITE_SUPABASE_URL
+      ? (noindex ?? [])
+      : (noindex ?? []).filter((p) => !p.startsWith("/market/"));
+    const leaked = judged.filter((p) => listed.has(p.replace(/\/$/, "")));
     expect(leaked).toEqual([]);
   });
 

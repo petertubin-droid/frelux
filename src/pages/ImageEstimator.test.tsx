@@ -121,8 +121,9 @@ describe("ImageEstimator", () => {
     expect(photo?.className).toContain("max-h-[34vh]");
     expect(photo).toHaveAttribute("decoding", "async");
     // Loading is not deferred: a verification photo that has not loaded reads
-    // as a missing photo.
-    expect(photo).not.toHaveAttribute("loading");
+    // as a missing photo. It says so rather than leaving the attribute off, so
+    // the site-wide image rule sees a deliberate eager load.
+    expect(photo).toHaveAttribute("loading", "eager");
 
     const open = screen.getByTestId("estimate-photo-open");
     expect(open).toHaveAttribute("href", "data:image/jpeg;base64,original");
