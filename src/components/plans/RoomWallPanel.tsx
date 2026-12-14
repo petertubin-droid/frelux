@@ -68,7 +68,6 @@ export function RoomWallPanel({
   );
   const selected = walls.find((wall) => wall.key === selectedKey) ?? null;
   const room = document.rooms.find((entry) => entry.id === selectedRoomId);
-  const turned = !!room && (room.rotationDeg ?? 0) % 360 !== 0;
 
   const divide = (axis: RoomWallAxis) => {
     if (!room) return;
@@ -128,7 +127,6 @@ export function RoomWallPanel({
           <button
             type="button"
             className={smallButton}
-            disabled={turned}
             aria-label={`Divide ${room.name} with a wall across`}
             onClick={() => divide("horizontal")}
           >
@@ -138,18 +136,12 @@ export function RoomWallPanel({
           <button
             type="button"
             className={smallButton}
-            disabled={turned}
             aria-label={`Divide ${room.name} with a wall down`}
             onClick={() => divide("vertical")}
           >
             <Columns2 className="h-3.5 w-3.5" aria-hidden />
             Down
           </button>
-          {turned && (
-            <span className="text-xs text-muted-foreground">
-              Square the room to divide it.
-            </span>
-          )}
         </div>
       )}
 

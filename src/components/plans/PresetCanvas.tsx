@@ -82,7 +82,7 @@ import {
   type PresetWallOpening,
   type WallEnd,
 } from "@/lib/plans/partition-walls";
-import { roomWallFreeSpans, type RoomWall } from "@/lib/plans/room-walls";
+import { roomWallFreeSpansWorld, type RoomWall } from "@/lib/plans/room-walls";
 import type { Point } from "@/lib/plans/preset-document";
 
 const FILL: Partial<Record<SpaceType, string>> = {
@@ -138,6 +138,8 @@ interface DragState {
   /** A wall between rooms being slid: its key and the line it started on. */
   roomWallKey?: string;
   roomWallAxis?: "vertical" | "horizontal";
+  /** The wall's own frame, so a turned wall slides square to itself. */
+  roomWallFrameDeg?: number;
   startAt?: number;
   /** The wall being moved, and which end when only one end is held. */
   wallId?: string;
@@ -653,6 +655,7 @@ export function PresetCanvas({
       roomWallKey: wall.key,
       startAt: wall.at,
       roomWallAxis: wall.axis,
+      roomWallFrameDeg: wall.frameDeg,
       originX: point.x,
       originY: point.y,
       start: { x: 0, y: 0, w: 0, h: 0 },
@@ -1108,11 +1111,18 @@ export function PresetCanvas({
       drag.startAt !== undefined &&
       onMoveRoomWallTo
     ) {
-      // A vertical wall slides along x, a horizontal one along y.
-      const delta =
+      // A wall slides square to itself: along x for a vertical wall in its own
+      // frame, along that frame's other axis for a horizontal one, and along
+      // the turned direction when the frame is turned.
+      const rad = ((drag.roomWallFrameDeg ?? 0) * Math.PI) / 180;
+      const normal =
         drag.roomWallAxis === "vertical"
-          ? snapDelta(point.x - drag.originX)
-          : snapDelta(point.y - drag.originY);
+          ? { x: Math.cos(rad), y: Math.sin(rad) }
+          : { x: -Math.sin(rad), y: Math.cos(rad) };
+      const delta = snapDelta(
+        (point.x - drag.originX) * normal.x +
+          (point.y - drag.originY) * normal.y,
+      );
       onMoveRoomWallTo(drag.roomWallKey, drag.startAt + delta);
       return;
     }
@@ -1695,11 +1705,22 @@ export function PresetCanvas({
                   wall.after.includes(selectedId));
               if (ownRoomChosen && !chosen) return null;
               const vertical = wall.axis === "vertical";
-              const line = (from: number, to: number) =>
-                vertical
-                  ? { x1: wall.at, y1: from, x2: wall.at, y2: to }
-                  : { x1: from, y1: wall.at, x2: to, y2: wall.at };
-              const spans = roomWallFreeSpans(preset, wall);
+              // The wall's ends are world points, so a turned wall is drawn on
+              // the line it actually runs along.
+              const along = wall.to - wall.from;
+              const pointAt = (at: number) => {
+                const t = along > 0 ? (at - wall.from) / along : 0;
+                return {
+                  x: wall.x1 + (wall.x2 - wall.x1) * t,
+                  y: wall.y1 + (wall.y2 - wall.y1) * t,
+                };
+              };
+              const line = (from: number, to: number) => {
+                const a = pointAt(from);
+                const b = pointAt(to);
+                return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+              };
+              const spans = roomWallFreeSpansWorld(preset, wall);
               return (
                 <g
                   key={wall.key}
@@ -1717,11 +1738,11 @@ export function PresetCanvas({
                       pointerEvents="none"
                     />
                   )}
-                  {spans.map(([from, to]) => (
+                  {spans.map((span) => (
                     <line
-                      key={`${from}-${to}`}
+                      key={`${span.x1}-${span.y1}-${span.x2}-${span.y2}`}
                       data-room-wall-hit
-                      {...line(from, to)}
+                      {...span}
                       stroke="transparent"
                       strokeWidth={0.16}
                       style={{ cursor: vertical ? "ew-resize" : "ns-resize" }}

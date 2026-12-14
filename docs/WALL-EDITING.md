@@ -95,15 +95,35 @@ it finds add up to `internalWallM`).
   wall that would leave an L-shaped room says so and does nothing.
 - One undo per drag, typed value or nudge run. Feet and inches throughout.
 
-Turned rooms are left out, and the divide buttons say to square the room
-first.
+Turned rooms take part. A room's stored x, y, w and h are its box before it was
+turned, and the turn is applied about that box's centre, so a room's own frame is
+its stored coordinates. `src/lib/plans/room-frame.ts` changes basis: rooms whose
+turn is a whole number of quarter turns become plain rectangles in the frame
+(with their sides swapped where the turn is a quarter), and every room comes back
+with the same centre, size and angle. Finding the shared wall, sliding it,
+hanging a door in it, dividing a turned room and joining two turned rooms all
+run through that frame, and the board draws a turned wall on the line it actually
+runs along and slides it square to itself.
 
 ## Still open
 
 - Merging collinear partitions with the room walls, so two walls in line are
   drawn as one. They are drawn separately and overlap cleanly.
-- A plain opening's missing wall is still counted in the partition run, so the
-  wall area is slightly overstated for wide openings.
+
+## Closed 2026-12-14
+
+- **Turned rooms** can have their shared walls edited. See above; the divide
+  buttons no longer ask for a square room.
+- **A plain opening now removes its wall.** `plainOpeningDeduction` in
+  `src/lib/plans/plan-costing.ts` measures every `opening`-category way through
+  at its own height (or the full wall where none is given) and both takes the
+  area out of `netWallAreaM2` and shortens the run the engines turn into blocks
+  and paint by the equivalent length at that floor's ceiling. A plain opening is
+  still never in the priced schedule: it has no leaf and no frame to buy.
+- **Test count corrected.** The `9962e7de` commit message says 26 new cases; the
+  true number is 25 (17 in `room-walls.test.ts`, 8 in
+  `PlanStudio.room-walls.test.tsx`). The message cannot be rewritten without
+  rewriting `main`, so the record is corrected here.
 
 ## Notes for whoever picks this up
 
