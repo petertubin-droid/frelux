@@ -7,6 +7,10 @@ import {
   PLAN_STUDIO_PATH,
   PLAN_STUDIO_TITLE,
 } from "@/content/plan-studio";
+import {
+  PLAN_STUDIO_GESTURES,
+  tutorialSteps,
+} from "@/content/plan-studio-tutorial";
 
 const ROOT = join(__dirname, "../../..");
 const prerender = readFileSync(join(ROOT, "scripts/prerender.mjs"), "utf8");
@@ -39,5 +43,26 @@ describe("Plan Studio search copy", () => {
     ].join(" ");
     expect(copy).not.toMatch(/naira|₦|Nigerian plot/i);
     expect(entry).not.toMatch(/naira|Nigerian plot size/i);
+  });
+
+  it("carries the tutorial a crawler can read, step for step", () => {
+    const html = (text: string) =>
+      JSON.stringify(text.replace(/&/g, "&amp;").replace(/</g, "&lt;")).slice(
+        1,
+        -1,
+      );
+    expect(entry).toContain("Tutorial: using Plan Studio step by step");
+    for (const step of tutorialSteps("desktop")) {
+      expect(entry).toContain(html(step.title));
+      expect(entry).toContain(html(step.desktop));
+    }
+    for (const step of tutorialSteps("touch").filter(
+      (s) => s.only === "touch",
+    )) {
+      expect(entry).toContain(html(step.touch));
+    }
+    for (const gesture of PLAN_STUDIO_GESTURES) {
+      expect(entry).toContain(html(gesture.action));
+    }
   });
 });

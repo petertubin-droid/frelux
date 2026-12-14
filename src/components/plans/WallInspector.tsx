@@ -176,6 +176,7 @@ export function WallInspector({
   return (
     <section
       id="studio-walls"
+      data-tutorial="walls"
       aria-label="Walls"
       className="rounded-xl border border-border bg-card p-4"
     >

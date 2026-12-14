@@ -112,6 +112,7 @@ export function RoomWallPanel({
   return (
     <section
       id="studio-room-walls"
+      data-tutorial="room-walls"
       aria-label="Walls between rooms"
       className="rounded-xl border border-border bg-card p-4"
     >

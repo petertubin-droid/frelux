@@ -37,6 +37,7 @@ import {
   Download,
   FileImage,
   FileText,
+  GraduationCap,
   RotateCw,
   Sofa,
   LandPlot,
@@ -68,10 +69,18 @@ import {
 } from "@/content/plan-studio";
 import { FLOOR_PLAN_OCR_PATH } from "@/content/floor-plan-ocr";
 import PresetCanvas from "@/components/plans/PresetCanvas";
+import StudioTutorial from "@/components/plans/StudioTutorial";
+import StudioTutorialGuide from "@/components/plans/StudioTutorialGuide";
+import {
+  readTutorialState,
+  writeTutorialState,
+  type TutorialMode,
+} from "@/content/plan-studio-tutorial";
 import {
   DESKTOP_NOTE,
   boardFrameClass,
   drawerSectionClass,
+  isDesktop,
   showDesktopNote,
 } from "@/lib/plans/board-view";
 import { useBoardView } from "@/lib/plans/use-board-view";
@@ -1078,6 +1087,41 @@ export default function PlanStudio() {
    * rotated, and the whole screen on a desktop when the reader asks for it.
    */
   const boardView = useBoardView();
+  /**
+   * The tutorial. The written steps are always on the page; the guided tour
+   * opens on request, from ?tutorial=1, or from the first-visit offer. The
+   * instructions follow the screen (a mouse on a desktop, a finger otherwise)
+   * until the reader picks the other set.
+   */
+  const detectedTutorialMode: TutorialMode =
+    isDesktop(boardView.viewport) && !boardView.viewport.touch
+      ? "desktop"
+      : "touch";
+  const [chosenTutorialMode, setChosenTutorialMode] =
+    useState<TutorialMode | null>(null);
+  const tutorialMode = chosenTutorialMode ?? detectedTutorialMode;
+  const [tutorialStart, setTutorialStart] = useState<number | null>(() =>
+    searchParams.get("tutorial") === "1" ? 0 : null,
+  );
+  const [tutorialOffer, setTutorialOffer] = useState(
+    () =>
+      searchParams.get("tutorial") !== "1" && readTutorialState() === "unseen",
+  );
+  // Stable handlers keep the written guide below the board from re-rendering
+  // on every drag of a room.
+  const openTutorial = useCallback((index = 0) => {
+    setTutorialOffer(false);
+    setTutorialStart(index);
+  }, []);
+  const closeTutorial = useCallback((reason: "done" | "skipped") => {
+    setTutorialStart(null);
+    writeTutorialState(reason === "done" ? "done" : "dismissed");
+    setStatus(
+      reason === "done"
+        ? "Tutorial finished. Reopen it any time from the Tutorial button."
+        : "Tutorial closed. The Tutorial button reopens it where you need it.",
+    );
+  }, []);
   const setBoardNode = (node: HTMLDivElement | null) => {
     boardRef.current = node;
     boardView.frameRef.current = node;
@@ -1306,11 +1350,57 @@ export default function PlanStudio() {
           label="Jump to a part of this page"
           sections={[
             { id: "studio-board", label: "Drawing board" },
+            { id: "studio-tutorial", label: "Tutorial" },
             { id: "studio-how", label: "How it works" },
             { id: "studio-faq", label: "Questions" },
           ]}
         />
 
+        {tutorialOffer && tutorialStart === null ? (
+          <div
+            role="region"
+            aria-label="Plan Studio tutorial offer"
+            className="flex flex-col gap-3 rounded-2xl border border-primary/30 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-3">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                <GraduationCap className="h-4 w-4" aria-hidden />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-foreground">
+                  New to Plan Studio?
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  A two-minute guided tour points at each control in turn, with
+                  instructions for{" "}
+                  {tutorialMode === "desktop"
+                    ? "a mouse and keyboard"
+                    : "your phone or tablet"}
+                  .
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openTutorial(0)}
+                className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+              >
+                Start the tour
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTutorialOffer(false);
+                  writeTutorialState("dismissed");
+                }}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent"
+              >
+                Not now
+              </button>
+            </div>
+          </div>
+        ) : null}
         {/* What the studio does, at a glance: the four answers a plan owes. */}
         <ul
           aria-label="What Plan Studio does"
@@ -1340,6 +1430,7 @@ export default function PlanStudio() {
         <FeatureGate feature="plan_editor">
           <div
             id="studio-board"
+            data-tutorial="toolbar"
             role="toolbar"
             aria-label="Plan Studio actions"
             className="flex scroll-mt-24 flex-wrap items-center gap-2 rounded-2xl border border-border bg-card/80 p-2 shadow-sm backdrop-blur"
@@ -1347,6 +1438,7 @@ export default function PlanStudio() {
             <button
               type="button"
               onClick={addRoomAndSelect}
+              data-tutorial="add-room"
               className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
             >
               <Plus className="h-4 w-4" aria-hidden /> Add room
@@ -1428,6 +1520,7 @@ export default function PlanStudio() {
             <button
               type="button"
               onClick={useInCalculators}
+              data-tutorial="handoff"
               disabled={document.rooms.length === 0}
               className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10 disabled:opacity-40"
             >
@@ -1487,6 +1580,15 @@ export default function PlanStudio() {
               }}
             />
             <div className="ml-auto flex flex-wrap items-center gap-3 px-1">
+              <button
+                type="button"
+                onClick={() => openTutorial(0)}
+                aria-haspopup="dialog"
+                aria-label="Tutorial: open the step-by-step guide"
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-primary hover:bg-primary/10"
+              >
+                <GraduationCap className="h-4 w-4" aria-hidden /> Tutorial
+              </button>
               <Link
                 to={FLOOR_PLAN_OCR_PATH}
                 className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
@@ -1547,6 +1649,7 @@ export default function PlanStudio() {
                   className="flex flex-wrap items-center gap-2"
                   role="tablist"
                   aria-label="Floors"
+                  data-tutorial="floors"
                 >
                   {Array.from({ length: floors }, (_, index) => {
                     const active = index === floor;
@@ -1615,7 +1718,10 @@ export default function PlanStudio() {
                     has a size, so both are adjustable here: the whole floor can
                     be scaled when the plot or the brief changes, and the board
                     can be made taller while a large footprint is drawn. */}
-                <div className="flex flex-wrap items-center gap-2">
+                <div
+                  data-tutorial="board-view"
+                  className="flex flex-wrap items-center gap-2"
+                >
                   <div
                     role="group"
                     aria-label="Size of the plan on this floor"
@@ -1716,6 +1822,7 @@ export default function PlanStudio() {
                   <div
                     role="group"
                     aria-label="Rooms on this floor"
+                    data-tutorial="room-chips"
                     className="mb-2 flex flex-wrap gap-1.5"
                   >
                     {roomsOnBoard.map((room) => (
@@ -1748,6 +1855,7 @@ export default function PlanStudio() {
 
                 <div
                   ref={setBoardNode}
+                  data-tutorial="board"
                   onKeyDown={onBoardKeyDown}
                   data-board-size={boardSize}
                   data-board-fullscreen={
@@ -1942,6 +2050,7 @@ export default function PlanStudio() {
                       <div
                         role="group"
                         aria-label="History"
+                        data-tutorial="history"
                         className="flex items-center gap-0.5 rounded-lg border border-border bg-card/95 p-0.5 shadow-sm"
                       >
                         <button
@@ -2191,7 +2300,10 @@ export default function PlanStudio() {
                 </div>
                 {/* The drawing as a solid: the same rooms and openings, seen
                   from above and turned by hand. Off until asked for. */}
-                <div className="rounded-xl border border-border bg-card p-3">
+                <div
+                  data-tutorial="shell"
+                  className="rounded-xl border border-border bg-card p-3"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -2322,9 +2434,9 @@ export default function PlanStudio() {
                 ) : (
                   <p className="mt-2 text-[11px] text-muted-foreground">
                     Click a room to edit it. Arrow keys move the chosen room
-                    (Shift for ten steps), Alt + arrows resize it, [ and ]
-                    turn it a degree (Shift for 15°), Delete removes it, {MOD_KEY}+D copies it, {MOD_KEY}+Z undoes and{" "}
-                    {MOD_KEY}+Shift+Z redoes.
+                    (Shift for ten steps), Alt + arrows resize it, [ and ] turn
+                    it a degree (Shift for 15°), Delete removes it, {MOD_KEY}+D
+                    copies it, {MOD_KEY}+Z undoes and {MOD_KEY}+Shift+Z redoes.
                   </p>
                 )}
               </div>
@@ -2362,6 +2474,7 @@ export default function PlanStudio() {
               {/* What the drawing costs, from the engine that prices a building */}
               <section
                 id="studio-cost"
+                data-tutorial="cost"
                 aria-label="Live cost of the drawing"
                 className="relative overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card p-4 shadow-sm"
               >
@@ -2523,6 +2636,7 @@ export default function PlanStudio() {
 
               <section
                 id="studio-plot"
+                data-tutorial="plot"
                 aria-label="Plot and walls"
                 className={drawerSectionClass(boardView.viewport)}
               >
@@ -2767,7 +2881,10 @@ export default function PlanStudio() {
                 )}
               </section>
 
-              <section className={drawerSectionClass(boardView.viewport)}>
+              <section
+                data-tutorial="selected-room"
+                className={drawerSectionClass(boardView.viewport)}
+              >
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Selected room
                 </h2>
@@ -3150,7 +3267,10 @@ export default function PlanStudio() {
                     {/* Openings placed on a chosen wall, in the shared openings
                       model's own categories and millimetres, so the schedule
                       the calculators read is these same objects. */}
-                    <div className="space-y-2 rounded-lg border border-border p-2">
+                    <div
+                      data-tutorial="openings"
+                      className="space-y-2 rounded-lg border border-border p-2"
+                    >
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Doors and windows
                       </p>
@@ -3758,7 +3878,10 @@ export default function PlanStudio() {
                 )}
               </section>
 
-              <section className={drawerSectionClass(boardView.viewport)}>
+              <section
+                data-tutorial="checks"
+                className={drawerSectionClass(boardView.viewport)}
+              >
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Checks
                 </h2>
@@ -3792,7 +3915,10 @@ export default function PlanStudio() {
                 </p>
               </section>
 
-              <section className={drawerSectionClass(boardView.viewport)}>
+              <section
+                data-tutorial="start-from"
+                className={drawerSectionClass(boardView.viewport)}
+              >
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                   Start from a published plan
                 </h2>
@@ -4059,6 +4185,22 @@ export default function PlanStudio() {
             </aside>
           </div>
         </FeatureGate>
+
+        <StudioTutorialGuide
+          mode={tutorialMode}
+          onModeChange={setChosenTutorialMode}
+          onShowStep={openTutorial}
+        />
+
+        {tutorialStart !== null ? (
+          <StudioTutorial
+            key={tutorialStart}
+            mode={tutorialMode}
+            onModeChange={setChosenTutorialMode}
+            startAt={tutorialStart}
+            onClose={closeTutorial}
+          />
+        ) : null}
 
         <section
           id="studio-how"
