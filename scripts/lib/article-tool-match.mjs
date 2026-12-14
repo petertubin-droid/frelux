@@ -32,7 +32,7 @@ export const ARTICLE_TOOL_RULES = [
   { test: /plaster(?!board)|skim|gypsum|\blime\b|bonding agent/, paths: ["/plastering-calculator", "/plaster-render-calculator"] },
   { test: /drywall|plasterboard|stud partition|dot[- ]and[- ]dab|steel[- ]stud|partition/, paths: ["/drywall-calculator", "/us-framing-drywall"] },
   { test: /light[- ]steel|\blsf\b/, paths: ["/drywall-calculator", "/us-framing-drywall"] },
-  { test: /steel fram|structural steel|steel (beam|connection)/, paths: ["/structural-steel-i-beam-calculator", "/steel-weight"] },
+  { test: /steel fram|structural steel|steel (beam|connection)/, paths: ["/steel-framing-calculator", "/structural-steel-i-beam-calculator", "/steel-weight"] },
   { test: /timber fram|post[- ]and[- ]beam|heavy timber|carpentry|noggin|wood[- ]frame/, paths: ["/timber-frame", "/roof-framing-calculator"] },
   { test: /insulation/, paths: ["/insulation-calculator"] },
   { test: /waterproof|membrane|\bdp[cm]\b|damp/, paths: ["/waterproofing"] },

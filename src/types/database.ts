@@ -1649,7 +1649,8 @@ export type CalculatorType =
   | "eifs"
   | "tv_console"
   | "plaster"
-  | "concrete";
+  | "concrete"
+  | "steel_framing";
 export type TemplateVisibility = "private" | "public" | "unlisted";
 
 export interface DbCalculatorTemplate {

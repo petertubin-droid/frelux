@@ -112,6 +112,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/smart-calculator",
   "/soil-bearing-pile-capacity",
   "/solar-pv-estimator",
+  "/steel-framing-calculator",
   "/steel-unit-converter",
   "/steel-weight",
   "/stormwater-soakaway",
@@ -215,6 +216,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         to: "/concrete-takeoff-calculator",
         label: "Concrete Slab Takeoff",
         benefit: "Free quantity takeoff",
+      },
+      {
+        to: "/steel-framing-calculator",
+        label: "Steel Framing Calculator",
+        benefit: "Studs · Track · Weight",
       },
       {
         to: "/slab-prop-formwork-calculator",

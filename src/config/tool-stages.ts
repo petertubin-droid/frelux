@@ -111,6 +111,7 @@ export const BUILD_STAGES: BuildStage[] = [
       { slug: "steel-weight", purpose: "calc" },
       { slug: "bolt-torque", purpose: "calc" },
       { slug: "us-framing-drywall", purpose: "calc" },
+      { slug: "steel-framing", purpose: "calc" },
       { slug: "steel-beam-weight", purpose: "calc" },
       { slug: "masonry-calculator", purpose: "calc" },
       { slug: "icf-wall-estimator", purpose: "calc" },

@@ -22,6 +22,7 @@ const PAGE_FOR_PATH: Record<string, string> = {
   "/decking": "DeckingTakeoff",
   "/water-tank": "WaterTankSizing",
   "/steel-weight": "SteelWeight",
+  "/steel-framing-calculator": "SteelFramingCalculator",
   "/air-conditioning-load-calculator": "AirConditioningLoad",
   "/drywall-calculator": "StandaloneTakeoffPage",
   "/drainage-calculator": "StandaloneTakeoffPage",

@@ -44,6 +44,7 @@ export const STRUCTURAL_HEAVY_TOOLS: readonly string[] = [
   "roof-geometry-editor",
   "suspended-slab-stair",
   "steel-weight",
+  "steel-framing",
   "bolt-torque",
   "water-tank",
   "build-to-roof",

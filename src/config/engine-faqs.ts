@@ -2792,6 +2792,59 @@ const ENGINE_FAQ_ENTRIES: EngineFaqEntry[] = [
     },
   },
   {
+    slug: "steel-framing",
+    route: "/steel-framing-calculator",
+    name: "Steel Framing Calculator",
+    category: "structure",
+    questions: [
+      {
+        q: "What does the steel framing calculator count?",
+        a: "Common, king, jack, corner and junction studs, headers, cripples above and below openings, top, bottom, head and sill track, bridging, floor joists, rim track, web stiffeners, rafters, ridge and ceiling joists, screws, anchors and boards, each with its cut length and how it was counted.",
+      },
+      {
+        q: "How are studs laid out?",
+        a: "At your centres from one end of the run with a stud at the far end, so a 6 m wall at 600 mm centres has 11 positions. Positions strictly inside an opening are removed and replaced by a king stud each side, plus a jack stud each side on a load-bearing wall.",
+      },
+      {
+        q: "Which sections can I choose?",
+        a: "North American markets get SSMA designations such as 362S162-54 on their design thickness. Australasian and other metric markets get generic lipped C and track sizes in base metal thickness. Confirm any section against the manufacturer's table before ordering.",
+      },
+      {
+        q: "How is the steel weight worked out?",
+        a: "Each section's square-corner centreline area times its base metal thickness times 7,850 kg per cubic metre, plus the zinc or zinc-aluminium coating mass. Published tables with corner radii are usually a few percent lower.",
+      },
+      {
+        q: "Does it design the frame?",
+        a: "No. It is a quantity takeoff. Stud and joist capacity, header spans, bracing, shear walls and hold-downs are decided by a licensed engineer or the manufacturer's span tables, and the page carries the Engineer Review badge on every result.",
+      },
+    ],
+    article: {
+      summary:
+        "Cold-formed steel studs, track, headers, bridging, joists, rafters, screws, anchors and boards from your wall runs, with cut lengths and mass.",
+      description:
+        "A light gauge steel framing takeoff. You enter the wall runs with their heights and openings, pick the stud, track and header sections for your market, set the centres and the bridging, and optionally add a floor and a gable roof. The calculator frames each run the way a steel framer does and reports a member schedule with cut lengths, a total by section with mass and stock bars, and the screws, anchors and boards that go with it. Nothing is priced unless you enter a rate.",
+      functions: [
+        "Lays studs out at your centres with an end stud and removes the positions inside openings.",
+        "Adds king and jack studs, headers, cripples, head track and sill track at every opening.",
+        "Cuts the bottom track out at doors and places anchors on each track segment.",
+        "Places bridging rows as flat strap with blocking or as channel with clips.",
+        "Counts floor joists, rim track, web stiffeners, blocking and subfloor sheets.",
+        "Cuts gable rafters on the slope with ridge members and ceiling joists.",
+        "Totals length and mass by section and nests pieces into stock lengths with a kerf.",
+      ],
+      advantages: [
+        "Every member line states the rule and the arithmetic that produced it.",
+        "Market-aware sections, centres, units and stock lengths for North America, Australasia and metric markets.",
+        "CSV export of the full schedule for a fabricator, supplier or bill of quantities.",
+      ],
+      limits: [
+        "Does not size or check studs, joists, headers, rafters, connections, bracing, shear walls or hold-downs.",
+        "Mass uses square-corner geometry, so manufacturer tables with corner radii can differ by a few percent.",
+        "Trusses, fire and acoustic ratings and thermal bridging are outside its scope.",
+      ],
+    },
+  },
+  {
     slug: "stormwater-soakaway",
     route: "/stormwater-soakaway",
     name: "Stormwater & Soakaway Calculator",

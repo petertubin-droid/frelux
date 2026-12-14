@@ -95,7 +95,11 @@ export type GuidanceKey =
   | "rate-overhead-pct"
   | "rate-profit-pct"
   // Steel sections
-  | "steel-mass-per-metre";
+  | "steel-mass-per-metre"
+  // Light gauge steel framing
+  | "steel-stud-section"
+  | "steel-stud-spacing"
+  | "steel-bridging-interval";
 
 export interface FieldGuidance {
   key: GuidanceKey;
@@ -534,6 +538,29 @@ export const INPUT_GUIDANCE: Record<GuidanceKey, FieldGuidance> = {
     why: "It is the other half of the footing size calculation. A load taken from the wrong floor, or per foot instead of per metre, changes the footing.",
   },
 
+  "steel-stud-section": {
+    key: "steel-stud-section",
+    label: "Stud section",
+    what: "The cold-formed C-section used for the studs: its web depth, flange width, lip and steel thickness. In North America it is named the SSMA way, for example 362S162-54.",
+    example:
+      "362S162-54 is a 3-5/8 in web, 1-5/8 in flange and 54 mil steel. C 100 x 50 x 10 x 1.2 is a 100 mm web, 50 mm flange, 10 mm lip and 1.2 mm steel.",
+    why: "It sets the cut length deductions, the mass per metre and the track that fits it. Whether it is strong enough is a design decision for the engineer or the manufacturer's tables.",
+  },
+  "steel-stud-spacing": {
+    key: "steel-stud-spacing",
+    label: "Stud centres",
+    what: "The distance from the centre of one stud to the centre of the next along the wall.",
+    example:
+      "16 or 24 in in North America; 400, 450 or 600 mm in metric markets. Load-bearing walls are often closer than partitions.",
+    why: "It sets the stud count and must suit the board edges, which usually land on a stud every 600 mm (24 in) or less.",
+  },
+  "steel-bridging-interval": {
+    key: "steel-bridging-interval",
+    label: "Bridging interval",
+    what: "The vertical distance between rows of bridging, the strap or channel that braces studs against twisting.",
+    example: "A row about every 1.2 m (4 ft) of stud height is a common detail.",
+    why: "It sets how many rows of strap, channel, blocks and clips are counted. The detail itself comes from the engineer or the manufacturer.",
+  },
   "bolt-diameter": {
     key: "bolt-diameter",
     label: "Bolt diameter",

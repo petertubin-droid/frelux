@@ -1261,6 +1261,27 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     navVisible: true,
   },
   {
+    slug: "steel-framing",
+    title: "Steel Framing Calculator",
+    category: "structure",
+    audience: "builders",
+    icon: Building2,
+    does: "Count cold-formed steel studs, tracks, headers, cripples, bridging, joists, rafters, screws, anchors and boards from your wall runs, with cut lengths and steel mass.",
+    enters:
+      "Wall runs with their heights and openings, the stud, track and header sections, the centres, and optionally a floor and a gable roof.",
+    gets: "A member schedule with cut lengths, mass by section, stock bars or roll-formed lengths, screws, anchors, boards and a price only at the rates you enter.",
+    heading: "Steel Framing Calculator",
+    lede: "Light gauge steel walls, floor joists and gable rafters counted the way a framer lays them out: studs at your centres, kings and jacks at openings, headers, cripples, bridging rows and anchors. Every line shows how it was counted. Section sizes and spans stay an engineer's decision.",
+    eyebrow: "Light gauge steel",
+    seoTitle: "Steel Framing Calculator: Metal Studs, Track and Weight | FRELUX",
+    seoDescription:
+      "Free light gauge steel framing calculator. Count metal studs, track, headers, bridging, joists, rafters, screws and anchors from your walls, with cut lengths, steel weight and stock lengths.",
+    to: "/steel-framing-calculator",
+    benefit: "Studs · Track · Weight",
+    featured: true,
+    navVisible: true,
+  },
+  {
     slug: "foundation-designer",
     title: "Foundation Designer",
     category: "structure",

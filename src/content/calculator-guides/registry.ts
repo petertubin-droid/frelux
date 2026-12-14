@@ -28,6 +28,7 @@ import { scaffoldingGuide } from "./scaffolding";
 import { septicSizingCalculatorGuide } from "./septic-sizing-calculator";
 import { siteClearanceGuide } from "./site-clearance";
 import { steelWeightGuide } from "./steel-weight";
+import { steelFramingGuide } from "./steel-framing-calculator";
 import { temporaryWorksCalculatorGuide } from "./temporary-works-calculator";
 import { usFramingDrywallGuide } from "./us-framing-drywall";
 import { waterTankSizingGuide } from "./water-tank-sizing";
@@ -69,6 +70,7 @@ export const CALCULATOR_GUIDES_BY_PATH: Record<string, CalculatorGuide> = {
   "/decking": deckingTakeoffGuide,
   "/water-tank": waterTankSizingGuide,
   "/steel-weight": steelWeightGuide,
+  "/steel-framing-calculator": steelFramingGuide,
   "/air-conditioning-load-calculator": airConditioningLoadGuide,
   "/swimming-pool-calculator": swimmingPoolGuide,
   "/lift-traffic-calculator": liftTrafficGuide,

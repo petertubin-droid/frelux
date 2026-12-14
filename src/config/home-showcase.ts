@@ -112,6 +112,7 @@ export const HOME_BUILD_STAGES: HomeBuildStage[] = [
       "concrete",
       "reinforcement",
       "masonry-calculator",
+      "steel-framing",
       "suspended-slab-stair",
       "temporary-works-calculator",
       "scaffolding",

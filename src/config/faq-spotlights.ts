@@ -88,6 +88,7 @@ export const FAQ_SPOTLIGHT_PLACEMENTS: FaqSpotlightPlacementConfig[] = [
       { slug: "beam-analysis", questionIndexes: [0, 1] },
       { slug: "section-properties", questionIndexes: [0, 1] },
       { slug: "steel-weight", questionIndexes: [0, 1] },
+      { slug: "steel-framing", questionIndexes: [0, 1] },
     ],
   },
   {

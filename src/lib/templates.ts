@@ -349,6 +349,11 @@ export const CALCULATOR_META: Record<
     path: "/concrete-takeoff-calculator",
     icon: "concrete",
   },
+  steel_framing: {
+    label: "Steel Framing",
+    path: "/steel-framing-calculator",
+    icon: "steel",
+  },
 };
 
 export function calculatorLabel(type: CalculatorType): string {

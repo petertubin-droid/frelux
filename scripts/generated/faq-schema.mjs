@@ -3414,6 +3414,50 @@ export const faqSchemaByPath = {
       "a": "Yes. Conversions between metric millimetres and imperial inches or feet use exact metrology standards, including twenty-five point four millimetres per inch and zero point four five three five nine two three seven kilograms per pound. Results are shown in both systems to assist international trade and cross-border steel procurement."
     }
   ],
+  "/faq/steel-framing": [
+    {
+      "q": "What does the steel framing calculator count?",
+      "a": "It counts common, king, jack, corner and junction studs, headers, cripples above headers and below sills, top, bottom, head and sill track, bridging strap or channel with blocks or clips, floor joists, rim track, web stiffeners, blocking, rafters, ridge members and ceiling joists, together with framing screws, anchors and boards. Each line carries its cut length, its section and a short note on how it was counted."
+    },
+    {
+      "q": "How are studs laid out?",
+      "a": "Studs go at your centres from one end of the run, with a stud at the far end, so a six metre wall at six hundred millimetre centres has eleven positions and a twelve foot wall at sixteen inch centres has ten. Positions that fall strictly inside an opening are removed. Each opening then gets a king stud each side, and on a load-bearing wall a jack stud each side under the header."
+    },
+    {
+      "q": "Which sections can I choose?",
+      "a": "North American markets list SSMA sections such as 362S162-33, 362S162-54 and 600S162-54, using the design thickness, which is the minimum thickness divided by zero point nine five. Australasian and other metric markets list lipped C and track sections such as C 89 by 41 by 0.75 and C 100 by 50 by 1.2 in base metal thickness. Those metric sizes are nominal and must be confirmed against the manufacturer's table before ordering."
+    },
+    {
+      "q": "How is the steel weight worked out?",
+      "a": "Each section's mass per metre is its square-corner centreline area, web plus flanges plus lips, times seven thousand eight hundred and fifty kilograms per cubic metre, plus the mass of the zinc or zinc-aluminium coating on both faces. A 362S162-54 stud works out at about two point two three kilograms per metre. Tables that model the bend radii are usually a few percent lower, and a manufacturer's figure governs when it is available."
+    },
+    {
+      "q": "Does it design the frame?",
+      "a": "No. It is a quantity takeoff of the frame you describe. Stud and joist capacity, header spans, deflection, bracing, shear walls and hold-downs are design decisions for a licensed engineer or the framing manufacturer's span tables. The page shows the Engineer Review badge on every result and names the reference documents for your market so the engineer knows where to look."
+    }
+  ],
+  "/steel-framing-calculator": [
+    {
+      "q": "What does the steel framing calculator count?",
+      "a": "It counts common, king, jack, corner and junction studs, headers, cripples above headers and below sills, top, bottom, head and sill track, bridging strap or channel with blocks or clips, floor joists, rim track, web stiffeners, blocking, rafters, ridge members and ceiling joists, together with framing screws, anchors and boards. Each line carries its cut length, its section and a short note on how it was counted."
+    },
+    {
+      "q": "How are studs laid out?",
+      "a": "Studs go at your centres from one end of the run, with a stud at the far end, so a six metre wall at six hundred millimetre centres has eleven positions and a twelve foot wall at sixteen inch centres has ten. Positions that fall strictly inside an opening are removed. Each opening then gets a king stud each side, and on a load-bearing wall a jack stud each side under the header."
+    },
+    {
+      "q": "Which sections can I choose?",
+      "a": "North American markets list SSMA sections such as 362S162-33, 362S162-54 and 600S162-54, using the design thickness, which is the minimum thickness divided by zero point nine five. Australasian and other metric markets list lipped C and track sections such as C 89 by 41 by 0.75 and C 100 by 50 by 1.2 in base metal thickness. Those metric sizes are nominal and must be confirmed against the manufacturer's table before ordering."
+    },
+    {
+      "q": "How is the steel weight worked out?",
+      "a": "Each section's mass per metre is its square-corner centreline area, web plus flanges plus lips, times seven thousand eight hundred and fifty kilograms per cubic metre, plus the mass of the zinc or zinc-aluminium coating on both faces. A 362S162-54 stud works out at about two point two three kilograms per metre. Tables that model the bend radii are usually a few percent lower, and a manufacturer's figure governs when it is available."
+    },
+    {
+      "q": "Does it design the frame?",
+      "a": "No. It is a quantity takeoff of the frame you describe. Stud and joist capacity, header spans, deflection, bracing, shear walls and hold-downs are design decisions for a licensed engineer or the framing manufacturer's span tables. The page shows the Engineer Review badge on every result and names the reference documents for your market so the engineer knows where to look."
+    }
+  ],
   "/faq/stormwater-soakaway": [
     {
       "q": "How is the peak runoff from a roof calculated?",

@@ -439,6 +439,10 @@ export const HOW_MANY = {
     q: "How many studs, drywall sheets and shingles do I need?",
     a: "Enter the wall length and height in feet, the stud spacing and the roof area on the slope to get studs, plates, 4 by 8 sheets, joint tape, compound and screws, then roofing squares, bundles, underlayment rolls, nails and ridge cap, each with the expression printed beside it.",
   },
+  "/steel-framing-calculator": {
+    q: "How many metal studs and how much track do I need?",
+    a: "Enter each wall run with its height and openings, the stud and track sections and the centres to get common, king and jack studs, headers, cripples, top and bottom track, bridging, screws, anchors and boards, with every cut length and the steel weight by section.",
+  },
   "/steel-weight": {
     q: "How much does a steel plate or bar weigh?",
     a: "Enter the shape and dimensions to get the cross section, volume, mass and mass per metre at 7,850 kg/m3 for carbon steel, with the expression printed beside the figure and exact inch, foot and pound conversions.",

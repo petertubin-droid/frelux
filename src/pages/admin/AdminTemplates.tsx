@@ -41,6 +41,9 @@ const CALC_TYPES: CalculatorType[] = [
   "icf",
   "eifs",
   "tv_console",
+  "plaster",
+  "concrete",
+  "steel_framing",
 ];
 
 export default function AdminTemplates() {

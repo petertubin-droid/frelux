@@ -30,6 +30,13 @@ export interface TemplateConsumer {
 
 export const TEMPLATE_CONSUMERS: TemplateConsumer[] = [
   {
+    page: "src/pages/SteelFramingCalculator.tsx",
+    name: "SteelFramingCalculator",
+    status: "wired",
+    reason:
+      "Loads and saves its wall runs, sections and options through the shared loader (steel_framing template family).",
+  },
+  {
     page: "src/pages/BoreholeWaterSystemEstimator.tsx",
     name: "BoreholeWaterSystemEstimator",
     status: "planned",

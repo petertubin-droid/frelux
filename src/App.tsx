@@ -684,6 +684,9 @@ const SteelBeamEstimator = lazy(() => import("@/pages/SteelBeamEstimator"));
 const BeamAnalysis = lazy(() => import("@/pages/BeamAnalysis"));
 const SectionProperties = lazy(() => import("@/pages/SectionProperties"));
 const SteelWeight = lazy(() => import("@/pages/SteelWeight"));
+const SteelFramingCalculator = lazy(
+  () => import("@/pages/SteelFramingCalculator"),
+);
 const BoltTorque = lazy(() => import("@/pages/BoltTorque"));
 const CladdingSheets = lazy(() => import("@/pages/CladdingSheets"));
 const DeckingTakeoff = lazy(() => import("@/pages/DeckingTakeoff"));
@@ -2570,6 +2573,10 @@ export default function App() {
                           element={<SectionProperties />}
                         />
                         <Route path="/steel-weight" element={<SteelWeight />} />
+                        <Route
+                          path="/steel-framing-calculator"
+                          element={<SteelFramingCalculator />}
+                        />
                         <Route path="/bolt-torque" element={<BoltTorque />} />
                         <Route path="/cladding" element={<CladdingSheets />} />
                         <Route path="/decking" element={<DeckingTakeoff />} />

@@ -2153,6 +2153,14 @@ const routes = [
 
   // ── Construction calculators & estimators (missing from original) ──
   {
+    path: "/steel-framing-calculator",
+    title: "Steel Framing Calculator: Metal Studs, Track and Weight | FRELUX",
+    description:
+      "Free light gauge steel framing calculator. Count metal studs, track, headers, bridging, joists, rafters, screws and anchors from your walls, with cut lengths, steel weight and stock lengths.",
+    priority: "0.8",
+    changefreq: "monthly",
+  },
+  {
     path: "/tv-console-calculator",
     title: "TV Console & Media Unit Calculator | FRELUX",
     description:

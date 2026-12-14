@@ -110,6 +110,43 @@ This calculator computes steel piece mass, cross-sectional area, volume and weig
         "Yes. Conversions between metric millimetres and imperial inches or feet use exact metrology standards, including twenty-five point four millimetres per inch and zero point four five three five nine two three seven kilograms per pound. Results are shown in both systems to assist international trade and cross-border steel procurement.",
       ],
     },
+    "steel-framing": {
+      description: `Light gauge steel framing is counted the way a framer marks out a track. Studs sit at a fixed centre from one end of a wall with a stud at the far end, openings interrupt that layout, and every opening brings its own king studs, jack studs, header and cripples. Track runs along the top and bottom, the bottom track stops at doorways, and rows of bridging hold the studs straight. Getting those counts right before ordering matters because cold-formed steel is roll-formed to length or sold in fixed stock lengths, and a short delivery stops a frame crew on site.
+
+This calculator takes the wall runs you enter, with their heights, openings and roles, and frames each one. It reports a member schedule with every cut length and the rule that produced it, a total for each section with its length and mass, the screws, anchors and boards that go with the frame, and optionally floor joists and gable rafters. North American markets use SSMA section names such as 362S162-54 and imperial stock lengths. Australasian and other metric markets use lipped C and track sections in base metal thickness. It is a takeoff: section sizes, spans, bracing and connections stay with a licensed engineer or the framing manufacturer.`,
+      functions: [
+        "Lays studs out at your centres from one end of each run, with an end stud, and removes positions that fall inside an opening.",
+        "Adds two king studs at every opening, and on a load-bearing wall two jack studs and a two-piece box or back-to-back header.",
+        "Fills the space above each header or head track and below each window sill with cripple studs on the layout.",
+        "Runs top track the full length, cuts the bottom track out at doors and adds head and sill track past each jamb.",
+        "Counts bridging rows as flat strap with blocking or channel with clips, at the interval you set.",
+        "Places anchors near each end of every bottom track segment and at your maximum spacing between them.",
+        "Counts floor joists, rim track, web stiffeners, blocking and subfloor sheets, and gable rafters cut on the slope.",
+        "Totals length and mass by section and nests every piece into stock bars with a saw kerf when you order by stock length.",
+      ],
+      worked:
+        "Take one load-bearing wall six metres long and two point four metres high, with C100 by 50 by 1.2 millimetre studs at six hundred millimetre centres and one window twelve hundred millimetres square on a nine hundred millimetre sill. The layout gives eleven stud positions. One falls inside the window, which leaves ten common studs at two thousand three hundred and ninety-seven millimetres, the wall height less two track thicknesses. The window adds two king studs at the same length and two jack studs at two thousand and ninety-eight millimetres. A box header of two C150 sections and two U152 tracks is cut to thirteen hundred millimetres, one cripple of one hundred and forty-eight millimetres sits above it and one of eight hundred and ninety-seven millimetres below the sill. Top and bottom track and fifteen hundred millimetres of sill track make thirteen and a half metres, and one row of strap bridging uses twelve metres of strap. The wall needs one hundred and twenty-four screws and six anchors and weighs about one hundred and twenty-one and a half kilograms of galvanised steel.",
+      advantages: [
+        "Every member line states the rule and the arithmetic, so a framer or engineer can check the count line by line.",
+        "Sections, centres, units and stock lengths follow the selected market, with metric and imperial readings throughout.",
+        "Stock nesting reports real bar counts and the offcut share instead of a flat waste percentage.",
+        "A CSV export carries the full schedule to a fabricator, supplier or bill of quantities.",
+        "Rates are optional, so no price appears unless you enter one.",
+      ],
+      limits: [
+        "Does not size or check studs, joists, headers, rafters, connections, bracing, shear walls or hold-downs.",
+        "Mass uses square-corner geometry, so manufacturer tables that include corner radii can differ by a few percent.",
+        "Trusses, fire and acoustic ratings, thermal bridging and deflection limits are outside its scope.",
+        "Generic metric and Australasian sections are nominal and must be confirmed against the manufacturer's table.",
+      ],
+      answers: [
+        "It counts common, king, jack, corner and junction studs, headers, cripples above headers and below sills, top, bottom, head and sill track, bridging strap or channel with blocks or clips, floor joists, rim track, web stiffeners, blocking, rafters, ridge members and ceiling joists, together with framing screws, anchors and boards. Each line carries its cut length, its section and a short note on how it was counted.",
+        "Studs go at your centres from one end of the run, with a stud at the far end, so a six metre wall at six hundred millimetre centres has eleven positions and a twelve foot wall at sixteen inch centres has ten. Positions that fall strictly inside an opening are removed. Each opening then gets a king stud each side, and on a load-bearing wall a jack stud each side under the header.",
+        "North American markets list SSMA sections such as 362S162-33, 362S162-54 and 600S162-54, using the design thickness, which is the minimum thickness divided by zero point nine five. Australasian and other metric markets list lipped C and track sections such as C 89 by 41 by 0.75 and C 100 by 50 by 1.2 in base metal thickness. Those metric sizes are nominal and must be confirmed against the manufacturer's table before ordering.",
+        "Each section's mass per metre is its square-corner centreline area, web plus flanges plus lips, times seven thousand eight hundred and fifty kilograms per cubic metre, plus the mass of the zinc or zinc-aluminium coating on both faces. A 362S162-54 stud works out at about two point two three kilograms per metre. Tables that model the bend radii are usually a few percent lower, and a manufacturer's figure governs when it is available.",
+        "No. It is a quantity takeoff of the frame you describe. Stud and joist capacity, header spans, deflection, bracing, shear walls and hold-downs are design decisions for a licensed engineer or the framing manufacturer's span tables. The page shows the Engineer Review badge on every result and names the reference documents for your market so the engineer knows where to look.",
+      ],
+    },
     excavation: {
       description: `Groundwork excavation is the first physical operation on any construction site and carries significant commercial risk. In-situ earth expands upon excavation due to soil bulking, meaning the volume of spoil to be loaded into trucks is substantially greater than the hole dug in the ground. In addition, foundation footings require safe working space margins, which increases the total excavation envelope beyond the bare concrete footprint.
 

@@ -444,6 +444,7 @@ const routes = [
   { path: "/mathematical-plan-elevation", priority: "0.7", changefreq: "monthly" },
   { path: "/tall-building-structure", priority: "0.8", changefreq: "monthly" },
   { path: "/tv-console-calculator", priority: "0.7", changefreq: "monthly" },
+  { path: "/steel-framing-calculator", priority: "0.8", changefreq: "monthly" },
   { path: "/build-to-roof-estimator", priority: "0.9", changefreq: "monthly" },
   { path: "/structural-calculator", priority: "0.8", changefreq: "monthly" },
   { path: "/masonry-calculator", priority: "0.8", changefreq: "monthly" },
