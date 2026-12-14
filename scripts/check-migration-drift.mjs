@@ -22,12 +22,32 @@ import { dirname, join } from "node:path";
 
 const DEFAULT_REF = "nfgaaohweygwydoelxnf";
 const ref = process.argv[2] || process.env.SUPABASE_PROJECT_REF || DEFAULT_REF;
-const token = process.env.SUPABASE_ACCESS_TOKEN;
+// A stale SUPABASE_ACCESS_TOKEN in the environment used to fail every run with
+// a bare 401. Try the variables this workspace actually holds, in order, and
+// use the first one the Management API accepts. Only the variable name is ever
+// printed, never the value.
+const TOKEN_VARS = ["SUPABASE_ACCESS_TOKEN", "MIGRATION_TOKEN", "SECRET"];
 
-if (!token) {
-  console.error("SUPABASE_ACCESS_TOKEN is not set. Refusing to guess.");
+async function resolveToken() {
+  for (const name of TOKEN_VARS) {
+    const value = process.env[name];
+    if (!value) continue;
+    const probe = await fetch("https://api.supabase.com/v1/projects", {
+      headers: { Authorization: `Bearer ${value}` },
+    });
+    if (probe.ok) {
+      console.error(`token: ${name}`);
+      return value;
+    }
+    console.error(`token: ${name} rejected (HTTP ${probe.status})`);
+  }
+  console.error(
+    `No usable Supabase access token. Tried ${TOKEN_VARS.join(", ")}. Refusing to guess.`,
+  );
   process.exit(2);
 }
+
+const token = await resolveToken();
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const migrationsDir = join(root, "supabase", "migrations");

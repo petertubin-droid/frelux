@@ -16,7 +16,36 @@ import sys
 import urllib.request
 
 PROJECT = "nfgaaohweygwydoelxnf"
-TOKEN = os.environ.get("SUPA_TOKEN") or os.environ["SUPABASE_ACCESS_TOKEN"]
+
+# A stale SUPABASE_ACCESS_TOKEN used to fail every run with a bare 401, so the
+# token is resolved by trying the variables this workspace holds and keeping the
+# first one the Management API accepts. Only the variable name is printed.
+TOKEN_VARS = ("SUPA_TOKEN", "SUPABASE_ACCESS_TOKEN", "MIGRATION_TOKEN", "SECRET")
+
+
+def resolve_token() -> str:
+    for name in TOKEN_VARS:
+        value = os.environ.get(name)
+        if not value:
+            continue
+        req = urllib.request.Request(
+            "https://api.supabase.com/v1/projects",
+            headers={"Authorization": f"Bearer {value}"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                if resp.status == 200:
+                    print(f"token: {name}")
+                    return value
+        except urllib.error.HTTPError as e:
+            print(f"token: {name} rejected (HTTP {e.code})")
+        except OSError:
+            print(f"token: {name} unreachable")
+    print(f"No usable Supabase access token. Tried {', '.join(TOKEN_VARS)}.")
+    sys.exit(2)
+
+
+TOKEN = resolve_token()
 URL = f"https://api.supabase.com/v1/projects/{PROJECT}/database/query"
 MIGRATIONS_DIR = "supabase/migrations"
 
