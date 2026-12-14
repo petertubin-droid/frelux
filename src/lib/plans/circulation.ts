@@ -212,6 +212,11 @@ export function doorSchedule(placed: PlacedRoom[]): DoorPair[] {
     if (!ante.some((a) => has(a, lobby)))
       linkFirst(lobby, living, "internal", "Living room to the lobby");
   }
+  // Upstairs there is no living room to come through: a lounge on an upper
+  // floor opens off its landing.
+  for (const l of living)
+    if (floorOf(l) > 0)
+      linkFirst(l, sameFloor(l, lobbies), "internal", "Lounge off the landing");
   // The kitchen's second door, onto the lobby, so food reaches the house
   // without crossing the dining table.
   for (const k of kitchen)

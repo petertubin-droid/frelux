@@ -66,6 +66,11 @@ export interface BuildingTypeProgramme {
   signature: string;
   /** Reference wall height in metres. */
   wallHeightM: number;
+  /**
+   * Floors the building stands on, when the brief says so. Absent, the plan
+   * composer decides from the type (a duplex is two, a bungalow one).
+   */
+  storeys?: number;
   rooms: ProgrammeRoom[];
 }
 
@@ -225,6 +230,7 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
     category: "commercial",
     signature: "0|mixed-use",
     wallHeightM: 3.2,
+    storeys: 2,
     rooms: [
       r("commercial", "other", "Shop Floor", 5.0, 4.0, {
         quantity: 2,
@@ -482,6 +488,7 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
     category: "residential",
     signature: "4|terrace",
     wallHeightM: 2.9,
+    storeys: 3,
     rooms: [
       r("living", "living_room", "Living Room", 4.8, 4.0, { windows: 2 }),
       r("living", "dining", "Dining", 3.2, 2.8),
@@ -719,6 +726,7 @@ export const BUILDING_TYPE_CATALOGUE: BuildingTypeProgramme[] = [
     category: "residential",
     signature: "4|townhouse",
     wallHeightM: 2.9,
+    storeys: 3,
     rooms: [
       r("living", "living_room", "Living Room", 4.8, 4.0, { windows: 2 }),
       r("living", "dining", "Dining", 3.2, 2.8),

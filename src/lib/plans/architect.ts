@@ -1098,6 +1098,12 @@ export function layOutHouse(
     }
   }
 
+  // ── Storeys above the first stand on the floor below, room over room ──
+  for (let floor = 2; floor < storeys; floor += 1) {
+    const top = rooms.filter((room) => floorOf(room) === floor);
+    if (top.length && !stackStorey(placed, voids, top, floor)) return null;
+  }
+
   // ── Variant B is the mirror image, so the two plans in a tier differ ──
   if (options.variant === "B") {
     const maxX = Math.max(
@@ -1121,6 +1127,111 @@ export function layOutHouse(
   const order = new Map(rooms.map((room, index) => [room, index]));
   placed.sort((a, b) => (order.get(a.room) ?? 0) - (order.get(b.room) ?? 0));
   return finish(placed, bays, voids, storeys);
+}
+
+/** Length of wall two rectangles on one floor share, in metres. */
+function sharedWallM(
+  a: { x: number; y: number; w: number; h: number },
+  b: { x: number; y: number; w: number; h: number },
+): number {
+  const eps = 0.05;
+  const overlap = (a0: number, a1: number, b0: number, b1: number) =>
+    Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+  if (Math.abs(a.x + a.w - b.x) < eps || Math.abs(b.x + b.w - a.x) < eps)
+    return overlap(a.y, a.y + a.h, b.y, b.y + b.h);
+  if (Math.abs(a.y + a.h - b.y) < eps || Math.abs(b.y + b.h - a.y) < eps)
+    return overlap(a.x, a.x + a.w, b.x, b.x + b.w);
+  return 0;
+}
+
+/**
+ * Set out one storey above the first over the floor below it.
+ *
+ * Every room upstairs takes the place of a room below, so each wall stands on
+ * a wall and nothing hangs over the garden: the landing over the landing, the
+ * stair well over the stair well, each bedroom in a bedroom's place on the
+ * landing, its ensuite in a place beside it, and anything else on the landing.
+ * A place left over is roof, a setback, not a room. Returns false when the
+ * floor below has no place for a room, so the caller can say so rather than
+ * draw a room in mid-air.
+ */
+function stackStorey(
+  placed: Rect[],
+  voids: PlanVoid[],
+  top: PlanRoom[],
+  floor: number,
+): boolean {
+  const below = placed.filter((rect) => rect.floor === floor - 1);
+  const landingBelow = below.find((rect) => rect.room.spaceType === "corridor");
+  if (!landingBelow) return false;
+  const slots = below.filter(
+    (rect) =>
+      rect !== landingBelow &&
+      rect.room.spaceType !== "balcony" &&
+      rect.room.spaceType !== "veranda",
+  );
+  const used = new Set<Rect>();
+  const put = (room: PlanRoom, slot: Rect) => {
+    used.add(slot);
+    const rect = { room, x: slot.x, y: slot.y, w: slot.w, h: slot.h, floor };
+    placed.push(rect);
+    return rect;
+  };
+  const free = (test: (slot: Rect) => boolean) =>
+    slots
+      .filter((slot) => !used.has(slot) && test(slot))
+      .sort((a, b) => b.w * b.h - a.w * a.h);
+  const onLanding = (slot: Rect) => sharedWallM(slot, landingBelow) >= 0.75;
+
+  for (const v of voids.filter((v) => v.floor === floor - 1))
+    voids.push({ ...v, floor });
+
+  const landing = top.find((room) => room.spaceType === "corridor");
+  if (landing)
+    placed.push({
+      room: landing,
+      x: landingBelow.x,
+      y: landingBelow.y,
+      w: landingBelow.w,
+      h: landingBelow.h,
+      floor,
+    });
+
+  const wet = top.filter(isWet);
+  const done = new Set<PlanRoom>(landing ? [landing] : []);
+  const beds = top
+    .filter((room) => room.spaceType === "bedroom")
+    .sort((a, b) => areaOf(b) - areaOf(a));
+  const bedRects = new Map<PlanRoom, Rect>();
+  for (const bed of beds) {
+    const slot =
+      free((s) => onLanding(s) && s.room.spaceType === "bedroom")[0] ??
+      free((s) => onLanding(s) && s.w * s.h >= 7)[0];
+    if (!slot) return false;
+    bedRects.set(bed, put(bed, slot));
+    done.add(bed);
+  }
+  for (const bed of beds) {
+    const ensuite = ensuiteFor(bed, wet);
+    if (!ensuite || done.has(ensuite)) continue;
+    const host = bedRects.get(bed) as Rect;
+    const beside = (s: Rect) => sharedWallM(s, host) >= 0.75;
+    const slot = free((s) => beside(s) && isWet(s.room))[0] ?? free(beside)[0];
+    if (!slot) return false;
+    put(ensuite, slot);
+    done.add(ensuite);
+  }
+  for (const room of top) {
+    if (done.has(room)) continue;
+    const slot =
+      free((s) => onLanding(s) && isWet(s.room) === isWet(room)).sort(
+        (a, b) => a.w * a.h - b.w * b.h,
+      )[0] ?? free(onLanding)[0];
+    if (!slot) return false;
+    put(room, slot);
+    done.add(room);
+  }
+  return true;
 }
 
 /**
@@ -1226,6 +1337,231 @@ export function finish(
     voids: outVoids,
     storeys,
   };
+}
+
+/**
+ * A building of shops or offices below and a home above, the mixed-use block
+ * of every high street. Three bays run front to back: the commercial rooms in
+ * the two outer bays downstairs with the street in front of them, and between
+ * them the flat's own street door, a lobby and the stair, so nobody climbs to
+ * the flat through a shop. Upstairs the landing stands over that lobby and
+ * every room of the flat opens off it: the bedrooms in one bay, the living
+ * room, kitchen and bathroom in the other, each wall over a wall below.
+ *
+ * Returns null when the brief has no living room or no rooms for one floor.
+ */
+export function layOutStacked(
+  brief: PlanRoom[],
+  variant: "A" | "B",
+): PlanGeometry | null {
+  const rooms = brief.flatMap((room) =>
+    Array.from({ length: Math.max(1, room.quantity) }, (_, index) => ({
+      ...room,
+      quantity: 1,
+      name:
+        room.quantity > 1 && !/\d/.test(room.name)
+          ? `${room.name} ${index + 1}`
+          : room.name,
+    })),
+  );
+  const HOME = new Set([
+    "living_room",
+    "parlour",
+    "bedroom",
+    "kitchen",
+    "dining",
+    "balcony",
+  ]);
+  const ofHome = (room: PlanRoom) =>
+    /\b(flat|apartment|home)\b/i.test(room.name);
+  const isHall = (room: PlanRoom) =>
+    room.spaceType === "corridor" || /lobby|entrance|hall/i.test(room.name);
+  const stair = rooms.find((room) => room.spaceType === "staircase");
+  // The flat's hall is the landing upstairs; the street door's hall is the
+  // lobby below.
+  const flatHall = rooms.find((room) => isHall(room) && ofHome(room));
+  const streetHall = rooms.find(
+    (room) => isHall(room) && !ofHome(room) && room !== stair,
+  );
+  const wet = rooms.filter(isWet);
+  const flatWet = wet.filter(ofHome);
+  // Without a bathroom named for the flat, the wet rooms are shared out, the
+  // flat taking the first.
+  const upperWet = flatWet.length
+    ? flatWet
+    : wet.slice(0, Math.max(1, Math.ceil(wet.length / 2)));
+  const upper = rooms.filter(
+    (room) =>
+      room !== flatHall &&
+      (upperWet.includes(room) ||
+        (!isWet(room) &&
+          !isHall(room) &&
+          (HOME.has(room.spaceType) || ofHome(room)))),
+  );
+  const ground = rooms.filter(
+    (room) =>
+      room !== stair &&
+      room !== flatHall &&
+      room !== streetHall &&
+      !upper.includes(room),
+  );
+  if (
+    !upper.some(
+      (room) =>
+        room.spaceType === "living_room" || room.spaceType === "parlour",
+    )
+  )
+    return null;
+  if (!ground.length || !upper.length) return null;
+
+  const template = rooms[0];
+  const corridor = (name: string): PlanRoom => ({
+    ...template,
+    name,
+    spaceType: "corridor",
+    lengthM: 3.0,
+    widthM: 1.6,
+    areaM2: 4.8,
+    quantity: 1,
+    doors: 1,
+    windows: 0,
+    wallTileHeightMm: null,
+    ensuite: false,
+    wardrobe: false,
+  });
+  const stairRoom: PlanRoom = stair ?? {
+    ...corridor("Staircase"),
+    spaceType: "staircase",
+    doors: 0,
+  };
+  // The street door's hall is circulation whatever the brief filed it under,
+  // so the stair rises from it and the shops' back doors open onto it.
+  const lobby = streetHall
+    ? { ...streetHall, spaceType: "corridor" as const }
+    : corridor("Entrance Lobby");
+  const landing = flatHall ?? { ...corridor("Landing"), doors: 0 };
+
+  // Bays: bedrooms on one side upstairs, the day rooms on the other; below,
+  // the shops split between the two, the other rooms behind them.
+  const upLeft = upper.filter((room) => room.spaceType === "bedroom");
+  // The bathroom stands at the head of the landing, over the lobby, where
+  // a full-width strip of the bay would make it a corridor.
+  const headBath = upper.find(isWet);
+  const upRight = upper.filter(
+    (room) => !upLeft.includes(room) && room !== headBath,
+  );
+  const shops = ground.filter(
+    (room) => room.spaceType === "other" || /shop|retail/i.test(room.name),
+  );
+  const back = ground.filter((room) => !shops.includes(room));
+  const gLeft: PlanRoom[] = [];
+  const gRight: PlanRoom[] = [];
+  const area = (list: PlanRoom[]) =>
+    list.reduce((t, room) => t + areaOf(room), 0);
+  shops.forEach((shop, index) => (index % 2 ? gRight : gLeft).push(shop));
+  for (const room of [...back].sort((a, b) => areaOf(b) - areaOf(a)))
+    (area(gLeft) <= area(gRight) ? gLeft : gRight).push(room);
+  // A bay with nothing in it upstairs takes a day room, so both bays carry
+  // the floor and the landing serves both sides.
+  if (!upLeft.length && upRight.length > 1) upLeft.push(upRight.pop()!);
+
+  const stairW = Math.max(1.6, shortSide(stairRoom));
+  const stairD = Math.max(3.0, longSide(stairRoom));
+  const midW = stairW;
+  const areaL = Math.max(area(upLeft), area(gLeft));
+  const areaR = Math.max(area(upRight), area(gRight));
+  const D = Math.max(stairD + 3.0, Math.sqrt((areaL + areaR) / 1.4));
+  const leftW = Math.max(3.0, areaL / D);
+  const rightW = Math.max(3.0, areaR / D);
+
+  const placed: Rect[] = [];
+  // A bay of rooms front to back, each the full width of the bay. The rear
+  // room reaches past the stair so it opens onto the lobby or the landing.
+  const column = (
+    list: PlanRoom[],
+    x: number,
+    w: number,
+    floor: number,
+    rearFirst: PlanRoom[],
+  ) => {
+    // The largest room takes the back, so it reaches past the stair well
+    // without being stretched to do so.
+    const rear =
+      list.filter((room) => rearFirst.includes(room))[0] ??
+      [...list].sort((a, b) => areaOf(b) - areaOf(a))[0];
+    const ordered = rear ? [rear, ...list.filter((room) => room !== rear)] : [];
+    if (!ordered.length) return;
+    const total = area(ordered);
+    const heights = ordered.map((room) => (D * areaOf(room)) / total);
+    if (heights.length > 1 && heights[0] < stairD + 1.0) {
+      const rest = D - (stairD + 1.0);
+      const restTotal = heights.slice(1).reduce((t, h) => t + h, 0);
+      heights[0] = stairD + 1.0;
+      for (let i = 1; i < heights.length; i += 1)
+        heights[i] = (heights[i] * rest) / restTotal;
+    }
+    // No room is drawn shallower than a room can be used.
+    for (let i = 1; i < heights.length; i += 1) {
+      const short = Math.max(0, 1.8 - heights[i]);
+      heights[i] += short;
+      heights[0] -= short;
+    }
+    let y = 0;
+    ordered.forEach((room, index) => {
+      placed.push({ room, x, y, w, h: heights[index], floor });
+      y += heights[index];
+    });
+  };
+  const mid = leftW;
+  const right = leftW + midW;
+  // Ground floor: the back rooms behind the shops.
+  column(gLeft, 0, leftW, 0, back);
+  column(gRight, right, rightW, 0, back);
+  placed.push({ room: stairRoom, x: mid, y: 0, w: midW, h: stairD, floor: 0 });
+  placed.push({
+    room: lobby,
+    x: mid,
+    y: stairD,
+    w: midW,
+    h: D - stairD,
+    floor: 0,
+  });
+  // First floor: the bathroom and kitchen at the back, the living room at the
+  // front over the street.
+  column(upLeft, 0, leftW, 1, []);
+  column(upRight, right, rightW, 1, []);
+  const bathD = headBath ? Math.max(1.5, areaOf(headBath) / midW) : 0;
+  const withBath = headBath && D - stairD - bathD >= 1.5;
+  placed.push({
+    room: landing,
+    x: mid,
+    y: stairD,
+    w: midW,
+    h: D - stairD - (withBath ? bathD : 0),
+    floor: 1,
+  });
+  if (headBath) {
+    if (withBath)
+      placed.push({
+        room: headBath,
+        x: mid,
+        y: D - bathD,
+        w: midW,
+        h: bathD,
+        floor: 1,
+      });
+    else return null;
+  }
+  const voids: PlanVoid[] = [
+    { floor: 1, x: mid, y: 0, w: midW, h: stairD, label: "Stair" },
+  ];
+
+  if (variant === "B") {
+    const maxX = right + rightW;
+    for (const rect of placed) rect.x = maxX - rect.x - rect.w;
+    for (const v of voids) v.x = maxX - v.x - v.w;
+  }
+  return finish(placed, [], voids, 2);
 }
 
 /**

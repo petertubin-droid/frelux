@@ -212,11 +212,11 @@ describe("architect's checks across every residential plan", () => {
         links.set(b, [...(links.get(b) ?? []), a]);
       };
       for (const door of schedule) join(door.a, door.b);
-      // The stair joins the floors.
+      // The stair joins the floors, every landing above the ground.
       placed.forEach((stair, s) => {
         if (stair.room.spaceType !== "staircase") return;
         placed.forEach((room, l) => {
-          if (floorOf(room) === 1 && room.room.spaceType === "corridor")
+          if (floorOf(room) >= 1 && room.room.spaceType === "corridor")
             join(s, l);
         });
       });

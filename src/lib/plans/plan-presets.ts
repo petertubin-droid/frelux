@@ -36,7 +36,7 @@ import {
 } from "./layout";
 import { doorSchedule } from "./circulation";
 import { planWallSpecFor } from "./plan-wall-spec";
-import { layOutCorridor, layOutHouse } from "./architect";
+import { layOutCorridor, layOutStacked, layOutHouse } from "./architect";
 import {
   layOutReference,
   referencePlanFor,
@@ -301,7 +301,7 @@ export function houseProfile(programme: BuildingTypeProgramme): HouseProfile {
   const semi = /semi/.test(key);
   const flat = /apartment|studio/.test(key);
   return {
-    storeys: twoStorey ? 2 : 1,
+    storeys: Math.max(1, programme.storeys ?? (twoStorey ? 2 : 1)),
     partyWalls: {
       left: terrace || semi || flat,
       right: terrace || flat,
@@ -389,8 +389,11 @@ function arrangeHouse(
   out.push(make("Landing", "corridor", 3.0, 1.4, { doors: 0, floor: 1 }));
 
   const beds = out.filter((room) => room.spaceType === "bedroom");
-  // From three bedrooms the last one stays downstairs as the guest room.
-  const groundGuest = beds.length >= 3 ? beds[beds.length - 1] : undefined;
+  // From three bedrooms the last one stays downstairs as the guest room. A
+  // house of three storeys has floors enough for every bedroom upstairs, so
+  // its ground floor is the living floor.
+  const groundGuest =
+    profile.storeys < 3 && beds.length >= 3 ? beds[beds.length - 1] : undefined;
   const upperBeds = beds.filter((bed) => bed !== groundGuest);
   const ensuiteName = (bed: PlanRoom) =>
     /master/i.test(bed.name)
@@ -415,6 +418,46 @@ function arrangeHouse(
       !/v\.?w\.?c/i.test(room.name),
   );
   for (const room of general) room.floor = 1;
+
+  // A third storey takes the second half of the bedrooms, each with its own
+  // ensuite, around a landing over the one below. A bedroom floor without an
+  // ensuite for every room keeps a bathroom of its own on the landing.
+  if (profile.storeys >= 3) {
+    const ordered = [...upperBeds].sort(
+      (a, b) => Number(/master/i.test(b.name)) - Number(/master/i.test(a.name)),
+    );
+    const topBeds = ordered.slice(Math.ceil(ordered.length / 2));
+    const firstBeds = ordered.filter((bed) => !topBeds.includes(bed));
+    for (const bed of topBeds) {
+      bed.floor = 2;
+      const ensuite = out.find(
+        (room) =>
+          room.ensuite &&
+          (room.spaceType === "toilet" || room.spaceType === "bathroom") &&
+          room.name.toLowerCase() === ensuiteName(bed),
+      );
+      if (ensuite) ensuite.floor = 2;
+    }
+    out.push(
+      make("Upper Landing", "corridor", 3.0, 1.4, { doors: 0, floor: 2 }),
+    );
+    const needsBath = (list: PlanRoom[]) => list.some((bed) => !bed.ensuite);
+    const spare = general.filter((room) => room.floor === 1);
+    if (needsBath(topBeds)) {
+      if (spare.length > (needsBath(firstBeds) ? 1 : 0))
+        spare[spare.length - 1].floor = 2;
+      else
+        out.push(
+          make("Upper Toilet & Bath", "toilet", 2.0, 1.5, {
+            wallTileHeightMm: template.wallTileHeightMm,
+            floorFinish: template.floorFinish,
+            ceilingFinish: template.ceilingFinish,
+            windows: 1,
+            floor: 2,
+          }),
+        );
+    }
+  }
 
   // A toilet downstairs: the visitor's WC when the tier has one, the guest
   // room's ensuite, or else the shared toilet when every bedroom upstairs has
@@ -900,16 +943,19 @@ export function assemblePlan(args: {
         TIER_SCALE[tier] * VARIANT_SCALE[variant],
         variant === "B",
       );
-  const composed = args.honourDimensions || drawn
-    ? null
-    : ((programme.residential
-        ? layOutHouse(args.rooms, {
-            tier,
-            variant,
-            storeys: profile.storeys,
-            partyWalls: profile.partyWalls,
-          })
-        : null) ?? layOutCorridor(args.rooms, variant));
+  const composed =
+    args.honourDimensions || drawn
+      ? null
+      : ((programme.residential
+          ? layOutHouse(args.rooms, {
+              tier,
+              variant,
+              storeys: profile.storeys,
+              partyWalls: profile.partyWalls,
+            })
+          : profile.storeys > 1
+            ? layOutStacked(args.rooms, variant)
+            : null) ?? layOutCorridor(args.rooms, variant));
   const geometry = args.honourDimensions
     ? layOutExact(args.rooms)
     : (drawn ?? composed ?? layOut(args.rooms, recipeFor(layout, variant)));
