@@ -36,6 +36,47 @@ import {
 import { parseFurniture, type PresetFurniture } from "./furniture";
 import type { PresetWall, PresetWallOpening } from "./partition-walls";
 
+/*
+ * Hand-drawn partitions, as the measures, floors and transforms see them.
+ *
+ * These are kept here rather than imported from partition-walls.ts, which
+ * imports this module's constants at load time: a runtime import back would
+ * make the two modules wait on each other.
+ */
+const partitionFloorOf = (wall: Pick<PresetWall, "floor">) =>
+  Math.max(0, Math.trunc(wall.floor ?? 0));
+
+const partitionLengthM = (wall: Pick<PresetWall, "x1" | "y1" | "x2" | "y2">) =>
+  Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+
+/** The hand-drawn walls standing on one floor. */
+export function partitionsOnFloor(
+  document: Pick<PresetDocument, "partitions">,
+  floor: number,
+): PresetWall[] {
+  return (document.partitions ?? []).filter(
+    (wall) => partitionFloorOf(wall) === floor,
+  );
+}
+
+/** Keep a partition's openings on it after its length changed. */
+function refitPartitionOpenings(wall: PresetWall): PresetWall {
+  const lengthMm = Math.round(partitionLengthM(wall) * 1000);
+  const nib = 50;
+  const openings = (wall.openings ?? []).map((opening) => {
+    const widthMm = Math.max(
+      0,
+      Math.min(opening.widthMm, Math.max(0, lengthMm - 2 * nib)),
+    );
+    const offsetMm = Math.min(
+      Math.max(nib, opening.offsetMm),
+      Math.max(nib, lengthMm - nib - widthMm),
+    );
+    return { ...opening, widthMm, offsetMm };
+  });
+  return { ...wall, openings };
+}
+
 /** The drafting grid. 50 mm is the resolution a plan is drawn and priced at. */
 export const PRESET_GRID_M = 0.05;
 /** Smallest room the engines will measure, in metres. */
@@ -860,6 +901,22 @@ export function scaleFloorPlan(
   if (!document.rooms.some(onFloor)) return document;
   return {
     ...document,
+    // A partition is part of the plan, so both its ends scale with it; its
+    // doors keep their widths and stay on what is left of the wall.
+    ...(document.partitions
+      ? {
+          partitions: document.partitions.map((wall) => {
+            if (partitionFloorOf(wall) !== floor) return wall;
+            return refitPartitionOpenings({
+              ...wall,
+              x1: snapToGrid(Math.max(0, wall.x1 * scale), grid),
+              y1: snapToGrid(Math.max(0, wall.y1 * scale), grid),
+              x2: snapToGrid(Math.max(0, wall.x2 * scale), grid),
+              y2: snapToGrid(Math.max(0, wall.y2 * scale), grid),
+            });
+          }),
+        }
+      : {}),
     // A bed keeps its size in a bigger house; it keeps its place in the room,
     // so its centre scales with the plan.
     ...(document.furniture
@@ -957,6 +1014,19 @@ export function shiftToOrigin(document: PresetDocument): PresetDocument {
             ...item,
             x: clean(item.x + dx),
             y: clean(item.y + dy),
+          })),
+        }
+      : {}),
+    // So are the hand-drawn walls: left behind, a partition would end up in
+    // another room the moment the plan was pulled back onto the grid.
+    ...(document.partitions
+      ? {
+          partitions: document.partitions.map((wall) => ({
+            ...wall,
+            x1: clean(wall.x1 + dx),
+            y1: clean(wall.y1 + dy),
+            x2: clean(wall.x2 + dx),
+            y2: clean(wall.y2 + dy),
           })),
         }
       : {}),
@@ -1115,13 +1185,56 @@ export function measuresOfFloor(
   document: PresetDocument,
   floor: number,
 ): PresetMeasures {
-  return measureRooms(roomsOnFloor(document, floor));
+  return withPartitions(
+    measureRooms(roomsOnFloor(document, floor)),
+    roomsOnFloor(document, floor),
+    partitionsOnFloor(document, floor),
+  );
+}
+
+/**
+ * Add the hand-drawn walls to a floor's figures. A partition is a wall a
+ * blocklayer builds and a painter paints on both faces, so its run joins the
+ * internal run the engines price, at its own height where one was set and at
+ * the floor's ceiling otherwise.
+ */
+function withPartitions(
+  measures: PresetMeasures,
+  rooms: PresetRoom[],
+  partitions: PresetWall[],
+): PresetMeasures {
+  if (partitions.length === 0) return measures;
+  const ceiling = rooms.length
+    ? Math.max(...rooms.map((room) => room.ceilingM))
+    : 0;
+  let run = 0;
+  let area = 0;
+  for (const wall of partitions) {
+    const length = partitionLengthM(wall);
+    if (!(length > 0)) continue;
+    const height =
+      wall.heightMm && wall.heightMm > 0 ? wall.heightMm / 1000 : ceiling;
+    run += length;
+    area += length * height;
+  }
+  return {
+    ...measures,
+    internalWallM: clean(measures.internalWallM + run),
+    internalWallAreaM2: clean(measures.internalWallAreaM2 + area),
+    grossWallAreaM2: clean(measures.grossWallAreaM2 + area),
+  };
 }
 
 /** The figures for the whole building: every drawn floor, added up. */
 export function measuresOf(document: PresetDocument): PresetMeasures {
   const floors = floorCount(document);
-  if (floors <= 1) return measureRooms(document.rooms);
+  if (floors <= 1) {
+    return withPartitions(
+      measureRooms(document.rooms),
+      document.rooms,
+      document.partitions ?? [],
+    );
+  }
   const perFloor = Array.from({ length: floors }, (_, floor) =>
     measuresOfFloor(document, floor),
   );
@@ -1858,12 +1971,41 @@ export function copyFloor(
       id: nextRoomId("opening"),
     })),
   }));
+  // The floor's hand-drawn walls come with it, with fresh ids, and replace
+  // whatever walls the target floor had, exactly as its rooms do.
+  const existing = document.partitions ?? [];
+  const sourceWalls = partitionsOnFloor(document, from);
+  let partitions: PresetWall[] | undefined;
+  if (existing.length > 0) {
+    const kept = existing.filter((wall) => partitionFloorOf(wall) !== to);
+    const taken = new Set(kept.map((wall) => wall.id));
+    let n = 1;
+    const freshId = () => {
+      while (taken.has(`wall-${n}`)) n += 1;
+      const id = `wall-${n}`;
+      taken.add(id);
+      return id;
+    };
+    partitions = [
+      ...kept,
+      ...sourceWalls.map((wall) => ({
+        ...wall,
+        id: freshId(),
+        floor: to,
+        openings: wall.openings?.map((opening) => ({
+          ...opening,
+          id: nextRoomId("opening"),
+        })),
+      })),
+    ];
+  }
   return {
     ...document,
     rooms: [
       ...document.rooms.filter((room) => floorOf(room) !== to),
       ...copies,
     ],
+    ...(partitions ? { partitions } : {}),
     storeys: Math.max(document.storeys ?? 1, to + 1),
   };
 }
@@ -1896,10 +2038,18 @@ export function removeFloor(
         ? { ...item, floor: (item.floor ?? 0) - 1 }
         : item,
     );
+  const partitions = document.partitions
+    ?.filter((wall) => partitionFloorOf(wall) !== floor)
+    .map((wall) =>
+      partitionFloorOf(wall) > floor
+        ? { ...wall, floor: partitionFloorOf(wall) - 1 }
+        : wall,
+    );
   return {
     ...document,
     rooms,
     ...(furniture ? { furniture } : {}),
+    ...(partitions ? { partitions } : {}),
     storeys: Math.max(
       1,
       Math.min(document.storeys ?? 1, floorCount({ ...document, rooms })),
@@ -2555,6 +2705,31 @@ export function openingSchedule(
         heightMm: defaults[category].heightMm,
         count,
         room: room.name,
+        level: `Floor ${floor + 1}`,
+        floorIndex: floor,
+      });
+    }
+  }
+  // Doors and windows cut into hand-drawn walls are bought and fixed like any
+  // other. A plain opening has no leaf or frame to buy, and the wall it
+  // removes is never built, which the partition run already reflects only in
+  // part; it is left out of the schedule rather than priced as a door.
+  const partitionDefaults = openingDefaultsForMarket(marketCode);
+  for (const wall of document.partitions ?? []) {
+    const floor = partitionFloorOf(wall);
+    for (const opening of wall.openings ?? []) {
+      if (opening.category === "opening") continue;
+      const category: OpeningCategory =
+        opening.category === "window" ? "window" : "internal_door";
+      groups.push({
+        id: opening.id,
+        category,
+        label: opening.label || OPENING_CATEGORY_LABELS[category],
+        widthMm: opening.widthMm,
+        heightMm: opening.heightMm || partitionDefaults[category].heightMm,
+        ...(opening.sillMm !== undefined ? { sillMm: opening.sillMm } : {}),
+        count: 1,
+        room: wall.note ? `Wall: ${wall.note}` : "Partition wall",
         level: `Floor ${floor + 1}`,
         floorIndex: floor,
       });

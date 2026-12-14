@@ -324,8 +324,28 @@ export function moveWall(
 ): PresetDocument {
   const wall = findWall(document, wallId);
   if (!wall) return document;
-  const stepX = snapSigned(dx, grid);
-  const stepY = snapSigned(dy, grid);
+  let stepX = snapSigned(dx, grid);
+  let stepY = snapSigned(dy, grid);
+  // A wall is held on the building it belongs to: a drag past the outside
+  // wall stops at it rather than leaving a partition standing in the garden.
+  const box = roomBoundsOf(roomsOnWallFloor(document, wall));
+  if (box) {
+    const hold = (
+      step: number,
+      low: number,
+      high: number,
+      a: number,
+      b: number,
+    ) => {
+      const lo = low - Math.min(a, b);
+      const hi = high - Math.max(a, b);
+      // A wall already outside may still come back towards the plan.
+      if (lo > hi) return Math.min(Math.max(step, hi), lo);
+      return Math.min(Math.max(step, Math.min(lo, 0)), Math.max(hi, 0));
+    };
+    stepX = round3(hold(stepX, box.x, box.x + box.w, wall.x1, wall.x2));
+    stepY = round3(hold(stepY, box.y, box.y + box.h, wall.y1, wall.y2));
+  }
   if (stepX === 0 && stepY === 0) return document;
   return replaceWall(document, {
     ...wall,
@@ -375,7 +395,15 @@ export function moveWallEnd(
     end === "start" ? { x: wall.x2, y: wall.y2 } : { x: wall.x1, y: wall.y1 };
   const axisAligned =
     Math.abs(fixed.x - point.x) < 0.05 || Math.abs(fixed.y - point.y) < 0.05;
-  let next = placePoint(point, axisAligned, grid);
+  // The dragged end stays on the building, like the whole wall does.
+  const box = roomBoundsOf(roomsOnWallFloor(document, wall));
+  const held = box
+    ? {
+        x: Math.min(Math.max(point.x, box.x), box.x + box.w),
+        y: Math.min(Math.max(point.y, box.y), box.y + box.h),
+      }
+    : point;
+  let next = placePoint(held, axisAligned, grid);
 
   const length = Math.hypot(next.x - fixed.x, next.y - fixed.y);
   if (length < WALL_MIN_LENGTH_M - EPS) {
@@ -625,30 +653,33 @@ export function clampOpeningOffset(
   const highest = Math.max(lowest, length - width - WALL_OPENING_NIB_MM);
   let offset = Math.min(highest, Math.max(lowest, roundMm(opening.offsetMm)));
 
-  // Slide clear of every neighbour, nearest first.
+  // Every stretch of wall still free, between the nibs and the neighbours,
+  // with a millimetre between openings. A single pass that slid past one
+  // neighbour could land on the one before it, so the nearest free place is
+  // chosen from all of them at once.
   const spans = others
     .map((other) => openingSpan(other))
     .sort((a, b) => a.from - b.from);
-  for (const span of spans) {
-    const end = offset + width;
-    const overlaps = offset < span.to && span.from < end;
-    if (!overlaps) continue;
-    const before = span.from - width - 1;
-    const after = span.to + 1;
-    const canGoBefore = before >= lowest;
-    const canGoAfter = after <= highest;
-    if (canGoBefore && canGoAfter) {
-      offset =
-        Math.abs(offset - before) <= Math.abs(after - offset) ? before : after;
-    } else if (canGoBefore) {
-      offset = before;
-    } else if (canGoAfter) {
-      offset = after;
-    } else {
-      return -1; // No room on this wall for another opening.
+  let best: number | null = null;
+  const consider = (from: number, to: number) => {
+    if (from > to) return;
+    const candidate = Math.min(to, Math.max(from, offset));
+    if (
+      best === null ||
+      Math.abs(candidate - offset) < Math.abs(best - offset)
+    ) {
+      best = candidate;
     }
+  };
+  let gapStart = lowest;
+  for (const span of spans) {
+    consider(gapStart, Math.min(highest, span.from - 1 - width));
+    gapStart = Math.max(gapStart, span.to + 1);
   }
-  return Math.min(highest, Math.max(lowest, offset));
+  consider(gapStart, highest);
+  if (best === null) return -1; // No room on this wall for another opening.
+  offset = best;
+  return offset;
 }
 
 /**
@@ -871,6 +902,17 @@ export function wallIssues(
     }
   }
   return issues;
+}
+
+/** The rooms on the floor a wall stands on. */
+function roomsOnWallFloor(
+  document: PresetDocument,
+  wall: Pick<PresetWall, "floor">,
+): PresetRoom[] {
+  const floor = Math.max(0, Math.trunc(wall.floor ?? 0));
+  return document.rooms.filter(
+    (room) => Math.max(0, Math.trunc(room.floor ?? 0)) === floor,
+  );
 }
 
 function roomBoundsOf(
