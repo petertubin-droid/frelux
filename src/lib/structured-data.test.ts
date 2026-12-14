@@ -31,23 +31,31 @@ describe("organizationSchema", () => {
   });
 
   it("declares a logo and no unverified social profile", () => {
-    const schema = organizationSchema();
+    const schema = organizationSchema() as Record<string, unknown>;
     expect(String(schema.logo)).toContain("/logo-mark.png");
     // sameAs is only ever a real profile. None is verified, so none is claimed.
     expect(schema.sameAs).toBeUndefined();
   });
 
   it("does not invent a price or a rating for the platform", () => {
-    const schema = organizationSchema();
+    const schema = organizationSchema() as Record<string, unknown>;
     expect(schema.offers).toBeUndefined();
     expect(schema.aggregateRating).toBeUndefined();
   });
 });
 
 describe("siteGraph", () => {
-  const graph = siteGraph();
+  // The graph is a union of node shapes, so tests read it as loose records and
+  // assert on the fields each type actually carries.
+  const graph = siteGraph() as unknown as {
+    "@context": string;
+    "@graph": Array<Record<string, unknown>>;
+  };
   const byType = (type: string) =>
-    graph["@graph"].find((node) => node["@type"] === type);
+    graph["@graph"].find((node) => node["@type"] === type) as Record<
+      string,
+      unknown
+    >;
 
   it("emits one node per entity type", () => {
     expect(graph["@context"]).toBe("https://schema.org");
