@@ -50,22 +50,36 @@
   removing an opening, deleting a wall, one-step undo, openings surviving a turn,
   and two walls drawn as two objects.
 
-## Remaining work, honestly
+## Closed on 2026-12-14
 
-- **Draw a wall by dragging on the board.** Today "Add wall" places a wall you
-  then drag into position. A press-drag-release draw mode would be quicker on a
-  phone and is the obvious next step.
-- **Wall height per wall** is modelled (`heightMm`) and clamped, but the panel
-  does not expose it yet, and the costing does not read it.
-- **Partitions and the takeoff engines.** The hand-drawn walls are drawn,
-  measured by `wallIssues` and printed, but the quantity engines still price the
-  rooms' own walls. A partition adds plaster and paint that is not yet counted.
-- **Floors.** Partitions carry a `floor`, and the board and sheet filter by it,
-  but `copyFloor` and `removeFloor` do not yet move partitions between floors.
-- **Merging collinear partitions** with the room walls, so two walls in line are
-  drawn as one, is not done. They are drawn separately and overlap cleanly.
-- A wall can currently be dragged outside the building outline; `wallIssues`
-  reports it as `wall-outside` rather than refusing the drag.
+- **Draw a wall by dragging.** "Draw wall" in the Walls panel lays a sheet over
+  the board: press where the wall starts, drag, release. It is squared to the
+  grid unless Shift is held, a tap draws nothing, and Esc leaves draw mode.
+- **Dragging a wall on the board** used the pointer's screen pixels as the
+  pickup point and plan metres for the move, so the first move threw the wall
+  hundreds of metres. Both wall drags now measure in plan metres.
+- **Wall height** is in the panel. A lower height prices a low wall; typing the
+  ceiling back makes it full height again.
+- **Opening width** is typed per opening, held inside the wall and clear of its
+  neighbours.
+- **Feet and inches.** Length, height, thickness, opening width and position
+  are typed and read in the visitor's own units.
+- **Partitions and the takeoff engines.** A partition's run and both faces of
+  its area join the internal walls Build-to-Roof prices, at the wall's own
+  height where one is set. Its doors and windows reach the opening schedule; a
+  plain opening, which has no leaf to buy, does not.
+- **Floors and transforms.** `copyFloor`, `removeFloor`, `scaleFloorPlan` and
+  `shiftToOrigin` carry partitions.
+- **Outside the building.** A drag of a wall or of one end stops at the outline.
+- **Overlapping openings.** Placing several openings could stack two on one
+  spot; placement now picks the nearest free stretch of wall.
+
+## Still open
+
+- Merging collinear partitions with the room walls, so two walls in line are
+  drawn as one. They are drawn separately and overlap cleanly.
+- A plain opening's missing wall is still counted in the partition run, so the
+  wall area is slightly overstated for wide openings.
 
 ## Notes for whoever picks this up
 

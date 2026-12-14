@@ -131,6 +131,7 @@ interface DragState {
     | "rotate"
     | "wall"
     | "wallEnd"
+    | "drawWall"
     | "furniture";
   /** The wall being moved, and which end when only one end is held. */
   wallId?: string;
@@ -245,6 +246,12 @@ export interface PresetCanvasProps {
   onMoveWallTo?: (wallId: string, centre: Point) => void;
   /** One end of a wall dragged; the other end stays where it is. */
   onMoveWallEndTo?: (wallId: string, end: WallEnd, point: Point) => void;
+  /**
+   * Draw mode: a press, drag and release on the board draws a wall from where
+   * the pointer went down to where it came up, over rooms and all.
+   */
+  drawingWall?: boolean;
+  onDrawWall?: (start: Point, end: Point) => void;
 }
 
 /** Stroke weight of each part of a door or window, in plan metres. */
@@ -295,6 +302,8 @@ export function PresetCanvas({
   onSelectWall,
   onMoveWallTo,
   onMoveWallEndTo,
+  drawingWall = false,
+  onDrawWall,
   onSelectFurniture,
   onMoveFurniture,
   onNudgeFurniture,
@@ -319,6 +328,11 @@ export function PresetCanvas({
     atMm: number;
   } | null>(null);
   const [zoom, setZoom] = useState(1);
+  /** The wall being drawn in draw mode, from press to pointer, snapped. */
+  const [wallDraft, setWallDraft] = useState<{ from: Point; to: Point } | null>(
+    null,
+  );
+  const wallDraftRef = useRef<{ from: Point; to: Point } | null>(null);
   /**
    * What has keyboard focus on the board, drawn by the board itself. The
    * browser's own focus ring is measured in the drawing's units, which are
@@ -586,6 +600,11 @@ export function PresetCanvas({
     event.preventDefault();
     onSelectWall?.(wall.id);
     (event.target as Element).setPointerCapture?.(event.pointerId);
+    // The move handler measures the pointer in plan metres, so the pickup
+    // point must be in plan metres too. Client pixels here threw the wall
+    // hundreds of metres on the first move.
+    const frame = captureFrame();
+    const point = toPlan(event.clientX, event.clientY, frame);
     onDragStart?.();
     setDrag({
       kind: "wall",
@@ -594,10 +613,31 @@ export function PresetCanvas({
         x: (wall.x1 + wall.x2) / 2,
         y: (wall.y1 + wall.y2) / 2,
       },
-      originX: event.clientX,
-      originY: event.clientY,
+      originX: point.x,
+      originY: point.y,
       start: { x: wall.x1, y: wall.y1, w: 0, h: 0 },
-      frame: captureFrame(),
+      frame,
+    });
+  };
+
+  /** Draw mode: the press that starts a new wall. */
+  const beginWallDraw = (event: React.PointerEvent) => {
+    if (!onDrawWall) return;
+    event.stopPropagation();
+    event.preventDefault();
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    const frame = captureFrame();
+    const point = toPlan(event.clientX, event.clientY, frame);
+    const from = { x: snapSigned(point.x), y: snapSigned(point.y) };
+    const draft = { from, to: from };
+    wallDraftRef.current = draft;
+    setWallDraft(draft);
+    setDrag({
+      kind: "drawWall",
+      originX: point.x,
+      originY: point.y,
+      start: { x: from.x, y: from.y, w: 0, h: 0 },
+      frame,
     });
   };
 
@@ -612,20 +652,22 @@ export function PresetCanvas({
     event.preventDefault();
     onSelectWall?.(wall.id);
     (event.target as Element).setPointerCapture?.(event.pointerId);
+    const frame = captureFrame();
+    const point = toPlan(event.clientX, event.clientY, frame);
     onDragStart?.();
     setDrag({
       kind: "wallEnd",
       wallId: wall.id,
       wallEnd: end,
-      originX: event.clientX,
-      originY: event.clientY,
+      originX: point.x,
+      originY: point.y,
       start: {
         x: end === "start" ? wall.x1 : wall.x2,
         y: end === "start" ? wall.y1 : wall.y2,
         w: 0,
         h: 0,
       },
-      frame: captureFrame(),
+      frame,
     });
   };
 
@@ -810,6 +852,9 @@ export function PresetCanvas({
           x: drag.start.x,
           y: drag.start.y,
         });
+      } else if (drag.kind === "drawWall") {
+        // A pinch while drawing is a look: the half-drawn wall is let go.
+        wallDraftRef.current = null;
       }
       endDrag();
     }
@@ -977,6 +1022,23 @@ export function PresetCanvas({
       return;
     }
 
+    if (drag.kind === "drawWall") {
+      const from = { x: drag.start.x, y: drag.start.y };
+      let to = { x: snapSigned(point.x), y: snapSigned(point.y) };
+      // Square to the axis unless Shift frees the angle: most walls run along
+      // the grid, and a hand is never quite straight.
+      if (!event.shiftKey) {
+        to =
+          Math.abs(to.x - from.x) >= Math.abs(to.y - from.y)
+            ? { x: to.x, y: from.y }
+            : { x: from.x, y: to.y };
+      }
+      const draft = { from, to };
+      wallDraftRef.current = draft;
+      setWallDraft(draft);
+      return;
+    }
+
     if (
       drag.kind === "wall" &&
       drag.wallId &&
@@ -1099,6 +1161,21 @@ export function PresetCanvas({
     if (!dragging.current) return;
     dragging.current = false;
     const wasPan = drag?.kind === "pan" || drag?.kind === "page";
+    if (drag?.kind === "drawWall") {
+      const draft = wallDraftRef.current;
+      wallDraftRef.current = null;
+      setWallDraft(null);
+      setDrag(null);
+      // A tap is not a wall: anything shorter than a nib is let go.
+      if (
+        draft &&
+        Math.hypot(draft.to.x - draft.from.x, draft.to.y - draft.from.y) >=
+          0.3 - 1e-6
+      ) {
+        onDrawWall?.(draft.from, draft.to);
+      }
+      return;
+    }
     setDrag(null);
     setHeldGuides([]);
     setOpeningHold(null);
@@ -2052,6 +2129,52 @@ export function PresetCanvas({
             {formatLength(measures.internalWallM)} partitions
           </text>
         </g>
+        {/* Draw mode lays a sheet over everything, so a wall can start inside
+            a room as easily as on the empty grid. */}
+        {drawingWall && onDrawWall && (
+          <g data-wall-draw-layer>
+            <rect
+              data-testid="wall-draw-surface"
+              x={-margin}
+              y={-margin}
+              width={width + margin * 2}
+              height={depth + margin * 2}
+              fill="transparent"
+              style={{ cursor: "crosshair" }}
+              onPointerDown={beginWallDraw}
+              onClick={(event) => event.stopPropagation()}
+            />
+            {wallDraft && (
+              <g pointerEvents="none" data-wall-draft>
+                <line
+                  x1={wallDraft.from.x}
+                  y1={wallDraft.from.y}
+                  x2={wallDraft.to.x}
+                  y2={wallDraft.to.y}
+                  stroke="#0f766e"
+                  strokeOpacity={0.6}
+                  strokeWidth={
+                    (preset.walls?.internalThicknessMm ?? 115) / 1000
+                  }
+                />
+                <text
+                  x={(wallDraft.from.x + wallDraft.to.x) / 2}
+                  y={(wallDraft.from.y + wallDraft.to.y) / 2 - 0.25}
+                  fontSize={0.3}
+                  textAnchor="middle"
+                  className="fill-teal-800"
+                >
+                  {formatLength(
+                    Math.hypot(
+                      wallDraft.to.x - wallDraft.from.x,
+                      wallDraft.to.y - wallDraft.from.y,
+                    ),
+                  )}
+                </text>
+              </g>
+            )}
+          </g>
+        )}
       </svg>
       {/* While a room is held, its size is read out large, so the drag can
           stop on the number wanted rather than on a guess. */}

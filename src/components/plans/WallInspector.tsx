@@ -15,6 +15,7 @@ import { useMemo } from "react";
 import {
   AppWindow,
   DoorOpen,
+  PenLine,
   Plus,
   RotateCcw,
   RotateCw,
@@ -37,7 +38,9 @@ import {
   removeWallOpening,
   rotateWallBy,
   setWallAngle,
+  setWallHeight,
   setWallLength,
+  setWallOpeningWidth,
   setWallThickness,
   wallAngleDeg,
   wallLengthMm,
@@ -47,12 +50,42 @@ import {
   type WallOpeningCategory,
 } from "@/lib/plans/partition-walls";
 import { floorOf, type PresetDocument } from "@/lib/plans/preset-document";
+import {
+  CONVERSIONS,
+  type UnitSystem,
+} from "@/lib/international/units-display";
+
+/**
+ * Lengths in the visitor's own units. A wall is metres and its thickness and
+ * openings millimetres in the document; a visitor in a feet market types and
+ * reads feet and inches, never a metre figure under a feet label.
+ */
+function unitsFor(system: UnitSystem) {
+  const imperial = system === "imperial";
+  return {
+    long: imperial ? "ft" : "m",
+    short: imperial ? "in" : "mm",
+    toLong: (m: number) => (imperial ? m * CONVERSIONS.M_TO_FT : m),
+    fromLong: (v: number) => (imperial ? v / CONVERSIONS.M_TO_FT : v),
+    toShort: (mm: number) => (imperial ? mm * CONVERSIONS.MM_TO_IN : mm),
+    fromShort: (v: number) => (imperial ? v / CONVERSIONS.MM_TO_IN : v),
+    longDecimals: 2,
+    shortDecimals: imperial ? 1 : 0,
+    longStep: imperial ? 0.5 : 0.05,
+    shortStep: imperial ? 0.5 : 10,
+  };
+}
 
 export interface WallInspectorProps {
   document: PresetDocument;
   floor: number;
   selectedWallId: string | null;
   onSelectWall: (wallId: string | null) => void;
+  /** The visitor's unit system; metric when absent. */
+  unitSystem?: UnitSystem;
+  /** Draw mode on the board, and the switch for it. */
+  drawingWall?: boolean;
+  onToggleDrawWall?: () => void;
   /** Every change goes through the page, which records it for undo. */
   commit: (
     next: (current: PresetDocument) => PresetDocument,
@@ -73,8 +106,13 @@ const OPENING_ICONS: Record<WallOpeningCategory, typeof DoorOpen> = {
 };
 
 /** A name for a wall in a list: where it is and how long, not an id. */
-export function wallLabel(wall: PresetWall, index: number): string {
-  return `Wall ${index + 1}, ${(wallLengthMm(wall) / 1000).toFixed(2)} m`;
+export function wallLabel(
+  wall: PresetWall,
+  index: number,
+  system: UnitSystem = "metric",
+): string {
+  const u = unitsFor(system);
+  return `Wall ${index + 1}, ${u.toLong(wallLengthMm(wall) / 1000).toFixed(2)} ${u.long}`;
 }
 
 const smallButton =
@@ -85,8 +123,18 @@ export function WallInspector({
   floor,
   selectedWallId,
   onSelectWall,
+  unitSystem = "metric",
+  drawingWall = false,
+  onToggleDrawWall,
   commit,
 }: WallInspectorProps) {
+  const u = unitsFor(unitSystem);
+  const ceilingM = Math.max(
+    0,
+    ...document.rooms
+      .filter((room) => floorOf(room) === floor)
+      .map((room) => room.ceilingM),
+  );
   const walls = useMemo(() => wallsOnFloor(document, floor), [document, floor]);
   const selected = walls.find((wall) => wall.id === selectedWallId) ?? null;
   const thicknessM = selected ? wallThicknessM(document, selected) : 0;
@@ -136,16 +184,38 @@ export function WallInspector({
           <Wallpaper className="h-4 w-4" aria-hidden />
           Walls
         </h2>
-        <button
-          type="button"
-          onClick={addWallHere}
-          aria-label="Add a wall"
-          className={smallButton}
-        >
-          <Plus className="h-3.5 w-3.5" aria-hidden />
-          Add wall
-        </button>
+        <div className="flex items-center gap-1">
+          {onToggleDrawWall && (
+            <button
+              type="button"
+              onClick={onToggleDrawWall}
+              aria-pressed={drawingWall}
+              aria-label="Draw a wall on the board"
+              className={`${smallButton} ${
+                drawingWall ? "border-primary bg-primary/10 text-primary" : ""
+              }`}
+            >
+              <PenLine className="h-3.5 w-3.5" aria-hidden />
+              {drawingWall ? "Drawing…" : "Draw wall"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={addWallHere}
+            aria-label="Add a wall"
+            className={smallButton}
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            Add wall
+          </button>
+        </div>
       </div>
+      {drawingWall && (
+        <p role="status" className="mt-2 text-xs text-primary">
+          Press on the board where the wall starts and drag to where it ends. It
+          runs along the grid; hold Shift for an angle. Esc stops drawing.
+        </p>
+      )}
 
       {walls.length === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">
@@ -166,7 +236,7 @@ export function WallInspector({
                     : "border-border hover:bg-muted"
                 }`}
               >
-                {wallLabel(wall, index)}
+                {wallLabel(wall, index, unitSystem)}
                 {wall.openings?.length ? (
                   <span className="ml-1 text-xs text-muted-foreground">
                     · {wall.openings.length} opening
@@ -184,18 +254,22 @@ export function WallInspector({
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
               <span className="text-xs uppercase tracking-wide text-muted-foreground">
-                Length (m)
+                Length ({u.long})
               </span>
               <DraftNumberField
                 aria-label="Wall length"
-                value={Math.round((wallLengthMm(selected) / 1000) * 100) / 100}
-                min={WALL_MIN_LENGTH_M}
-                max={WALL_MAX_LENGTH_M}
-                step={0.05}
-                decimals={2}
+                value={
+                  Math.round(u.toLong(wallLengthMm(selected) / 1000) * 100) /
+                  100
+                }
+                min={Math.floor(u.toLong(WALL_MIN_LENGTH_M) * 100) / 100}
+                max={Math.ceil(u.toLong(WALL_MAX_LENGTH_M) * 100) / 100}
+                step={u.longStep}
+                decimals={u.longDecimals}
                 onCommit={(typed) =>
                   commit(
-                    (current) => setWallLength(current, selected.id, typed),
+                    (current) =>
+                      setWallLength(current, selected.id, u.fromLong(typed)),
                     "wall length",
                   )
                 }
@@ -225,22 +299,77 @@ export function WallInspector({
             </label>
             <label className="block">
               <span className="text-xs uppercase tracking-wide text-muted-foreground">
-                Thickness (mm)
+                Thickness ({u.short})
               </span>
               <DraftNumberField
                 aria-label="Wall thickness"
-                value={Math.round(thicknessM * 1000)}
-                min={WALL_MIN_THICKNESS_MM}
-                max={WALL_MAX_THICKNESS_MM}
-                step={10}
-                decimals={0}
+                value={
+                  Math.round(
+                    u.toShort(thicknessM * 1000) * 10 ** u.shortDecimals,
+                  ) /
+                  10 ** u.shortDecimals
+                }
+                min={Math.floor(u.toShort(WALL_MIN_THICKNESS_MM) * 10) / 10}
+                max={Math.ceil(u.toShort(WALL_MAX_THICKNESS_MM) * 10) / 10}
+                step={u.shortStep}
+                decimals={u.shortDecimals}
                 onCommit={(typed) =>
                   commit(
-                    (current) => setWallThickness(current, selected.id, typed),
+                    (current) =>
+                      setWallThickness(
+                        current,
+                        selected.id,
+                        Math.round(u.fromShort(typed)),
+                      ),
                     "wall thickness",
                   )
                 }
               />
+            </label>
+            <label className="block">
+              <span className="text-xs uppercase tracking-wide text-muted-foreground">
+                Height ({u.long})
+              </span>
+              <DraftNumberField
+                aria-label="Wall height"
+                aria-describedby={`wall-height-note-${selected.id}`}
+                value={
+                  Math.round(
+                    u.toLong(
+                      selected.heightMm && selected.heightMm > 0
+                        ? selected.heightMm / 1000
+                        : ceilingM,
+                    ) * 100,
+                  ) / 100
+                }
+                min={Math.floor(u.toLong(0.3) * 100) / 100}
+                max={Math.ceil(u.toLong(Math.max(ceilingM, 6)) * 100) / 100}
+                step={u.longStep}
+                decimals={u.longDecimals}
+                onCommit={(typed) =>
+                  commit(
+                    (current) =>
+                      setWallHeight(
+                        current,
+                        selected.id,
+                        // The ceiling typed back in means full height again,
+                        // so the wall follows the ceiling if that changes.
+                        Math.abs(u.fromLong(typed) - ceilingM) < 0.005
+                          ? null
+                          : Math.round(u.fromLong(typed) * 1000),
+                      ),
+                    "wall height",
+                  )
+                }
+              />
+              <span
+                id={`wall-height-note-${selected.id}`}
+                className="mt-0.5 block text-[11px] text-muted-foreground"
+              >
+                {selected.heightMm && selected.heightMm > 0
+                  ? "A low wall: priced at this height."
+                  : "Full height, up to the ceiling."}
+              </span>
             </label>
             <div className="flex items-end gap-1">
               <button
@@ -334,18 +463,64 @@ export function WallInspector({
                       key={opening.id}
                       className="flex items-center gap-1 rounded border border-border px-2 py-1"
                     >
-                      <span className="flex-1 text-xs">
-                        {OPENING_LABELS[opening.category]} {opening.widthMm} mm
+                      <span className="text-xs">
+                        {OPENING_LABELS[opening.category]}
                       </span>
                       <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <DraftNumberField
+                          aria-label={`Width of the ${opening.category}`}
+                          value={
+                            Math.round(
+                              u.toShort(opening.widthMm) *
+                                10 ** u.shortDecimals,
+                            ) /
+                            10 ** u.shortDecimals
+                          }
+                          min={
+                            Math.floor(u.toShort(WALL_OPENING_MIN_MM) * 10) / 10
+                          }
+                          max={Math.max(
+                            Math.ceil(u.toShort(WALL_OPENING_MIN_MM) * 10) / 10,
+                            Math.floor(u.toShort(widest) * 10) / 10,
+                          )}
+                          step={u.shortStep}
+                          decimals={u.shortDecimals}
+                          className="w-16"
+                          onCommit={(typed) =>
+                            commit(
+                              (current) =>
+                                setWallOpeningWidth(
+                                  current,
+                                  selected.id,
+                                  opening.id,
+                                  Math.round(u.fromShort(typed)),
+                                ),
+                              "opening width",
+                            )
+                          }
+                        />
+                        {u.short} wide
+                      </label>
+                      <label className="flex flex-1 items-center gap-1 text-xs text-muted-foreground">
                         at
                         <DraftNumberField
                           aria-label={`Position of the ${opening.category} along the wall`}
-                          value={opening.offsetMm}
-                          min={50}
-                          max={Math.max(50, widest - opening.widthMm + 50)}
-                          step={50}
-                          decimals={0}
+                          value={
+                            Math.round(
+                              u.toShort(opening.offsetMm) *
+                                10 ** u.shortDecimals,
+                            ) /
+                            10 ** u.shortDecimals
+                          }
+                          min={Math.floor(u.toShort(50) * 10) / 10}
+                          max={Math.max(
+                            Math.ceil(u.toShort(50) * 10) / 10,
+                            Math.ceil(
+                              u.toShort(widest - opening.widthMm + 50) * 10,
+                            ) / 10,
+                          )}
+                          step={u.shortStep}
+                          decimals={u.shortDecimals}
                           className="w-16"
                           onCommit={(typed) =>
                             commit(
@@ -354,13 +529,13 @@ export function WallInspector({
                                   current,
                                   selected.id,
                                   opening.id,
-                                  typed,
+                                  Math.round(u.fromShort(typed)),
                                 ),
                               "move opening",
                             )
                           }
                         />
-                        mm
+                        {u.short}
                       </label>
                       <button
                         type="button"

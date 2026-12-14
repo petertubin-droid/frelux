@@ -424,6 +424,8 @@ export default function PlanStudio() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** The wall drawn by hand that the panel and the board are working on. */
   const [selectedWallId, setSelectedWallId] = useState<string | null>(null);
+  /** Draw mode: the next press and drag on the board draws a wall. */
+  const [drawingWall, setDrawingWall] = useState(false);
   const [library, setLibrary] = useState<SavedPreset[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [floor, setFloor] = useState(0);
@@ -1143,6 +1145,7 @@ export default function PlanStudio() {
   const onBoardKeyDown = (event: React.KeyboardEvent) => {
     if (isTypingTarget(event.target)) return;
     if (event.key === "Escape") {
+      setDrawingWall(false);
       setSelectedId(null);
       setSelectedOpeningId(null);
       setSelectedWallId(null);
@@ -1779,6 +1782,23 @@ export default function PlanStudio() {
                         setSelectedFurnitureId(null);
                       }
                     }}
+                    drawingWall={drawingWall}
+                    onDrawWall={(start, end) => {
+                      const next = addWall(document, start, end, { floor });
+                      const created = (next.partitions ?? []).find(
+                        (wall) =>
+                          !(document.partitions ?? []).some(
+                            (old) => old.id === wall.id,
+                          ),
+                      );
+                      if (!created) return;
+                      commit(() => next, undefined, "draw wall");
+                      setDrawingWall(false);
+                      setSelectedWallId(created.id);
+                      setSelectedId(null);
+                      setSelectedOpeningId(null);
+                      setSelectedFurnitureId(null);
+                    }}
                     onMoveWallTo={(wallId, centre) =>
                       liveEdit(
                         (current) => placeWallCentre(current, wallId, centre),
@@ -2403,6 +2423,9 @@ export default function PlanStudio() {
                 document={document}
                 floor={floor}
                 selectedWallId={selectedWallId}
+                unitSystem={unitSystem}
+                drawingWall={drawingWall}
+                onToggleDrawWall={() => setDrawingWall((on) => !on)}
                 onSelectWall={(wallId) => {
                   setSelectedWallId(wallId);
                   if (wallId) {
