@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -10,6 +11,9 @@ import {
 } from "lucide-react";
 
 import { useLanguage } from "@/lib/i18n";
+import { findBuildingTypeProgramme } from "@/lib/measurement/building-type-catalogue";
+import { buildPlanSpecifications } from "@/lib/plans/plan-presets";
+import { useMarket } from "@/lib/international/market-context";
 import { PLAN_STUDIO_PATH } from "@/content/plan-studio";
 import { FLOOR_PLAN_OCR_PATH } from "@/content/floor-plan-ocr";
 
@@ -44,21 +48,41 @@ const FEATURES = [
   },
 ] as const;
 
-/** A small, fixed drawing of a three-bedroom plan, for the picture only. */
-function BoardIllustration() {
-  const rooms = [
-    { x: 20, y: 20, w: 120, h: 90, label: "Living" },
-    { x: 140, y: 20, w: 90, h: 90, label: "Bedroom" },
-    { x: 230, y: 20, w: 90, h: 90, label: "Bedroom" },
-    { x: 20, y: 110, w: 80, h: 80, label: "Kitchen" },
-    { x: 100, y: 110, w: 60, h: 80, label: "Bath" },
-    { x: 160, y: 110, w: 160, h: 80, label: "Master" },
-  ];
+/**
+ * The sample plan on the board.
+ *
+ * This is a real plan from the site, not an illustration of one: the standard
+ * two-bedroom bungalow, built by the same catalogue call the plans strip and the
+ * estimator use, so the rooms, their names and the footprint are the building a
+ * visitor can open and price. It is drawn from the plan's own geometry, and it
+ * carries no prices, so it cannot promise a cost a market lacks.
+ */
+function BoardIllustration({ marketCode }: { marketCode: string }) {
+  const plan = useMemo(() => {
+    const programme = findBuildingTypeProgramme("2br-bungalow");
+    if (!programme) return null;
+    const specs = buildPlanSpecifications(programme, marketCode);
+    return (
+      specs.find((spec) => spec.tier === "standard" && spec.variant === "A") ??
+      specs[0] ??
+      null
+    );
+  }, [marketCode]);
+
+  if (!plan) return null;
+
+  const { lengthM, widthM } = plan.footprint;
+  const pad = 12;
+  const scale = Math.min((340 - pad * 2) / lengthM, (230 - pad * 2) / widthM);
+  const ground = plan.geometry.placed.filter(
+    (entry) => (entry.floor ?? 0) === 0,
+  );
+
   return (
     <svg
       viewBox="0 0 340 230"
       role="img"
-      aria-label="An example plan on the Plan Studio board: six rooms on a drafting grid"
+      aria-label={`The standard two-bedroom bungalow plan, ${plan.roomCount} rooms over ${plan.floorAreaM2.toFixed(1)} square metres, drawn on the Plan Studio board`}
       className="h-auto w-full"
     >
       <defs>
@@ -78,65 +102,56 @@ function BoardIllustration() {
         </pattern>
       </defs>
       <rect width="340" height="230" fill="url(#plan-studio-grid)" />
-      {rooms.map((room, index) => (
-        <g key={`${room.label}-${index}`}>
-          <rect
-            x={room.x}
-            y={room.y}
-            width={room.w}
-            height={room.h}
-            fill="currentColor"
-            className={index === 5 ? "text-primary/20" : "text-primary/[0.07]"}
-            stroke="currentColor"
-            strokeWidth="2.5"
-          />
-          <text
-            x={room.x + room.w / 2}
-            y={room.y + room.h / 2 + 3}
-            textAnchor="middle"
-            fontSize="10"
-            className="fill-foreground/70 font-medium"
-          >
-            {room.label}
-          </text>
-        </g>
-      ))}
-      {/* Openings: gaps drawn over the walls. */}
-      {[
-        [60, 109, 20, 3],
-        [175, 109, 20, 3],
-        [265, 109, 20, 3],
-        [70, 18, 30, 4],
-        [255, 188, 30, 4],
-      ].map(([x, y, w, h], index) => (
+      <g
+        transform={`translate(${Math.max(pad, (340 - lengthM * scale) / 2)} ${pad})`}
+      >
+        {ground.map((entry, index) => {
+          const w = entry.w * scale;
+          const h = entry.h * scale;
+          const showLabel = w >= 40 && h >= 20;
+          return (
+            <g key={`${entry.room.name}-${index}`}>
+              <rect
+                x={entry.x * scale}
+                y={entry.y * scale}
+                width={w}
+                height={h}
+                fill="currentColor"
+                className="text-primary/[0.07]"
+                stroke="currentColor"
+                strokeWidth="1.2"
+              />
+              {showLabel && (
+                <text
+                  x={(entry.x + entry.w / 2) * scale}
+                  y={(entry.y + entry.h / 2) * scale + 3}
+                  textAnchor="middle"
+                  fontSize={w < 60 ? 7 : 8.5}
+                  className="fill-foreground/70 font-medium"
+                >
+                  {w < 60 ? entry.room.name.split(" ")[0] : entry.room.name}
+                </text>
+              )}
+            </g>
+          );
+        })}
         <rect
-          key={index}
-          x={x}
-          y={y}
-          width={w}
-          height={h}
-          className="fill-background"
+          width={lengthM * scale}
+          height={widthM * scale}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          className="text-foreground/60"
         />
-      ))}
-      <rect
-        x="160"
-        y="110"
-        width="160"
-        height="80"
-        fill="none"
-        stroke="currentColor"
-        strokeDasharray="5 3"
-        strokeWidth="1.5"
-        className="text-brand-purple"
-      />
+      </g>
       <text
         x="170"
-        y="215"
+        y="222"
         textAnchor="middle"
         fontSize="9"
         className="fill-muted-foreground"
       >
-        Example plan · 50 mm grid
+        {`Two-bedroom bungalow · ${plan.name} · ${plan.floorAreaM2.toFixed(1)} m²`}
       </text>
     </svg>
   );
@@ -144,6 +159,7 @@ function BoardIllustration() {
 
 export default function PlanStudioShowcase() {
   const { t } = useLanguage();
+  const { market } = useMarket();
 
   return (
     <section
@@ -222,7 +238,7 @@ export default function PlanStudioShowcase() {
               </span>
             </div>
             <div className="rounded-2xl border border-border/60 bg-background p-2">
-              <BoardIllustration />
+              <BoardIllustration marketCode={market?.marketCode ?? "NG"} />
             </div>
             <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
               {[
