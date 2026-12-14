@@ -39,10 +39,12 @@ export const siteConfig = {
   // Google's review looks at the whole page, not just its own tag: a site that
   // also runs pop-unders or push notifications from another network can be
   // rejected for the other network's behaviour. While the AdSense account is
-  // under review this stays false, which makes canServeProviderAds() refuse
-  // every non-Google provider. Flip it to true only after approval.
+  // under review this could be set to false, which makes canServeProviderAds()
+  // refuse every non-Google provider. The owner chose (2026-12-14) to run all
+  // three networks during review and accept that risk. Set false to pause
+  // Adsterra and Monetag without touching anything else.
   ads: {
-    thirdPartyNetworksEnabled: false,
+    thirdPartyNetworksEnabled: true,
   },
   // Meta Pixel, leave empty until real ID is provided.
   metaPixel: {

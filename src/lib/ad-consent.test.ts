@@ -14,8 +14,7 @@ import {
 
 /**
  * Heartsyncx consent-gate pattern, applied to Frelux:
- *  - nothing serves before an explicit choice
- *  - AdSense serves after any choice (NPA without advertising consent)
+ *  - AdSense serves NPA before any choice and without advertising consent
  *  - other networks require the advertising category
  */
 
@@ -25,9 +24,10 @@ beforeEach(() => {
 });
 
 describe("ad-consent gate", () => {
-  it("serves nothing while the banner is unanswered", () => {
+  it("serves only AdSense (non-personalised) while the banner is unanswered", () => {
     expect(hasAnyConsentChoice()).toBe(false);
-    expect(canServeProviderAds("google_adsense")).toBe(false);
+    expect(canServeProviderAds("google_adsense")).toBe(true);
+    expect(shouldRequestNonPersonalizedAds()).toBe(true);
     expect(canServeProviderAds("monetag")).toBe(false);
     expect(canServeProviderAds("adsterra")).toBe(false);
   });
@@ -45,10 +45,7 @@ describe("ad-consent gate", () => {
     expect(hasAdvertisingConsent()).toBe(false);
   });
 
-  it("serves every network after accept-all, once the review switch is open", () => {
-    // While AdSense reviews the site, third-party networks are off regardless
-    // of consent (siteConfig.ads.thirdPartyNetworksEnabled = false), because
-    // their pop-unders can sink the application on their own.
+  it("serves every network after accept-all when the switch is open", () => {
     setThirdPartyNetworksForTests(true);
     saveConsent(
       { essential: true, analytics: true, advertising: true },
@@ -61,8 +58,18 @@ describe("ad-consent gate", () => {
     expect(hasAdvertisingConsent()).toBe(true);
   });
 
-  it("keeps third-party networks off during review even with full consent", () => {
+  it("runs third-party networks by default once advertising is accepted", () => {
     setThirdPartyNetworksForTests(null);
+    saveConsent(
+      { essential: true, analytics: true, advertising: true },
+      "banner",
+    );
+    expect(canServeProviderAds("monetag")).toBe(true);
+    expect(canServeProviderAds("adsterra")).toBe(true);
+  });
+
+  it("the review switch, when closed, stops third-party networks only", () => {
+    setThirdPartyNetworksForTests(false);
     saveConsent(
       { essential: true, analytics: true, advertising: true },
       "banner",
@@ -72,6 +79,7 @@ describe("ad-consent gate", () => {
     expect(canServeProviderAds("monetag")).toBe(false);
     expect(canServeProviderAds("adsterra")).toBe(false);
     expect(canServeProviderAds("propellerads")).toBe(false);
+    setThirdPartyNetworksForTests(null);
   });
 
   it("requests NPA for AdSense exactly when advertising consent is absent", () => {
@@ -94,7 +102,9 @@ describe("ad-consent gate", () => {
     );
     withdrawConsent();
     expect(hasAnyConsentChoice()).toBe(false);
-    expect(canServeProviderAds("google_adsense")).toBe(false);
+    expect(canServeProviderAds("monetag")).toBe(false);
+    expect(canServeProviderAds("adsterra")).toBe(false);
+    expect(shouldRequestNonPersonalizedAds()).toBe(true);
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 

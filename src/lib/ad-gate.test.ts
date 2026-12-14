@@ -33,20 +33,21 @@ describe("ad gate", () => {
       "entitlement-loading",
     );
     expect(firstBlockingGate({ ...clear, isPaid: true })).toBe("paid");
-    expect(firstBlockingGate({ ...clear, hasConsentChoice: false })).toBe(
-      "no-consent",
-    );
     expect(firstBlockingGate({ ...clear, slowNetwork: true })).toBe(
       "slow-network",
     );
   });
 
-  it("prefers the sign-in state over consent, so a subscriber is never served", () => {
+  it("does not block ads when the cookie banner is unanswered", () => {
+    // AdSense serves non-personalised ads before any choice.
+    expect(firstBlockingGate({ ...clear, hasConsentChoice: false })).toBeNull();
+  });
+
+  it("prefers the sign-in state over the network check, so a subscriber is never served", () => {
     expect(
       firstBlockingGate({
         ...clear,
         isPaid: true,
-        hasConsentChoice: false,
         slowNetwork: true,
       }),
     ).toBe("paid");

@@ -8,12 +8,10 @@ import {
 /**
  * Ad-serving consent gate - the Heartsyncx pattern applied to Frelux.
  *
- * Heartsyncx gates every ad on explicit cookie consent:
- *  - Nothing serves until the visitor has made an explicit consent choice
- *    (banner answered or set in settings). A first-time visitor sees no ads.
- *  - Google AdSense is allowed after ANY explicit choice: without the
- *    advertising category it requests Non-Personalized Ads (NPA) per
- *    Google policy.
+ * Consent rules:
+ *  - Google AdSense always serves. Without the advertising category it
+ *    requests Non-Personalized Ads (NPA) per Google policy, so a first-time
+ *    visitor who has not answered the banner still sees AdSense ads.
  *  - Personalization-heavy networks (Monetag, Adsterra, and every other
  *    third-party ad network) require the `advertising` consent category.
  *
@@ -44,13 +42,13 @@ export function hasAdvertisingConsent(): boolean {
 /**
  * Whether a provider may serve ads to this visitor right now.
  *
- * - No explicit consent choice yet → nobody serves (GDPR: tracking
- *   scripts must not load before consent).
- * - google_adsense (and its media_net shim) → allowed after any explicit
- *   choice; the unit should be pushed with NPA when advertising is not
- *   granted (see shouldRequestNonPersonalizedAds).
+ * - google_adsense (and its media_net shim) → always allowed. Until the
+ *   visitor grants advertising, units are pushed as Non-Personalized Ads
+ *   (see shouldRequestNonPersonalizedAds), which Google serves without
+ *   consent. Before this, an unanswered banner meant no ads at all, and most
+ *   visitors never answer it.
  * - Every other network (monetag, adsterra, propellerads, ezoic, …) →
- *   requires the advertising category.
+ *   requires the advertising category (an explicit "Accept").
  */
 /**
  * Test-only override for the third-party review switch.
@@ -80,7 +78,6 @@ export function canServeProviderAds(slug: string): boolean {
   ) {
     return false;
   }
-  if (!hasAnyConsentChoice()) return false;
   if (slug === "google_adsense" || slug === "media_net") return true;
   return hasAdvertisingConsent();
 }

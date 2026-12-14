@@ -6,7 +6,6 @@
  *  - two publisher tags on one page ("unexpected behaviour", tag evaluation)
  *  - a permanent pauseAdRequests before consent (crawler cannot verify)
  *  - two google.com seller records in ads.txt (duplicate-account signal)
- *  - a third-party network serving while the account is under review
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -63,7 +62,7 @@ describe("AdSense account hygiene", () => {
     expect(html).toContain("window.adsbygoogle.requestNonPersonalizedAds = 1");
   });
 
-  it("keeps third-party networks off while the account is under review", () => {
-    expect(siteConfig.ads.thirdPartyNetworksEnabled).toBe(false);
+  it("runs Adsterra and Monetag alongside AdSense (owner decision, 2026-12-14)", () => {
+    expect(siteConfig.ads.thirdPartyNetworksEnabled).toBe(true);
   });
 });

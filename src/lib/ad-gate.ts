@@ -27,7 +27,7 @@ export const AD_GATE_LABELS: Record<AdGateReason, string> = {
   "admin-route": "Admin routes never load ad SDKs",
   "entitlement-loading": "Waiting for the sign-in state to resolve",
   paid: "The signed-in viewer is a paid subscriber",
-  "no-consent": "The visitor has not answered the cookie banner",
+  "no-consent": "The visitor has not answered the cookie banner (no longer blocks AdSense)",
   "slow-network": "Slow connection or Save-Data, SDKs skipped",
   "no-provider": "No active ad provider matched the config",
   "display-disabled": "Display ads are switched off for the AdSense provider",
@@ -85,6 +85,11 @@ export interface AdGateInput {
   pathname: string;
   isPaid: boolean;
   authLoading: boolean;
+  /**
+   * Whether the cookie banner has been answered. No longer blocks ads:
+   * AdSense serves non-personalised until the visitor accepts, and every
+   * third-party script checks advertising consent on its own.
+   */
   hasConsentChoice: boolean;
   slowNetwork: boolean;
 }
@@ -97,7 +102,8 @@ export function firstBlockingGate(input: AdGateInput): AdGateReason | null {
   if (input.pathname.startsWith("/admin")) return "admin-route";
   if (input.authLoading) return "entitlement-loading";
   if (input.isPaid) return "paid";
-  if (!input.hasConsentChoice) return "no-consent";
+  // No consent gate here: AdSense runs non-personalised until the visitor
+  // accepts, and every third-party script below checks advertising consent.
   if (input.slowNetwork) return "slow-network";
   return null;
 }
