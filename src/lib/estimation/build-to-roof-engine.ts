@@ -1353,6 +1353,7 @@ export function buildReinforcementBreakdown(
       base_length_m: round(agg.total_length_m),
       total_length_m: round(lengthWithWastage),
       standard_lengths: standardLengths,
+      stock_length_m: stockLengthM,
       weight_kg: round(weightWithWastage),
       weight_tonnes: round(weightWithWastage / 1000),
       unit_price: unitPrice,

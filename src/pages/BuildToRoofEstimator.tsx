@@ -10,6 +10,7 @@ import HowCalculatedSection from "@/components/calculators/HowCalculatedSection"
 import CalculatorGuideBlock from "@/components/calculators/CalculatorGuideBlock";
 import { buildToRoofEstimatorGuide } from "@/content/calculator-guides/build-to-roof-estimator";
 import AdSlot from "@/components/ui/AdSlot";
+import { newRowId, withRowIds } from "@/lib/ux/row-ids";
 import RecommendedProducts from "@/components/estimation/RecommendedProducts";
 import { stageStudioImport } from "@/lib/document-studio";
 import ToolShell from "@/components/tools/ToolShell";
@@ -184,21 +185,6 @@ const PHASES = [
     icon: Calculator,
   },
 ] as const;
-
-// Backward compatibility alias for internal step references
-const STEPS = [
-  { id: "project", label: "Project", icon: Home },
-  { id: "dimensions", label: "Dimensions", icon: Ruler },
-  { id: "openings", label: "Openings", icon: FolderOpen },
-  { id: "foundation", label: "Foundation", icon: Layers },
-  { id: "blocks", label: "Blocks & Mix", icon: Settings },
-  { id: "roof", label: "Roof", icon: Building2 },
-  { id: "structural", label: "Structural", icon: Hammer },
-  { id: "prices", label: "Prices", icon: DollarSign },
-  { id: "labour", label: "Labour", icon: Users },
-  { id: "drawing", label: "Drawing", icon: Upload },
-  { id: "result", label: "Estimate", icon: Calculator },
-];
 
 const BUILDING_TYPES: { value: BuildingType; label: string }[] = [
   { value: "bungalow", label: "Bungalow" },
@@ -507,7 +493,6 @@ export default function BuildToRoofEstimator({
     currencySymbolOrCode(market?.currencyCode ?? "");
 
   const [phase, setPhase] = useState<1 | 2 | 3 | 4>(1);
-  const [step, setStep] = useState(0);
   const [useStandardRates, setUseStandardRates] = useState(true);
   const [includedStages, setIncludedStages] = useState({
     foundation: true,
@@ -1023,9 +1008,42 @@ export default function BuildToRoofEstimator({
   const update = useCallback(
     <K extends keyof BuildToRoofInput>(key: K, value: BuildToRoofInput[K]) => {
       setInput((prev) => ({ ...prev, [key]: value }));
+      // Typing a rate is a custom rate: the mode switch says so instead of
+      // claiming the market book is still in use.
+      if (key === "prices" || key === "labour") setUseStandardRates(false);
     },
     [],
   );
+
+  // The market book's rates as loaded, so "Country Standard Rates" really
+  // puts them back instead of only changing the wording.
+  const bookRatesRef = useRef<{
+    prices: BuildToRoofInput["prices"];
+    labour: BuildToRoofInput["labour"];
+  } | null>(null);
+  const inputRef = useRef(input);
+  useEffect(() => {
+    inputRef.current = input;
+  }, [input]);
+  useEffect(() => {
+    if (marketPricesLoading) return;
+    bookRatesRef.current = {
+      prices: { ...inputRef.current.prices },
+      labour: { ...inputRef.current.labour },
+    };
+    setUseStandardRates(true);
+  }, [marketPricesLoading]);
+  const restoreBookRates = useCallback(() => {
+    const book = bookRatesRef.current;
+    if (book) {
+      setInput((prev) => ({
+        ...prev,
+        prices: { ...book.prices },
+        labour: { ...book.labour },
+      }));
+    }
+    setUseStandardRates(true);
+  }, []);
 
   // ── AI extraction: apply user-confirmed values into the existing manual
   // input state. The deterministic engine is untouched, this only fills the
@@ -1119,7 +1137,6 @@ export default function BuildToRoofEstimator({
     }
     setResult(r);
     setPhase(4);
-    setStep(STEPS.length - 1);
     trackBuildToRoofRewards();
   }, [input, includedStages, marketCode, marketPricesLoading]);
 
@@ -1130,15 +1147,13 @@ export default function BuildToRoofEstimator({
     }
   }, [calcPending, marketPricesLoading, calculate]);
 
-  const next = () => step < STEPS.length - 1 && setStep(step + 1);
-  const prev = () => step > 0 && setStep(step - 1);
-
   // ── Step rendering ──
 
-  const canProceed = useMemo(() => {
-    if (step === 0) return input.project_name.length > 0;
-    return true;
-  }, [step, input.project_name]);
+  // A name of only spaces is not a name.
+  const canProceed = useMemo(
+    () => input.project_name.trim().length > 0,
+    [input.project_name],
+  );
   // A visitor who arrives from a plan card keeps that plan for every other
   // tool. The estimator's own inputs are seeded from the same query by
   // planSeedFromSearch(); this hands the plan to the shared building so the
@@ -1191,7 +1206,12 @@ export default function BuildToRoofEstimator({
           {/* Premium sticky 4-Phase progress bar with direct jump */}
           <div className="sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur-lg shadow-sm">
             <div className="max-w-6xl mx-auto px-3 sm:px-4">
-              <div className="flex items-center gap-1.5 overflow-x-auto py-2.5 sm:py-3 scrollbar-hide snap-x">
+              {/* Wraps instead of scrolling with a hidden scrollbar, so every
+                  phase stays visible on a phone. */}
+              <nav
+                aria-label="Estimate phases"
+                className="flex flex-wrap items-center gap-1.5 py-2.5 sm:py-3"
+              >
                 {PHASES.map((p) => {
                   const Icon = p.icon;
                   const isActive = p.id === phase;
@@ -1200,6 +1220,7 @@ export default function BuildToRoofEstimator({
                     <Button
                       variant="ghost"
                       key={p.id}
+                      aria-current={isActive ? "step" : undefined}
                       onClick={() => {
                         if (p.id === 4) {
                           calculate();
@@ -1207,7 +1228,7 @@ export default function BuildToRoofEstimator({
                           setPhase(p.id as 1 | 2 | 3 | 4);
                         }
                       }}
-                      className={`flex items-center gap-2 rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-200 snap-start ${
+                      className={`flex items-center gap-2 rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
                         isActive
                           ? "bg-gradient-to-r from-primary to-primary-light text-primary-foreground shadow-md shadow-brand-purple/20 scale-[1.02]"
                           : isDone
@@ -1236,7 +1257,7 @@ export default function BuildToRoofEstimator({
                     </Button>
                   );
                 })}
-              </div>
+              </nav>
 
               {/* Progress line with glow */}
               <div className="h-1 w-full bg-muted rounded-full overflow-hidden">
@@ -1857,7 +1878,7 @@ export default function BuildToRoofEstimator({
                                 )}
                                 {rows.map(({ g, idx }) => (
                                   <div
-                                    key={idx}
+                                    key={g.id ?? `row-${idx}`}
                                     className="grid grid-cols-2 md:grid-cols-5 gap-2 sm:gap-3 items-end"
                                   >
                                     <Field
@@ -1897,7 +1918,12 @@ export default function BuildToRoofEstimator({
                                       onClick={() =>
                                         update(
                                           "openingGroups",
-                                          groups.filter((_, i) => i !== idx),
+                                          // Every remaining row gets a fixed
+                                          // id, so its fields keep their own
+                                          // values after the deletion.
+                                          withRowIds(
+                                            groups.filter((_, i) => i !== idx),
+                                          ),
                                         )
                                       }
                                       className="text-sm text-red-500 hover:text-red-700 font-medium"
@@ -1912,6 +1938,7 @@ export default function BuildToRoofEstimator({
                                     update("openingGroups", [
                                       ...groups,
                                       {
+                                        id: newRowId(),
                                         category: key,
                                         label: "",
                                         widthMm:
@@ -1992,6 +2019,7 @@ export default function BuildToRoofEstimator({
                           <div
                             role="button"
                             tabIndex={0}
+                            aria-pressed={includedStages.foundation}
                             onClick={() => toggleStage("foundation")}
                             onKeyDown={(e) => {
                               if (e.key === "Enter" || e.key === " ") {
@@ -2040,6 +2068,7 @@ export default function BuildToRoofEstimator({
                           <div
                             role="button"
                             tabIndex={0}
+                            aria-pressed={includedStages.walls}
                             onClick={() => toggleStage("walls")}
                             onKeyDown={(e) => {
                               if (e.key === "Enter" || e.key === " ") {
@@ -2086,6 +2115,7 @@ export default function BuildToRoofEstimator({
                           <div
                             role="button"
                             tabIndex={0}
+                            aria-pressed={includedStages.roof}
                             onClick={() => toggleStage("roof")}
                             onKeyDown={(e) => {
                               if (e.key === "Enter" || e.key === " ") {
@@ -2584,7 +2614,7 @@ export default function BuildToRoofEstimator({
                             <div className="space-y-3">
                               {input.structural_members.map((member, i) => (
                                 <div
-                                  key={i}
+                                  key={member.id || `member-${i}`}
                                   className="grid grid-cols-2 md:grid-cols-6 gap-2 sm:gap-3 items-end p-3 rounded-xl bg-muted/50 border border-border/50"
                                 >
                                   <div>
@@ -2708,8 +2738,10 @@ export default function BuildToRoofEstimator({
                                     onClick={() =>
                                       update(
                                         "structural_members",
-                                        input.structural_members.filter(
-                                          (_, idx) => idx !== i,
+                                        withRowIds(
+                                          input.structural_members.filter(
+                                            (_, idx) => idx !== i,
+                                          ),
                                         ),
                                       )
                                     }
@@ -2725,7 +2757,7 @@ export default function BuildToRoofEstimator({
                                   update("structural_members", [
                                     ...input.structural_members,
                                     {
-                                      id: `m${Date.now()}`,
+                                      id: newRowId(),
                                       type: "column",
                                       label: "New Member",
                                       length: 3,
@@ -2776,7 +2808,9 @@ export default function BuildToRoofEstimator({
                           <div className="inline-flex rounded-xl border border-border bg-muted/40 p-1">
                             <button
                               type="button"
-                              onClick={() => setUseStandardRates(true)}
+                              aria-pressed={useStandardRates}
+                              data-testid="btr-rates-standard"
+                              onClick={restoreBookRates}
                               className={`rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
                                 useStandardRates
                                   ? "bg-brand-purple text-primary-foreground shadow-sm"
@@ -2787,6 +2821,8 @@ export default function BuildToRoofEstimator({
                             </button>
                             <button
                               type="button"
+                              aria-pressed={!useStandardRates}
+                              data-testid="btr-rates-custom"
                               onClick={() => setUseStandardRates(false)}
                               className={`rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
                                 !useStandardRates
@@ -2808,10 +2844,10 @@ export default function BuildToRoofEstimator({
                               </span>
                             </div>
                             <p className="mt-1 text-emerald-700 dark:text-emerald-300">
-                              Rates are synchronized with the national material
-                              price book and regional commodity baseline. To
-                              modify individual rates, switch to "Custom
-                              Contractor Rates".
+                              The prices and labour rates below are the ones
+                              loaded from the {marketCode} price book. Editing
+                              any of them switches to custom rates; choosing
+                              this option again puts the book rates back.
                             </p>
                           </div>
                         ) : (
@@ -2821,9 +2857,9 @@ export default function BuildToRoofEstimator({
                               <span>Active: Custom Contractor Rates</span>
                             </div>
                             <p className="mt-1 text-amber-700 dark:text-amber-300">
-                              All material unit costs and artisan day rates
-                              below can be adjusted to match your actual site
-                              procurement quotes.
+                              You have changed rates from the price book, and
+                              the estimate uses your figures. Choose "Country
+                              Standard Rates" to put the book rates back.
                             </p>
                           </div>
                         )}
@@ -2929,7 +2965,8 @@ export default function BuildToRoofEstimator({
                             />
                             <div className="col-span-2">
                               <p className="text-xs text-muted-foreground mb-1">
-                                Rebar prices (per {rebarStockLabel(marketCode)} stock length):
+                                Rebar prices (per {rebarStockLabel(marketCode)}{" "}
+                                stock length):
                               </p>
                             </div>
                             <Field
@@ -3343,10 +3380,10 @@ export default function BuildToRoofEstimator({
                             <p className="text-xs text-blue-600">
                               <strong>Construction labour roles:</strong>{" "}
                               Foreman, supervisor and contractor are always
-                              added. Bricklayer, carpenter and concrete
-                              labourer days are only added when their
-                              per-block, per-m² or per-m³ rate above is 0, so
-                              the same work is never paid twice.
+                              added. Bricklayer, carpenter and concrete labourer
+                              days are only added when their per-block, per-m²
+                              or per-m³ rate above is 0, so the same work is
+                              never paid twice.
                             </p>
                           </div>
                           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -3609,18 +3646,6 @@ export default function BuildToRoofEstimator({
                         lists, labour requirements, and costs according to your
                         active assemblies and pricing specifications.
                       </p>
-                      {validationErrors.length > 0 && (
-                        <div className="mx-auto max-w-md rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-4 text-left">
-                          <p className="text-xs font-semibold text-red-700 dark:text-red-300 mb-1.5">
-                            Please fix these issues before calculating:
-                          </p>
-                          <ul className="text-xs text-red-600 dark:text-red-400 space-y-1 list-disc list-inside">
-                            {validationErrors.map((e) => (
-                              <li key={e}>{e}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
                       <Button
                         onClick={calculate}
                         className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-accent-green to-green-600 px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-accent-green/20 hover:shadow-xl hover:shadow-accent-green/30"
@@ -3631,6 +3656,33 @@ export default function BuildToRoofEstimator({
                     </div>
                   )}
                 </div>
+
+                {/* Errors show on the phase the user is on: calculating from
+                    Phase 3 used to fail with nothing on screen. */}
+                {validationErrors.length > 0 && (
+                  <div
+                    role="alert"
+                    data-testid="btr-validation-errors"
+                    className="mt-6 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-left"
+                  >
+                    <p className="text-xs font-semibold text-destructive mb-1.5">
+                      Please fix these issues before calculating:
+                    </p>
+                    <ul className="text-xs text-destructive space-y-1 list-disc list-inside">
+                      {validationErrors.map((e) => (
+                        <li key={e}>{e}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {phase === 1 && !canProceed && (
+                  <p
+                    data-testid="btr-phase-missing"
+                    className="mt-4 text-xs text-muted-foreground"
+                  >
+                    Still needed on this phase: a project name.
+                  </p>
+                )}
 
                 {/* Navigation */}
                 <div className="relative flex items-center justify-between mt-6 sm:mt-8 pt-4 border-t border-border/50">
@@ -3915,7 +3967,7 @@ function EstimateResult({
         </div>
         <div
           className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-card animate-stat-count-in"
-          style={{ animationDelay: "0.1s" }}
+          style={{ animationDelay: "0.04s" }}
         >
           <p className="text-xs text-muted-foreground mb-1">{t("Materials")}</p>
           <p className="text-lg sm:text-xl font-bold text-foreground">
@@ -3924,7 +3976,7 @@ function EstimateResult({
         </div>
         <div
           className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-card animate-stat-count-in"
-          style={{ animationDelay: "0.2s" }}
+          style={{ animationDelay: "0.08s" }}
         >
           <p className="text-xs text-muted-foreground mb-1">{t("Labour")}</p>
           <p className="text-lg sm:text-xl font-bold text-foreground">
@@ -3933,7 +3985,7 @@ function EstimateResult({
         </div>
         <div
           className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-card animate-stat-count-in col-span-2 md:col-span-1"
-          style={{ animationDelay: "0.3s" }}
+          style={{ animationDelay: "0.12s" }}
         >
           <p className="text-xs text-muted-foreground mb-1">
             {t("Contingency")}
@@ -3956,7 +4008,7 @@ function EstimateResult({
       {/* Premium Cost Breakdown Table */}
       <div
         className="rounded-2xl border border-border bg-card shadow-card overflow-hidden animate-card-reveal"
-        style={{ animationDelay: "0.4s" }}
+        style={{ animationDelay: "0.16s" }}
       >
         <div className="flex items-center justify-between p-6 pb-3">
           <h3 className="font-semibold text-foreground flex items-center gap-2">
@@ -4029,7 +4081,7 @@ function EstimateResult({
       {/* Premium Shopping List */}
       <div
         className="rounded-2xl border border-border bg-card shadow-card overflow-hidden animate-card-reveal"
-        style={{ animationDelay: "0.5s" }}
+        style={{ animationDelay: "0.2s" }}
       >
         <div className="flex items-center justify-between p-4 sm:p-6 pb-3">
           <h3 className="font-semibold text-foreground flex items-center gap-2">
@@ -4087,7 +4139,7 @@ function EstimateResult({
         result.reinforcement_breakdown.items.length > 0 && (
           <div
             className="rounded-2xl border border-border bg-card shadow-card p-4 sm:p-6 animate-card-reveal"
-            style={{ animationDelay: "0.6s" }}
+            style={{ animationDelay: "0.24s" }}
           >
             <div className="flex items-center gap-2.5 mb-1">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
@@ -4098,8 +4150,8 @@ function EstimateResult({
               </h3>
             </div>
             <p className="text-sm text-muted-foreground mb-4">
-              {t("Steel rods split by diameter, priced per stock length")}{" "}
-              ({rebarStockLabel(marketCode)})
+              {t("Steel rods split by diameter, priced per stock length")} (
+              {rebarStockLabel(marketCode)})
             </p>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -4115,7 +4167,10 @@ function EstimateResult({
                       {t("Total Length")}
                     </th>
                     <th className="px-4 py-2 text-right font-medium text-muted-foreground">
-                      {t("Std Lengths (12m)")}
+                      {t("Std Lengths")} (
+                      {result.reinforcement_breakdown?.items[0]
+                        ?.stock_length_m ?? 12}{" "}
+                      m)
                     </th>
                     <th className="px-4 py-2 text-right font-medium text-muted-foreground">
                       {t("Weight")}
@@ -4357,7 +4412,7 @@ function EstimateResult({
       <div className="grid md:grid-cols-2 gap-4">
         <div
           className="rounded-2xl border border-border bg-card shadow-card p-4 sm:p-6 animate-card-reveal"
-          style={{ animationDelay: "0.7s" }}
+          style={{ animationDelay: "0.28s" }}
         >
           <h3 className="font-semibold text-foreground flex items-center gap-2 mb-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50">
@@ -4379,7 +4434,7 @@ function EstimateResult({
         </div>
         <div
           className="rounded-2xl border border-border bg-card shadow-card p-4 sm:p-6 animate-card-reveal"
-          style={{ animationDelay: "0.8s" }}
+          style={{ animationDelay: "0.32s" }}
         >
           <h3 className="font-semibold text-foreground flex items-center gap-2 mb-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50">
@@ -4416,7 +4471,7 @@ function EstimateResult({
       {/* Premium Price Info with Freshness Indicator */}
       <div
         className={`rounded-2xl border p-4 sm:p-6 animate-card-reveal ${result.price_stale ? "border-amber-300 bg-gradient-to-r from-amber-50 to-amber-50/30" : "border-border bg-gradient-to-r from-muted/50 to-muted/50/30"}`}
-        style={{ animationDelay: "0.9s" }}
+        style={{ animationDelay: "0.36s" }}
       >
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-2">
@@ -4447,8 +4502,8 @@ function EstimateResult({
                 : "bg-green-100 text-green-800"
             }`}
           >
-            {result.price_stale ? "⚠️ Stale" : "✓ Fresh"} (
-            {result.price_age_days}d old)
+            {result.price_stale ? "Stale" : "Fresh"} ({result.price_age_days}d
+            old)
           </span>
         </div>
         {result.price_stale && (

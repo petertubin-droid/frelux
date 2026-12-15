@@ -487,10 +487,12 @@ export interface ReinforcementBreakdownItem {
   label: string; // e.g. "12mm Main Bars"
   base_length_m: number; // net length in meters (before wastage)
   total_length_m: number; // total length in meters (incl. wastage)
-  standard_lengths: number; // number of 12m standard lengths
+  standard_lengths: number; // number of the market's stock lengths
+  /** The market's rebar stock length the count above is in (m). */
+  stock_length_m?: number;
   weight_kg: number; // total weight
   weight_tonnes: number; // total weight in tonnes
-  unit_price: number; // ₦ per standard 12m length
+  unit_price: number; // price per stock length, in the market currency
   total_cost: number; // standard_lengths × unit_price
   source: "main" | "links"; // main bars or stirrups/links
 }
