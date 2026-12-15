@@ -310,7 +310,8 @@ describe("estimateTimberMeters", () => {
       eaveW = 9.2;
     const slopeLen = eaveW / 2 / Math.cos((30 * Math.PI) / 180);
     const commons = (Math.ceil((eaveL - eaveW) / 0.9) + 1) * 2 * slopeLen;
-    const jacks = (Math.ceil(eaveW / 0.9) + 1) * 2 * (slopeLen / 2);
+    // Jacks on the two end planes and, from each hip, on the two side planes.
+    const jacks = (Math.ceil(eaveW / 0.9) + 1) * 4 * (slopeLen / 2);
     // Purlin rows follow the slope: 5.31 m of slope needs 6 rows at 1.0 m
     // centres, not the nominal four that put rows 1.33 m apart.
     const rows = Math.max(2, Math.ceil(slopeLen / 1.0));
@@ -378,9 +379,10 @@ describe("internal load-bearing wall footings (10a)", () => {
   // footing width 0.6 m, depth 0.9 m, footing 0.225 m, blinding 0.05 m.
   // internalFootingWidth = min(0.6, max(0.45, 0.15 + 0.3)) = 0.45 m
   // excavation = 12 x 0.45 x 0.9        = 4.86 m3
-  // blinding   = 12 x 0.65 x 0.05       = 0.39 m3
+  // blinding   = 12 x 0.45 x 0.05       = 0.27 m3 (the trench width)
   // concrete   = 12 x 0.45 x 0.225      = 1.215 m3
-  // backfill   = 4.86 - 1.215 - 0.39    = 3.255 m3
+  // blockwork below ground = 12 x (0.9 - 0.05 - 0.225) x 0.15 = 1.125 m3
+  // backfill   = 4.86 - 1.215 - 0.27 - 1.125 = 2.25 m3
   // Foundation work sits in the "site_preparation" stage of the result.
   const foundationStage = (r: ReturnType<typeof calculateBuildToRoof>) =>
     r.stages.find((st) => st.stage === "site_preparation") ?? r.stages[0];
@@ -393,7 +395,7 @@ describe("internal load-bearing wall footings (10a)", () => {
     const r = calculateBuildToRoof(makeValidInput());
     const blinding = qty(r, "Internal wall footing blinding");
     expect(blinding).toBeDefined();
-    expect(blinding?.base_quantity).toBeCloseTo(0.39, 3);
+    expect(blinding?.base_quantity).toBeCloseTo(0.27, 3);
   });
 
   it("charges each internal operation at its own labour rate", () => {
@@ -403,7 +405,7 @@ describe("internal load-bearing wall footings (10a)", () => {
     const concrete = lab(r, "Internal footing concrete labour");
     expect(excavation?.quantity).toBeCloseTo(4.86, 3);
     expect(excavation?.rate).toBe(DEFAULT_LABOUR.excavation_per_m3);
-    expect(blinding?.quantity).toBeCloseTo(0.39, 3);
+    expect(blinding?.quantity).toBeCloseTo(0.27, 3);
     expect(blinding?.rate).toBe(DEFAULT_LABOUR.blinding_per_m3);
     // Published to 2 dp by the engine: 1.215 rounds to 1.22.
     expect(concrete?.quantity).toBeCloseTo(1.22, 2);
@@ -415,10 +417,10 @@ describe("internal load-bearing wall footings (10a)", () => {
   it("orders the backfill that refills the internal trench", () => {
     const r = calculateBuildToRoof(makeValidInput());
     const backfill = qty(r, "Internal wall backfilling volume");
-    // Published to 2 dp: 3.255 rounds to 3.26.
-    expect(backfill?.base_quantity).toBeCloseTo(3.26, 2);
+    // The partition blockwork below ground displaces soil too.
+    expect(backfill?.base_quantity).toBeCloseTo(2.25, 2);
     const backfillLabour = lab(r, "Internal footing backfilling labour");
-    expect(backfillLabour?.quantity).toBeCloseTo(3.26, 2);
+    expect(backfillLabour?.quantity).toBeCloseTo(2.25, 2);
     expect(backfillLabour?.rate).toBe(DEFAULT_LABOUR.backfilling_per_m3);
   });
 
@@ -554,8 +556,9 @@ describe("calculateBuildToRoof (audit regression)", () => {
       .flatMap((s) => s.materials)
       .filter((m) => /sand \(.*filling\)/i.test(m.label));
     expect(sandFillLines).toHaveLength(1);
-    // Footprint 80 m² x 50 mm = 4 m³ (+10% sand wastage → 4.4 m³)
-    expect(sandFillLines[0].volume_m3).toBeCloseTo(4.4, 2);
+    // Inside the walls: (10 − 0.45)(8 − 0.45) − 12 × 0.15 = 70.3025 m²,
+    // × 50 mm = 3.515 m³, + 10% sand wastage → 3.87 m³.
+    expect(sandFillLines[0].volume_m3).toBeCloseTo(3.87, 2);
     expect(sandFillLines[0].unit).toBe("m³");
   });
 
@@ -594,8 +597,12 @@ describe("calculateBuildToRoof (audit regression)", () => {
       .flatMap((s) => s.quantities)
       .find((q) => q.label === "Backfilling volume");
     // Excavation 2(10+8)×0.6×0.9 = 19.44; footing concrete 36×0.6×0.225 = 4.86;
-    // blinding 36 × (0.6 + 2 × 0.1) × 0.05 = 1.44. Both sit inside the trench.
-    expect(backfill?.base_quantity).toBeCloseTo(19.44 - 4.86 - 1.44, 2);
+    // blinding 36 × 0.6 × 0.05 = 1.08; blockwork below ground
+    // 36 × (0.9 − 0.05 − 0.225) × 0.225 = 5.0625. All sit inside the trench.
+    expect(backfill?.base_quantity).toBeCloseTo(
+      19.44 - 4.86 - 1.08 - 5.0625,
+      2,
+    );
   });
 
   it("reports total floor area in m² even when the input is in feet", () => {
@@ -619,17 +626,14 @@ describe("calculateBuildToRoof (audit regression)", () => {
       .flatMap((s) => s.materials)
       .find((m) => m.label === "Roofing sheets");
     expect(sheets?.final_quantity).toBe(28);
-    // A long-span length is one piece at the price the user typed for a piece.
-    // Converting the piece price through a 1.5 m² panel reference multiplied it
-    // by the length's area ratio (0.9 m cover x 5.31 m slope / 1.5 = 3.19) and
-    // overcharged the largest line on the roof.
-    expect(sheets?.total_cost).toBeCloseTo(
-      28 * DEFAULT_PRICES.roofing_sheet_per_piece,
-      0,
-    );
-    expect(sheets?.unit_price).toBe(
-      Math.round(DEFAULT_PRICES.roofing_sheet_per_piece),
-    );
+    // Long span is cut to the slope, so it is priced on its cover area: each
+    // 0.9 m × 5.31 m length at the per-m² price, not at a 1.5 m² panel price.
+    const slope = 9.2 / 2 / Math.cos((30 * Math.PI) / 180);
+    const perLength =
+      Math.round(DEFAULT_PRICES.roofing_sheet_per_m2 * 0.9 * slope * 100) /
+      100;
+    expect(sheets?.unit_price).toBeCloseTo(perLength, 2);
+    expect(sheets?.total_cost).toBeCloseTo(28 * perLength, 0);
   });
 
   it("manual (m) and identical building in ft produce identical physical quantities", () => {
@@ -667,9 +671,12 @@ describe("calculateBuildToRoof (audit regression)", () => {
     });
     const result = calculateBuildToRoof(input);
     const item = result.reinforcement_breakdown?.items[0];
-    expect(item?.base_length_m).toBeCloseTo(4 * 3 * 6, 2); // 72 m net
-    expect(item?.total_length_m).toBeCloseTo(72 * 1.03, 2); // +3% wastage
-    expect(item?.standard_lengths).toBe(Math.ceil((72 * 1.03) / 12)); // 7 lengths
+    // Each bar runs the column height plus a starter into the 225 mm footing
+    // with a 12d bend: 3 + 0.225 + 0.192 = 3.417 m; no lap inside 12 m.
+    const net = 4 * 3.417 * 6; // 82.008 m
+    expect(item?.base_length_m).toBeCloseTo(net, 2);
+    expect(item?.total_length_m).toBeCloseTo(net * 1.03, 2); // +3% wastage
+    expect(item?.standard_lengths).toBe(Math.ceil((net * 1.03) / 12));
   });
 });
 
@@ -861,8 +868,11 @@ describe("formwork, membrane and concrete allowances", () => {
     const frame = stageOf(result, "structural_frame");
     // 4 m of 230 x 450: soffit 0.23 + two sides 0.9 = 1.13 m2/m, 4.52 m2 total.
     // Counting the perimeter instead gives 2 x (0.23 + 0.45) = 1.36 m2/m, 5.44.
-    const formwork = frame.materials.find((m) => m.label === "Formwork");
-    expect(formwork?.base_quantity).toBeCloseTo(4.52, 6);
+    // Material is bought for three uses of the formwork.
+    const formwork = frame.materials.find((m) =>
+      m.label.startsWith("Formwork"),
+    );
+    expect(formwork?.base_quantity).toBeCloseTo(4.52 / 3, 2);
     const line = frame.quantities.find((q) => q.label === "Beam, formwork");
     expect(line?.base_quantity).toBeCloseTo(4.52, 6);
     expect(line?.final_quantity).toBeCloseTo(4.52, 6);
@@ -895,8 +905,10 @@ describe("formwork, membrane and concrete allowances", () => {
     );
     const frame = stageOf(result, "structural_frame");
     // Column: 3 x 2 x (0.225 + 0.225) x 2 = 5.4 m2. Slab soffit: 20 m2.
-    const formwork = frame.materials.find((m) => m.label === "Formwork");
-    expect(formwork?.base_quantity).toBeCloseTo(25.4, 6);
+    const formwork = frame.materials.find((m) =>
+      m.label.startsWith("Formwork"),
+    );
+    expect(formwork?.base_quantity).toBeCloseTo(25.4 / 3, 2);
   });
 
   it("applies the concrete allowance to structural concrete volume", () => {
@@ -937,9 +949,9 @@ describe("formwork, membrane and concrete allowances", () => {
     const ground = stageOf(result, "ground_floor");
     const membrane = ground.materials.find((m) => m.label === "DPM membrane");
     expect(membrane).toBeDefined();
-    // 10 x 8 footprint with the 5 per cent lap allowance.
-    expect(membrane?.base_quantity).toBeCloseTo(80, 6);
-    expect(membrane?.final_quantity).toBeCloseTo(84, 6);
+    // Floor area inside the walls, 70.3025 m², with the 5 per cent lap.
+    expect(membrane?.base_quantity).toBeCloseTo(70.3, 2);
+    expect(membrane?.final_quantity).toBeCloseTo(70.3025 * 1.05, 1);
   });
 });
 

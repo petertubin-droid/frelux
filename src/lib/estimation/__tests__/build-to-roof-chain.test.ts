@@ -161,13 +161,41 @@ describe("build-to-roof chain: opening schedule reaches the takeoff", () => {
   });
 
   it("deducts the schedule in full from the wall face", () => {
+    // With an entered frame the concrete faces are the same either way, so
+    // the only difference left in the wall is the openings themselves. (The
+    // assumed frame adds a lintel over each opening, which is tested below.)
+    const frame = {
+      has_engineer_schedule: true,
+      structural_members: [
+        {
+          id: "c1",
+          type: "column" as const,
+          label: "Column",
+          length: 3,
+          width: 0.225,
+          depth: 0.225,
+          quantity: 4,
+        },
+      ],
+    };
     const withOpenings = metres.openings_schedule?.totalAreaM2 as number;
-    const bare = calculateBuildToRoof(baseInput());
+    const bare = calculateBuildToRoof(baseInput(frame));
+    const opened = calculateBuildToRoof(
+      baseInput({ ...frame, openingGroups: schedule }),
+    );
     const wall = (r: typeof metres) =>
       r.stages
         .flatMap((s) => s.quantities)
         .find((q) => q.label === "Net wall area")?.base_quantity as number;
-    expect(wall(bare) - wall(metres)).toBeCloseTo(withOpenings, 1);
+    expect(wall(bare) - wall(opened)).toBeCloseTo(withOpenings, 1);
+  });
+
+  it("puts an assumed lintel over every opening when there is no schedule", () => {
+    const lintels = metres.stages
+      .flatMap((s) => s.quantities)
+      .filter((q) => /lintel/i.test(q.label));
+    expect(lintels.length).toBeGreaterThan(0);
+    expect(metres.assumptions.join(" ")).toMatch(/lintel over every opening/);
   });
 });
 

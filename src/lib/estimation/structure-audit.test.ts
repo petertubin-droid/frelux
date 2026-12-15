@@ -65,8 +65,8 @@ describe("ground floor slab thickness is an input, not an assertion", () => {
     const volumeLine = groundFloor(result).quantities.find(
       (q) => q.label === "Ground floor concrete volume",
     )!;
-    // 10 x 8 footprint = 80 m2 x 0.10 = 8 m3.
-    expect(volumeLine.base_quantity).toBeCloseTo(80 * DEFAULT_SLAB_THICKNESS_M, 6);
+    // The slab sits inside the 225 mm walls: 9.55 x 7.55 = 72.1025 m2 x 0.10.
+    expect(volumeLine.base_quantity).toBeCloseTo(72.1025 * DEFAULT_SLAB_THICKNESS_M, 2);
     expect(volumeLine.formula).toContain("100 mm, default");
   });
 
@@ -75,7 +75,7 @@ describe("ground floor slab thickness is an input, not an assertion", () => {
     const volumeLine = groundFloor(result).quantities.find(
       (q) => q.label === "Ground floor concrete volume",
     )!;
-    expect(volumeLine.base_quantity).toBeCloseTo(80 * 0.15, 6);
+    expect(volumeLine.base_quantity).toBeCloseTo(72.1025 * 0.15, 2);
     expect(volumeLine.formula).toContain("150 mm, entered");
   });
 
@@ -87,8 +87,8 @@ describe("ground floor slab thickness is an input, not an assertion", () => {
       (q) => q.label === "Ground floor concrete volume",
     )!;
     expect(volumeLine.wastage_percent).toBe(10);
-    // 8 m3 net, 10 percent concrete waste, so 8.8 m3 is bought.
-    expect(volumeLine.final_quantity).toBeCloseTo(8.8, 6);
+    // 7.21 m3 net, 10 percent concrete waste, so 7.93 m3 is bought.
+    expect(volumeLine.final_quantity).toBeCloseTo(7.93, 2);
   });
 });
 

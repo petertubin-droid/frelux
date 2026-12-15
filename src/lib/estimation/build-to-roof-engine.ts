@@ -2973,7 +2973,7 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
     wastage_percent: input.wastage.roofing_sheets,
     final_quantity: purchaseSheets,
     unit_price: round(sheetUnitPrice),
-    total_cost: round(purchaseSheets * sheetUnitPrice),
+    total_cost: round(purchaseSheets * round(sheetUnitPrice)),
     price_source: input.prices.price_source,
   });
 
@@ -3677,20 +3677,10 @@ export function validateBuildToRoofInput(rawInput: BuildToRoofInput): string[] {
       errors.push(
         `${name} count must be at most ${OPENING_LIMITS.maxCountPerGroup}`,
       );
-    if (g.count > 0) {
-      num(
-        `${name} width (mm)`,
-        g.widthMm,
-        OPENING_LIMITS.minWidthMm,
-        OPENING_LIMITS.maxWidthMm,
-      );
-      num(
-        `${name} height (mm)`,
-        g.heightMm,
-        OPENING_LIMITS.minHeightMm,
-        OPENING_LIMITS.maxHeightMm,
-      );
-    }
+    // Sizes outside the accepted range are clamped and disclosed by the
+    // opening model; only a missing or negative size is refused here.
+    if (g.count > 0 && !(g.widthMm > 0 && g.heightMm > 0))
+      errors.push(`${name} needs a width and height above 0 mm`);
   });
   for (const m of input.structural_members ?? []) {
     nonNeg(`Structural member "${m.label}" length`, m.length);
