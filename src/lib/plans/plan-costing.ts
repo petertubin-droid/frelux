@@ -124,7 +124,11 @@ export function planEngineInput(
     // into blocks and paint loses the length that area represents.
     internal_wall_length: Math.max(
       0,
-      round3(measures.internalWallM - plainOpeningDeduction(document).runM),
+      round3(
+        measures.internalWallM -
+          plainOpeningDeduction(document).runM -
+          partitionHeightDeduction(document, ceiling),
+      ),
     ),
     internal_wall_thickness: walls.internalThicknessMm / 1000,
     // Blocks are sold by width in inches, and the engine names the unit that way.
@@ -143,6 +147,54 @@ export function planEngineInput(
 }
 
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
+
+/**
+ * The run a part-height partition does not have.
+ *
+ * The engine builds every metre of internal run to the full floor-to-floor
+ * height, so a 1.2 m screen wall in a 3 m storey was priced as 3 m of wall.
+ * The run handed to the engine is shortened by the share of height the wall
+ * does not have, which leaves its area (and so its blocks, mortar, plaster and
+ * paint) at what is actually built.
+ */
+export function partitionHeightDeduction(
+  document: PresetDocument,
+  storeyHeightM: number,
+): number {
+  if (!(storeyHeightM > 0)) return 0;
+  let runM = 0;
+  for (const wall of document.partitions ?? []) {
+    if (!(wall.heightMm && wall.heightMm > 0)) continue;
+    const lengthM = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+    if (!(lengthM > 0)) continue;
+    const heightM = Math.min(wall.heightMm / 1000, storeyHeightM);
+    runM += lengthM * (1 - heightM / storeyHeightM);
+  }
+  return round3(runM);
+}
+
+/**
+ * Hand-drawn walls built in a block other than the plan's internal one. The
+ * engine quantifies all internal run in one block size, so these are named in
+ * the assumptions rather than silently priced as the internal block.
+ */
+export function partitionThicknessNotes(document: PresetDocument): string[] {
+  const internalMm = wallsOf(document).internalThicknessMm;
+  const byThickness = new Map<number, number>();
+  for (const wall of document.partitions ?? []) {
+    const thickness = wall.thicknessMm;
+    if (!(thickness && thickness > 0) || thickness === internalMm) continue;
+    const lengthM = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+    if (!(lengthM > 0)) continue;
+    byThickness.set(thickness, (byThickness.get(thickness) ?? 0) + lengthM);
+  }
+  return [...byThickness.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(
+      ([thickness, lengthM]) =>
+        `${round3(lengthM)} m of hand-drawn wall is ${thickness} mm thick; it is quantified here in the plan's ${internalMm} mm internal block, so price that run in its own block separately.`,
+    );
+}
 
 /**
  * What the plain openings in the hand-drawn walls remove.
@@ -247,7 +299,10 @@ export function planCost(
         round3(measures.grossWallAreaM2 - openingsAreaM2 - plain.areaM2),
       ),
       storeys: floorCount(document),
-      assumptions: result.assumptions ?? [],
+      assumptions: [
+        ...(result.assumptions ?? []),
+        ...partitionThicknessNotes(document),
+      ],
     };
   } catch {
     return null;
