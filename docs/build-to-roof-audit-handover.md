@@ -44,6 +44,22 @@ line now reports the 42 m entered. Guarded by
 Tests: 126 across the engine, chain, openings, structure audit and foundation
 course suites, tsc clean.
 
+### 25. Assumption text put "m" after numbers typed in feet
+
+A feet estimate announced "Footing thickness: 0.74m", so a 0.74 ft footing read
+as three quarters of a metre. The footing, wall height, blinding and hardcore
+lines now print the converted metric value, and the metric estimate is unchanged
+because the conversion is the identity there.
+
+Measured: a 0.74 ft footing prints as 0.2256 m, and a 0.9 m footing still prints
+"0.225m". Guarded by `src/lib/estimation/__tests__/assumption-units.test.ts`.
+
+Open follow-up: the foundation blockwork line reads from the normalised input,
+but a feet estimate was not confirmed to print the converted trench in this
+batch. Confirm it before claiming the whole assumption list is unit-correct.
+
+Tests: 111 across the engine, chain and new unit suites, tsc clean.
+
 ## Already correct at this commit, checked by reading the code
 
 - 2 (partly). Long span sheets are counted by the 0.9 m cover width and cut to
