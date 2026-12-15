@@ -1,33 +1,62 @@
 #!/usr/bin/env node
 /**
- * FRELUX weekly price-intel scan.
+ * FRELUX price-intel scan.
  *
  * Reads the live price book, classifies every active material price, fetches
- * registered retailer sources, and reports per-market verification coverage.
+ * registered retailer catalogues, and reports per-market verification coverage.
+ * With --apply it writes the validated changes back to the book.
  *
- *   node scripts/price-scan/scan.mjs            # read + classify + report
- *   node scripts/price-scan/scan.mjs --fetch    # also fetch registered sources
- *   node scripts/price-scan/scan.mjs --apply    # write verified prices (needs service token)
+ *   node scripts/price-scan/scan.mjs                  # read + classify + report
+ *   node scripts/price-scan/scan.mjs --fetch          # also fetch registered sources
+ *   node scripts/price-scan/scan.mjs --fetch --apply  # write validated prices (service key)
+ *   node scripts/price-scan/scan.mjs --fetch --apply --max-apply=20
+ *
+ * Runs unattended from .github/workflows/price-scan.yml, which commits the
+ * report and the market verdict back to main.
  *
  * Classifications
  *   local_verified  real price in the market's own currency, fresh, not an FX reference
  *   fx_reference    derived from the NG book at an FX rate: NOT a local price
  *   stale           local currency but older than MAX_AGE_DAYS
  *
- * Apply refuses to run without a service-role key, and every write keeps the
- * retailer URL and fetch date with the price so the result stays auditable.
+ * Fetch outcomes, per matched material
+ *   unchanged       within 0.5% of the book: the row is re-dated, price untouched
+ *   candidate       moved by up to 40%: a new row replaces the old one
+ *   first_price     benchmark with no price yet: the retailer price seeds it
+ *   out_of_band     moved by more than 40%: reported, never written
+ *   duplicate       another retailer won the same material in the same market
+ *   deferred        past the per-run write ceiling: the next run picks it up
+ *
+ * Every write keeps the retailer URL and fetch date with the price, the old row
+ * is retired only after its replacement is in, and a failed write fails the run.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseCatalogue, scoreMatch } from "./match.mjs";
 import { spawnSync } from "node:child_process";
+import { parseCatalogue, scoreMatch } from "./match.mjs";
 import { isVerifiedCatalogueUrl, loadVerifiedCatalogueUrls } from "./verified-sources.mjs";
+import {
+  DEFAULT_MAX_APPLY,
+  MARKET_CURRENCY,
+  MAX_AGE_DAYS,
+  MIN_MATCH_SCORE,
+  confirmPayload,
+  evaluatePrice,
+  marketOf,
+  planWrites,
+  resolveDuplicates,
+  summariseMarkets,
+  verificationVerdict,
+  writePayload,
+} from "./plan.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../..");
-const MAX_AGE_DAYS = 45;
-const SANE_BAND = 0.4; // reject a fetched price more than 40% away from current
+const USER_AGENT = "FRELUX price-intel (+https://github.com/petertubin-droid/frelux)";
+const PAGE_SIZE = 1000; // PostgREST caps a response at 1,000 rows by default
+const MAX_CATALOGUE_PAGES = 8;
+const FETCH_TIMEOUT_MS = 20_000;
 
 const envFile = path.join(ROOT, ".env.local");
 if (fs.existsSync(envFile)) {
@@ -46,106 +75,215 @@ if (!URL_BASE || !READ_KEY) {
   process.exit(2);
 }
 
+const argValue = (name) =>
+  (process.argv.find((a) => a.startsWith(`--${name}=`)) || "").split("=")[1];
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * fetch with a timeout and retries on 403/429/5xx. Retailers behind a CDN
+ * answer a first request with 503 and the third with a page, so one failure
+ * says nothing about whether a source is alive.
+ */
+async function fetchWithRetry(url, init = {}, attempts = 3) {
+  let lastError;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await fetch(url, { ...init, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      if (res.ok || ![403, 429, 500, 502, 503, 504].includes(res.status) || i === attempts - 1) {
+        return res;
+      }
+      lastError = new Error(`http ${res.status}`);
+    } catch (error) {
+      lastError = error;
+      if (i === attempts - 1) throw error;
+    }
+    await sleep(1500 * 2 ** i);
+  }
+  throw lastError;
+}
+
 const rest = async (pathAndQuery, init = {}) => {
-  const res = await fetch(`${URL_BASE}/rest/v1/${pathAndQuery}`, {
+  const key = init.key || READ_KEY;
+  const res = await fetchWithRetry(`${URL_BASE}/rest/v1/${pathAndQuery}`, {
     ...init,
     headers: {
-      apikey: init.key || READ_KEY,
-      Authorization: `Bearer ${init.key || READ_KEY}`,
+      apikey: key,
+      Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
       ...(init.headers || {}),
     },
   });
   if (!res.ok) throw new Error(`${pathAndQuery} -> ${res.status} ${await res.text()}`);
-  return res.json();
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
 };
 
-// Market currency map, straight from the market registry the UI uses.
-const MARKET_CURRENCY = {
-  NG: "NGN", US: "USD", GB: "GBP", CA: "CAD", AU: "AUD", DE: "EUR", FR: "EUR",
-  IT: "EUR", ES: "EUR", PT: "EUR", IE: "EUR", NL: "EUR", BE: "EUR", AT: "EUR",
-  IN: "INR", GH: "GHS", KE: "KES", ZA: "ZAR", AE: "AED", SA: "SAR", BR: "BRL",
-  MX: "MXN", CN: "CNY", JP: "JPY", KR: "KRW", ID: "IDR", PH: "PHP", TH: "THB",
-  MY: "MYR", SG: "SGD", PK: "PKR", EG: "EGP", TR: "TRY", PL: "PLN", SE: "SEK",
-  DK: "DKK", NO: "NOK", FI: "EUR", CH: "CHF", NZ: "NZD", TZ: "TZS", ET: "ETB",
-  CI: "XOF",
-};
+/**
+ * Reads every row of a query. The old scan asked for limit=5000, but the API
+ * caps a response at 1,000 rows, so every report since October said exactly
+ * "1000 active prices" and the rest of the book was never classified.
+ */
+async function restAll(pathAndQuery) {
+  const out = [];
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const page = await rest(`${pathAndQuery}&order=id.asc&limit=${PAGE_SIZE}&offset=${offset}`);
+    out.push(...page);
+    if (page.length < PAGE_SIZE) return out;
+  }
+}
 
-const daysAgo = (iso) => Math.round((Date.now() - new Date(iso).getTime()) / 86400000);
-// Provenance lives in two columns: the reference seed wrote the sentence into
-// notes, while reviewed corrections record their evidence in price_source. A
-// price is an FX reference if EITHER still says so, otherwise a corrected row
-// keeps being counted as a reference and the coverage number never moves.
-const isFxReference = (...fields) => fields.some((f) => /fx reference/i.test(f || ""));
+/** Shopify and WooCommerce both page with `page=N`; stop on a short page. */
+function pageUrl(url, platform, page) {
+  const u = new URL(url);
+  u.searchParams.set("page", String(page));
+  if (platform === "shopify" && !u.searchParams.has("limit")) u.searchParams.set("limit", "250");
+  return u.toString();
+}
+
+async function fetchCatalogue(catalogue) {
+  const products = [];
+  let pages = 0;
+  for (let page = 1; page <= MAX_CATALOGUE_PAGES; page++) {
+    const res = await fetchWithRetry(pageUrl(catalogue.url, catalogue.platform, page), {
+      headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+    });
+    if (!res.ok) {
+      // A failed first page is a dead feed; a failed later page just ends it.
+      if (page === 1) return { status: `http_${res.status}`, products, pages };
+      break;
+    }
+    const json = await res.json();
+    const raw = catalogue.platform === "shopify" ? json?.products || [] : Array.isArray(json) ? json : json?.products || [];
+    pages = page;
+    products.push(...parseCatalogue(catalogue.platform, json));
+    if (raw.length === 0) break;
+    // WooCommerce says how many pages there are; Shopify only stops returning.
+    const total = Number(res.headers.get("x-wp-totalpages"));
+    if (Number.isFinite(total) && total > 0 && page >= total) break;
+  }
+  return { status: "fetched", products, pages };
+}
+
+/** The newest active row per material and market: the price a scan compares to. */
+function currentPriceIndex(prices) {
+  const index = new Map();
+  for (const row of prices) {
+    const key = `${row.ref_id}|${marketOf(row)}`;
+    const prev = index.get(key);
+    if (!prev || String(row.effective_date || "") > String(prev.effective_date || "")) {
+      index.set(key, row);
+    }
+  }
+  return index;
+}
+
+async function applyPlan(plan, today) {
+  const result = { written: 0, confirmed: 0, retired: 0, failures: [] };
+  const headers = { Prefer: "return=minimal" };
+  for (const row of plan.writes) {
+    try {
+      await rest("estimation_prices", {
+        method: "POST",
+        key: WRITE_KEY,
+        headers,
+        body: JSON.stringify(writePayload(row, today)),
+      });
+      row.applied = true;
+      result.written += 1;
+      // Retire the old row only once its replacement exists, so a failed
+      // insert can never leave a material with no active price.
+      if (row.current_id) {
+        await rest(`estimation_prices?id=eq.${row.current_id}`, {
+          method: "PATCH",
+          key: WRITE_KEY,
+          headers,
+          body: JSON.stringify({ is_active: false }),
+        });
+        result.retired += 1;
+      }
+    } catch (error) {
+      result.failures.push({ material: row.material, market: row.market, error: String(error).slice(0, 200) });
+    }
+  }
+  for (const row of plan.confirms) {
+    try {
+      await rest(`estimation_prices?id=eq.${row.current_id}`, {
+        method: "PATCH",
+        key: WRITE_KEY,
+        headers,
+        body: JSON.stringify(confirmPayload(row, today)),
+      });
+      row.confirmed = true;
+      result.confirmed += 1;
+    } catch (error) {
+      result.failures.push({ material: row.material, market: row.market, error: String(error).slice(0, 200) });
+    }
+  }
+  return result;
+}
 
 const main = async () => {
   const doFetch = process.argv.includes("--fetch");
   const doApply = process.argv.includes("--apply");
+  const maxApply = Number(argValue("max-apply")) || DEFAULT_MAX_APPLY;
+  const now = Date.now();
+  const today = new Date(now).toISOString().slice(0, 10);
 
-  const prices = await rest(
-    "estimation_prices?select=id,price_type,ref_id,price,currency,effective_date,notes,price_source,is_active&price_type=eq.material&is_active=eq.true&limit=5000",
+  const prices = await restAll(
+    "estimation_prices?select=id,price_type,ref_id,price,currency,market,effective_date,notes,price_source,is_active&price_type=eq.material&is_active=eq.true",
   );
-  const materials = await rest("estimation_materials?select=id,slug,name,category&is_active=eq.true&limit=2000");
+  const materials = await restAll("estimation_materials?select=id,slug,name,category&is_active=eq.true");
   const byId = new Map(materials.map((m) => [m.id, m]));
-
-  const byCurrency = {};
-  for (const row of prices) {
-    const market = Object.entries(MARKET_CURRENCY).find(([, cur]) => cur === row.currency)?.[0] || row.currency;
-    byCurrency[market] ??= { total: 0, local_verified: 0, fx_reference: 0, stale: 0 };
-    byCurrency[market].total += 1;
-    const age = daysAgo(row.effective_date || "1970-01-01");
-    if (isFxReference(row.notes, row.price_source)) byCurrency[market].fx_reference += 1;
-    else if (age > MAX_AGE_DAYS) byCurrency[market].stale += 1;
-    else byCurrency[market].local_verified += 1;
-  }
+  const bySlug = new Map(materials.map((m) => [m.slug, m]));
+  const current = currentPriceIndex(prices);
+  const byMarket = summariseMarkets(prices, now);
 
   const sourcesDoc = JSON.parse(fs.readFileSync(path.join(HERE, "sources.json"), "utf8"));
   const sources = (sourcesDoc.sources || []).filter((s) => s.url && s.active !== false);
-
-  const fetched = [];
-  if (doFetch) {
-    for (const source of sources) {
-      try {
-        const res = await fetch(source.url, { headers: { "User-Agent": "FRELUX price-intel (weekly)" } });
-        const html = await res.text();
-        const match = html.match(source.pattern ? new RegExp(source.pattern) : /"price"\s*:\s*"?([0-9.]+)/i);
-        const value = match ? Number(match[1]) : null;
-        if (!value || !Number.isFinite(value)) {
-          fetched.push({ ...source, status: "unparsed" });
-          continue;
-        }
-        const current = prices.find((p) => p.ref_id === source.ref_id && p.currency === source.currency);
-        const drift = current ? Math.abs(value - current.price) / current.price : 0;
-        const withinBand = drift <= SANE_BAND;
-        fetched.push({
-          ...source,
-          fetched_price: value,
-          current_price: current?.price ?? null,
-          drift: Number(drift.toFixed(3)),
-          status: withinBand ? "candidate" : "out_of_band",
-        });
-      } catch (error) {
-        fetched.push({ ...source, status: "fetch_failed", error: String(error).slice(0, 160) });
-      }
-    }
-  }
-
-
-  // Catalogue feeds: a registered retailer product list, matched to the price
-  // book by the rules above. This is the wiring that lets a weekly run find
-  // prices without a hand-written product URL per material.
-  const catalogues = (sourcesDoc.catalogues || []).filter(
-    (c) => c.url && c.active !== false,
-  );
-  const catalogueReport = [];
+  const catalogues = (sourcesDoc.catalogues || []).filter((c) => c.url && c.active !== false);
   // Only a URL the registry has probed may become a price. Registration in
   // sources.json says where to look; verified-sources.json says where looking
   // produced real building products in the market's own currency.
   const verifiedRegistry = loadVerifiedCatalogueUrls(HERE);
-  const verifiedCount = catalogues.filter((c) =>
-    isVerifiedCatalogueUrl(c.url, verifiedRegistry),
-  ).length;
+  const verifiedCount = catalogues.filter((c) => isVerifiedCatalogueUrl(c.url, verifiedRegistry)).length;
+
+  let fetched = [];
+  const catalogueReport = [];
+
   if (doFetch) {
+    // Per-SKU sources: one product page, one material.
+    for (const source of sources) {
+      const market = source.market || marketOf({ currency: source.currency });
+      const row = current.get(`${source.ref_id}|${market}`);
+      try {
+        const res = await fetchWithRetry(source.url, { headers: { "User-Agent": USER_AGENT } });
+        const html = await res.text();
+        const match = html.match(source.pattern ? new RegExp(source.pattern) : /"price"\s*:\s*"?([0-9.]+)/i);
+        const value = match ? Number(match[1]) : NaN;
+        const { status, drift } = evaluatePrice(value, row?.price);
+        fetched.push({
+          ref_id: source.ref_id,
+          material: byId.get(source.ref_id)?.slug ?? null,
+          market,
+          retailer: source.retailer,
+          url: source.url,
+          product: source.product || source.retailer,
+          currency: source.currency,
+          fetched_price: Number.isFinite(value) ? value : null,
+          current_price: row?.price ?? null,
+          current_id: row?.id ?? null,
+          drift: drift === null ? null : Number(drift.toFixed(3)),
+          source_kind: "product",
+          source_verified: isVerifiedCatalogueUrl(source.url, verifiedRegistry),
+          status,
+        });
+      } catch (error) {
+        fetched.push({ ...source, market, status: "fetch_failed", error: String(error).slice(0, 160) });
+      }
+    }
+
+    // Catalogue feeds: a retailer product list, matched to the book.
     for (const catalogue of catalogues) {
       const currency = catalogue.currency || MARKET_CURRENCY[catalogue.market];
       const verified = isVerifiedCatalogueUrl(catalogue.url, verifiedRegistry);
@@ -155,6 +293,7 @@ const main = async () => {
         url: catalogue.url,
         currency,
         verified,
+        pages: 0,
         products_seen: 0,
         matched: 0,
         candidates: 0,
@@ -162,27 +301,21 @@ const main = async () => {
       };
       if (!verified) {
         // Readable but unvouched: skipped rather than trusted, because a feed
-        // that has not been probed may be another market's shop or another
-        // market's currency.
+        // that has not been probed may be another market's shop or currency.
         entry.status = "unverified_source";
         catalogueReport.push(entry);
         continue;
       }
       try {
-        const res = await fetch(catalogue.url, {
-          headers: {
-            "User-Agent": "FRELUX price-intel (weekly)",
-            Accept: "application/json",
-          },
-        });
-        if (!res.ok) {
-          entry.status = `http_${res.status}`;
+        const { status, products: raw, pages } = await fetchCatalogue(catalogue);
+        entry.status = status;
+        entry.pages = pages;
+        const products = raw.filter((p) => p.name && Number.isFinite(p.price) && p.price > 0);
+        entry.products_seen = products.length;
+        if (status !== "fetched") {
           catalogueReport.push(entry);
           continue;
         }
-        const products = parseCatalogue(catalogue.platform, await res.json())
-          .filter((p) => p.name && Number.isFinite(p.price) && p.price > 0);
-        entry.products_seen = products.length;
         if (!products.length) {
           // A feed that answers 200 but publishes every price as "0" is not a
           // price source. Saying so beats reporting a silent zero.
@@ -191,38 +324,36 @@ const main = async () => {
           continue;
         }
 
-        // Targets are the market's own priced rows plus the generic benchmark
-        // materials, which carry no price yet. A benchmark match becomes the
-        // first price for that material in that market, so the rate always has
-        // a retailer page behind it.
-        const marketPrices = prices.filter((p) => p.currency === currency);
-        const benchmarkTargets = (sourcesDoc.benchmarks || [])
-          .map((slug) => materials.find((m) => m.slug === slug))
-          .filter(Boolean)
-          .map((m) => ({
-            ref_id: m.id,
-            price: null,
-            currency,
-            name: m.name,
-            benchmark: true,
-          }));
-        for (const row of [...marketPrices, ...benchmarkTargets]) {
-          const material = byId.get(row.ref_id);
+        // Targets: the market's own priced materials plus the generic
+        // benchmark materials. A benchmark with no price yet becomes a
+        // first_price, so the seeded rate always has a retailer page behind it.
+        const targets = new Map();
+        for (const row of current.values()) {
+          if (marketOf(row) === catalogue.market && row.currency === currency) {
+            targets.set(row.ref_id, { row, benchmark: false });
+          }
+        }
+        for (const slug of sourcesDoc.benchmarks || []) {
+          const m = bySlug.get(slug);
+          if (m && !targets.has(m.id)) targets.set(m.id, { row: null, benchmark: true });
+          else if (m) targets.get(m.id).benchmark = true;
+        }
+
+        for (const [refId, { row, benchmark }] of targets) {
+          const material = byId.get(refId);
           if (!material) continue;
           let best = null;
           for (const product of products) {
-            const { score, reason } = scoreMatch(material.name, product.name, {
-              benchmark: Boolean(row.benchmark),
-            });
+            const { score, reason } = scoreMatch(material.name, product.name, { benchmark });
             if (score > (best?.score ?? 0)) best = { ...product, score, reason };
           }
-          if (!best || best.score < 0.8) continue;
+          if (!best || best.score < MIN_MATCH_SCORE) continue;
           entry.matched += 1;
-          const drift = Math.abs(best.price - row.price) / row.price;
-          const withinBand = drift <= SANE_BAND;
-          if (withinBand) entry.candidates += 1;
+          const fetchedPrice = Number(best.price.toFixed(2));
+          const { status: verdict, drift } = evaluatePrice(fetchedPrice, row?.price);
+          if (verdict === "candidate" || verdict === "first_price") entry.candidates += 1;
           fetched.push({
-            ref_id: row.ref_id,
+            ref_id: refId,
             material: material.slug,
             market: catalogue.market,
             retailer: catalogue.retailer,
@@ -230,12 +361,13 @@ const main = async () => {
             product: best.name,
             match_score: best.score,
             currency,
-            fetched_price: Number(best.price.toFixed(2)),
-            current_price: row.price,
-            drift: Number(drift.toFixed(3)),
+            fetched_price: fetchedPrice,
+            current_price: row?.price ?? null,
+            current_id: row?.id ?? null,
+            drift: drift === null ? null : Number(drift.toFixed(3)),
             source_kind: "catalogue",
             source_verified: true,
-            status: withinBand ? "candidate" : "out_of_band",
+            status: verdict,
           });
         }
       } catch (error) {
@@ -246,103 +378,77 @@ const main = async () => {
     }
   }
 
+  fetched = resolveDuplicates(fetched);
+  const plan = planWrites(fetched, { maxApply });
+  fetched = plan.rows;
+
+  const apply = { requested: doApply, performed: false, reason: null, max_apply: maxApply };
+  if (doApply) {
+    if (!WRITE_KEY) {
+      apply.reason = "no service-role key available: cannot write prices";
+    } else if (!plan.writes.length && !plan.confirms.length) {
+      apply.reason = "no validated candidates from a verified source";
+    } else {
+      const result = await applyPlan(plan, today);
+      Object.assign(apply, result, { performed: result.written + result.confirmed > 0 });
+      if (result.failures.length) apply.reason = `${result.failures.length} write(s) failed`;
+      // A price that moved silently is the one thing a buyer cannot forgive,
+      // so the strip announces real changes for 48 hours.
+      if (result.written > 0) apply.notice = "pending";
+    }
+  }
+
+  const counts = {};
+  for (const row of fetched) counts[row.status] = (counts[row.status] || 0) + 1;
+
   const report = {
-    generated_at: new Date().toISOString(),
+    generated_at: new Date(now).toISOString(),
     material_prices_active: prices.length,
     materials_active: materials.length,
     max_age_days: MAX_AGE_DAYS,
-    by_market: byCurrency,
+    by_market: Object.fromEntries(Object.entries(byMarket).sort(([a], [b]) => a.localeCompare(b))),
     sources_registered: (sourcesDoc.sources || []).length,
     sources_usable: sources.length,
     catalogues_registered: catalogues.length,
     catalogues_verified: verifiedCount,
     catalogues: catalogueReport,
+    outcomes: counts,
     fetched,
-    apply: { requested: doApply, performed: false, reason: null },
+    apply,
   };
 
-  if (doApply) {
-    if (!WRITE_KEY) {
-      report.apply.reason = "no service-role key available: cannot write prices";
-    } else if (!fetched.some((f) => f.status === "candidate")) {
-      report.apply.reason = "no validated candidates to apply";
-    } else {
-      const now = new Date().toISOString().slice(0, 10);
-      const applicable = fetched.filter(
-        (f) => f.status === "candidate" && f.source_verified === true,
-      );
-      if (applicable.length === 0) {
-        report.apply.reason = "no candidate came from a verified source";
-      }
-      for (const candidate of applicable) {
-        await fetch(`${URL_BASE}/rest/v1/estimation_prices`, {
-          method: "POST",
-          headers: {
-            apikey: WRITE_KEY,
-            Authorization: `Bearer ${WRITE_KEY}`,
-            "Content-Type": "application/json",
-            Prefer: "return=minimal",
-          },
-          body: JSON.stringify({
-            price_type: "material",
-            ref_id: candidate.ref_id,
-            price: candidate.fetched_price,
-            currency: candidate.currency,
-            effective_date: now,
-            notes: `Weekly price-intel scan ${now}: ${candidate.retailer} ${candidate.url} (was ${candidate.current_price}).`,
-            price_source: `Weekly auto-scan ${now}: ${candidate.retailer}, ${candidate.url}, read live.`,
-            is_active: true,
-          }),
-        });
-      }
-      report.apply.performed = true;
-      // A price that moved silently is the one thing a buyer cannot forgive, so
-      // the strip announces it for 48 hours without anyone retyping it.
-      const notice = spawnSync(
-        process.execPath,
-        [
-          path.join(ROOT, "node_modules/tsx/dist/cli.mjs"),
-          "--tsconfig",
-          path.join(ROOT, "tsconfig.app.json"),
-          path.join(HERE, "publish-notice.ts"),
-        ],
-        { stdio: "inherit", cwd: ROOT },
-      );
-      report.apply.notice =
-        notice.status === 0 ? "published" : `publish failed (${notice.status})`;
-    }
-  }
+  const outDir = path.join(ROOT, "data/price-scan");
+  fs.mkdirSync(outDir, { recursive: true });
+  const writeReport = () => {
+    const json = JSON.stringify(report, null, 2) + "\n";
+    fs.writeFileSync(path.join(outDir, `report-${today}.json`), json);
+    fs.writeFileSync(path.join(outDir, "latest.json"), json);
+  };
+  writeReport();
 
-  const stamp = new Date().toISOString().slice(0, 10);
-  fs.mkdirSync(path.join(ROOT, "data/price-scan"), { recursive: true });
-  fs.writeFileSync(path.join(ROOT, `data/price-scan/report-${stamp}.json`), JSON.stringify(report, null, 2));
-  fs.writeFileSync(path.join(ROOT, "data/price-scan/latest.json"), JSON.stringify(report, null, 2));
+  if (apply.notice === "pending") {
+    const notice = spawnSync(
+      process.execPath,
+      [
+        path.join(ROOT, "node_modules/tsx/dist/cli.mjs"),
+        "--tsconfig",
+        path.join(ROOT, "tsconfig.app.json"),
+        path.join(HERE, "publish-notice.ts"),
+      ],
+      { stdio: "inherit", cwd: ROOT },
+    );
+    apply.notice = notice.status === 0 ? "published" : `publish failed (${notice.status})`;
+    writeReport();
+  }
 
   // Publish the market verification verdict for the UI gate. Counts only: no
   // prices leave this file, so it is safe to ship in the bundle.
-  const verification = {
-    scanned_at: report.generated_at,
-    max_age_days: MAX_AGE_DAYS,
-    markets: Object.fromEntries(
-      Object.entries(byCurrency).map(([market, c]) => [
-        market,
-        {
-          total: c.total,
-          local_verified: c.local_verified,
-          fx_reference: c.fx_reference,
-          stale: c.stale,
-          // A market is verified only when its prices are its own and fresh.
-          verified: c.total >= 3 && c.fx_reference / c.total < 0.25 && c.stale / c.total < 0.25,
-        },
-      ]),
-    ),
-  };
   fs.writeFileSync(
     path.join(ROOT, "src/lib/international/price-verification.json"),
-    JSON.stringify(verification, null, 2) + "\n",
+    JSON.stringify(verificationVerdict(byMarket, report.generated_at), null, 2) + "\n",
   );
 
-  const rows = Object.entries(byCurrency).sort((a, b) => b[1].total - a[1].total);
+  const rows = Object.entries(byMarket).sort((a, b) => b[1].total - a[1].total);
   console.log(`prices active: ${prices.length}, materials: ${materials.length}`);
   console.log("market  total  local  fx_ref  stale");
   for (const [market, c] of rows) {
@@ -350,9 +456,18 @@ const main = async () => {
       `${market.padEnd(5)} ${String(c.total).padStart(6)} ${String(c.local_verified).padStart(6)} ${String(c.fx_reference).padStart(7)} ${String(c.stale).padStart(6)}`,
     );
   }
-  console.log(`sources registered: ${report.sources_registered}, usable: ${report.sources_usable}`);
-  if (report.apply.reason) console.log(`apply: ${report.apply.reason}`);
-  console.log(`report: data/price-scan/report-${stamp}.json`);
+  console.log(`catalogues: ${catalogues.length} registered, ${verifiedCount} verified`);
+  console.log(`outcomes: ${JSON.stringify(counts)}`);
+  if (doApply) {
+    console.log(
+      `apply: written ${apply.written ?? 0}, retired ${apply.retired ?? 0}, confirmed ${apply.confirmed ?? 0}${apply.reason ? ` (${apply.reason})` : ""}`,
+    );
+  }
+  console.log(`report: data/price-scan/report-${today}.json`);
+
+  // A failed write must fail the run, so the workflow shows red instead of
+  // committing a report that claims the book was updated.
+  if (apply.failures?.length) process.exitCode = 1;
 };
 
 main().catch((error) => {
