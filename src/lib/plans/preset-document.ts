@@ -159,6 +159,15 @@ export const GRID_TOLERANCE_M = 0.01;
 /** Largest single dimension, so a typo cannot produce an absurd building. */
 export const PRESET_MAX_ROOM_M = 30;
 /**
+ * Most a plan file may hold. A file is read into the board in one go and
+ * missing floors are copied up from the one below, so a file claiming a
+ * million storeys used to keep the page busy until the browser gave up. These
+ * are far beyond any house or block of flats the studio draws.
+ */
+export const PRESET_MAX_FLOORS = 60;
+export const PRESET_MAX_ROOMS = 600;
+export const PRESET_MAX_OPENINGS_PER_ROOM = 60;
+/**
  * The ceiling range a typed height is held to. 2 m is the lowest a room is
  * drawn at here; 20 m covers a warehouse or hall. A cleared field used to store
  * a 0 m ceiling.
@@ -2981,7 +2990,20 @@ export function parsePreset(raw: string): PresetDocument | null {
   const candidate = parsed as Partial<PresetDocument>;
   if (typeof candidate.name !== "string") return null;
   if (!Array.isArray(candidate.rooms)) return null;
+  if (candidate.rooms.length > PRESET_MAX_ROOMS) return null;
+  if (
+    Number.isFinite(candidate.storeys) &&
+    (candidate.storeys as number) > PRESET_MAX_FLOORS
+  )
+    return null;
   const rooms: PresetRoom[] = [];
+  /**
+   * Ids already handed out. A file with two rooms (or two openings) under one
+   * id made editing one change both and deleting one remove several, so a
+   * repeat is given a fresh id here.
+   */
+  const usedRoomIds = new Set<string>();
+  const usedOpeningIds = new Set<string>();
   /** Rooms that arrived with counts alone, which is where a position is safe. */
   const seedable = new Set<string>();
   for (const entry of candidate.rooms as Array<Partial<PresetRoom>>) {
@@ -2993,14 +3015,52 @@ export function parsePreset(raw: string): PresetDocument | null {
       !Number.isFinite(entry.h)
     )
       return null;
+    if (
+      Number.isFinite(entry.floor) &&
+      (entry.floor as number) >= PRESET_MAX_FLOORS
+    )
+      return null;
+    if (
+      Array.isArray(entry.openings) &&
+      entry.openings.length > PRESET_MAX_OPENINGS_PER_ROOM
+    )
+      return null;
+    let roomId =
+      typeof entry.id === "string" && entry.id ? entry.id : nextRoomId();
+    while (usedRoomIds.has(roomId)) roomId = nextRoomId();
+    usedRoomIds.add(roomId);
+    const size = {
+      w: snapToGrid(entry.w as number),
+      h: snapToGrid(entry.h as number),
+    };
+    const openings = parseOpenings(entry.openings)
+      // A door or window has to be on its wall: one that starts before the
+      // wall does or runs past its end was carried into the schedule and the
+      // costing as though it fitted.
+      .filter(
+        (opening) =>
+          opening.offsetMm >= 0 &&
+          opening.offsetMm + opening.widthMm <=
+            wallLengthM(size, opening.wall) * 1000 + 0.5,
+      )
+      .map((opening) => {
+        let openingId = opening.id;
+        while (usedOpeningIds.has(openingId)) {
+          openingId = nextRoomId("opening");
+        }
+        usedOpeningIds.add(openingId);
+        return openingId === opening.id
+          ? opening
+          : { ...opening, id: openingId };
+      });
     rooms.push({
-      id: typeof entry.id === "string" ? entry.id : nextRoomId(),
+      id: roomId,
       name: entry.name,
       spaceType: (entry.spaceType as SpaceType) ?? "other",
       x: snapToGrid(entry.x as number),
       y: snapToGrid(entry.y as number),
-      w: snapToGrid(entry.w as number),
-      h: snapToGrid(entry.h as number),
+      w: size.w,
+      h: size.h,
       ceilingM: Number.isFinite(entry.ceilingM)
         ? (entry.ceilingM as number)
         : 3,
@@ -3015,7 +3075,7 @@ export function parsePreset(raw: string): PresetDocument | null {
         Number.isFinite(entry.floor) && (entry.floor as number) >= 0
           ? Math.trunc(entry.floor as number)
           : 0,
-      openings: parseOpenings(entry.openings),
+      openings,
     });
     const added = rooms[rooms.length - 1];
     if (!Array.isArray(entry.openings) || entry.openings.length === 0) {
@@ -3118,6 +3178,9 @@ function parseOpenings(raw: unknown): PresetOpening[] {
     )
       continue;
     if (!Number.isFinite(entry.widthMm) || !Number.isFinite(entry.heightMm))
+      continue;
+    // A door or window with no width or height is not one.
+    if ((entry.widthMm as number) <= 0 || (entry.heightMm as number) <= 0)
       continue;
     openings.push({
       id: typeof entry.id === "string" ? entry.id : nextRoomId("opening"),

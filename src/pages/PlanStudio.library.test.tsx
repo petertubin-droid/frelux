@@ -53,8 +53,12 @@ const saved: PresetDocument = {
 };
 
 const saveAccountPreset = vi.fn(
-  async (_userId: string, document: PresetDocument) => ({
-    id: "preset-new",
+  async (
+    _userId: string,
+    document: PresetDocument,
+    existingId?: string | null,
+  ) => ({
+    id: existingId ?? "preset-new",
     name: document.name,
     description: "",
     typeKey: null,
@@ -79,8 +83,11 @@ vi.mock("@/lib/plans/preset-library", () => ({
       updatedAt: "2026-12-08T09:00:00.000Z",
     },
   ],
-  saveAccountPreset: (userId: string, document: PresetDocument) =>
-    saveAccountPreset(userId, document),
+  saveAccountPreset: (
+    userId: string,
+    document: PresetDocument,
+    existingId?: string | null,
+  ) => saveAccountPreset(userId, document, existingId),
   deleteAccountPreset: () => deleteAccountPreset(),
 }));
 
@@ -138,5 +145,82 @@ describe("Plan Studio: the account library", () => {
     await waitFor(() =>
       expect(screen.queryByText("Account duplex")).toBeNull(),
     );
+  });
+
+  const importFile = (document: PresetDocument) => {
+    const input = screen.getByLabelText(
+      "Import a preset JSON file",
+    ) as HTMLInputElement;
+    const file = new File([JSON.stringify(document)], "other.json", {
+      type: "application/json",
+    });
+    fireEvent.change(input, { target: { files: [file] } });
+  };
+
+  // Regression: opening an account plan and then importing a file made the
+  // next save overwrite the account plan with the imported drawing.
+  it("forgets the open account preset when another drawing is imported", async () => {
+    renderStudio();
+    fireEvent.click(await screen.findByText("Account duplex"));
+    expect(
+      screen.getByRole("button", { name: /Update in library/ }),
+    ).toBeDefined();
+    importFile({ ...saved, name: "Imported bungalow" });
+    await screen.findByText(/Imported "Imported bungalow"/);
+    fireEvent.click(screen.getByRole("button", { name: /Save to library/ }));
+    await waitFor(() => expect(saveAccountPreset).toHaveBeenCalled());
+    // A new preset, not an update of preset-1.
+    expect(saveAccountPreset.mock.calls[0][2]).toBeNull();
+  });
+
+  // Regression: a save that came back after a different drawing was loaded
+  // linked itself to that drawing, so the next save overwrote the first plan.
+  it("does not link a late save to a drawing loaded while it ran", async () => {
+    let finish: (() => void) | null = null;
+    saveAccountPreset.mockImplementationOnce(
+      (_userId, document) =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              id: "preset-late",
+              name: document.name,
+              description: "",
+              typeKey: null,
+              floors: 1,
+              document,
+              updatedAt: new Date().toISOString(),
+            });
+        }),
+    );
+    renderStudio();
+    await screen.findByText("Account duplex");
+    fireEvent.click(screen.getByRole("button", { name: /Add room/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Save to library/ }));
+    await waitFor(() => expect(finish).not.toBeNull());
+    importFile({ ...saved, name: "Second plan" });
+    await screen.findByText(/Imported "Second plan"/);
+    finish!();
+    // Wait for the save to land before reading the button.
+    expect(await screen.findByText(/Saved ".*" to your library\./)).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: /Save to library/ }),
+    ).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Update in library/ })).toBeNull();
+  });
+
+  // Regression: a file the browser could not read left the visitor with no
+  // message at all.
+  it("says so when an imported file cannot be read", async () => {
+    renderStudio();
+    await screen.findByText("Account duplex");
+    const input = screen.getByLabelText(
+      "Import a preset JSON file",
+    ) as HTMLInputElement;
+    const broken = new File(["{}"], "broken.json");
+    Object.defineProperty(broken, "text", {
+      value: () => Promise.reject(new Error("unreadable")),
+    });
+    fireEvent.change(input, { target: { files: [broken] } });
+    expect(await screen.findByText(/Import failed/)).toBeDefined();
   });
 });

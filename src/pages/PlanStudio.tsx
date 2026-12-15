@@ -488,6 +488,15 @@ export default function PlanStudio() {
   const { user } = useAuthSafe();
   const [accountPresets, setAccountPresets] = useState<AccountPreset[]>([]);
   const [accountPresetId, setAccountPresetId] = useState<string | null>(null);
+  /**
+   * Which drawing is on the board, counted up every time a different one is
+   * loaded (a file, a template, a saved plan, a catalogue plan). The account
+   * preset a save will update belongs to one drawing only: loading another
+   * forgets it, and a save that finishes after another drawing was loaded does
+   * not link itself to that one. Without this, opening an account plan and then
+   * importing a file made the next save overwrite the account plan.
+   */
+  const drawingGeneration = useRef(0);
 
   const [accountBusy, setAccountBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -544,6 +553,25 @@ export default function PlanStudio() {
    * only the document from before the drag goes into the undo history, so one
    * undo returns the room to where it was picked up.
    */
+  /**
+   * Put a different drawing on the board. Everything that pointed into the old
+   * one is let go: the account preset it was saved as, and any room, opening,
+   * wall or furniture selection.
+   */
+  const loadDrawing = useCallback(
+    (next: PresetDocument, label = "open plan") => {
+      drawingGeneration.current += 1;
+      setAccountPresetId(null);
+      commit(next, undefined, label);
+      setSelectedId(null);
+      setSelectedOpeningId(null);
+      setSelectedWallId(null);
+      setSelectedFurnitureId(null);
+      setFloor(0);
+    },
+    [commit],
+  );
+
   const dragLabel = useRef("drag");
   const startLiveEdit = useCallback(() => {
     dispatchHistory({ type: "beginLive" });
@@ -578,21 +606,38 @@ export default function PlanStudio() {
     const plan = resolvePlanFromQuery(queryTypeKey, queryPlanId, marketCode);
     if (!plan) return;
     seededFromQuery.current = key;
-    commit(documentFromPlan(plan));
-    setSelectedId(null);
+    loadDrawing(documentFromPlan(plan));
     setStatus(`Opened ${plan.name}.`);
-  }, [queryPlanId, queryTypeKey, marketCode, commit]);
+  }, [queryPlanId, queryTypeKey, marketCode, loadDrawing]);
 
   // A plan read on the OCR page arrives here, once, and opens on the board.
   useEffect(() => {
     const staged = takeOcrDocument();
     if (!staged) return;
-    commit(staged);
-    setSelectedId(null);
+    loadDrawing(staged);
     setStatus(
       `Opened ${staged.rooms.length} room${staged.rooms.length === 1 ? "" : "s"} read from your drawing. Place the doors and windows, then measure.`,
     );
-  }, [commit]);
+  }, [loadDrawing]);
+
+  /**
+   * Furniture and hand-drawn walls belong to one floor. Changing floor used to
+   * leave a piece of furniture selected, with its size controls still on screen
+   * for a floor the board was no longer drawing.
+   */
+  useEffect(() => {
+    setSelectedFurnitureId(null);
+    setSelectedWallId(null);
+  }, [floor]);
+
+  /**
+   * A room chosen from anywhere (the board, the drawer, the room list) takes
+   * the keyboard. A hand-drawn wall chosen earlier used to keep it, so the
+   * arrow keys moved that wall instead of the room just picked.
+   */
+  useEffect(() => {
+    if (selectedId) setSelectedWallId(null);
+  }, [selectedId]);
 
   const undo = useCallback(() => dispatchHistory({ type: "undo" }), []);
   const redo = useCallback(() => dispatchHistory({ type: "redo" }), []);
@@ -946,7 +991,13 @@ export default function PlanStudio() {
   };
 
   const importJson = async (file: File) => {
-    const text = await file.text();
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      setStatus("Import failed: the file could not be read. Try again.");
+      return;
+    }
     const parsed = parsePreset(text);
     if (!parsed) {
       setStatus(
@@ -954,8 +1005,7 @@ export default function PlanStudio() {
       );
       return;
     }
-    commit(parsed);
-    setSelectedId(null);
+    loadDrawing(parsed, "import");
     setStatus(`Imported "${parsed.name}".`);
   };
 
@@ -963,8 +1013,7 @@ export default function PlanStudio() {
     const type = BUILDING_TYPE_CATALOGUE.find((entry) => entry.key === typeKey);
     if (!type) return;
     const plan = buildPlanSpecifications(type, marketCode)[0];
-    commit(documentFromPlan(plan));
-    setSelectedId(null);
+    loadDrawing(documentFromPlan(plan));
     setStatus(`Started from ${type.label}, ${plan.name}.`);
   };
 
@@ -4017,13 +4066,22 @@ export default function PlanStudio() {
                         disabled={accountBusy || document.rooms.length === 0}
                         onClick={async () => {
                           setAccountBusy(true);
+                          // The drawing this save is for. If another drawing
+                          // is loaded before the save comes back, the saved
+                          // preset is not linked to it, so the next save
+                          // cannot overwrite this one with a different plan.
+                          const savingGeneration = drawingGeneration.current;
                           try {
                             const saved = await saveAccountPreset(
                               user.id,
                               document,
                               accountPresetId,
                             );
-                            setAccountPresetId(saved.id);
+                            if (
+                              drawingGeneration.current === savingGeneration
+                            ) {
+                              setAccountPresetId(saved.id);
+                            }
                             setAccountPresets((entries) => [
                               saved,
                               ...entries.filter(
@@ -4077,11 +4135,8 @@ export default function PlanStudio() {
                             <button
                               type="button"
                               onClick={() => {
-                                commit(entry.document);
+                                loadDrawing(entry.document);
                                 setAccountPresetId(entry.id);
-                                setSelectedId(null);
-                                setSelectedOpeningId(null);
-                                setFloor(0);
                                 setStatus(
                                   `Opened "${entry.name}" from your library.`,
                                 );
@@ -4147,8 +4202,7 @@ export default function PlanStudio() {
                         <button
                           type="button"
                           onClick={() => {
-                            commit(entry.document);
-                            setSelectedId(null);
+                            loadDrawing(entry.document);
                             setStatus(`Opened "${entry.name}".`);
                           }}
                           className="text-left hover:text-primary"
