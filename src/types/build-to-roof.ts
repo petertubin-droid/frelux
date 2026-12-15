@@ -181,6 +181,14 @@ export interface BuildToRoofInput {
   blinding_mix_granite?: number;
 
   /**
+   * Mix for the frame (columns, beams, lintels, ring beam), often richer than
+   * the footings, e.g. 1:1.5:3. Left out, the frame uses the concrete mix.
+   */
+  frame_mix_cement?: number;
+  frame_mix_sand?: number;
+  frame_mix_granite?: number;
+
+  /**
    * Cement bag size in kg for this market. Overrides the market default, and
    * is required in a market whose bag size the tool does not know.
    */

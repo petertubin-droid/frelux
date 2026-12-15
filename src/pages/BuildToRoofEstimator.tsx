@@ -90,7 +90,6 @@ import {
   Ruler,
   Hammer,
   FolderOpen,
-  Printer,
   ArrowRight,
   Settings,
   Camera,
@@ -1797,12 +1796,12 @@ export default function BuildToRoofEstimator({
                             step="0.025"
                           />
                         </div>
-                        <div className="mt-4 rounded-xl bg-blue-50 border border-blue-100 p-3 sm:p-4 flex items-start gap-2">
+                        <div className="mt-4 rounded-xl bg-blue-50 border border-blue-100 p-3 sm:p-4 flex items-start gap-2 dark:bg-blue-950/30 dark:border-blue-900">
                           <Info
                             aria-hidden="true"
                             className="w-4 h-4 text-blue-500 mt-0.5 shrink-0"
                           />
-                          <p className="text-xs text-blue-700">
+                          <p className="text-xs text-blue-700 dark:text-blue-300">
                             Enter the total length of all internal partition
                             walls combined. This is used for block and mortar
                             calculations.
@@ -2263,8 +2262,8 @@ export default function BuildToRoofEstimator({
                             title={t("Block Specification")}
                             icon={Settings}
                           >
-                            <div className="col-span-full -mt-2 mb-2 rounded-lg bg-blue-50 border border-blue-100 p-2.5">
-                              <p className="text-xs text-blue-600">
+                            <div className="col-span-full -mt-2 mb-2 rounded-lg bg-blue-50 border border-blue-100 p-2.5 dark:bg-blue-950/30 dark:border-blue-900">
+                              <p className="text-xs text-blue-600 dark:text-blue-400">
                                 <strong>
                                   Common block sizes in your market:
                                 </strong>{" "}
@@ -2368,6 +2367,75 @@ export default function BuildToRoofEstimator({
                               mix, not a structural specification. Use the mix
                               specified by your engineer's design).
                             </p>
+                            <div className="mt-4 space-y-2">
+                              <p className="text-xs font-semibold text-foreground">
+                                {t("Blinding mix (lean)")}
+                              </p>
+                              <div className="grid grid-cols-3 gap-4">
+                                {(
+                                  [
+                                    ["blinding_mix_cement", "Cement", 1],
+                                    ["blinding_mix_sand", "Sand", 3],
+                                    ["blinding_mix_granite", "Granite", 6],
+                                  ] as const
+                                ).map(([key, label, fallback]) => (
+                                  <Field
+                                    key={key}
+                                    label={`Blinding ${label.toLowerCase()} (parts)`}
+                                    value={input[key] ?? fallback}
+                                    onChange={(v) =>
+                                      update(key, parseFloat(v) || 0)
+                                    }
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                            <div className="mt-4 space-y-2">
+                              <label className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                                <input
+                                  type="checkbox"
+                                  data-testid="btr-frame-mix-toggle"
+                                  checked={input.frame_mix_cement !== undefined}
+                                  onChange={(e) =>
+                                    setInput((prev) => ({
+                                      ...prev,
+                                      frame_mix_cement: e.target.checked
+                                        ? prev.concrete_mix_cement
+                                        : undefined,
+                                      frame_mix_sand: e.target.checked
+                                        ? prev.concrete_mix_sand
+                                        : undefined,
+                                      frame_mix_granite: e.target.checked
+                                        ? prev.concrete_mix_granite
+                                        : undefined,
+                                    }))
+                                  }
+                                />
+                                {t(
+                                  "Separate mix for columns, beams and lintels",
+                                )}
+                              </label>
+                              {input.frame_mix_cement !== undefined && (
+                                <div className="grid grid-cols-3 gap-4">
+                                  {(
+                                    [
+                                      ["frame_mix_cement", "Cement"],
+                                      ["frame_mix_sand", "Sand"],
+                                      ["frame_mix_granite", "Granite"],
+                                    ] as const
+                                  ).map(([key, label]) => (
+                                    <Field
+                                      key={key}
+                                      label={`Frame ${label.toLowerCase()} (parts)`}
+                                      value={input[key] ?? ""}
+                                      onChange={(v) =>
+                                        update(key, parseFloat(v) || 0)
+                                      }
+                                    />
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                           </SectionCard>
                           <SectionCard
                             title={t("Mortar Mix Ratio")}
@@ -2568,14 +2636,14 @@ export default function BuildToRoofEstimator({
                       )}
 
                       <div className="space-y-4">
-                        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-6">
+                        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-6 dark:border-amber-900/60 dark:bg-amber-950/30">
                           <div className="flex items-start gap-3">
                             <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
                             <div>
-                              <h3 className="font-semibold text-amber-900 mb-1">
+                              <h3 className="font-semibold text-amber-900 mb-1 dark:text-amber-100">
                                 {t("Structural Engineering Safety Boundary")}
                               </h3>
-                              <p className="text-sm text-amber-800">
+                              <p className="text-sm text-amber-800 dark:text-amber-200">
                                 FRELUX does NOT design or certify foundation
                                 sizes, column sizes, beam sizes, slab
                                 thicknesses, or reinforcement. If you have an
@@ -2779,7 +2847,7 @@ export default function BuildToRoofEstimator({
                                 No engineer's schedule provided. Structural
                                 concrete quantities will not be calculated. The
                                 estimate will be labeled as{" "}
-                                <span className="font-medium text-amber-600">
+                                <span className="font-medium text-amber-600 dark:text-amber-400">
                                   preliminary
                                 </span>{" "}
                                 for structural items.
@@ -3376,8 +3444,8 @@ export default function BuildToRoofEstimator({
                           title={`Role-Based Daily/Contract Rates (${currencySymbol})`}
                           icon={Users}
                         >
-                          <div className="col-span-full -mt-2 mb-2 rounded-lg bg-blue-50 border border-blue-100 p-2.5">
-                            <p className="text-xs text-blue-600">
+                          <div className="col-span-full -mt-2 mb-2 rounded-lg bg-blue-50 border border-blue-100 p-2.5 dark:bg-blue-950/30 dark:border-blue-900">
+                            <p className="text-xs text-blue-600 dark:text-blue-400">
                               <strong>Construction labour roles:</strong>{" "}
                               Foreman, supervisor and contractor are always
                               added. Bricklayer, carpenter and concrete labourer
@@ -3756,14 +3824,14 @@ export default function BuildToRoofEstimator({
 
           {/* Planning & Budgeting Disclaimer */}
           <div className="mx-auto max-w-5xl px-4 sm:px-6 mt-6">
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 p-4">
               <div className="flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <ShieldCheck className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium text-amber-900">
+                  <p className="text-sm font-medium text-amber-900 dark:text-amber-100">
                     {t("Planning & Budgeting Estimate")}
                   </p>
-                  <p className="text-xs text-amber-700 mt-1">
+                  <p className="text-xs text-amber-700 mt-1 dark:text-amber-300">
                     This estimate is for planning and budgeting purposes only.
                     Actual requirements and costs may vary depending on
                     location, current material prices, building design, site
@@ -3801,9 +3869,11 @@ function EstimateResult({
   const transportation = useTransportation("build-to-roof");
   const transportRow = transportationRow(transportation.choice, formatCurrency);
   const confidenceColors: Record<string, string> = {
-    high: "bg-green-50 text-green-700 border-green-200",
-    moderate: "bg-amber-50 text-amber-700 border-amber-200",
-    preliminary: "bg-orange-50 text-orange-700 border-orange-200",
+    high: "bg-green-50 text-green-700 border-green-200 dark:bg-green-950/30 dark:text-green-300 dark:border-green-900/60",
+    moderate:
+      "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-900/60",
+    preliminary:
+      "bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/30 dark:text-orange-300 dark:border-orange-900/60",
   };
 
   // Printable professional quote, worldwide-currency formatted.
@@ -4286,7 +4356,7 @@ function EstimateResult({
                     </div>
                     <p className="text-xs text-muted-foreground">{q.formula}</p>
                     {q.wastage_percent > 0 && (
-                      <p className="text-xs text-amber-600 mt-1">
+                      <p className="text-xs text-amber-600 mt-1 dark:text-amber-400">
                         +{q.wastage_percent}% wastage →{" "}
                         {formatNumber(q.final_quantity)} {q.unit}
                       </p>
@@ -4415,7 +4485,7 @@ function EstimateResult({
           style={{ animationDelay: "0.28s" }}
         >
           <h3 className="font-semibold text-foreground flex items-center gap-2 mb-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950/30">
               <Info aria-hidden="true" className="w-4 h-4 text-blue-500" />
             </div>
             {t("Assumptions")}
@@ -4437,7 +4507,7 @@ function EstimateResult({
           style={{ animationDelay: "0.32s" }}
         >
           <h3 className="font-semibold text-foreground flex items-center gap-2 mb-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/30">
               <AlertTriangle className="w-4 h-4 text-amber-500" />
             </div>
             {t("Limitations & Missing Info")}
@@ -4455,7 +4525,7 @@ function EstimateResult({
             {result.missing_info.map((m, i) => (
               <li
                 key={`m${i}`}
-                className="text-sm text-amber-700 flex items-start gap-2"
+                className="text-sm text-amber-700 flex items-start gap-2 dark:text-amber-300"
               >
                 <Info
                   aria-hidden="true"
@@ -4470,13 +4540,13 @@ function EstimateResult({
 
       {/* Premium Price Info with Freshness Indicator */}
       <div
-        className={`rounded-2xl border p-4 sm:p-6 animate-card-reveal ${result.price_stale ? "border-amber-300 bg-gradient-to-r from-amber-50 to-amber-50/30" : "border-border bg-gradient-to-r from-muted/50 to-muted/50/30"}`}
+        className={`rounded-2xl border p-4 sm:p-6 animate-card-reveal ${result.price_stale ? "border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30" : "border-border bg-muted/40"}`}
         style={{ animationDelay: "0.36s" }}
       >
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-2">
             <div
-              className={`flex h-8 w-8 items-center justify-center rounded-lg ${result.price_stale ? "bg-amber-100" : "bg-green-100"}`}
+              className={`flex h-8 w-8 items-center justify-center rounded-lg ${result.price_stale ? "bg-amber-100 dark:bg-amber-900/50" : "bg-green-100 dark:bg-green-900/40"}`}
             >
               {result.price_stale ? (
                 <AlertTriangle className="w-4 h-4 text-amber-500" />
@@ -4507,7 +4577,7 @@ function EstimateResult({
           </span>
         </div>
         {result.price_stale && (
-          <p className="mt-2 text-xs text-amber-700">
+          <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
             Prices are older than 30 days. For accurate estimates, update
             current market prices before procurement.
           </p>
@@ -4605,26 +4675,21 @@ function EstimateResult({
           <span className="hidden sm:inline">{t("Edit Inputs")}</span>
           <span className="sm:hidden">{t("Edit")}</span>
         </Button>
-        <div className="flex items-center gap-2">
-          {engineAccess.canExport && (
-            <Button
-              variant="ghost"
-              onClick={exportQuote}
-              className="inline-flex items-center gap-2 rounded-xl border border-border px-3.5 sm:px-4 py-2.5 text-sm font-medium text-card-foreground hover:bg-muted/50 hover:border-border transition-all active:scale-95"
-            >
-              <Printer className="w-4 h-4" />
-              <span className="hidden sm:inline">{t("Print Estimate")}</span>
-              <span className="sm:hidden">{t("Print")}</span>
-            </Button>
-          )}
-        </div>
       </div>
-      {/* Ad slot, placement "calculator_mid" */}
-      <RecommendedProducts category="roofing" />
-
-      <AdSlot slotKey="calculator_mid" className="mt-8" />
-      {/* Native banner slot, placement "calculator_native" */}
-      <AdSlot slotKey="calculator_native" className="mt-8" />
+      {/* Product suggestions and ads sit after the report, under a label,
+          so they are never read as part of the estimate. */}
+      <section
+        aria-label="Sponsored and suggested products"
+        data-testid="btr-sponsored"
+        className="mt-10 border-t border-border pt-6"
+      >
+        <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          {t("Sponsored and suggested products, not part of your estimate")}
+        </p>
+        <RecommendedProducts category="roofing" />
+        <AdSlot slotKey="calculator_mid" className="mt-8" />
+        <AdSlot slotKey="calculator_native" className="mt-8" />
+      </section>
     </div>
   );
 }

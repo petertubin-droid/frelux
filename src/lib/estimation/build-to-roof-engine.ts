@@ -311,7 +311,11 @@ export function mortarPerM2For(input: {
   block_height: number;
   block_length: number;
 }): number {
-  return mortarPerM2(input.wall_thickness, input.block_length, input.block_height);
+  return mortarPerM2(
+    input.wall_thickness,
+    input.block_length,
+    input.block_height,
+  );
 }
 
 /** Default height of the DPC above finished ground. */
@@ -1400,6 +1404,23 @@ function blindingMix(input: BuildToRoofInput): {
     cement: input.blinding_mix_cement ?? DEFAULT_BLINDING_MIX.cement,
     sand: input.blinding_mix_sand ?? DEFAULT_BLINDING_MIX.sand,
     granite: input.blinding_mix_granite ?? DEFAULT_BLINDING_MIX.granite,
+  };
+}
+
+/**
+ * The frame's own mix when one is entered (all three parts), otherwise the
+ * concrete mix. A half-entered frame mix is refused by validation.
+ */
+export function frameMix(input: BuildToRoofInput): {
+  cement: number;
+  sand: number;
+  granite: number;
+} {
+  if (input.frame_mix_cement === undefined) return mainMix(input);
+  return {
+    cement: input.frame_mix_cement,
+    sand: input.frame_mix_sand ?? input.concrete_mix_sand,
+    granite: input.frame_mix_granite ?? input.concrete_mix_granite,
   };
 }
 
@@ -2620,7 +2641,7 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
     materials,
     "structural",
     totalConcreteVol,
-    mainMix(input),
+    frameMix(input),
     input,
   );
 
@@ -3691,6 +3712,18 @@ export function validateBuildToRoofInput(rawInput: BuildToRoofInput): string[] {
   num("Concrete mix granite part", input.concrete_mix_granite, 0, 20);
   positive("Mortar mix cement part", input.mortar_mix_cement, 20);
   num("Mortar mix sand part", input.mortar_mix_sand, 0, 20);
+  if (input.frame_mix_cement !== undefined)
+    positive("Frame mix cement part", input.frame_mix_cement, 20);
+  if (input.frame_mix_sand !== undefined)
+    num("Frame mix sand part", input.frame_mix_sand, 0, 20);
+  if (input.frame_mix_granite !== undefined)
+    num("Frame mix granite part", input.frame_mix_granite, 0, 20);
+  if (
+    (input.frame_mix_sand !== undefined ||
+      input.frame_mix_granite !== undefined) &&
+    input.frame_mix_cement === undefined
+  )
+    errors.push("Frame mix needs a cement part as well as sand and granite.");
   if (input.blinding_mix_cement !== undefined)
     positive("Blinding mix cement part", input.blinding_mix_cement, 20);
   if (input.blinding_mix_sand !== undefined)
@@ -4004,7 +4037,9 @@ export function calculateBuildToRoof(
     ...typologyAssembly.assumptions,
 
     // Built from the metric values, so feet input never prints feet as metres.
-    `Concrete mix ratio: ${normalized.concrete_mix_cement}:${normalized.concrete_mix_sand}:${normalized.concrete_mix_granite} (cement:sand:granite) for footings, slab and frame`,
+    normalized.frame_mix_cement === undefined
+      ? `Concrete mix ratio: ${normalized.concrete_mix_cement}:${normalized.concrete_mix_sand}:${normalized.concrete_mix_granite} (cement:sand:granite) for footings, slab and frame`
+      : `Concrete mix ratio: ${normalized.concrete_mix_cement}:${normalized.concrete_mix_sand}:${normalized.concrete_mix_granite} (cement:sand:granite) for footings and slab; frame ${frameMix(normalized).cement}:${frameMix(normalized).sand}:${frameMix(normalized).granite}`,
     `Blinding mix ratio: ${blindingMix(normalized).cement}:${blindingMix(normalized).sand}:${blindingMix(normalized).granite}${normalized.blinding_mix_cement === undefined ? " (default lean mix)" : ""}`,
     `Mortar mix ratio: ${normalized.mortar_mix_cement}:${normalized.mortar_mix_sand} (cement:sand)`,
     `Block size: ${normalized.block_length}" × ${normalized.block_height}" × ${normalized.block_width}" (inches)`,
@@ -4393,5 +4428,3 @@ export const DEFAULT_WASTAGE: WastageConfig = {
 };
 
 export const CALCULATOR_TYPE = "build_to_roof";
-
-

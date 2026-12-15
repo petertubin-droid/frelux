@@ -134,4 +134,38 @@ describe("Build-to-Roof screen audit fixes", () => {
     }) as HTMLInputElement;
     expect(after.value).toBe(original);
   });
+
+  it("has one print/export action and keeps ads below the report, labelled", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: /Rates & Pricing/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Generate Summary BOQ/i }),
+    );
+    await screen.findByText(/Export quote \(PDF\)/i);
+    expect(screen.queryByText("Print Estimate")).toBeNull();
+    const sponsored = screen.getByTestId("btr-sponsored");
+    expect(sponsored.textContent).toMatch(/not part of your estimate/);
+    const report = screen.getByText(/total floor area/i);
+    // The sponsored section comes after the report in reading order.
+    expect(
+      report.compareDocumentPosition(sponsored) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("offers a separate frame mix that defaults to the concrete mix", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: /Assemblies/i }));
+    expect(screen.getByLabelText(/Blinding cement \(parts\)/i)).toBeDefined();
+    expect(screen.queryByLabelText(/Frame cement \(parts\)/i)).toBeNull();
+    fireEvent.click(screen.getByTestId("btr-frame-mix-toggle"));
+    const frameCement = screen.getByLabelText(
+      /Frame cement \(parts\)/i,
+    ) as HTMLInputElement;
+    expect(frameCement.value).toBe("1");
+    expect(
+      (screen.getByLabelText(/Frame granite \(parts\)/i) as HTMLInputElement)
+        .value,
+    ).toBe("4");
+  });
 });
