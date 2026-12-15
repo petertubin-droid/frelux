@@ -254,7 +254,12 @@ export interface PriceConfig {
   rebar_25mm_per_length: number; // ₦ per 12m length of 25mm bar
   binding_wire_per_kg: number; // ₦ per kg
   timber_per_m: number; // ₦ per linear meter (2x4 equivalent)
-  roofing_sheet_per_piece: number; // ₦ per sheet
+  roofing_sheet_per_piece: number; // ₦ per sheet (1.5 m² panel basis)
+  /**
+   * Optional long-span price per running metre of 0.9 m cover sheet. When it
+   * is not set, the per-piece panel price is converted through 1.5 m².
+   */
+  roofing_long_span_per_m?: number;
   ridge_cap_per_meter: number; // ₦ per linear meter
   roofing_screws_per_piece: number; // ₦ per screw
   fascia_per_meter: number; // ₦ per linear meter
@@ -297,7 +302,9 @@ export interface LabourConfig {
   bricklayer_per_day: number; // ₦ per day per bricklayer/mason
   bricklayer_days: number; // estimated bricklayer-days for blockwork
   contractor_fee: number; // ₦, lump sum or daily rate × days
-  contractor_fee_type: "daily" | "contract"; // payment mode
+  contractor_fee_type: "daily" | "contract" | "percent"; // payment mode
+  /** When contractor_fee_type is "percent": % of materials plus task labour. */
+  contractor_fee_percent?: number;
   contractor_days: number; // if daily, estimated contractor days
   supervisor_per_day: number; // ₦ per day
   supervisor_days: number; // estimated supervisor days

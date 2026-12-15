@@ -104,6 +104,7 @@ import {
   DEFAULT_PRICES,
   DEFAULT_LABOUR,
   DEFAULT_WASTAGE,
+  roleLabourBreakdown,
 } from "@/lib/estimation/build-to-roof-engine";
 import type {
   WastageConfig,
@@ -3176,10 +3177,12 @@ export default function BuildToRoofEstimator({
                         >
                           <div className="col-span-full -mt-2 mb-2 rounded-lg bg-blue-50 border border-blue-100 p-2.5">
                             <p className="text-xs text-blue-600">
-                              <strong>Construction labour roles:</strong> Set
-                              daily or contract payment rates for each role.
-                              These are added to the labour total alongside
-                              task-based rates.
+                              <strong>Construction labour roles:</strong>{" "}
+                              Foreman, supervisor and contractor are always
+                              added. Bricklayer, carpenter and concrete
+                              labourer days are only added when their
+                              per-block, per-m² or per-m³ rate above is 0, so
+                              the same work is never paid twice.
                             </p>
                           </div>
                           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -3317,11 +3320,14 @@ export default function BuildToRoofEstimator({
                                       update("labour", {
                                         ...input.labour,
                                         contractor_fee_type: e.target.value as
-                                          "daily" | "contract",
+                                          "daily" | "contract" | "percent",
                                       })
                                     }
                                     className="w-full rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/20 transition-all"
                                   >
+                                    <option value="percent">
+                                      {t("Percentage of the work")}
+                                    </option>
                                     <option value="contract">
                                       {t("Lump sum (contract)")}
                                     </option>
@@ -3331,7 +3337,21 @@ export default function BuildToRoofEstimator({
                                   </select>
                                 </div>
                                 {input.labour.contractor_fee_type ===
-                                "contract" ? (
+                                "percent" ? (
+                                  <Field
+                                    label="Contractor fee"
+                                    unit="% of materials + labour"
+                                    value={input.labour.contractor_fee_percent ?? 0}
+                                    onChange={(v) =>
+                                      update("labour", {
+                                        ...input.labour,
+                                        contractor_fee_percent:
+                                          parseFloat(v) || 0,
+                                      })
+                                    }
+                                  />
+                                ) : input.labour.contractor_fee_type ===
+                                  "contract" ? (
                                   <Field
                                     label="Contractor fee (lump sum)"
                                     unit={currencySymbol}
@@ -3374,23 +3394,16 @@ export default function BuildToRoofEstimator({
                           </div>
                           <div className="mt-4 rounded-lg bg-muted/50 border border-border/50 p-3">
                             <p className="text-xs text-muted-foreground">
-                              Role-based total: {currencySymbol}
-                              {(
-                                input.labour.bricklayer_per_day *
-                                  input.labour.bricklayer_days +
-                                input.labour.foreman_per_day *
-                                  input.labour.foreman_days +
-                                input.labour.supervisor_per_day *
-                                  input.labour.supervisor_days +
-                                input.labour.carpenter_per_day *
-                                  input.labour.carpenter_days +
-                                input.labour.concrete_labourer_per_day *
-                                  input.labour.concrete_labourer_days +
-                                (input.labour.contractor_fee_type === "contract"
-                                  ? input.labour.contractor_fee
-                                  : input.labour.contractor_fee *
-                                    input.labour.contractor_days)
-                              ).toLocaleString()}
+                              {input.labour.contractor_fee_type === "percent"
+                                ? "Role-based total (excluding the percentage fee, which is worked out from the estimate): "
+                                : "Role-based total: "}
+                              {currencySymbol}
+                              {roleLabourBreakdown(
+                                input.labour.contractor_fee_type === "percent"
+                                  ? { ...input.labour, contractor_fee_percent: 0 }
+                                  : input.labour,
+                                0,
+                              ).total.toLocaleString()}
                             </p>
                           </div>
                         </SectionCard>
