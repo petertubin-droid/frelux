@@ -28,6 +28,22 @@ a whole course.
 
 Tests: 108 in the engine and chain suites, 104 with the new guard, tsc clean.
 
+### 22. The DPC length typed was ignored
+
+The field only switched the line on. The quantity was always
+`perimeter + internal_wall_length`, so a reader who measured 42 m off a drawing
+was charged for 48 m. The entered length is now the measured run, and the
+derivation shows it beside the derived run so the difference is visible. A zero
+still omits the line, which the existing test at `build-to-roof-engine.test.ts`
+line 936 already pins.
+
+Measured: a 10 by 8 m building with a 12 m internal run derives 48 m, and the
+line now reports the 42 m entered. Guarded by
+`src/lib/estimation/__tests__/dpc-length-override.test.ts` in three cases.
+
+Tests: 126 across the engine, chain, openings, structure audit and foundation
+course suites, tsc clean.
+
 ## Already correct at this commit, checked by reading the code
 
 - 2 (partly). Long span sheets are counted by the 0.9 m cover width and cut to

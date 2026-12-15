@@ -1415,14 +1415,23 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     );
   }
 
-  // 9. DPC
+  // 9. DPC. The length field was only ever a switch: the quantity ignored the
+  // number typed and always used the derived run. A typed length is now the
+  // measured run, because the reader who measures 42 m off a drawing is right
+  // and the perimeter plus internal walls is the fallback when nothing is typed.
   if (input.dpc_length > 0) {
-    const dpcLength = perimeter + input.internal_wall_length;
+    const derivedDpcLength = perimeter + input.internal_wall_length;
+    const dpcLength = input.dpc_length;
     quantities.push(
       qtyLine(
         "DPC length",
-        "Perimeter + Internal walls",
-        { perimeter, internal_walls: input.internal_wall_length },
+        "Length entered, shown against perimeter + internal walls",
+        {
+          entered: input.dpc_length,
+          perimeter,
+          internal_walls: input.internal_wall_length,
+          derived_run: derivedDpcLength,
+        },
         dpcLength,
         "m",
         0,
