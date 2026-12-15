@@ -55,10 +55,11 @@ interface ScanFetch {
   currency: string;
   retailer?: string;
   url?: string;
-  current_price: number;
+  current_price: number | null;
   fetched_price: number;
   status: string;
   source_verified?: boolean;
+  applied?: boolean;
 }
 
 interface ScanReport {
@@ -67,9 +68,20 @@ interface ScanReport {
   apply?: { performed?: boolean; reason?: string | null };
 }
 
+/**
+ * Only rows the scan actually wrote, and only real moves. A capped, failed or
+ * duplicate candidate never reached the book, and a first price has no "from",
+ * so announcing either would describe a change visitors cannot see.
+ */
 function appliedUpdates(report: ScanReport): PriceUpdate[] {
   return (report.fetched ?? [])
-    .filter((row) => row.status === "candidate" && row.source_verified === true)
+    .filter(
+      (row) =>
+        row.applied === true &&
+        row.status === "candidate" &&
+        row.source_verified === true &&
+        Number(row.current_price) > 0,
+    )
     .map((row) => ({
       market: row.market,
       material: row.material,
