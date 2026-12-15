@@ -30,19 +30,15 @@ import {
   ArrowRight,
   ArrowUp,
   Camera,
-  Coins,
   Copy,
   Footprints,
-  DoorOpen,
   Download,
   FileImage,
   FileText,
   GraduationCap,
   RotateCw,
   Sofa,
-  LandPlot,
   Magnet,
-  PencilRuler,
   Grid2x2,
   Plus,
   Redo2,
@@ -58,8 +54,33 @@ import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
 import SectionJumpNav from "@/components/ui/SectionJumpNav";
 import AdSlot from "@/components/ui/AdSlot";
-import { RelatedTools } from "@/components/seo/SeoSections";
-import EstimateDisclaimer from "@/components/calculators/EstimateDisclaimer";
+import {
+  StudioFaq,
+  StudioHighlights,
+  StudioHowItWorks,
+  StudioRelatedAndDisclaimer,
+} from "@/components/plans/studio/StudioPageSections";
+import {
+  areaReadout,
+  IS_MAC,
+  BOARD_SIZE_KEY,
+  BOARD_SIZE_LABELS,
+  BOARD_SIZES,
+  type BoardSize,
+  isTypingTarget,
+  lengthReadout,
+  MOD_KEY,
+  PRESET_GRID_LABEL,
+  roomLabel,
+  SPACE_TYPES,
+  storedBoardSize,
+  typedToMetres,
+} from "@/components/plans/studio/studio-helpers";
+import {
+  readLibrary,
+  type SavedPreset,
+  writeLibrary,
+} from "@/lib/plans/local-library";
 import {
   PLAN_STUDIO_DESCRIPTION,
   PLAN_STUDIO_FAQS,
@@ -212,13 +233,9 @@ import { useAuthSafe } from "@/lib/auth";
 import { useMarket } from "@/lib/international/market-context";
 import FeatureGate from "@/components/entitlements/FeatureGate";
 import {
-  formatArea,
-  formatLength,
-  CONVERSIONS,
   getStoredUnitSystem,
   inputUnitLabel,
   metresToInput,
-  type UnitSystem,
 } from "@/lib/international/units-display";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
 import { rememberSelectedPlan } from "@/lib/plans/selected-plan-store";
@@ -237,25 +254,13 @@ import { RoomWallPanel } from "@/components/plans/RoomWallPanel";
 import { moveRoomWall, roomWallsOnFloor } from "@/lib/plans/room-walls";
 import {
   addWall,
-  addWallOpening,
-  findWall,
   moveWall,
   moveWallEnd,
-  moveWallOpening,
   placeWallCentre,
   removeWall,
-  removeWallOpening,
   rotateWallBy,
-  setWallAngle,
-  setWallLength,
-  setWallThickness,
   wallIssues,
-  wallLengthMm,
-  wallAngleDeg,
   wallsOnFloor,
-  type PresetWall,
-  type PresetWallOpening,
-  type WallOpeningCategory,
 } from "@/lib/plans/partition-walls";
 import {
   duplicateRoom,
@@ -264,166 +269,7 @@ import {
   setCeilingOnFloor,
 } from "@/lib/plans/room-edit";
 
-/**
- * Studio readouts.
- *
- * Two decimals in metres keeps a small room legible and keeps the printed
- * figure the same one the tests and the schedule quote. An imperial visitor sees
- * feet and square feet from the shared conversion, never a metre figure labelled
- * as feet.
- */
-function areaReadout(sqMetres: number): string {
-  const system = getStoredUnitSystem();
-  return system === "imperial"
-    ? formatArea(sqMetres, system)
-    : `${sqMetres.toFixed(2)} m²`;
-}
-
-/** A size typed in the visitor's unit, in metres, before grid snapping. */
-function typedToMetres(value: number, system: UnitSystem): number {
-  return system === "imperial" ? value / CONVERSIONS.M_TO_FT : value;
-}
-
-function lengthReadout(metres: number): string {
-  const system = getStoredUnitSystem();
-  return system === "imperial"
-    ? formatLength(metres, system)
-    : `${metres.toFixed(2)} m`;
-}
-
 const PresetShell3D = lazy(() => import("@/components/plans/PresetShell3D"));
-
-const STORAGE_KEY = "frelux.preset-studio.v1";
-
-/** A room's name as a person reads it in an undo label. */
-const roomLabel = (room: { name: string } | null | undefined) =>
-  room?.name.trim() || "room";
-
-/** Typing in a field owns its keys: the board's shortcuts stand aside. */
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  return (
-    tag === "INPUT" ||
-    tag === "TEXTAREA" ||
-    tag === "SELECT" ||
-    target.isContentEditable
-  );
-}
-
-/** Ctrl on Windows and Linux, Cmd on a Mac. */
-const IS_MAC =
-  typeof navigator !== "undefined" &&
-  /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
-const MOD_KEY = IS_MAC ? "⌘" : "Ctrl";
-
-const SPACE_TYPES: SpaceType[] = [
-  "living_room",
-  "parlour",
-  "dining",
-  "kitchen",
-  "bedroom",
-  "bathroom",
-  "toilet",
-  "corridor",
-  "staircase",
-  "store",
-  "office",
-  "balcony",
-  "veranda",
-  "sitout",
-  "terrace",
-  "porch",
-  "garage",
-  "other",
-];
-
-/**
- * How tall the drawing board is drawn. The board is the window onto the plan,
- * so it has three sizes rather than one: a phone-sized strip while the numbers
- * are being typed, the standard board for drawing, and a tall board for a plan
- * that needs the whole footprint in view. The choice is remembered.
- */
-const BOARD_SIZES = ["compact", "standard", "tall"] as const;
-type BoardSize = (typeof BOARD_SIZES)[number];
-const BOARD_SIZE_LABELS: Record<BoardSize, string> = {
-  compact: "Compact",
-  standard: "Standard",
-  tall: "Tall",
-};
-const BOARD_SIZE_CLASS: Record<BoardSize, string> = {
-  compact: "h-[42svh] min-h-[280px] sm:h-[380px]",
-  standard: "h-[58svh] min-h-[340px] sm:h-[520px]",
-  tall: "h-[76svh] min-h-[440px] sm:h-[720px]",
-};
-const BOARD_SIZE_KEY = "frelux.plan-board-size";
-
-function storedBoardSize(): BoardSize {
-  try {
-    const stored = window.localStorage.getItem(BOARD_SIZE_KEY);
-    return BOARD_SIZES.includes(stored as BoardSize)
-      ? (stored as BoardSize)
-      : "standard";
-  } catch {
-    return "standard";
-  }
-}
-
-interface SavedPreset {
-  id: string;
-  name: string;
-  savedAt: string;
-  document: PresetDocument;
-}
-
-function readLibrary(): SavedPreset[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    const entries: SavedPreset[] = [];
-    for (const entry of parsed) {
-      if (!entry || typeof entry !== "object" || typeof entry.id !== "string")
-        continue;
-      // Each saved plan goes through the same checks as an imported file. A
-      // damaged entry (an edit by hand, an older shape, a half-written save)
-      // used to reach the list and crash it on its room count; now it is
-      // skipped and the rest of the library still opens.
-      let document: PresetDocument | null = null;
-      try {
-        document = parsePreset(JSON.stringify(entry.document));
-      } catch {
-        document = null;
-      }
-      if (!document) continue;
-      entries.push({
-        id: entry.id,
-        name:
-          typeof entry.name === "string" && entry.name
-            ? entry.name
-            : document.name,
-        savedAt: typeof entry.savedAt === "string" ? entry.savedAt : "",
-        document,
-      });
-    }
-    return entries;
-  } catch {
-    return [];
-  }
-}
-
-/** False when the browser refused the write, usually because storage is full. */
-function writeLibrary(entries: SavedPreset[]): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export default function PlanStudio() {
   const { market } = useMarket();
@@ -1547,30 +1393,7 @@ export default function PlanStudio() {
             </div>
           </div>
         ) : null}
-        {/* What the studio does, at a glance: the four answers a plan owes. */}
-        <ul
-          aria-label="What Plan Studio does"
-          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
-        >
-          {STUDIO_HIGHLIGHTS.map((item) => (
-            <li
-              key={item.title}
-              className="flex gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm"
-            >
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <item.icon className="h-4 w-4" aria-hidden />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-foreground">
-                  {item.title}
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {item.body}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <StudioHighlights />
         {/* The editor is a paid feature the admin can switch on. Until then the
             gate is inert and the studio renders exactly as it does today. */}
         <FeatureGate feature="plan_editor">
@@ -4378,142 +4201,14 @@ export default function PlanStudio() {
           />
         ) : null}
 
-        <section
-          id="studio-how"
-          aria-labelledby="studio-how-heading"
-          className="scroll-mt-24 pt-6"
-        >
-          <h2
-            id="studio-how-heading"
-            className="font-display text-2xl font-bold tracking-tight"
-          >
-            How it works
-          </h2>
-          <ol className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {STUDIO_STEPS.map((step, index) => (
-              <li
-                key={step.title}
-                className="relative rounded-2xl border border-border bg-card p-5"
-              >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-                  {index + 1}
-                </span>
-                <h3 className="mt-3 font-display text-base font-bold">
-                  {step.title}
-                </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {step.body}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <StudioHowItWorks />
 
         <AdSlot slotKey="calculator_mid" className="my-2" />
 
-        <section
-          id="studio-faq"
-          aria-labelledby="studio-faq-heading"
-          className="scroll-mt-24"
-        >
-          <h2
-            id="studio-faq-heading"
-            className="font-display text-2xl font-bold tracking-tight"
-          >
-            Questions
-          </h2>
-          <dl className="mt-4 grid gap-4 md:grid-cols-2">
-            {PLAN_STUDIO_FAQS.map((entry) => (
-              <div
-                key={entry.question}
-                className="rounded-2xl border border-border bg-card p-5"
-              >
-                <dt className="font-semibold text-foreground">
-                  {entry.question}
-                </dt>
-                <dd className="mt-2 text-sm text-muted-foreground">
-                  {entry.answer}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <StudioFaq />
 
-        <RelatedTools
-          title="Measure and price the plan you draw"
-          links={[
-            {
-              label: "Floor plan OCR",
-              path: FLOOR_PLAN_OCR_PATH,
-              description: "Read rooms and sizes off a photo of a drawing",
-            },
-            {
-              label: "Build-to-Roof Estimator",
-              path: "/build-to-roof-estimator",
-              description: "Foundation to roof materials and cost",
-            },
-            {
-              label: "Design plans",
-              path: "/design-plans",
-              description: "Published plans with room and opening schedules",
-            },
-            {
-              label: "Building types",
-              path: "/building-types",
-              description: "Room schedules for every building type",
-            },
-          ]}
-        />
-
-        <EstimateDisclaimer text="Plan Studio measures the rooms you draw and prices them with reference rates where your market has them. It is not an architectural or structural design: have a qualified professional check the plan, the setbacks and the quantities before you build, order or quote." />
+        <StudioRelatedAndDisclaimer />
       </Container>
     </div>
   );
 }
-
-/** The four things the studio answers, shown above the board. */
-const STUDIO_HIGHLIGHTS = [
-  {
-    icon: PencilRuler,
-    title: "Draw room by room",
-    body: "A 50 mm grid, every floor, and the outline reshaped by dragging a wall.",
-  },
-  {
-    icon: DoorOpen,
-    title: "Doors and windows",
-    body: "Standard sizes for your market, placed on the chosen wall in one click.",
-  },
-  {
-    icon: LandPlot,
-    title: "Fit to the plot",
-    body: "Plot size and setbacks in your units, with a site plan drawn to scale.",
-  },
-  {
-    icon: Coins,
-    title: "Quantities and cost",
-    body: "Areas and blocks in every market; cost where the market has reference prices.",
-  },
-] as const;
-
-/** From a blank board to a priced building. */
-const STUDIO_STEPS = [
-  {
-    title: "Start a plan",
-    body: "Open a published plan, read one from a photo, or start with a blank board and add rooms.",
-  },
-  {
-    title: "Draw and place openings",
-    body: "Size and move each room, draw the other floors, and hang doors and windows on the walls.",
-  },
-  {
-    title: "Check the plot",
-    body: "Choose your plot and setbacks. A building that runs past a setback is flagged and cannot be handed on.",
-  },
-  {
-    title: "Measure and price",
-    body: "Read the live quantities, then use the plan in the calculators so every trade measures the same rooms.",
-  },
-] as const;
-
-/** The grid, written the way a drawing sheet states it. */
-const PRESET_GRID_LABEL = "50 mm";
