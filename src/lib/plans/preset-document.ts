@@ -1081,8 +1081,61 @@ export function roomsOverlap(a: PresetRoom, b: PresetRoom): boolean {
   return dx > 0.001 && dy > 0.001;
 }
 
+/**
+ * Outlines already worked out, keyed by the geometry that decides them.
+ *
+ * One drag frame asked for the same outline several times over: the board,
+ * its floor measures, the sidebar's floor measures and the whole-plan measures
+ * each traced the union of the rooms again, and on a large plan that union is
+ * the heaviest thing a frame does. The answer depends only on each room's
+ * rectangle and turn, so it is kept by that and handed back while the geometry
+ * is unchanged. Rooms on the floors a drag is not touching hit the cache on
+ * every frame. Outlines are read, never written, so sharing one is safe.
+ */
+const OUTLINE_CACHE_LIMIT = 24;
+const outlineCache = new Map<string, PresetOutline>();
+let outlineComputations = 0;
+
+function outlineKey(rooms: PresetRoom[]): string {
+  let key = "";
+  for (const room of rooms) {
+    key += `${room.x},${room.y},${room.w},${room.h},${roomRotationDeg(room)};`;
+  }
+  return key;
+}
+
+/** How many outlines were traced rather than reused. For tests. */
+export function outlineComputationCount(): number {
+  return outlineComputations;
+}
+
+/** Forget every cached outline. For tests. */
+export function clearOutlineCache(): void {
+  outlineCache.clear();
+  outlineComputations = 0;
+}
+
 /** The union of the rooms, as a rectilinear boundary with exact measures. */
 export function outlineOf(rooms: PresetRoom[]): PresetOutline {
+  const key = outlineKey(rooms);
+  const hit = outlineCache.get(key);
+  if (hit) {
+    // Most recently used goes to the back, so the oldest is dropped first.
+    outlineCache.delete(key);
+    outlineCache.set(key, hit);
+    return hit;
+  }
+  const outline = traceOutline(rooms);
+  outlineComputations += 1;
+  outlineCache.set(key, outline);
+  if (outlineCache.size > OUTLINE_CACHE_LIMIT) {
+    const oldest = outlineCache.keys().next().value;
+    if (oldest !== undefined) outlineCache.delete(oldest);
+  }
+  return outline;
+}
+
+function traceOutline(rooms: PresetRoom[]): PresetOutline {
   if (rooms.length === 0)
     return { outer: [], holes: [], areaM2: 0, perimeterM: 0, segments: [] };
   // A rotated room is not a set of grid cells, so its boundary comes from a

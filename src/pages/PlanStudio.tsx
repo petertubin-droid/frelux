@@ -722,7 +722,10 @@ export default function PlanStudio() {
   // what made a large plan trail the finger on a phone.
   const settled =
     history.live && history.liveBase ? history.liveBase.value : deferred;
-  const measures = useMemo(() => measuresOf(document), [document]);
+  // The whole-plan total only shows on a multi-floor plan's readout; it is held
+  // with the costing while a drag runs, so a frame re-traces only the floor
+  // under the pointer (audit item 5).
+  const measures = useMemo(() => measuresOf(settled), [settled]);
   const floors = useMemo(() => floorCount(document), [document]);
   const selectedFurniture = useMemo(
     () =>
