@@ -340,3 +340,49 @@ export function openingMarks(
   }
   return marks;
 }
+
+/**
+ * A door on a hand-drawn wall, drawn the way the board places it: hinged at the
+ * jamb the plan names, the leaf standing open on the side it swings to, and
+ * the arc it sweeps back to the far jamb. Exports used to hinge every such door
+ * at the start and swing it to one side whatever was chosen on the board
+ * (audit 2026-12-15, item 23).
+ *
+ * `start` is the wall's first end, `u` its unit direction, both in metres.
+ */
+export function wallDoorSymbol(
+  start: { x: number; y: number },
+  u: { x: number; y: number },
+  opening: {
+    offsetMm: number;
+    widthMm: number;
+    hinge?: "start" | "end";
+    swing?: "in" | "out";
+  },
+): {
+  hinge: { x: number; y: number };
+  tip: { x: number; y: number };
+  far: { x: number; y: number };
+  /** SVG arc sweep flag from tip to far jamb. */
+  sweep: 0 | 1;
+} {
+  const leaf = opening.widthMm / 1000;
+  const a = opening.offsetMm / 1000;
+  const b = a + leaf;
+  const point = (m: number) => ({ x: start.x + u.x * m, y: start.y + u.y * m });
+  const hingeAtStart = opening.hinge !== "end";
+  const side = opening.swing === "out" ? -1 : 1;
+  const hinge = point(hingeAtStart ? a : b);
+  const far = point(hingeAtStart ? b : a);
+  // The normal the board calls "in": (-uy, ux).
+  const tip = {
+    x: hinge.x - u.y * leaf * side,
+    y: hinge.y + u.x * leaf * side,
+  };
+  // Cross product of (tip - hinge) and (far - hinge) says which way the leaf
+  // closes; SVG's sweep flag 1 is the positive-angle (clockwise on screen) way.
+  const cross =
+    (tip.x - hinge.x) * (far.y - hinge.y) -
+    (tip.y - hinge.y) * (far.x - hinge.x);
+  return { hinge, tip, far, sweep: cross > 0 ? 1 : 0 };
+}

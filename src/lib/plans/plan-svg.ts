@@ -21,6 +21,7 @@ import { doorSchedule, doorsForRoom, type DoorKind } from "./circulation";
 import type { PlanBay, PlanGeometry, PlacedRoom } from "./layout";
 import { externalSegments, isOpenSpace } from "./plan-walls";
 import { wallLengthMm, type PresetWall } from "./partition-walls";
+import { wallDoorSymbol } from "./preset-marks";
 
 export interface PlanDrawingOptions {
   title: string;
@@ -357,28 +358,15 @@ export function planSvg(
             );
           }
         } else if (opening.category === "door") {
-          const leaf = opening.widthMm / 1000;
-          const hinge = at(opening.offsetMm / 1000);
-          const tipX = hinge.x - uy * leaf;
-          const tipY = hinge.y + ux * leaf;
-          parts.push(
-            `<line x1="${x(hinge.x)}" y1="${y(hinge.y)}" x2="${x(tipX)}" y2="${y(tipY)}" stroke="${INK}" stroke-width="1.4" />`,
+          const door = wallDoorSymbol(
+            { x: wall.x1, y: wall.y1 },
+            { x: ux, y: uy },
+            opening,
           );
-          const steps = 10;
-          const arc = Array.from({ length: steps + 1 }, (_, index) => {
-            const angle = (Math.PI / 2) * (index / steps);
-            const ax =
-              hinge.x +
-              (tipX - hinge.x) * Math.cos(angle) -
-              (tipY - hinge.y) * Math.sin(angle);
-            const ay =
-              hinge.y +
-              (tipX - hinge.x) * Math.sin(angle) +
-              (tipY - hinge.y) * Math.cos(angle);
-            return `${index === 0 ? "M" : "L"}${x(ax)},${y(ay)}`;
-          }).join(" ");
+          const r = (opening.widthMm / 1000) * scale;
           parts.push(
-            `<path d="${arc}" fill="none" stroke="${INK}" stroke-width="0.9" />`,
+            `<line x1="${x(door.hinge.x)}" y1="${y(door.hinge.y)}" x2="${x(door.tip.x)}" y2="${y(door.tip.y)}" stroke="${INK}" stroke-width="1.4" />`,
+            `<path d="M ${x(door.tip.x)} ${y(door.tip.y)} A ${n(r)} ${n(r)} 0 0 ${door.sweep} ${x(door.far.x)} ${y(door.far.y)}" fill="none" stroke="${INK}" stroke-width="0.9" />`,
           );
         }
       }

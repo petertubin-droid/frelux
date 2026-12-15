@@ -29,6 +29,7 @@ import {
   minSideForRoom,
   openingCounts,
   nextRoomId,
+  placeCountedOpenings,
   PRESET_GRID_M,
   PRESET_MAX_ROOM_M,
   roomRotationDeg,
@@ -615,8 +616,24 @@ function removeRoomWallInFrame(
         "This wall runs along more than two rooms. Taking it away would leave an L-shaped room; slide it or divide the rooms first.",
     };
   }
-  const a = document.rooms.find((room) => room.id === wall.before[0])!;
-  const b = document.rooms.find((room) => room.id === wall.after[0])!;
+  const rawA = document.rooms.find((room) => room.id === wall.before[0])!;
+  const rawB = document.rooms.find((room) => room.id === wall.after[0])!;
+  // One room with placed openings and the other with counts alone: the counts
+  // were dropped, because the joined room takes its figures from the placed
+  // openings. The counted room's doors and windows are placed on its own walls
+  // first, so both rooms' openings survive the join (audit 2026-12-15, item 21).
+  const placedA = (rawA.openings?.length ?? 0) > 0;
+  const placedB = (rawB.openings?.length ?? 0) > 0;
+  const seeded =
+    placedA !== placedB
+      ? placeCountedOpenings(
+          document,
+          undefined,
+          new Set([placedA ? rawB.id : rawA.id]),
+        )
+      : document;
+  const a = seeded.rooms.find((room) => room.id === rawA.id)!;
+  const b = seeded.rooms.find((room) => room.id === rawB.id)!;
   const vertical = wall.axis === "vertical";
   const same = vertical
     ? Math.abs(a.y - b.y) < EPS && Math.abs(a.h - b.h) < EPS

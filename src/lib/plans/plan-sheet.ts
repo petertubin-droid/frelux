@@ -26,7 +26,12 @@ import {
   type PresetRoom,
 } from "./preset-document";
 import { wallLengthMm, wallsOnFloor } from "./partition-walls";
-import { openingLine, openingMarks, type OpeningMark } from "./preset-marks";
+import {
+  openingLine,
+  openingMarks,
+  wallDoorSymbol,
+  type OpeningMark,
+} from "./preset-marks";
 import {
   furnitureFootprint,
   furnitureName,
@@ -289,9 +294,23 @@ export function planSheet(
     h: H - 2 * margin - titleH - 22,
   };
 
+  // Hand-drawn walls count too: a wall reaching past the rooms was cut off the
+  // page (audit 2026-12-15, item 22). Half the thickness either side is kept.
+  const handWallBoxes = wallsOnFloor(document, floor).map((wall) => {
+    const half = (wall.thicknessMm ?? 115) / 2000;
+    const x = Math.min(wall.x1, wall.x2) - half;
+    const y = Math.min(wall.y1, wall.y2) - half;
+    return {
+      x,
+      y,
+      w: Math.abs(wall.x2 - wall.x1) + half * 2,
+      h: Math.abs(wall.y2 - wall.y1) + half * 2,
+    };
+  });
   const boxes = [
     ...rooms.map((room) => roomBounds(room)),
     ...furniture.map((item) => furnitureFootprint(item)),
+    ...handWallBoxes,
   ];
   const minX = boxes.length ? Math.min(...boxes.map((b) => b.x)) : 0;
   const minY = boxes.length ? Math.min(...boxes.map((b) => b.y)) : 0;
@@ -354,12 +373,15 @@ export function planSheet(
           );
         }
       } else if (opening.category === "door") {
-        const leaf = opening.widthMm / 1000;
-        const hinge = at(opening.offsetMm / 1000);
-        const tipX = hinge.x - uy * leaf;
-        const tipY = hinge.y + ux * leaf;
+        const door = wallDoorSymbol(
+          { x: wall.x1, y: wall.y1 },
+          { x: ux, y: uy },
+          opening,
+        );
+        const r = (opening.widthMm / 1000) * k;
         parts.push(
-          `<line x1="${n(tx(hinge.x))}" y1="${n(ty(hinge.y))}" x2="${n(tx(tipX))}" y2="${n(ty(tipY))}" stroke="#0f172a" stroke-width="0.5"/>`,
+          `<line data-wall-door-leaf="${opening.hinge ?? "start"}" x1="${n(tx(door.hinge.x))}" y1="${n(ty(door.hinge.y))}" x2="${n(tx(door.tip.x))}" y2="${n(ty(door.tip.y))}" stroke="#0f172a" stroke-width="0.5"/>`,
+          `<path data-wall-door-swing="${opening.swing ?? "in"}" d="M ${n(tx(door.tip.x))} ${n(ty(door.tip.y))} A ${n(r)} ${n(r)} 0 0 ${door.sweep} ${n(tx(door.far.x))} ${n(ty(door.far.y))}" fill="none" stroke="#0f172a" stroke-width="0.3"/>`,
         );
       }
     }

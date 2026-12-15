@@ -1299,6 +1299,15 @@ export default function PlanStudio() {
       setSelectedRoomWallKey(null);
       return;
     }
+    // Focus on a door or window: the board's room shortcuts would act on the
+    // room behind it, so Delete removed the whole room (audit 2026-12-15,
+    // item 28). The opening handles its own keys.
+    if (
+      event.target instanceof Element &&
+      event.target.closest("[data-opening-id], [data-wall-opening-id]")
+    ) {
+      return;
+    }
     // A wall between rooms slides square to itself: left and right for a
     // wall running down the plan, up and down for one running across.
     const roomWall = selectedRoomWallKey

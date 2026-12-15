@@ -283,8 +283,11 @@ export function WallInspector({
               <DraftNumberField
                 aria-label="Wall angle"
                 value={Math.round(wallAngleDeg(selected))}
-                min={-180}
-                max={180}
+                // The same 0 to 360 range the wall's angle is stored in: the
+                // old -180 to 180 range clamped a 270° wall to 180° on blur
+                // (audit 2026-12-15, item 19).
+                min={0}
+                max={360}
                 step={15}
                 decimals={0}
                 onCommit={(typed) =>

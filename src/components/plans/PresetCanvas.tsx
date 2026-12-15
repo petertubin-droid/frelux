@@ -1424,9 +1424,13 @@ export function PresetCanvas({
                 }}
                 onKeyDown={(event) => {
                   const turn =
-                    event.code === "BracketRight" || event.key === "]" || event.key === "}"
+                    event.code === "BracketRight" ||
+                    event.key === "]" ||
+                    event.key === "}"
                       ? 1
-                      : event.code === "BracketLeft" || event.key === "[" || event.key === "{"
+                      : event.code === "BracketLeft" ||
+                          event.key === "[" ||
+                          event.key === "{"
                         ? -1
                         : 0;
                   if (
@@ -2118,6 +2122,18 @@ export function PresetCanvas({
             className="pointer-events-none dark:stroke-slate-50"
           />
         )}
+        {(outline.islands ?? []).map((ring, index) => (
+          <polygon
+            key={`island-${index}`}
+            data-testid="plan-outline-island"
+            points={ring.map((point) => `${point.x},${point.y}`).join(" ")}
+            fill="none"
+            stroke="#0f172a"
+            strokeWidth={0.14}
+            strokeLinejoin="miter"
+            className="pointer-events-none dark:stroke-slate-50"
+          />
+        ))}
         {outline.segments.map((segment) => {
           const midX = (segment.from.x + segment.to.x) / 2;
           const midY = (segment.from.y + segment.to.y) / 2;

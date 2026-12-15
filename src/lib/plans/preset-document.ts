@@ -342,6 +342,28 @@ export function roomBounds(room: PresetRoom): {
 }
 
 /**
+ * The extent the rooms really occupy, rotated rooms included. The plot check,
+ * the building width and depth sent to costing, and a starting plot all read
+ * this, so a rotated room is measured by its true outline, not its un-rotated
+ * box (audit 2026-12-15, item 3).
+ */
+export function roomsExtent(rooms: PresetRoom[]): {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+} | null {
+  if (rooms.length === 0) return null;
+  const boxes = rooms.map((room) => roomBounds(room));
+  return {
+    minX: Math.min(...boxes.map((box) => box.x)),
+    minY: Math.min(...boxes.map((box) => box.y)),
+    maxX: Math.max(...boxes.map((box) => box.x + box.w)),
+    maxY: Math.max(...boxes.map((box) => box.y + box.h)),
+  };
+}
+
+/**
  * Two rooms overlap when neither can be separated along any edge normal of
  * either box. For two rectangles this is exact, and it is the same answer the
  * cheap axis test gives when both rooms are square to the drawing.
@@ -470,13 +492,15 @@ function rotatedOutline(rooms: PresetRoom[]): PresetOutline {
   const perimeterM = clean(
     rings.reduce((total, ring) => total + ring.length, 0),
   );
-  const outer =
-    [...outers].sort((a, b) => Math.abs(b.area) - Math.abs(a.area))[0]
-      ?.points ?? [];
+  const sortedOuters = [...outers].sort(
+    (a, b) => Math.abs(b.area) - Math.abs(a.area),
+  );
+  const outer = sortedOuters[0]?.points ?? [];
 
   return {
     outer,
     holes: holes.map((ring) => ring.points),
+    islands: sortedOuters.slice(1).map((ring) => ring.points),
     areaM2,
     perimeterM,
     segments: [],
@@ -539,10 +563,7 @@ export function plotFit(document: PresetDocument): {
   const plot = plotOf(document);
   const buildable = buildableArea(document);
   if (!plot || !buildable || document.rooms.length === 0) return null;
-  const minX = Math.min(...document.rooms.map((room) => room.x));
-  const minY = Math.min(...document.rooms.map((room) => room.y));
-  const maxX = Math.max(...document.rooms.map((room) => room.x + room.w));
-  const maxY = Math.max(...document.rooms.map((room) => room.y + room.h));
+  const { minX, minY, maxX, maxY } = roomsExtent(document.rooms)!;
   /**
    * The drawing's own origin is the building, not the plot: a room at 0, 0 is
    * the top-left of the house, and the plot is laid around it with its setbacks
@@ -704,14 +725,9 @@ export function plotPresetsForMarket(marketCode: string): PlotPreset[] {
  */
 export function customPlotFor(document: PresetDocument): PresetPlot {
   const rooms = document.rooms;
-  const extentW = rooms.length
-    ? Math.max(...rooms.map((room) => room.x + room.w)) -
-      Math.min(...rooms.map((room) => room.x))
-    : 10;
-  const extentD = rooms.length
-    ? Math.max(...rooms.map((room) => room.y + room.h)) -
-      Math.min(...rooms.map((room) => room.y))
-    : 12;
+  const extent = roomsExtent(rooms);
+  const extentW = extent ? extent.maxX - extent.minX : 10;
+  const extentD = extent ? extent.maxY - extent.minY : 12;
   return {
     widthM: clean(Math.ceil(extentW + DEFAULT_SETBACKS.sideSetbackM * 2)),
     depthM: clean(
@@ -792,6 +808,11 @@ export interface PresetOutline {
   outer: Point[];
   /** Enclosed courtyards, when the rooms form a ring. */
   holes: Point[][];
+  /**
+   * Further outer rings: a block of rooms that does not touch the main one,
+   * such as a detached garage. Empty for a single connected plan.
+   */
+  islands?: Point[][];
   areaM2: number;
   perimeterM: number;
   segments: OutlineSegment[];
@@ -856,6 +877,7 @@ export interface PresetIssue {
     | "furniture-blocks-door"
     | "wall-too-short"
     | "wall-outside"
+    | "wall-past-building"
     | "wall-opening-too-wide"
     | "wall-opening-overlap";
   message: string;
@@ -1134,17 +1156,33 @@ export function outlineOf(rooms: PresetRoom[]): PresetOutline {
 
   const cycles = chainCycles(edges);
   const withArea = cycles
-    .map((cycle) => ({ cycle, area: Math.abs(signedArea(cycle)) }))
+    .map((cycle) => {
+      const signed = signedArea(cycle);
+      return { cycle, signed, area: Math.abs(signed) };
+    })
     .sort((a, b) => b.area - a.area);
   const outer = withArea[0]?.cycle ?? [];
-  const holes = withArea.slice(1).map((entry) => entry.cycle);
+  // Every edge keeps the covered cells on the same side of travel, so an outer
+  // ring and a courtyard run in opposite directions. Only a ring turning the
+  // other way from the main outline is a hole; a ring turning the same way is a
+  // separate block (a detached garage), which keeps its outline and its grips
+  // (audit 2026-12-15, item 16).
+  const mainSign = Math.sign(withArea[0]?.signed ?? 0);
+  const rest = withArea.slice(1);
+  const holes = rest
+    .filter((entry) => Math.sign(entry.signed) !== mainSign)
+    .map((entry) => entry.cycle);
+  const islands = rest
+    .filter((entry) => Math.sign(entry.signed) === mainSign)
+    .map((entry) => entry.cycle);
 
   return {
     outer,
     holes,
+    islands,
     areaM2: clean(areaM2),
     perimeterM: clean(perimeterM),
-    segments: segmentsOf(outer),
+    segments: [outer, ...islands].flatMap((ring) => segmentsOf(ring)),
   };
 }
 
@@ -1267,6 +1305,7 @@ export function measuresOf(document: PresetDocument): PresetMeasures {
 /** The measure of a set of rooms that all sit on one floor. */
 function measureRooms(rooms: PresetRoom[]): PresetMeasures {
   const outline = outlineOf(rooms);
+  const extent = roomsExtent(rooms);
   const roomAreaM2 = clean(
     rooms.reduce((total, room) => total + roomArea(room), 0),
   );
@@ -1284,18 +1323,8 @@ function measureRooms(rooms: PresetRoom[]): PresetMeasures {
     externalWallM: outline.perimeterM,
     internalWallM: internalWallRun(rooms),
     rooms: rooms.length,
-    widthM: rooms.length
-      ? clean(
-          Math.max(...rooms.map((room) => room.x + room.w)) -
-            Math.min(...rooms.map((room) => room.x)),
-        )
-      : 0,
-    depthM: rooms.length
-      ? clean(
-          Math.max(...rooms.map((room) => room.y + room.h)) -
-            Math.min(...rooms.map((room) => room.y)),
-        )
-      : 0,
+    widthM: extent ? clean(extent.maxX - extent.minX) : 0,
+    depthM: extent ? clean(extent.maxY - extent.minY) : 0,
     circulationAreaM2,
     externalWallAreaM2: clean(outline.perimeterM * wallHeightM),
     internalWallAreaM2: clean(internalWallRun(rooms) * wallHeightM),
@@ -1674,11 +1703,19 @@ export function moveOutlineSegment(
       const onRight = Math.abs(room.x + room.w - segment.at) < 0.001;
       const onLeft = Math.abs(room.x - segment.at) < 0.001;
       if (onRight) {
-        room.w = snapToGrid(Math.max(minSideForRoom(room), room.w + deltaM));
+        room.w = snapToGrid(
+          Math.min(
+            PRESET_MAX_ROOM_M,
+            Math.max(minSideForRoom(room), room.w + deltaM),
+          ),
+        );
       } else if (onLeft) {
         const nextX = snapToGrid(Math.max(0, room.x + deltaM));
         const nextW = snapToGrid(room.x + room.w - nextX);
-        if (nextW >= minSideForRoom(room)) {
+        if (
+          nextW >= minSideForRoom(room) &&
+          nextW <= PRESET_MAX_ROOM_M + 1e-9
+        ) {
           room.x = nextX;
           room.w = nextW;
         }
@@ -1690,11 +1727,19 @@ export function moveOutlineSegment(
       const onBottom = Math.abs(room.y + room.h - segment.at) < 0.001;
       const onTop = Math.abs(room.y - segment.at) < 0.001;
       if (onBottom) {
-        room.h = snapToGrid(Math.max(minSideForRoom(room), room.h + deltaM));
+        room.h = snapToGrid(
+          Math.min(
+            PRESET_MAX_ROOM_M,
+            Math.max(minSideForRoom(room), room.h + deltaM),
+          ),
+        );
       } else if (onTop) {
         const nextY = snapToGrid(Math.max(0, room.y + deltaM));
         const nextH = snapToGrid(room.y + room.h - nextY);
-        if (nextH >= minSideForRoom(room)) {
+        if (
+          nextH >= minSideForRoom(room) &&
+          nextH <= PRESET_MAX_ROOM_M + 1e-9
+        ) {
           room.y = nextY;
           room.h = nextH;
         }
@@ -2293,6 +2338,25 @@ function rectsOverlap(
 }
 
 /**
+ * Share of the smaller stairwell that two stairs on adjacent floors must have
+ * in common to count as the same shaft. Any sliver of overlap used to pass, so a
+ * stair two metres off its landing read as aligned (audit 2026-12-15, item 17).
+ */
+export const STAIR_ALIGN_SHARE = 0.8;
+
+export function stairsAligned(
+  a: Pick<PresetRoom, "x" | "y" | "w" | "h">,
+  b: Pick<PresetRoom, "x" | "y" | "w" | "h">,
+): boolean {
+  if (!rectsOverlap(a, b)) return false;
+  const shared =
+    Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+    Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const smaller = Math.min(a.w * a.h, b.w * b.h);
+  return smaller > 0 && shared + 1e-6 >= smaller * STAIR_ALIGN_SHARE;
+}
+
+/**
  * Stair checks for a plan of more than one floor: every floor below the top
  * needs a stair, and each stair has to land on a stair drawn on the floor
  * above. Warnings, not errors, so a draughtsman can draw floors in any order.
@@ -2313,7 +2377,7 @@ export function stairIssues(document: PresetDocument): PresetIssue[] {
     }
     const upper = roomsOnFloor(document, floor + 1).filter(isStair);
     for (const stair of stairs) {
-      if (!upper.some((room) => rectsOverlap(room, stair))) {
+      if (!upper.some((room) => stairsAligned(room, stair))) {
         issues.push({
           level: "warning",
           code: "stair-misaligned",
@@ -2978,6 +3042,28 @@ export function serializePreset(document: PresetDocument): string {
   return JSON.stringify(document, null, 2);
 }
 
+/**
+ * Snap a position or size read from a plan file. A plan drawn in feet keeps to
+ * the inch grid, so snapping it to 50 mm on import moved its edges (audit
+ * 2026-12-15, item 15). A value already on the 50 mm grid is kept; one within
+ * a millimetre-rounding of a whole inch is held to the inch; anything else goes
+ * to the 50 mm grid as before.
+ */
+export function snapImported(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  const onMetric =
+    Math.abs(value / PRESET_GRID_M - Math.round(value / PRESET_GRID_M)) < 1e-6;
+  if (onMetric) return snapToGrid(value);
+  const inches = value / PRESET_IMPERIAL_GRID_M;
+  if (
+    Math.abs(inches - Math.round(inches)) * PRESET_IMPERIAL_GRID_M <=
+    0.0006
+  ) {
+    return snapToGrid(value, PRESET_IMPERIAL_GRID_M);
+  }
+  return snapToGrid(value);
+}
+
 /** Parse a saved or imported preset, rejecting anything that is not one. */
 export function parsePreset(raw: string): PresetDocument | null {
   let parsed: unknown;
@@ -3030,8 +3116,8 @@ export function parsePreset(raw: string): PresetDocument | null {
     while (usedRoomIds.has(roomId)) roomId = nextRoomId();
     usedRoomIds.add(roomId);
     const size = {
-      w: snapToGrid(entry.w as number),
-      h: snapToGrid(entry.h as number),
+      w: snapImported(entry.w as number),
+      h: snapImported(entry.h as number),
     };
     const openings = parseOpenings(entry.openings)
       // A door or window has to be on its wall: one that starts before the
@@ -3057,8 +3143,8 @@ export function parsePreset(raw: string): PresetDocument | null {
       id: roomId,
       name: entry.name,
       spaceType: (entry.spaceType as SpaceType) ?? "other",
-      x: snapToGrid(entry.x as number),
-      y: snapToGrid(entry.y as number),
+      x: snapImported(entry.x as number),
+      y: snapImported(entry.y as number),
       w: size.w,
       h: size.h,
       ceilingM: Number.isFinite(entry.ceilingM)

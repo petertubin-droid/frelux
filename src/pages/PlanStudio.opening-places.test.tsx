@@ -235,3 +235,23 @@ describe("every market", () => {
     ).toBe("true");
   });
 });
+
+describe("keys on a focused opening", () => {
+  // Audit 2026-12-15, item 28: Delete on a focused door bubbled to the board
+  // and deleted the whole room behind it.
+  it("leaves the room alone when Delete is pressed on a door", () => {
+    renderStudio();
+    startWithRoom();
+    fireEvent.click(screen.getByRole("button", { name: "south centre" }));
+    const id = placedId();
+    const mark = document.querySelector(
+      `[data-opening-id="${id}"]`,
+    ) as SVGGElement;
+    expect(mark).not.toBeNull();
+    const rooms = document.querySelectorAll("[data-room-id]").length;
+    mark.focus();
+    fireEvent.keyDown(mark, { key: "Delete" });
+    expect(document.querySelectorAll("[data-room-id]").length).toBe(rooms);
+    expect(document.querySelector(`[data-opening-id="${id}"]`)).not.toBeNull();
+  });
+});

@@ -25,6 +25,7 @@
 import {
   PRESET_GRID_M,
   PRESET_MAX_ROOM_M,
+  roomBounds,
   snapSigned,
   snapToGrid,
   type Point,
@@ -873,6 +874,16 @@ export function wallIssues(
           "A wall stands outside the building. Move it onto the plan, or remove it.",
         roomIds: [wall.id],
       });
+    } else if (bounds && !wallEndsInsideBox(wall, bounds)) {
+      // Only the middle used to be looked at, so a wall lengthened or turned
+      // until it ran out past the building passed (audit 2026-12-15, item 24).
+      issues.push({
+        level: "warning",
+        code: "wall-past-building",
+        message:
+          "A wall runs out past the building. Shorten it or move its end back onto the plan.",
+        roomIds: [wall.id],
+      });
     }
     const openings = wall.openings ?? [];
     for (let i = 0; i < openings.length; i += 1) {
@@ -919,11 +930,26 @@ function roomBoundsOf(
   rooms: readonly PresetRoom[],
 ): { x: number; y: number; w: number; h: number } | null {
   if (rooms.length === 0) return null;
-  const xs = rooms.flatMap((room) => [room.x, room.x + room.w]);
-  const ys = rooms.flatMap((room) => [room.y, room.y + room.h]);
+  const boxes = rooms.map((room) => roomBounds(room));
+  const xs = boxes.flatMap((box) => [box.x, box.x + box.w]);
+  const ys = boxes.flatMap((box) => [box.y, box.y + box.h]);
   const x = Math.min(...xs);
   const y = Math.min(...ys);
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
+/** Do both ends of the wall stand on the building's footprint box? */
+function wallEndsInsideBox(
+  wall: PresetWall,
+  box: { x: number; y: number; w: number; h: number },
+): boolean {
+  const tolerance = 0.025;
+  const inside = (x: number, y: number) =>
+    x >= box.x - tolerance &&
+    x <= box.x + box.w + tolerance &&
+    y >= box.y - tolerance &&
+    y <= box.y + box.h + tolerance;
+  return inside(wall.x1, wall.y1) && inside(wall.x2, wall.y2);
 }
 
 /** Does any part of the wall stand over the building's footprint box? */
