@@ -381,23 +381,45 @@ function readLibrary(): SavedPreset[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (entry): entry is SavedPreset =>
-        Boolean(entry) &&
-        typeof entry.id === "string" &&
-        Boolean(entry.document),
-    );
+    const entries: SavedPreset[] = [];
+    for (const entry of parsed) {
+      if (!entry || typeof entry !== "object" || typeof entry.id !== "string")
+        continue;
+      // Each saved plan goes through the same checks as an imported file. A
+      // damaged entry (an edit by hand, an older shape, a half-written save)
+      // used to reach the list and crash it on its room count; now it is
+      // skipped and the rest of the library still opens.
+      let document: PresetDocument | null = null;
+      try {
+        document = parsePreset(JSON.stringify(entry.document));
+      } catch {
+        document = null;
+      }
+      if (!document) continue;
+      entries.push({
+        id: entry.id,
+        name:
+          typeof entry.name === "string" && entry.name
+            ? entry.name
+            : document.name,
+        savedAt: typeof entry.savedAt === "string" ? entry.savedAt : "",
+        document,
+      });
+    }
+    return entries;
   } catch {
     return [];
   }
 }
 
-function writeLibrary(entries: SavedPreset[]) {
-  if (typeof window === "undefined") return;
+/** False when the browser refused the write, usually because storage is full. */
+function writeLibrary(entries: SavedPreset[]): boolean {
+  if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    return true;
   } catch {
-    // A full quota keeps the session working in memory.
+    return false;
   }
 }
 
@@ -920,8 +942,15 @@ export default function PlanStudio() {
     };
     const next = [entry, ...library.filter((item) => item.id !== document.id)];
     setLibrary(next);
-    writeLibrary(next);
-    setStatus(`Saved "${document.name}" in this browser.`);
+    // Saying "saved" when the browser refused the write let people close the
+    // tab believing the plan was kept.
+    if (writeLibrary(next)) {
+      setStatus(`Saved "${document.name}" in this browser.`);
+    } else {
+      setStatus(
+        `Not saved: this browser's storage is full or blocked. Export "${document.name}" as a file, or delete an older saved plan and try again.`,
+      );
+    }
   };
 
   const exportJson = () => {
@@ -4223,7 +4252,11 @@ export default function PlanStudio() {
                               (item) => item.id !== entry.id,
                             );
                             setLibrary(next);
-                            writeLibrary(next);
+                            if (!writeLibrary(next)) {
+                              setStatus(
+                                `"${entry.name}" was removed from this list, but the browser would not update its storage, so it may return when the page reloads.`,
+                              );
+                            }
                           }}
                           className="text-muted-foreground hover:text-red-600"
                         >
