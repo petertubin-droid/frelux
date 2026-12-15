@@ -35,6 +35,7 @@ import {
 // =========================================================
 
 import {
+  sandConfigFor,
   sandPurchaseLabel,
   sandTonnes,
   tripCubicMetres,
@@ -64,7 +65,19 @@ import {
   type SuspendedFloorStairResult,
 } from "@/lib/engineering/suspended-floor-stair";
 
-/** Bag mass for the run; a market with no configured bag falls back to 50 kg. */
+/**
+ * Bag mass for the run. An entered bag size wins; otherwise the market's own
+ * pack. A market with no known pack is refused with a message that names the
+ * field to fill in, rather than a silent 50 kg.
+ */
+function bagKg(input: BuildToRoofInput): number {
+  const entered = input.cement_bag_kg;
+  if (typeof entered === "number" && Number.isFinite(entered) && entered > 0) {
+    return entered;
+  }
+  return bagKgForMarket(input.market_code);
+}
+
 function bagKgForMarket(market: string | undefined): number {
   if (!market) {
     throw new RangeError(
@@ -74,7 +87,7 @@ function bagKgForMarket(market: string | undefined): number {
   const resolved = resolveCementBag(market);
   if (!resolved.isMarketSpecific) {
     throw new RangeError(
-      `No cement pack weight is configured for ${market || "the supplied market"}; add it before pricing cement bags.`,
+      `No cement bag size is known for ${market || "the supplied market"}. Enter your local cement bag size (kg) to calculate cement.`,
     );
   }
   return resolved.bagKg;
@@ -199,8 +212,52 @@ const MEMBRANE_LAP_PERCENT = 5;
 // Ground floor slab thickness when the user does not enter one (m).
 export const DEFAULT_SLAB_THICKNESS_M = 0.1;
 
-// Foundation blockwork courses below DPC
+// Foundation blockwork courses below DPC: the old fixed count. Courses are now
+// worked out from the trench (see foundationCourses); this stays exported as
+// the figure a 0.9 m trench with a 225 mm footing and 75 mm blinding gives.
 export const FOUNDATION_COURSES = 4;
+
+/** Default height of the DPC above finished ground. */
+export const DEFAULT_DPC_HEIGHT_M = 0.15;
+
+/** Share of a hollow block's gross volume that is core, filled below DPC. */
+export const HOLLOW_BLOCK_CORE_FRACTION = 0.4;
+
+/**
+ * Courses of foundation blockwork from the top of the footing to the DPC:
+ * (trench depth − blinding − footing + DPC height above ground) ÷ course
+ * height, rounded up to a whole course.
+ */
+export function foundationCourses(
+  trenchDepthM: number,
+  blindingM: number,
+  footingM: number,
+  dpcAboveGroundM: number,
+  courseHeightM: number,
+): number {
+  if (!(courseHeightM > 0)) return 0;
+  const rise = trenchDepthM - blindingM - footingM + dpcAboveGroundM;
+  if (!(rise > 0)) return 0;
+  // A float hair over a whole course is still that course.
+  return Math.ceil(rise / courseHeightM - 1e-9);
+}
+
+/**
+ * Wet mortar per m² of wall from the joints: one bed joint per course and one
+ * head joint per unit, through the wall thickness.
+ */
+export function mortarPerM2(
+  wallThicknessM: number,
+  blockLengthIn: number,
+  blockHeightIn: number,
+  jointM: number = MORTAR_JOINT_THICKNESS,
+): number {
+  if (!(wallThicknessM > 0) || !(blockLengthIn > 0) || !(blockHeightIn > 0))
+    return 0;
+  const h = blockHeightIn * 0.0254 + jointM;
+  const l = blockLengthIn * 0.0254 + jointM;
+  return wallThicknessM * jointM * (1 / h + 1 / l);
+}
 
 // Feet to meters conversion
 export const M_PER_FT = 0.3048;
@@ -238,6 +295,7 @@ function matLineTrips(
   pricePerTrip: number,
   pricePerM3: number,
   priceSource: string,
+  market: string = "NG",
 ): MaterialLine {
   const finalM3 = applyWastage(volumeM3, wastagePercent);
   // Only sand has a confirmed bulk density here; a granite load states its
@@ -249,10 +307,16 @@ function matLineTrips(
   // is what the buyer actually pays; larger trips are a loading decision, not a
   // price we have confirmed. Fall back to the reference per-m³ price when no
   // trip price is given.
+  // Only a market that actually sells by the trip converts a trip price; the
+  // Nigerian 5-tonne tipper is not a unit anywhere else.
+  const sellsByTrip = sandConfigFor(market).trips.length > 0;
+  const tripM3 = sellsByTrip ? tripCubicMetres(5, market) : 0;
   const ratePerM3 =
-    pricePerTrip > 0 ? pricePerTrip / M3_PER_TRIP : Math.max(0, pricePerM3);
+    sellsByTrip && pricePerTrip > 0 && tripM3 > 0
+      ? pricePerTrip / tripM3
+      : Math.max(0, pricePerM3);
 
-  const orderLabel = isSand ? sandPurchaseLabel(finalM3, "NG") : null;
+  const orderLabel = isSand ? sandPurchaseLabel(finalM3, market) : null;
 
   return {
     label: cleanLabel,
@@ -264,7 +328,7 @@ function matLineTrips(
     total_cost: round(finalM3 * ratePerM3),
     price_source: priceSource,
     volume_m3: round(finalM3),
-    weight_tonnes: isSand ? sandTonnes(finalM3, "NG") : undefined,
+    weight_tonnes: isSand ? sandTonnes(finalM3, market) : undefined,
     order_label: orderLabel ?? undefined,
   };
 }
@@ -1089,13 +1153,127 @@ export function buildReinforcementBreakdown(
 
 // ── Stage A: Site & Foundation ──
 
+/** Blinding mix when none is entered: a lean 1:3:6. */
+export const DEFAULT_BLINDING_MIX = { cement: 1, sand: 3, granite: 6 } as const;
+
+function blindingMix(input: BuildToRoofInput): {
+  cement: number;
+  sand: number;
+  granite: number;
+} {
+  return {
+    cement: input.blinding_mix_cement ?? DEFAULT_BLINDING_MIX.cement,
+    sand: input.blinding_mix_sand ?? DEFAULT_BLINDING_MIX.sand,
+    granite: input.blinding_mix_granite ?? DEFAULT_BLINDING_MIX.granite,
+  };
+}
+
+function mainMix(input: BuildToRoofInput): {
+  cement: number;
+  sand: number;
+  granite: number;
+} {
+  return {
+    cement: input.concrete_mix_cement,
+    sand: input.concrete_mix_sand,
+    granite: input.concrete_mix_granite,
+  };
+}
+
+/**
+ * Cement, sand and granite for a wet concrete volume. The concrete wastage
+ * allowance is applied once, to the wet volume, so every constituent carries
+ * the same allowance the concrete line shows. Cement, sand and granite
+ * wastage are for mortar and loose materials, not for concrete.
+ */
+function pushConcreteMaterials(
+  materials: MaterialLine[],
+  element: string,
+  wetVolumeM3: number,
+  mix: { cement: number; sand: number; granite: number },
+  input: BuildToRoofInput,
+): void {
+  if (!(wetVolumeM3 > 0)) return;
+  const mats = concreteToMaterials(
+    wetVolumeM3,
+    mix.cement,
+    mix.sand,
+    mix.granite,
+    bagKg(input),
+  );
+  const w = input.wastage.concrete;
+  materials.push(
+    matLine(
+      `Cement (${element})`,
+      "bags",
+      mats.cement_bags,
+      w,
+      input.prices.cement_per_bag,
+      input.prices.price_source,
+    ),
+  );
+  materials.push(
+    matLineTrips(
+      `Sand (${element})`,
+      mats.sand_m3,
+      w,
+      input.prices.sand_per_trip,
+      input.prices.sand_per_m3,
+      input.prices.price_source,
+      input.market_code,
+    ),
+  );
+  materials.push(
+    matLineTrips(
+      `Granite (${element})`,
+      mats.granite_m3,
+      w,
+      input.prices.granite_per_trip,
+      input.prices.granite_per_m3,
+      input.prices.price_source,
+      input.market_code,
+    ),
+  );
+}
+
+/** Price of the partition block, or the external block price when none. */
+function internalBlockPrice(input: BuildToRoofInput): number {
+  const p = input.prices.internal_block_per_piece;
+  return typeof p === "number" && Number.isFinite(p) && p > 0
+    ? p
+    : input.prices.block_per_piece;
+}
+
+/**
+ * Floor area inside the walls: the slab, hardcore, sand bed and DPM sit
+ * between the walls, not under them.
+ *   (L − 2t)(W − 2t) − internal wall length × internal wall thickness
+ */
+export function internalFloorArea(input: {
+  building_length: number;
+  building_width: number;
+  wall_thickness: number;
+  internal_wall_length: number;
+  internal_wall_thickness: number;
+}): number {
+  const t = Math.max(0, input.wall_thickness);
+  const inner =
+    Math.max(0, input.building_length - 2 * t) *
+    Math.max(0, input.building_width - 2 * t);
+  const partitions =
+    Math.max(0, input.internal_wall_length) *
+    Math.max(0, input.internal_wall_thickness);
+  return Math.max(0, inner - partitions);
+}
+
 function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
   const quantities: QuantityLine[] = [];
   const materials: MaterialLine[] = [];
   const labour: LabourLine[] = [];
 
   const perimeter = 2 * (input.building_length + input.building_width);
-  const footprintArea = input.building_length * input.building_width;
+  const floorArea = internalFloorArea(input);
+  const concreteW = input.wastage.concrete;
 
   // 1. Site clearing & setting out (allowance-based)
   quantities.push(
@@ -1143,71 +1321,32 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // 3. Blinding concrete
-  // Blinding is poured under the strip footing, so it follows the trench with
-  // the standard 100 mm projection each side. Charging it over the whole
-  // footprint put 11.25 m³ of concrete under a 150 m² bungalow where 3.3 m³
-  // belongs in the ground.
-  const BLINDING_PROJECTION_M = 0.1;
-  const blindingWidth = input.foundation_width + 2 * BLINDING_PROJECTION_M;
-  const blindingArea = perimeter * blindingWidth;
-  const blindingVol = blindingArea * input.blinding_thickness;
+  // 3. Blinding concrete. Blinding is poured across the bottom of the trench,
+  // so it is exactly as wide as the trench that was dug for it. The old
+  // 100 mm projection each side put blinding outside the excavation.
+  const blindingVol =
+    perimeter * input.foundation_width * input.blinding_thickness;
+  const bMix = blindingMix(input);
   quantities.push(
     qtyLine(
       "Blinding concrete volume",
-      "Perimeter × (Footing width + 2 × 100 mm projection) × Blinding thickness",
+      `Perimeter × Trench width × Blinding thickness (mix ${bMix.cement}:${bMix.sand}:${bMix.granite})`,
       {
         perimeter,
-        blinding_width: round(blindingWidth),
+        blinding_width: round(input.foundation_width),
         blinding_thickness: input.blinding_thickness,
       },
       blindingVol,
       "m³",
-      input.wastage.cement,
+      concreteW,
     ),
   );
-  const blindingMats = concreteToMaterials(
-    blindingVol,
-    input.concrete_mix_cement,
-    input.concrete_mix_sand,
-    input.concrete_mix_granite,
-    bagKgForMarket(input.market_code),
-  );
-  materials.push(
-    matLine(
-      "Cement (blinding)",
-      "bags",
-      blindingMats.cement_bags,
-      input.wastage.cement,
-      input.prices.cement_per_bag,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Sand (blinding)",
-      blindingMats.sand_m3,
-      input.wastage.sand,
-      input.prices.sand_per_trip,
-      input.prices.sand_per_m3,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Granite (blinding)",
-      blindingMats.granite_m3,
-      input.wastage.granite,
-      input.prices.granite_per_trip,
-      input.prices.granite_per_m3,
-      input.prices.price_source,
-    ),
-  );
+  pushConcreteMaterials(materials, "blinding", blindingVol, bMix, input);
   labour.push(
     labLine("Blinding labour", "m³", blindingVol, input.labour.blinding_per_m3),
   );
 
-  // 4. Foundation concrete (strip footing), FIX: uses configurable footing_thickness
+  // 4. Foundation concrete (strip footing)
   const foundationConcreteVol =
     perimeter * input.foundation_width * input.footing_thickness;
   quantities.push(
@@ -1221,45 +1360,15 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
       },
       foundationConcreteVol,
       "m³",
-      input.wastage.cement,
+      concreteW,
     ),
   );
-  const foundMats = concreteToMaterials(
+  pushConcreteMaterials(
+    materials,
+    "foundation",
     foundationConcreteVol,
-    input.concrete_mix_cement,
-    input.concrete_mix_sand,
-    input.concrete_mix_granite,
-    bagKgForMarket(input.market_code),
-  );
-  materials.push(
-    matLine(
-      "Cement (foundation)",
-      "bags",
-      foundMats.cement_bags,
-      input.wastage.cement,
-      input.prices.cement_per_bag,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Sand (foundation)",
-      foundMats.sand_m3,
-      input.wastage.sand,
-      input.prices.sand_per_trip,
-      input.prices.sand_per_m3,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Granite (foundation)",
-      foundMats.granite_m3,
-      input.wastage.granite,
-      input.prices.granite_per_trip,
-      input.prices.granite_per_m3,
-      input.prices.price_source,
-    ),
+    mainMix(input),
+    input,
   );
   labour.push(
     labLine(
@@ -1270,14 +1379,14 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // 5. Hardcore filling, FIX: now has material cost
-  const hardcoreVol = footprintArea * input.hardcore_thickness;
+  // 5. Hardcore filling, over the floor area inside the walls
+  const hardcoreVol = floorArea * input.hardcore_thickness;
   quantities.push(
     qtyLine(
       "Hardcore filling volume",
-      "Footprint area × Hardcore thickness",
+      "Floor area inside walls × Hardcore thickness",
       {
-        footprint_area: footprintArea,
+        floor_area: round(floorArea),
         hardcore_thickness: input.hardcore_thickness,
       },
       hardcoreVol,
@@ -1299,7 +1408,7 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     labLine("Hardcore labour", "m³", hardcoreVol, input.labour.hardcore_per_m3),
   );
 
-  // 6. Compaction of hardcore, FIX: added compaction labour
+  // 6. Compaction of hardcore
   quantities.push(
     qtyLine(
       "Compaction volume",
@@ -1319,14 +1428,14 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // 7. Sand filling (over hardcore, below DPC)
-  const sandFillThickness = input.sand_filling_thickness ?? 0.05; // configurable, default 50mm
-  const sandFillVol = footprintArea * sandFillThickness;
+  // 7. Sand filling (over hardcore, below DPM)
+  const sandFillThickness = input.sand_filling_thickness ?? 0.05;
+  const sandFillVol = floorArea * sandFillThickness;
   quantities.push(
     qtyLine(
       "Sand filling volume",
-      "Footprint area × 0.05 (50mm)",
-      { footprint_area: footprintArea, thickness: sandFillThickness },
+      `Floor area inside walls × ${Math.round(sandFillThickness * 1000)} mm`,
+      { floor_area: round(floorArea), thickness: sandFillThickness },
       sandFillVol,
       "m³",
       input.wastage.sand,
@@ -1340,6 +1449,7 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
       input.prices.sand_per_trip,
       input.prices.sand_per_m3,
       input.prices.price_source,
+      input.market_code,
     ),
   );
   labour.push(
@@ -1351,22 +1461,49 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // 8. Backfilling (excavated soil returned into the trench)
-  // Both the blinding and the footing sit inside the trench, so both displace
-  // soil. Subtracting only the concrete overstated the backfill.
+  // Foundation blockwork geometry, shared by the backfill and the blocks.
+  const courseHeight = input.block_height * 0.0254 + MORTAR_JOINT_THICKNESS;
+  const dpcAboveGround =
+    input.dpc_height_above_ground_m ?? DEFAULT_DPC_HEIGHT_M;
+  const courses = foundationCourses(
+    input.foundation_depth,
+    input.blinding_thickness,
+    input.footing_thickness,
+    dpcAboveGround,
+    courseHeight,
+  );
+  const foundationBlockHeight = courseHeight * courses;
+  // The part of that blockwork below ground displaces soil in the trench.
+  const belowGroundBlockHeight = Math.max(
+    0,
+    Math.min(
+      foundationBlockHeight,
+      input.foundation_depth -
+        input.blinding_thickness -
+        input.footing_thickness,
+    ),
+  );
+
+  // 8. Backfilling: the trench minus everything built in it below ground.
+  const extBlockBelowGroundVol =
+    perimeter * belowGroundBlockHeight * input.wall_thickness;
   const backfillVol = Math.max(
     0,
-    excavationVol - foundationConcreteVol - blindingVol,
+    excavationVol -
+      foundationConcreteVol -
+      blindingVol -
+      extBlockBelowGroundVol,
   );
   if (backfillVol > 0) {
     quantities.push(
       qtyLine(
         "Backfilling volume",
-        "Excavation vol − Foundation concrete − Blinding",
+        "Excavation − Footing concrete − Blinding − Blockwork below ground",
         {
-          excavation: excavationVol,
-          foundation_concrete: foundationConcreteVol,
+          excavation: round(excavationVol),
+          foundation_concrete: round(foundationConcreteVol),
           blinding: round(blindingVol),
+          blockwork_below_ground: round(extBlockBelowGroundVol),
         },
         backfillVol,
         "m³",
@@ -1383,15 +1520,19 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     );
   }
 
-  // 9. DPC
+  // 9. DPC, at the length entered.
   if (input.dpc_length > 0) {
-    const dpcLength = perimeter + input.internal_wall_length;
     quantities.push(
       qtyLine(
         "DPC length",
-        "Perimeter + Internal walls",
-        { perimeter, internal_walls: input.internal_wall_length },
-        dpcLength,
+        "Entered DPC length (perimeter + internal walls is a usual figure)",
+        {
+          entered: input.dpc_length,
+          perimeter_plus_internal: round(
+            perimeter + input.internal_wall_length,
+          ),
+        },
+        input.dpc_length,
         "m",
         0,
       ),
@@ -1400,7 +1541,7 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
       matLine(
         "DPC roll",
         "m",
-        dpcLength,
+        input.dpc_length,
         0,
         input.prices.dpc_per_meter,
         input.prices.price_source,
@@ -1408,11 +1549,7 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     );
   }
 
-  // 10a. Internal load-bearing wall foundation
-  // Internal walls are blockwork, so they need the same detail: excavation,
-  // blinding, footing concrete and blockwork to DPC. The old model built only
-  // the external perimeter while the DPC line already crossed the internal
-  // walls, leaving the internal blockwork without a foundation under it.
+  // 10a. Internal wall foundation: the same detail as the external walls.
   const includeInternalFooting =
     input.include_internal_footings !== false && input.internal_wall_length > 0;
   const internalFootingWidth = Math.min(
@@ -1424,7 +1561,7 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     : 0;
   const internalBlindingVol = includeInternalFooting
     ? input.internal_wall_length *
-      (internalFootingWidth + 2 * BLINDING_PROJECTION_M) *
+      internalFootingWidth *
       input.blinding_thickness
     : 0;
   const internalFoundationConcreteVol = includeInternalFooting
@@ -1450,17 +1587,15 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     quantities.push(
       qtyLine(
         "Internal wall footing blinding",
-        "Internal wall length × (Internal footing width + 2 × 100 mm projection) × Blinding thickness",
+        "Internal wall length × Internal trench width × Blinding thickness",
         {
           internal_length: input.internal_wall_length,
-          blinding_width: round(
-            internalFootingWidth + 2 * BLINDING_PROJECTION_M,
-          ),
+          blinding_width: round(internalFootingWidth),
           blinding_thickness: input.blinding_thickness,
         },
         internalBlindingVol,
         "m³",
-        input.wastage.cement,
+        concreteW,
       ),
     );
     quantities.push(
@@ -1474,56 +1609,23 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
         },
         internalFoundationConcreteVol,
         "m³",
-        input.wastage.cement,
+        concreteW,
       ),
     );
-    const internalBlindingMats = concreteToMaterials(
+    pushConcreteMaterials(
+      materials,
+      "internal blinding",
       internalBlindingVol,
-      input.concrete_mix_cement,
-      input.concrete_mix_sand,
-      input.concrete_mix_granite,
-      bagKgForMarket(input.market_code),
+      bMix,
+      input,
     );
-    const internalFoundMats = concreteToMaterials(
+    pushConcreteMaterials(
+      materials,
+      "internal footing",
       internalFoundationConcreteVol,
-      input.concrete_mix_cement,
-      input.concrete_mix_sand,
-      input.concrete_mix_granite,
-      bagKgForMarket(input.market_code),
+      mainMix(input),
+      input,
     );
-    materials.push(
-      matLine(
-        "Cement (internal footing)",
-        "bags",
-        internalFoundMats.cement_bags + internalBlindingMats.cement_bags,
-        input.wastage.cement,
-        input.prices.cement_per_bag,
-        input.prices.price_source,
-      ),
-    );
-    materials.push(
-      matLineTrips(
-        "Sand (internal footing)",
-        internalFoundMats.sand_m3 + internalBlindingMats.sand_m3,
-        input.wastage.sand,
-        input.prices.sand_per_trip,
-        input.prices.sand_per_m3,
-        input.prices.price_source,
-      ),
-    );
-    materials.push(
-      matLineTrips(
-        "Granite (internal footing)",
-        internalFoundMats.granite_m3 + internalBlindingMats.granite_m3,
-        input.wastage.granite,
-        input.prices.granite_per_trip,
-        input.prices.granite_per_m3,
-        input.prices.price_source,
-      ),
-    );
-    // Labour follows the operation that is actually being paid for. The old
-    // single line charged the concrete volume at the excavation rate and left
-    // the blinding unpriced.
     labour.push(
       labLine(
         "Internal footing excavation labour",
@@ -1548,24 +1650,27 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
         input.labour.concrete_per_m3,
       ),
     );
-    // The internal trench is excavated and then refilled around the footing and
-    // blinding. External backfill is computed above from the external trench
-    // only, so without this the internal refill was never ordered or paid for.
+    const intBlockBelowGroundVol =
+      input.internal_wall_length *
+      belowGroundBlockHeight *
+      input.internal_wall_thickness;
     const internalBackfillVol = Math.max(
       0,
       internalExcavationVol -
         internalFoundationConcreteVol -
-        internalBlindingVol,
+        internalBlindingVol -
+        intBlockBelowGroundVol,
     );
     if (internalBackfillVol > 0) {
       quantities.push(
         qtyLine(
           "Internal wall backfilling volume",
-          "Internal excavation − Internal footing concrete − Internal blinding",
+          "Internal excavation − Internal footing − Internal blinding − Blockwork below ground",
           {
             excavation: round(internalExcavationVol),
             concrete: round(internalFoundationConcreteVol),
             blinding: round(internalBlindingVol),
+            blockwork_below_ground: round(intBlockBelowGroundVol),
           },
           internalBackfillVol,
           "m³",
@@ -1583,25 +1688,26 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     }
   }
 
-  // 10. Foundation blockwork (up to DPC), FIX: includes mortar joints in height
-  const courseHeight = input.block_height * 0.0254 + MORTAR_JOINT_THICKNESS; // block (inches→m) + mortar joint
-  const foundationBlockHeight = courseHeight * FOUNDATION_COURSES;
-  const foundationLength =
-    perimeter + (includeInternalFooting ? input.internal_wall_length : 0);
-  const foundationWallArea = foundationLength * foundationBlockHeight;
+  // 10. Foundation blockwork, from the top of the footing to the DPC.
   const blocksPerM2Val = blocksPerM2(input.block_length, input.block_height);
-  const foundationBlocks = foundationWallArea * blocksPerM2Val;
+  const extFoundationArea = perimeter * foundationBlockHeight;
+  const intFoundationArea = includeInternalFooting
+    ? input.internal_wall_length * foundationBlockHeight
+    : 0;
+  const extFoundationBlocks = extFoundationArea * blocksPerM2Val;
+  const intFoundationBlocks = intFoundationArea * blocksPerM2Val;
   quantities.push(
     qtyLine(
       "Foundation blocks",
-      "Foundation wall area (external + internal) × Blocks per m²",
+      "Foundation wall area × Blocks per m²; courses = ⌈(trench depth − blinding − footing + DPC height) ÷ course height⌉",
       {
-        wall_area: foundationWallArea,
-        blocks_per_m2: blocksPerM2Val,
-        courses: FOUNDATION_COURSES,
-        course_height: courseHeight,
+        wall_area: round(extFoundationArea + intFoundationArea),
+        blocks_per_m2: round(blocksPerM2Val, 3),
+        courses,
+        course_height: round(courseHeight, 3),
+        dpc_above_ground: dpcAboveGround,
       },
-      foundationBlocks,
+      extFoundationBlocks + intFoundationBlocks,
       "pcs",
       input.wastage.blocks,
     ),
@@ -1610,20 +1716,44 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     matLine(
       "Blocks (foundation)",
       "pcs",
-      foundationBlocks,
+      extFoundationBlocks,
       input.wastage.blocks,
       input.prices.block_per_piece,
       input.prices.price_source,
     ),
   );
+  if (intFoundationBlocks > 0) {
+    materials.push(
+      matLine(
+        "Blocks (internal foundation)",
+        "pcs",
+        intFoundationBlocks,
+        input.wastage.blocks,
+        internalBlockPrice(input),
+        input.prices.price_source,
+      ),
+    );
+  }
 
-  // Mortar for foundation blockwork
-  const foundationMortarVol = foundationWallArea * 0.03;
+  // Mortar for foundation blockwork, by the same joint rule as the walls.
+  const foundationMortarVol =
+    extFoundationArea *
+      mortarPerM2(
+        input.wall_thickness,
+        input.block_length,
+        input.block_height,
+      ) +
+    intFoundationArea *
+      mortarPerM2(
+        input.internal_wall_thickness,
+        input.block_length,
+        input.block_height,
+      );
   const foundMortarMats = mortarToMaterials(
     foundationMortarVol,
     input.mortar_mix_cement,
     input.mortar_mix_sand,
-    bagKgForMarket(input.market_code),
+    bagKg(input),
   );
   materials.push(
     matLine(
@@ -1643,13 +1773,56 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
       input.prices.sand_per_trip,
       input.prices.sand_per_m3,
       input.prices.price_source,
+      input.market_code,
     ),
   );
+
+  // Concrete filling the cores of the hollow blocks below DPC.
+  if (input.fill_foundation_block_cores !== false) {
+    const coreFillVol =
+      (extFoundationArea * input.wall_thickness +
+        intFoundationArea * input.internal_wall_thickness) *
+      HOLLOW_BLOCK_CORE_FRACTION;
+    if (coreFillVol > 0) {
+      quantities.push(
+        qtyLine(
+          "Block core fill concrete",
+          `Foundation blockwork volume × ${HOLLOW_BLOCK_CORE_FRACTION} (hollow cores)`,
+          {
+            blockwork_volume: round(
+              extFoundationArea * input.wall_thickness +
+                intFoundationArea * input.internal_wall_thickness,
+            ),
+            core_fraction: HOLLOW_BLOCK_CORE_FRACTION,
+          },
+          coreFillVol,
+          "m³",
+          concreteW,
+        ),
+      );
+      pushConcreteMaterials(
+        materials,
+        "block core fill",
+        coreFillVol,
+        mainMix(input),
+        input,
+      );
+      labour.push(
+        labLine(
+          "Block core fill labour",
+          "m³",
+          coreFillVol,
+          input.labour.concrete_per_m3,
+        ),
+      );
+    }
+  }
+
   labour.push(
     labLine(
       "Blockwork labour (foundation)",
       "blocks",
-      foundationBlocks,
+      extFoundationBlocks + intFoundationBlocks,
       input.labour.blockwork_per_block,
     ),
   );
@@ -1676,63 +1849,30 @@ function calcGroundFloor(input: BuildToRoofInput): StageResult {
   const materials: MaterialLine[] = [];
   const labour: LabourLine[] = [];
 
-  const footprintArea = input.building_length * input.building_width;
+  const floorArea = internalFloorArea(input);
 
   // Sand filling over the hardcore is calculated ONCE, in the Site &
-  // Foundation stage (over hardcore, below DPC). The same physical layer
-  // must not also be priced here, that was double-counting.
-  // Oversite concrete (ground floor slab)
+  // Foundation stage. Oversite concrete is cast between the walls.
   const slabThickness = input.slab_thickness_m ?? DEFAULT_SLAB_THICKNESS_M;
   const slabThicknessSource =
     input.slab_thickness_m === undefined ? "default" : "entered";
-  const slabVol = footprintArea * slabThickness;
+  const slabVol = floorArea * slabThickness;
   quantities.push(
     qtyLine(
       "Ground floor concrete volume",
-      `Footprint area × Slab thickness (${Math.round(slabThickness * 1000)} mm, ${slabThicknessSource})`,
-      { footprint_area: footprintArea, slab_thickness: slabThickness },
+      `Floor area inside walls × Slab thickness (${Math.round(slabThickness * 1000)} mm, ${slabThicknessSource})`,
+      { floor_area: round(floorArea), slab_thickness: slabThickness },
       slabVol,
       "m³",
       input.wastage.concrete,
     ),
   );
-
-  const slabMats = concreteToMaterials(
+  pushConcreteMaterials(
+    materials,
+    "ground floor",
     slabVol,
-    input.concrete_mix_cement,
-    input.concrete_mix_sand,
-    input.concrete_mix_granite,
-    bagKgForMarket(input.market_code),
-  );
-  materials.push(
-    matLine(
-      "Cement (ground floor)",
-      "bags",
-      slabMats.cement_bags,
-      input.wastage.cement,
-      input.prices.cement_per_bag,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Sand (ground floor)",
-      slabMats.sand_m3,
-      input.wastage.sand,
-      input.prices.sand_per_trip,
-      input.prices.sand_per_m3,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Granite (ground floor)",
-      slabMats.granite_m3,
-      input.wastage.granite,
-      input.prices.granite_per_trip,
-      input.prices.granite_per_m3,
-      input.prices.price_source,
-    ),
+    mainMix(input),
+    input,
   );
   labour.push(
     labLine(
@@ -1743,16 +1883,13 @@ function calcGroundFloor(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // DPM under the slab. Its quantity is the slab footprint, so its presence
-  // follows the slab: gating it on the DPC length meant a plan that left the
-  // wall DPC blank lost the under-slab membrane entirely, while a plan with a
-  // DPC in the walls got one whether or not concrete was being poured.
+  // DPM under the slab follows the slab.
   if (slabVol > 0) {
     materials.push(
       matLine(
         "DPM membrane",
         "m²",
-        footprintArea,
+        floorArea,
         MEMBRANE_LAP_PERCENT,
         input.prices.dpm_per_m2,
         input.prices.price_source,
@@ -1891,7 +2028,7 @@ function calcWalls(input: BuildToRoofInput): StageResult {
     mortarVol,
     input.mortar_mix_cement,
     input.mortar_mix_sand,
-    bagKgForMarket(input.market_code),
+    bagKg(input),
   );
   materials.push(
     matLine(
@@ -1911,6 +2048,7 @@ function calcWalls(input: BuildToRoofInput): StageResult {
       input.prices.sand_per_trip,
       input.prices.sand_per_m3,
       input.prices.price_source,
+      input.market_code,
     ),
   );
 
@@ -2032,7 +2170,7 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
     input.concrete_mix_cement,
     input.concrete_mix_sand,
     input.concrete_mix_granite,
-    bagKgForMarket(input.market_code),
+    bagKg(input),
   );
   materials.push(
     matLine(
@@ -2052,6 +2190,7 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
       input.prices.sand_per_trip,
       input.prices.sand_per_m3,
       input.prices.price_source,
+      input.market_code,
     ),
   );
   materials.push(
@@ -2062,6 +2201,7 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
       input.prices.granite_per_trip,
       input.prices.granite_per_m3,
       input.prices.price_source,
+      input.market_code,
     ),
   );
 
@@ -2253,6 +2393,7 @@ function calcSuspendedFloors(input: BuildToRoofInput): {
         input.prices.sand_per_trip,
         input.prices.sand_per_m3,
         source,
+        input.market_code,
       ),
       matLineTrips(
         "Granite (slab and stair)",
@@ -2261,6 +2402,7 @@ function calcSuspendedFloors(input: BuildToRoofInput): {
         input.prices.granite_per_trip,
         input.prices.granite_per_m3,
         source,
+        input.market_code,
       ),
     );
   } else {
