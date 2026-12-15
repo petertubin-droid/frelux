@@ -103,6 +103,9 @@ import {
   validateBuildToRoofInput,
   DEFAULT_PRICES,
   DEFAULT_LABOUR,
+  ZERO_LABOUR,
+  ZERO_PRICES,
+  buildRoleLabour,
   DEFAULT_WASTAGE,
 } from "@/lib/estimation/build-to-roof-engine";
 import type {
@@ -603,8 +606,11 @@ export default function BuildToRoofEstimator({
     structural_members: [],
     has_engineer_schedule: false,
     wastage: bridgedWastage,
-    prices: DEFAULT_PRICES,
-    labour: DEFAULT_LABOUR,
+    // Nigeria starts from its surveyed figures; every other market starts
+    // unpriced until its own price book (or the user) fills the fields.
+    market_code: marketCode,
+    prices: marketCode === "NG" ? DEFAULT_PRICES : ZERO_PRICES,
+    labour: marketCode === "NG" ? DEFAULT_LABOUR : ZERO_LABOUR,
     contingency_percent: 5,
     included_stages: {
       foundation: true,
@@ -676,7 +682,19 @@ export default function BuildToRoofEstimator({
     validateDraft: (data: unknown): data is BuildToRoofInput =>
       !hasPlanQuery(`?${search}`) && typeof data === "object" && data !== null,
     onRestore: (saved) => {
-      setInput(saved);
+      // A draft priced in another market keeps its building but not its
+      // prices or labour, which are in that market's currency.
+      const savedMarket = (saved.market_code ?? "NG").toUpperCase();
+      setInput(
+        savedMarket === marketCode
+          ? saved
+          : {
+              ...saved,
+              market_code: marketCode,
+              prices: marketCode === "NG" ? DEFAULT_PRICES : ZERO_PRICES,
+              labour: marketCode === "NG" ? DEFAULT_LABOUR : ZERO_LABOUR,
+            },
+      );
       if (saved.included_stages) {
         setIncludedStages({
           foundation: saved.included_stages.foundation !== false,
@@ -732,8 +750,38 @@ export default function BuildToRoofEstimator({
   const [missingLocalPrices, setMissingLocalPrices] = useState<string[]>([]);
   const [marketBlockNote, setMarketBlockNote] = useState<string | null>(null);
 
+  // True while the market's price book is loading, so a calculation cannot
+  // run on the previous market's figures.
+  const [marketPricesLoading, setMarketPricesLoading] = useState(true);
+  // The figures the market's book resolved, so "Start fresh" can return to
+  // them instead of to Nigerian values.
+  const marketPricesRef = useRef<Partial<BuildToRoofInput["prices"]>>({});
+  const previousMarketRef = useRef<string | null>(null);
+  const [calcPending, setCalcPending] = useState(false);
+
   useEffect(() => {
     let alive = true;
+    setMarketPricesLoading(true);
+    marketPricesRef.current = {};
+    // A market switch starts from that market's base, never from the last
+    // market's prices and labour in the wrong currency. The first run keeps
+    // what the page opened with (its market-aware defaults or a restored
+    // draft); only a real switch resets.
+    if (
+      previousMarketRef.current !== null &&
+      previousMarketRef.current !== marketCode
+    ) {
+      setInput((prev) => ({
+        ...prev,
+        market_code: marketCode,
+        prices:
+          marketCode === "NG" ? { ...DEFAULT_PRICES } : { ...ZERO_PRICES },
+        labour:
+          marketCode === "NG" ? { ...DEFAULT_LABOUR } : { ...ZERO_LABOUR },
+      }));
+      setMissingLocalPrices([]);
+    }
+    previousMarketRef.current = marketCode;
     (async () => {
       // Masonry is a market fact too: a US wall is 8 x 8 x 16 inch CMU, a UK
       // wall is brickwork, not a Nigerian 9 inch sandcrete block. The market's
@@ -781,6 +829,7 @@ export default function BuildToRoofEstimator({
               .eq("is_active", true),
           ]);
 
+          if (!alive) return;
           if (matData && matData.length > 0) {
             const priceUpdates: Partial<BuildToRoofInput["prices"]> = {};
             for (const item of matData) {
@@ -865,6 +914,7 @@ export default function BuildToRoofEstimator({
         } catch {
           // Retain default prices if fetch fails
         }
+        if (alive) setMarketPricesLoading(false);
         return;
       }
       const [cement, sandM3, rebar] = await Promise.all([
@@ -931,6 +981,12 @@ export default function BuildToRoofEstimator({
         },
       }));
       setMissingLocalPrices(missing);
+      marketPricesRef.current = {
+        ...(cement ? { cement_per_bag: cement.price50kgBasis } : {}),
+        ...(sandM3 != null ? { sand_per_m3: sandM3 } : {}),
+        ...rebarOverrides,
+      };
+      setMarketPricesLoading(false);
       setMarketCementNote(
         cement
           ? `Cement prefilled from the ${marketCode} price book: ${cement.materialName} at ${cement.bookPrice} per ${cement.packKg} kg pack, converted to the 50 kg bag basis.`
@@ -950,7 +1006,9 @@ export default function BuildToRoofEstimator({
           `No verified rebar prices in the ${marketCode} book. Enter your local prices in the Prices step; no defaults are assumed.`,
         );
       }
-    })().catch(() => {});
+    })().catch(() => {
+      if (alive) setMarketPricesLoading(false);
+    });
     return () => {
       alive = false;
     };
@@ -1022,8 +1080,16 @@ export default function BuildToRoofEstimator({
   );
 
   const calculate = useCallback(() => {
+    if (marketPricesLoading) {
+      // Run as soon as the market's prices arrive, not on the last market's.
+      setCalcPending(true);
+      return;
+    }
     const fullInput: BuildToRoofInput = {
       ...input,
+      // The engine needs the market for trips, bag size, rebar stock length
+      // and to keep Nigerian rates out of other markets.
+      market_code: marketCode,
       included_stages: includedStages,
     };
     const errors = validateBuildToRoofInput(fullInput);
@@ -1049,7 +1115,14 @@ export default function BuildToRoofEstimator({
     setPhase(4);
     setStep(STEPS.length - 1);
     trackBuildToRoofRewards();
-  }, [input, includedStages]);
+  }, [input, includedStages, marketCode, marketPricesLoading]);
+
+  useEffect(() => {
+    if (calcPending && !marketPricesLoading) {
+      setCalcPending(false);
+      calculate();
+    }
+  }, [calcPending, marketPricesLoading, calculate]);
 
   const next = () => step < STEPS.length - 1 && setStep(step + 1);
   const prev = () => step > 0 && setStep(step - 1);
@@ -1248,8 +1321,17 @@ export default function BuildToRoofEstimator({
                         structural_members: [],
                         has_engineer_schedule: false,
                         wastage: bridgedWastage,
-                        prices: DEFAULT_PRICES,
-                        labour: DEFAULT_LABOUR,
+                        market_code: marketCode,
+                        // Back to this market's own figures, not Nigeria's.
+                        prices:
+                          marketCode === "NG"
+                            ? DEFAULT_PRICES
+                            : {
+                                ...ZERO_PRICES,
+                                ...marketPricesRef.current,
+                              },
+                        labour:
+                          marketCode === "NG" ? DEFAULT_LABOUR : ZERO_LABOUR,
                         contingency_percent: 5,
                         included_stages: {
                           foundation: true,
@@ -1490,12 +1572,12 @@ export default function BuildToRoofEstimator({
                                         1,
                                       ),
                                     ),
-                                    external_wall_thickness: parseFloat(
+                                    wall_thickness: parseFloat(
                                       (
                                         footprint.wallThicknessM * perUnit
-                                      ).toFixed(2),
+                                      ).toFixed(3),
                                     ),
-                                    roof_pitch: footprint.roofPitchDeg,
+                                    roof_pitch_degrees: footprint.roofPitchDeg,
                                     roof_type: footprint.roofType,
                                   }));
                                 }}
@@ -2955,6 +3037,72 @@ export default function BuildToRoofEstimator({
                               )}
                             />
                             <Field
+                              label="Long span per m² (cover area)"
+                              unit={currencySymbol}
+                              {...priceFieldProps(
+                                "roofing_sheet_per_m2",
+                                input.prices,
+                                update,
+                                missingLocalPrices,
+                                setMissingLocalPrices,
+                              )}
+                            />
+                            <Field
+                              label="Partition block per piece"
+                              unit={currencySymbol}
+                              {...priceFieldProps(
+                                "internal_block_per_piece",
+                                input.prices,
+                                update,
+                                missingLocalPrices,
+                                setMissingLocalPrices,
+                              )}
+                            />
+                            <Field
+                              label="2×6 timber per meter"
+                              unit={currencySymbol}
+                              {...priceFieldProps(
+                                "timber_2x6_per_m",
+                                input.prices,
+                                update,
+                                missingLocalPrices,
+                                setMissingLocalPrices,
+                              )}
+                            />
+                            <Field
+                              label="Gutter per meter"
+                              unit={currencySymbol}
+                              {...priceFieldProps(
+                                "gutter_per_meter",
+                                input.prices,
+                                update,
+                                missingLocalPrices,
+                                setMissingLocalPrices,
+                              )}
+                            />
+                            <Field
+                              label="Flashing per meter"
+                              unit={currencySymbol}
+                              {...priceFieldProps(
+                                "flashing_per_meter",
+                                input.prices,
+                                update,
+                                missingLocalPrices,
+                                setMissingLocalPrices,
+                              )}
+                            />
+                            <Field
+                              label="Ceiling insulation per m²"
+                              unit={currencySymbol}
+                              {...priceFieldProps(
+                                "insulation_per_m2",
+                                input.prices,
+                                update,
+                                missingLocalPrices,
+                                setMissingLocalPrices,
+                              )}
+                            />
+                            <Field
                               label="DPC per meter"
                               unit={currencySymbol}
                               {...priceFieldProps(
@@ -3317,11 +3465,14 @@ export default function BuildToRoofEstimator({
                                       update("labour", {
                                         ...input.labour,
                                         contractor_fee_type: e.target.value as
-                                          "daily" | "contract",
+                                          "daily" | "contract" | "percent",
                                       })
                                     }
                                     className="w-full rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground focus:border-brand-purple focus:outline-none focus:ring-2 focus:ring-brand-purple/20 transition-all"
                                   >
+                                    <option value="percent">
+                                      {t("Percentage of the job")}
+                                    </option>
                                     <option value="contract">
                                       {t("Lump sum (contract)")}
                                     </option>
@@ -3331,7 +3482,23 @@ export default function BuildToRoofEstimator({
                                   </select>
                                 </div>
                                 {input.labour.contractor_fee_type ===
-                                "contract" ? (
+                                "percent" ? (
+                                  <Field
+                                    label="Contractor fee"
+                                    unit="% of materials and measured labour"
+                                    value={
+                                      input.labour.contractor_fee_percent ?? 0
+                                    }
+                                    onChange={(v) =>
+                                      update("labour", {
+                                        ...input.labour,
+                                        contractor_fee_percent:
+                                          parseFloat(v) || 0,
+                                      })
+                                    }
+                                  />
+                                ) : input.labour.contractor_fee_type ===
+                                  "contract" ? (
                                   <Field
                                     label="Contractor fee (lump sum)"
                                     unit={currencySymbol}
@@ -3372,26 +3539,39 @@ export default function BuildToRoofEstimator({
                               </div>
                             </div>
                           </div>
-                          <div className="mt-4 rounded-lg bg-muted/50 border border-border/50 p-3">
-                            <p className="text-xs text-muted-foreground">
-                              Role-based total: {currencySymbol}
-                              {(
-                                input.labour.bricklayer_per_day *
-                                  input.labour.bricklayer_days +
-                                input.labour.foreman_per_day *
-                                  input.labour.foreman_days +
-                                input.labour.supervisor_per_day *
-                                  input.labour.supervisor_days +
-                                input.labour.carpenter_per_day *
-                                  input.labour.carpenter_days +
-                                input.labour.concrete_labourer_per_day *
-                                  input.labour.concrete_labourer_days +
-                                (input.labour.contractor_fee_type === "contract"
-                                  ? input.labour.contractor_fee
-                                  : input.labour.contractor_fee *
-                                    input.labour.contractor_days)
-                              ).toLocaleString()}
-                            </p>
+                          <div className="mt-4 rounded-lg bg-muted/50 border border-border/50 p-3 space-y-1">
+                            {(() => {
+                              // The same rule the engine uses, so the panel
+                              // never shows a trade the estimate will not pay.
+                              const roles = buildRoleLabour(input.labour, 0, 0);
+                              const dayTotal = roles.reduce(
+                                (sum, r) => sum + r.total,
+                                0,
+                              );
+                              const skipped = roles.filter(
+                                (r) => r.total === 0,
+                              );
+                              return (
+                                <>
+                                  <p className="text-xs text-muted-foreground">
+                                    Day-rate total: {currencySymbol}
+                                    {dayTotal.toLocaleString()}
+                                    {input.labour.contractor_fee_type ===
+                                    "percent"
+                                      ? `, plus ${input.labour.contractor_fee_percent ?? 0}% contractor's fee on the job`
+                                      : ""}
+                                  </p>
+                                  {skipped.map((r) => (
+                                    <p
+                                      key={r.role}
+                                      className="text-xs text-muted-foreground"
+                                    >
+                                      {r.note}
+                                    </p>
+                                  ))}
+                                </>
+                              );
+                            })()}
                           </div>
                         </SectionCard>
                       </div>

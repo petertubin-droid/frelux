@@ -164,6 +164,23 @@ describe("BuildToRoofEstimator 4-Phase UI", () => {
     });
   });
 
+  it("offers a percentage contractor's fee and skips trades the measured rates already pay", () => {
+    render(
+      <MemoryRouter>
+        <BuildToRoofEstimator />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Rates & Pricing/i }));
+    const feeType = screen.getByLabelText(/Payment type/i) as HTMLSelectElement;
+    expect(Array.from(feeType.options).map((o) => o.value)).toContain(
+      "percent",
+    );
+    expect(feeType.value).toBe("percent");
+    expect(screen.getAllByText(/already paid by the/i).length).toBeGreaterThan(
+      0,
+    );
+  });
+
   it("shows the trip order behind a sand load", async () => {
     render(
       <MemoryRouter>
@@ -331,7 +348,8 @@ describe("design plan deep link", () => {
     );
     expect(await screen.findByDisplayValue(plan.preset.label)).toBeTruthy();
     expect(
-      (await screen.findAllByDisplayValue(String(patch.building_length))).length,
+      (await screen.findAllByDisplayValue(String(patch.building_length)))
+        .length,
     ).toBeGreaterThan(0);
     expect(
       screen.queryAllByDisplayValue(String(published.building_length)),
