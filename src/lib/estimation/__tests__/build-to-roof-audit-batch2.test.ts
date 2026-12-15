@@ -9,7 +9,6 @@ import {
   insideFloorArea,
   longSpanPricePerMetre,
   mortarPerM2For,
-  roleLabourBreakdown,
 } from "@/lib/estimation/build-to-roof-engine";
 import type { BuildToRoofInput } from "@/types/build-to-roof";
 
@@ -62,39 +61,8 @@ const allMaterials = (r: ReturnType<typeof calculateBuildToRoof>) =>
 const allQuantities = (r: ReturnType<typeof calculateBuildToRoof>) =>
   r.stages.flatMap((s) => s.quantities);
 
-describe("1. labour is paid once", () => {
-  it("skips a trade's day role when its task rate is set", () => {
-    const roles = roleLabourBreakdown(DEFAULT_LABOUR, 0);
-    expect(roles.skipped).toEqual(["Bricklayer", "Carpenter", "Concrete labourer"]);
-    expect(roles.counted).toEqual(["Foreman", "Supervisor"]);
-    // Foreman 10,000 x 25 + supervisor 12,000 x 30; the old sum also added
-    // 240,000 + 150,000 + 105,000 of bricklayer, carpenter and labourer days.
-    expect(roles.total).toBe(250_000 + 360_000);
-  });
-
-  it("keeps a day role when its task rate is zero", () => {
-    const roles = roleLabourBreakdown(
-      { ...DEFAULT_LABOUR, blockwork_per_block: 0 },
-      0,
-    );
-    expect(roles.counted).toContain("Bricklayer");
-    expect(roles.total).toBe(610_000 + 12_000 * 20);
-  });
-
-  it("scales a percentage contractor fee with the work", () => {
-    const small = roleLabourBreakdown(DEFAULT_LABOUR, 10_000_000).total;
-    const large = roleLabourBreakdown(DEFAULT_LABOUR, 20_000_000).total;
-    expect(large - small).toBeCloseTo(300_000, 6); // 3% of the extra 10m
-  });
-
-  it("still honours a lump sum when the reader picks one", () => {
-    const roles = roleLabourBreakdown(
-      { ...DEFAULT_LABOUR, contractor_fee_type: "contract" },
-      50_000_000,
-    );
-    expect(roles.total).toBe(610_000 + 600_000);
-  });
-});
+// Item 1 (labour paid once) is guarded by buildRoleLabour in
+// build-to-roof-audit-fixes.test.ts, the rule the engine uses.
 
 describe("2. long span is priced per running metre", () => {
   it("converts the panel price through 1.5 m² to the 0.9 m cover", () => {
@@ -131,7 +99,8 @@ describe("4-6. trench and floor geometry", () => {
     const backfill = allQuantities(r).find(
       (q) => q.label === "Backfilling volume",
     )!;
-    const blockwork = 36 * (0.9 - 0.05 - 0.225) * 9 * 0.0254;
+    // The blockwork below ground is as thick as the wall (0.225 m).
+    const blockwork = 36 * (0.9 - 0.05 - 0.225) * 0.225;
     expect(backfill.base_quantity).toBeCloseTo(
       19.44 - 4.86 - 1.08 - blockwork,
       2,

@@ -99,16 +99,60 @@ Effect on the homepage 2-bedroom bungalow (regenerated sample): full building
 ₦13,359,507 → ₦12,181,578. Labour went down (double count removed) and the
 roof went up (long span). The structure package went ₦4,701,583 → ₦4,151,068.
 
-## Still open after batch 2, in priority order
+## Batch 3: branch `btr-audit-fixes` merged onto batch 2 (2026-12-15)
 
-1. 31-36 market wiring on the screen (market code into the engine, labour per
-   market, loading state, stale lookups, Start fresh, Studio currency).
-2. 9 default frame members when no schedule is given.
-3. 10 rebar laps and anchorage; 12 missing roof timber parts.
-4. 14-21, 23, 24, 27-30 logic gaps; 37-41 screen bugs; 42-55 usability.
-5. Follow-up from batch 1: confirm the foundation blockwork assumption line in
-   a feet estimate.
-6. Add a screen field for `roofing_long_span_per_m`.
+`btr-audit-fixes` (5 commits from `4f02cf10`) was an earlier, unmerged pass over
+the same audit. It was merged on top of batch 2; where both fixed the same line
+the branch's version was taken, then reconciled so there is one rule each:
+
+- One course rule: `foundationCoursesFor()` wraps `foundationCourses()`.
+- One floor-area rule: `insideFloorArea()` wraps `internalFloorArea()`.
+- One mortar rule: `mortarPerM2For()` wraps `mortarPerM2()`.
+- One labour rule: `buildRoleLabour()` (engine and screen). The batch 2
+  `roleLabourBreakdown()` was unused by the engine and was removed with its
+  tests; the default contractor fee is now 5% of materials plus task labour.
+- Long span: `longSpanPricePerM2()` takes, in order, an entered per-metre
+  price, the per-m² price, then the panel price ÷ 1.5 m². The roof line and the
+  assumption text use the same order.
+- Assumption text keeps the batch 1 format (`0.225m`, `from a 0.9m trench`).
+
+Items the merged branch adds (each guarded in
+`src/lib/estimation/__tests__/build-to-roof-audit-fixes.test.ts`):
+9 assumed frame without a schedule, 10 rebar laps and anchorage, 12 roof timber
+parts (wall plate, ties, struts, king posts, barge), 14 gable and parapet
+blockwork, 15 frame faces deducted from walls, 16 internal partition block and
+price, 17 foundation block cores filled, 18 lean blinding mix, 20 barge,
+flashing, gutters and insulation (priced only when a rate is given), 23 shopping
+list in m³ with the trip plan beside it, 24 trips only for Nigeria, 27
+validation (stages, trench depth, zero sizes, fractional counts), 28 bag size
+override, 29 formwork reuse and wastage settings, 31-35 screen market wiring
+(market into the engine, no Nigerian prices or labour elsewhere, wait for market
+prices, market-aware Start fresh and draft restore), 37 preset field names.
+
+Two Plan Studio tests were updated because the engine now prices internal walls
+in their own block and thickness: `plan-costing.test.ts` expects four block
+lines (foundation, internal foundation, walls, internal walls), and
+`partition-pricing.test.ts` checks the 115 mm default wall differs from the
+150 mm one by exactly its thickness adjustment.
+
+Verified: `tsc -p tsconfig.app.json` clean; 1,804 estimation, home and page
+tests and 2,473 Plan Studio tests pass. `quote-export` and
+`warranty-certificate-document` time out only under a full parallel run and pass
+on their own.
+
+## Still open after batch 3
+
+1. 36 Studio currency, 38 required local block size, 39 validate the door and
+   window schedule on screen, 40 errors on the current phase, 41 the country
+   versus custom rates switch.
+2. 19 flat concrete slab roof option, 21 screw wastage (partly correct), 30
+   stale comments.
+3. 42-55 usability (phase gating, unused 11-step setup, long forms, clearable
+   number fields, market block sizes, rebar stock length labels, row IDs, dark
+   mode colours, accessibility, mobile phase bar, duplicate print buttons, ads
+   inside the report, animation, file split).
+4. A screen field for `roofing_long_span_per_m` (the screen has per m² only).
+5. Confirm the batch 3 behaviour on a live estimate in a non-Nigerian market.
 
 ## Already correct at this commit, checked by reading the code
 

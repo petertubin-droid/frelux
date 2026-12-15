@@ -8,6 +8,7 @@ import {
   normaliseOpenings,
   openingTotals,
   structuralDeduction,
+  OPENING_LIMITS,
 } from "./openings";
 // =========================================================
 // FRELUX Build-to-Roof Construction Cost Estimator
@@ -35,6 +36,7 @@ import {
 // =========================================================
 
 import {
+  sandConfigFor,
   sandPurchaseLabel,
   sandTonnes,
   tripCubicMetres,
@@ -64,7 +66,19 @@ import {
   type SuspendedFloorStairResult,
 } from "@/lib/engineering/suspended-floor-stair";
 
-/** Bag mass for the run; a market with no configured bag falls back to 50 kg. */
+/**
+ * Bag mass for the run. An entered bag size wins; otherwise the market's own
+ * pack. A market with no known pack is refused with a message that names the
+ * field to fill in, rather than a silent 50 kg.
+ */
+function bagKg(input: BuildToRoofInput): number {
+  const entered = input.cement_bag_kg;
+  if (typeof entered === "number" && Number.isFinite(entered) && entered > 0) {
+    return entered;
+  }
+  return bagKgForMarket(input.market_code);
+}
+
 function bagKgForMarket(market: string | undefined): number {
   if (!market) {
     throw new RangeError(
@@ -74,7 +88,7 @@ function bagKgForMarket(market: string | undefined): number {
   const resolved = resolveCementBag(market);
   if (!resolved.isMarketSpecific) {
     throw new RangeError(
-      `No cement pack weight is configured for ${market || "the supplied market"}; add it before pricing cement bags.`,
+      `No cement bag size is known for ${market || "the supplied market"}. Enter your local cement bag size (kg) to calculate cement.`,
     );
   }
   return resolved.bagKg;
@@ -179,6 +193,27 @@ export function longSpanPricePerMetre(prices: {
   );
 }
 
+/**
+ * Long-span price per m² of sheet cover, in this order: the entered
+ * per-running-metre price over the 0.9 m cover width, the per-m² price, or
+ * the per-piece panel price over its 1.5 m² reference area. A long-span length
+ * is then charged at this rate times its own cover area, so a 6 m length costs
+ * more than a 3 m one.
+ */
+export function longSpanPricePerM2(prices: {
+  roofing_sheet_per_piece: number;
+  roofing_sheet_per_m2?: number;
+  roofing_long_span_per_m?: number;
+}): number {
+  if (prices.roofing_long_span_per_m && prices.roofing_long_span_per_m > 0) {
+    return prices.roofing_long_span_per_m / LONG_SPAN_COVER_WIDTH_M;
+  }
+  if (prices.roofing_sheet_per_m2 && prices.roofing_sheet_per_m2 > 0) {
+    return prices.roofing_sheet_per_m2;
+  }
+  return longSpanPricePerMetre(prices) / LONG_SPAN_COVER_WIDTH_M;
+}
+
 // Roofing screws per sheet (approximate)
 export const SCREWS_PER_SHEET = 10;
 
@@ -220,10 +255,9 @@ const MEMBRANE_LAP_PERCENT = 5;
 // Ground floor slab thickness when the user does not enter one (m).
 export const DEFAULT_SLAB_THICKNESS_M = 0.1;
 
-// Foundation blockwork courses below DPC, used only when the trench geometry
-// cannot be resolved. The courses are derived from the trench (see the
-// foundation stage): depth less blinding and footing, plus the one course that
-// normally sits above ground to the DPC.
+// Foundation blockwork courses below DPC: the old fixed count. Courses are now
+// worked out from the trench (see foundationCourses); this stays exported as
+// the figure a 0.9 m trench with a 225 mm footing and 75 mm blinding gives.
 export const FOUNDATION_COURSES = 4;
 
 // Blockwork carried above ground to the damp proof course, in metres. One
@@ -233,46 +267,34 @@ export const FOUNDATION_COURSES = 4;
 export const DPC_ABOVE_GROUND_M = 0.15;
 
 /**
- * Foundation blockwork height and course count, from the trench the estimate
- * actually describes: the depth less blinding and footing, plus the course that
- * normally sits above ground to the DPC, divided by one block plus one joint.
+ * Foundation blockwork course height and count for a trench, using the
+ * default DPC height. A thin wrapper over `foundationCourses` so there is one
+ * course rule.
  */
 export function foundationCoursesFor(input: {
   foundation_depth: number;
   blinding_thickness: number;
   footing_thickness: number;
   block_height: number;
+  dpc_height_above_ground_m?: number;
 }): { courseHeight: number; courses: number } {
   const courseHeight = input.block_height * 0.0254 + MORTAR_JOINT_THICKNESS;
-  const height =
-    input.foundation_depth -
-    input.blinding_thickness -
-    input.footing_thickness +
-    DPC_ABOVE_GROUND_M;
   return {
     courseHeight,
-    courses: Math.max(1, Math.ceil(height / courseHeight)),
+    courses: Math.max(
+      1,
+      foundationCourses(
+        input.foundation_depth,
+        input.blinding_thickness,
+        input.footing_thickness,
+        input.dpc_height_above_ground_m ?? DPC_ABOVE_GROUND_M,
+        courseHeight,
+      ),
+    ),
   };
 }
 
-/** Height of foundation blockwork that sits below ground, in metres. */
-export function belowGroundBlockworkHeight(input: {
-  foundation_depth: number;
-  blinding_thickness: number;
-  footing_thickness: number;
-}): number {
-  return Math.max(
-    0,
-    input.foundation_depth - input.blinding_thickness - input.footing_thickness,
-  );
-}
-
-/**
- * Floor area inside the external walls, less the footprint of internal walls.
- * Hardcore, sand filling, the ground slab and the DPM all sit inside the
- * walls; measuring them over the outside footprint overstated them by the wall
- * area (audit item 6).
- */
+/** Floor area inside the walls, less internal wall footprints (audit item 6). */
 export function insideFloorArea(input: {
   building_length: number;
   building_width: number;
@@ -280,30 +302,58 @@ export function insideFloorArea(input: {
   internal_wall_length: number;
   internal_wall_thickness: number;
 }): number {
-  const t = input.wall_thickness;
-  const clear =
-    Math.max(0, input.building_length - 2 * t) *
-    Math.max(0, input.building_width - 2 * t);
-  return Math.max(
-    0,
-    clear - input.internal_wall_length * input.internal_wall_thickness,
-  );
+  return internalFloorArea(input);
 }
 
-/**
- * Wet mortar per m² of blockwork: one bed joint per course and one head joint
- * per unit. Shared by the walls and the foundation blockwork so both follow
- * one rule (audit item 8).
- */
+/** Wet mortar per m² of blockwork; the one joint rule used for every wall. */
 export function mortarPerM2For(input: {
   wall_thickness: number;
   block_height: number;
   block_length: number;
 }): number {
-  const joint = MORTAR_JOINT_THICKNESS;
-  const courseM = input.block_height * 0.0254 + joint;
-  const unitM = input.block_length * 0.0254 + joint;
-  return input.wall_thickness * joint * (1 / courseM + 1 / unitM);
+  return mortarPerM2(input.wall_thickness, input.block_length, input.block_height);
+}
+
+/** Default height of the DPC above finished ground. */
+export const DEFAULT_DPC_HEIGHT_M = DPC_ABOVE_GROUND_M;
+
+/** Share of a hollow block's gross volume that is core, filled below DPC. */
+export const HOLLOW_BLOCK_CORE_FRACTION = 0.4;
+
+/**
+ * Courses of foundation blockwork from the top of the footing to the DPC:
+ * (trench depth − blinding − footing + DPC height above ground) ÷ course
+ * height, rounded up to a whole course.
+ */
+export function foundationCourses(
+  trenchDepthM: number,
+  blindingM: number,
+  footingM: number,
+  dpcAboveGroundM: number,
+  courseHeightM: number,
+): number {
+  if (!(courseHeightM > 0)) return 0;
+  const rise = trenchDepthM - blindingM - footingM + dpcAboveGroundM;
+  if (!(rise > 0)) return 0;
+  // A float hair over a whole course is still that course.
+  return Math.ceil(rise / courseHeightM - 1e-9);
+}
+
+/**
+ * Wet mortar per m² of wall from the joints: one bed joint per course and one
+ * head joint per unit, through the wall thickness.
+ */
+export function mortarPerM2(
+  wallThicknessM: number,
+  blockLengthIn: number,
+  blockHeightIn: number,
+  jointM: number = MORTAR_JOINT_THICKNESS,
+): number {
+  if (!(wallThicknessM > 0) || !(blockLengthIn > 0) || !(blockHeightIn > 0))
+    return 0;
+  const h = blockHeightIn * 0.0254 + jointM;
+  const l = blockLengthIn * 0.0254 + jointM;
+  return wallThicknessM * jointM * (1 / h + 1 / l);
 }
 
 // Feet to meters conversion
@@ -342,6 +392,7 @@ function matLineTrips(
   pricePerTrip: number,
   pricePerM3: number,
   priceSource: string,
+  market: string = "NG",
 ): MaterialLine {
   const finalM3 = applyWastage(volumeM3, wastagePercent);
   // Only sand has a confirmed bulk density here; a granite load states its
@@ -353,10 +404,16 @@ function matLineTrips(
   // is what the buyer actually pays; larger trips are a loading decision, not a
   // price we have confirmed. Fall back to the reference per-m³ price when no
   // trip price is given.
+  // Only a market that actually sells by the trip converts a trip price; the
+  // Nigerian 5-tonne tipper is not a unit anywhere else.
+  const sellsByTrip = sandConfigFor(market).trips.length > 0;
+  const tripM3 = sellsByTrip ? tripCubicMetres(5, market) : 0;
   const ratePerM3 =
-    pricePerTrip > 0 ? pricePerTrip / M3_PER_TRIP : Math.max(0, pricePerM3);
+    sellsByTrip && pricePerTrip > 0 && tripM3 > 0
+      ? pricePerTrip / tripM3
+      : Math.max(0, pricePerM3);
 
-  const orderLabel = isSand ? sandPurchaseLabel(finalM3, "NG") : null;
+  const orderLabel = isSand ? sandPurchaseLabel(finalM3, market) : null;
 
   return {
     label: cleanLabel,
@@ -368,7 +425,7 @@ function matLineTrips(
     total_cost: round(finalM3 * ratePerM3),
     price_source: priceSource,
     volume_m3: round(finalM3),
-    weight_tonnes: isSand ? sandTonnes(finalM3, "NG") : undefined,
+    weight_tonnes: isSand ? sandTonnes(finalM3, market) : undefined,
     order_label: orderLabel ?? undefined,
   };
 }
@@ -931,9 +988,9 @@ export function summariseTimberFraming(
     return {
       totalM,
       rafterSpacingM: RAFTER_SPACING,
-      rafterRuns: commons * 2 + jacks * 2,
+      rafterRuns: commons * 2 + jacks * 4,
       rafterLengthM: round(
-        commons * 2 * slopeLength + jacks * 2 * (slopeLength / 2),
+        commons * 2 * slopeLength + jacks * 4 * (slopeLength / 2),
       ),
       purlinRowsPerPlane: rowsGable,
       purlinPlanes: 4,
@@ -1011,6 +1068,10 @@ export function estimateTimberMeters(
     // average length ~ half the common slope.
     const jacksPerEnd = Math.ceil(eaveWidth / RAFTER_SPACING) + 1;
     rafterTotalM += jacksPerEnd * 2 * (slopeLength / 2);
+    // The two side planes have jacks too, from each hip down to the eaves
+    // over the end half-widths: eaveWidth / spacing per side, half a common
+    // on average.
+    rafterTotalM += jacksPerEnd * 2 * (slopeLength / 2);
     // Purlins on all 4 planes: side planes run eaveLength; end-plane rows
     // average half the eave width (triangular planes taper to the ridge).
     // The row count follows the slope like the gable branch. A fixed four rows
@@ -1031,6 +1092,95 @@ export function estimateTimberMeters(
   }
 
   return round(rafterTotalM + purlinTotalM);
+}
+
+export interface RoofTimberPart {
+  label: string;
+  size: "2x4" | "2x6";
+  lengthM: number;
+  basis: string;
+}
+
+/**
+ * The roof carcass piece by piece, beyond rafters and purlins: wall plates,
+ * tie beams (ceiling joists), king posts and struts, and hip rafters. Rafters
+ * and purlins come from estimateTimberMeters. Every pitched rafter pair is
+ * framed as a truss with its tie, king post and two struts.
+ */
+export function roofTimberParts(
+  buildingLength: number,
+  buildingWidth: number,
+  pitchDegrees: number,
+  overhang: number,
+  roofType: string,
+): RoofTimberPart[] {
+  const parts: RoofTimberPart[] = [];
+  const L = buildingLength;
+  const W = buildingWidth;
+  const tan = Math.tan((pitchDegrees * Math.PI) / 180);
+  const perimeter = 2 * (L + W);
+
+  if (roofType === "flat") {
+    parts.push({
+      label: "wall plates",
+      size: "2x4",
+      lengthM: round(2 * L),
+      basis: "2 × Length (joists bear on the long walls)",
+    });
+    return parts;
+  }
+
+  parts.push({
+    label: "wall plates",
+    size: "2x4",
+    lengthM: round(roofType === "hip" ? perimeter : 2 * L),
+    basis:
+      roofType === "hip"
+        ? "Perimeter (rafters bear on all four walls)"
+        : "2 × Length (rafters bear on the eaves walls)",
+  });
+
+  if (roofType === "mono_pitch") {
+    // One plane spanning wall to wall: a strut from the inner wall line to
+    // each rafter at mid-span, no ties.
+    const runs = Math.ceil(L / RAFTER_SPACING) + 1;
+    const strut = (W / 2) * tan;
+    parts.push({
+      label: "struts",
+      size: "2x4",
+      lengthM: round(runs * strut),
+      basis: `${runs} rafters × mid-span strut ${round(strut)} m`,
+    });
+    return parts;
+  }
+
+  // Trusses along the length (a hip has them only between its hips).
+  const trussRun = roofType === "hip" ? Math.max(0, L - W) : L;
+  const trusses = Math.ceil(trussRun / RAFTER_SPACING) + 1;
+  const rise = (W / 2) * tan;
+  const strut = Math.sqrt((W / 4) ** 2 + (rise / 2) ** 2);
+  parts.push({
+    label: "tie beams / ceiling joists",
+    size: "2x6",
+    lengthM: round(trusses * W),
+    basis: `${trusses} trusses at ${RAFTER_SPACING} m × Width ${round(W)} m`,
+  });
+  parts.push({
+    label: "king posts and struts",
+    size: "2x4",
+    lengthM: round(trusses * (rise + 2 * strut)),
+    basis: `${trusses} trusses × (king post ${round(rise)} m + 2 struts × ${round(strut)} m)`,
+  });
+  if (roofType === "hip") {
+    const hip = calculateHipLength(L, W, pitchDegrees, overhang);
+    parts.push({
+      label: "hip rafters",
+      size: "2x4",
+      lengthM: round(hip),
+      basis: "4 hip rafters, eaves corner to ridge",
+    });
+  }
+  return parts;
 }
 
 // ── Reinforcement ──
@@ -1073,11 +1223,51 @@ function getRebarPriceForDiameter(
   }
 }
 
+/** Tension lap between stock lengths, in bar diameters. */
+export const LAP_DIAMETERS = 45;
+/** Anchorage at each end of a beam bar, in bar diameters. */
+export const ANCHORAGE_DIAMETERS = 40;
+/** Bend of a column starter bar into the footing, in bar diameters. */
+export const STARTER_BEND_DIAMETERS = 12;
+
+/**
+ * Length of one main bar as it is fixed. An engineer's bar length is used as
+ * entered. Otherwise the member length gets a lap wherever a stock length
+ * runs out, beams get anchorage at both ends, and columns get a starter bar
+ * down into the footing with its bend.
+ */
+export function mainBarLength(
+  member: StructuralMemberInput,
+  stockLengthM: number,
+  footingThicknessM = 0,
+): number {
+  if (member.bar_length_main !== undefined) return member.bar_length_main;
+  const d = (member.bar_diameter_mm ?? 0) / 1000;
+  const L = Math.max(0, member.length);
+  let extra = 0;
+  if (member.type === "column") {
+    extra += Math.max(0, footingThicknessM) + STARTER_BEND_DIAMETERS * d;
+  } else if (
+    member.type === "ring_beam" ||
+    member.type === "ground_beam" ||
+    member.type === "suspended_beam"
+  ) {
+    extra += 2 * ANCHORAGE_DIAMETERS * d;
+  }
+  const run = L + extra;
+  const laps =
+    stockLengthM > 0
+      ? Math.max(0, Math.ceil(run / stockLengthM - 1e-9) - 1)
+      : 0;
+  return run + laps * LAP_DIAMETERS * d;
+}
+
 export function buildReinforcementBreakdown(
   members: StructuralMemberInput[],
   wastagePercent: number,
   prices: PriceConfig,
   stockLengthM: number = REBAR_STANDARD_LENGTH,
+  options: { footingThicknessM?: number } = {},
 ): ReinforcementBreakdown {
   const aggregates = new Map<string, RebarAggregate>();
 
@@ -1085,9 +1275,13 @@ export function buildReinforcementBreakdown(
     // Main bars
     if (member.bar_diameter_mm && member.bar_count_main) {
       const key = `${member.bar_diameter_mm}_main`;
-      const mainBarLength = member.bar_length_main ?? member.length;
+      const mainBarLengthM = mainBarLength(
+        member,
+        stockLengthM,
+        options.footingThicknessM ?? 0,
+      );
       const totalLength =
-        member.bar_count_main * mainBarLength * member.quantity;
+        member.bar_count_main * mainBarLengthM * member.quantity;
       const weightPerM = rebarMassPerM(member.bar_diameter_mm);
       const weight = totalLength * weightPerM;
 
@@ -1193,13 +1387,127 @@ export function buildReinforcementBreakdown(
 
 // ── Stage A: Site & Foundation ──
 
+/** Blinding mix when none is entered: a lean 1:3:6. */
+export const DEFAULT_BLINDING_MIX = { cement: 1, sand: 3, granite: 6 } as const;
+
+function blindingMix(input: BuildToRoofInput): {
+  cement: number;
+  sand: number;
+  granite: number;
+} {
+  return {
+    cement: input.blinding_mix_cement ?? DEFAULT_BLINDING_MIX.cement,
+    sand: input.blinding_mix_sand ?? DEFAULT_BLINDING_MIX.sand,
+    granite: input.blinding_mix_granite ?? DEFAULT_BLINDING_MIX.granite,
+  };
+}
+
+function mainMix(input: BuildToRoofInput): {
+  cement: number;
+  sand: number;
+  granite: number;
+} {
+  return {
+    cement: input.concrete_mix_cement,
+    sand: input.concrete_mix_sand,
+    granite: input.concrete_mix_granite,
+  };
+}
+
+/**
+ * Cement, sand and granite for a wet concrete volume. The concrete wastage
+ * allowance is applied once, to the wet volume, so every constituent carries
+ * the same allowance the concrete line shows. Cement, sand and granite
+ * wastage are for mortar and loose materials, not for concrete.
+ */
+function pushConcreteMaterials(
+  materials: MaterialLine[],
+  element: string,
+  wetVolumeM3: number,
+  mix: { cement: number; sand: number; granite: number },
+  input: BuildToRoofInput,
+): void {
+  if (!(wetVolumeM3 > 0)) return;
+  const mats = concreteToMaterials(
+    wetVolumeM3,
+    mix.cement,
+    mix.sand,
+    mix.granite,
+    bagKg(input),
+  );
+  const w = input.wastage.concrete;
+  materials.push(
+    matLine(
+      `Cement (${element})`,
+      "bags",
+      mats.cement_bags,
+      w,
+      input.prices.cement_per_bag,
+      input.prices.price_source,
+    ),
+  );
+  materials.push(
+    matLineTrips(
+      `Sand (${element})`,
+      mats.sand_m3,
+      w,
+      input.prices.sand_per_trip,
+      input.prices.sand_per_m3,
+      input.prices.price_source,
+      input.market_code,
+    ),
+  );
+  materials.push(
+    matLineTrips(
+      `Granite (${element})`,
+      mats.granite_m3,
+      w,
+      input.prices.granite_per_trip,
+      input.prices.granite_per_m3,
+      input.prices.price_source,
+      input.market_code,
+    ),
+  );
+}
+
+/** Price of the partition block, or the external block price when none. */
+function internalBlockPrice(input: BuildToRoofInput): number {
+  const p = input.prices.internal_block_per_piece;
+  return typeof p === "number" && Number.isFinite(p) && p > 0
+    ? p
+    : input.prices.block_per_piece;
+}
+
+/**
+ * Floor area inside the walls: the slab, hardcore, sand bed and DPM sit
+ * between the walls, not under them.
+ *   (L − 2t)(W − 2t) − internal wall length × internal wall thickness
+ */
+export function internalFloorArea(input: {
+  building_length: number;
+  building_width: number;
+  wall_thickness: number;
+  internal_wall_length: number;
+  internal_wall_thickness: number;
+}): number {
+  const t = Math.max(0, input.wall_thickness);
+  const inner =
+    Math.max(0, input.building_length - 2 * t) *
+    Math.max(0, input.building_width - 2 * t);
+  const partitions =
+    Math.max(0, input.internal_wall_length) *
+    Math.max(0, input.internal_wall_thickness);
+  return Math.max(0, inner - partitions);
+}
+
 function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
   const quantities: QuantityLine[] = [];
   const materials: MaterialLine[] = [];
   const labour: LabourLine[] = [];
 
   const perimeter = 2 * (input.building_length + input.building_width);
-  const footprintArea = input.building_length * input.building_width;
+  const floorArea = internalFloorArea(input);
+  const concreteW = input.wastage.concrete;
 
   // 1. Site clearing & setting out (allowance-based)
   quantities.push(
@@ -1247,73 +1555,32 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // 3. Blinding concrete
-  // Blinding is poured under the strip footing, so it follows the trench with
-  // the standard 100 mm projection each side. Charging it over the whole
-  // footprint put 11.25 m³ of concrete under a 150 m² bungalow where 3.3 m³
-  // belongs in the ground.
-  // The blinding lines the bottom of the trench, so it is the trench width.
-  // A wider blinding than the excavation was concrete poured into soil that
-  // was never dug (audit item 4).
-  const blindingWidth = input.foundation_width;
-  const blindingArea = perimeter * blindingWidth;
-  const blindingVol = blindingArea * input.blinding_thickness;
+  // 3. Blinding concrete. Blinding is poured across the bottom of the trench,
+  // so it is exactly as wide as the trench that was dug for it. The old
+  // 100 mm projection each side put blinding outside the excavation.
+  const blindingVol =
+    perimeter * input.foundation_width * input.blinding_thickness;
+  const bMix = blindingMix(input);
   quantities.push(
     qtyLine(
       "Blinding concrete volume",
-      "Perimeter × Trench width × Blinding thickness",
+      `Perimeter × Trench width × Blinding thickness (mix ${bMix.cement}:${bMix.sand}:${bMix.granite})`,
       {
         perimeter,
-        blinding_width: round(blindingWidth),
+        blinding_width: round(input.foundation_width),
         blinding_thickness: input.blinding_thickness,
       },
       blindingVol,
       "m³",
-      input.wastage.concrete,
+      concreteW,
     ),
   );
-  const blindingMats = concreteToMaterials(
-    blindingVol,
-    input.concrete_mix_cement,
-    input.concrete_mix_sand,
-    input.concrete_mix_granite,
-    bagKgForMarket(input.market_code),
-  );
-  materials.push(
-    matLine(
-      "Cement (blinding)",
-      "bags",
-      blindingMats.cement_bags,
-      input.wastage.concrete,
-      input.prices.cement_per_bag,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Sand (blinding)",
-      blindingMats.sand_m3,
-      input.wastage.concrete,
-      input.prices.sand_per_trip,
-      input.prices.sand_per_m3,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Granite (blinding)",
-      blindingMats.granite_m3,
-      input.wastage.concrete,
-      input.prices.granite_per_trip,
-      input.prices.granite_per_m3,
-      input.prices.price_source,
-    ),
-  );
+  pushConcreteMaterials(materials, "blinding", blindingVol, bMix, input);
   labour.push(
     labLine("Blinding labour", "m³", blindingVol, input.labour.blinding_per_m3),
   );
 
-  // 4. Foundation concrete (strip footing), FIX: uses configurable footing_thickness
+  // 4. Foundation concrete (strip footing)
   const foundationConcreteVol =
     perimeter * input.foundation_width * input.footing_thickness;
   quantities.push(
@@ -1327,45 +1594,15 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
       },
       foundationConcreteVol,
       "m³",
-      input.wastage.concrete,
+      concreteW,
     ),
   );
-  const foundMats = concreteToMaterials(
+  pushConcreteMaterials(
+    materials,
+    "foundation",
     foundationConcreteVol,
-    input.concrete_mix_cement,
-    input.concrete_mix_sand,
-    input.concrete_mix_granite,
-    bagKgForMarket(input.market_code),
-  );
-  materials.push(
-    matLine(
-      "Cement (foundation)",
-      "bags",
-      foundMats.cement_bags,
-      input.wastage.concrete,
-      input.prices.cement_per_bag,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Sand (foundation)",
-      foundMats.sand_m3,
-      input.wastage.concrete,
-      input.prices.sand_per_trip,
-      input.prices.sand_per_m3,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Granite (foundation)",
-      foundMats.granite_m3,
-      input.wastage.concrete,
-      input.prices.granite_per_trip,
-      input.prices.granite_per_m3,
-      input.prices.price_source,
-    ),
+    mainMix(input),
+    input,
   );
   labour.push(
     labLine(
@@ -1376,15 +1613,14 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // 5. Hardcore filling, FIX: now has material cost
-  const floorArea = insideFloorArea(input);
+  // 5. Hardcore filling, over the floor area inside the walls
   const hardcoreVol = floorArea * input.hardcore_thickness;
   quantities.push(
     qtyLine(
       "Hardcore filling volume",
-      "Inside floor area × Hardcore thickness",
+      "Floor area inside walls × Hardcore thickness",
       {
-        inside_floor_area: round(floorArea),
+        floor_area: round(floorArea),
         hardcore_thickness: input.hardcore_thickness,
       },
       hardcoreVol,
@@ -1406,7 +1642,7 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     labLine("Hardcore labour", "m³", hardcoreVol, input.labour.hardcore_per_m3),
   );
 
-  // 6. Compaction of hardcore, FIX: added compaction labour
+  // 6. Compaction of hardcore
   quantities.push(
     qtyLine(
       "Compaction volume",
@@ -1426,14 +1662,14 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // 7. Sand filling (over hardcore, below DPC)
-  const sandFillThickness = input.sand_filling_thickness ?? 0.05; // configurable, default 50mm
+  // 7. Sand filling (over hardcore, below DPM)
+  const sandFillThickness = input.sand_filling_thickness ?? 0.05;
   const sandFillVol = floorArea * sandFillThickness;
   quantities.push(
     qtyLine(
       "Sand filling volume",
-      "Inside floor area × Sand filling thickness",
-      { inside_floor_area: round(floorArea), thickness: sandFillThickness },
+      `Floor area inside walls × ${Math.round(sandFillThickness * 1000)} mm`,
+      { floor_area: round(floorArea), thickness: sandFillThickness },
       sandFillVol,
       "m³",
       input.wastage.sand,
@@ -1447,6 +1683,7 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
       input.prices.sand_per_trip,
       input.prices.sand_per_m3,
       input.prices.price_source,
+      input.market_code,
     ),
   );
   labour.push(
@@ -1458,26 +1695,49 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // 8. Backfilling (excavated soil returned into the trench)
-  // Both the blinding and the footing sit inside the trench, so both displace
-  // soil. Subtracting only the concrete overstated the backfill.
-  // The foundation blockwork below ground also displaces soil (audit item 5).
-  const belowGroundBlockVol =
-    perimeter * belowGroundBlockworkHeight(input) * input.block_width * 0.0254;
+  // Foundation blockwork geometry, shared by the backfill and the blocks.
+  const courseHeight = input.block_height * 0.0254 + MORTAR_JOINT_THICKNESS;
+  const dpcAboveGround =
+    input.dpc_height_above_ground_m ?? DEFAULT_DPC_HEIGHT_M;
+  const courses = foundationCourses(
+    input.foundation_depth,
+    input.blinding_thickness,
+    input.footing_thickness,
+    dpcAboveGround,
+    courseHeight,
+  );
+  const foundationBlockHeight = courseHeight * courses;
+  // The part of that blockwork below ground displaces soil in the trench.
+  const belowGroundBlockHeight = Math.max(
+    0,
+    Math.min(
+      foundationBlockHeight,
+      input.foundation_depth -
+        input.blinding_thickness -
+        input.footing_thickness,
+    ),
+  );
+
+  // 8. Backfilling: the trench minus everything built in it below ground.
+  const extBlockBelowGroundVol =
+    perimeter * belowGroundBlockHeight * input.wall_thickness;
   const backfillVol = Math.max(
     0,
-    excavationVol - foundationConcreteVol - blindingVol - belowGroundBlockVol,
+    excavationVol -
+      foundationConcreteVol -
+      blindingVol -
+      extBlockBelowGroundVol,
   );
   if (backfillVol > 0) {
     quantities.push(
       qtyLine(
         "Backfilling volume",
-        "Excavation vol − Foundation concrete − Blinding − Blockwork below ground",
+        "Excavation − Footing concrete − Blinding − Blockwork below ground",
         {
-          excavation: excavationVol,
-          foundation_concrete: foundationConcreteVol,
+          excavation: round(excavationVol),
+          foundation_concrete: round(foundationConcreteVol),
           blinding: round(blindingVol),
-          blockwork_below_ground: round(belowGroundBlockVol),
+          blockwork_below_ground: round(extBlockBelowGroundVol),
         },
         backfillVol,
         "m³",
@@ -1494,24 +1754,19 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     );
   }
 
-  // 9. DPC. The length field was only ever a switch: the quantity ignored the
-  // number typed and always used the derived run. A typed length is now the
-  // measured run, because the reader who measures 42 m off a drawing is right
-  // and the perimeter plus internal walls is the fallback when nothing is typed.
+  // 9. DPC, at the length entered.
   if (input.dpc_length > 0) {
-    const derivedDpcLength = perimeter + input.internal_wall_length;
-    const dpcLength = input.dpc_length;
     quantities.push(
       qtyLine(
         "DPC length",
-        "Length entered, shown against perimeter + internal walls",
+        "Entered DPC length (perimeter + internal walls is a usual figure)",
         {
           entered: input.dpc_length,
-          perimeter,
-          internal_walls: input.internal_wall_length,
-          derived_run: derivedDpcLength,
+          perimeter_plus_internal: round(
+            perimeter + input.internal_wall_length,
+          ),
         },
-        dpcLength,
+        input.dpc_length,
         "m",
         0,
       ),
@@ -1520,7 +1775,7 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
       matLine(
         "DPC roll",
         "m",
-        dpcLength,
+        input.dpc_length,
         0,
         input.prices.dpc_per_meter,
         input.prices.price_source,
@@ -1528,11 +1783,7 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     );
   }
 
-  // 10a. Internal load-bearing wall foundation
-  // Internal walls are blockwork, so they need the same detail: excavation,
-  // blinding, footing concrete and blockwork to DPC. The old model built only
-  // the external perimeter while the DPC line already crossed the internal
-  // walls, leaving the internal blockwork without a foundation under it.
+  // 10a. Internal wall foundation: the same detail as the external walls.
   const includeInternalFooting =
     input.include_internal_footings !== false && input.internal_wall_length > 0;
   const internalFootingWidth = Math.min(
@@ -1570,17 +1821,15 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     quantities.push(
       qtyLine(
         "Internal wall footing blinding",
-        "Internal wall length × Internal footing width × Blinding thickness",
+        "Internal wall length × Internal trench width × Blinding thickness",
         {
           internal_length: input.internal_wall_length,
-          blinding_width: round(
-            internalFootingWidth,
-          ),
+          blinding_width: round(internalFootingWidth),
           blinding_thickness: input.blinding_thickness,
         },
         internalBlindingVol,
         "m³",
-        input.wastage.concrete,
+        concreteW,
       ),
     );
     quantities.push(
@@ -1594,56 +1843,23 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
         },
         internalFoundationConcreteVol,
         "m³",
-        input.wastage.concrete,
+        concreteW,
       ),
     );
-    const internalBlindingMats = concreteToMaterials(
+    pushConcreteMaterials(
+      materials,
+      "internal blinding",
       internalBlindingVol,
-      input.concrete_mix_cement,
-      input.concrete_mix_sand,
-      input.concrete_mix_granite,
-      bagKgForMarket(input.market_code),
+      bMix,
+      input,
     );
-    const internalFoundMats = concreteToMaterials(
+    pushConcreteMaterials(
+      materials,
+      "internal footing",
       internalFoundationConcreteVol,
-      input.concrete_mix_cement,
-      input.concrete_mix_sand,
-      input.concrete_mix_granite,
-      bagKgForMarket(input.market_code),
+      mainMix(input),
+      input,
     );
-    materials.push(
-      matLine(
-        "Cement (internal footing)",
-        "bags",
-        internalFoundMats.cement_bags + internalBlindingMats.cement_bags,
-        input.wastage.concrete,
-        input.prices.cement_per_bag,
-        input.prices.price_source,
-      ),
-    );
-    materials.push(
-      matLineTrips(
-        "Sand (internal footing)",
-        internalFoundMats.sand_m3 + internalBlindingMats.sand_m3,
-        input.wastage.concrete,
-        input.prices.sand_per_trip,
-        input.prices.sand_per_m3,
-        input.prices.price_source,
-      ),
-    );
-    materials.push(
-      matLineTrips(
-        "Granite (internal footing)",
-        internalFoundMats.granite_m3 + internalBlindingMats.granite_m3,
-        input.wastage.concrete,
-        input.prices.granite_per_trip,
-        input.prices.granite_per_m3,
-        input.prices.price_source,
-      ),
-    );
-    // Labour follows the operation that is actually being paid for. The old
-    // single line charged the concrete volume at the excavation rate and left
-    // the blinding unpriced.
     labour.push(
       labLine(
         "Internal footing excavation labour",
@@ -1668,28 +1884,27 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
         input.labour.concrete_per_m3,
       ),
     );
-    // The internal trench is excavated and then refilled around the footing and
-    // blinding. External backfill is computed above from the external trench
-    // only, so without this the internal refill was never ordered or paid for.
+    const intBlockBelowGroundVol =
+      input.internal_wall_length *
+      belowGroundBlockHeight *
+      input.internal_wall_thickness;
     const internalBackfillVol = Math.max(
       0,
       internalExcavationVol -
         internalFoundationConcreteVol -
         internalBlindingVol -
-        input.internal_wall_length *
-          belowGroundBlockworkHeight(input) *
-          input.block_width *
-          0.0254,
+        intBlockBelowGroundVol,
     );
     if (internalBackfillVol > 0) {
       quantities.push(
         qtyLine(
           "Internal wall backfilling volume",
-          "Internal excavation − Internal footing concrete − Internal blinding − Blockwork below ground",
+          "Internal excavation − Internal footing − Internal blinding − Blockwork below ground",
           {
             excavation: round(internalExcavationVol),
             concrete: round(internalFoundationConcreteVol),
             blinding: round(internalBlindingVol),
+            blockwork_below_ground: round(intBlockBelowGroundVol),
           },
           internalBackfillVol,
           "m³",
@@ -1707,27 +1922,26 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     }
   }
 
-  // 10. Foundation blockwork (up to DPC), FIX: includes mortar joints in height
-  // Courses follow the trench, not a fixed four: see foundationCoursesFor.
-  const { courseHeight, courses: foundationCourses } =
-    foundationCoursesFor(input);
-  const foundationBlockHeight = courseHeight * foundationCourses;
-  const foundationLength =
-    perimeter + (includeInternalFooting ? input.internal_wall_length : 0);
-  const foundationWallArea = foundationLength * foundationBlockHeight;
+  // 10. Foundation blockwork, from the top of the footing to the DPC.
   const blocksPerM2Val = blocksPerM2(input.block_length, input.block_height);
-  const foundationBlocks = foundationWallArea * blocksPerM2Val;
+  const extFoundationArea = perimeter * foundationBlockHeight;
+  const intFoundationArea = includeInternalFooting
+    ? input.internal_wall_length * foundationBlockHeight
+    : 0;
+  const extFoundationBlocks = extFoundationArea * blocksPerM2Val;
+  const intFoundationBlocks = intFoundationArea * blocksPerM2Val;
   quantities.push(
     qtyLine(
       "Foundation blocks",
-      "Foundation wall area (external + internal) × Blocks per m²",
+      "Foundation wall area × Blocks per m²; courses = ⌈(trench depth − blinding − footing + DPC height) ÷ course height⌉",
       {
-        wall_area: foundationWallArea,
-        blocks_per_m2: blocksPerM2Val,
-        courses: foundationCourses,
-        course_height: courseHeight,
+        wall_area: round(extFoundationArea + intFoundationArea),
+        blocks_per_m2: round(blocksPerM2Val, 3),
+        courses,
+        course_height: round(courseHeight, 3),
+        dpc_above_ground: dpcAboveGround,
       },
-      foundationBlocks,
+      extFoundationBlocks + intFoundationBlocks,
       "pcs",
       input.wastage.blocks,
     ),
@@ -1736,20 +1950,44 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
     matLine(
       "Blocks (foundation)",
       "pcs",
-      foundationBlocks,
+      extFoundationBlocks,
       input.wastage.blocks,
       input.prices.block_per_piece,
       input.prices.price_source,
     ),
   );
+  if (intFoundationBlocks > 0) {
+    materials.push(
+      matLine(
+        "Blocks (internal foundation)",
+        "pcs",
+        intFoundationBlocks,
+        input.wastage.blocks,
+        internalBlockPrice(input),
+        input.prices.price_source,
+      ),
+    );
+  }
 
-  // Mortar for foundation blockwork
-  const foundationMortarVol = foundationWallArea * mortarPerM2For(input);
+  // Mortar for foundation blockwork, by the same joint rule as the walls.
+  const foundationMortarVol =
+    extFoundationArea *
+      mortarPerM2(
+        input.wall_thickness,
+        input.block_length,
+        input.block_height,
+      ) +
+    intFoundationArea *
+      mortarPerM2(
+        input.internal_wall_thickness,
+        input.block_length,
+        input.block_height,
+      );
   const foundMortarMats = mortarToMaterials(
     foundationMortarVol,
     input.mortar_mix_cement,
     input.mortar_mix_sand,
-    bagKgForMarket(input.market_code),
+    bagKg(input),
   );
   materials.push(
     matLine(
@@ -1769,13 +2007,56 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
       input.prices.sand_per_trip,
       input.prices.sand_per_m3,
       input.prices.price_source,
+      input.market_code,
     ),
   );
+
+  // Concrete filling the cores of the hollow blocks below DPC.
+  if (input.fill_foundation_block_cores !== false) {
+    const coreFillVol =
+      (extFoundationArea * input.wall_thickness +
+        intFoundationArea * input.internal_wall_thickness) *
+      HOLLOW_BLOCK_CORE_FRACTION;
+    if (coreFillVol > 0) {
+      quantities.push(
+        qtyLine(
+          "Block core fill concrete",
+          `Foundation blockwork volume × ${HOLLOW_BLOCK_CORE_FRACTION} (hollow cores)`,
+          {
+            blockwork_volume: round(
+              extFoundationArea * input.wall_thickness +
+                intFoundationArea * input.internal_wall_thickness,
+            ),
+            core_fraction: HOLLOW_BLOCK_CORE_FRACTION,
+          },
+          coreFillVol,
+          "m³",
+          concreteW,
+        ),
+      );
+      pushConcreteMaterials(
+        materials,
+        "block core fill",
+        coreFillVol,
+        mainMix(input),
+        input,
+      );
+      labour.push(
+        labLine(
+          "Block core fill labour",
+          "m³",
+          coreFillVol,
+          input.labour.concrete_per_m3,
+        ),
+      );
+    }
+  }
+
   labour.push(
     labLine(
       "Blockwork labour (foundation)",
       "blocks",
-      foundationBlocks,
+      extFoundationBlocks + intFoundationBlocks,
       input.labour.blockwork_per_block,
     ),
   );
@@ -1802,12 +2083,10 @@ function calcGroundFloor(input: BuildToRoofInput): StageResult {
   const materials: MaterialLine[] = [];
   const labour: LabourLine[] = [];
 
-  const floorArea = insideFloorArea(input);
+  const floorArea = internalFloorArea(input);
 
   // Sand filling over the hardcore is calculated ONCE, in the Site &
-  // Foundation stage (over hardcore, below DPC). The same physical layer
-  // must not also be priced here, that was double-counting.
-  // Oversite concrete (ground floor slab)
+  // Foundation stage. Oversite concrete is cast between the walls.
   const slabThickness = input.slab_thickness_m ?? DEFAULT_SLAB_THICKNESS_M;
   const slabThicknessSource =
     input.slab_thickness_m === undefined ? "default" : "entered";
@@ -1815,50 +2094,19 @@ function calcGroundFloor(input: BuildToRoofInput): StageResult {
   quantities.push(
     qtyLine(
       "Ground floor concrete volume",
-      `Inside floor area × Slab thickness (${Math.round(slabThickness * 1000)} mm, ${slabThicknessSource})`,
-      { inside_floor_area: round(floorArea), slab_thickness: slabThickness },
+      `Floor area inside walls × Slab thickness (${Math.round(slabThickness * 1000)} mm, ${slabThicknessSource})`,
+      { floor_area: round(floorArea), slab_thickness: slabThickness },
       slabVol,
       "m³",
       input.wastage.concrete,
     ),
   );
-
-  const slabMats = concreteToMaterials(
+  pushConcreteMaterials(
+    materials,
+    "ground floor",
     slabVol,
-    input.concrete_mix_cement,
-    input.concrete_mix_sand,
-    input.concrete_mix_granite,
-    bagKgForMarket(input.market_code),
-  );
-  materials.push(
-    matLine(
-      "Cement (ground floor)",
-      "bags",
-      slabMats.cement_bags,
-      input.wastage.concrete,
-      input.prices.cement_per_bag,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Sand (ground floor)",
-      slabMats.sand_m3,
-      input.wastage.concrete,
-      input.prices.sand_per_trip,
-      input.prices.sand_per_m3,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Granite (ground floor)",
-      slabMats.granite_m3,
-      input.wastage.concrete,
-      input.prices.granite_per_trip,
-      input.prices.granite_per_m3,
-      input.prices.price_source,
-    ),
+    mainMix(input),
+    input,
   );
   labour.push(
     labLine(
@@ -1869,10 +2117,7 @@ function calcGroundFloor(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // DPM under the slab. Its quantity is the slab footprint, so its presence
-  // follows the slab: gating it on the DPC length meant a plan that left the
-  // wall DPC blank lost the under-slab membrane entirely, while a plan with a
-  // DPC in the walls got one whether or not concrete was being poured.
+  // DPM under the slab follows the slab.
   if (slabVol > 0) {
     materials.push(
       matLine(
@@ -1903,6 +2148,169 @@ function calcGroundFloor(input: BuildToRoofInput): StageResult {
 
 // ── Stage C: Wall Construction ──
 
+/** Maximum spacing of assumed perimeter columns (m). */
+export const ASSUMED_COLUMN_SPACING_M = 3.6;
+/** Bearing of an assumed lintel past each side of its opening (m). */
+export const LINTEL_BEARING_M = 0.15;
+
+/**
+ * The frame the estimate prices. An engineer's schedule is used as entered.
+ * Without one, a typical RC frame is assumed and labelled as assumed: a column
+ * at every corner and at no more than 3.6 m along each wall, a ring beam
+ * round the perimeter on every floor, and a lintel over every opening.
+ */
+export function resolveFrameMembers(input: BuildToRoofInput): {
+  members: StructuralMemberInput[];
+  assumed: boolean;
+} {
+  const entered = input.structural_members ?? [];
+  if (entered.length > 0) return { members: entered, assumed: false };
+
+  const t = Math.max(0.225, input.wall_thickness);
+  const floors = Math.max(1, input.number_of_floors);
+  const height = input.floor_to_floor_height * floors;
+  const intermediate = (side: number) =>
+    Math.max(0, Math.ceil(side / ASSUMED_COLUMN_SPACING_M) - 1);
+  const columns =
+    4 +
+    2 * intermediate(input.building_length) +
+    2 * intermediate(input.building_width);
+  const perimeter = 2 * (input.building_length + input.building_width);
+
+  const members: StructuralMemberInput[] = [
+    {
+      id: "assumed-columns",
+      type: "column",
+      label: "Columns (assumed)",
+      length: height,
+      width: t,
+      depth: t,
+      quantity: columns,
+      bar_diameter_mm: 12,
+      bar_count_main: 4,
+      link_diameter_mm: 8,
+      bar_count_links: 5,
+      cover_mm: 25,
+    },
+    {
+      id: "assumed-ring-beam",
+      type: "ring_beam",
+      label: "Ring beam (assumed)",
+      length: perimeter,
+      width: t,
+      depth: 0.225,
+      quantity: floors,
+      bar_diameter_mm: 12,
+      bar_count_main: 4,
+      link_diameter_mm: 8,
+      bar_count_links: 5,
+      cover_mm: 25,
+    },
+  ];
+
+  const schedule = normaliseOpenings(
+    input.openingGroups ?? input.openings ?? [],
+    { metres: !input.openingGroups },
+  );
+  schedule.groups.forEach((g, i) => {
+    if (!(g.count > 0)) return;
+    const internal = g.category === "internal_door";
+    members.push({
+      id: `assumed-lintel-${i}`,
+      type: "lintel",
+      label: `Lintel over ${(g.label || g.category.replace(/_/g, " ")).toLowerCase()} (assumed)`,
+      length: g.widthMm / 1000 + 2 * LINTEL_BEARING_M,
+      width: internal ? input.internal_wall_thickness : t,
+      depth: 0.15,
+      quantity: g.count,
+      bar_diameter_mm: 12,
+      bar_count_main: 4,
+      link_diameter_mm: 8,
+      bar_count_links: 4,
+      cover_mm: 25,
+    });
+  });
+  return { members, assumed: true };
+}
+
+/**
+ * Wall face taken up by concrete: blocks are not laid where a column, beam or
+ * lintel is cast. Columns show their width over their height; beams and
+ * lintels their length over their depth. Ground beams sit below DPC and slabs
+ * are not in the wall.
+ */
+function frameFaceArea(
+  members: StructuralMemberInput[],
+  internalWallThickness: number,
+  assumed: boolean,
+): { external: number; internal: number } {
+  let external = 0;
+  let internal = 0;
+  for (const m of members) {
+    let face = 0;
+    if (m.type === "column") face = m.width * m.length * m.quantity;
+    else if (
+      m.type === "ring_beam" ||
+      m.type === "lintel" ||
+      m.type === "suspended_beam"
+    )
+      face = m.length * m.depth * m.quantity;
+    if (face <= 0) continue;
+    // Assumed lintels over internal doors are as thick as the partition.
+    if (
+      assumed &&
+      m.type === "lintel" &&
+      m.width === internalWallThickness &&
+      m.id.startsWith("assumed-lintel-") &&
+      /door/.test(m.label) &&
+      !/entrance/.test(m.label)
+    ) {
+      internal += face;
+    } else {
+      external += face;
+    }
+  }
+  return { external, internal };
+}
+
+/**
+ * Wall area above the eaves that the roof shape adds: gable-end triangles,
+ * the high wall and side triangles of a mono-pitch, or a flat roof's parapet.
+ */
+export function roofWallArea(input: BuildToRoofInput): {
+  area: number;
+  basis: string;
+} {
+  const tan = Math.tan((input.roof_pitch_degrees * Math.PI) / 180);
+  const L = input.building_length;
+  const W = input.building_width;
+  if (input.roof_type === "gable" || input.roof_type === "custom") {
+    const rise = (W / 2) * tan;
+    return {
+      area: W * rise,
+      basis: "2 gable triangles × ½ × Width × rise (Width/2 × tan pitch)",
+    };
+  }
+  if (input.roof_type === "mono_pitch") {
+    const rise = W * tan;
+    return {
+      area: L * rise + W * rise,
+      basis: "High wall Length × rise + 2 side triangles × ½ × Width × rise",
+    };
+  }
+  if (input.roof_type === "flat") {
+    const h = input.parapet_height_m ?? DEFAULT_PARAPET_HEIGHT_M;
+    return {
+      area: 2 * (L + W) * Math.max(0, h),
+      basis: `Perimeter × parapet height (${h} m)`,
+    };
+  }
+  return { area: 0, basis: "Hip roof: no wall above the eaves" };
+}
+
+/** Parapet height for a flat roof when none is entered (m). */
+export const DEFAULT_PARAPET_HEIGHT_M = 0.6;
+
 function calcWalls(input: BuildToRoofInput): StageResult {
   const quantities: QuantityLine[] = [];
   const materials: MaterialLine[] = [];
@@ -1911,38 +2319,66 @@ function calcWalls(input: BuildToRoofInput): StageResult {
   const perimeter = 2 * (input.building_length + input.building_width);
   const wallHeight = input.floor_to_floor_height * input.number_of_floors;
 
-  // External wall area
-  const externalGrossArea = perimeter * wallHeight;
-  // Internal wall area
+  const roofWall = roofWallArea(input);
+  const externalGrossArea = perimeter * wallHeight + roofWall.area;
   const internalGrossArea = input.internal_wall_length * wallHeight;
 
-  // Opening deductions, through the shared openings model.
-  //
-  // A structural wall deducts an opening in full: block is not laid where a
-  // window goes. That is deliberately different from the finishing-trade rule
-  // (85% between 0.5 and 3 m2), and both policies now live in one place.
+  // A structural wall deducts an opening in full. Internal doors are in the
+  // partitions; windows and entrance doors are in the external walls.
   const openingSchedule = normaliseOpenings(
     input.openingGroups ?? input.openings ?? [],
     { metres: !input.openingGroups },
   );
-  const openingScheduleTotals = openingTotals(openingSchedule.groups);
-  const openingArea = structuralDeduction(openingSchedule.groups).deductionM2;
+  const internalOpenings = structuralDeduction(
+    openingSchedule.groups.filter((g) => g.category === "internal_door"),
+  ).deductionM2;
+  const externalOpenings = structuralDeduction(
+    openingSchedule.groups.filter((g) => g.category !== "internal_door"),
+  ).deductionM2;
 
-  const netWallArea = Math.max(
-    0,
-    externalGrossArea + internalGrossArea - openingArea,
+  const frame = resolveFrameMembers(input);
+  const frameFace = frameFaceArea(
+    frame.members,
+    input.internal_wall_thickness,
+    frame.assumed,
   );
+
+  const netExternal = Math.max(
+    0,
+    externalGrossArea - externalOpenings - frameFace.external,
+  );
+  const netInternal = Math.max(
+    0,
+    internalGrossArea - internalOpenings - frameFace.internal,
+  );
+  const netWallArea = netExternal + netInternal;
 
   quantities.push(
     qtyLine(
       "External wall gross area",
       "Perimeter × Wall height × Floors",
       { perimeter, wall_height: wallHeight, floors: input.number_of_floors },
-      externalGrossArea,
+      perimeter * wallHeight,
       "m²",
       0,
     ),
   );
+  if (roofWall.area > 0) {
+    quantities.push(
+      qtyLine(
+        input.roof_type === "flat" ? "Parapet wall area" : "Gable wall area",
+        roofWall.basis,
+        {
+          width: input.building_width,
+          length: input.building_length,
+          pitch: input.roof_pitch_degrees,
+        },
+        roofWall.area,
+        "m²",
+        0,
+      ),
+    );
+  }
   quantities.push(
     qtyLine(
       "Internal wall gross area",
@@ -1956,9 +2392,25 @@ function calcWalls(input: BuildToRoofInput): StageResult {
   quantities.push(
     qtyLine(
       "Opening deductions",
-      "Σ (door width × height × count) + Σ (window width × height × count)",
-      { opening_area: openingArea },
-      -openingArea,
+      "Σ (width × height × count): windows and entrance doors from external walls, internal doors from partitions",
+      {
+        external_openings: round(externalOpenings),
+        internal_openings: round(internalOpenings),
+      },
+      -(externalOpenings + internalOpenings),
+      "m²",
+      0,
+    ),
+  );
+  quantities.push(
+    qtyLine(
+      "Concrete frame deductions",
+      "Columns (width × height) + beams and lintels (length × depth) inside the walls",
+      {
+        external: round(frameFace.external),
+        internal: round(frameFace.internal),
+      },
+      -(frameFace.external + frameFace.internal),
       "m²",
       0,
     ),
@@ -1966,11 +2418,10 @@ function calcWalls(input: BuildToRoofInput): StageResult {
   quantities.push(
     qtyLine(
       "Net wall area",
-      "External + Internal − Openings",
+      "External + Internal − Openings − Concrete frame",
       {
-        external: externalGrossArea,
-        internal: internalGrossArea,
-        openings: openingArea,
+        external: round(netExternal),
+        internal: round(netInternal),
       },
       netWallArea,
       "m²",
@@ -1978,15 +2429,15 @@ function calcWalls(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // Blocks
   const blocksM2 = blocksPerM2(input.block_length, input.block_height);
-  const totalBlocks = netWallArea * blocksM2;
+  const externalBlocks = netExternal * blocksM2;
+  const internalBlocks = netInternal * blocksM2;
   quantities.push(
     qtyLine(
       "Blocks required",
       "Net wall area × Blocks per m²",
-      { net_area: netWallArea, blocks_per_m2: blocksM2 },
-      totalBlocks,
+      { net_area: round(netWallArea), blocks_per_m2: round(blocksM2, 3) },
+      externalBlocks + internalBlocks,
       "pcs",
       input.wastage.blocks,
     ),
@@ -1995,25 +2446,44 @@ function calcWalls(input: BuildToRoofInput): StageResult {
     matLine(
       "Blocks (walls)",
       "pcs",
-      totalBlocks,
+      externalBlocks,
       input.wastage.blocks,
       input.prices.block_per_piece,
       input.prices.price_source,
     ),
   );
+  if (internalBlocks > 0) {
+    materials.push(
+      matLine(
+        "Blocks (internal walls)",
+        "pcs",
+        internalBlocks,
+        input.wastage.blocks,
+        internalBlockPrice(input),
+        input.prices.price_source,
+      ),
+    );
+  }
 
-  // Mortar follows the joints, not the wall thickness alone: one horizontal
-  // bed joint per course and one head joint per unit, so the wet volume per m²
-  // is t × joint × (1/(height + joint) + 1/(length + joint)). The old linear
-  // 0.03 × (t / 0.225) rescaled a Nigerian 225 mm baseline onto every masonry
-  // unit and overstated mortar on thinner units and on thin-bed systems.
-  const mortarPerM2 = mortarPerM2For(input);
-  const mortarVol = netWallArea * mortarPerM2;
+  // Mortar follows the joints through each wall's own thickness.
+  const mortarVol =
+    netExternal *
+      mortarPerM2(
+        input.wall_thickness,
+        input.block_length,
+        input.block_height,
+      ) +
+    netInternal *
+      mortarPerM2(
+        input.internal_wall_thickness,
+        input.block_length,
+        input.block_height,
+      );
   const mortarMats = mortarToMaterials(
     mortarVol,
     input.mortar_mix_cement,
     input.mortar_mix_sand,
-    bagKgForMarket(input.market_code),
+    bagKg(input),
   );
   materials.push(
     matLine(
@@ -2033,15 +2503,15 @@ function calcWalls(input: BuildToRoofInput): StageResult {
       input.prices.sand_per_trip,
       input.prices.sand_per_m3,
       input.prices.price_source,
+      input.market_code,
     ),
   );
 
-  // Labour
   labour.push(
     labLine(
       "Blockwork labour",
       "blocks",
-      totalBlocks,
+      externalBlocks + internalBlocks,
       input.labour.blockwork_per_block,
     ),
   );
@@ -2063,12 +2533,17 @@ function calcWalls(input: BuildToRoofInput): StageResult {
 
 // ── Stage D: Structural Frame ──
 
+/** Formwork uses before it is scrapped, when none is entered. */
+export const DEFAULT_FORMWORK_REUSES = 3;
+
 function calcStructuralFrame(input: BuildToRoofInput): StageResult {
   const quantities: QuantityLine[] = [];
   const materials: MaterialLine[] = [];
   const labour: LabourLine[] = [];
 
-  if ((input.structural_members ?? []).length === 0) {
+  const frame = resolveFrameMembers(input);
+  const members = frame.members;
+  if (members.length === 0) {
     return {
       stage: "structural_frame",
       stage_label: "Structural Frame",
@@ -2084,35 +2559,27 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
   let totalConcreteVol = 0;
   let totalFormworkArea = 0;
 
-  for (const member of input.structural_members ?? []) {
-    // FIX: removed redundant if/else, all member types use the same volume formula
-    // vol = length × width × depth × quantity
+  for (const member of members) {
     const vol = member.length * member.width * member.depth * member.quantity;
     totalConcreteVol += vol;
 
-    // Formwork area, measured on the faces that are actually shuttered.
-    //
-    // A beam is 2 sides of depth plus one soffit of width, so its girth is
-    // width + 2 × depth. The old figure was 2 × (width + depth), the full
-    // perimeter of the section: it shuttered the open top of the beam, over-
-    // stating a 230 × 450 beam by 0.23 m² for every metre of span (1.36 m²/m
-    // against 1.13 m²/m, 20 per cent high).
+    // Formwork on the faces that are actually shuttered.
     let formwork: number;
     let formworkBasis: string;
+    const L = round(member.length, 3);
+    const Wd = round(member.width, 3);
+    const D = round(member.depth, 3);
     if (member.type === "column") {
-      // Four sides, so the perimeter by the height.
       formwork =
         member.length * 2 * (member.width + member.depth) * member.quantity;
-      formworkBasis = `${member.length} × 2 × (${member.width} + ${member.depth}) × ${member.quantity}`;
+      formworkBasis = `${L} × 2 × (${Wd} + ${D}) × ${member.quantity}`;
     } else if (member.type === "slab") {
-      // Soffit only.
       formwork = member.length * member.width * member.quantity;
-      formworkBasis = `${member.length} × ${member.width} × ${member.quantity}`;
+      formworkBasis = `${L} × ${Wd} × ${member.quantity}`;
     } else {
-      // Two sides and the soffit; the top is open.
       formwork =
         member.length * (member.width + 2 * member.depth) * member.quantity;
-      formworkBasis = `${member.length} × (${member.width} + 2 × ${member.depth}) × ${member.quantity}`;
+      formworkBasis = `${L} × (${Wd} + 2 × ${D}) × ${member.quantity}`;
     }
     totalFormworkArea += formwork;
     quantities.push(
@@ -2134,7 +2601,7 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
     quantities.push(
       qtyLine(
         `${member.label}, concrete`,
-        `${member.length} × ${member.width} × ${member.depth} × ${member.quantity}`,
+        `${L} × ${Wd} × ${D} × ${member.quantity}`,
         {
           length: member.length,
           width: member.width,
@@ -2148,65 +2615,32 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
     );
   }
 
-  // Concrete materials
-  const concreteMats = concreteToMaterials(
+  pushConcreteMaterials(
+    materials,
+    "structural",
     totalConcreteVol,
-    input.concrete_mix_cement,
-    input.concrete_mix_sand,
-    input.concrete_mix_granite,
-    bagKgForMarket(input.market_code),
-  );
-  materials.push(
-    matLine(
-      "Cement (structural)",
-      "bags",
-      concreteMats.cement_bags,
-      input.wastage.concrete,
-      input.prices.cement_per_bag,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Sand (structural)",
-      concreteMats.sand_m3,
-      input.wastage.concrete,
-      input.prices.sand_per_trip,
-      input.prices.sand_per_m3,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Granite (structural)",
-      concreteMats.granite_m3,
-      input.wastage.concrete,
-      input.prices.granite_per_trip,
-      input.prices.granite_per_m3,
-      input.prices.price_source,
-    ),
+    mainMix(input),
+    input,
   );
 
-  // Reinforcement, split by bar diameter for user-friendly output
-  const rebarStockLengthM = resolveRebarStockLength(
+  const stockLengthM = resolveRebarStockLength(
     input.market_code ?? "NG",
   ).lengthM;
   const rebarBreakdown = buildReinforcementBreakdown(
-    input.structural_members ?? [],
+    members,
     input.wastage.reinforcement,
     input.prices,
-    rebarStockLengthM,
+    stockLengthM,
+    { footingThicknessM: input.footing_thickness },
   );
   const rebarTonnes = rebarBreakdown.total_weight_tonnes;
 
-  // Add per-diameter items as material lines
   for (const item of rebarBreakdown.items) {
     materials.push({
       label: item.label,
       unit: "lengths",
-      // Net (pre-wastage) length ÷ the market's stock length; wastage is
-      // added by the purchase rounding, not baked into the base quantity.
-      base_quantity: round(item.base_length_m / rebarStockLengthM),
+      // Net length ÷ the market's stock length; wastage is in the purchase.
+      base_quantity: round(item.base_length_m / stockLengthM),
       wastage_percent: input.wastage.reinforcement,
       final_quantity: item.standard_lengths,
       unit_price: item.unit_price,
@@ -2215,7 +2649,6 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
     });
   }
 
-  // Binding wire
   materials.push(
     matLine(
       "Binding wire",
@@ -2227,19 +2660,24 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // Formwork
+  // Formwork is struck and used again, so material is bought for the area
+  // divided by the number of uses.
+  const reuses = Math.max(
+    1,
+    Math.round(input.formwork_reuses ?? DEFAULT_FORMWORK_REUSES),
+  );
+  const formworkWastage = input.wastage.formwork ?? 10;
   materials.push(
     matLine(
-      "Formwork",
+      `Formwork (${reuses} use${reuses === 1 ? "" : "s"})`,
       "m²",
-      totalFormworkArea,
-      10,
+      totalFormworkArea / reuses,
+      formworkWastage,
       input.prices.formwork_per_m2,
       input.prices.price_source,
     ),
   );
 
-  // Labour
   labour.push(
     labLine(
       "Concrete labour (structural)",
@@ -2270,7 +2708,9 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
 
   return {
     stage: "structural_frame",
-    stage_label: "Structural Frame",
+    stage_label: frame.assumed
+      ? "Structural Frame (assumed, no engineer's schedule)"
+      : "Structural Frame",
     quantities,
     materials,
     labour,
@@ -2378,6 +2818,7 @@ function calcSuspendedFloors(input: BuildToRoofInput): {
         input.prices.sand_per_trip,
         input.prices.sand_per_m3,
         source,
+        input.market_code,
       ),
       matLineTrips(
         "Granite (slab and stair)",
@@ -2386,6 +2827,7 @@ function calcSuspendedFloors(input: BuildToRoofInput): {
         input.prices.granite_per_trip,
         input.prices.granite_per_m3,
         source,
+        input.market_code,
       ),
     );
   } else {
@@ -2614,12 +3056,13 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
   // panel price converted through its 1.5 m² reference area to the 0.9 m
   // cover width. Fixed panels keep the per-piece price.
   const purchasedArea = purchaseSheets * sheetCoverage;
-  const longSpanPerMetre = isLongSpan
-    ? longSpanPricePerMetre(input.prices)
-    : 0;
-  const sheetUnitPrice = isLongSpan
-    ? longSpanPerMetre * slopeLengthForSheets
-    : input.prices.roofing_sheet_per_piece;
+  // Long span is cut to the slope, so a "piece" is a different size on every
+  // roof. With a per-m² price it is charged on the cover area of the lengths
+  // ordered; a per-piece price only fits fixed panels.
+  const sheetUnitPrice =
+    isLongSpan && input.roof_type !== "flat"
+      ? longSpanPricePerM2(input.prices) * sheetCoverage
+      : input.prices.roofing_sheet_per_piece;
   materials.push({
     label: "Roofing sheets",
     unit: "pcs",
@@ -2627,7 +3070,7 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
     wastage_percent: input.wastage.roofing_sheets,
     final_quantity: purchaseSheets,
     unit_price: round(sheetUnitPrice),
-    total_cost: round(purchaseSheets * sheetUnitPrice),
+    total_cost: round(purchaseSheets * round(sheetUnitPrice)),
     price_source: input.prices.price_source,
   });
 
@@ -2701,7 +3144,7 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
     );
   }
 
-  // Timber, FIX: passes overhang to estimateTimberMeters
+  // Timber: rafters and purlins, then the rest of the carcass part by part.
   const timber = summariseTimberFraming(
     roofArea,
     input.building_length,
@@ -2714,7 +3157,7 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
   quantities.push(
     qtyLine(
       "Timber (rafters + purlins)",
-      timber.rafterRuns > 0
+      timber.rafterRuns > 0 && timber.purlinPlanes > 0
         ? `Rafters at ${timber.rafterSpacingM} m centres (${timber.rafterRuns} rafter runs, ${timber.rafterLengthM} m) + purlins at ${PURLIN_SPACING_M} m along the slope (${timber.purlinRowsPerPlane} rows on ${timber.purlinPlanes} plane(s), ${timber.purlinLengthM} m)`
         : `Joists at ${timber.rafterSpacingM} m centres (${timber.rafterRuns} joists, ${timber.rafterLengthM} m)`,
       {
@@ -2729,7 +3172,9 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
   );
   materials.push(
     matLine(
-      "Timber",
+      input.roof_type === "flat"
+        ? "Timber 2×4 (joists)"
+        : "Timber 2×4 (rafters and purlins)",
       "m",
       timberM,
       input.wastage.timber,
@@ -2737,24 +3182,57 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
       input.prices.price_source,
     ),
   );
+  const timber2x6Price =
+    input.prices.timber_2x6_per_m && input.prices.timber_2x6_per_m > 0
+      ? input.prices.timber_2x6_per_m
+      : input.prices.timber_per_m * 1.5;
+  for (const part of roofTimberParts(
+    input.building_length,
+    input.building_width,
+    input.roof_pitch_degrees,
+    input.roof_overhang,
+    input.roof_type,
+  )) {
+    if (part.lengthM <= 0) continue;
+    const sizeLabel = part.size === "2x6" ? "2×6" : "2×4";
+    quantities.push(
+      qtyLine(
+        `Timber ${sizeLabel} (${part.label})`,
+        part.basis,
+        { length_m: part.lengthM },
+        part.lengthM,
+        "m",
+        input.wastage.timber,
+      ),
+    );
+    materials.push(
+      matLine(
+        `Timber ${sizeLabel} (${part.label})`,
+        "m",
+        part.lengthM,
+        input.wastage.timber,
+        part.size === "2x6" ? timber2x6Price : input.prices.timber_per_m,
+        input.prices.price_source,
+      ),
+    );
+  }
 
-  // Roofing screws. The documented rule is ten fixings for a 1.52 m2 GI panel,
-  // which is a density rather than a piece count. A long-span length covers
-  // 3.7 m2 and was still given ten fixings, a quarter of what the same roof
-  // needs; the density is applied to the area actually ordered instead.
+  // Roofing screws: the density is applied to the area actually ordered, which
+  // already carries the sheet wastage, so no second allowance is added.
   const screwCount = Math.ceil(purchasedArea * SCREW_DENSITY_PER_M2);
   materials.push(
     matLine(
       "Roofing screws",
       "pcs",
       screwCount,
-      5,
+      0,
       input.prices.roofing_screws_per_piece,
       input.prices.price_source,
     ),
   );
 
-  // Fascia
+  // Fascia along the eaves, and barge boards up the sloped edges.
+  const fasciaWastage = input.wastage.fascia ?? TRIM_WASTAGE_PERCENT;
   const fasciaLength = calculateFasciaLength(
     input.building_length,
     input.building_width,
@@ -2771,7 +3249,7 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
       },
       fasciaLength,
       "m",
-      0,
+      fasciaWastage,
     ),
   );
   materials.push(
@@ -2779,11 +3257,126 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
       "Fascia board",
       "m",
       fasciaLength,
-      5,
+      fasciaWastage,
       input.prices.fascia_per_meter,
       input.prices.price_source,
     ),
   );
+
+  const slopeLen =
+    input.roof_type === "mono_pitch"
+      ? eaveWidth / Math.cos(pitchRad)
+      : eaveWidth / 2 / Math.cos(pitchRad);
+  const vergeLength =
+    input.roof_type === "gable" || input.roof_type === "custom"
+      ? 4 * slopeLen
+      : input.roof_type === "mono_pitch"
+        ? 2 * slopeLen
+        : 0;
+  if (vergeLength > 0) {
+    quantities.push(
+      qtyLine(
+        "Barge board and verge length",
+        input.roof_type === "mono_pitch"
+          ? "2 sloped edges × slope length"
+          : "2 gable ends × 2 slopes × slope length",
+        { slope_length: round(slopeLen) },
+        vergeLength,
+        "m",
+        fasciaWastage,
+      ),
+    );
+    materials.push(
+      matLine(
+        "Barge boards",
+        "m",
+        vergeLength,
+        fasciaWastage,
+        input.prices.fascia_per_meter,
+        input.prices.price_source,
+      ),
+    );
+  }
+  // Flashing: verge strips along the sloped edges, plus the top edge of a
+  // mono-pitch where the sheets stop at the high wall.
+  const topEdge = input.roof_type === "mono_pitch" ? eaveLength : 0;
+  const flashingLength = vergeLength + topEdge;
+  const flashingPrice =
+    input.prices.flashing_per_meter && input.prices.flashing_per_meter > 0
+      ? input.prices.flashing_per_meter
+      : input.prices.ridge_cap_per_meter;
+  if (flashingLength > 0) {
+    materials.push(
+      matLine(
+        input.roof_type === "mono_pitch"
+          ? "Flashing (top edge and verges)"
+          : "Verge flashing",
+        "m",
+        flashingLength,
+        TRIM_WASTAGE_PERCENT,
+        flashingPrice,
+        input.prices.price_source,
+      ),
+    );
+  }
+
+  // Gutters along every eave that sheds water.
+  const gutterLength =
+    input.roof_type === "hip"
+      ? 2 * (eaveLength + eaveWidth)
+      : input.roof_type === "mono_pitch" || input.roof_type === "flat"
+        ? eaveLength
+        : 2 * eaveLength;
+  quantities.push(
+    qtyLine(
+      "Gutter length",
+      input.roof_type === "hip"
+        ? "All four eaves"
+        : input.roof_type === "mono_pitch" || input.roof_type === "flat"
+          ? "Low eave (L + 2×overhang)"
+          : "Both eaves, 2 × (L + 2×overhang)",
+      { eave_length: round(eaveLength), eave_width: round(eaveWidth) },
+      gutterLength,
+      "m",
+      TRIM_WASTAGE_PERCENT,
+    ),
+  );
+  if ((input.prices.gutter_per_meter ?? 0) > 0) {
+    materials.push(
+      matLine(
+        "Gutters",
+        "m",
+        gutterLength,
+        TRIM_WASTAGE_PERCENT,
+        input.prices.gutter_per_meter ?? 0,
+        input.prices.price_source,
+      ),
+    );
+  }
+  // Ceiling insulation over the floor plan.
+  const insulationArea = input.building_length * input.building_width;
+  quantities.push(
+    qtyLine(
+      "Ceiling insulation area",
+      "Length × Width",
+      { length: input.building_length, width: input.building_width },
+      insulationArea,
+      "m²",
+      MEMBRANE_LAP_PERCENT,
+    ),
+  );
+  if ((input.prices.insulation_per_m2 ?? 0) > 0) {
+    materials.push(
+      matLine(
+        "Ceiling insulation",
+        "m²",
+        insulationArea,
+        MEMBRANE_LAP_PERCENT,
+        input.prices.insulation_per_m2 ?? 0,
+        input.prices.price_source,
+      ),
+    );
+  }
 
   // Labour
   labour.push(
@@ -2807,7 +3400,10 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
 
 // ── Consolidated shopping list ──
 
-function consolidateMaterials(stages: StageResult[]): ConsolidatedMaterial[] {
+function consolidateMaterials(
+  stages: StageResult[],
+  market: string = "NG",
+): ConsolidatedMaterial[] {
   const map = new Map<string, ConsolidatedMaterial>();
 
   for (const stage of stages) {
@@ -2847,25 +3443,29 @@ function consolidateMaterials(stages: StageResult[]): ConsolidatedMaterial[] {
     const cost = matching.reduce((s, m) => s + m.total_cost, 0);
     const stagesSet = new Set<string>();
     matching.forEach((m) => m.stages.forEach((s) => stagesSet.add(s)));
+    const isSand = outLabel === "Sharp Sand";
+    const orderLabel = isSand ? sandPurchaseLabel(total, market) : null;
     consolidated.push({
       label: outLabel,
       unit,
       total_quantity: round(total),
-      unit_price: 0,
+      // A combined rate, so quantity × rate reproduces the money.
+      unit_price: total > 0 ? round(cost / total) : 0,
       total_cost: round(cost),
       stages: [...stagesSet],
+      ...(orderLabel ? { order_label: orderLabel } : {}),
     });
   };
 
   consolidate((l) => l.toLowerCase().includes("cement"), "Cement", "bags");
-  // Sand & Granite are measured in trips (primary) or m³ (for small quantities)
-  // The unit is already set on each material line by matLineTrips
-  consolidate((l) => l.toLowerCase().includes("sand"), "Sharp Sand", "trips");
-  consolidate((l) => l.toLowerCase().includes("granite"), "Granite", "trips");
+  // Every line is measured in m³; the trip plan, where the market sells by
+  // the load, rides beside it as the order label.
+  consolidate((l) => l.toLowerCase().includes("sand"), "Sharp Sand", "m³");
+  consolidate((l) => l.toLowerCase().includes("granite"), "Granite", "m³");
   consolidate(
     (l) => l.toLowerCase().includes("hardcore"),
     "Hardcore Stone",
-    "trips",
+    "m³",
   );
 
   // Add non-consolidated items
@@ -3059,10 +3659,57 @@ export function validateBuildToRoofInput(rawInput: BuildToRoofInput): string[] {
   nonNeg("Internal wall length", input.internal_wall_length);
   if (input.internal_wall_length > 0)
     num("Internal wall thickness", input.internal_wall_thickness, 0.05, 0.6);
-  nonNeg("Foundation depth", input.foundation_depth);
-  nonNeg("Foundation width", input.foundation_width);
-  nonNeg("Footing thickness", input.footing_thickness);
-  nonNeg("Blinding thickness", input.blinding_thickness);
+  // A zero here gives a quiet zero line, not an estimate, so it is refused.
+  const positive = (label: string, v: number, max: number): void =>
+    num(label, v, Number.MIN_VALUE, max);
+  const foundationOn = input.included_stages?.foundation !== false;
+  if (foundationOn) {
+    positive("Foundation depth", input.foundation_depth, 5);
+    positive("Foundation width", input.foundation_width, 5);
+    positive("Footing thickness", input.footing_thickness, 2);
+    nonNeg("Blinding thickness", input.blinding_thickness);
+    if (
+      Number.isFinite(input.foundation_depth) &&
+      input.footing_thickness + input.blinding_thickness >
+        input.foundation_depth + 1e-9
+    )
+      errors.push(
+        `Footing + blinding (${round(input.footing_thickness + input.blinding_thickness, 3)} m) cannot be deeper than the trench (${round(input.foundation_depth, 3)} m)`,
+      );
+    if (input.dpc_height_above_ground_m !== undefined)
+      num("DPC height above ground", input.dpc_height_above_ground_m, 0, 1.5);
+  } else {
+    nonNeg("Foundation depth", input.foundation_depth);
+    nonNeg("Foundation width", input.foundation_width);
+    nonNeg("Footing thickness", input.footing_thickness);
+    nonNeg("Blinding thickness", input.blinding_thickness);
+  }
+  // Mix ratios and block size feed every quantity, so none may be zero.
+  positive("Concrete mix cement part", input.concrete_mix_cement, 20);
+  num("Concrete mix sand part", input.concrete_mix_sand, 0, 20);
+  num("Concrete mix granite part", input.concrete_mix_granite, 0, 20);
+  positive("Mortar mix cement part", input.mortar_mix_cement, 20);
+  num("Mortar mix sand part", input.mortar_mix_sand, 0, 20);
+  if (input.blinding_mix_cement !== undefined)
+    positive("Blinding mix cement part", input.blinding_mix_cement, 20);
+  if (input.blinding_mix_sand !== undefined)
+    num("Blinding mix sand part", input.blinding_mix_sand, 0, 20);
+  if (input.blinding_mix_granite !== undefined)
+    num("Blinding mix granite part", input.blinding_mix_granite, 0, 20);
+  if (
+    !(input.block_length > 0) ||
+    !(input.block_height > 0) ||
+    !(input.block_width > 0)
+  )
+    errors.push(
+      "Enter your block size: length, height and width must all be more than 0",
+    );
+  if (input.cement_bag_kg !== undefined)
+    num("Cement bag size (kg)", input.cement_bag_kg, 1, 100);
+  if (input.formwork_reuses !== undefined)
+    num("Formwork uses", input.formwork_reuses, 1, 20, true);
+  if (input.parapet_height_m !== undefined)
+    num("Parapet height", input.parapet_height_m, 0, 3);
   nonNeg("Hardcore thickness", input.hardcore_thickness);
   num(
     "Ground floor slab thickness",
@@ -3071,7 +3718,7 @@ export function validateBuildToRoofInput(rawInput: BuildToRoofInput): string[] {
     0.4,
   );
   nonNeg("DPC length", input.dpc_length);
-  nonNeg("Overhang", input.roof_overhang);
+  num("Overhang", input.roof_overhang, 0, 2);
   if (input.roof_type !== "flat")
     num("Roof pitch", input.roof_pitch_degrees, 0, 60);
   if (input.contingency_percent < 0 || input.contingency_percent > 100)
@@ -3089,13 +3736,21 @@ export function validateBuildToRoofInput(rawInput: BuildToRoofInput): string[] {
     "roofing_sheets",
     "hardcore",
     "concrete",
+    "fascia",
+    "formwork",
   ] as const) {
     const v = input.wastage[w];
+    if (v === undefined) {
+      if (w === "fascia" || w === "formwork") continue;
+      errors.push(`Wastage (${w}) is missing`);
+      continue;
+    }
     if (!Number.isFinite(v) || v < 0 || v > 100)
       errors.push(`Wastage (${w}) must be between 0 and 100% (got ${v})`);
   }
   for (const [k, v] of Object.entries(input.prices)) {
     if (k === "price_date" || k === "price_source") continue;
+    if (v === undefined) continue;
     if (!Number.isFinite(v) || v < 0)
       errors.push(`Price (${k}) cannot be negative (got ${v})`);
   }
@@ -3110,6 +3765,20 @@ export function validateBuildToRoofInput(rawInput: BuildToRoofInput): string[] {
       num(`Opening "${o.label ?? o.type}" height`, o.height, 0.1, 20);
     }
   }
+  // The schedule users actually fill in.
+  input.openingGroups?.forEach((g, i) => {
+    const name = `Opening "${g.label || g.category || `row ${i + 1}`}"`;
+    if (!Number.isInteger(g.count) || g.count < 0)
+      errors.push(`${name} count must be a whole number ≥ 0`);
+    else if (g.count > OPENING_LIMITS.maxCountPerGroup)
+      errors.push(
+        `${name} count must be at most ${OPENING_LIMITS.maxCountPerGroup}`,
+      );
+    // Sizes outside the accepted range are clamped and disclosed by the
+    // opening model; only a missing or negative size is refused here.
+    if (g.count > 0 && !(g.widthMm > 0 && g.heightMm > 0))
+      errors.push(`${name} needs a width and height above 0 mm`);
+  });
   for (const m of input.structural_members ?? []) {
     nonNeg(`Structural member "${m.label}" length`, m.length);
     nonNeg(`"${m.label}" width`, m.width);
@@ -3169,11 +3838,12 @@ export function calculateBuildToRoof(
 
   // Labour is the same trap, but its absence does not make the quantities
   // wrong, so it is zeroed and disclosed rather than refused.
+  // Outside Nigeria a missing rate is zero, never a naira default.
   const labourRates =
     marketCode === "NG"
       ? { ...DEFAULT_LABOUR, ...(input_m.labour ?? {}) }
       : input_m.labour
-        ? { ...DEFAULT_LABOUR, ...input_m.labour }
+        ? { ...ZERO_LABOUR, ...input_m.labour }
         : ZERO_LABOUR;
   if (marketCode !== "NG" && !input_m.labour) {
     appliedDefaults.push(
@@ -3188,7 +3858,12 @@ export function calculateBuildToRoof(
     measurement_unit: "m",
     market_code: marketCode,
     wastage: { ...DEFAULT_WASTAGE, ...(input_m.wastage ?? {}) },
-    prices: { ...DEFAULT_PRICES, ...(input_m.prices ?? {}) },
+    // Outside Nigeria a price the book does not carry is zero (and shown as
+    // unpriced), never the Nigerian reference figure.
+    prices:
+      marketCode === "NG"
+        ? { ...DEFAULT_PRICES, ...(input_m.prices ?? {}) }
+        : { ...ZERO_PRICES, ...(input_m.prices ?? {}) },
     labour: labourRates,
   };
 
@@ -3207,6 +3882,11 @@ export function calculateBuildToRoof(
   const includeFoundation = normalized.included_stages?.foundation !== false;
   const includeWalls = normalized.included_stages?.walls !== false;
   const includeRoof = normalized.included_stages?.roof !== false;
+  if (!includeFoundation && !includeWalls && !includeRoof) {
+    throw new Error(
+      "Choose at least one stage to estimate: foundation, walls or roof.",
+    );
+  }
 
   if (includeFoundation) {
     stages.push(calcSiteAndFoundation(normalized));
@@ -3229,15 +3909,7 @@ export function calculateBuildToRoof(
     stages.push(calcRoofing(normalized));
   }
 
-  // Turning every stage off used to price everything silently (and still left
-  // suspended floors out). Say so instead (audit item 26).
-  if (stages.length === 0) {
-    throw new Error(
-      "Build-to-Roof input is invalid: select at least one stage (foundation, walls or roof) to estimate.",
-    );
-  }
-
-  const shoppingList = consolidateMaterials(stages);
+  const shoppingList = consolidateMaterials(stages, marketCode);
 
   const materialsTotal = stages.reduce(
     (s, stage) => s + stage.materials_total,
@@ -3250,12 +3922,17 @@ export function calculateBuildToRoof(
     0,
   );
 
-  // Role-based labour: only roles the task rates do not already pay for.
-  const roleLabour = roleLabourBreakdown(
+  // Role-based labour. A trade already paid by the quantity is not paid again
+  // by the day: bricklayers are in the per-block rate, carpenters in the
+  // formwork and roofing rates, concrete gangs in the per-m³ rate. Their day
+  // rates count only when that measured rate is zero. Supervision is always
+  // on top, and the contractor's fee can scale with the job as a percentage.
+  const roleLines = buildRoleLabour(
     normalized.labour,
-    materialsTotal + taskLabourTotal,
+    materialsTotal,
+    taskLabourTotal,
   );
-  const roleLabourTotal = roleLabour.total;
+  const roleLabourTotal = roleLines.reduce((s, r) => s + r.total, 0);
 
   const labourTotal = taskLabourTotal + roleLabourTotal;
 
@@ -3284,7 +3961,9 @@ export function calculateBuildToRoof(
   const longSpanPriceNote = usesLongSpan
     ? normalized.prices.roofing_long_span_per_m
       ? `Long-span sheets priced at the entered ${round(normalized.prices.roofing_long_span_per_m)} per running metre.`
-      : `Long-span sheets priced per running metre: the sheet price ÷ ${ROOFING_SHEET_PRICE_REFERENCE_M2} m² × ${LONG_SPAN_COVER_WIDTH_M} m cover = ${round(longSpanPricePerMetre(normalized.prices))} per metre, times each cut length.`
+      : normalized.prices.roofing_sheet_per_m2
+        ? `Long-span sheets priced at ${round(normalized.prices.roofing_sheet_per_m2)} per m² of cover, times each cut length's area.`
+        : `Long-span sheets priced per running metre: the sheet price ÷ ${ROOFING_SHEET_PRICE_REFERENCE_M2} m² × ${LONG_SPAN_COVER_WIDTH_M} m cover = ${round(longSpanPricePerMetre(normalized.prices))} per metre, times each cut length.`
     : "";
 
   const resolvedTypology: StructuralTypologyType =
@@ -3312,6 +3991,8 @@ export function calculateBuildToRoof(
     roof_slope_deg: input.roof_pitch_degrees,
   });
 
+  const frameAssumed = includeWalls && resolveFrameMembers(normalized).assumed;
+
   // Assumptions & limitations
   const assumptions: string[] = [
     ...(floorPlan.note ? [floorPlan.note] : []),
@@ -3321,19 +4002,36 @@ export function calculateBuildToRoof(
     `Structural typology assembly: ${typologyAssembly.assembly_name} (${typologyAssembly.applicable_standards})`,
     ...typologyAssembly.assumptions,
 
-    `Labour: per-quantity task rates${roleLabour.counted.length ? `, plus ${roleLabour.counted.join(", ")}` : ""}.${roleLabour.skipped.length ? ` ${roleLabour.skipped.join(", ")} day rates are not added because the task rates already pay for that work.` : ""}`,
-    ...(longSpanPriceNote ? [longSpanPriceNote] : []),
-    `Concrete mix ratio: ${input.concrete_mix_cement}:${input.concrete_mix_sand}:${input.concrete_mix_granite} (cement:sand:granite)`,
-    `Mortar mix ratio: ${input.mortar_mix_cement}:${input.mortar_mix_sand} (cement:sand)`,
-    `Block size: ${input.block_length}" × ${input.block_height}" × ${input.block_width}" (inches)`,
-    `Foundation type: ${input.foundation_type}`,
-    `Footing thickness: ${normalized.footing_thickness}m`,
-    `Roof type: ${input.roof_type} at ${input.roof_pitch_degrees}° pitch with ${input.roofing_material.replace(/_/g, " ")} sheets`,
-    `Wall height: ${normalized.floor_to_floor_height}m per floor, ${input.number_of_floors} floor(s)`,
-    `Blinding thickness: ${normalized.blinding_thickness}m`,
-    `Hardcore thickness: ${normalized.hardcore_thickness}m`,
-    `Ground floor slab thickness: ${Math.round((input.slab_thickness_m ?? DEFAULT_SLAB_THICKNESS_M) * 1000)} mm${input.slab_thickness_m === undefined ? " (default, not entered)" : ""}`,
-    `Foundation blockwork: ${foundationCoursesFor(input).courses} courses (including mortar joints), from a ${normalized.foundation_depth}m trench less ${normalized.blinding_thickness}m blinding and ${normalized.footing_thickness}m footing, plus ${DPC_ABOVE_GROUND_M}m above ground to DPC`,
+    // Built from the metric values, so feet input never prints feet as metres.
+    `Concrete mix ratio: ${normalized.concrete_mix_cement}:${normalized.concrete_mix_sand}:${normalized.concrete_mix_granite} (cement:sand:granite) for footings, slab and frame`,
+    `Blinding mix ratio: ${blindingMix(normalized).cement}:${blindingMix(normalized).sand}:${blindingMix(normalized).granite}${normalized.blinding_mix_cement === undefined ? " (default lean mix)" : ""}`,
+    `Mortar mix ratio: ${normalized.mortar_mix_cement}:${normalized.mortar_mix_sand} (cement:sand)`,
+    `Block size: ${normalized.block_length}" × ${normalized.block_height}" × ${normalized.block_width}" (inches)`,
+    `Cement bag: ${bagKg(normalized)} kg`,
+    `Foundation type: ${normalized.foundation_type}`,
+    `Trench: ${round(normalized.foundation_depth, 3)} m deep × ${round(normalized.foundation_width, 3)} m wide; blinding is the full trench width`,
+    `Footing thickness: ${round(normalized.footing_thickness, 4)}m`,
+    `Roof type: ${normalized.roof_type} at ${normalized.roof_pitch_degrees}° pitch with ${normalized.roofing_material.replace(/_/g, " ")} sheets`,
+    `Wall height: ${round(normalized.floor_to_floor_height, 4)}m per floor, ${normalized.number_of_floors} floor(s)`,
+    `Blinding thickness: ${round(normalized.blinding_thickness, 4)}m`,
+    `Hardcore thickness: ${round(normalized.hardcore_thickness, 4)}m`,
+    `Hardcore, sand bed, slab and DPM are measured over the floor area inside the walls: ${round(internalFloorArea(normalized))} m²`,
+    `Ground floor slab thickness: ${Math.round((normalized.slab_thickness_m ?? DEFAULT_SLAB_THICKNESS_M) * 1000)} mm${normalized.slab_thickness_m === undefined ? " (default, not entered)" : ""}`,
+    `Foundation blockwork: ${foundationCoursesFor(normalized).courses} courses (including mortar joints), from a ${round(normalized.foundation_depth, 4)}m trench less ${round(normalized.blinding_thickness, 4)}m blinding and ${round(normalized.footing_thickness, 4)}m footing, plus ${normalized.dpc_height_above_ground_m ?? DPC_ABOVE_GROUND_M}m above ground to DPC${normalized.fill_foundation_block_cores === false ? "" : "; hollow cores below DPC filled with concrete"}`,
+    ...(frameAssumed
+      ? [
+          `No engineer's schedule: the frame is assumed as columns at every corner and at most ${ASSUMED_COLUMN_SPACING_M} m apart, a ring beam on every floor and a lintel over every opening, all 4 × Y12 with Y8 links. Replace it with your engineer's schedule.`,
+        ]
+      : []),
+    `Formwork bought for ${Math.max(1, Math.round(normalized.formwork_reuses ?? DEFAULT_FORMWORK_REUSES))} uses`,
+    `Rebar: ${LAP_DIAMETERS}d laps per ${resolveRebarStockLength(marketCode).lengthM} m stock length, ${ANCHORAGE_DIAMETERS}d anchorage at beam ends, column starters into the footing`,
+    ...(normalized.internal_wall_length > 0 &&
+    !((normalized.prices.internal_block_per_piece ?? 0) > 0)
+      ? [
+          "Internal walls are priced at the external block price because no partition block price was entered.",
+        ]
+      : []),
+    ...roleLines.map((r) => r.note),
     `Dry/wet concrete ratio: ${DRY_WET_RATIO}`,
     `Dry/wet mortar ratio: ${MORTAR_DRY_WET_RATIO}`,
     `Prices as of: ${normalized.prices.price_date} (${normalized.prices.price_source})`,
@@ -3349,12 +4047,27 @@ export function calculateBuildToRoof(
     "Structural member sizes (columns, beams, slabs, reinforcement) must be verified by a qualified structural engineer. This tool does NOT design or certify structural adequacy.",
     `The core stage schedule remains the preliminary RC frame/block-infill workflow. The selected ${typologyAssembly.assembly_name} is an additional indicative assembly schedule only; it is not included in project totals and must be reconciled against drawings and local practice. ${typologyAssembly.limitations_notice}`,
     "Roofing sheet count is based on standard sheet dimensions for the selected material type. Actual sheet sizes may vary by manufacturer.",
-    `Mortar follows the joints: wall thickness × ${MORTAR_JOINT_THICKNESS * 1000} mm joint × (1 ÷ course height + 1 ÷ unit length), about 0.017 m³/m² for 9-inch block. The same rule is used for walls and foundation blockwork.`,
+    "Mortar is worked out from the joints: one bed joint per course and one head joint per block, through each wall's thickness, in the foundation and the walls alike.",
+    ...(normalized.roof_type === "flat"
+      ? [
+          "Flat roof is costed as timber joists with sheeting. Most flat roofs are a reinforced concrete slab with waterproofing; get that priced separately if it is what you are building.",
+        ]
+      : []),
     "Sand filling thickness under ground floor slab defaults to 50mm, configurable in advanced settings.",
     "Material prices fluctuate frequently. Always verify current prices before procurement. Prices older than 30 days are flagged as stale.",
   ];
 
   const missingInfo: string[] = [];
+  if (includeRoof && !((normalized.prices.gutter_per_meter ?? 0) > 0)) {
+    missingInfo.push(
+      "Gutters are measured but not priced: enter a gutter price per metre to include them.",
+    );
+  }
+  if (includeRoof && !((normalized.prices.insulation_per_m2 ?? 0) > 0)) {
+    missingInfo.push(
+      "Ceiling insulation is measured but not priced: enter a price per m² to include it.",
+    );
+  }
   if (!input.has_engineer_schedule) {
     missingInfo.push(
       "Engineer-supplied structural schedule, structural concrete quantities are preliminary estimates based on architectural dimensions only.",
@@ -3468,12 +4181,134 @@ export const DEFAULT_PRICES = {
   // 3 m ₦32,000. The new price is used because a homeowner buying for one job
   // expects new stock; edit it in Step 8 if you are buying used.
   props_per_piece: 24000,
-  // The survey date, not the load date: a load date made every price read
-  // as fresh forever (audit item 13).
+  // Long span by cover area: N6,500/m² (the same survey as the panel price).
+  roofing_sheet_per_m2: 6500,
+  // 6-inch hollow hand-moulded partition block, N650-750 at Lagos yards,
+  // Landalyst 7 Dec 2026.
+  internal_block_per_piece: 700,
+  // The survey date, not today: a fixed list must age like one.
   price_date: "2026-10-10",
   price_source:
     "FRELUX reference prices, Nigerian market (edit in Step 8; verify before ordering)",
 };
+
+/**
+ * All-zero prices: the base a non-Nigerian price book is laid over, so a price
+ * the book does not carry is unpriced rather than a naira figure.
+ */
+export const ZERO_PRICES: PriceConfig = {
+  cement_per_bag: 0,
+  block_per_piece: 0,
+  sand_per_m3: 0,
+  sand_per_trip: 0,
+  granite_per_m3: 0,
+  granite_per_trip: 0,
+  hardcore_per_m3: 0,
+  reinforcement_per_tonne: 0,
+  rebar_12mm_per_length: 0,
+  rebar_16mm_per_length: 0,
+  rebar_20mm_per_length: 0,
+  rebar_25mm_per_length: 0,
+  binding_wire_per_kg: 0,
+  timber_per_m: 0,
+  roofing_sheet_per_piece: 0,
+  ridge_cap_per_meter: 0,
+  roofing_screws_per_piece: 0,
+  fascia_per_meter: 0,
+  dpc_per_meter: 0,
+  dpm_per_m2: 0,
+  formwork_per_m2: 0,
+  price_date: "",
+  price_source: "",
+};
+
+export interface RoleLabourLine {
+  role: string;
+  total: number;
+  note: string;
+}
+
+/**
+ * Day-rate labour on top of the measured rates, without paying a trade twice.
+ */
+export function buildRoleLabour(
+  L: LabourConfig,
+  materialsTotal: number,
+  taskLabourTotal: number,
+): RoleLabourLine[] {
+  const lines: RoleLabourLine[] = [];
+  const day = (
+    role: string,
+    rate: number,
+    days: number,
+    coveredBy: string | null,
+  ) => {
+    if (coveredBy) {
+      if (rate * days > 0)
+        lines.push({
+          role,
+          total: 0,
+          note: `${role} days are not added: that work is already paid by the ${coveredBy} rate.`,
+        });
+      return;
+    }
+    const total = rate * days;
+    if (total > 0)
+      lines.push({
+        role,
+        total,
+        note: `${role}: ${days} days at ${rate} per day`,
+      });
+  };
+  day(
+    "Bricklayer",
+    L.bricklayer_per_day,
+    L.bricklayer_days,
+    L.blockwork_per_block > 0 ? "per-block" : null,
+  );
+  day(
+    "Carpenter",
+    L.carpenter_per_day,
+    L.carpenter_days,
+    L.formwork_per_m2 > 0 || L.roofing_per_m2 > 0
+      ? "formwork and roofing"
+      : null,
+  );
+  day(
+    "Concrete labourer",
+    L.concrete_labourer_per_day,
+    L.concrete_labourer_days,
+    L.concrete_per_m3 > 0 ? "per-m³ concrete" : null,
+  );
+  day("Foreman", L.foreman_per_day, L.foreman_days, null);
+  day("Supervisor", L.supervisor_per_day, L.supervisor_days, null);
+  if (L.contractor_fee_type === "percent") {
+    const pct = Math.max(0, L.contractor_fee_percent ?? 0);
+    const total = ((materialsTotal + taskLabourTotal) * pct) / 100;
+    if (total > 0)
+      lines.push({
+        role: "Contractor",
+        total,
+        note: `Contractor's fee: ${pct}% of materials and measured labour`,
+      });
+  } else if (L.contractor_fee_type === "contract") {
+    if (L.contractor_fee > 0)
+      lines.push({
+        role: "Contractor",
+        total: L.contractor_fee,
+        note: "Contractor's fee: lump sum as entered",
+      });
+  } else {
+    const total = L.contractor_fee * L.contractor_days;
+    if (total > 0)
+      lines.push({
+        role: "Contractor",
+        total,
+        note: `Contractor's fee: ${L.contractor_days} days at ${L.contractor_fee} per day`,
+      });
+  }
+  return lines;
+}
 
 /** All-zero labour: what a market with no supplied rates gets instead of naira. */
 export const ZERO_LABOUR: LabourConfig = {
@@ -3527,13 +4362,10 @@ export const DEFAULT_LABOUR: LabourConfig = {
   // Nigerian construction role-based daily rates
   bricklayer_per_day: 12000, // mason, verified N8,000-18,000/day
   bricklayer_days: 20,
-  // Audit item 1: a flat ₦600k was the same for a shop and a duplex. The
-  // default is now a share of the work managed (materials + task labour);
-  // 3% matches the old lump sum on the 2-bedroom reference bungalow. The lump
-  // sum stays available as contractor_fee with contractor_fee_type "contract".
-  contractor_fee: 600000,
+  contractor_fee: 600000, // used only for the lump-sum or daily fee types
+  // The fee scales with the job: 5% of materials plus measured labour.
   contractor_fee_type: "percent",
-  contractor_fee_percent: 3,
+  contractor_fee_percent: 5,
   contractor_days: 30,
   supervisor_per_day: 12000, // per day
   supervisor_days: 30,
@@ -3549,6 +4381,8 @@ export const DEFAULT_WASTAGE: WastageConfig = {
   blocks: 5,
   cement: 5,
   concrete: 5,
+  fascia: 5,
+  formwork: 10,
   sand: 10,
   granite: 10,
   reinforcement: 3,
@@ -3559,77 +4393,4 @@ export const DEFAULT_WASTAGE: WastageConfig = {
 
 export const CALCULATOR_TYPE = "build_to_roof";
 
-export type RoleLabourBreakdown = {
-  total: number;
-  counted: string[];
-  skipped: string[];
-};
 
-/**
- * Day and contract roles added on top of the per-quantity task rates.
- *
- * Audit item 1: the bricklayer, carpenter and concrete labourer day rates paid
- * again for work the per-block, per-m² and per-m³ rates already price. A trade
- * is now paid one way: when its task rate is set, its day role is skipped and
- * named in `skipped`, so the reader sees why. Foreman and supervisor are
- * supervision, which no task rate covers, so they always count.
- *
- * The contractor fee can be a lump sum, a daily rate, or a percentage of the
- * work it manages (`contractBase`: materials plus task labour), so it scales
- * with the size of the job.
- */
-export function roleLabourBreakdown(
-  labour: LabourConfig,
-  contractBase: number,
-): RoleLabourBreakdown {
-  const counted: string[] = [];
-  const skipped: string[] = [];
-  let total = 0;
-  const role = (
-    name: string,
-    perDay: number,
-    days: number,
-    coveredByTaskRate: boolean,
-  ) => {
-    const cost = perDay * days;
-    if (cost <= 0) return;
-    if (coveredByTaskRate) {
-      skipped.push(name);
-      return;
-    }
-    counted.push(name);
-    total += cost;
-  };
-  role(
-    "Bricklayer",
-    labour.bricklayer_per_day,
-    labour.bricklayer_days,
-    labour.blockwork_per_block > 0,
-  );
-  role(
-    "Carpenter",
-    labour.carpenter_per_day,
-    labour.carpenter_days,
-    labour.formwork_per_m2 > 0 && labour.roofing_per_m2 > 0,
-  );
-  role(
-    "Concrete labourer",
-    labour.concrete_labourer_per_day,
-    labour.concrete_labourer_days,
-    labour.concrete_per_m3 > 0,
-  );
-  role("Foreman", labour.foreman_per_day, labour.foreman_days, false);
-  role("Supervisor", labour.supervisor_per_day, labour.supervisor_days, false);
-
-  const fee =
-    labour.contractor_fee_type === "percent"
-      ? contractBase * ((labour.contractor_fee_percent ?? 0) / 100)
-      : labour.contractor_fee_type === "daily"
-        ? labour.contractor_fee * labour.contractor_days
-        : labour.contractor_fee;
-  if (fee > 0) {
-    counted.push("Contractor");
-    total += fee;
-  }
-  return { total, counted, skipped };
-}

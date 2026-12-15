@@ -149,6 +149,17 @@ export interface BuildToRoofInput {
   blinding_thickness: number; // blinding concrete thickness (m)
   hardcore_thickness: number; // hardcore fill thickness (m)
   dpc_length: number; // DPC roll length needed (m), 0 if none
+  /**
+   * Height of the DPC above finished ground (m). Foundation blockwork runs from
+   * the top of the footing to the DPC, so its courses follow the trench depth
+   * and this height. Defaults to 0.15 m.
+   */
+  dpc_height_above_ground_m?: number;
+  /**
+   * Fill the cores of hollow foundation blocks below DPC with concrete, the
+   * usual practice for hollow block below ground. Defaults to true.
+   */
+  fill_foundation_block_cores?: boolean;
 
   // Block specification
   block_size: BlockSize;
@@ -161,6 +172,20 @@ export interface BuildToRoofInput {
   concrete_mix_sand: number;
   concrete_mix_granite: number;
 
+  /**
+   * Blinding is a lean mix (1:3:6 by default); footings and the frame use the
+   * concrete mix above.
+   */
+  blinding_mix_cement?: number;
+  blinding_mix_sand?: number;
+  blinding_mix_granite?: number;
+
+  /**
+   * Cement bag size in kg for this market. Overrides the market default, and
+   * is required in a market whose bag size the tool does not know.
+   */
+  cement_bag_kg?: number;
+
   // Mortar mix (cement:sand by volume)
   mortar_mix_cement: number;
   mortar_mix_sand: number;
@@ -170,6 +195,11 @@ export interface BuildToRoofInput {
   roof_pitch_degrees: number;
   roof_overhang: number; // meters
   roofing_material: RoofingMaterial;
+  /**
+   * Parapet height above the roof deck for a flat roof (m). Defaults to 0.6 m;
+   * set 0 for a flat roof with no parapet.
+   */
+  parapet_height_m?: number;
 
   // Structural members (optional, from engineer's schedule)
   structural_members: StructuralMemberInput[];
@@ -216,6 +246,12 @@ export interface BuildToRoofInput {
    * weeks is the default; it is an input because it is a programme decision.
    */
   props_hire_weeks?: number;
+  /**
+   * Times the formwork is used before it is scrapped. Plywood and timber
+   * formwork is struck and re-used, so material is bought for area / uses.
+   * Defaults to 3.
+   */
+  formwork_reuses?: number;
 
   // Contingency
   contingency_percent: number; // e.g. 5 means 5%
@@ -236,11 +272,20 @@ export interface WastageConfig {
    * are wasted for different reasons.
    */
   concrete: number; // %
+  /** Fascia and barge board offcuts. Defaults to 5% when omitted. */
+  fascia?: number; // %
+  /** Formwork offcuts and damage. Defaults to 10% when omitted. */
+  formwork?: number; // %
 }
 
 export interface PriceConfig {
   cement_per_bag: number; // ₦ per 50kg bag
   block_per_piece: number; // ₦ per block
+  /**
+   * Price of the thinner partition block used for internal walls. When it is
+   * missing the external block price is used and the estimate says so.
+   */
+  internal_block_per_piece?: number;
   sand_per_m3: number; // ₦ per cubic meter
   sand_per_trip: number; // ₦ per 5-tonne trip (3.13 m³ at 1,600 kg/m³)
   granite_per_m3: number; // ₦ per cubic meter
@@ -254,11 +299,22 @@ export interface PriceConfig {
   rebar_25mm_per_length: number; // ₦ per 12m length of 25mm bar
   binding_wire_per_kg: number; // ₦ per kg
   timber_per_m: number; // ₦ per linear meter (2x4 equivalent)
-  roofing_sheet_per_piece: number; // ₦ per sheet (1.5 m² panel basis)
+  /** 2x6 timber for tie beams and ceiling joists, per linear metre. */
+  timber_2x6_per_m?: number;
+  /** Eaves gutter per linear metre. Measured always; priced when given. */
+  gutter_per_meter?: number;
+  /** Verge, barge and edge flashing per metre. Falls back to the ridge price. */
+  flashing_per_meter?: number;
+  /** Ceiling insulation per m². Measured always; priced when given. */
+  insulation_per_m2?: number;
+  roofing_sheet_per_piece: number; // ₦ per sheet
   /**
-   * Optional long-span price per running metre of 0.9 m cover sheet. When it
-   * is not set, the per-piece panel price is converted through 1.5 m².
+   * Long-span roofing per m² of sheet cover. Long span is cut to the slope, so
+   * a "piece" is a different size on every roof; when this is given it prices
+   * long span by area instead of by piece.
    */
+  roofing_sheet_per_m2?: number;
+  /** Long-span roofing per running metre of 0.9 m cover sheet. Used when no per-m² price is given. */
   roofing_long_span_per_m?: number;
   ridge_cap_per_meter: number; // ₦ per linear meter
   roofing_screws_per_piece: number; // ₦ per screw
@@ -302,9 +358,12 @@ export interface LabourConfig {
   bricklayer_per_day: number; // ₦ per day per bricklayer/mason
   bricklayer_days: number; // estimated bricklayer-days for blockwork
   contractor_fee: number; // ₦, lump sum or daily rate × days
+  /**
+   * daily: fee × days; contract: lump sum; percent: contractor_fee_percent of
+   * materials plus measured labour, so the fee scales with the job.
+   */
   contractor_fee_type: "daily" | "contract" | "percent"; // payment mode
-  /** When contractor_fee_type is "percent": % of materials plus task labour. */
-  contractor_fee_percent?: number;
+  contractor_fee_percent?: number; // % when contractor_fee_type is "percent"
   contractor_days: number; // if daily, estimated contractor days
   supervisor_per_day: number; // ₦ per day
   supervisor_days: number; // estimated supervisor days
@@ -419,6 +478,8 @@ export interface ConsolidatedMaterial {
   unit_price: number;
   total_cost: number;
   stages: string[];
+  /** How the quantity is bought where the market sells by the load, e.g. "1 × 10 t trip". */
+  order_label?: string;
 }
 
 export interface ReinforcementBreakdownItem {

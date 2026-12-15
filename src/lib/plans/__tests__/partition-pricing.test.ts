@@ -105,9 +105,18 @@ describe("partition thickness changes the price", () => {
     const adj = thicknessAdjustment(withWall({ thicknessMm: 150 }), "NG");
     expect(adj.runs).toEqual([]);
     expect(adj.grandTotal).toBe(0);
+    // A wall drawn with no thickness is the 115 mm default, which is not the
+    // plan's 150 mm internal block, so only the 150 mm wall prices exactly as
+    // the main run. Since internal walls carry their own thickness through the
+    // engine (footing, floor area inside the walls), the 115 mm wall differs
+    // from it by exactly its adjustment.
     const plain = planCost(withWall({}), "NG")!;
     const same = planCost(withWall({ thicknessMm: 150 }), "NG")!;
-    expect(same.grandTotal).toBe(plain.grandTotal);
+    const defaultAdj = thicknessAdjustment(withWall({}), "NG");
+    expect(plain.grandTotal! - same.grandTotal!).toBeCloseTo(
+      defaultAdj.grandTotal,
+      2,
+    );
   });
 
   it("totals stay consistent: grand total moves by the adjustment", () => {

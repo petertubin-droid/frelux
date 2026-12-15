@@ -298,9 +298,14 @@ describe("cost: the engine prices the drawing", () => {
     // a different module; the drawing is priced with the engine's 18 x 9, so
     // the sidebar and the estimator cannot disagree.)
     expect(blocksPerM2(18, 9)).toBeCloseTo(8.86, 2);
-    // The engine reports the foundation course and the walls separately, and the
-    // building needs both.
-    expect(cost.blockLines.length).toBe(2);
+    // The engine reports the foundation course and the walls separately, and
+    // internal walls in their own partition block, and the building needs all.
+    expect(cost.blockLines.map((line) => line.label)).toEqual([
+      "Blocks (foundation)",
+      "Blocks (internal foundation)",
+      "Blocks (walls)",
+      "Blocks (internal walls)",
+    ]);
     expect(cost.blocks).toBe(
       Math.round(
         cost.blockLines.reduce((total, line) => total + line.quantity, 0),
