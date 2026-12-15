@@ -142,3 +142,21 @@ describe("drawing a two-storey plan from a blank board", () => {
     expect(screen.queryByText(/Floor 1 has no staircase/)).toBeNull();
   });
 });
+
+describe("the floor tabs hold only floors (audit item 33)", () => {
+  it("keeps Add floor and Remove floor outside the tab list", () => {
+    renderStudio();
+    click(/^Add floor$/);
+    const list = screen.getByRole("tablist", { name: "Floors" });
+    expect(
+      within(list).queryByRole("button", { name: /Add floor/ }),
+    ).toBeNull();
+    expect(
+      within(list).queryByRole("button", { name: /Remove floor/ }),
+    ).toBeNull();
+    expect(within(list).getAllByRole("tab").length).toBeGreaterThan(0);
+    for (const child of Array.from(list.querySelectorAll("button")))
+      expect(child.getAttribute("role")).toBe("tab");
+    expect(screen.getByRole("button", { name: /^Add floor$/ })).toBeVisible();
+  });
+});

@@ -48,6 +48,8 @@ export type HistoryAction<T> =
   | { type: "beginLive" }
   | { type: "live"; value: T | ((current: T) => T) }
   | { type: "endLive"; label?: string }
+  /** A drag let go without an edit: the plan goes back to its pickup state. */
+  | { type: "cancelLive" }
   | { type: "undo" }
   | { type: "redo" };
 
@@ -128,6 +130,18 @@ export function historyReducer<T>(
         presentLabel: label,
         past: push(state.past, { value: base.value, label }),
         future: [],
+        lastKey: null,
+      };
+    }
+    case "cancelLive": {
+      const base = state.liveBase;
+      if (!base) return { ...state, live: false, liveBase: null };
+      return {
+        ...state,
+        present: base.value,
+        presentLabel: base.label,
+        live: false,
+        liveBase: null,
         lastKey: null,
       };
     }

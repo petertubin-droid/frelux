@@ -611,6 +611,10 @@ export default function PlanStudio() {
     dispatchHistory({ type: "live", value: shiftToOrigin });
     dispatchHistory({ type: "endLive", label: dragLabel.current });
   }, []);
+  // A pinch or a gesture the system cut short is not an edit.
+  const cancelLiveEdit = useCallback(() => {
+    dispatchHistory({ type: "cancelLive" });
+  }, []);
 
   /**
    * A plan card links here with its own id, so the editor opens the plan the
@@ -1749,39 +1753,46 @@ export default function PlanStudio() {
                   is edited as two plans rather than one plan with a number. */}
                 <div
                   className="flex flex-wrap items-center gap-2"
-                  role="tablist"
-                  aria-label="Floors"
                   data-tutorial="floors"
                 >
-                  {Array.from({ length: floors }, (_, index) => {
-                    const active = index === floor;
-                    const count = document.rooms.filter(
-                      (room) => floorOf(room) === index,
-                    ).length;
-                    return (
-                      <button
-                        key={index}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => {
-                          setFloor(index);
-                          setSelectedId(null);
-                          setSelectedOpeningId(null);
-                        }}
-                        className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${
-                          active
-                            ? "border-primary bg-primary/10 font-semibold text-foreground"
-                            : "border-border text-muted-foreground hover:bg-accent"
-                        }`}
-                      >
-                        Floor {index + 1}
-                        <span className="ml-2 text-xs tabular-nums opacity-70">
-                          {count} {count === 1 ? "room" : "rooms"}
-                        </span>
-                      </button>
-                    );
-                  })}
+                  {/* Only the storeys are tabs. The add and remove buttons sat
+                    inside the tab list, so a screen reader counted them as
+                    floors. */}
+                  <div
+                    className="flex flex-wrap items-center gap-2"
+                    role="tablist"
+                    aria-label="Floors"
+                  >
+                    {Array.from({ length: floors }, (_, index) => {
+                      const active = index === floor;
+                      const count = document.rooms.filter(
+                        (room) => floorOf(room) === index,
+                      ).length;
+                      return (
+                        <button
+                          key={index}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => {
+                            setFloor(index);
+                            setSelectedId(null);
+                            setSelectedOpeningId(null);
+                          }}
+                          className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${
+                            active
+                              ? "border-primary bg-primary/10 font-semibold text-foreground"
+                              : "border-border text-muted-foreground hover:bg-accent"
+                          }`}
+                        >
+                          Floor {index + 1}
+                          <span className="ml-2 text-xs tabular-nums opacity-70">
+                            {count} {count === 1 ? "room" : "rooms"}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                   <button
                     type="button"
                     onClick={() => {
@@ -2104,6 +2115,7 @@ export default function PlanStudio() {
                     }}
                     onDragStart={startLiveEdit}
                     onDragEnd={endLiveEdit}
+                    onDragCancel={cancelLiveEdit}
                     onMoveRoom={(roomId, x, y) =>
                       liveEdit(
                         (current) =>

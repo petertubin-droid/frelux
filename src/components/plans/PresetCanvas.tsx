@@ -204,6 +204,12 @@ export interface PresetCanvasProps {
    */
   onDragStart?: () => void;
   onDragEnd?: () => void;
+  /**
+   * A drag let go without an edit: a second finger turned it into a pinch, or
+   * the system cancelled the gesture. The page puts the plan back as it was
+   * when the drag began.
+   */
+  onDragCancel?: () => void;
   /** The floor on the board. Rooms on other floors are not drawn. */
   floor?: number;
   /** Called when an opening mark is clicked. */
@@ -302,6 +308,7 @@ export function PresetCanvas({
   onMoveSegment,
   onDragStart,
   onDragEnd,
+  onDragCancel,
   floor = 0,
   onSelectOpening,
   onMoveOpening,
@@ -874,39 +881,9 @@ export function PresetCanvas({
     } catch {
       // A pointer that has already gone cannot be captured.
     }
-    if (drag) {
-      // Put back what the first finger had begun to move: a pinch is a look,
-      // not an edit.
-      if (drag.kind === "room" && drag.roomId) {
-        onMoveRoom(drag.roomId, drag.start.x, drag.start.y);
-      } else if (drag.kind === "resize" && drag.roomId) {
-        onResizeRoom(drag.roomId, drag.start);
-      } else if (
-        drag.kind === "opening" &&
-        drag.roomId &&
-        drag.openingId &&
-        drag.startOffsetMm !== undefined
-      ) {
-        onMoveOpening?.(drag.roomId, drag.openingId, drag.startOffsetMm);
-      } else if (drag.kind === "wall" && drag.wallId && drag.startCentre) {
-        onMoveWallTo?.(drag.wallId, drag.startCentre);
-      } else if (drag.kind === "wallEnd" && drag.wallId && drag.wallEnd) {
-        onMoveWallEndTo?.(drag.wallId, drag.wallEnd, {
-          x: drag.start.x,
-          y: drag.start.y,
-        });
-      } else if (
-        drag.kind === "roomWall" &&
-        drag.roomWallKey &&
-        drag.startAt !== undefined
-      ) {
-        onMoveRoomWallTo?.(drag.roomWallKey, drag.startAt);
-      } else if (drag.kind === "drawWall") {
-        // A pinch while drawing is a look: the half-drawn wall is let go.
-        wallDraftRef.current = null;
-      }
-      endDrag();
-    }
+    // A pinch is a look, not an edit: whatever the first finger had begun to
+    // move goes back to where it was.
+    cancelDrag();
     const frame = captureFrame();
     const { distance, mid } = fingerPair();
     pinch.current = {
@@ -1253,6 +1230,72 @@ export function PresetCanvas({
     if (!wasPan) onDragEnd?.();
   };
 
+  /**
+   * Let a drag go without making an edit. Every kind of drag goes back to its
+   * pickup state, and a half-drawn wall is dropped rather than drawn. Used when
+   * a second finger starts a pinch and when the system cancels the gesture
+   * (an incoming call, a palm, the browser taking over the touch).
+   */
+  const cancelDrag = () => {
+    if (!dragging.current || !drag) return;
+    dragging.current = false;
+    // Put back what the first finger had begun to move: a pinch is a look,
+    // not an edit.
+    if (drag.kind === "room" && drag.roomId) {
+      onMoveRoom(drag.roomId, drag.start.x, drag.start.y);
+    } else if (drag.kind === "resize" && drag.roomId) {
+      onResizeRoom(drag.roomId, drag.start);
+    } else if (
+      drag.kind === "opening" &&
+      drag.roomId &&
+      drag.openingId &&
+      drag.startOffsetMm !== undefined
+    ) {
+      onMoveOpening?.(drag.roomId, drag.openingId, drag.startOffsetMm);
+    } else if (drag.kind === "wall" && drag.wallId && drag.startCentre) {
+      onMoveWallTo?.(drag.wallId, drag.startCentre);
+    } else if (drag.kind === "wallEnd" && drag.wallId && drag.wallEnd) {
+      onMoveWallEndTo?.(drag.wallId, drag.wallEnd, {
+        x: drag.start.x,
+        y: drag.start.y,
+      });
+    } else if (
+      drag.kind === "roomWall" &&
+      drag.roomWallKey &&
+      drag.startAt !== undefined
+    ) {
+      onMoveRoomWallTo?.(drag.roomWallKey, drag.startAt);
+    } else if (drag.kind === "furniture" && drag.furnitureId) {
+      onMoveFurniture?.(drag.furnitureId, drag.start.x, drag.start.y);
+    } else if (drag.kind === "rotate" && drag.roomId) {
+      onRotateRoom?.(drag.roomId, drag.startDeg ?? 0);
+    }
+    wallDraftRef.current = null;
+    setWallDraft(null);
+    setDrag(null);
+    setHeldGuides([]);
+    setOpeningHold(null);
+    if (drag.kind === "pan" || drag.kind === "page" || drag.kind === "drawWall")
+      return;
+    // The page restores the whole plan from before the drag, which also
+    // covers furniture, rotation and outline-edge drags.
+    if (onDragCancel) onDragCancel();
+    else onDragEnd?.();
+  };
+
+  /** A cancelled gesture: no wall is drawn and nothing that moved is kept. */
+  const onPointerCancel = (event: React.PointerEvent) => {
+    touches.current.delete(event.pointerId);
+    if (pinch.current) {
+      if (touches.current.size < 2) {
+        pinch.current = null;
+        setPinching(false);
+      }
+      return;
+    }
+    cancelDrag();
+  };
+
   /** A finger lifted: a pinch ends when fewer than two are left. */
   const onPointerEnd = (event: React.PointerEvent) => {
     touches.current.delete(event.pointerId);
@@ -1287,7 +1330,7 @@ export function PresetCanvas({
         onPointerDownCapture={onPointerDownCapture}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
-        onPointerCancel={onPointerEnd}
+        onPointerCancel={onPointerCancel}
         onLostPointerCapture={endDrag}
         // Only the empty board clears the selection. A click that landed on a
         // room or an opening bubbles up to here after it has selected something,
@@ -1405,7 +1448,17 @@ export function PresetCanvas({
                 stroke={selected ? "#0f766e" : faulty ? "#dc2626" : "#1f2937"}
                 strokeWidth={selected ? 0.08 : faulty ? 0.07 : 0.05}
                 strokeDasharray={faulty && !selected ? "0.2 0.12" : undefined}
-                className="cursor-move dark:stroke-slate-200"
+                // The dark-mode outline is only for an ordinary room: a CSS
+                // stroke outranks the attribute, so on every room it painted
+                // over the teal selection and the red fault outline.
+                className={
+                  selected || faulty
+                    ? "cursor-move"
+                    : "cursor-move dark:stroke-slate-200"
+                }
+                data-outline={
+                  selected ? "selected" : faulty ? "faulty" : undefined
+                }
                 style={{ outline: "none" }}
                 onFocus={(event) => showFocus(event, room.id)}
                 onBlur={hideFocus}
@@ -1695,6 +1748,41 @@ export function PresetCanvas({
                         onPointerDown={(event) =>
                           beginRoomDrag(event, room, handle)
                         }
+                        // Reachable from the keyboard too: Tab to a grip, then
+                        // the arrows move that edge 50 mm (500 mm with shift),
+                        // in the room's own frame. Each press is one undo step.
+                        role="button"
+                        tabIndex={0}
+                        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
+                        onKeyDown={(event) => {
+                          const arrows: Record<string, [number, number]> = {
+                            ArrowLeft: [-1, 0],
+                            ArrowRight: [1, 0],
+                            ArrowUp: [0, -1],
+                            ArrowDown: [0, 1],
+                          };
+                          const dir = arrows[event.key];
+                          if (!dir) return;
+                          // The board's own arrow keys move the whole room.
+                          event.preventDefault();
+                          event.stopPropagation();
+                          const step = event.shiftKey ? 0.5 : 0.05;
+                          onDragStart?.();
+                          onResizeRoom(
+                            room.id,
+                            resizeFromHandle(
+                              { x: room.x, y: room.y, w: room.w, h: room.h },
+                              handle,
+                              dir[0] * step,
+                              dir[1] * step,
+                              minSideForRoom(room),
+                              undefined,
+                              undefined,
+                              true,
+                            ),
+                          );
+                          onDragEnd?.();
+                        }}
                       />
                     );
                   })}
@@ -2232,9 +2320,17 @@ export function PresetCanvas({
                   w: room.w + pad * 2,
                   h: room.h + pad * 2,
                 };
+            // Drawn in the room's own frame, like the room and its openings,
+            // so the ring sits on a turned room instead of a square box
+            // around where it would be unturned.
+            const angle = roomRotationDeg(room);
+            const centre = roomCentre(room);
             return (
               <rect
                 data-focus-ring={focusRing.openingId ?? focusRing.roomId}
+                transform={
+                  angle ? `rotate(${angle} ${centre.x} ${centre.y})` : undefined
+                }
                 x={box.x}
                 y={box.y}
                 width={box.w}

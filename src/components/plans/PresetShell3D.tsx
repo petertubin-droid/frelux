@@ -94,6 +94,14 @@ export default function PresetShell3D({
       slab: new THREE.MeshLambertMaterial({ color: COLOURS.slab }),
       wall: new THREE.MeshLambertMaterial({ color: COLOURS.wall }),
       lintel: new THREE.MeshLambertMaterial({ color: COLOURS.lintel }),
+      // One edge material for every box, released with the others on
+      // cleanup. A new one per box was never disposed, so each rebuild of the
+      // model left its edge materials behind on the graphics card.
+      edge: new THREE.LineBasicMaterial({
+        color: 0x64748b,
+        transparent: true,
+        opacity: 0.5,
+      }),
     };
 
     // The drawing's y runs down the page; the model's z runs away from the
@@ -112,16 +120,27 @@ export default function PresetShell3D({
       scene.add(mesh);
       const edges = new THREE.LineSegments(
         new THREE.EdgesGeometry(geometry),
-        new THREE.LineBasicMaterial({
-          color: 0x64748b,
-          transparent: true,
-          opacity: 0.5,
-        }),
+        materials.edge,
       );
       edges.position.copy(mesh.position);
       edges.rotation.copy(mesh.rotation);
       scene.add(edges);
     }
+
+    // Follow the panel's size: without this a window resize or a sidebar
+    // opening left the picture stretched or cropped.
+    const fit = () => {
+      const w = mount.clientWidth;
+      const h = mount.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    const resizeObserver =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    resizeObserver?.observe(mount);
+    if (!resizeObserver) window.addEventListener("resize", fit);
 
     let frame = 0;
     const render = () => {
@@ -133,6 +152,8 @@ export default function PresetShell3D({
 
     return () => {
       cancelAnimationFrame(frame);
+      resizeObserver?.disconnect();
+      if (!resizeObserver) window.removeEventListener("resize", fit);
       controls.dispose();
       scene.traverse((object) => {
         if (
@@ -162,6 +183,11 @@ export default function PresetShell3D({
         )}
         className="h-[320px] w-full overflow-hidden rounded-xl border border-border bg-muted/30 dark:border-white/10"
       >
+        {shell.boxes.length === 0 && (
+          <p className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
+            {t("Add a room to see it in 3D.")}
+          </p>
+        )}
         {failure === "webgl-unavailable" && (
           <p className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
             {t(
