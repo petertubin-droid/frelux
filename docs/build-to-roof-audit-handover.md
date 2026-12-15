@@ -60,45 +60,77 @@ batch. Confirm it before claiming the whole assumption list is unit-correct.
 
 Tests: 111 across the engine, chain and new unit suites, tsc clean.
 
+## Fixed in batch 2 (branch `audit/build-to-roof-batch-2`, 2026-12-15)
+
+**How to land it.** The code is committed as a verified patch, not yet applied,
+because the pushing tool could only send whole files (the page is 200 KB). On
+this branch run:
+
+    git apply docs/patches/build-to-roof-batch-2.patch
+    npx tsx --tsconfig tsconfig.app.json scripts/generate-home-samples.mjs
+    npm test && npm run typecheck
+    git rm docs/patches/build-to-roof-batch-2.patch && git commit -am "Apply Build-to-Roof audit batch 2"
+
+The patch was made against main at `666038f9` and checked with `git apply
+--check`. If a hunk fails because the patch text was re-typed during upload, use
+`git apply --3way` or `patch -p1 --fuzz=3`, then re-run the tests. The sample
+regeneration step updates `scripts/lib/home-samples.mjs`, which the home-samples
+tests compare against the engine.
+
+Verified by running vitest on the engine, chain, openings, structure audit,
+foundation course, DPC, assumption units, home sample and gap engine suites:
+257 tests pass, including 14 new guards in
+`src/lib/estimation/__tests__/build-to-roof-audit-batch2.test.ts`. The two
+home-sample tests that already failed on main (stale prerendered totals) now
+pass because `scripts/lib/home-samples.mjs` was regenerated.
+`plan-costing.test.ts` was not run (it needs `@supabase/supabase-js`, which the
+sandbox lacked). Run the full suite and `tsc` in CI before merging.
+
+- 1. Labour paid once. `roleLabourBreakdown()` skips the bricklayer, carpenter
+  and concrete labourer day roles when their task rate is set and names them in
+  the assumptions. Foreman and supervisor always count. The contractor fee has a
+  new `percent` mode (`contractor_fee_percent`, default 3% of materials plus
+  task labour), so it scales with the job; lump sum and daily stay available.
+  The screen's labour panel explains the rule and offers the percent option.
+- 2. Long span priced per running metre: `longSpanPricePerMetre()` uses the
+  optional `roofing_long_span_per_m`, else the panel price ÷ 1.5 m² × 0.9 m.
+  Fixed panels keep the per-piece price. The assumption text states the basis.
+  Screen field for `roofing_long_span_per_m` is NOT added yet.
+- 4. Blinding is the trench width (external and internal).
+- 5. Backfill subtracts the blockwork below ground (external and internal).
+- 6. Hardcore, sand filling, slab and DPM use `insideFloorArea()`.
+- 7. Blinding, footing, internal footing, ground floor and structural concrete
+  materials use `wastage.concrete`, and so do their quantity lines.
+- 8. `mortarPerM2For()` is shared by walls and foundation blockwork; the
+  limitations text no longer quotes 0.03 m³/m².
+- 11. Rebar base quantity divides by the market stock length (the purchase
+  count was already right; the displayed base quantity used 12 m).
+- 13. `DEFAULT_PRICES.price_date` is the survey date `2026-10-10`.
+- 26. All stages off now throws "select at least one stage".
+
+Effect on the homepage 2-bedroom bungalow (regenerated sample): full building
+₦13,359,507 → ₦12,181,578. Labour went down (double count removed) and the
+roof went up (long span). The structure package went ₦4,701,583 → ₦4,151,068.
+
+## Still open after batch 2, in priority order
+
+1. 31-36 market wiring on the screen (market code into the engine, labour per
+   market, loading state, stale lookups, Start fresh, Studio currency).
+2. 9 default frame members when no schedule is given.
+3. 10 rebar laps and anchorage; 12 missing roof timber parts.
+4. 14-21, 23, 24, 27-30 logic gaps; 37-41 screen bugs; 42-55 usability.
+5. Follow-up from batch 1: confirm the foundation blockwork assumption line in
+   a feet estimate.
+6. Add a screen field for `roofing_long_span_per_m`.
+
 ## Already correct at this commit, checked by reading the code
 
 - 2 (partly). Long span sheets are counted by the 0.9 m cover width and cut to
-  the slope, not by a 1.5 m2 panel, and the price is charged per piece. What
-  remains open is the price basis, not the count: see below.
-- 11. Rebar divides by `resolveRebarStockLength` for the market, not a hardcoded
-  12 m. `REBAR_STANDARD_LENGTH` is only a fallback default parameter.
+  the slope, not by a 1.5 m2 panel. Batch 2 fixed the price basis.
+- 11. Rebar purchase count divides by `resolveRebarStockLength` for the market,
+  not a hardcoded 12 m. `REBAR_STANDARD_LENGTH` is only a fallback default.
 - 21 (partly). Screws are counted from the measured area and the purchase
   rounding is applied once, with a comment saying why two roundings compound.
-
-## Open, in the owner's priority order
-
-1. Labour is counted twice. Each stage charges `*_per_block` and `*_per_m3`
-   labour, and the total at engine line 3123 also adds bricklayer, foreman and
-   supervisor day rates plus a contractor fee. Decide one method. Owner delegates
-   the design choice, so the recommendation is: keep per-quantity labour, replace
-   the day roles with a supervision percentage of labour, and scale the contractor
-   fee with contract value. Expect large fixture rebases in
-   `build-to-roof-engine.test.ts`.
-2. Long span price basis. `prices.roofing_sheet_per_piece` is described in the
-   page defaults as a 1.5 m2 panel price, while a long span piece covers 0.9 m by
-   the slope length. Price per m2 derived from the entered piece price over 1.5 m2,
-   or add a per linear metre price, and disclose which basis is used. Confirm the
-   default price book entry before changing, because a per piece long span price
-   would make the scaling an overcharge.
-4. Blinding is `foundation_width + 2 x BLINDING_PROJECTION_M` (line 1152) while
-   excavation uses `foundation_width` (line 1122).
-5. Backfill ignores the below-ground blockwork and the concrete in the cores.
-6. Hardcore, sand fill, slab and DPM use the outside footprint.
-7. Concrete wastage changes a display line only.
-8. Foundation mortar is a flat 0.03 m3/m2 while walls use the joint formula.
-9. No structural schedule means no columns, lintels or ring beam.
-10. No laps or anchorage in the rebar.
-12. Roof timber is rafters and purlins only.
-13. `price_date` is set when the file loads, so prices never read as stale.
-14 to 30. Logic gaps as listed by the owner, none of them yet touched.
-31 to 41. Screen defects: the selected market is not passed into the
-   calculation, so a foreign market is priced with Nigerian defaults.
-42 to 55. Screen usability and accessibility items.
 
 ## Method notes for the next agent
 
@@ -109,3 +141,4 @@ Tests: 111 across the engine, chain and new unit suites, tsc clean.
   `node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit -p tsconfig.app.json`
   because the repo script's 3 GB cap runs out of memory in this sandbox.
 - Never run two vitest instances at once.
+- Keep pushing to a branch in small batches and update this file each batch.
