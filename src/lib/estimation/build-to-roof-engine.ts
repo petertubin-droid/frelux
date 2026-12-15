@@ -1033,11 +1033,51 @@ function getRebarPriceForDiameter(
   }
 }
 
+/** Tension lap between stock lengths, in bar diameters. */
+export const LAP_DIAMETERS = 45;
+/** Anchorage at each end of a beam bar, in bar diameters. */
+export const ANCHORAGE_DIAMETERS = 40;
+/** Bend of a column starter bar into the footing, in bar diameters. */
+export const STARTER_BEND_DIAMETERS = 12;
+
+/**
+ * Length of one main bar as it is fixed. An engineer's bar length is used as
+ * entered. Otherwise the member length gets a lap wherever a stock length
+ * runs out, beams get anchorage at both ends, and columns get a starter bar
+ * down into the footing with its bend.
+ */
+export function mainBarLength(
+  member: StructuralMemberInput,
+  stockLengthM: number,
+  footingThicknessM = 0,
+): number {
+  if (member.bar_length_main !== undefined) return member.bar_length_main;
+  const d = (member.bar_diameter_mm ?? 0) / 1000;
+  const L = Math.max(0, member.length);
+  let extra = 0;
+  if (member.type === "column") {
+    extra += Math.max(0, footingThicknessM) + STARTER_BEND_DIAMETERS * d;
+  } else if (
+    member.type === "ring_beam" ||
+    member.type === "ground_beam" ||
+    member.type === "suspended_beam"
+  ) {
+    extra += 2 * ANCHORAGE_DIAMETERS * d;
+  }
+  const run = L + extra;
+  const laps =
+    stockLengthM > 0
+      ? Math.max(0, Math.ceil(run / stockLengthM - 1e-9) - 1)
+      : 0;
+  return run + laps * LAP_DIAMETERS * d;
+}
+
 export function buildReinforcementBreakdown(
   members: StructuralMemberInput[],
   wastagePercent: number,
   prices: PriceConfig,
   stockLengthM: number = REBAR_STANDARD_LENGTH,
+  options: { footingThicknessM?: number } = {},
 ): ReinforcementBreakdown {
   const aggregates = new Map<string, RebarAggregate>();
 
@@ -1045,9 +1085,13 @@ export function buildReinforcementBreakdown(
     // Main bars
     if (member.bar_diameter_mm && member.bar_count_main) {
       const key = `${member.bar_diameter_mm}_main`;
-      const mainBarLength = member.bar_length_main ?? member.length;
+      const mainBarLengthM = mainBarLength(
+        member,
+        stockLengthM,
+        options.footingThicknessM ?? 0,
+      );
       const totalLength =
-        member.bar_count_main * mainBarLength * member.quantity;
+        member.bar_count_main * mainBarLengthM * member.quantity;
       const weightPerM = rebarMassPerM(member.bar_diameter_mm);
       const weight = totalLength * weightPerM;
 
@@ -1914,6 +1958,169 @@ function calcGroundFloor(input: BuildToRoofInput): StageResult {
 
 // ── Stage C: Wall Construction ──
 
+/** Maximum spacing of assumed perimeter columns (m). */
+export const ASSUMED_COLUMN_SPACING_M = 3.6;
+/** Bearing of an assumed lintel past each side of its opening (m). */
+export const LINTEL_BEARING_M = 0.15;
+
+/**
+ * The frame the estimate prices. An engineer's schedule is used as entered.
+ * Without one, a typical RC frame is assumed and labelled as assumed: a column
+ * at every corner and at no more than 3.6 m along each wall, a ring beam
+ * round the perimeter on every floor, and a lintel over every opening.
+ */
+export function resolveFrameMembers(input: BuildToRoofInput): {
+  members: StructuralMemberInput[];
+  assumed: boolean;
+} {
+  const entered = input.structural_members ?? [];
+  if (entered.length > 0) return { members: entered, assumed: false };
+
+  const t = Math.max(0.225, input.wall_thickness);
+  const floors = Math.max(1, input.number_of_floors);
+  const height = input.floor_to_floor_height * floors;
+  const intermediate = (side: number) =>
+    Math.max(0, Math.ceil(side / ASSUMED_COLUMN_SPACING_M) - 1);
+  const columns =
+    4 +
+    2 * intermediate(input.building_length) +
+    2 * intermediate(input.building_width);
+  const perimeter = 2 * (input.building_length + input.building_width);
+
+  const members: StructuralMemberInput[] = [
+    {
+      id: "assumed-columns",
+      type: "column",
+      label: "Columns (assumed)",
+      length: height,
+      width: t,
+      depth: t,
+      quantity: columns,
+      bar_diameter_mm: 12,
+      bar_count_main: 4,
+      link_diameter_mm: 8,
+      bar_count_links: 5,
+      cover_mm: 25,
+    },
+    {
+      id: "assumed-ring-beam",
+      type: "ring_beam",
+      label: "Ring beam (assumed)",
+      length: perimeter,
+      width: t,
+      depth: 0.225,
+      quantity: floors,
+      bar_diameter_mm: 12,
+      bar_count_main: 4,
+      link_diameter_mm: 8,
+      bar_count_links: 5,
+      cover_mm: 25,
+    },
+  ];
+
+  const schedule = normaliseOpenings(
+    input.openingGroups ?? input.openings ?? [],
+    { metres: !input.openingGroups },
+  );
+  schedule.groups.forEach((g, i) => {
+    if (!(g.count > 0)) return;
+    const internal = g.category === "internal_door";
+    members.push({
+      id: `assumed-lintel-${i}`,
+      type: "lintel",
+      label: `Lintel over ${(g.label || g.category.replace(/_/g, " ")).toLowerCase()} (assumed)`,
+      length: g.widthMm / 1000 + 2 * LINTEL_BEARING_M,
+      width: internal ? input.internal_wall_thickness : t,
+      depth: 0.15,
+      quantity: g.count,
+      bar_diameter_mm: 12,
+      bar_count_main: 4,
+      link_diameter_mm: 8,
+      bar_count_links: 4,
+      cover_mm: 25,
+    });
+  });
+  return { members, assumed: true };
+}
+
+/**
+ * Wall face taken up by concrete: blocks are not laid where a column, beam or
+ * lintel is cast. Columns show their width over their height; beams and
+ * lintels their length over their depth. Ground beams sit below DPC and slabs
+ * are not in the wall.
+ */
+function frameFaceArea(
+  members: StructuralMemberInput[],
+  internalWallThickness: number,
+  assumed: boolean,
+): { external: number; internal: number } {
+  let external = 0;
+  let internal = 0;
+  for (const m of members) {
+    let face = 0;
+    if (m.type === "column") face = m.width * m.length * m.quantity;
+    else if (
+      m.type === "ring_beam" ||
+      m.type === "lintel" ||
+      m.type === "suspended_beam"
+    )
+      face = m.length * m.depth * m.quantity;
+    if (face <= 0) continue;
+    // Assumed lintels over internal doors are as thick as the partition.
+    if (
+      assumed &&
+      m.type === "lintel" &&
+      m.width === internalWallThickness &&
+      m.id.startsWith("assumed-lintel-") &&
+      /door/.test(m.label) &&
+      !/entrance/.test(m.label)
+    ) {
+      internal += face;
+    } else {
+      external += face;
+    }
+  }
+  return { external, internal };
+}
+
+/**
+ * Wall area above the eaves that the roof shape adds: gable-end triangles,
+ * the high wall and side triangles of a mono-pitch, or a flat roof's parapet.
+ */
+export function roofWallArea(input: BuildToRoofInput): {
+  area: number;
+  basis: string;
+} {
+  const tan = Math.tan((input.roof_pitch_degrees * Math.PI) / 180);
+  const L = input.building_length;
+  const W = input.building_width;
+  if (input.roof_type === "gable" || input.roof_type === "custom") {
+    const rise = (W / 2) * tan;
+    return {
+      area: W * rise,
+      basis: "2 gable triangles × ½ × Width × rise (Width/2 × tan pitch)",
+    };
+  }
+  if (input.roof_type === "mono_pitch") {
+    const rise = W * tan;
+    return {
+      area: L * rise + W * rise,
+      basis: "High wall Length × rise + 2 side triangles × ½ × Width × rise",
+    };
+  }
+  if (input.roof_type === "flat") {
+    const h = input.parapet_height_m ?? DEFAULT_PARAPET_HEIGHT_M;
+    return {
+      area: 2 * (L + W) * Math.max(0, h),
+      basis: `Perimeter × parapet height (${h} m)`,
+    };
+  }
+  return { area: 0, basis: "Hip roof: no wall above the eaves" };
+}
+
+/** Parapet height for a flat roof when none is entered (m). */
+export const DEFAULT_PARAPET_HEIGHT_M = 0.6;
+
 function calcWalls(input: BuildToRoofInput): StageResult {
   const quantities: QuantityLine[] = [];
   const materials: MaterialLine[] = [];
@@ -1922,38 +2129,66 @@ function calcWalls(input: BuildToRoofInput): StageResult {
   const perimeter = 2 * (input.building_length + input.building_width);
   const wallHeight = input.floor_to_floor_height * input.number_of_floors;
 
-  // External wall area
-  const externalGrossArea = perimeter * wallHeight;
-  // Internal wall area
+  const roofWall = roofWallArea(input);
+  const externalGrossArea = perimeter * wallHeight + roofWall.area;
   const internalGrossArea = input.internal_wall_length * wallHeight;
 
-  // Opening deductions, through the shared openings model.
-  //
-  // A structural wall deducts an opening in full: block is not laid where a
-  // window goes. That is deliberately different from the finishing-trade rule
-  // (85% between 0.5 and 3 m2), and both policies now live in one place.
+  // A structural wall deducts an opening in full. Internal doors are in the
+  // partitions; windows and entrance doors are in the external walls.
   const openingSchedule = normaliseOpenings(
     input.openingGroups ?? input.openings ?? [],
     { metres: !input.openingGroups },
   );
-  const openingScheduleTotals = openingTotals(openingSchedule.groups);
-  const openingArea = structuralDeduction(openingSchedule.groups).deductionM2;
+  const internalOpenings = structuralDeduction(
+    openingSchedule.groups.filter((g) => g.category === "internal_door"),
+  ).deductionM2;
+  const externalOpenings = structuralDeduction(
+    openingSchedule.groups.filter((g) => g.category !== "internal_door"),
+  ).deductionM2;
 
-  const netWallArea = Math.max(
-    0,
-    externalGrossArea + internalGrossArea - openingArea,
+  const frame = resolveFrameMembers(input);
+  const frameFace = frameFaceArea(
+    frame.members,
+    input.internal_wall_thickness,
+    frame.assumed,
   );
+
+  const netExternal = Math.max(
+    0,
+    externalGrossArea - externalOpenings - frameFace.external,
+  );
+  const netInternal = Math.max(
+    0,
+    internalGrossArea - internalOpenings - frameFace.internal,
+  );
+  const netWallArea = netExternal + netInternal;
 
   quantities.push(
     qtyLine(
       "External wall gross area",
       "Perimeter × Wall height × Floors",
       { perimeter, wall_height: wallHeight, floors: input.number_of_floors },
-      externalGrossArea,
+      perimeter * wallHeight,
       "m²",
       0,
     ),
   );
+  if (roofWall.area > 0) {
+    quantities.push(
+      qtyLine(
+        input.roof_type === "flat" ? "Parapet wall area" : "Gable wall area",
+        roofWall.basis,
+        {
+          width: input.building_width,
+          length: input.building_length,
+          pitch: input.roof_pitch_degrees,
+        },
+        roofWall.area,
+        "m²",
+        0,
+      ),
+    );
+  }
   quantities.push(
     qtyLine(
       "Internal wall gross area",
@@ -1967,9 +2202,25 @@ function calcWalls(input: BuildToRoofInput): StageResult {
   quantities.push(
     qtyLine(
       "Opening deductions",
-      "Σ (door width × height × count) + Σ (window width × height × count)",
-      { opening_area: openingArea },
-      -openingArea,
+      "Σ (width × height × count): windows and entrance doors from external walls, internal doors from partitions",
+      {
+        external_openings: round(externalOpenings),
+        internal_openings: round(internalOpenings),
+      },
+      -(externalOpenings + internalOpenings),
+      "m²",
+      0,
+    ),
+  );
+  quantities.push(
+    qtyLine(
+      "Concrete frame deductions",
+      "Columns (width × height) + beams and lintels (length × depth) inside the walls",
+      {
+        external: round(frameFace.external),
+        internal: round(frameFace.internal),
+      },
+      -(frameFace.external + frameFace.internal),
       "m²",
       0,
     ),
@@ -1977,11 +2228,10 @@ function calcWalls(input: BuildToRoofInput): StageResult {
   quantities.push(
     qtyLine(
       "Net wall area",
-      "External + Internal − Openings",
+      "External + Internal − Openings − Concrete frame",
       {
-        external: externalGrossArea,
-        internal: internalGrossArea,
-        openings: openingArea,
+        external: round(netExternal),
+        internal: round(netInternal),
       },
       netWallArea,
       "m²",
@@ -1989,15 +2239,15 @@ function calcWalls(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // Blocks
   const blocksM2 = blocksPerM2(input.block_length, input.block_height);
-  const totalBlocks = netWallArea * blocksM2;
+  const externalBlocks = netExternal * blocksM2;
+  const internalBlocks = netInternal * blocksM2;
   quantities.push(
     qtyLine(
       "Blocks required",
       "Net wall area × Blocks per m²",
-      { net_area: netWallArea, blocks_per_m2: blocksM2 },
-      totalBlocks,
+      { net_area: round(netWallArea), blocks_per_m2: round(blocksM2, 3) },
+      externalBlocks + internalBlocks,
       "pcs",
       input.wastage.blocks,
     ),
@@ -2006,24 +2256,39 @@ function calcWalls(input: BuildToRoofInput): StageResult {
     matLine(
       "Blocks (walls)",
       "pcs",
-      totalBlocks,
+      externalBlocks,
       input.wastage.blocks,
       input.prices.block_per_piece,
       input.prices.price_source,
     ),
   );
+  if (internalBlocks > 0) {
+    materials.push(
+      matLine(
+        "Blocks (internal walls)",
+        "pcs",
+        internalBlocks,
+        input.wastage.blocks,
+        internalBlockPrice(input),
+        input.prices.price_source,
+      ),
+    );
+  }
 
-  // Mortar follows the joints, not the wall thickness alone: one horizontal
-  // bed joint per course and one head joint per unit, so the wet volume per m²
-  // is t × joint × (1/(height + joint) + 1/(length + joint)). The old linear
-  // 0.03 × (t / 0.225) rescaled a Nigerian 225 mm baseline onto every masonry
-  // unit and overstated mortar on thinner units and on thin-bed systems.
-  const joint = MORTAR_JOINT_THICKNESS;
-  const blockHeightM = input.block_height * 0.0254 + joint;
-  const blockLengthM = input.block_length * 0.0254 + joint;
-  const mortarPerM2 =
-    input.wall_thickness * joint * (1 / blockHeightM + 1 / blockLengthM);
-  const mortarVol = netWallArea * mortarPerM2;
+  // Mortar follows the joints through each wall's own thickness.
+  const mortarVol =
+    netExternal *
+      mortarPerM2(
+        input.wall_thickness,
+        input.block_length,
+        input.block_height,
+      ) +
+    netInternal *
+      mortarPerM2(
+        input.internal_wall_thickness,
+        input.block_length,
+        input.block_height,
+      );
   const mortarMats = mortarToMaterials(
     mortarVol,
     input.mortar_mix_cement,
@@ -2052,12 +2317,11 @@ function calcWalls(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // Labour
   labour.push(
     labLine(
       "Blockwork labour",
       "blocks",
-      totalBlocks,
+      externalBlocks + internalBlocks,
       input.labour.blockwork_per_block,
     ),
   );
@@ -2079,12 +2343,17 @@ function calcWalls(input: BuildToRoofInput): StageResult {
 
 // ── Stage D: Structural Frame ──
 
+/** Formwork uses before it is scrapped, when none is entered. */
+export const DEFAULT_FORMWORK_REUSES = 3;
+
 function calcStructuralFrame(input: BuildToRoofInput): StageResult {
   const quantities: QuantityLine[] = [];
   const materials: MaterialLine[] = [];
   const labour: LabourLine[] = [];
 
-  if ((input.structural_members ?? []).length === 0) {
+  const frame = resolveFrameMembers(input);
+  const members = frame.members;
+  if (members.length === 0) {
     return {
       stage: "structural_frame",
       stage_label: "Structural Frame",
@@ -2100,35 +2369,27 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
   let totalConcreteVol = 0;
   let totalFormworkArea = 0;
 
-  for (const member of input.structural_members ?? []) {
-    // FIX: removed redundant if/else, all member types use the same volume formula
-    // vol = length × width × depth × quantity
+  for (const member of members) {
     const vol = member.length * member.width * member.depth * member.quantity;
     totalConcreteVol += vol;
 
-    // Formwork area, measured on the faces that are actually shuttered.
-    //
-    // A beam is 2 sides of depth plus one soffit of width, so its girth is
-    // width + 2 × depth. The old figure was 2 × (width + depth), the full
-    // perimeter of the section: it shuttered the open top of the beam, over-
-    // stating a 230 × 450 beam by 0.23 m² for every metre of span (1.36 m²/m
-    // against 1.13 m²/m, 20 per cent high).
+    // Formwork on the faces that are actually shuttered.
     let formwork: number;
     let formworkBasis: string;
+    const L = round(member.length, 3);
+    const Wd = round(member.width, 3);
+    const D = round(member.depth, 3);
     if (member.type === "column") {
-      // Four sides, so the perimeter by the height.
       formwork =
         member.length * 2 * (member.width + member.depth) * member.quantity;
-      formworkBasis = `${member.length} × 2 × (${member.width} + ${member.depth}) × ${member.quantity}`;
+      formworkBasis = `${L} × 2 × (${Wd} + ${D}) × ${member.quantity}`;
     } else if (member.type === "slab") {
-      // Soffit only.
       formwork = member.length * member.width * member.quantity;
-      formworkBasis = `${member.length} × ${member.width} × ${member.quantity}`;
+      formworkBasis = `${L} × ${Wd} × ${member.quantity}`;
     } else {
-      // Two sides and the soffit; the top is open.
       formwork =
         member.length * (member.width + 2 * member.depth) * member.quantity;
-      formworkBasis = `${member.length} × (${member.width} + 2 × ${member.depth}) × ${member.quantity}`;
+      formworkBasis = `${L} × (${Wd} + 2 × ${D}) × ${member.quantity}`;
     }
     totalFormworkArea += formwork;
     quantities.push(
@@ -2150,7 +2411,7 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
     quantities.push(
       qtyLine(
         `${member.label}, concrete`,
-        `${member.length} × ${member.width} × ${member.depth} × ${member.quantity}`,
+        `${L} × ${Wd} × ${D} × ${member.quantity}`,
         {
           length: member.length,
           width: member.width,
@@ -2164,64 +2425,32 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
     );
   }
 
-  // Concrete materials
-  const concreteMats = concreteToMaterials(
+  pushConcreteMaterials(
+    materials,
+    "structural",
     totalConcreteVol,
-    input.concrete_mix_cement,
-    input.concrete_mix_sand,
-    input.concrete_mix_granite,
-    bagKg(input),
-  );
-  materials.push(
-    matLine(
-      "Cement (structural)",
-      "bags",
-      concreteMats.cement_bags,
-      input.wastage.cement,
-      input.prices.cement_per_bag,
-      input.prices.price_source,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Sand (structural)",
-      concreteMats.sand_m3,
-      input.wastage.sand,
-      input.prices.sand_per_trip,
-      input.prices.sand_per_m3,
-      input.prices.price_source,
-      input.market_code,
-    ),
-  );
-  materials.push(
-    matLineTrips(
-      "Granite (structural)",
-      concreteMats.granite_m3,
-      input.wastage.granite,
-      input.prices.granite_per_trip,
-      input.prices.granite_per_m3,
-      input.prices.price_source,
-      input.market_code,
-    ),
+    mainMix(input),
+    input,
   );
 
-  // Reinforcement, split by bar diameter for user-friendly output
+  const stockLengthM = resolveRebarStockLength(
+    input.market_code ?? "NG",
+  ).lengthM;
   const rebarBreakdown = buildReinforcementBreakdown(
-    input.structural_members ?? [],
+    members,
     input.wastage.reinforcement,
     input.prices,
-    resolveRebarStockLength(input.market_code ?? "NG").lengthM,
+    stockLengthM,
+    { footingThicknessM: input.footing_thickness },
   );
   const rebarTonnes = rebarBreakdown.total_weight_tonnes;
 
-  // Add per-diameter items as material lines
   for (const item of rebarBreakdown.items) {
     materials.push({
       label: item.label,
       unit: "lengths",
-      // Net (pre-wastage) length ÷ 12m standard lengths, wastage is added
-      // by the purchase rounding, not baked into the base quantity.
-      base_quantity: round(item.base_length_m / 12),
+      // Net length ÷ the market's stock length; wastage is in the purchase.
+      base_quantity: round(item.base_length_m / stockLengthM),
       wastage_percent: input.wastage.reinforcement,
       final_quantity: item.standard_lengths,
       unit_price: item.unit_price,
@@ -2230,7 +2459,6 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
     });
   }
 
-  // Binding wire
   materials.push(
     matLine(
       "Binding wire",
@@ -2242,19 +2470,24 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
     ),
   );
 
-  // Formwork
+  // Formwork is struck and used again, so material is bought for the area
+  // divided by the number of uses.
+  const reuses = Math.max(
+    1,
+    Math.round(input.formwork_reuses ?? DEFAULT_FORMWORK_REUSES),
+  );
+  const formworkWastage = input.wastage.formwork ?? 10;
   materials.push(
     matLine(
-      "Formwork",
+      `Formwork (${reuses} use${reuses === 1 ? "" : "s"})`,
       "m²",
-      totalFormworkArea,
-      10,
+      totalFormworkArea / reuses,
+      formworkWastage,
       input.prices.formwork_per_m2,
       input.prices.price_source,
     ),
   );
 
-  // Labour
   labour.push(
     labLine(
       "Concrete labour (structural)",
@@ -2285,7 +2518,9 @@ function calcStructuralFrame(input: BuildToRoofInput): StageResult {
 
   return {
     stage: "structural_frame",
-    stage_label: "Structural Frame",
+    stage_label: frame.assumed
+      ? "Structural Frame (assumed, no engineer's schedule)"
+      : "Structural Frame",
     quantities,
     materials,
     labour,
