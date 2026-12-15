@@ -103,7 +103,7 @@ function fence(
     unit: "meters",
     includeCeiling: false,
     wasteMargin: 0,
-    surfaceCondition: "smooth",
+    surfaceCondition: "screeded",
     colorCondition: "same_or_light",
     includePrimer: false,
     surfaceRuns: [
@@ -485,5 +485,37 @@ describe("legacy containers are picked for the project total", () => {
   it("without sizes it uses every size seen, not the first one", () => {
     const r = aggregateCalculatorResults([unit(2, 4), unit(58, 20)])!;
     expect(r.recommendedContainers).toEqual([{ size: 20, count: 3 }]);
+  });
+});
+
+describe("engine and legacy paths use the same coverage for every surface", () => {
+  // Neither config has surface rows, so both fall back to the documented
+  // surface table. Before this fix the engine used ×1.0 for every surface
+  // while the legacy path used the table (smooth ×1.15 → 11.5 vs 10 m²/L).
+  for (const surface of ["screeded", "smooth", "textured"] as const) {
+    it(`${surface}: same litres and buckets on both paths`, () => {
+      const input = fence(compound, { surfaceCondition: surface });
+      const e = engine(input);
+      const l = legacy(input);
+      expect(e.theoretical_total_litres).toBeCloseTo(l.adjustedLiters, 1);
+      expect(e.practical_total_buckets).toBe(
+        l.recommendedContainers.reduce((s, c) => s + c.count, 0),
+      );
+    });
+  }
+
+  it("smooth (previously painted) needs 15% less paint than bare screed", () => {
+    const bare = engine(fence(compound, { surfaceCondition: "screeded" }));
+    const sealed = engine(fence(compound, { surfaceCondition: "smooth" }));
+    expect(sealed.theoretical_total_litres).toBeCloseTo(
+      bare.theoretical_total_litres / 1.15,
+      1,
+    );
+  });
+
+  it("a missing surface defaults to the bare-screed baseline on both paths", () => {
+    const input = fence(compound, { surfaceCondition: undefined });
+    expect(engine(input).theoretical_total_litres).toBeCloseTo(40.75, 1);
+    expect(legacy(input).adjustedLiters).toBeCloseTo(40.75, 1);
   });
 });

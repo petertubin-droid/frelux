@@ -65,7 +65,7 @@ export function engineResultToCalculatorResult(
     coverageRate: result.coverage_rate ?? 0,
     baseCoverageRate: result.coverage_rate ?? 0,
     surfaceCondition: (result.surface_condition?.condition_key ??
-      "smooth") as SurfaceCondition,
+      "screeded") as SurfaceCondition,
     surfaceConditionFactor: result.surface_factor,
     paintRequiredLiters: result.theoretical_total_litres,
     wasteMargin: input.wasteMargin,
@@ -171,7 +171,7 @@ export function calculatorInputToEngineInput(
     coats: input.coats,
     include_ceiling: input.includeCeiling,
     ceiling_colour: "white",
-    surface_condition_key: (input.surfaceCondition ?? "smooth") as string,
+    surface_condition_key: (input.surfaceCondition ?? "screeded") as string,
     colour_condition_key: (input.colorCondition ?? "same_or_light") as string,
     include_primer: input.includePrimer ?? false,
   };

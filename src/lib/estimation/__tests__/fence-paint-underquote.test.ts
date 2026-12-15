@@ -92,7 +92,7 @@ function fenceInput(
     unit: "feet",
     includeCeiling: false,
     wasteMargin: 0,
-    surfaceCondition: "smooth",
+    surfaceCondition: "screeded",
     colorCondition: "same_or_light",
     includePrimer: false,
     surfaceRuns: [

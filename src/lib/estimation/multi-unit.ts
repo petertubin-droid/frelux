@@ -107,7 +107,7 @@ function baseRoomFields(
     quality_id: input.qualityId ?? "",
     coats: input.coats,
     ceiling_colour: "white",
-    surface_condition_key: (input.surfaceCondition ?? "smooth") as string,
+    surface_condition_key: (input.surfaceCondition ?? "screeded") as string,
     colour_condition_key: (input.colorCondition ?? "same_or_light") as string,
     include_primer: input.includePrimer ?? false,
   };

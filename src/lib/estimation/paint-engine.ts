@@ -39,6 +39,7 @@ import {
   type OpeningGroup,
 } from "@/lib/estimation/openings";
 import { feetToMeters, unitToMeters } from "@/lib/utils";
+import { PAINT_SURFACE_FACTORS } from "./site-conditions";
 
 // =========================================================
 // Types
@@ -444,8 +445,9 @@ export function calculateTradeOpeningDeduction(
   );
   const roundedGross = Math.round(gross * 100) / 100;
   const roundedNet =
-    Math.round(Math.max(0, deduction.deductionM2 - deduction.revealAdditionM2) * 100) /
-    100;
+    Math.round(
+      Math.max(0, deduction.deductionM2 - deduction.revealAdditionM2) * 100,
+    ) / 100;
   const roundedReveal = Math.round(deduction.revealAdditionM2 * 100) / 100;
 
   return {
@@ -908,8 +910,26 @@ export function calculateRoom(
     config.surfaceConditions.find(
       (s) => s.condition_key === room.surface_condition_key,
     ) ?? null;
-  const surfaceFactor = surfaceCondition?.coverage_adjustment_factor ?? 1.0;
+  // Same fallback as the legacy calculator: with no configured row (or a row
+  // without a factor) use the documented surface table, so both paths quote
+  // the same coverage for the same surface instead of 10 vs 11.5 m²/L.
+  const fallbackSurface =
+    PAINT_SURFACE_FACTORS[
+      room.surface_condition_key as keyof typeof PAINT_SURFACE_FACTORS
+    ];
+  const surfaceFactor =
+    surfaceCondition?.coverage_adjustment_factor ??
+    fallbackSurface?.factor ??
+    1.0;
   let primerRecommended = false;
+
+  if (!surfaceCondition && fallbackSurface) {
+    steps.push({
+      label: "Surface Condition",
+      value: fallbackSurface.label,
+      detail: describeSurfaceAdjustment(surfaceFactor),
+    });
+  }
 
   if (surfaceCondition) {
     steps.push({

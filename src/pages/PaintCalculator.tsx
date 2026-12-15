@@ -473,7 +473,7 @@ export default function PaintCalculator({
   // Override the hardcoded surface condition factor if DB has a value
   const effectiveSurfaceFactor = useMemo(() => {
     const dbMatch = dbSurfaceConditions.find(
-      (s) => s.condition_key === (input.surfaceCondition ?? "smooth"),
+      (s) => s.condition_key === (input.surfaceCondition ?? "screeded"),
     );
     if (dbMatch?.coverage_adjustment_factor != null)
       return dbMatch.coverage_adjustment_factor;
@@ -976,7 +976,7 @@ export default function PaintCalculator({
         coverageRate: first?.coverage_rate ?? 0,
         baseCoverageRate: first?.coverage_rate ?? 0,
         surfaceCondition: (first?.surface_condition?.condition_key ??
-          "smooth") as SurfaceCondition,
+          "screeded") as SurfaceCondition,
         surfaceConditionFactor: first?.surface_factor ?? 1,
         paintRequiredLiters: totals.bare_total_litres,
         wasteMargin: input.wasteMargin,
@@ -2568,7 +2568,7 @@ function Step3({
         </p>
         <select
           id="paint-surface-condition"
-          value={input.surfaceCondition ?? "smooth"}
+          value={input.surfaceCondition ?? "screeded"}
           onChange={(e) =>
             update("surfaceCondition", e.target.value as SurfaceCondition)
           }
@@ -2633,7 +2633,7 @@ function Step3({
           </p>
           <p className="text-xs text-muted-foreground">
             {surfaceConditionOptions.find(
-              (o) => o.key === (input.surfaceCondition ?? "smooth"),
+              (o) => o.key === (input.surfaceCondition ?? "screeded"),
             )?.primerRecommended
               ? "Recommended for this surface condition."
               : "Recommended for new surfaces and strong colour transitions."}
