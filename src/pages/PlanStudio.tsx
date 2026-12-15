@@ -567,7 +567,7 @@ export default function PlanStudio() {
    * visitor was looking at rather than an empty board. The id is resolved
    * against this market's catalogue, so a US visitor edits the US plan.
    */
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryPlanId = searchParams.get("plan");
   const queryTypeKey = searchParams.get("type");
   const seededFromQuery = useRef<string | null>(null);
@@ -1113,15 +1113,29 @@ export default function PlanStudio() {
     setTutorialOffer(false);
     setTutorialStart(index);
   }, []);
-  const closeTutorial = useCallback((reason: "done" | "skipped") => {
-    setTutorialStart(null);
-    writeTutorialState(reason === "done" ? "done" : "dismissed");
-    setStatus(
-      reason === "done"
-        ? "Tutorial finished. Reopen it any time from the Tutorial button."
-        : "Tutorial closed. The Tutorial button reopens it where you need it.",
-    );
-  }, []);
+  const closeTutorial = useCallback(
+    (reason: "done" | "skipped") => {
+      setTutorialStart(null);
+      // A ?tutorial=1 link opens the tour once; closing it takes the flag off
+      // the address, so a reload or a shared link does not reopen it.
+      setSearchParams(
+        (current) => {
+          if (current.get("tutorial") === null) return current;
+          const next = new URLSearchParams(current);
+          next.delete("tutorial");
+          return next;
+        },
+        { replace: true },
+      );
+      writeTutorialState(reason === "done" ? "done" : "dismissed");
+      setStatus(
+        reason === "done"
+          ? "Tutorial finished. Reopen it any time from the Tutorial button."
+          : "Tutorial closed. The Tutorial button reopens it where you need it.",
+      );
+    },
+    [setSearchParams],
+  );
   const setBoardNode = (node: HTMLDivElement | null) => {
     boardRef.current = node;
     boardView.frameRef.current = node;
@@ -1201,6 +1215,7 @@ export default function PlanStudio() {
     if (event.key === "Escape") {
       setDrawingWall(false);
       setSelectedId(null);
+      setSelectedFurnitureId(null);
       setSelectedOpeningId(null);
       setSelectedWallId(null);
       setSelectedRoomWallKey(null);
@@ -2116,6 +2131,7 @@ export default function PlanStudio() {
                 {/* Furniture: layout only, never priced. Placed in the chosen
                   room, or in the middle of the floor when none is chosen. */}
                 <div
+                  data-tutorial="furniture"
                   className="rounded-xl border border-border bg-card p-3"
                   role="group"
                   aria-label="Furniture"

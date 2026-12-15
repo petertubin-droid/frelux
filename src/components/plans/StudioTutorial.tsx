@@ -171,10 +171,20 @@ export default function StudioTutorial({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        close("skipped");
-      }
+      if (event.key !== "Escape") return;
+      // The tour is not modal, and Escape already means something on the page:
+      // it lets go of a room on the board and stops drawing a wall. So Escape
+      // closes the tour only from the tour itself or from nowhere in
+      // particular, never from the board or a field the reader is using.
+      const target = event.target;
+      const fromPage =
+        target instanceof Element &&
+        target !== document.body &&
+        target !== document.documentElement &&
+        !cardRef.current?.contains(target);
+      if (fromPage) return;
+      event.preventDefault();
+      close("skipped");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

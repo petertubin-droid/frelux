@@ -5,7 +5,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import PlanStudio from "./PlanStudio";
 import { BuildingSizeProvider } from "@/lib/measurement/building-size-context";
 import { findTutorialTarget } from "@/lib/plans/tutorial-placement";
@@ -41,13 +41,27 @@ const setViewport = (width: number, height: number) => {
   });
 };
 
+/** The address bar, as the router holds it. */
+function Address() {
+  const location = useLocation();
+  return <span data-testid="address">{location.search}</span>;
+}
+
 const renderStudio = (path = "/plan-studio") =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <BuildingSizeProvider>
         <PlanStudio />
+        <Address />
       </BuildingSizeProvider>
     </MemoryRouter>,
+  );
+
+const openTour = () =>
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: /Tutorial: open the step-by-step guide/,
+    }),
   );
 
 const tour = () => screen.getByRole("dialog");
@@ -294,4 +308,77 @@ describe("every step points at a real control", () => {
       }
     },
   );
+});
+
+describe("tutorial fixes (2026-12-14)", () => {
+  it("Escape on the board lets go of the room and leaves the tour open", () => {
+    renderStudio();
+    fireEvent.click(screen.getByRole("button", { name: /^Add room$/ }));
+    openTour();
+    const room = screen.getByRole("button", { name: /^Select / });
+    expect(room.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.keyDown(room, { key: "Escape" });
+    expect(room.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    // Escape from the tour itself still closes it.
+    fireEvent.keyDown(tour(), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("Escape typed in a field leaves the tour open", () => {
+    renderStudio();
+    fireEvent.click(screen.getByRole("button", { name: /^Add room$/ }));
+    openTour();
+    fireEvent.keyDown(screen.getByLabelText(/^Width \(/), { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("closing a ?tutorial=1 tour takes the flag off the address", () => {
+    renderStudio("/plan-studio?tutorial=1&type=3br-bungalow");
+    expect(screen.getByTestId("address").textContent).toContain("tutorial=1");
+    fireEvent.click(
+      within(tour()).getByRole("button", { name: "Close the tutorial" }),
+    );
+    const address = screen.getByTestId("address").textContent ?? "";
+    expect(address).not.toContain("tutorial");
+    expect(address).toContain("type=3br-bungalow");
+  });
+
+  it("covers furniture and door styles, and the legend has their keys", () => {
+    renderStudio();
+    openTour();
+    const furniture = desktopSteps.findIndex((step) => step.id === "furniture");
+    expect(furniture).toBeGreaterThan(0);
+    fireEvent.click(
+      within(tour()).getByRole("button", {
+        name: `Go to step ${furniture + 1}`,
+      }),
+    );
+    expect(
+      within(tour()).getByRole("heading", { name: "Try the furniture" }),
+    ).toBeTruthy();
+    expect(within(tour()).getByText(/Twin, Full, Queen and King/)).toBeTruthy();
+    const openings = desktopSteps.findIndex((step) => step.id === "openings");
+    expect(desktopSteps[openings].desktop).toMatch(/pocket or bifold door/);
+    const guide = document.getElementById("studio-tutorial") as HTMLElement;
+    fireEvent.click(within(guide).getByRole("tab", { name: /Desktop/ }));
+    expect(
+      within(guide).getByText("Turn the selected piece of furniture 90°"),
+    ).toBeTruthy();
+  });
+
+  it("the guide's tabs move with the arrow keys", () => {
+    renderStudio();
+    const guide = document.getElementById("studio-tutorial") as HTMLElement;
+    const desktop = within(guide).getByRole("tab", { name: /Desktop/ });
+    expect(desktop.getAttribute("aria-selected")).toBe("true");
+    expect(desktop.tabIndex).toBe(0);
+    fireEvent.keyDown(desktop, { key: "ArrowRight" });
+    const phone = within(guide).getByRole("tab", { name: /Phone & tablet/ });
+    expect(phone.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(phone);
+    expect(desktop.tabIndex).toBe(-1);
+    fireEvent.keyDown(phone, { key: "Home" });
+    expect(desktop.getAttribute("aria-selected")).toBe("true");
+  });
 });

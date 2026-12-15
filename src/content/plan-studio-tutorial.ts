@@ -107,9 +107,9 @@ export const PLAN_STUDIO_TUTORIAL: TutorialStep[] = [
     id: "openings",
     title: "Place doors and windows",
     desktop:
-      "With a room selected, open Doors and windows, choose the type and the wall, and place it. Use the middle-of-wall buttons for a centred opening, or drag the opening along its wall on the board; the magnet holds the corners and the middle.",
+      "With a room selected, open Doors and windows, choose the type and the wall, and place it. Use the middle-of-wall buttons for a centred opening, or drag the opening along its wall on the board; the magnet holds the corners and the middle. Choose a placed opening to set its style: a single, double, sliding, pocket or bifold door or an archway, and a casement, sliding, fixed or louvre window with its panes.",
     touch:
-      "With a room selected, scroll to Doors and windows, choose the type and wall, then tap a middle-of-wall button to place it centred. Fine positions are easier typed than dragged on a phone.",
+      "With a room selected, scroll to Doors and windows, choose the type and wall, then tap a middle-of-wall button to place it centred. Tap a placed opening to pick its style, such as a double or sliding door. Fine positions are easier typed than dragged on a phone.",
     pro: "Openings use your market's standard sizes and are the same objects the calculators deduct from wall, plaster and paint areas.",
     targets: ["openings", "selected-room"],
     needs:
@@ -123,6 +123,16 @@ export const PLAN_STUDIO_TUTORIAL: TutorialStep[] = [
     touch:
       "In Walls, tap Draw wall, then press and drag on the board with one finger. Walls run square to the grid. To join two rooms, choose the wall between them and remove it.",
     targets: ["walls", "room-walls"],
+  },
+  {
+    id: "furniture",
+    title: "Try the furniture",
+    desktop:
+      "Choose a room, then pick a piece under Furniture: it is placed in that room at a standard size for your market. Drag it on the board, or use the arrows to move it, R to turn it and Delete to remove it. Furniture checks warn when a piece leaves its room, overlaps another or blocks a door. Furniture is never priced and never changes a measure.",
+    touch:
+      "Choose a room, then tap a piece under Furniture to place it there. Drag it with one finger, and use Turn, Copy and Remove in its panel. Furniture checks warn when a piece blocks a door or leaves its room. It is never priced.",
+    pro: "Bed and door sizes follow the market: Twin, Full, Queen and King in North America, metric sizes elsewhere.",
+    targets: ["furniture", "board"],
   },
   {
     id: "floors",
@@ -193,7 +203,7 @@ export const PLAN_STUDIO_TUTORIAL: TutorialStep[] = [
     id: "shortcuts",
     title: "Keyboard shortcuts",
     desktop:
-      "Click a room on the board, then: arrows move it one grid step (Shift + arrows, ten), Alt + arrows resize it, [ and ] turn it a degree (Shift for 15°), Ctrl + D copies it, Delete removes it and Escape lets it go. On a Mac use ⌘ for Ctrl.",
+      "Click a room on the board, then: arrows move it one grid step (Shift + arrows, ten), Alt + arrows resize it, [ and ] turn it a degree (Shift for 15°), Ctrl + D copies it, Delete removes it and Escape lets it go. A chosen piece of furniture moves with the arrows, turns with R and goes with Delete. On a Mac use ⌘ for Ctrl.",
     touch:
       "Using a tablet with a keyboard? The desktop shortcuts work too: arrows move the selected room, Alt + arrows resize it and Ctrl + Z undoes.",
     targets: ["board"],
@@ -228,12 +238,16 @@ export const PLAN_STUDIO_SHORTCUTS: { keys: string; action: string }[] = [
     keys: "Click",
     action: "Select a room, opening, wall or piece of furniture",
   },
-  { keys: "Arrows", action: "Move the selected room one grid step" },
+  {
+    keys: "Arrows",
+    action: "Move the selected room or piece of furniture one grid step",
+  },
   { keys: "Shift + arrows", action: "Move it ten grid steps" },
   { keys: "Alt + arrows", action: "Resize the selected room" },
   { keys: "[ and ]", action: "Turn the selected room 1° (Shift for 15°)" },
   { keys: "Ctrl + D", action: "Copy the selected room" },
-  { keys: "Delete", action: "Remove the selected room" },
+  { keys: "R", action: "Turn the selected piece of furniture 90°" },
+  { keys: "Delete", action: "Remove the selected room or piece of furniture" },
   { keys: "Escape", action: "Let go of the selection or stop drawing a wall" },
   { keys: "Ctrl + Z", action: "Undo" },
   { keys: "Ctrl + Shift + Z or Ctrl + Y", action: "Redo" },
@@ -243,14 +257,18 @@ export const PLAN_STUDIO_SHORTCUTS: { keys: string; action: string }[] = [
 
 /** Touch gestures, for the same legend on glass. */
 export const PLAN_STUDIO_GESTURES: { keys: string; action: string }[] = [
-  { keys: "Tap", action: "Select a room, opening or wall" },
+  {
+    keys: "Tap",
+    action: "Select a room, opening, wall or piece of furniture",
+  },
   {
     keys: "Tap a room chip",
     action: "Select a room by name, however small it is",
   },
   {
     keys: "One-finger drag",
-    action: "Move a room, or drag a grip to resize or turn it",
+    action:
+      "Move a room or a piece of furniture, or drag a grip to resize or turn a room",
   },
   {
     keys: "Two-finger pinch",

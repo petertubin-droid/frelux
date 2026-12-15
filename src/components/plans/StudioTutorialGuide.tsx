@@ -63,7 +63,25 @@ function StudioTutorialGuide({
                 id={`studio-tutorial-tab-${option}`}
                 aria-selected={mode === option}
                 aria-controls="studio-tutorial-panel"
+                tabIndex={mode === option ? 0 : -1}
                 onClick={() => onModeChange(option)}
+                onKeyDown={(event) => {
+                  // Tabs move with the arrow keys, Home and End, as a screen
+                  // reader user expects of a tab list.
+                  const keys: Record<string, TutorialMode> = {
+                    ArrowLeft: "desktop",
+                    ArrowRight: "touch",
+                    Home: "desktop",
+                    End: "touch",
+                  };
+                  const next = keys[event.key];
+                  if (!next) return;
+                  event.preventDefault();
+                  onModeChange(next);
+                  globalThis.document
+                    ?.getElementById(`studio-tutorial-tab-${next}`)
+                    ?.focus();
+                }}
                 className={
                   "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium " +
                   (mode === option
