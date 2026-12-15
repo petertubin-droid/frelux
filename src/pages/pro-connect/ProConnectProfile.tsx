@@ -98,9 +98,23 @@ export default function ProConnectProfile() {
 
   useEffect(() => {
     if (!slug) return;
+    // Switching professional must never leave the previous one on screen: the
+    // state is cleared before the read starts, and a read that resolves after
+    // the visitor has moved on is dropped rather than painted over the newer
+    // page.
+    let cancelled = false;
+    setLoading(true);
+    setProfile(null);
+    setServices([]);
+    setLocations([]);
+    setPortfolio([]);
+    setReviews([]);
+    setCredentials([]);
+    setPublicPhone(null);
+    setPublicEmail(null);
     (async () => {
-      setLoading(true);
       const p = await getProProfileBySlug(slug);
+      if (cancelled) return;
       if (!p) {
         setLoading(false);
         return;
@@ -112,6 +126,7 @@ export default function ProConnectProfile() {
         getProPortfolio(p.id),
         getProReviews(p.id),
       ]);
+      if (cancelled) return;
       setServices(svc.map((s) => s.service).filter(Boolean) as DbProService[]);
       setLocations(
         loc.map((l) => l.location).filter(Boolean) as DbProLocation[],
@@ -123,15 +138,25 @@ export default function ProConnectProfile() {
         getPublicCredentials(p.id),
         getProSettings(),
       ]);
+      if (cancelled) return;
       setCredentials(creds);
       setProSettings(settings);
       const { data: phone } = await supabase.rpc("get_pro_public_phone", {
         p_slug: slug,
       });
       setPublicPhone(typeof phone === "string" ? phone : null);
-      getProPublicEmail(slug).then(setPublicEmail).catch(() => setPublicEmail(null));
+      getProPublicEmail(slug)
+        .then((value) => {
+          if (!cancelled) setPublicEmail(value);
+        })
+        .catch(() => {
+          if (!cancelled) setPublicEmail(null);
+        });
       setLoading(false);
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
   async function handleMessage() {

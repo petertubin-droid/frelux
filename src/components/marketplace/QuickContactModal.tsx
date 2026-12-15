@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  X,
   Phone,
   MessageSquare,
   Mail,
@@ -22,6 +21,11 @@ import {
 } from "@/types/marketplace-products";
 import { formatByCode } from "@/lib/international/currency-format";
 import { getCategoryFallbackIllustration } from "@/lib/marketplace-images";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/shadcn/dialog";
 
 interface QuickContactModalProps {
   isOpen: boolean;
@@ -35,6 +39,26 @@ export default function QuickContactModal({
   product,
 }: QuickContactModalProps) {
   const [copied, setCopied] = useState(false);
+
+  // Where focus goes back to when the sheet closes. Radix restores focus itself
+  // when it can animate the close out, but this sheet unmounts on close, so the
+  // element is captured here, before the dialog mounts and takes focus, and put
+  // back on the way out. A buyer who opened this with the keyboard lands on the
+  // button they pressed rather than at the top of the page.
+  const restoreTo = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  if (isOpen && !wasOpen.current) {
+    restoreTo.current = document.activeElement as HTMLElement | null;
+  }
+  wasOpen.current = isOpen;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const target = restoreTo.current;
+    return () => {
+      target?.focus?.();
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -78,22 +102,11 @@ export default function QuickContactModal({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="quick-contact-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
-    >
-      <div className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-border/70 bg-card p-6 shadow-2xl dark:border-white/10 dark:bg-card">
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          aria-label="Close dialog"
-          className="absolute right-4 top-4 rounded-full p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-        >
-          <X className="h-5 w-5" />
-        </button>
-
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        aria-labelledby="quick-contact-title"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border-border/70 bg-card p-6 shadow-2xl dark:border-white/10 dark:bg-card"
+      >
         {/* Modal Header */}
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-purple">
           <ShieldCheck className="h-4 w-4 text-emerald-500" />
@@ -103,12 +116,12 @@ export default function QuickContactModal({
               : "Supplier contact"}
           </span>
         </div>
-        <h2
+        <DialogTitle
           id="quick-contact-title"
           className="mt-1 text-xl font-bold text-foreground dark:text-primary-foreground"
         >
           {supplierName}
-        </h2>
+        </DialogTitle>
         {contactPerson && (
           <p className="text-xs text-muted-foreground">
             Contact Person:{" "}
@@ -286,7 +299,7 @@ export default function QuickContactModal({
             delivery in writing, and inspect goods before paying.
           </span>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -111,6 +111,8 @@ export default function Messages() {
   const messagesBodyRef = useRef<HTMLDivElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
   const activeConvoName = useRef<string>("");
+  /** The thread whose messages are on screen; stale reads compare against it. */
+  const latestThread = useRef<string | null>(null);
   // Height for the desktop thread, measured against the viewport so the panel
   // fills the screen without guessing the header height.
   const [threadHeight, setThreadHeight] = useState<number | null>(null);
@@ -139,6 +141,7 @@ export default function Messages() {
         const listed = convos.find((c) => c.id === conversationId);
         if (listed) {
           setActiveConvo(listed);
+          setMessages([]);
           loadMessages(conversationId);
         } else {
           // Direct fallback
@@ -150,6 +153,7 @@ export default function Messages() {
                 : [direct, ...current],
             );
             setActiveConvo(direct);
+            setMessages([]);
             loadMessages(conversationId);
           } else {
             setUnavailable(true);
@@ -272,8 +276,13 @@ export default function Messages() {
   }, [conversationId, activeConvo]);
 
   async function loadMessages(convoId: string) {
+    // The thread the visitor is looking at right now. A read that comes back
+    // for a thread they have already left is dropped: without this, a slow
+    // reply on the previous conversation paints that thread under the new one.
+    latestThread.current = convoId;
     setLoadingMessages(true);
     const result = await getMessagesChecked(convoId);
+    if (latestThread.current !== convoId) return;
     if (result.ok) {
       // Keep any message already on screen that the read has not caught up
       // with yet (a send just landed and the list was fetched a moment
