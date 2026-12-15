@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   getRegions,
   NIGERIA_STATES as NIGERIAN_STATES,
@@ -18,6 +18,13 @@ import type {
   ProductCondition,
 } from "@/types/marketplace-products";
 import { useSeo } from "@/lib/seo";
+import {
+  checkCompareAtPrice,
+  checkDeliveryFee,
+  checkListingPrice,
+  checkQuantity,
+  createSubmitLock,
+} from "@/lib/marketplace/listing-rules";
 import { getSafeError } from "@/lib/safeError";
 import { Button } from "@/components/ui/shadcn/button";
 import { COUNTRY_OPTIONS } from "@/lib/international/countries";
@@ -80,6 +87,9 @@ export default function PostProduct() {
   const [contactPhone, setContactPhone] = useState("");
   const [address, setAddress] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // The button's disabled attribute only lands after a re-render, so the lock
+  // is what actually stops a fast second click publishing the same product.
+  const submitLock = useRef(createSubmitLock());
   const [error, setError] = useState("");
   const [categories, setCategories] = useState<DbProductCategory[]>([]);
   const [userLocation, setUserLocation] =
@@ -103,6 +113,15 @@ export default function PostProduct() {
   }
 
   async function handleSubmit() {
+    if (!submitLock.current.acquire()) return;
+    try {
+      await publish();
+    } finally {
+      submitLock.current.release();
+    }
+  }
+
+  async function publish() {
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -115,8 +134,30 @@ export default function PostProduct() {
       setError("Please enter a product title");
       return;
     }
-    if (listingKind === "material" && !price) {
-      setError("Please enter a price");
+    // A price is what the buyer pays: zero, a negative and a non-number are all
+    // refused here rather than stored and rendered as an offer.
+    const priceCheck =
+      listingKind === "material" ? checkListingPrice(price) : { ok: true as const };
+    if (!priceCheck.ok) {
+      setError(priceCheck.error ?? "Please enter a price");
+      return;
+    }
+    const compareCheck = checkCompareAtPrice(
+      compareAtPrice,
+      priceCheck.value,
+    );
+    if (!compareCheck.ok) {
+      setError(compareCheck.error ?? "Check the compare-at price");
+      return;
+    }
+    const feeCheck = checkDeliveryFee(deliveryFee);
+    if (!feeCheck.ok) {
+      setError(feeCheck.error ?? "Check the delivery fee");
+      return;
+    }
+    const quantityCheck = checkQuantity(quantity);
+    if (!quantityCheck.ok) {
+      setError(quantityCheck.error ?? "Check the quantity");
       return;
     }
     if (listingKind === "shop" && !businessName.trim()) {
@@ -143,14 +184,12 @@ export default function PostProduct() {
           listingKind === "shop" ? contactPhone.trim() || undefined : undefined,
         address:
           listingKind === "shop" ? address.trim() || undefined : undefined,
-        price: price ? parseFloat(price) : undefined,
-        compare_at_price: compareAtPrice
-          ? parseFloat(compareAtPrice)
-          : undefined,
+        price: priceCheck.value,
+        compare_at_price: compareCheck.value,
         currency: market.currencyCode,
         negotiable,
         condition,
-        quantity: parseInt(quantity) || 1,
+        quantity: quantityCheck.value ?? 1,
         unit: unit || undefined,
         images,
         primary_image_idx: 0,
@@ -161,7 +200,7 @@ export default function PostProduct() {
         latitude: userLocation?.latitude || undefined,
         longitude: userLocation?.longitude || undefined,
         delivery_available: deliveryAvailable,
-        delivery_fee: deliveryFee ? parseFloat(deliveryFee) : undefined,
+        delivery_fee: feeCheck.value,
         pickup_available: pickupAvailable,
         tags,
         brand: brand.trim() || undefined,

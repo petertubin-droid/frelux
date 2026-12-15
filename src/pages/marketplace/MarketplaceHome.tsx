@@ -6,6 +6,7 @@ import PremiumListingCard from "@/components/marketplace/PremiumListingCard";
 import QuickContactModal from "@/components/marketplace/QuickContactModal";
 import { getRegions } from "@/lib/international/regions";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
+import { createLatestRequest } from "@/lib/async/latest-request";
 import { Link, useSearchParams } from "react-router-dom";
 import { MapPanel } from "@/components/map/MapPanel";
 import {
@@ -216,6 +217,11 @@ export default function MarketplaceHome() {
   // neither loader caught anything. One failure now ends loading and says so.
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  // The query the page is actually waiting for. A slow search that resolves
+  // after a newer one has been typed must not paint its results over the newer
+  // ones, so each load claims a token and only the holder may write.
+  const productRequests = useRef(createLatestRequest());
+
   const productsOffsetRef = useRef(productsOffset);
   const productsRef = useRef(products);
   productsOffsetRef.current = productsOffset;
@@ -223,6 +229,7 @@ export default function MarketplaceHome() {
 
   const loadProducts = useCallback(
     async (reset = false) => {
+      const requestId = productRequests.current.claim();
       setProductsLoading(true);
       const page = reset ? 1 : productPage;
       const off = (page - 1) * PRODUCTS_PER_PAGE;
@@ -244,17 +251,19 @@ export default function MarketplaceHome() {
           limit: PRODUCTS_PER_PAGE,
           offset: off,
         });
+        if (!productRequests.current.isCurrent(requestId)) return;
         setProducts(data);
         setProductsTotal(count);
         setProductsHasMore(off + data.length < count);
         setProductsOffset(off);
       } catch {
+        if (!productRequests.current.isCurrent(requestId)) return;
         if (reset) setProducts([]);
         setLoadError(
           "We could not load these products just now. Check your connection and try again.",
         );
       } finally {
-        setProductsLoading(false);
+        if (productRequests.current.isCurrent(requestId)) setProductsLoading(false);
       }
     },
     [
