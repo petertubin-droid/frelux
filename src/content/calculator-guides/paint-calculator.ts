@@ -75,6 +75,11 @@ export const paintCalculatorGuide: CalculatorGuide = {
         "Labels quote coverage on a smooth, sealed surface. Porous plaster, a strong colour change, thinning the paint, and brushing instead of rolling all reduce it. Treat the label as a best case.",
     },
     {
+      question: "How do I measure a fence and gate?",
+      answer:
+        "Choose Fence or Gate. Enter one partition, measured between pillars, and the number of partitions; both faces are painted unless you choose one side. A gate is its own surface: enter its width and height and it is quoted on both sides, or only its metal share for an open bar gate. Its gap is only taken off the fence when you say it sits inside the length you entered. Pillars add their front and the sides that stand out from the wall, and the top of the wall can be added too. If the gate takes a metal gloss rather than the wall paint, set it to separate metal paint: its area is shown but no buckets are bought for it.",
+    },
+    {
       question: "Does this include labour or scaffolding?",
       answer:
         "No. The calculator estimates material only. Labour, surface repair, and access equipment for a two storey wall are separate, and a painter will quote them after seeing the rooms.",

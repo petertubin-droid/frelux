@@ -62,6 +62,51 @@ export interface SurfaceRunRow {
    * on one side only.
    */
   faces?: 1 | 2;
+  // ── Fence only. Every length is in the project's entry unit. ──
+  /** Width of ONE gate leaf set (the whole gate, post to post). */
+  gateWidth?: number;
+  /** Height of the gate. */
+  gateHeight?: number;
+  /** Solid sheet gate, or open bars / grille. */
+  gateStyle?: "solid" | "open";
+  /** Open gates only: share of the gate outline that is metal, 1 to 100. */
+  gateMetalPercent?: number;
+  /**
+   * "same": the gate is painted with this paint and bought in the quote.
+   * "separate": the gate takes a different (metal) paint, so its area is
+   * shown but no buckets are bought for it here.
+   */
+  gatePaint?: "same" | "separate";
+  /** The gate opening sits inside the length entered above (deduct the gap). */
+  gateInLength?: boolean;
+  /** Size of each "other opening" (vent, pedestrian gap) through the fence. */
+  openingWidth?: number;
+  openingHeight?: number;
+  /** Pillars (piers) in the whole section; partitions are measured between them. */
+  pillars?: number;
+  /** Face width of one square pillar. */
+  pillarSize?: number;
+  /** Pillar height; blank uses the fence height. */
+  pillarHeight?: number;
+  /** Fence wall thickness, for pillar returns and the top of the wall. */
+  wallThickness?: number;
+  /** Paint the top (coping) of the wall and of the pillars too. */
+  paintTop?: boolean;
+}
+
+/** Painted areas of a fence project, in m², for the result breakdown. */
+export interface FenceBreakdown {
+  panelArea: number;
+  pillarArea: number;
+  topArea: number;
+  /** Gates painted with this paint and included in the buckets. */
+  gateArea: number;
+  /** Gates set to a separate metal paint: area only, not in the buckets. */
+  separateGateArea: number;
+  /** Gate gaps deducted because they sat inside the measured length. */
+  gateGapArea: number;
+  /** Other openings deducted. */
+  openingArea: number;
 }
 
 export interface CalculatorInput {
@@ -133,6 +178,8 @@ export interface CalculatorResult {
   heightWarning: string | null;
   colorWarning: string | null;
   primerRecommended: boolean;
+  /** Fence projects: what the painted area is made of. */
+  fenceBreakdown?: FenceBreakdown;
 }
 
 export interface PaintContainerPurchase {

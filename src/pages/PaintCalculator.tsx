@@ -70,12 +70,14 @@ import {
   houseRowsFromPreset,
   newSurfaceRunRow,
   surfaceRunArea,
+  fenceBreakdownM2,
+  fenceRunProblems,
 } from "@/lib/estimation/multi-unit";
 import {
   getBuildingPresets,
   type BuildingPreset,
 } from "@/lib/measurement/building-presets";
-import type { HouseRoomRow, SurfaceRunRow } from "@/types";
+import type { FenceBreakdown, HouseRoomRow, SurfaceRunRow } from "@/types";
 import type {
   EstimationProduct,
   EstimationProductQuality,
@@ -777,16 +779,21 @@ export default function PaintCalculator({
           e.houseRooms = "Every room needs a length and a width";
         }
         if (input.wallHeight <= 0) e.wallHeight = "Enter a valid wall height";
-      } else if (
-        input.projectType === "exterior" ||
-        input.projectType === "fence"
-      ) {
+      } else if (input.projectType === "fence") {
         const runs = input.surfaceRuns ?? [];
         if (runs.length === 0) {
-          e.surfaceRuns =
-            input.projectType === "fence"
-              ? "Add at least one fence section"
-              : "Add at least one wall run";
+          e.surfaceRuns = "Add at least one fence section";
+        } else {
+          const problems = runs.flatMap((r) => fenceRunProblems(r));
+          if (problems.length > 0) e.surfaceRuns = problems.join(" ");
+          else if (runs.every((r) => surfaceRunArea(r, "fence").totalArea <= 0))
+            e.surfaceRuns =
+              "Every gate is set to a separate metal paint, so there is nothing to buy with this paint. Switch a gate to this paint or add a fence section.";
+        }
+      } else if (input.projectType === "exterior") {
+        const runs = input.surfaceRuns ?? [];
+        if (runs.length === 0) {
+          e.surfaceRuns = "Add at least one wall run";
         } else if (runs.some((r) => r.length <= 0 || r.height <= 0)) {
           e.surfaceRuns = "Every run needs a length and a height";
         }
@@ -985,6 +992,9 @@ export default function PaintCalculator({
           roomResults.find((x) => x.colour_condition?.requires_warning)
             ?.colour_condition?.name ?? null,
         primerRecommended: roomResults.some((x) => x.primer_recommended),
+        ...(input.projectType === "fence"
+          ? { fenceBreakdown: fenceBreakdownM2(input) }
+          : {}),
       };
 
       setResult(r);
@@ -1006,7 +1016,13 @@ export default function PaintCalculator({
     const r = monitoredCalc("Painting Calculator", () => {
       const units = expandLegacyInputs(input);
       const results = units.map((u) => calculatePaint(u, calcConfig));
-      return aggregateCalculatorResults(results);
+      const agg = aggregateCalculatorResults(
+        results,
+        calcConfig?.containerSizes,
+      );
+      if (agg && input.projectType === "fence")
+        agg.fenceBreakdown = fenceBreakdownM2(input);
+      return agg;
     });
     if (!r) {
       toast({
@@ -1596,7 +1612,7 @@ function Step2({
           : isExterior
             ? "Add each outside wall run. Length × height is one face; choose both faces if the wall is painted on both sides."
             : isFence
-              ? "Add each fence section. Enter the length and height of ONE partition, the number of partitions, and whether one or both faces are painted. The painted area is shown under each section before you calculate."
+              ? "Add each fence section. Enter the length and height of ONE partition (measured between pillars), the number of partitions, and whether one or both faces are painted. Add gates with their own size, and pillars or the top of the wall if they are painted. The painted area is shown under each section before you calculate."
               : t("Provide the dimensions of the area you're painting.")}
       </p>
 
@@ -2107,7 +2123,7 @@ function Step2({
                   </Field>
                   <Field
                     label={isFence ? "Gates" : "Doors"}
-                    hint={isFence ? "whole section" : "per run"}
+                    hint={isFence ? "in this section" : "per run"}
                   >
                     <NumericInput
                       value={run.doors}
@@ -2123,7 +2139,7 @@ function Step2({
                   </Field>
                   <Field
                     label={isFence ? "Other openings" : "Windows"}
-                    hint={isFence ? "whole section" : "per run"}
+                    hint={isFence ? "holes through the wall" : "per run"}
                   >
                     <NumericInput
                       value={run.windows}
@@ -2138,6 +2154,13 @@ function Step2({
                     />
                   </Field>
                 </div>
+                {isFence && (
+                  <FenceRunExtras
+                    run={run}
+                    unitLabel={unitLabel}
+                    onUpdate={(patch) => onUpdateRun(run.id, patch)}
+                  />
+                )}
                 <RunAreaSummary
                   run={run}
                   mode={mode}
@@ -2156,7 +2179,7 @@ function Step2({
               Total painted area before openings:{" "}
               {formatRunArea(
                 runRows.reduce(
-                  (s, r) => s + surfaceRunArea(r, mode).grossArea,
+                  (s, r) => s + surfaceRunArea(r, mode).totalArea,
                   0,
                 ),
               )}{" "}
@@ -2242,7 +2265,11 @@ function Step3({
   // Fence and exterior projects typically have no doors/windows to subtract.
   // Openings live on the room/house/run rows in multi-unit modes;
   // only single-room mode uses the global door/window inputs.
-  const showOpenings = input.projectType === "room";
+  // Exterior wall runs take their door and window sizes from here too, so
+  // the sizes must be editable there as well (they were hidden before and
+  // every exterior door was silently quoted at the default size).
+  const showOpenings =
+    input.projectType === "room" || input.projectType === "exterior";
   // Market-aware pack term (e.g. "1 gal / 5 gal pail"); NG keeps its
   // established "bucket" phrasing, markets without a curated term keep
   // the neutral fallback below.
@@ -2270,16 +2297,18 @@ function Step3({
       {showOpenings && (
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <div>
-            <Field label="Number of doors" error={errors.doors}>
-              <input
-                type="number"
-                min={0}
-                value={input.doors || ""}
-                onChange={(e) => update("doors", Number(e.target.value))}
-                placeholder="0"
-                className="input-field"
-              />
-            </Field>
+            {input.projectType === "room" && (
+              <Field label="Number of doors" error={errors.doors}>
+                <input
+                  type="number"
+                  min={0}
+                  value={input.doors || ""}
+                  onChange={(e) => update("doors", Number(e.target.value))}
+                  placeholder="0"
+                  className="input-field"
+                />
+              </Field>
+            )}
             <Button
               variant="ghost"
               type="button"
@@ -2292,7 +2321,9 @@ function Step3({
                   (showDoorDims ? "rotate-180" : "")
                 }
               />
-              Custom door dimensions
+              {input.projectType === "exterior"
+                ? "Door size for every wall run"
+                : "Custom door dimensions"}
             </Button>
             {showDoorDims && (
               <div className="mt-2 grid grid-cols-2 gap-2">
@@ -2324,16 +2355,18 @@ function Step3({
             )}
           </div>
           <div>
-            <Field label="Number of windows" error={errors.windows}>
-              <input
-                type="number"
-                min={0}
-                value={input.windows || ""}
-                onChange={(e) => update("windows", Number(e.target.value))}
-                placeholder="0"
-                className="input-field"
-              />
-            </Field>
+            {input.projectType === "room" && (
+              <Field label="Number of windows" error={errors.windows}>
+                <input
+                  type="number"
+                  min={0}
+                  value={input.windows || ""}
+                  onChange={(e) => update("windows", Number(e.target.value))}
+                  placeholder="0"
+                  className="input-field"
+                />
+              </Field>
+            )}
             <Button
               variant="ghost"
               type="button"
@@ -2346,7 +2379,9 @@ function Step3({
                   (showWindowDims ? "rotate-180" : "")
                 }
               />
-              Custom window dimensions
+              {input.projectType === "exterior"
+                ? "Window size for every wall run"
+                : "Custom window dimensions"}
             </Button>
             {showWindowDims && (
               <div className="mt-2 grid grid-cols-2 gap-2">
@@ -2850,6 +2885,12 @@ function ResultCard({
             link: "/paint-calculator",
             notes: [
               "Paint amounts are calculated for the stated coats and surface condition. Final amounts vary with texture and application method.",
+              ...(result.fenceBreakdown &&
+              result.fenceBreakdown.separateGateArea > 0
+                ? [
+                    `Gates (${area(result.fenceBreakdown.separateGateArea)}, both sides) are not in these buckets: buy a metal paint for them separately.`,
+                  ]
+                : []),
             ],
           }}
           compact
@@ -2857,10 +2898,17 @@ function ResultCard({
       </div>
 
       <div className="border-t border-border/50 bg-muted/50 px-6 py-4 text-xs text-muted-foreground sm:px-8 dark:border-white/5 dark:bg-white/5 dark:text-muted-foreground">
-        Wall area: {area(result.wallArea)}
-        {result.ceilingArea > 0 && ` · Ceiling: ${area(result.ceilingArea)}`}
-        {result.doorArea > 0 && ` · Doors: ${area(result.doorArea)}`}
-        {result.windowArea > 0 && ` · Windows: ${area(result.windowArea)}`}
+        {result.fenceBreakdown ? (
+          <FenceBreakdownLine breakdown={result.fenceBreakdown} area={area} />
+        ) : (
+          <>
+            Wall area: {area(result.wallArea)}
+            {result.ceilingArea > 0 &&
+              ` · Ceiling: ${area(result.ceilingArea)}`}
+            {result.doorArea > 0 && ` · Doors: ${area(result.doorArea)}`}
+            {result.windowArea > 0 && ` · Windows: ${area(result.windowArea)}`}
+          </>
+        )}
         <br />
         Base coverage {area(result.baseCoverageRate)} per litre → adjusted{" "}
         {area(result.coverageRate)} per litre (
@@ -3090,6 +3138,242 @@ function Toggle({
   );
 }
 
+/** Number input that keeps a blank field blank instead of showing 0. */
+function DimInput({
+  label,
+  value,
+  onChange,
+  step = "0.01",
+}: {
+  label: string;
+  value: number | undefined;
+  onChange: (v: number | undefined) => void;
+  step?: string;
+}) {
+  return (
+    <input
+      type="number"
+      min={0}
+      step={step}
+      value={value ?? ""}
+      onChange={(e) =>
+        onChange(e.target.value === "" ? undefined : Number(e.target.value))
+      }
+      className="input-field"
+      placeholder="0"
+      aria-label={label}
+    />
+  );
+}
+
+/**
+ * Fence-only details: gate size and finish, other opening size, pillars and
+ * the top of the wall. Every size is asked for, never assumed: gates and
+ * pillars vary too much between jobs and markets for a default to be safe.
+ */
+function FenceRunExtras({
+  run,
+  unitLabel,
+  onUpdate,
+}: {
+  run: SurfaceRunRow;
+  unitLabel: string;
+  onUpdate: (patch: Partial<SurfaceRunRow>) => void;
+}) {
+  const gates = Math.round(Number(run.doors) || 0);
+  const openings = Math.round(Number(run.windows) || 0);
+  return (
+    <div className="mt-3 space-y-3">
+      {gates > 0 && (
+        <fieldset
+          className="rounded-lg border border-border/70 p-3"
+          data-testid="gate-details"
+        >
+          <legend className="px-1 text-xs font-semibold text-foreground">
+            {gates === 1 ? "Gate" : `Gates (each of the ${gates})`}
+          </legend>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <Field label="Gate width" suffix={unitLabel} hint="whole gate">
+              <DimInput
+                label="Gate width"
+                value={run.gateWidth}
+                onChange={(v) => onUpdate({ gateWidth: v })}
+              />
+            </Field>
+            <Field label="Gate height" suffix={unitLabel}>
+              <DimInput
+                label="Gate height"
+                value={run.gateHeight}
+                onChange={(v) => onUpdate({ gateHeight: v })}
+              />
+            </Field>
+            <Field label="Gate style">
+              <select
+                value={run.gateStyle ?? "solid"}
+                onChange={(e) =>
+                  onUpdate({
+                    gateStyle: e.target.value === "open" ? "open" : "solid",
+                  })
+                }
+                className="input-field"
+                aria-label="Gate style"
+              >
+                <option value="solid">Solid sheet</option>
+                <option value="open">Open bars or grille</option>
+              </select>
+            </Field>
+            {run.gateStyle === "open" && (
+              <Field label="Metal share" suffix="%" hint="of the gate outline">
+                <DimInput
+                  label="Metal share"
+                  step="1"
+                  value={run.gateMetalPercent}
+                  onChange={(v) => onUpdate({ gateMetalPercent: v })}
+                />
+              </Field>
+            )}
+            <Field label="Gate paint">
+              <select
+                value={run.gatePaint ?? "same"}
+                onChange={(e) =>
+                  onUpdate({
+                    gatePaint:
+                      e.target.value === "separate" ? "separate" : "same",
+                  })
+                }
+                className="input-field"
+                aria-label="Gate paint"
+              >
+                <option value="same">This paint</option>
+                <option value="separate">Separate metal paint</option>
+              </select>
+            </Field>
+          </div>
+          <label className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={!!run.gateInLength}
+              onChange={(e) => onUpdate({ gateInLength: e.target.checked })}
+            />
+            <span>
+              The gate sits inside the length entered above, so take its gap off
+              the fence. Leave unticked when partitions are measured between
+              pillars and the gate is separate.
+            </span>
+          </label>
+        </fieldset>
+      )}
+
+      {openings > 0 && (
+        <fieldset className="rounded-lg border border-border/70 p-3">
+          <legend className="px-1 text-xs font-semibold text-foreground">
+            Each other opening
+          </legend>
+          <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+            <Field label="Opening width" suffix={unitLabel}>
+              <DimInput
+                label="Opening width"
+                value={run.openingWidth}
+                onChange={(v) => onUpdate({ openingWidth: v })}
+              />
+            </Field>
+            <Field label="Opening height" suffix={unitLabel}>
+              <DimInput
+                label="Opening height"
+                value={run.openingHeight}
+                onChange={(v) => onUpdate({ openingHeight: v })}
+              />
+            </Field>
+          </div>
+        </fieldset>
+      )}
+
+      <details
+        className="rounded-lg border border-border/70 p-3"
+        open={(run.pillars ?? 0) > 0 || !!run.paintTop}
+      >
+        <summary className="cursor-pointer text-xs font-semibold text-foreground">
+          Pillars and top of wall (optional)
+        </summary>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Field label="Pillars" hint="usually partitions + 1">
+            <DimInput
+              label="Pillars"
+              step="1"
+              value={run.pillars}
+              onChange={(v) =>
+                onUpdate({
+                  pillars: v === undefined ? undefined : Math.round(v),
+                })
+              }
+            />
+          </Field>
+          <Field label="Pillar width" suffix={unitLabel} hint="one face">
+            <DimInput
+              label="Pillar width"
+              value={run.pillarSize}
+              onChange={(v) => onUpdate({ pillarSize: v })}
+            />
+          </Field>
+          <Field label="Pillar height" suffix={unitLabel} hint="blank = fence">
+            <DimInput
+              label="Pillar height"
+              value={run.pillarHeight}
+              onChange={(v) => onUpdate({ pillarHeight: v })}
+            />
+          </Field>
+          <Field label="Wall thickness" suffix={unitLabel}>
+            <DimInput
+              label="Wall thickness"
+              value={run.wallThickness}
+              onChange={(v) => onUpdate({ wallThickness: v })}
+            />
+          </Field>
+        </div>
+        <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={!!run.paintTop}
+            onChange={(e) => onUpdate({ paintTop: e.target.checked })}
+          />
+          Paint the top of the wall and pillars too
+        </label>
+      </details>
+    </div>
+  );
+}
+
+/** Fence result: what the painted area is made of, and any gate left out. */
+function FenceBreakdownLine({
+  breakdown: b,
+  area,
+}: {
+  breakdown: FenceBreakdown;
+  area: (m2: number) => string;
+}) {
+  const parts = [`Fence panels: ${area(b.panelArea)}`];
+  if (b.pillarArea > 0) parts.push(`Pillars: ${area(b.pillarArea)}`);
+  if (b.topArea > 0) parts.push(`Top of wall: ${area(b.topArea)}`);
+  if (b.gateArea > 0) parts.push(`Gates: ${area(b.gateArea)}`);
+  if (b.gateGapArea > 0) parts.push(`Gate gap: −${area(b.gateGapArea)}`);
+  if (b.openingArea > 0) parts.push(`Openings: −${area(b.openingArea)}`);
+  return (
+    <span data-testid="fence-breakdown">
+      {parts.join(" · ")}
+      {b.separateGateArea > 0 && (
+        <>
+          <br />
+          <span className="text-amber-700 dark:text-amber-400">
+            Gates {area(b.separateGateArea)} (both sides) are not in these
+            buckets: buy a metal paint for them separately.
+          </span>
+        </>
+      )}
+    </span>
+  );
+}
+
 function formatRunArea(n: number): string {
   return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
@@ -3111,7 +3395,7 @@ function RunAreaSummary({
   isFence: boolean;
 }) {
   const a = surfaceRunArea(run, mode);
-  if (a.faceArea <= 0) {
+  if (a.faceArea <= 0 && a.gateArea <= 0 && a.separateGateArea <= 0) {
     return (
       <p className="mt-3 text-xs text-muted-foreground">
         {isFence
@@ -3127,21 +3411,55 @@ function RunAreaSummary({
     : a.copies === 1
       ? "run"
       : "runs";
+  const extras: string[] = [];
+  if (a.pillarArea > 0)
+    extras.push(`+ ${formatRunArea(a.pillarArea)} ${unitLabel}² pillars`);
+  if (a.topArea > 0)
+    extras.push(`+ ${formatRunArea(a.topArea)} ${unitLabel}² top of wall`);
+  if (a.gateArea > 0)
+    extras.push(
+      `+ ${formatRunArea(a.gateArea)} ${unitLabel}² gate${Math.round(run.doors) === 1 ? "" : "s"} (both sides)`,
+    );
+  if (a.gateGapArea > 0)
+    extras.push(`− ${formatRunArea(a.gateGapArea)} ${unitLabel}² gate gap`);
+  if (a.openingArea > 0)
+    extras.push(`− ${formatRunArea(a.openingArea)} ${unitLabel}² openings`);
   return (
     <div className="mt-3 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-      <p data-testid="run-area-summary">
-        {a.copies} {copyWord} × {formatRunArea(Number(run.length))} {unitLabel}{" "}
-        × {formatRunArea(Number(run.height))} {unitLabel} × {a.faces}{" "}
-        {a.faces === 1 ? "face" : "faces"} ={" "}
-        <span className="font-semibold text-foreground">
-          {formatRunArea(a.grossArea)} {unitLabel}²
-        </span>{" "}
-        painted area
-        {isFence && a.copies > 1
-          ? ` (${formatRunArea(a.totalLength)} ${unitLabel} of fence line)`
-          : ""}
-      </p>
-      {isFence && a.faces === 1 && (
+      {a.faceArea > 0 && (
+        <p data-testid="run-area-summary">
+          {a.copies} {copyWord} × {formatRunArea(Number(run.length))}{" "}
+          {unitLabel} × {formatRunArea(Number(run.height))} {unitLabel} ×{" "}
+          {a.faces} {a.faces === 1 ? "face" : "faces"} ={" "}
+          <span className="font-semibold text-foreground">
+            {formatRunArea(a.grossArea)} {unitLabel}²
+          </span>{" "}
+          painted area
+          {isFence && a.copies > 1
+            ? ` (${formatRunArea(a.totalLength)} ${unitLabel} of fence line)`
+            : ""}
+        </p>
+      )}
+      {extras.length > 0 && (
+        <p className="mt-1" data-testid="run-net-summary">
+          {extras.join(" ")} ={" "}
+          <span className="font-semibold text-foreground">
+            {formatRunArea(a.netArea)} {unitLabel}²
+          </span>{" "}
+          to paint with this paint
+        </p>
+      )}
+      {a.separateGateArea > 0 && (
+        <p
+          className="mt-1 text-amber-700 dark:text-amber-400"
+          data-testid="run-separate-gate"
+        >
+          Gate: {formatRunArea(a.separateGateArea)} {unitLabel}² (both sides) is
+          left out of these buckets. Buy a metal paint (gloss or enamel) for it
+          separately.
+        </p>
+      )}
+      {isFence && a.faceArea > 0 && a.faces === 1 && (
         <p className="mt-1 text-amber-700 dark:text-amber-400">
           Only one side of this fence is quoted. Switch to both sides if the
           back face is painted too.

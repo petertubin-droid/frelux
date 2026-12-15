@@ -27,6 +27,7 @@
 import type {
   CalculatorInput,
   CalculatorResult,
+  FenceBreakdown,
   HouseRoomRow,
   SurfaceRunRow,
   OpeningDimensions,
@@ -43,6 +44,7 @@ import type {
   PaintEngineRoomResult,
 } from "./paint-engine";
 import { roundUpToBuckets } from "./paint-engine";
+import { recommendPracticalContainers } from "@/lib/calc";
 
 // =========================================================
 // Unit conversion helpers
@@ -124,30 +126,57 @@ export function runFaces(
   return projectType === "fence" ? 2 : 1;
 }
 
-/** Whether a run's openings belong to the whole section (fence) or to each identical run (exterior). */
-function openingsPerSection(
-  projectType: CalculatorInput["projectType"],
-): boolean {
-  return projectType === "fence";
-}
-
 export interface SurfaceRunArea {
   /** Physical copies: partitions (fence) or identical runs (exterior). */
   copies: number;
   faces: 1 | 2;
   /** One face of one copy, in the entry unit squared. */
   faceArea: number;
-  /** Gross painted area for the whole row, in the entry unit squared. */
+  /** Panels/runs only: copies × length × height × faces, before openings. */
   grossArea: number;
   /** Total line length of the row (copies × length), in the entry unit. */
   totalLength: number;
+  /** Fence: exposed pillar faces (front plus the returns past the wall). */
+  pillarArea: number;
+  /** Fence: top of the wall and pillars, when painted. */
+  topArea: number;
+  /** Fence: gates painted with this paint (both sides). */
+  gateArea: number;
+  /** Fence: gates set to a separate metal paint (area only, not bought here). */
+  separateGateArea: number;
+  /** Fence: gate gap inside the measured length, on every painted face. */
+  gateGapArea: number;
+  /** Fence: other openings through the fence, on every painted face. */
+  openingArea: number;
+  /** Everything bought with this paint before openings. */
+  totalArea: number;
+  /** totalArea less the gate gap and openings (exact geometry). */
+  netArea: number;
+}
+
+const nonNeg = (v: unknown): number => {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+
+/** Share of a gate outline that takes paint: 1 for solid, the metal share for open bars. */
+export function gatePaintShare(
+  run: Pick<SurfaceRunRow, "gateStyle" | "gateMetalPercent">,
+): number {
+  if (run.gateStyle !== "open") return 1;
+  return Math.min(100, nonNeg(run.gateMetalPercent)) / 100;
 }
 
 /**
- * Gross painted area of one exterior/fence row before openings, in the
- * row's own unit squared: copies × length × height × faces. The page shows
- * this live beside every row, and the engine expansion is tested to agree
- * with it, so what the user sees is what gets quoted.
+ * Painted area of one exterior/fence row, in the row's own unit squared.
+ * Panels are copies × length × height × faces. On a fence the partition
+ * length is measured between pillars, so a gate is NOT part of it: the gate
+ * is its own painted item (both sides, its own width and height), and its
+ * gap is deducted only when the user says the gate sits inside the length.
+ * Pillars add their front face and the returns that stand proud of the wall
+ * on every painted face: (2 × pillar − wall thickness) × pillar height.
+ * The page shows this live beside every row, and the engine and legacy
+ * expansions are built from it, so what the user sees is what gets quoted.
  */
 export function surfaceRunArea(
   run: SurfaceRunRow,
@@ -155,16 +184,294 @@ export function surfaceRunArea(
 ): SurfaceRunArea {
   const copies = Math.max(1, Math.round(run.quantity || 1));
   const faces = runFaces(run, projectType);
-  const length = Math.max(0, Number(run.length) || 0);
-  const height = Math.max(0, Number(run.height) || 0);
+  const length = nonNeg(run.length);
+  const height = nonNeg(run.height);
   const faceArea = length * height;
+  const grossArea = faceArea * copies * faces;
+  const totalLength = length * copies;
+
+  let pillarArea = 0;
+  let topArea = 0;
+  let gateArea = 0;
+  let separateGateArea = 0;
+  let gateGapArea = 0;
+  let openingArea = 0;
+
+  if (projectType === "fence") {
+    const gates = Math.round(nonNeg(run.doors));
+    const gateW = nonNeg(run.gateWidth);
+    const gateH = nonNeg(run.gateHeight);
+    // A gate is seen and painted from both sides whatever the fence faces.
+    const gateTotal = gates * gateW * gateH * 2 * gatePaintShare(run);
+    if (run.gatePaint === "separate") separateGateArea = gateTotal;
+    else gateArea = gateTotal;
+    if (run.gateInLength && height > 0) {
+      gateGapArea = gates * gateW * Math.min(gateH, height) * faces;
+    }
+
+    const openings = Math.round(nonNeg(run.windows));
+    if (height > 0) {
+      openingArea =
+        openings *
+        nonNeg(run.openingWidth) *
+        Math.min(nonNeg(run.openingHeight), height) *
+        faces;
+    }
+
+    const pillars = Math.round(nonNeg(run.pillars));
+    const p = nonNeg(run.pillarSize);
+    const t = nonNeg(run.wallThickness);
+    const pillarH = nonNeg(run.pillarHeight) || height;
+    if (pillars > 0 && p > 0) {
+      // Front face p plus two returns of (p − t)/2 on each painted face.
+      pillarArea = pillars * faces * pillarH * (p + Math.max(0, p - t));
+    }
+    if (run.paintTop && t > 0) {
+      topArea = totalLength * t + (pillars > 0 ? pillars * p * p : 0);
+    }
+  }
+
+  const totalArea = grossArea + pillarArea + topArea + gateArea;
   return {
     copies,
     faces,
     faceArea,
-    grossArea: faceArea * copies * faces,
-    totalLength: length * copies,
+    grossArea,
+    totalLength,
+    pillarArea,
+    topArea,
+    gateArea,
+    separateGateArea,
+    gateGapArea,
+    openingArea,
+    totalArea,
+    netArea: Math.max(0, totalArea - gateGapArea - openingArea),
   };
+}
+
+/** Area in the entry unit squared → m². */
+export function unitAreaToM2(area: number, unit: Unit): number {
+  const k = metersToUnitInverse(1, unit);
+  return area * k * k;
+}
+
+/** What a fence project's painted area is made of, in m². */
+export function fenceBreakdownM2(input: CalculatorInput): FenceBreakdown {
+  const out: FenceBreakdown = {
+    panelArea: 0,
+    pillarArea: 0,
+    topArea: 0,
+    gateArea: 0,
+    separateGateArea: 0,
+    gateGapArea: 0,
+    openingArea: 0,
+  };
+  if (input.projectType !== "fence") return out;
+  for (const run of input.surfaceRuns ?? []) {
+    const a = surfaceRunArea(run, "fence");
+    out.panelArea += a.grossArea;
+    out.pillarArea += a.pillarArea;
+    out.topArea += a.topArea;
+    out.gateArea += a.gateArea;
+    out.separateGateArea += a.separateGateArea;
+    out.gateGapArea += a.gateGapArea;
+    out.openingArea += a.openingArea;
+  }
+  for (const k of Object.keys(out) as (keyof FenceBreakdown)[]) {
+    out[k] = Math.round(unitAreaToM2(out[k], input.unit) * 100) / 100;
+  }
+  return out;
+}
+
+/**
+ * Problems with one fence row that would make the quote wrong, worded for
+ * the user. Empty when the row can be quoted.
+ */
+export function fenceRunProblems(run: SurfaceRunRow): string[] {
+  const problems: string[] = [];
+  const name = run.label || "Fence section";
+  const length = nonNeg(run.length);
+  const height = nonNeg(run.height);
+  const gates = Math.round(nonNeg(run.doors));
+  const hasPanel = length > 0 && height > 0;
+  if (length > 0 !== height > 0) {
+    problems.push(
+      `${name}: enter both the length and the height of a partition.`,
+    );
+  } else if (!hasPanel && gates === 0) {
+    problems.push(
+      `${name}: enter a partition length and height, or add a gate.`,
+    );
+  }
+  if (gates > 0) {
+    if (nonNeg(run.gateWidth) <= 0 || nonNeg(run.gateHeight) <= 0) {
+      problems.push(`${name}: enter the gate width and height.`);
+    }
+    if (run.gateStyle === "open") {
+      const pct = Number(run.gateMetalPercent);
+      if (!(pct > 0 && pct <= 100)) {
+        problems.push(
+          `${name}: enter how much of the open gate is metal, from 1 to 100%.`,
+        );
+      }
+    }
+    if (run.gateInLength && !hasPanel) {
+      problems.push(
+        `${name}: a gate inside the length needs a partition length and height.`,
+      );
+    }
+  }
+  if (Math.round(nonNeg(run.windows)) > 0) {
+    if (nonNeg(run.openingWidth) <= 0 || nonNeg(run.openingHeight) <= 0) {
+      problems.push(
+        `${name}: enter the width and height of the other openings.`,
+      );
+    }
+  }
+  const pillars = Math.round(nonNeg(run.pillars));
+  if (pillars > 0) {
+    if (nonNeg(run.pillarSize) <= 0) {
+      problems.push(`${name}: enter the pillar width.`);
+    }
+    if (nonNeg(run.wallThickness) <= 0) {
+      problems.push(
+        `${name}: enter the wall thickness so the pillar sides can be measured.`,
+      );
+    }
+    if (!height && nonNeg(run.pillarHeight) <= 0) {
+      problems.push(`${name}: enter the pillar height.`);
+    }
+  }
+  if (run.paintTop) {
+    if (nonNeg(run.wallThickness) <= 0) {
+      problems.push(
+        `${name}: enter the wall thickness to paint the top of the wall.`,
+      );
+    }
+    if (!hasPanel) {
+      problems.push(
+        `${name}: painting the top of the wall needs a partition length.`,
+      );
+    }
+  }
+  return problems;
+}
+
+/** A flat surface of `area` (entry unit²) at `height`, in the engine's encoding. */
+function flatSurface(
+  base: ReturnType<typeof baseRoomFields>,
+  id: string,
+  name: string,
+  area: number,
+  height: number,
+  unit: Unit,
+): PaintEngineRoomInput {
+  return {
+    ...base,
+    room_id: id,
+    room_name: name,
+    length: area / (2 * height),
+    width: 0,
+    height,
+    unit,
+    doors: [],
+    windows: [],
+    doors_unknown: false,
+    windows_unknown: false,
+    include_ceiling: false,
+  };
+}
+
+/**
+ * Engine surfaces for one fence row: the partitions (with the gate gap and
+ * other openings deducted on every painted face, at their real sizes), the
+ * pillars, the top of the wall, and the gates bought with this paint.
+ */
+function fenceEngineSurfaces(
+  run: SurfaceRunRow,
+  input: CalculatorInput,
+  base: ReturnType<typeof baseRoomFields>,
+): PaintEngineRoomInput[] {
+  const a = surfaceRunArea(run, "fence");
+  const out: PaintEngineRoomInput[] = [];
+  const unit = input.unit;
+  const height = nonNeg(run.height);
+  if (a.grossArea > 0) {
+    const gates = Math.round(nonNeg(run.doors));
+    const openings = Math.round(nonNeg(run.windows));
+    out.push({
+      ...base,
+      room_id: `${run.id}`,
+      room_name: run.label,
+      length: (nonNeg(run.length) * a.copies * a.faces) / 2,
+      width: 0,
+      height,
+      unit,
+      doors:
+        a.gateGapArea > 0
+          ? [
+              {
+                quantity: gates * a.faces,
+                width: nonNeg(run.gateWidth),
+                height: Math.min(nonNeg(run.gateHeight), height),
+              },
+            ]
+          : [],
+      windows:
+        a.openingArea > 0
+          ? [
+              {
+                quantity: openings * a.faces,
+                width: nonNeg(run.openingWidth),
+                height: Math.min(nonNeg(run.openingHeight), height),
+              },
+            ]
+          : [],
+      doors_unknown: false,
+      windows_unknown: false,
+      include_ceiling: false,
+    });
+  }
+  if (a.pillarArea > 0) {
+    const h = nonNeg(run.pillarHeight) || height;
+    out.push(
+      flatSurface(
+        base,
+        `${run.id}-pillars`,
+        `${run.label} pillars`,
+        a.pillarArea,
+        h,
+        unit,
+      ),
+    );
+  }
+  if (a.topArea > 0) {
+    const t = nonNeg(run.wallThickness);
+    out.push(
+      flatSurface(
+        base,
+        `${run.id}-top`,
+        `${run.label} top of wall`,
+        a.topArea,
+        t,
+        unit,
+      ),
+    );
+  }
+  if (a.gateArea > 0) {
+    const h = nonNeg(run.gateHeight);
+    out.push(
+      flatSurface(
+        base,
+        `${run.id}-gates`,
+        `${run.label} gates`,
+        a.gateArea,
+        h,
+        unit,
+      ),
+    );
+  }
+  return out;
 }
 
 /**
@@ -208,15 +515,19 @@ export function expandEngineRooms(
     return rooms;
   }
 
-  if (input.projectType === "exterior" || input.projectType === "fence") {
-    const perSection = openingsPerSection(input.projectType);
+  if (input.projectType === "fence") {
+    for (const run of input.surfaceRuns ?? []) {
+      rooms.push(...fenceEngineSurfaces(run, input, base));
+    }
+    return rooms;
+  }
+
+  if (input.projectType === "exterior") {
     for (const run of input.surfaceRuns ?? []) {
       const { copies, faces } = surfaceRunArea(run, input.projectType);
-      // One engine surface per row, not one per partition: the engine
-      // rounds area and litres per surface, and 25 identical partitions
-      // each rounded down drifted the quote short. The row is a single
-      // flat surface of copies × length on every face.
-      const openingSets = (perSection ? 1 : copies) * faces;
+      // One engine surface per row, not one per identical run: the engine
+      // rounds per surface. Each identical run carries its own openings.
+      const openingSets = copies * faces;
       rooms.push({
         ...base,
         room_id: `${run.id}`,
@@ -296,13 +607,58 @@ export function expandLegacyInputs(input: CalculatorInput): CalculatorInput[] {
     return units;
   }
 
-  if (input.projectType === "exterior" || input.projectType === "fence") {
-    const perSection = openingsPerSection(input.projectType);
+  if (input.projectType === "fence") {
+    const toM = (v: number) => metersToUnitInverse(v, input.unit);
+    // Extra flat surfaces as legacy one-face fence units of area ÷ height.
+    const flat = (area: number, h: number): CalculatorInput => ({
+      ...base,
+      projectType: "fence",
+      faces: 1,
+      length: area / h,
+      width: 0,
+      wallHeight: h,
+      doors: 0,
+      windows: 0,
+      includeCeiling: false,
+    });
+    for (const run of input.surfaceRuns ?? []) {
+      const a = surfaceRunArea(run, "fence");
+      const height = nonNeg(run.height);
+      if (a.grossArea > 0) {
+        units.push({
+          ...base,
+          projectType: "fence",
+          faces: a.faces,
+          length: nonNeg(run.length) * a.copies,
+          width: 0,
+          wallHeight: height,
+          // calculatePaint multiplies openings by the faces itself.
+          doors: a.gateGapArea > 0 ? Math.round(nonNeg(run.doors)) : 0,
+          doorDims: {
+            width: toM(nonNeg(run.gateWidth)),
+            height: toM(Math.min(nonNeg(run.gateHeight), height)),
+          },
+          windows: a.openingArea > 0 ? Math.round(nonNeg(run.windows)) : 0,
+          windowDims: {
+            width: toM(nonNeg(run.openingWidth)),
+            height: toM(Math.min(nonNeg(run.openingHeight), height)),
+          },
+          includeCeiling: false,
+        });
+      }
+      if (a.pillarArea > 0)
+        units.push(flat(a.pillarArea, nonNeg(run.pillarHeight) || height));
+      if (a.topArea > 0) units.push(flat(a.topArea, nonNeg(run.wallThickness)));
+      if (a.gateArea > 0) units.push(flat(a.gateArea, nonNeg(run.gateHeight)));
+    }
+    return units;
+  }
+
+  if (input.projectType === "exterior") {
     for (const run of input.surfaceRuns ?? []) {
       const { copies, faces } = surfaceRunArea(run, input.projectType);
       // One unit per row (copies × length), so per-unit rounding cannot
-      // drift the quote short; the legacy fence geometry applies faces.
-      const openingSets = perSection ? 1 : copies;
+      // drift the quote short; each identical run carries its own openings.
       units.push({
         ...base,
         projectType: "fence", // legacy flat geometry: length × height × faces
@@ -310,8 +666,8 @@ export function expandLegacyInputs(input: CalculatorInput): CalculatorInput[] {
         length: run.length * copies,
         width: 0,
         wallHeight: run.height,
-        doors: run.doors * openingSets,
-        windows: run.windows * openingSets,
+        doors: run.doors * copies,
+        windows: run.windows * copies,
         includeCeiling: false,
       });
     }
@@ -496,6 +852,13 @@ export function aggregateEngineRooms(
  */
 export function aggregateCalculatorResults(
   results: CalculatorResult[],
+  /**
+   * Container sizes on sale. Containers are re-picked for the project
+   * total from these. Without them the sizes seen across every unit are
+   * used: re-picking from the first unit's size alone bought fifteen 4 L
+   * tins for 60 L when a small surface happened to come first.
+   */
+  containerSizes?: number[],
 ): CalculatorResult | null {
   if (results.length === 0) return null;
   const first = results[0];
@@ -511,20 +874,36 @@ export function aggregateCalculatorResults(
   const adjustedLiters = sum((r) => r.adjustedLiters);
 
   // Recompute containers from the project total.
-  const size = first.recommendedContainers[0]?.size ?? 20;
-  const count = Math.max(0, Math.ceil(adjustedLiters / size));
+  const seen = [
+    ...new Set(
+      results.flatMap((r) => [
+        ...r.recommendedContainers.map((c) => c.size),
+        ...r.primerContainers.map((c) => c.size),
+      ]),
+    ),
+  ].filter((n) => n > 0);
+  const sizes =
+    containerSizes && containerSizes.some((n) => n > 0)
+      ? containerSizes.filter((n) => n > 0)
+      : seen.length > 0
+        ? seen
+        : [20];
   const containers =
-    count > 0 ? [{ size, count }] : first.recommendedContainers;
-  const totalRecommendedLiters =
-    count > 0 ? size * count : first.totalRecommendedLiters;
+    adjustedLiters > 0
+      ? recommendPracticalContainers(adjustedLiters, sizes)
+      : [];
+  const totalRecommendedLiters = containers.reduce(
+    (s, c) => s + c.size * c.count,
+    0,
+  );
 
   const primerLiters = sum((r) => r.primerLiters);
-  const primerSize = first.primerContainers[0]?.size ?? size;
-  const primerCount = Math.max(0, Math.ceil(primerLiters / primerSize));
   const primerContainers =
-    primerLiters > 0
-      ? [{ size: primerSize, count: primerCount }]
-      : first.primerContainers;
+    primerLiters > 0 ? recommendPracticalContainers(primerLiters, sizes) : [];
+  const primerTotalLiters = primerContainers.reduce(
+    (s, c) => s + c.size * c.count,
+    0,
+  );
 
   return {
     ...first,
@@ -540,8 +919,7 @@ export function aggregateCalculatorResults(
     leftoverLiters: Math.max(0, totalRecommendedLiters - adjustedLiters),
     primerLiters,
     primerContainers,
-    primerTotalLiters:
-      primerCount > 0 ? primerSize * primerCount : first.primerTotalLiters,
+    primerTotalLiters,
     heightWarning: results.find((r) => r.heightWarning)?.heightWarning ?? null,
     primerRecommended: results.some((r) => r.primerRecommended),
   };

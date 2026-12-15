@@ -161,25 +161,35 @@ describe("fence painting: the reported 25 × 6 ft × 5 ft job", () => {
 });
 
 describe("fence painting: gates belong to the section, not each partition", () => {
+  // A gate is its own painted item with its own size (see
+  // fence-gate-paint.test.ts). Its gap only comes off the fence when the
+  // user says the gate sits inside the measured length, and then once per
+  // face for the section, never once per partition.
+  const gateRun = {
+    doors: 1,
+    gateWidth: 3,
+    gateHeight: 4,
+    gateInLength: true,
+    gatePaint: "separate" as const,
+  };
+  const gapM2 = 3 * 4 * SQFT_TO_M2; // gate 3 ft × 4 ft, fence 5 ft high
+
   it("one gate on a 25-partition fence is deducted once per face, not 25 times", () => {
-    const withGate = engineTotals(fenceInput({ doors: 1 }));
+    const withGate = engineTotals(fenceInput(gateRun));
     const noGate = engineTotals(fenceInput({}));
-    const gateM2 = 0.9 * 2.1; // default door/gate opening
-    // Deducted from both faces (an opening goes through the fence)…
     expect(noGate.net_wall_area_m2 - withGate.net_wall_area_m2).toBeCloseTo(
-      gateM2 * 2,
-      1,
+      gapM2 * 2,
+      2,
     );
-    // …and never 25 times.
-    expect(withGate.door_area_m2).toBeCloseTo(gateM2 * 2, 1);
+    expect(withGate.door_area_m2).toBeCloseTo(gapM2 * 2, 2);
   });
 
   it("legacy path deducts the gate the same way", () => {
-    const withGate = legacyTotals(fenceInput({ doors: 1 }));
+    const withGate = legacyTotals(fenceInput(gateRun));
     const noGate = legacyTotals(fenceInput({}));
     expect(noGate.paintableArea - withGate.paintableArea).toBeCloseTo(
-      0.9 * 2.1 * 2,
-      1,
+      gapM2 * 2,
+      2,
     );
   });
 
