@@ -9,6 +9,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ACCOUNT_PAGE_SIZE,
+  accountCursorFilter,
+  accountPageFrom,
+  mergeAccountPage,
   presetRowFor,
   toAccountPreset,
   type AccountPresetRow,
@@ -103,5 +107,86 @@ describe("account presets: what a load reads", () => {
   it("survives a row saved before floors were counted", () => {
     const legacy = toAccountPreset({ ...row, floors: undefined as never });
     expect(legacy.floors).toBe(1);
+  });
+});
+
+describe("account presets: one page at a time", () => {
+  const rowAt = (n: number): AccountPresetRow => ({
+    id: `preset-${String(n).padStart(3, "0")}`,
+    user_id: "user-1",
+    name: `Plan ${n}`,
+    description: "",
+    type_key: null,
+    floors: 1,
+    document,
+    created_at: "2026-12-01T00:00:00.000Z",
+    updated_at: new Date(Date.UTC(2026, 11, 8) - n * 60_000).toISOString(),
+  });
+
+  it("returns a page and a cursor at its last preset when more rows exist", () => {
+    const rows = Array.from({ length: ACCOUNT_PAGE_SIZE + 1 }, (_, n) =>
+      rowAt(n),
+    );
+    const page = accountPageFrom(rows);
+    expect(page.entries).toHaveLength(ACCOUNT_PAGE_SIZE);
+    const last = rows[ACCOUNT_PAGE_SIZE - 1];
+    expect(page.nextCursor).toEqual({
+      updatedAt: last.updated_at,
+      id: last.id,
+    });
+  });
+
+  it("returns no cursor on the last page", () => {
+    expect(accountPageFrom([rowAt(0), rowAt(1)]).nextCursor).toBeNull();
+    expect(
+      accountPageFrom(
+        Array.from({ length: ACCOUNT_PAGE_SIZE }, (_, n) => rowAt(n)),
+      ).nextCursor,
+    ).toBeNull();
+    expect(accountPageFrom([])).toEqual({ entries: [], nextCursor: null });
+  });
+
+  it("asks for presets older than the cursor, breaking a timestamp tie by id", () => {
+    const filter = accountCursorFilter({
+      updatedAt: "2026-12-08T09:30:00.123+00:00",
+      id: "preset-9",
+    });
+    expect(filter).toBe(
+      'updated_at.lt."2026-12-08T09:30:00.123+00:00",and(updated_at.eq."2026-12-08T09:30:00.123+00:00",id.lt."preset-9")',
+    );
+  });
+
+  it("walks a library of 45 presets in three pages with nothing repeated or skipped", () => {
+    const all = Array.from({ length: 45 }, (_, n) => rowAt(n));
+    // A stand-in for the database: newest first, older than the cursor.
+    const query = (cursor: { updatedAt: string; id: string } | null) =>
+      all
+        .filter(
+          (row) =>
+            !cursor ||
+            row.updated_at < cursor.updatedAt ||
+            (row.updated_at === cursor.updatedAt && row.id < cursor.id),
+        )
+        .slice(0, ACCOUNT_PAGE_SIZE + 1);
+    let shown: ReturnType<typeof accountPageFrom>["entries"] = [];
+    let cursor: { updatedAt: string; id: string } | null = null;
+    let pages = 0;
+    do {
+      const page = accountPageFrom(query(cursor));
+      shown = mergeAccountPage(shown, page.entries);
+      cursor = page.nextCursor;
+      pages += 1;
+    } while (cursor && pages < 10);
+    expect(pages).toBe(3);
+    expect(shown.map((entry) => entry.id)).toEqual(all.map((row) => row.id));
+  });
+
+  it("does not list a preset twice when it is already shown", () => {
+    const a = toAccountPreset(rowAt(0));
+    const b = toAccountPreset(rowAt(1));
+    expect(mergeAccountPage([a], [a, b]).map((entry) => entry.id)).toEqual([
+      a.id,
+      b.id,
+    ]);
   });
 });

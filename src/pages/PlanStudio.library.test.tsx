@@ -70,18 +70,36 @@ const saveAccountPreset = vi.fn(
 
 const deleteAccountPreset = vi.fn(async () => undefined);
 
+const firstPreset = {
+  id: "preset-1",
+  name: "Account duplex",
+  description: "",
+  typeKey: null,
+  floors: 1,
+  document: saved,
+  updatedAt: "2026-12-08T09:00:00.000Z",
+};
+
+// One page by default; a test can hand back a cursor to say there is more.
+const listAccountPresets = vi.fn(
+  async (
+    _userId: string,
+    _cursor: { updatedAt: string; id: string } | null,
+  ): Promise<{
+    entries: (typeof firstPreset)[];
+    nextCursor: { updatedAt: string; id: string } | null;
+  }> => ({ entries: [firstPreset], nextCursor: null }),
+);
+
 vi.mock("@/lib/plans/preset-library", () => ({
   accountLibraryAvailable: () => true,
-  listAccountPresets: async () => [
-    {
-      id: "preset-1",
-      name: "Account duplex",
-      description: "",
-      typeKey: null,
-      floors: 1,
-      document: saved,
-      updatedAt: "2026-12-08T09:00:00.000Z",
-    },
+  listAccountPresets: (
+    userId: string,
+    cursor: { updatedAt: string; id: string } | null = null,
+  ) => listAccountPresets(userId, cursor),
+  mergeAccountPage: (shown: { id: string }[], page: { id: string }[]) => [
+    ...shown,
+    ...page.filter((entry) => !shown.some((item) => item.id === entry.id)),
   ],
   saveAccountPreset: (
     userId: string,
@@ -105,6 +123,7 @@ describe("Plan Studio: the account library", () => {
     window.localStorage.clear();
     saveAccountPreset.mockClear();
     deleteAccountPreset.mockClear();
+    listAccountPresets.mockClear();
   });
 
   it("lists the presets on the account", async () => {
@@ -201,11 +220,15 @@ describe("Plan Studio: the account library", () => {
     await screen.findByText(/Imported "Second plan"/);
     finish!();
     // Wait for the save to land before reading the button.
-    expect(await screen.findByText(/Saved ".*" to your library\./)).toBeDefined();
+    expect(
+      await screen.findByText(/Saved ".*" to your library\./),
+    ).toBeDefined();
     expect(
       screen.getByRole("button", { name: /Save to library/ }),
     ).toBeDefined();
-    expect(screen.queryByRole("button", { name: /Update in library/ })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Update in library/ }),
+    ).toBeNull();
   });
 
   // Regression: a file the browser could not read left the visitor with no
@@ -222,5 +245,75 @@ describe("Plan Studio: the account library", () => {
     });
     fireEvent.change(input, { target: { files: [broken] } });
     expect(await screen.findByText(/Import failed/)).toBeDefined();
+  });
+
+  it("loads the library a page at a time and appends the next page", async () => {
+    const cursor = { updatedAt: firstPreset.updatedAt, id: firstPreset.id };
+    listAccountPresets.mockImplementationOnce(async () => ({
+      entries: [firstPreset],
+      nextCursor: cursor,
+    }));
+    listAccountPresets.mockImplementationOnce(async () => ({
+      entries: [
+        // Already shown: must not appear twice.
+        firstPreset,
+        {
+          ...firstPreset,
+          id: "preset-2",
+          name: "Older bungalow",
+          updatedAt: "2026-12-01T09:00:00.000Z",
+        },
+      ],
+      nextCursor: null,
+    }));
+    renderStudio();
+    await screen.findByText("Account duplex");
+    expect(listAccountPresets).toHaveBeenCalledTimes(1);
+    expect(listAccountPresets.mock.calls[0][1] ?? null).toBeNull();
+    expect(screen.queryByText("Older bungalow")).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Show more saved plans/ }),
+    );
+    expect(await screen.findByText("Older bungalow")).toBeDefined();
+    expect(listAccountPresets).toHaveBeenCalledTimes(2);
+    expect(listAccountPresets.mock.calls[1][1]).toEqual(cursor);
+    expect(screen.getAllByText("Account duplex")).toHaveLength(1);
+    // The last page has no cursor, so the button goes.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: /Show more saved plans/ }),
+      ).toBeNull(),
+    );
+  });
+
+  it("shows no 'show more' button when the first page is the whole library", async () => {
+    renderStudio();
+    await screen.findByText("Account duplex");
+    expect(
+      screen.queryByRole("button", { name: /Show more saved plans/ }),
+    ).toBeNull();
+  });
+
+  it("keeps what is shown and says so when the next page fails", async () => {
+    listAccountPresets.mockImplementationOnce(async () => ({
+      entries: [firstPreset],
+      nextCursor: { updatedAt: firstPreset.updatedAt, id: firstPreset.id },
+    }));
+    listAccountPresets.mockImplementationOnce(async () => {
+      throw new Error("offline");
+    });
+    renderStudio();
+    await screen.findByText("Account duplex");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Show more saved plans/ }),
+    );
+    expect(
+      await screen.findByText(/Could not load more of your saved presets/),
+    ).toBeDefined();
+    expect(screen.getByText("Account duplex")).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: /Show more saved plans/ }),
+    ).toBeDefined();
   });
 });

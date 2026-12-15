@@ -192,6 +192,8 @@ import {
   accountLibraryAvailable,
   deleteAccountPreset,
   listAccountPresets,
+  mergeAccountPage,
+  type AccountCursor,
   saveAccountPreset,
   type AccountPreset,
 } from "@/lib/plans/preset-library";
@@ -509,6 +511,14 @@ export default function PlanStudio() {
   const MOVE_SNAP_M = 0.001;
   const { user } = useAuthSafe();
   const [accountPresets, setAccountPresets] = useState<AccountPreset[]>([]);
+  // Where the next page of the account library starts; null at the end.
+  const [accountCursor, setAccountCursor] = useState<AccountCursor | null>(
+    null,
+  );
+  const [accountLoadingMore, setAccountLoadingMore] = useState(false);
+  // Which account the shown pages belong to, so a late page for a previous
+  // sign-in is not appended to the next one's list.
+  const accountListOwner = useRef<string | null>(null);
   const [accountPresetId, setAccountPresetId] = useState<string | null>(null);
   /**
    * Which drawing is on the board, counted up every time a different one is
@@ -526,15 +536,24 @@ export default function PlanStudio() {
   useEffect(() => setLibrary(readLibrary()), []);
 
   // The account library is loaded once there is an account to load it for.
+  // Keyed on the account id, not the user object: a token refresh hands back a
+  // new object for the same person, and that must not throw away the pages
+  // already loaded.
+  const userId = user?.id ?? null;
   useEffect(() => {
-    if (!user || !accountLibraryAvailable()) {
+    if (!userId || !accountLibraryAvailable()) {
+      accountListOwner.current = null;
       setAccountPresets([]);
+      setAccountCursor(null);
       return;
     }
     let alive = true;
-    listAccountPresets(user.id)
-      .then((entries) => {
-        if (alive) setAccountPresets(entries);
+    accountListOwner.current = userId;
+    listAccountPresets(userId)
+      .then((page) => {
+        if (!alive) return;
+        setAccountPresets(page.entries);
+        setAccountCursor(page.nextCursor);
       })
       .catch(() => {
         if (alive) setStatus("Could not load your saved presets.");
@@ -542,7 +561,25 @@ export default function PlanStudio() {
     return () => {
       alive = false;
     };
-  }, [user]);
+  }, [userId]);
+
+  const loadMoreAccountPresets = useCallback(async () => {
+    if (!user || !accountCursor || accountLoadingMore) return;
+    const owner = user.id;
+    setAccountLoadingMore(true);
+    try {
+      const page = await listAccountPresets(owner, accountCursor);
+      if (accountListOwner.current !== owner) return;
+      setAccountPresets((shown) => mergeAccountPage(shown, page.entries));
+      setAccountCursor(page.nextCursor);
+    } catch {
+      if (accountListOwner.current === owner) {
+        setStatus("Could not load more of your saved presets.");
+      }
+    } finally {
+      setAccountLoadingMore(false);
+    }
+  }, [user, accountCursor, accountLoadingMore]);
 
   /**
    * Every edit goes through here, so undo is one place rather than twenty.
@@ -4228,6 +4265,18 @@ export default function PlanStudio() {
                           </li>
                         ))}
                       </ul>
+                    )}
+                    {accountCursor && (
+                      <button
+                        type="button"
+                        disabled={accountLoadingMore}
+                        onClick={loadMoreAccountPresets}
+                        className="w-full rounded border border-border px-2 py-1 text-xs hover:bg-accent disabled:opacity-50"
+                      >
+                        {accountLoadingMore
+                          ? "Loading more plans…"
+                          : "Show more saved plans"}
+                      </button>
                     )}
                   </div>
                 )}

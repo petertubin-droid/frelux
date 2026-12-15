@@ -74,18 +74,86 @@ export function accountLibraryAvailable(): boolean {
   return isSupabaseConfigured;
 }
 
+/** How many presets one page of the account library reads. */
+export const ACCOUNT_PAGE_SIZE = 20;
+
+/** Where the next page starts: the last preset already shown. */
+export interface AccountCursor {
+  updatedAt: string;
+  id: string;
+}
+
+export interface AccountPresetPage {
+  entries: AccountPreset[];
+  /** Null when this page reached the end of the library. */
+  nextCursor: AccountCursor | null;
+}
+
+/**
+ * The PostgREST filter for "older than the cursor", newest first with the id
+ * breaking ties. A cursor rather than an offset, so a save or a delete between
+ * two pages neither repeats a preset nor skips one.
+ */
+export function accountCursorFilter(cursor: AccountCursor): string {
+  const at = JSON.stringify(cursor.updatedAt);
+  const id = JSON.stringify(cursor.id);
+  return `updated_at.lt.${at},and(updated_at.eq.${at},id.lt.${id})`;
+}
+
+/**
+ * One page from the rows a query returned. The query asks for one row more
+ * than a page, so a further page is known to exist without a count.
+ */
+export function accountPageFrom(
+  rows: AccountPresetRow[],
+  pageSize: number = ACCOUNT_PAGE_SIZE,
+): AccountPresetPage {
+  const entries = rows.slice(0, pageSize).map(toAccountPreset);
+  const last = entries[entries.length - 1];
+  return {
+    entries,
+    nextCursor:
+      rows.length > pageSize && last
+        ? { updatedAt: last.updatedAt, id: last.id }
+        : null,
+  };
+}
+
+/**
+ * The list after another page arrives. A preset already shown (saved during
+ * this session and moved to the top) is not listed twice.
+ */
+export function mergeAccountPage(
+  shown: AccountPreset[],
+  page: AccountPreset[],
+): AccountPreset[] {
+  const seen = new Set(shown.map((entry) => entry.id));
+  return [...shown, ...page.filter((entry) => !seen.has(entry.id))];
+}
+
+/**
+ * One page of the account library, newest first. Pass the previous page's
+ * cursor for the next one.
+ */
 export async function listAccountPresets(
   userId: string,
-): Promise<AccountPreset[]> {
-  if (!isSupabaseConfigured || !userId) return [];
+  cursor: AccountCursor | null = null,
+  pageSize: number = ACCOUNT_PAGE_SIZE,
+): Promise<AccountPresetPage> {
+  if (!isSupabaseConfigured || !userId)
+    return { entries: [], nextCursor: null };
   const supabase = await getSupabase();
-  const { data, error } = await supabase
+  let query = supabase
     .from("plan_studio_presets")
     .select("*")
-    .eq("user_id", userId)
-    .order("updated_at", { ascending: false });
+    .eq("user_id", userId);
+  if (cursor) query = query.or(accountCursorFilter(cursor));
+  const { data, error } = await query
+    .order("updated_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(pageSize + 1);
   if (error) throw error;
-  return ((data ?? []) as AccountPresetRow[]).map(toAccountPreset);
+  return accountPageFrom((data ?? []) as AccountPresetRow[], pageSize);
 }
 
 /**
