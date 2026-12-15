@@ -174,26 +174,109 @@ export function partitionHeightDeduction(
 }
 
 /**
- * Hand-drawn walls built in a block other than the plan's internal one. The
- * engine quantifies all internal run in one block size, so these are named in
- * the assumptions rather than silently priced as the internal block.
+ * The hand-drawn wall run built in a block other than the plan's internal one,
+ * grouped by thickness. Each run is the full-height equivalent the engine
+ * builds, so a part-height wall in another block is not counted at full height.
  */
-export function partitionThicknessNotes(document: PresetDocument): string[] {
+export function offThicknessRuns(
+  document: PresetDocument,
+): { thicknessMm: number; lengthM: number; runM: number }[] {
   const internalMm = wallsOf(document).internalThicknessMm;
-  const byThickness = new Map<number, number>();
+  const ceilingOf = new Map<number, number>();
+  for (const room of document.rooms) {
+    const floor = floorOf(room);
+    ceilingOf.set(floor, Math.max(ceilingOf.get(floor) ?? 0, room.ceilingM));
+  }
+  const storeyHeight = document.rooms.length
+    ? Math.max(...document.rooms.map((room) => room.ceilingM))
+    : 3;
+  const byThickness = new Map<number, { lengthM: number; runM: number }>();
   for (const wall of document.partitions ?? []) {
     const thickness = wall.thicknessMm;
     if (!(thickness && thickness > 0) || thickness === internalMm) continue;
     const lengthM = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
     if (!(lengthM > 0)) continue;
-    byThickness.set(thickness, (byThickness.get(thickness) ?? 0) + lengthM);
+    const heightShare =
+      wall.heightMm && wall.heightMm > 0 && storeyHeight > 0
+        ? Math.min(wall.heightMm / 1000, storeyHeight) / storeyHeight
+        : 1;
+    const entry = byThickness.get(thickness) ?? { lengthM: 0, runM: 0 };
+    entry.lengthM += lengthM;
+    entry.runM += lengthM * heightShare;
+    byThickness.set(thickness, entry);
   }
   return [...byThickness.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(
-      ([thickness, lengthM]) =>
-        `${round3(lengthM)} m of hand-drawn wall is ${thickness} mm thick; it is quantified here in the plan's ${internalMm} mm internal block, so price that run in its own block separately.`,
-    );
+    .map(([thicknessMm, { lengthM, runM }]) => ({
+      thicknessMm,
+      lengthM: round3(lengthM),
+      runM: round3(runM),
+    }));
+}
+
+/** The engine's accepted range for a wall thickness, in millimetres. */
+const MIN_ENGINE_THICKNESS_MM = 50;
+const MAX_ENGINE_THICKNESS_MM = 600;
+
+/**
+ * What building the off-thickness runs in their own thickness changes, from
+ * the engine itself.
+ *
+ * The engine takes one internal thickness, so the main run prices every
+ * hand-drawn wall in the plan's internal block. For each other thickness the
+ * same building is run twice with only that run as its internal walls: once at
+ * the wall's own thickness and once at the internal one. The difference is
+ * what the thickness changes (the footing under the wall and everything priced
+ * from it), so the plan stays priced by the one engine rather than by a second
+ * set of rates kept here.
+ */
+export function thicknessAdjustment(
+  document: PresetDocument,
+  marketCode: string,
+  base: BuildToRoofInput = planEngineInput(document, marketCode),
+): {
+  grandTotal: number;
+  materialsTotal: number;
+  labourTotal: number;
+  runs: { thicknessMm: number; lengthM: number; runM: number }[];
+} {
+  const runs = offThicknessRuns(document).filter(
+    (run) =>
+      run.runM > 0 &&
+      run.thicknessMm >= MIN_ENGINE_THICKNESS_MM &&
+      run.thicknessMm <= MAX_ENGINE_THICKNESS_MM,
+  );
+  let grandTotal = 0;
+  let materialsTotal = 0;
+  let labourTotal = 0;
+  for (const run of runs) {
+    const only = (thicknessM: number) =>
+      calculateBuildToRoof({
+        ...base,
+        internal_wall_length: run.runM,
+        internal_wall_thickness: thicknessM,
+      });
+    const own = only(run.thicknessMm / 1000);
+    const internal = only(base.internal_wall_thickness);
+    grandTotal += own.grand_total - internal.grand_total;
+    materialsTotal += own.materials_total - internal.materials_total;
+    labourTotal += own.labour_total - internal.labour_total;
+  }
+  return { grandTotal, materialsTotal, labourTotal, runs };
+}
+
+/**
+ * Hand-drawn walls built in a block other than the plan's internal one, named
+ * in the assumptions so the reader knows what the adjustment covers.
+ */
+export function partitionThicknessNotes(document: PresetDocument): string[] {
+  const internalMm = wallsOf(document).internalThicknessMm;
+  return offThicknessRuns(document).map(({ thicknessMm, lengthM }) =>
+    thicknessMm >= MIN_ENGINE_THICKNESS_MM &&
+    thicknessMm <= MAX_ENGINE_THICKNESS_MM
+      ? `${lengthM} m of hand-drawn wall is ${thicknessMm} mm thick; its footing is priced at ${thicknessMm} mm rather than the plan's ${internalMm} mm internal block. Blocks are counted by wall face at the plan's one block price, so check the unit price of a ${thicknessMm} mm block.`
+      : `${lengthM} m of hand-drawn wall is ${thicknessMm} mm thick, outside the ${MIN_ENGINE_THICKNESS_MM}–${MAX_ENGINE_THICKNESS_MM} mm the estimator prices; it is quantified in the plan's ${internalMm} mm internal block, so price that run separately.`,
+  );
 }
 
 /**
@@ -272,7 +355,9 @@ export function planCost(
   if (!(measures.floorAreaM2 > 0)) return null;
 
   try {
-    const result = calculateBuildToRoof(planEngineInput(document, marketCode));
+    const input = planEngineInput(document, marketCode);
+    const result = calculateBuildToRoof(input);
+    const adjustment = thicknessAdjustment(document, marketCode, input);
     const openingsAreaM2 = round3(result.openings_schedule?.totalAreaM2 ?? 0);
     const plain = plainOpeningDeduction(document);
     const blockLines = blockLinesFrom(result.shopping_list ?? []);
@@ -282,9 +367,11 @@ export function planCost(
     const priced = planMarketIsPriced(marketCode);
     return {
       priced,
-      grandTotal: priced ? result.grand_total : null,
-      materialsTotal: priced ? result.materials_total : null,
-      labourTotal: priced ? result.labour_total : null,
+      grandTotal: priced ? result.grand_total + adjustment.grandTotal : null,
+      materialsTotal: priced
+        ? result.materials_total + adjustment.materialsTotal
+        : null,
+      labourTotal: priced ? result.labour_total + adjustment.labourTotal : null,
       blocks,
       blockLines,
       floorAreaM2: measures.floorAreaM2,

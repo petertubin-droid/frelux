@@ -10,8 +10,10 @@ import { describe, expect, it } from "vitest";
 import { addWall } from "../partition-walls";
 import { emptyPreset, type PresetDocument } from "../preset-document";
 import {
+  offThicknessRuns,
   partitionHeightDeduction,
   planCost,
+  thicknessAdjustment,
   planEngineInput,
 } from "../plan-costing";
 
@@ -67,7 +69,9 @@ describe("partition thickness", () => {
     const cost = planCost(withWall({ thicknessMm: 225 }), "NG")!;
     expect(
       cost.assumptions.some((line) =>
-        /8 m of hand-drawn wall is 225 mm/.test(line),
+        /8 m of hand-drawn wall is 225 mm thick; its footing is priced at 225 mm/.test(
+          line,
+        ),
       ),
     ).toBe(true);
   });
@@ -78,5 +82,57 @@ describe("partition thickness", () => {
     expect(
       cost.assumptions.some((line) => /hand-drawn wall is/.test(line)),
     ).toBe(false);
+  });
+});
+
+describe("partition thickness changes the price", () => {
+  it("prices a thicker partition above the same wall in the internal block", () => {
+    const internal = planCost(withWall({ thicknessMm: 150 }), "NG")!;
+    const thick = planCost(withWall({ thicknessMm: 225 }), "NG")!;
+    expect(thick.grandTotal!).toBeGreaterThan(internal.grandTotal!);
+    expect(thick.materialsTotal!).toBeGreaterThan(internal.materialsTotal!);
+    // The wall face, and so the block count, is the same.
+    expect(thick.blocks).toBe(internal.blocks);
+  });
+
+  it("prices a wider footing for a thicker wall, so a 300 mm wall costs more than 225 mm", () => {
+    const mid = planCost(withWall({ thicknessMm: 225 }), "NG")!;
+    const wide = planCost(withWall({ thicknessMm: 300 }), "NG")!;
+    expect(wide.grandTotal!).toBeGreaterThan(mid.grandTotal!);
+  });
+
+  it("adds nothing when every partition is in the internal block", () => {
+    const adj = thicknessAdjustment(withWall({ thicknessMm: 150 }), "NG");
+    expect(adj.runs).toEqual([]);
+    expect(adj.grandTotal).toBe(0);
+    const plain = planCost(withWall({}), "NG")!;
+    const same = planCost(withWall({ thicknessMm: 150 }), "NG")!;
+    expect(same.grandTotal).toBe(plain.grandTotal);
+  });
+
+  it("totals stay consistent: grand total moves by the adjustment", () => {
+    const doc = withWall({ thicknessMm: 225 });
+    const adj = thicknessAdjustment(doc, "NG");
+    const thick = planCost(doc, "NG")!;
+    const internal = planCost(withWall({ thicknessMm: 150 }), "NG")!;
+    expect(adj.grandTotal).toBeGreaterThan(0);
+    expect(thick.grandTotal! - internal.grandTotal!).toBeCloseTo(
+      adj.grandTotal,
+      2,
+    );
+  });
+
+  it("counts a part-height wall in another block at its full-height share", () => {
+    const runs = offThicknessRuns(
+      withWall({ thicknessMm: 225, heightMm: 1500 }),
+    );
+    expect(runs).toEqual([{ thicknessMm: 225, lengthM: 8, runM: 4 }]);
+  });
+
+  it("keeps an unpriced market unpriced", () => {
+    const cost = planCost(withWall({ thicknessMm: 225 }), "US")!;
+    expect(cost.priced).toBe(false);
+    expect(cost.grandTotal).toBeNull();
+    expect(cost.blocks).toBeGreaterThan(0);
   });
 });
