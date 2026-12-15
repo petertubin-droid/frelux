@@ -56,13 +56,22 @@ describe("marketOf", () => {
 
 describe("classification", () => {
   it("flags an FX reference in either provenance column", () => {
-    expect(classifyRow({ notes: "", price_source: "FX reference from NG", effective_date: "2026-12-01" }, NOW)).toBe(
-      "fx_reference",
-    );
+    expect(
+      classifyRow(
+        {
+          notes: "",
+          price_source: "FX reference from NG",
+          effective_date: "2026-12-01",
+        },
+        NOW,
+      ),
+    ).toBe("fx_reference");
   });
 
   it("marks a row stale only past the age limit", () => {
-    expect(classifyRow({ effective_date: "2026-11-01" }, NOW)).toBe("local_verified");
+    expect(classifyRow({ effective_date: "2026-11-01" }, NOW)).toBe(
+      "local_verified",
+    );
     expect(classifyRow({ effective_date: "2026-10-01" }, NOW)).toBe("stale");
   });
 
@@ -72,9 +81,30 @@ describe("classification", () => {
   });
 
   it("verifies a market only when its prices are its own and fresh", () => {
-    expect(isMarketVerified({ total: 4, local_verified: 4, fx_reference: 0, stale: 0 })).toBe(true);
-    expect(isMarketVerified({ total: 2, local_verified: 2, fx_reference: 0, stale: 0 })).toBe(false);
-    expect(isMarketVerified({ total: 4, local_verified: 3, fx_reference: 1, stale: 0 })).toBe(false);
+    expect(
+      isMarketVerified({
+        total: 4,
+        local_verified: 4,
+        fx_reference: 0,
+        stale: 0,
+      }),
+    ).toBe(true);
+    expect(
+      isMarketVerified({
+        total: 2,
+        local_verified: 2,
+        fx_reference: 0,
+        stale: 0,
+      }),
+    ).toBe(false);
+    expect(
+      isMarketVerified({
+        total: 4,
+        local_verified: 3,
+        fx_reference: 1,
+        stale: 0,
+      }),
+    ).toBe(false);
   });
 
   it("writes the verdict in market order so the file only changes with the numbers", () => {
@@ -85,7 +115,10 @@ describe("classification", () => {
       ],
       NOW,
     );
-    expect(Object.keys(verificationVerdict(summary, "x").markets)).toEqual(["AU", "US"]);
+    expect(Object.keys(verificationVerdict(summary, "x").markets)).toEqual([
+      "AU",
+      "US",
+    ]);
   });
 });
 
@@ -116,27 +149,45 @@ describe("resolveDuplicates", () => {
     const a = row({ retailer: "A", fetched_price: 13, drift: 0.3 });
     const b = row({ retailer: "B", fetched_price: 11, drift: 0.1 });
     const out = resolveDuplicates([a, b]);
-    expect(out.map((r) => r.status)).toEqual(["duplicate", "candidate"]);
+    expect(out.map((r: Row) => r.status)).toEqual(["duplicate", "candidate"]);
   });
 
   it("prefers a confirmation over a change", () => {
     const change = row({ retailer: "A", drift: 0.2 });
-    const same = row({ retailer: "B", status: "unchanged", fetched_price: 10, drift: 0 });
+    const same = row({
+      retailer: "B",
+      status: "unchanged",
+      fetched_price: 10,
+      drift: 0,
+    });
     const out = resolveDuplicates([change, same]);
-    expect(out.map((r) => r.status)).toEqual(["duplicate", "unchanged"]);
+    expect(out.map((r: Row) => r.status)).toEqual(["duplicate", "unchanged"]);
   });
 
   it("picks the lower median for a first price", () => {
     const firsts = [30, 10, 20].map((p) =>
-      row({ status: "first_price", fetched_price: p, current_price: null, current_id: null, drift: null }),
+      row({
+        status: "first_price",
+        fetched_price: p,
+        current_price: null,
+        current_id: null,
+        drift: null,
+      }),
     );
     const out = resolveDuplicates(firsts);
-    expect(out.filter((r) => r.status === "first_price").map((r) => r.fetched_price)).toEqual([20]);
+    expect(
+      out
+        .filter((r: Row) => r.status === "first_price")
+        .map((r: Row) => r.fetched_price),
+    ).toEqual([20]);
   });
 
   it("keeps different markets apart", () => {
-    const out = resolveDuplicates([row({ market: "AU" }), row({ market: "CA" })]);
-    expect(out.every((r) => r.status === "candidate")).toBe(true);
+    const out = resolveDuplicates([
+      row({ market: "AU" }),
+      row({ market: "CA" }),
+    ]);
+    expect(out.every((r: Row) => r.status === "candidate")).toBe(true);
   });
 });
 
@@ -170,10 +221,20 @@ describe("planWrites", () => {
 describe("writePayload", () => {
   it("records the market, the source and the old price", () => {
     const payload = writePayload(
-      { ...row({}), currency: "AUD", url: "https://plyco.com.au/products.json", product: "Basecoat 25 kg" },
+      {
+        ...row({}),
+        currency: "AUD",
+        url: "https://plyco.com.au/products.json",
+        product: "Basecoat 25 kg",
+      },
       "2026-12-15",
     );
-    expect(payload).toMatchObject({ market: "AU", currency: "AUD", price: 11, is_active: true });
+    expect(payload).toMatchObject({
+      market: "AU",
+      currency: "AUD",
+      price: 11,
+      is_active: true,
+    });
     expect(payload.notes).toContain("was 10");
     expect(payload.source_url).toBe("https://plyco.com.au/products.json");
   });
