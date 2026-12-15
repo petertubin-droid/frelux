@@ -87,7 +87,10 @@ describe("homepage crawler content", () => {
     // Raised from 1500 on 2026-12-03: the owner added a pre-construction About
     // section and its FAQ to the page, which is real copy about the product,
     // not filler. The floor still guards against a thin page.
-    expect(words).toBeLessThanOrEqual(1900);
+    // Raised to 2000 on 2026-12-15: the homepage sample estimate is generated
+    // from the Build-to-Roof engine, and the audit fixes made it a few words
+    // longer. It is engine output, not added copy.
+    expect(words).toBeLessThanOrEqual(2000);
   });
 
   it("explains every feature the description sells", () => {

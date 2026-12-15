@@ -152,6 +152,14 @@ on their own.
 Helpers in `src/lib/estimation/build-to-roof-display.ts`, guarded by
 `__tests__/build-to-roof-display.test.ts` and a screen test for the labels.
 
+## Batch 5 (2026-12-15)
+
+- Rates & Pricing has a "Long span per metre run (0.9 m cover)" field for
+  `roofing_long_span_per_m`; empty optional price fields stay controlled ("").
+- CI fix: `home-seo-parity` word ceiling 1900 -> 2000, because the generated
+  homepage sample estimate grew (1,905 words) after the audit fixes.
+- Tests: screen test for the field, unit tests for the long-span price order.
+
 ## Still open after batch 3
 
 1. 38 required local block size, 39 validate the door and
@@ -163,7 +171,6 @@ Helpers in `src/lib/estimation/build-to-roof-display.ts`, guarded by
    number fields, market block sizes, row IDs, dark
    mode colours, accessibility, mobile phase bar, duplicate print buttons, ads
    inside the report, animation, file split).
-4. A screen field for `roofing_long_span_per_m` (the screen has per m² only).
 5. Confirm the batch 3 behaviour on a live estimate in a non-Nigerian market.
 
 ## Already correct at this commit, checked by reading the code

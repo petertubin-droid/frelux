@@ -20,3 +20,27 @@ describe("Build-to-Roof display rules", () => {
     expect(studioCurrencyFor({})).toBe("NGN");
   });
 });
+
+import { longSpanPricePerM2 } from "@/lib/estimation/build-to-roof-engine";
+
+describe("long span price order", () => {
+  it("takes the per-metre price first, over 0.9 m of cover", () => {
+    expect(
+      longSpanPricePerM2({
+        roofing_sheet_per_piece: 9000,
+        roofing_sheet_per_m2: 7000,
+        roofing_long_span_per_m: 4500,
+      }),
+    ).toBeCloseTo(5000, 6);
+  });
+
+  it("falls back to the per-m² price when the per-metre price is empty", () => {
+    expect(
+      longSpanPricePerM2({
+        roofing_sheet_per_piece: 9000,
+        roofing_sheet_per_m2: 7000,
+        roofing_long_span_per_m: 0,
+      }),
+    ).toBe(7000);
+  });
+});

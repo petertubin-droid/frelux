@@ -273,7 +273,9 @@ function priceFieldProps(
 ) {
   const isMissing = missing.includes(key);
   return {
-    value: isMissing ? "" : (prices as unknown as Record<string, number>)[key],
+    value: isMissing
+      ? ""
+      : ((prices as unknown as Record<string, number | undefined>)[key] ?? ""),
     placeholder: isMissing ? "Enter local price" : undefined,
     hint: isMissing
       ? "No verified price in your market - enter yours"
@@ -3045,6 +3047,17 @@ export default function BuildToRoofEstimator({
                               unit={currencySymbol}
                               {...priceFieldProps(
                                 "roofing_sheet_per_m2",
+                                input.prices,
+                                update,
+                                missingLocalPrices,
+                                setMissingLocalPrices,
+                              )}
+                            />
+                            <Field
+                              label="Long span per metre run (0.9 m cover)"
+                              unit={currencySymbol}
+                              {...priceFieldProps(
+                                "roofing_long_span_per_m",
                                 input.prices,
                                 update,
                                 missingLocalPrices,

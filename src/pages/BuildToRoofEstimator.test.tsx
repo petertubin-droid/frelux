@@ -175,6 +175,21 @@ describe("BuildToRoofEstimator 4-Phase UI", () => {
     expect(screen.getByLabelText(/12mm rebar per 12 m length/i)).toBeTruthy();
   });
 
+  it("offers a per-metre long span price beside the per-m² one", () => {
+    render(
+      <MemoryRouter>
+        <BuildToRoofEstimator />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Rates & Pricing/i }));
+    const perMetre = screen.getByLabelText(
+      /Long span per metre run/i,
+    ) as HTMLInputElement;
+    expect(perMetre.value).toBe("");
+    fireEvent.change(perMetre, { target: { value: "4500" } });
+    expect(perMetre.value).toBe("4500");
+  });
+
   it("offers a percentage contractor's fee and skips trades the measured rates already pay", () => {
     render(
       <MemoryRouter>
