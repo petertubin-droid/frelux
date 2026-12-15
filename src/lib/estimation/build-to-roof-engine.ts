@@ -199,8 +199,40 @@ const MEMBRANE_LAP_PERCENT = 5;
 // Ground floor slab thickness when the user does not enter one (m).
 export const DEFAULT_SLAB_THICKNESS_M = 0.1;
 
-// Foundation blockwork courses below DPC
+// Foundation blockwork courses below DPC, used only when the trench geometry
+// cannot be resolved. The courses are derived from the trench (see the
+// foundation stage): depth less blinding and footing, plus the one course that
+// normally sits above ground to the DPC.
 export const FOUNDATION_COURSES = 4;
+
+// Blockwork carried above ground to the damp proof course, in metres. One
+// course of a 225 mm block with a 12.5 mm joint is 0.2375 m, so 0.15 m is the
+// half course that keeps a typical 0.9 m trench at four courses while letting a
+// deep trench take five and a shallow one three.
+export const DPC_ABOVE_GROUND_M = 0.15;
+
+/**
+ * Foundation blockwork height and course count, from the trench the estimate
+ * actually describes: the depth less blinding and footing, plus the course that
+ * normally sits above ground to the DPC, divided by one block plus one joint.
+ */
+export function foundationCoursesFor(input: {
+  foundation_depth: number;
+  blinding_thickness: number;
+  footing_thickness: number;
+  block_height: number;
+}): { courseHeight: number; courses: number } {
+  const courseHeight = input.block_height * 0.0254 + MORTAR_JOINT_THICKNESS;
+  const height =
+    input.foundation_depth -
+    input.blinding_thickness -
+    input.footing_thickness +
+    DPC_ABOVE_GROUND_M;
+  return {
+    courseHeight,
+    courses: Math.max(1, Math.ceil(height / courseHeight)),
+  };
+}
 
 // Feet to meters conversion
 export const M_PER_FT = 0.3048;
@@ -1584,8 +1616,10 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
   }
 
   // 10. Foundation blockwork (up to DPC), FIX: includes mortar joints in height
-  const courseHeight = input.block_height * 0.0254 + MORTAR_JOINT_THICKNESS; // block (inches→m) + mortar joint
-  const foundationBlockHeight = courseHeight * FOUNDATION_COURSES;
+  // Courses follow the trench, not a fixed four: see foundationCoursesFor.
+  const { courseHeight, courses: foundationCourses } =
+    foundationCoursesFor(input);
+  const foundationBlockHeight = courseHeight * foundationCourses;
   const foundationLength =
     perimeter + (includeInternalFooting ? input.internal_wall_length : 0);
   const foundationWallArea = foundationLength * foundationBlockHeight;
@@ -1598,7 +1632,7 @@ function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
       {
         wall_area: foundationWallArea,
         blocks_per_m2: blocksPerM2Val,
-        courses: FOUNDATION_COURSES,
+        courses: foundationCourses,
         course_height: courseHeight,
       },
       foundationBlocks,
@@ -3193,7 +3227,7 @@ export function calculateBuildToRoof(
     `Blinding thickness: ${input.blinding_thickness}m`,
     `Hardcore thickness: ${input.hardcore_thickness}m`,
     `Ground floor slab thickness: ${Math.round((input.slab_thickness_m ?? DEFAULT_SLAB_THICKNESS_M) * 1000)} mm${input.slab_thickness_m === undefined ? " (default, not entered)" : ""}`,
-    `Foundation blockwork: ${FOUNDATION_COURSES} courses (including mortar joints)`,
+    `Foundation blockwork: ${foundationCoursesFor(input).courses} courses (including mortar joints), from a ${input.foundation_depth}m trench less ${input.blinding_thickness}m blinding and ${input.footing_thickness}m footing, plus ${DPC_ABOVE_GROUND_M}m above ground to DPC`,
     `Dry/wet concrete ratio: ${DRY_WET_RATIO}`,
     `Dry/wet mortar ratio: ${MORTAR_DRY_WET_RATIO}`,
     `Prices as of: ${normalized.prices.price_date} (${normalized.prices.price_source})`,
