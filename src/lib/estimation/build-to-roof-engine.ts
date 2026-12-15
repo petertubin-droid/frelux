@@ -8,6 +8,7 @@ import {
   normaliseOpenings,
   openingTotals,
   structuralDeduction,
+  OPENING_LIMITS,
 } from "./openings";
 // =========================================================
 // FRELUX Build-to-Roof Construction Cost Estimator
@@ -891,9 +892,9 @@ export function summariseTimberFraming(
     return {
       totalM,
       rafterSpacingM: RAFTER_SPACING,
-      rafterRuns: commons * 2 + jacks * 2,
+      rafterRuns: commons * 2 + jacks * 4,
       rafterLengthM: round(
-        commons * 2 * slopeLength + jacks * 2 * (slopeLength / 2),
+        commons * 2 * slopeLength + jacks * 4 * (slopeLength / 2),
       ),
       purlinRowsPerPlane: rowsGable,
       purlinPlanes: 4,
@@ -971,6 +972,10 @@ export function estimateTimberMeters(
     // average length ~ half the common slope.
     const jacksPerEnd = Math.ceil(eaveWidth / RAFTER_SPACING) + 1;
     rafterTotalM += jacksPerEnd * 2 * (slopeLength / 2);
+    // The two side planes have jacks too, from each hip down to the eaves
+    // over the end half-widths: eaveWidth / spacing per side, half a common
+    // on average.
+    rafterTotalM += jacksPerEnd * 2 * (slopeLength / 2);
     // Purlins on all 4 planes: side planes run eaveLength; end-plane rows
     // average half the eave width (triangular planes taper to the ridge).
     // The row count follows the slope like the gable branch. A fixed four rows
@@ -991,6 +996,95 @@ export function estimateTimberMeters(
   }
 
   return round(rafterTotalM + purlinTotalM);
+}
+
+export interface RoofTimberPart {
+  label: string;
+  size: "2x4" | "2x6";
+  lengthM: number;
+  basis: string;
+}
+
+/**
+ * The roof carcass piece by piece, beyond rafters and purlins: wall plates,
+ * tie beams (ceiling joists), king posts and struts, and hip rafters. Rafters
+ * and purlins come from estimateTimberMeters. Every pitched rafter pair is
+ * framed as a truss with its tie, king post and two struts.
+ */
+export function roofTimberParts(
+  buildingLength: number,
+  buildingWidth: number,
+  pitchDegrees: number,
+  overhang: number,
+  roofType: string,
+): RoofTimberPart[] {
+  const parts: RoofTimberPart[] = [];
+  const L = buildingLength;
+  const W = buildingWidth;
+  const tan = Math.tan((pitchDegrees * Math.PI) / 180);
+  const perimeter = 2 * (L + W);
+
+  if (roofType === "flat") {
+    parts.push({
+      label: "wall plates",
+      size: "2x4",
+      lengthM: round(2 * L),
+      basis: "2 × Length (joists bear on the long walls)",
+    });
+    return parts;
+  }
+
+  parts.push({
+    label: "wall plates",
+    size: "2x4",
+    lengthM: round(roofType === "hip" ? perimeter : 2 * L),
+    basis:
+      roofType === "hip"
+        ? "Perimeter (rafters bear on all four walls)"
+        : "2 × Length (rafters bear on the eaves walls)",
+  });
+
+  if (roofType === "mono_pitch") {
+    // One plane spanning wall to wall: a strut from the inner wall line to
+    // each rafter at mid-span, no ties.
+    const runs = Math.ceil(L / RAFTER_SPACING) + 1;
+    const strut = (W / 2) * tan;
+    parts.push({
+      label: "struts",
+      size: "2x4",
+      lengthM: round(runs * strut),
+      basis: `${runs} rafters × mid-span strut ${round(strut)} m`,
+    });
+    return parts;
+  }
+
+  // Trusses along the length (a hip has them only between its hips).
+  const trussRun = roofType === "hip" ? Math.max(0, L - W) : L;
+  const trusses = Math.ceil(trussRun / RAFTER_SPACING) + 1;
+  const rise = (W / 2) * tan;
+  const strut = Math.sqrt((W / 4) ** 2 + (rise / 2) ** 2);
+  parts.push({
+    label: "tie beams / ceiling joists",
+    size: "2x6",
+    lengthM: round(trusses * W),
+    basis: `${trusses} trusses at ${RAFTER_SPACING} m × Width ${round(W)} m`,
+  });
+  parts.push({
+    label: "king posts and struts",
+    size: "2x4",
+    lengthM: round(trusses * (rise + 2 * strut)),
+    basis: `${trusses} trusses × (king post ${round(rise)} m + 2 struts × ${round(strut)} m)`,
+  });
+  if (roofType === "hip") {
+    const hip = calculateHipLength(L, W, pitchDegrees, overhang);
+    parts.push({
+      label: "hip rafters",
+      size: "2x4",
+      lengthM: round(hip),
+      basis: "4 hip rafters, eaves corner to ridge",
+    });
+  }
+  return parts;
 }
 
 // ── Reinforcement ──
@@ -2864,14 +2958,22 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
   // a long-span length by its area ratio (0.9 m cover x 4.16 m slope against a
   // 1.5 m2 panel, so 2.49 times) and overcharged the largest line on the roof.
   const purchasedArea = purchaseSheets * sheetCoverage;
+  // Long span is cut to the slope, so a "piece" is a different size on every
+  // roof. With a per-m² price it is charged on the cover area of the lengths
+  // ordered; a per-piece price only fits fixed panels.
+  const perM2 = input.prices.roofing_sheet_per_m2 ?? 0;
+  const sheetUnitPrice =
+    isLongSpan && perM2 > 0 && input.roof_type !== "flat"
+      ? perM2 * sheetCoverage
+      : input.prices.roofing_sheet_per_piece;
   materials.push({
     label: "Roofing sheets",
     unit: "pcs",
     base_quantity: round(sheetCount),
     wastage_percent: input.wastage.roofing_sheets,
     final_quantity: purchaseSheets,
-    unit_price: round(input.prices.roofing_sheet_per_piece),
-    total_cost: round(purchaseSheets * input.prices.roofing_sheet_per_piece),
+    unit_price: round(sheetUnitPrice),
+    total_cost: round(purchaseSheets * sheetUnitPrice),
     price_source: input.prices.price_source,
   });
 
@@ -2945,7 +3047,7 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
     );
   }
 
-  // Timber, FIX: passes overhang to estimateTimberMeters
+  // Timber: rafters and purlins, then the rest of the carcass part by part.
   const timber = summariseTimberFraming(
     roofArea,
     input.building_length,
@@ -2958,7 +3060,7 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
   quantities.push(
     qtyLine(
       "Timber (rafters + purlins)",
-      timber.rafterRuns > 0
+      timber.rafterRuns > 0 && timber.purlinPlanes > 0
         ? `Rafters at ${timber.rafterSpacingM} m centres (${timber.rafterRuns} rafter runs, ${timber.rafterLengthM} m) + purlins at ${PURLIN_SPACING_M} m along the slope (${timber.purlinRowsPerPlane} rows on ${timber.purlinPlanes} plane(s), ${timber.purlinLengthM} m)`
         : `Joists at ${timber.rafterSpacingM} m centres (${timber.rafterRuns} joists, ${timber.rafterLengthM} m)`,
       {
@@ -2973,7 +3075,9 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
   );
   materials.push(
     matLine(
-      "Timber",
+      input.roof_type === "flat"
+        ? "Timber 2×4 (joists)"
+        : "Timber 2×4 (rafters and purlins)",
       "m",
       timberM,
       input.wastage.timber,
@@ -2981,24 +3085,57 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
       input.prices.price_source,
     ),
   );
+  const timber2x6Price =
+    input.prices.timber_2x6_per_m && input.prices.timber_2x6_per_m > 0
+      ? input.prices.timber_2x6_per_m
+      : input.prices.timber_per_m * 1.5;
+  for (const part of roofTimberParts(
+    input.building_length,
+    input.building_width,
+    input.roof_pitch_degrees,
+    input.roof_overhang,
+    input.roof_type,
+  )) {
+    if (part.lengthM <= 0) continue;
+    const sizeLabel = part.size === "2x6" ? "2×6" : "2×4";
+    quantities.push(
+      qtyLine(
+        `Timber ${sizeLabel} (${part.label})`,
+        part.basis,
+        { length_m: part.lengthM },
+        part.lengthM,
+        "m",
+        input.wastage.timber,
+      ),
+    );
+    materials.push(
+      matLine(
+        `Timber ${sizeLabel} (${part.label})`,
+        "m",
+        part.lengthM,
+        input.wastage.timber,
+        part.size === "2x6" ? timber2x6Price : input.prices.timber_per_m,
+        input.prices.price_source,
+      ),
+    );
+  }
 
-  // Roofing screws. The documented rule is ten fixings for a 1.52 m2 GI panel,
-  // which is a density rather than a piece count. A long-span length covers
-  // 3.7 m2 and was still given ten fixings, a quarter of what the same roof
-  // needs; the density is applied to the area actually ordered instead.
+  // Roofing screws: the density is applied to the area actually ordered, which
+  // already carries the sheet wastage, so no second allowance is added.
   const screwCount = Math.ceil(purchasedArea * SCREW_DENSITY_PER_M2);
   materials.push(
     matLine(
       "Roofing screws",
       "pcs",
       screwCount,
-      5,
+      0,
       input.prices.roofing_screws_per_piece,
       input.prices.price_source,
     ),
   );
 
-  // Fascia
+  // Fascia along the eaves, and barge boards up the sloped edges.
+  const fasciaWastage = input.wastage.fascia ?? TRIM_WASTAGE_PERCENT;
   const fasciaLength = calculateFasciaLength(
     input.building_length,
     input.building_width,
@@ -3015,7 +3152,7 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
       },
       fasciaLength,
       "m",
-      0,
+      fasciaWastage,
     ),
   );
   materials.push(
@@ -3023,11 +3160,126 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
       "Fascia board",
       "m",
       fasciaLength,
-      5,
+      fasciaWastage,
       input.prices.fascia_per_meter,
       input.prices.price_source,
     ),
   );
+
+  const slopeLen =
+    input.roof_type === "mono_pitch"
+      ? eaveWidth / Math.cos(pitchRad)
+      : eaveWidth / 2 / Math.cos(pitchRad);
+  const vergeLength =
+    input.roof_type === "gable" || input.roof_type === "custom"
+      ? 4 * slopeLen
+      : input.roof_type === "mono_pitch"
+        ? 2 * slopeLen
+        : 0;
+  if (vergeLength > 0) {
+    quantities.push(
+      qtyLine(
+        "Barge board and verge length",
+        input.roof_type === "mono_pitch"
+          ? "2 sloped edges × slope length"
+          : "2 gable ends × 2 slopes × slope length",
+        { slope_length: round(slopeLen) },
+        vergeLength,
+        "m",
+        fasciaWastage,
+      ),
+    );
+    materials.push(
+      matLine(
+        "Barge boards",
+        "m",
+        vergeLength,
+        fasciaWastage,
+        input.prices.fascia_per_meter,
+        input.prices.price_source,
+      ),
+    );
+  }
+  // Flashing: verge strips along the sloped edges, plus the top edge of a
+  // mono-pitch where the sheets stop at the high wall.
+  const topEdge = input.roof_type === "mono_pitch" ? eaveLength : 0;
+  const flashingLength = vergeLength + topEdge;
+  const flashingPrice =
+    input.prices.flashing_per_meter && input.prices.flashing_per_meter > 0
+      ? input.prices.flashing_per_meter
+      : input.prices.ridge_cap_per_meter;
+  if (flashingLength > 0) {
+    materials.push(
+      matLine(
+        input.roof_type === "mono_pitch"
+          ? "Flashing (top edge and verges)"
+          : "Verge flashing",
+        "m",
+        flashingLength,
+        TRIM_WASTAGE_PERCENT,
+        flashingPrice,
+        input.prices.price_source,
+      ),
+    );
+  }
+
+  // Gutters along every eave that sheds water.
+  const gutterLength =
+    input.roof_type === "hip"
+      ? 2 * (eaveLength + eaveWidth)
+      : input.roof_type === "mono_pitch" || input.roof_type === "flat"
+        ? eaveLength
+        : 2 * eaveLength;
+  quantities.push(
+    qtyLine(
+      "Gutter length",
+      input.roof_type === "hip"
+        ? "All four eaves"
+        : input.roof_type === "mono_pitch" || input.roof_type === "flat"
+          ? "Low eave (L + 2×overhang)"
+          : "Both eaves, 2 × (L + 2×overhang)",
+      { eave_length: round(eaveLength), eave_width: round(eaveWidth) },
+      gutterLength,
+      "m",
+      TRIM_WASTAGE_PERCENT,
+    ),
+  );
+  if ((input.prices.gutter_per_meter ?? 0) > 0) {
+    materials.push(
+      matLine(
+        "Gutters",
+        "m",
+        gutterLength,
+        TRIM_WASTAGE_PERCENT,
+        input.prices.gutter_per_meter ?? 0,
+        input.prices.price_source,
+      ),
+    );
+  }
+  // Ceiling insulation over the floor plan.
+  const insulationArea = input.building_length * input.building_width;
+  quantities.push(
+    qtyLine(
+      "Ceiling insulation area",
+      "Length × Width",
+      { length: input.building_length, width: input.building_width },
+      insulationArea,
+      "m²",
+      MEMBRANE_LAP_PERCENT,
+    ),
+  );
+  if ((input.prices.insulation_per_m2 ?? 0) > 0) {
+    materials.push(
+      matLine(
+        "Ceiling insulation",
+        "m²",
+        insulationArea,
+        MEMBRANE_LAP_PERCENT,
+        input.prices.insulation_per_m2 ?? 0,
+        input.prices.price_source,
+      ),
+    );
+  }
 
   // Labour
   labour.push(
@@ -3051,7 +3303,10 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
 
 // ── Consolidated shopping list ──
 
-function consolidateMaterials(stages: StageResult[]): ConsolidatedMaterial[] {
+function consolidateMaterials(
+  stages: StageResult[],
+  market: string = "NG",
+): ConsolidatedMaterial[] {
   const map = new Map<string, ConsolidatedMaterial>();
 
   for (const stage of stages) {
@@ -3091,25 +3346,29 @@ function consolidateMaterials(stages: StageResult[]): ConsolidatedMaterial[] {
     const cost = matching.reduce((s, m) => s + m.total_cost, 0);
     const stagesSet = new Set<string>();
     matching.forEach((m) => m.stages.forEach((s) => stagesSet.add(s)));
+    const isSand = outLabel === "Sharp Sand";
+    const orderLabel = isSand ? sandPurchaseLabel(total, market) : null;
     consolidated.push({
       label: outLabel,
       unit,
       total_quantity: round(total),
-      unit_price: 0,
+      // A combined rate, so quantity × rate reproduces the money.
+      unit_price: total > 0 ? round(cost / total) : 0,
       total_cost: round(cost),
       stages: [...stagesSet],
+      ...(orderLabel ? { order_label: orderLabel } : {}),
     });
   };
 
   consolidate((l) => l.toLowerCase().includes("cement"), "Cement", "bags");
-  // Sand & Granite are measured in trips (primary) or m³ (for small quantities)
-  // The unit is already set on each material line by matLineTrips
-  consolidate((l) => l.toLowerCase().includes("sand"), "Sharp Sand", "trips");
-  consolidate((l) => l.toLowerCase().includes("granite"), "Granite", "trips");
+  // Every line is measured in m³; the trip plan, where the market sells by
+  // the load, rides beside it as the order label.
+  consolidate((l) => l.toLowerCase().includes("sand"), "Sharp Sand", "m³");
+  consolidate((l) => l.toLowerCase().includes("granite"), "Granite", "m³");
   consolidate(
     (l) => l.toLowerCase().includes("hardcore"),
     "Hardcore Stone",
-    "trips",
+    "m³",
   );
 
   // Add non-consolidated items
@@ -3303,10 +3562,57 @@ export function validateBuildToRoofInput(rawInput: BuildToRoofInput): string[] {
   nonNeg("Internal wall length", input.internal_wall_length);
   if (input.internal_wall_length > 0)
     num("Internal wall thickness", input.internal_wall_thickness, 0.05, 0.6);
-  nonNeg("Foundation depth", input.foundation_depth);
-  nonNeg("Foundation width", input.foundation_width);
-  nonNeg("Footing thickness", input.footing_thickness);
-  nonNeg("Blinding thickness", input.blinding_thickness);
+  // A zero here gives a quiet zero line, not an estimate, so it is refused.
+  const positive = (label: string, v: number, max: number): void =>
+    num(label, v, Number.MIN_VALUE, max);
+  const foundationOn = input.included_stages?.foundation !== false;
+  if (foundationOn) {
+    positive("Foundation depth", input.foundation_depth, 5);
+    positive("Foundation width", input.foundation_width, 5);
+    positive("Footing thickness", input.footing_thickness, 2);
+    nonNeg("Blinding thickness", input.blinding_thickness);
+    if (
+      Number.isFinite(input.foundation_depth) &&
+      input.footing_thickness + input.blinding_thickness >
+        input.foundation_depth + 1e-9
+    )
+      errors.push(
+        `Footing + blinding (${round(input.footing_thickness + input.blinding_thickness, 3)} m) cannot be deeper than the trench (${round(input.foundation_depth, 3)} m)`,
+      );
+    if (input.dpc_height_above_ground_m !== undefined)
+      num("DPC height above ground", input.dpc_height_above_ground_m, 0, 1.5);
+  } else {
+    nonNeg("Foundation depth", input.foundation_depth);
+    nonNeg("Foundation width", input.foundation_width);
+    nonNeg("Footing thickness", input.footing_thickness);
+    nonNeg("Blinding thickness", input.blinding_thickness);
+  }
+  // Mix ratios and block size feed every quantity, so none may be zero.
+  positive("Concrete mix cement part", input.concrete_mix_cement, 20);
+  num("Concrete mix sand part", input.concrete_mix_sand, 0, 20);
+  num("Concrete mix granite part", input.concrete_mix_granite, 0, 20);
+  positive("Mortar mix cement part", input.mortar_mix_cement, 20);
+  num("Mortar mix sand part", input.mortar_mix_sand, 0, 20);
+  if (input.blinding_mix_cement !== undefined)
+    positive("Blinding mix cement part", input.blinding_mix_cement, 20);
+  if (input.blinding_mix_sand !== undefined)
+    num("Blinding mix sand part", input.blinding_mix_sand, 0, 20);
+  if (input.blinding_mix_granite !== undefined)
+    num("Blinding mix granite part", input.blinding_mix_granite, 0, 20);
+  if (
+    !(input.block_length > 0) ||
+    !(input.block_height > 0) ||
+    !(input.block_width > 0)
+  )
+    errors.push(
+      "Enter your block size: length, height and width must all be more than 0",
+    );
+  if (input.cement_bag_kg !== undefined)
+    num("Cement bag size (kg)", input.cement_bag_kg, 1, 100);
+  if (input.formwork_reuses !== undefined)
+    num("Formwork uses", input.formwork_reuses, 1, 20, true);
+  if (input.parapet_height_m !== undefined)
+    num("Parapet height", input.parapet_height_m, 0, 3);
   nonNeg("Hardcore thickness", input.hardcore_thickness);
   num(
     "Ground floor slab thickness",
@@ -3315,7 +3621,7 @@ export function validateBuildToRoofInput(rawInput: BuildToRoofInput): string[] {
     0.4,
   );
   nonNeg("DPC length", input.dpc_length);
-  nonNeg("Overhang", input.roof_overhang);
+  num("Overhang", input.roof_overhang, 0, 2);
   if (input.roof_type !== "flat")
     num("Roof pitch", input.roof_pitch_degrees, 0, 60);
   if (input.contingency_percent < 0 || input.contingency_percent > 100)
@@ -3333,13 +3639,21 @@ export function validateBuildToRoofInput(rawInput: BuildToRoofInput): string[] {
     "roofing_sheets",
     "hardcore",
     "concrete",
+    "fascia",
+    "formwork",
   ] as const) {
     const v = input.wastage[w];
+    if (v === undefined) {
+      if (w === "fascia" || w === "formwork") continue;
+      errors.push(`Wastage (${w}) is missing`);
+      continue;
+    }
     if (!Number.isFinite(v) || v < 0 || v > 100)
       errors.push(`Wastage (${w}) must be between 0 and 100% (got ${v})`);
   }
   for (const [k, v] of Object.entries(input.prices)) {
     if (k === "price_date" || k === "price_source") continue;
+    if (v === undefined) continue;
     if (!Number.isFinite(v) || v < 0)
       errors.push(`Price (${k}) cannot be negative (got ${v})`);
   }
@@ -3354,6 +3668,30 @@ export function validateBuildToRoofInput(rawInput: BuildToRoofInput): string[] {
       num(`Opening "${o.label ?? o.type}" height`, o.height, 0.1, 20);
     }
   }
+  // The schedule users actually fill in.
+  input.openingGroups?.forEach((g, i) => {
+    const name = `Opening "${g.label || g.category || `row ${i + 1}`}"`;
+    if (!Number.isInteger(g.count) || g.count < 0)
+      errors.push(`${name} count must be a whole number ≥ 0`);
+    else if (g.count > OPENING_LIMITS.maxCountPerGroup)
+      errors.push(
+        `${name} count must be at most ${OPENING_LIMITS.maxCountPerGroup}`,
+      );
+    if (g.count > 0) {
+      num(
+        `${name} width (mm)`,
+        g.widthMm,
+        OPENING_LIMITS.minWidthMm,
+        OPENING_LIMITS.maxWidthMm,
+      );
+      num(
+        `${name} height (mm)`,
+        g.heightMm,
+        OPENING_LIMITS.minHeightMm,
+        OPENING_LIMITS.maxHeightMm,
+      );
+    }
+  });
   for (const m of input.structural_members ?? []) {
     nonNeg(`Structural member "${m.label}" length`, m.length);
     nonNeg(`"${m.label}" width`, m.width);
@@ -3413,11 +3751,12 @@ export function calculateBuildToRoof(
 
   // Labour is the same trap, but its absence does not make the quantities
   // wrong, so it is zeroed and disclosed rather than refused.
+  // Outside Nigeria a missing rate is zero, never a naira default.
   const labourRates =
     marketCode === "NG"
       ? { ...DEFAULT_LABOUR, ...(input_m.labour ?? {}) }
       : input_m.labour
-        ? { ...DEFAULT_LABOUR, ...input_m.labour }
+        ? { ...ZERO_LABOUR, ...input_m.labour }
         : ZERO_LABOUR;
   if (marketCode !== "NG" && !input_m.labour) {
     appliedDefaults.push(
@@ -3432,7 +3771,12 @@ export function calculateBuildToRoof(
     measurement_unit: "m",
     market_code: marketCode,
     wastage: { ...DEFAULT_WASTAGE, ...(input_m.wastage ?? {}) },
-    prices: { ...DEFAULT_PRICES, ...(input_m.prices ?? {}) },
+    // Outside Nigeria a price the book does not carry is zero (and shown as
+    // unpriced), never the Nigerian reference figure.
+    prices:
+      marketCode === "NG"
+        ? { ...DEFAULT_PRICES, ...(input_m.prices ?? {}) }
+        : { ...ZERO_PRICES, ...(input_m.prices ?? {}) },
     labour: labourRates,
   };
 
@@ -3451,6 +3795,11 @@ export function calculateBuildToRoof(
   const includeFoundation = normalized.included_stages?.foundation !== false;
   const includeWalls = normalized.included_stages?.walls !== false;
   const includeRoof = normalized.included_stages?.roof !== false;
+  if (!includeFoundation && !includeWalls && !includeRoof) {
+    throw new Error(
+      "Choose at least one stage to estimate: foundation, walls or roof.",
+    );
+  }
 
   if (includeFoundation) {
     stages.push(calcSiteAndFoundation(normalized));
@@ -3473,16 +3822,7 @@ export function calculateBuildToRoof(
     stages.push(calcRoofing(normalized));
   }
 
-  // Fallback to all stages if all toggles were disabled
-  if (stages.length === 0) {
-    stages.push(calcSiteAndFoundation(normalized));
-    stages.push(calcGroundFloor(normalized));
-    stages.push(calcWalls(normalized));
-    stages.push(calcStructuralFrame(normalized));
-    stages.push(calcRoofing(normalized));
-  }
-
-  const shoppingList = consolidateMaterials(stages);
+  const shoppingList = consolidateMaterials(stages, marketCode);
 
   const materialsTotal = stages.reduce(
     (s, stage) => s + stage.materials_total,
@@ -3495,17 +3835,17 @@ export function calculateBuildToRoof(
     0,
   );
 
-  // Role-based labour total (daily/contract rates)
-  const roleLabourTotal =
-    normalized.labour.bricklayer_per_day * normalized.labour.bricklayer_days +
-    normalized.labour.foreman_per_day * normalized.labour.foreman_days +
-    normalized.labour.supervisor_per_day * normalized.labour.supervisor_days +
-    normalized.labour.carpenter_per_day * normalized.labour.carpenter_days +
-    normalized.labour.concrete_labourer_per_day *
-      normalized.labour.concrete_labourer_days +
-    (normalized.labour.contractor_fee_type === "contract"
-      ? normalized.labour.contractor_fee
-      : normalized.labour.contractor_fee * normalized.labour.contractor_days);
+  // Role-based labour. A trade already paid by the quantity is not paid again
+  // by the day: bricklayers are in the per-block rate, carpenters in the
+  // formwork and roofing rates, concrete gangs in the per-m³ rate. Their day
+  // rates count only when that measured rate is zero. Supervision is always
+  // on top, and the contractor's fee can scale with the job as a percentage.
+  const roleLines = buildRoleLabour(
+    normalized.labour,
+    materialsTotal,
+    taskLabourTotal,
+  );
+  const roleLabourTotal = roleLines.reduce((s, r) => s + r.total, 0);
 
   const labourTotal = taskLabourTotal + roleLabourTotal;
 
@@ -3551,6 +3891,8 @@ export function calculateBuildToRoof(
     roof_slope_deg: input.roof_pitch_degrees,
   });
 
+  const frameAssumed = includeWalls && resolveFrameMembers(normalized).assumed;
+
   // Assumptions & limitations
   const assumptions: string[] = [
     ...(floorPlan.note ? [floorPlan.note] : []),
@@ -3560,17 +3902,36 @@ export function calculateBuildToRoof(
     `Structural typology assembly: ${typologyAssembly.assembly_name} (${typologyAssembly.applicable_standards})`,
     ...typologyAssembly.assumptions,
 
-    `Concrete mix ratio: ${input.concrete_mix_cement}:${input.concrete_mix_sand}:${input.concrete_mix_granite} (cement:sand:granite)`,
-    `Mortar mix ratio: ${input.mortar_mix_cement}:${input.mortar_mix_sand} (cement:sand)`,
-    `Block size: ${input.block_length}" × ${input.block_height}" × ${input.block_width}" (inches)`,
-    `Foundation type: ${input.foundation_type}`,
-    `Footing thickness: ${input.footing_thickness}m`,
-    `Roof type: ${input.roof_type} at ${input.roof_pitch_degrees}° pitch with ${input.roofing_material.replace(/_/g, " ")} sheets`,
-    `Wall height: ${input.floor_to_floor_height}m per floor, ${input.number_of_floors} floor(s)`,
-    `Blinding thickness: ${input.blinding_thickness}m`,
-    `Hardcore thickness: ${input.hardcore_thickness}m`,
-    `Ground floor slab thickness: ${Math.round((input.slab_thickness_m ?? DEFAULT_SLAB_THICKNESS_M) * 1000)} mm${input.slab_thickness_m === undefined ? " (default, not entered)" : ""}`,
-    `Foundation blockwork: ${FOUNDATION_COURSES} courses (including mortar joints)`,
+    // Built from the metric values, so feet input never prints feet as metres.
+    `Concrete mix ratio: ${normalized.concrete_mix_cement}:${normalized.concrete_mix_sand}:${normalized.concrete_mix_granite} (cement:sand:granite) for footings, slab and frame`,
+    `Blinding mix ratio: ${blindingMix(normalized).cement}:${blindingMix(normalized).sand}:${blindingMix(normalized).granite}${normalized.blinding_mix_cement === undefined ? " (default lean mix)" : ""}`,
+    `Mortar mix ratio: ${normalized.mortar_mix_cement}:${normalized.mortar_mix_sand} (cement:sand)`,
+    `Block size: ${normalized.block_length}" × ${normalized.block_height}" × ${normalized.block_width}" (inches)`,
+    `Cement bag: ${bagKg(normalized)} kg`,
+    `Foundation type: ${normalized.foundation_type}`,
+    `Trench: ${round(normalized.foundation_depth, 3)} m deep × ${round(normalized.foundation_width, 3)} m wide; blinding is the full trench width`,
+    `Footing thickness: ${round(normalized.footing_thickness, 3)} m`,
+    `Roof type: ${normalized.roof_type} at ${normalized.roof_pitch_degrees}° pitch with ${normalized.roofing_material.replace(/_/g, " ")} sheets`,
+    `Wall height: ${round(normalized.floor_to_floor_height, 3)} m per floor, ${normalized.number_of_floors} floor(s)`,
+    `Blinding thickness: ${round(normalized.blinding_thickness, 3)} m`,
+    `Hardcore thickness: ${round(normalized.hardcore_thickness, 3)} m`,
+    `Hardcore, sand bed, slab and DPM are measured over the floor area inside the walls: ${round(internalFloorArea(normalized))} m²`,
+    `Ground floor slab thickness: ${Math.round((normalized.slab_thickness_m ?? DEFAULT_SLAB_THICKNESS_M) * 1000)} mm${normalized.slab_thickness_m === undefined ? " (default, not entered)" : ""}`,
+    `Foundation blockwork: ${foundationCourses(normalized.foundation_depth, normalized.blinding_thickness, normalized.footing_thickness, normalized.dpc_height_above_ground_m ?? DEFAULT_DPC_HEIGHT_M, normalized.block_height * 0.0254 + MORTAR_JOINT_THICKNESS)} courses from the footing to a DPC ${normalized.dpc_height_above_ground_m ?? DEFAULT_DPC_HEIGHT_M} m above ground${normalized.fill_foundation_block_cores === false ? "" : ", hollow cores filled with concrete"}`,
+    ...(frameAssumed
+      ? [
+          `No engineer's schedule: the frame is assumed as columns at every corner and at most ${ASSUMED_COLUMN_SPACING_M} m apart, a ring beam on every floor and a lintel over every opening, all 4 × Y12 with Y8 links. Replace it with your engineer's schedule.`,
+        ]
+      : []),
+    `Formwork bought for ${Math.max(1, Math.round(normalized.formwork_reuses ?? DEFAULT_FORMWORK_REUSES))} uses`,
+    `Rebar: ${LAP_DIAMETERS}d laps per ${resolveRebarStockLength(marketCode).lengthM} m stock length, ${ANCHORAGE_DIAMETERS}d anchorage at beam ends, column starters into the footing`,
+    ...(normalized.internal_wall_length > 0 &&
+    !((normalized.prices.internal_block_per_piece ?? 0) > 0)
+      ? [
+          "Internal walls are priced at the external block price because no partition block price was entered.",
+        ]
+      : []),
+    ...roleLines.map((r) => r.note),
     `Dry/wet concrete ratio: ${DRY_WET_RATIO}`,
     `Dry/wet mortar ratio: ${MORTAR_DRY_WET_RATIO}`,
     `Prices as of: ${normalized.prices.price_date} (${normalized.prices.price_source})`,
@@ -3586,12 +3947,27 @@ export function calculateBuildToRoof(
     "Structural member sizes (columns, beams, slabs, reinforcement) must be verified by a qualified structural engineer. This tool does NOT design or certify structural adequacy.",
     `The core stage schedule remains the preliminary RC frame/block-infill workflow. The selected ${typologyAssembly.assembly_name} is an additional indicative assembly schedule only; it is not included in project totals and must be reconciled against drawings and local practice. ${typologyAssembly.limitations_notice}`,
     "Roofing sheet count is based on standard sheet dimensions for the selected material type. Actual sheet sizes may vary by manufacturer.",
-    "Mortar volume is estimated at 0.03 m³ per m² of wall, this is a standard industry approximation for 9-inch (225mm) blockwork.",
+    "Mortar is worked out from the joints: one bed joint per course and one head joint per block, through each wall's thickness, in the foundation and the walls alike.",
+    ...(normalized.roof_type === "flat"
+      ? [
+          "Flat roof is costed as timber joists with sheeting. Most flat roofs are a reinforced concrete slab with waterproofing; get that priced separately if it is what you are building.",
+        ]
+      : []),
     "Sand filling thickness under ground floor slab defaults to 50mm, configurable in advanced settings.",
     "Material prices fluctuate frequently. Always verify current prices before procurement. Prices older than 30 days are flagged as stale.",
   ];
 
   const missingInfo: string[] = [];
+  if (includeRoof && !((normalized.prices.gutter_per_meter ?? 0) > 0)) {
+    missingInfo.push(
+      "Gutters are measured but not priced: enter a gutter price per metre to include them.",
+    );
+  }
+  if (includeRoof && !((normalized.prices.insulation_per_m2 ?? 0) > 0)) {
+    missingInfo.push(
+      "Ceiling insulation is measured but not priced: enter a price per m² to include it.",
+    );
+  }
   if (!input.has_engineer_schedule) {
     missingInfo.push(
       "Engineer-supplied structural schedule, structural concrete quantities are preliminary estimates based on architectural dimensions only.",
@@ -3705,10 +4081,134 @@ export const DEFAULT_PRICES = {
   // 3 m ₦32,000. The new price is used because a homeowner buying for one job
   // expects new stock; edit it in Step 8 if you are buying used.
   props_per_piece: 24000,
-  price_date: new Date().toISOString().split("T")[0],
+  // Long span by cover area: N6,500/m² (the same survey as the panel price).
+  roofing_sheet_per_m2: 6500,
+  // 6-inch hollow hand-moulded partition block, N650-750 at Lagos yards,
+  // Landalyst 7 Dec 2026.
+  internal_block_per_piece: 700,
+  // The survey date, not today: a fixed list must age like one.
+  price_date: "2026-10-10",
   price_source:
     "FRELUX reference prices, Nigerian market (edit in Step 8; verify before ordering)",
 };
+
+/**
+ * All-zero prices: the base a non-Nigerian price book is laid over, so a price
+ * the book does not carry is unpriced rather than a naira figure.
+ */
+export const ZERO_PRICES: PriceConfig = {
+  cement_per_bag: 0,
+  block_per_piece: 0,
+  sand_per_m3: 0,
+  sand_per_trip: 0,
+  granite_per_m3: 0,
+  granite_per_trip: 0,
+  hardcore_per_m3: 0,
+  reinforcement_per_tonne: 0,
+  rebar_12mm_per_length: 0,
+  rebar_16mm_per_length: 0,
+  rebar_20mm_per_length: 0,
+  rebar_25mm_per_length: 0,
+  binding_wire_per_kg: 0,
+  timber_per_m: 0,
+  roofing_sheet_per_piece: 0,
+  ridge_cap_per_meter: 0,
+  roofing_screws_per_piece: 0,
+  fascia_per_meter: 0,
+  dpc_per_meter: 0,
+  dpm_per_m2: 0,
+  formwork_per_m2: 0,
+  price_date: "",
+  price_source: "",
+};
+
+export interface RoleLabourLine {
+  role: string;
+  total: number;
+  note: string;
+}
+
+/**
+ * Day-rate labour on top of the measured rates, without paying a trade twice.
+ */
+export function buildRoleLabour(
+  L: LabourConfig,
+  materialsTotal: number,
+  taskLabourTotal: number,
+): RoleLabourLine[] {
+  const lines: RoleLabourLine[] = [];
+  const day = (
+    role: string,
+    rate: number,
+    days: number,
+    coveredBy: string | null,
+  ) => {
+    if (coveredBy) {
+      if (rate * days > 0)
+        lines.push({
+          role,
+          total: 0,
+          note: `${role} days are not added: that work is already paid by the ${coveredBy} rate.`,
+        });
+      return;
+    }
+    const total = rate * days;
+    if (total > 0)
+      lines.push({
+        role,
+        total,
+        note: `${role}: ${days} days at ${rate} per day`,
+      });
+  };
+  day(
+    "Bricklayer",
+    L.bricklayer_per_day,
+    L.bricklayer_days,
+    L.blockwork_per_block > 0 ? "per-block" : null,
+  );
+  day(
+    "Carpenter",
+    L.carpenter_per_day,
+    L.carpenter_days,
+    L.formwork_per_m2 > 0 || L.roofing_per_m2 > 0
+      ? "formwork and roofing"
+      : null,
+  );
+  day(
+    "Concrete labourer",
+    L.concrete_labourer_per_day,
+    L.concrete_labourer_days,
+    L.concrete_per_m3 > 0 ? "per-m³ concrete" : null,
+  );
+  day("Foreman", L.foreman_per_day, L.foreman_days, null);
+  day("Supervisor", L.supervisor_per_day, L.supervisor_days, null);
+  if (L.contractor_fee_type === "percent") {
+    const pct = Math.max(0, L.contractor_fee_percent ?? 0);
+    const total = ((materialsTotal + taskLabourTotal) * pct) / 100;
+    if (total > 0)
+      lines.push({
+        role: "Contractor",
+        total,
+        note: `Contractor's fee: ${pct}% of materials and measured labour`,
+      });
+  } else if (L.contractor_fee_type === "contract") {
+    if (L.contractor_fee > 0)
+      lines.push({
+        role: "Contractor",
+        total: L.contractor_fee,
+        note: "Contractor's fee: lump sum as entered",
+      });
+  } else {
+    const total = L.contractor_fee * L.contractor_days;
+    if (total > 0)
+      lines.push({
+        role: "Contractor",
+        total,
+        note: `Contractor's fee: ${L.contractor_days} days at ${L.contractor_fee} per day`,
+      });
+  }
+  return lines;
+}
 
 /** All-zero labour: what a market with no supplied rates gets instead of naira. */
 export const ZERO_LABOUR: LabourConfig = {
@@ -3762,8 +4262,10 @@ export const DEFAULT_LABOUR: LabourConfig = {
   // Nigerian construction role-based daily rates
   bricklayer_per_day: 12000, // mason, verified N8,000-18,000/day
   bricklayer_days: 20,
-  contractor_fee: 600000, // lump sum, project-dependent
-  contractor_fee_type: "contract",
+  contractor_fee: 600000, // used only for the lump-sum or daily fee types
+  // The fee scales with the job: 5% of materials plus measured labour.
+  contractor_fee_type: "percent",
+  contractor_fee_percent: 5,
   contractor_days: 30,
   supervisor_per_day: 12000, // per day
   supervisor_days: 30,
@@ -3779,6 +4281,8 @@ export const DEFAULT_WASTAGE: WastageConfig = {
   blocks: 5,
   cement: 5,
   concrete: 5,
+  fascia: 5,
+  formwork: 10,
   sand: 10,
   granite: 10,
   reinforcement: 3,

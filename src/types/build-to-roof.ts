@@ -476,6 +476,8 @@ export interface ConsolidatedMaterial {
   unit_price: number;
   total_cost: number;
   stages: string[];
+  /** How the quantity is bought where the market sells by the load, e.g. "1 × 10 t trip". */
+  order_label?: string;
 }
 
 export interface ReinforcementBreakdownItem {
