@@ -138,6 +138,7 @@ describe("input guidance coverage", () => {
       "SoffitGutterEstimator.tsx",
       "SteelBeamEstimator.tsx",
       "ConduitWiringEstimator.tsx",
+      "PlanStudio.tsx",
       "RenovationEstimator.tsx",
       "CostEstimator.tsx",
       "ScreedingCostEstimator.tsx",

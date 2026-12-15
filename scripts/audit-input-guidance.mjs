@@ -26,6 +26,24 @@ const NOT_A_CALCULATOR = new Set([
   "FieldSync.tsx",
 ]);
 
+/**
+ * Pages split into their own component folder. The page file holds state and
+ * the panels hold the fields, so the page is read together with its panels:
+ * moving a field into a panel must not make a guided page look unguided.
+ */
+const PAGE_PARTS = {
+  "PlanStudio.tsx": "src/components/plans/studio",
+};
+
+function sourceWithParts(name, source) {
+  const dir = PAGE_PARTS[name];
+  if (!dir) return source;
+  const parts = readdirSync(dir)
+    .filter((f) => f.endsWith(".tsx") && !/\.test\.tsx$/.test(f))
+    .map((f) => readFileSync(join(dir, f), "utf8"));
+  return [source, ...parts].join("\n");
+}
+
 const GUIDED_MARKERS = [
   /\bhelp="/, // a registry key passed to a field
   /guidance="/, // a helper rendered with a key
@@ -60,7 +78,7 @@ for (const path of pageFiles()) {
   if (name.startsWith("admin/") || name.startsWith("studio/")) continue;
   if (name.startsWith("worker-channels/")) continue;
 
-  const source = readFileSync(path, "utf8");
+  const source = sourceWithParts(name, readFileSync(path, "utf8"));
   // A description box is not a quantity: it needs an example, not an
   // explanation of a unit, and it never blocks a calculation. Only pages that
   // ask for a figure are counted.
