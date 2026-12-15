@@ -168,4 +168,21 @@ describe("Build-to-Roof screen audit fixes", () => {
         .value,
     ).toBe("4");
   });
+
+  it("says which value is still used when a number box is emptied", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: /Assemblies/i }));
+    const frameToggle = screen.getByTestId("btr-frame-mix-toggle");
+    fireEvent.click(frameToggle);
+    const box = screen.getByLabelText(
+      /Frame cement \(parts\)/i,
+    ) as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "" } });
+    expect(box.value).toBe("");
+    expect(
+      screen.getByText(/Empty: the estimate still uses 1\. Type a number/i),
+    ).toBeDefined();
+    fireEvent.blur(box);
+    expect(box.value).toBe("1");
+  });
 });

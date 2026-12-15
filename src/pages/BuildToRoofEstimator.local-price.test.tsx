@@ -95,4 +95,24 @@ describe("BuildToRoofEstimator local-price behavior (owner-approved)", () => {
       screen.queryByText(/Nigerian baseline defaults are shown/i),
     ).toBeNull();
   });
+
+  it("shows the market's own block sizes, not Nigerian inches", async () => {
+    render(
+      <MemoryRouter>
+        <BuildToRoofEstimator />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Assemblies/i }));
+    await waitFor(
+      () => {
+        const tip = screen.getByTestId("btr-block-tip").textContent ?? "";
+        expect(tip).toMatch(/mm\)/);
+        expect(tip).toMatch(/DE masonry table/);
+      },
+      { timeout: 4000 },
+    );
+    expect(screen.getByTestId("btr-block-tip").textContent).not.toMatch(
+      /9-inch \(hollow\)/,
+    );
+  });
 });

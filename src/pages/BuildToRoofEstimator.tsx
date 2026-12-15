@@ -330,7 +330,11 @@ function Field({
         step={step}
         min={min}
         max={max}
-        hint={hint}
+        hint={
+          editing && draft.trim() === "" && value !== "" && value !== undefined
+            ? `Empty: the estimate still uses ${value}. Type a number to change it.`
+            : hint
+        }
         error={error}
         required={required}
         className={className}
@@ -739,6 +743,9 @@ export default function BuildToRoofEstimator({
   // another market's estimate; unpriced items show "enter your local price".
   const [missingLocalPrices, setMissingLocalPrices] = useState<string[]>([]);
   const [marketBlockNote, setMarketBlockNote] = useState<string | null>(null);
+  // The market's own verified masonry sizes, for the block tip. Null means
+  // the market has no verified table (Nigeria uses its own fixed tip).
+  const [marketUnitSizes, setMarketUnitSizes] = useState<string[] | null>(null);
 
   // True while the market's price book is loading, so a calculation cannot
   // run on the previous market's figures.
@@ -780,7 +787,17 @@ export default function BuildToRoofEstimator({
       if (marketCode !== "NG") {
         const { masonryUnitsForMarket } =
           await import("@/config/masonry-units");
-        const marketUnit = masonryUnitsForMarket(marketCode)[0];
+        const units = masonryUnitsForMarket(marketCode);
+        const marketUnit = units[0];
+        if (!alive) return;
+        setMarketUnitSizes(
+          units
+            .filter((u) => !u.substitutedFromMarket)
+            .map(
+              (u) =>
+                `${u.label} (${Math.round(u.lengthM * 1000)} x ${Math.round(u.heightM * 1000)} x ${Math.round(u.thicknessM * 1000)} mm)`,
+            ),
+        );
         if (marketUnit && !marketUnit.substitutedFromMarket) {
           const toInches = (m: number) => Math.round((m / 0.0254) * 100) / 100;
           setInput((prev) => ({
@@ -801,6 +818,7 @@ export default function BuildToRoofEstimator({
         }
       } else {
         setMarketBlockNote(null);
+        setMarketUnitSizes(null);
       }
 
       if (marketCode === "NG") {
@@ -2262,16 +2280,26 @@ export default function BuildToRoofEstimator({
                             title={t("Block Specification")}
                             icon={Settings}
                           >
-                            <div className="col-span-full -mt-2 mb-2 rounded-lg bg-blue-50 border border-blue-100 p-2.5 dark:bg-blue-950/30 dark:border-blue-900">
+                            <div
+                              data-testid="btr-block-tip"
+                              className="col-span-full -mt-2 mb-2 rounded-lg bg-blue-50 border border-blue-100 p-2.5 dark:bg-blue-950/30 dark:border-blue-900"
+                            >
                               <p className="text-xs text-blue-600 dark:text-blue-400">
                                 <strong>
                                   Common block sizes in your market:
                                 </strong>{" "}
-                                9-inch (hollow) , foundations &amp; external
-                                load-bearing walls · 6-inch (hollow or solid),
-                                internal partitions · 5-inch (solid only),
-                                non-load-bearing partitions
+                                {marketCode === "NG"
+                                  ? "9-inch (hollow), foundations & external load-bearing walls · 6-inch (hollow or solid), internal partitions · 5-inch (solid only), non-load-bearing partitions"
+                                  : marketUnitSizes &&
+                                      marketUnitSizes.length > 0
+                                    ? marketUnitSizes.join(" · ")
+                                    : `No verified masonry sizes for ${marketCode}. Enter your local block length, height and thickness below.`}
                               </p>
+                              {marketBlockNote && (
+                                <p className="mt-1 text-xs text-blue-600 dark:text-blue-400">
+                                  {marketBlockNote}
+                                </p>
+                              )}
                             </div>
                             <div className="grid md:grid-cols-4 gap-4">
                               <SelectField
