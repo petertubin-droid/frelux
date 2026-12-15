@@ -65,12 +65,16 @@ describe("the OCR dependency stays off the critical path", () => {
     expect(reader).toMatch(/readDrawing\(/);
 
     for (const page of [
-      "src/pages/PlanStudio.tsx",
+      // Plan Studio's photo panel lives in its own part of the page.
+      "src/components/plans/studio/OcrReaderSection.tsx",
       "src/pages/FloorPlanOcr.tsx",
     ]) {
       const source = readFileSync(join(root, page), "utf8");
       expect(source, page).not.toMatch(/tesseract/);
       expect(source, page).toMatch(/OcrDrawingReader/);
     }
+    expect(
+      readFileSync(join(root, "src/pages/PlanStudio.tsx"), "utf8"),
+    ).not.toMatch(/tesseract/);
   });
 });

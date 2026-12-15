@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
@@ -17,6 +17,9 @@ const source = [
   "src/pages/PlanStudio.tsx",
   "src/components/plans/WallInspector.tsx",
   "src/components/plans/RoomWallPanel.tsx",
+  ...readdirSync(join(__dirname, "../../components/plans/studio"))
+    .filter((file) => file.endsWith(".tsx"))
+    .map((file) => `src/components/plans/studio/${file}`),
 ]
   .map((file) => readFileSync(join(ROOT, file), "utf8"))
   .join("\n");

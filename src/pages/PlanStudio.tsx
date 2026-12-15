@@ -54,6 +54,15 @@ import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
 import SectionJumpNav from "@/components/ui/SectionJumpNav";
 import AdSlot from "@/components/ui/AdSlot";
+import { BrowserLibrarySection } from "@/components/plans/studio/BrowserLibrarySection";
+import { ChecksSection } from "@/components/plans/studio/ChecksSection";
+import { LiveCostSection } from "@/components/plans/studio/LiveCostSection";
+import { OcrReaderSection } from "@/components/plans/studio/OcrReaderSection";
+import { PlotSection } from "@/components/plans/studio/PlotSection";
+import { RoomListSection } from "@/components/plans/studio/RoomListSection";
+import { SelectedRoomSection } from "@/components/plans/studio/SelectedRoomSection";
+import { StartFromSection } from "@/components/plans/studio/StartFromSection";
+import { AccountLibrarySection } from "@/components/plans/studio/AccountLibrarySection";
 import {
   StudioFaq,
   StudioHighlights,
@@ -72,7 +81,6 @@ import {
   MOD_KEY,
   PRESET_GRID_LABEL,
   roomLabel,
-  SPACE_TYPES,
   storedBoardSize,
   typedToMetres,
 } from "@/components/plans/studio/studio-helpers";
@@ -100,43 +108,23 @@ import {
 import {
   DESKTOP_NOTE,
   boardFrameClass,
-  drawerSectionClass,
   isDesktop,
   showDesktopNote,
 } from "@/lib/plans/board-view";
 import { useBoardView } from "@/lib/plans/use-board-view";
 import { lazy, Suspense as LazySuspense } from "react";
-import PlotInset from "@/components/plans/PlotInset";
 import { planCost } from "@/lib/plans/plan-costing";
 import { DraftNumberField } from "@/components/plans/DraftNumberField";
-import {
-  OPENING_POSITIONS,
-  OPENING_POSITION_LABELS,
-  OPENING_WALL_START_CORNER,
-  offsetOnAnotherWall,
-  openingOffsetFor,
-  openingPositionOf,
-} from "@/lib/plans/opening-position";
 import { useSearchParams } from "react-router-dom";
 import { useSeo, useBreadcrumbJsonLd, useFaqJsonLd } from "@/lib/seo";
 import {
-  PRESET_MAX_CEILING_M,
-  PRESET_MAX_ROOM_M,
-  PRESET_MIN_CEILING_M,
-  PRESET_WALLS,
   PRESET_GRID_M,
-  minSideForRoom,
   presetGridFor,
-  PRESET_WALL_LABELS,
   addFloor,
-  addOpening,
   addRoom,
   addStaircase,
-  alignStairAbove,
-  isStair,
   stairFlightFrom,
   DEFAULT_SETBACKS,
-  WALL_PRESETS,
   customPlotFor,
   plotPresetsForMarket,
   buildableArea,
@@ -152,16 +140,13 @@ import {
   plotFit,
   plotOf,
   removeFloor,
-  removeOpening,
   removeRoom,
   OUTDOOR_SPACE_SIZE_M,
   OUTDOOR_SPACE_TYPES,
   roomOpenings,
   scaleFloorPlan,
   serializePreset,
-  setRoomFloor,
   setRoomRect,
-  roomRotationDeg,
   setRoomRotation,
   shiftToOrigin,
   updateOpening,
@@ -175,19 +160,9 @@ import {
   type PresetRoom,
 } from "@/lib/plans/preset-document";
 import {
-  OPENING_CATEGORY_LABELS,
   openingDefaultsForMarket,
   type OpeningCategory,
 } from "@/lib/estimation/openings";
-import {
-  MAX_PANES,
-  openingStyleOf,
-  panesOf,
-  styleHasPaneChoice,
-  styleOptionsFor,
-  widthForStyleChange,
-  type OpeningStyle,
-} from "@/lib/plans/opening-styles";
 import {
   FURNITURE_CATALOGUE,
   FURNITURE_GROUP_LABELS,
@@ -211,15 +186,12 @@ import {
 import { planSheet, planSheets, sheetFileName } from "@/lib/plans/plan-sheet";
 import {
   accountLibraryAvailable,
-  deleteAccountPreset,
   listAccountPresets,
   mergeAccountPage,
   type AccountCursor,
-  saveAccountPreset,
   type AccountPreset,
 } from "@/lib/plans/preset-library";
 import { buildPlanSpecifications } from "@/lib/plans/plan-presets";
-import OcrDrawingReader from "@/components/plans/OcrDrawingReader";
 import { takeOcrDocument } from "@/lib/plans/ocr-handoff";
 import { resolvePlanFromQuery } from "@/lib/plans/plan-handoff";
 import { BUILDING_TYPE_CATALOGUE } from "@/lib/measurement/building-type-catalogue";
@@ -228,7 +200,6 @@ import {
   scheduleTotals,
 } from "@/lib/measurement/building-schedule";
 import { SPACE_TYPE_LABELS } from "@/lib/measurement/types";
-import type { SpaceType } from "@/lib/measurement/types";
 import { useAuthSafe } from "@/lib/auth";
 import { useMarket } from "@/lib/international/market-context";
 import FeatureGate from "@/components/entitlements/FeatureGate";
@@ -239,8 +210,6 @@ import {
 } from "@/lib/international/units-display";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
 import { rememberSelectedPlan } from "@/lib/plans/selected-plan-store";
-import { FieldHelper } from "@/components/calculators/InputHelper";
-import { formatMoney } from "@/lib/currency/engine";
 import {
   createHistory,
   historyReducer,
@@ -266,7 +235,6 @@ import {
   duplicateRoom,
   nudgeRoom,
   roomsWithErrors,
-  setCeilingOnFloor,
 } from "@/lib/plans/room-edit";
 
 const PresetShell3D = lazy(() => import("@/components/plans/PresetShell3D"));
@@ -2450,106 +2418,12 @@ export default function PlanStudio() {
               </dl>
 
               {/* What the drawing costs, from the engine that prices a building */}
-              <section
-                id="studio-cost"
-                data-tutorial="cost"
-                aria-label="Live cost of the drawing"
-                className="relative overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card p-4 shadow-sm"
-              >
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-primary/15 blur-3xl"
-                />
-                <div className="relative">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                      Live cost
-                    </h2>
-                    <span
-                      className={
-                        cost && !cost.priced
-                          ? "rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300"
-                          : "rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary"
-                      }
-                    >
-                      {cost && !cost.priced
-                        ? `Measured · not priced in ${market?.countryName ?? marketCode}`
-                        : `Build-to-Roof engine · ${market?.currencyCode ?? "NGN"}`}
-                    </span>
-                  </div>
-
-                  {cost ? (
-                    <>
-                      <p
-                        className="mt-3 font-display text-3xl font-bold tabular-nums tracking-tight text-foreground"
-                        aria-live="polite"
-                        data-testid="studio-cost-total"
-                      >
-                        {cost.priced && cost.grandTotal !== null
-                          ? formatMoney(
-                              cost.grandTotal,
-                              market?.currencyCode ?? "NGN",
-                              { decimals: 0 },
-                            )
-                          : "Not priced"}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {cost.priced
-                          ? "Estimated total, foundation to roof, updated as you draw."
-                          : "The studio's reference prices cover Nigeria only, so it shows no other country's prices in your currency. The quantities below are measured from your drawing; enter local prices in the estimator to cost them."}
-                      </p>
-                      <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                        {[
-                          ["Floor area", areaReadout(cost.floorAreaM2)],
-                          ["Gross wall", areaReadout(cost.grossWallAreaM2)],
-                          ["Net wall", areaReadout(cost.netWallAreaM2)],
-                          [
-                            "Blocks",
-                            cost.blocks === null
-                              ? "—"
-                              : `${cost.blocks.toLocaleString("en-GB")} pcs`,
-                          ],
-                        ].map(([label, value]) => (
-                          <div
-                            key={label}
-                            className="rounded-lg border border-border/60 bg-background/70 px-2.5 py-2"
-                          >
-                            <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                              {label}
-                            </dt>
-                            <dd className="font-semibold tabular-nums text-foreground">
-                              {value}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-                      <p className="mt-2 text-[11px] text-muted-foreground">
-                        {cost.storeys > 1 ? `${cost.storeys} storeys, ` : ""}
-                        {cost.blocks !== null
-                          ? `${cost.blocks.toLocaleString("en-GB")} blocks across ${cost.blockLines.length} block ${cost.blockLines.length === 1 ? "line" : "lines"} (masonry build); `
-                          : ""}
-                        the openings take {areaReadout(cost.openingsAreaM2)} out
-                        of the walls.
-                      </p>
-                      {!cost.priced && (
-                        <Link
-                          to="/build-to-roof-estimator"
-                          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                          Enter local prices in the Build-to-Roof estimator
-                          <ArrowRight className="h-3 w-3" aria-hidden />
-                        </Link>
-                      )}
-                    </>
-                  ) : (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {document.rooms.length === 0
-                        ? "Add a room and the quantities and cost appear here."
-                        : "The engine could not measure this drawing. Check the issues list for a room or opening it refuses."}
-                    </p>
-                  )}
-                </div>
-              </section>
+              <LiveCostSection
+                cost={cost}
+                document={document}
+                market={market}
+                marketCode={marketCode}
+              />
 
               {engineTotals && (
                 <p className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">
@@ -2612,1557 +2486,103 @@ export default function PlanStudio() {
                 commit={(next, label) => commit(next, undefined, label)}
               />
 
-              <section
-                id="studio-plot"
-                data-tutorial="plot"
-                aria-label="Plot and walls"
-                className={drawerSectionClass(boardView.viewport)}
-              >
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  Plot and walls
-                </h2>
-                <div className="mt-3 space-y-3">
-                  <PlotInset plan={document} />
-                  <label className="block">
-                    <span className="text-xs uppercase tracking-wide text-muted-foreground">
-                      Plot
-                    </span>
-                    <select
-                      aria-label="Plot size"
-                      value={plot?.presetKey ?? (plot ? "custom" : "none")}
-                      onChange={(event) => choosePlot(event.target.value)}
-                      className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
-                    >
-                      <option value="none">
-                        No plot (check the plan alone)
-                      </option>
-                      {plotPresets.map((preset) => (
-                        <option key={preset.key} value={preset.key}>
-                          {preset.label}
-                        </option>
-                      ))}
-                      <option value="custom">
-                        {plotPresets.length > 0
-                          ? "Custom plot (enter your own size)"
-                          : "My plot (enter its surveyed size)"}
-                      </option>
-                    </select>
-                  </label>
+              <PlotSection
+                boardView={boardView}
+                buildable={buildable}
+                choosePlot={choosePlot}
+                document={document}
+                fit={fit}
+                plot={plot}
+                plotPresets={plotPresets}
+                setPlotField={setPlotField}
+                setWallThickness={setWallThickness}
+                unitLabel={unitLabel}
+                unitSystem={unitSystem}
+                walls={walls}
+              />
 
-                  {plot && (
-                    <>
-                      <div className="grid grid-cols-2 gap-2">
-                        {(
-                          [
-                            ["widthM", `Plot width (${unitLabel})`],
-                            ["depthM", `Plot depth (${unitLabel})`],
-                          ] as const
-                        ).map(([field, label]) => (
-                          <label key={field} className="block">
-                            <span className="text-[11px] uppercase text-muted-foreground">
-                              {label}
-                            </span>
-                            <DraftNumberField
-                              min={1}
-                              max={unitSystem === "imperial" ? 660 : 200}
-                              decimals={2}
-                              value={metresToInput(plot[field], unitSystem)}
-                              aria-label={label}
-                              onCommit={(next) => setPlotField(field, next)}
-                              className="w-full rounded border border-border bg-background px-2 py-1 text-sm tabular-nums"
-                            />
-                          </label>
-                        ))}
-                      </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        {(
-                          [
-                            ["frontSetbackM", "Front"],
-                            ["sideSetbackM", "Side"],
-                            ["rearSetbackM", "Rear"],
-                          ] as const
-                        ).map(([field, label]) => (
-                          <label key={field} className="block">
-                            <span className="text-[11px] uppercase text-muted-foreground">
-                              {label} ({unitLabel})
-                            </span>
-                            <DraftNumberField
-                              min={0}
-                              max={unitSystem === "imperial" ? 98 : 30}
-                              decimals={2}
-                              value={metresToInput(plot[field], unitSystem)}
-                              aria-label={`${label} setback`}
-                              onCommit={(next) => setPlotField(field, next)}
-                              className="w-full rounded border border-border bg-background px-2 py-1 text-sm tabular-nums"
-                            />
-                          </label>
-                        ))}
-                      </div>
+              <RoomListSection
+                addRoomAndSelect={addRoomAndSelect}
+                boardView={boardView}
+                floor={floor}
+                floors={floors}
+                roomsOnBoard={roomsOnBoard}
+                selectedId={selectedId}
+                setSelectedId={setSelectedId}
+                setSelectedOpeningId={setSelectedOpeningId}
+              />
 
-                      {fit && !fit.fits && (
-                        <p
-                          role="alert"
-                          className="rounded-lg border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive"
-                        >
-                          {[
-                            fit.overhang.right > 0
-                              ? `${lengthReadout(fit.overhang.right)} too wide`
-                              : null,
-                            fit.overhang.bottom > 0
-                              ? `${lengthReadout(fit.overhang.bottom)} too deep`
-                              : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" and ")}{" "}
-                          for the buildable area. Shrink the building, reduce a
-                          setback or enlarge the plot.
-                        </p>
-                      )}
-                      {plot && !buildable && (
-                        <p
-                          role="alert"
-                          className="rounded-lg border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive"
-                        >
-                          The setbacks leave no buildable area on this plot.
-                          Reduce a setback or enter a larger plot.
-                        </p>
-                      )}
-                      {buildable && fit?.fits && (
-                        <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-2 text-xs text-emerald-800 dark:text-emerald-300">
-                          Fits, with {lengthReadout(fit.spare.width)} of width
-                          and {lengthReadout(fit.spare.depth)} of depth to
-                          spare.
-                        </p>
-                      )}
-                      <p className="text-[11px] text-muted-foreground">
-                        Setbacks start at{" "}
-                        {lengthReadout(DEFAULT_SETBACKS.frontSetbackM)} front
-                        and {lengthReadout(DEFAULT_SETBACKS.sideSetbackM)} side
-                        and rear. Your planning authority sets the real values,
-                        so enter theirs.
-                      </p>
-                    </>
-                  )}
+              <SelectedRoomSection
+                addRoomAndSelect={addRoomAndSelect}
+                boardView={boardView}
+                commit={commit}
+                deleteSelected={deleteSelected}
+                document={document}
+                duplicateSelected={duplicateSelected}
+                floors={floors}
+                marketCode={marketCode}
+                openingCategory={openingCategory}
+                openingPalette={openingPalette}
+                openingWall={openingWall}
+                patchSelected={patchSelected}
+                roomsOnBoard={roomsOnBoard}
+                selected={selected}
+                selectedOpeningId={selectedOpeningId}
+                selectedOpenings={selectedOpenings}
+                setOpeningCategory={setOpeningCategory}
+                setOpeningWall={setOpeningWall}
+                setSelectedOpeningId={setSelectedOpeningId}
+                setStatus={setStatus}
+              />
 
-                  <div className="grid grid-cols-2 gap-2 border-t border-border pt-3">
-                    <label className="block">
-                      <span className="text-[11px] uppercase text-muted-foreground">
-                        External wall
-                      </span>
-                      <select
-                        aria-label="External wall thickness"
-                        value={walls.externalThicknessMm}
-                        onChange={(event) =>
-                          setWallThickness(
-                            "externalThicknessMm",
-                            Number(event.target.value),
-                          )
-                        }
-                        className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
-                      >
-                        {WALL_PRESETS.filter(
-                          (preset) => preset.key !== "5inch",
-                        ).map((preset) => (
-                          <option key={preset.key} value={preset.thicknessMm}>
-                            {preset.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="block">
-                      <span className="text-[11px] uppercase text-muted-foreground">
-                        Partitions
-                      </span>
-                      <select
-                        aria-label="Internal wall thickness"
-                        value={walls.internalThicknessMm}
-                        onChange={(event) =>
-                          setWallThickness(
-                            "internalThicknessMm",
-                            Number(event.target.value),
-                          )
-                        }
-                        className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
-                      >
-                        {WALL_PRESETS.filter(
-                          (preset) => preset.key !== "9inch",
-                        ).map((preset) => (
-                          <option key={preset.key} value={preset.thicknessMm}>
-                            {preset.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Defaults are a 225 mm (9 inch) outer wall and 150 mm (6
-                    inch) partitions. The block count follows the thickness you
-                    choose and assumes a masonry building.
-                  </p>
-                </div>
-              </section>
+              <ChecksSection
+                boardView={boardView}
+                errors={errors}
+                issues={issues}
+              />
 
-              <section className={drawerSectionClass(boardView.viewport)}>
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                    Rooms
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={addRoomAndSelect}
-                    className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs font-medium hover:bg-accent"
-                  >
-                    <Plus className="h-3.5 w-3.5" aria-hidden /> Add
-                  </button>
-                </div>
-                {roomsOnBoard.length === 0 ? (
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {`No rooms ${floors > 1 ? `on floor ${floor + 1} ` : ""}yet. Add one, then name it and hang its doors and windows on the walls.`}
-                  </p>
-                ) : (
-                  <ul
-                    className="mt-2 space-y-1"
-                    aria-label={
-                      floors > 1
-                        ? `Rooms on floor ${floor + 1}`
-                        : "Rooms in this plan"
-                    }
-                  >
-                    {roomsOnBoard.map((room) => {
-                      const isChosen = room.id === selectedId;
-                      return (
-                        <li key={room.id}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedId(room.id);
-                              setSelectedOpeningId(null);
-                            }}
-                            aria-pressed={isChosen}
-                            className={`flex w-full items-center justify-between gap-2 rounded border px-2 py-1.5 text-left text-sm transition ${
-                              isChosen
-                                ? "border-primary bg-primary/10 text-foreground"
-                                : "border-border hover:bg-accent"
-                            }`}
-                          >
-                            <span className="min-w-0 flex-1 truncate">
-                              {room.name.trim() || "Unnamed room"}
-                            </span>
-                            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                              {areaReadout(room.w * room.h)}
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-
-              <section
-                data-tutorial="selected-room"
-                className={drawerSectionClass(boardView.viewport)}
-              >
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  Selected room
-                </h2>
-                {selected ? (
-                  <div className="mt-3 space-y-3 text-sm">
-                    <label className="block">
-                      <span className="text-xs text-muted-foreground">
-                        Name
-                      </span>
-                      <input
-                        value={selected.name}
-                        aria-label="Room name"
-                        onChange={(event) =>
-                          patchSelected(
-                            { name: event.target.value },
-                            `room-name:${selected.id}`,
-                          )
-                        }
-                        className="mt-1 w-full rounded border border-border bg-background px-2 py-1"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="text-xs text-muted-foreground">Use</span>
-                      <select
-                        value={selected.spaceType}
-                        aria-label="Room use"
-                        onChange={(event) =>
-                          patchSelected({
-                            spaceType: event.target.value as SpaceType,
-                          })
-                        }
-                        className="mt-1 w-full rounded border border-border bg-background px-2 py-1"
-                      >
-                        {SPACE_TYPES.map((type) => (
-                          <option key={type} value={type}>
-                            {SPACE_TYPE_LABELS[type]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {(
-                        [
-                          ["x", selected.x, `Left (${inputUnitLabel()})`],
-                          ["y", selected.y, `Top (${inputUnitLabel()})`],
-                          ["w", selected.w, `Width (${inputUnitLabel()})`],
-                          ["h", selected.h, `Depth (${inputUnitLabel()})`],
-                        ] as const
-                      ).map(([key, metres, label]) => (
-                        <label key={key} className="block">
-                          <span className="text-xs text-muted-foreground">
-                            {label}
-                          </span>
-                          <DraftNumberField
-                            min={
-                              key === "x" || key === "y"
-                                ? 0
-                                : metresToInput(minSideForRoom(selected))
-                            }
-                            max={metresToInput(
-                              key === "x" || key === "y"
-                                ? PRESET_MAX_ROOM_M * 10
-                                : PRESET_MAX_ROOM_M,
-                            )}
-                            value={metresToInput(metres)}
-                            aria-label={label}
-                            step={
-                              getStoredUnitSystem() === "imperial"
-                                ? 1 / 12
-                                : PRESET_GRID_M
-                            }
-                            onCommit={(next) => {
-                              // Typed in the visitor's unit, stored in metres
-                              // on that unit's grid: the inch for feet, so
-                              // 12 ft is stored as 12 ft and not 11.98.
-                              const system = getStoredUnitSystem();
-                              commit(
-                                (current) =>
-                                  setRoomRect(
-                                    current,
-                                    selected.id,
-                                    { [key]: typedToMetres(next, system) },
-                                    presetGridFor(system),
-                                  ),
-                                `room-size:${selected.id}:${key}`,
-                                `${key === "x" || key === "y" ? "move" : "resize"} ${roomLabel(selected)}`,
-                              );
-                            }}
-                            className="mt-1 w-full rounded border border-border bg-background px-2 py-1 tabular-nums"
-                          />
-                          {key === "w" && <FieldHelper guidance="room-width" />}
-                          {key === "h" && (
-                            <FieldHelper guidance="room-length" />
-                          )}
-                        </label>
-                      ))}
-                      <div className="col-span-2">
-                        <span className="text-xs text-muted-foreground">
-                          Drawn size
-                        </span>
-                        <p
-                          className="mt-1 tabular-nums text-foreground"
-                          aria-label="Drawn size"
-                        >
-                          {lengthReadout(selected.w)} ×{" "}
-                          {lengthReadout(selected.h)} ·{" "}
-                          {areaReadout(selected.w * selected.h)}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="block">
-                      <span className="text-xs text-muted-foreground">
-                        Rotation
-                      </span>
-                      <div className="mt-1 flex items-center gap-1">
-                        <button
-                          type="button"
-                          aria-label="Turn this room 15 degrees anticlockwise"
-                          className="rounded border border-border px-2 py-1 text-sm tabular-nums"
-                          onClick={() =>
-                            commit(
-                              (current) =>
-                                setRoomRotation(
-                                  current,
-                                  selected.id,
-                                  roomRotationDeg(selected) - 15,
-                                ),
-                              `rotate ${roomLabel(selected)}`,
-                            )
-                          }
-                        >
-                          −15°
-                        </button>
-                        <input
-                          type="number"
-                          min={0}
-                          max={359}
-                          step={1}
-                          value={Math.round(roomRotationDeg(selected))}
-                          aria-label="Rotation in degrees"
-                          onChange={(event) => {
-                            const next = Number(event.target.value);
-                            if (!Number.isFinite(next)) return;
-                            commit(
-                              (current) =>
-                                setRoomRotation(current, selected.id, next),
-                              `rotate ${roomLabel(selected)}`,
-                            );
-                          }}
-                          className="w-full rounded border border-border bg-background px-2 py-1 text-center tabular-nums"
-                        />
-                        <button
-                          type="button"
-                          aria-label="Turn this room 15 degrees clockwise"
-                          className="rounded border border-border px-2 py-1 text-sm tabular-nums"
-                          onClick={() =>
-                            commit(
-                              (current) =>
-                                setRoomRotation(
-                                  current,
-                                  selected.id,
-                                  roomRotationDeg(selected) + 15,
-                                ),
-                              `rotate ${roomLabel(selected)}`,
-                            )
-                          }
-                        >
-                          +15°
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Square this room to the drawing"
-                          className="rounded border border-border px-2 py-1 text-sm"
-                          onClick={() =>
-                            commit(
-                              (current) =>
-                                setRoomRotation(current, selected.id, 0),
-                              `square ${roomLabel(selected)}`,
-                            )
-                          }
-                        >
-                          0°
-                        </button>
-                      </div>
-                      {roomRotationDeg(selected) !== 0 && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Turned {Math.round(roomRotationDeg(selected))}°. The
-                          area and the schedule do not change; the outline, wall
-                          runs and openings follow the drawing.
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="block">
-                      <label className="block">
-                        <span className="text-xs text-muted-foreground">
-                          Ceiling ({inputUnitLabel()})
-                        </span>
-                        <DraftNumberField
-                          min={metresToInput(PRESET_MIN_CEILING_M)}
-                          max={metresToInput(PRESET_MAX_CEILING_M)}
-                          value={metresToInput(selected.ceilingM)}
-                          aria-label={`Ceiling (${inputUnitLabel()})`}
-                          step={
-                            getStoredUnitSystem() === "imperial" ? 1 / 12 : 0.05
-                          }
-                          onCommit={(next) =>
-                            patchSelected(
-                              {
-                                ceilingM:
-                                  Math.round(
-                                    typedToMetres(next, getStoredUnitSystem()) *
-                                      1000,
-                                  ) / 1000,
-                              },
-                              `room-ceiling:${selected.id}`,
-                            )
-                          }
-                          className="mt-1 w-full rounded border border-border bg-background px-2 py-1 tabular-nums"
-                        />
-                      </label>
-                      {roomsOnBoard.some(
-                        (room) => room.ceilingM !== selected.ceilingM,
-                      ) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            commit(
-                              (current) =>
-                                setCeilingOnFloor(
-                                  current,
-                                  floorOf(selected),
-                                  selected.ceilingM,
-                                ),
-                              undefined,
-                              `ceiling on floor ${floorOf(selected) + 1}`,
-                            );
-                            setStatus(
-                              `Every room on floor ${floorOf(selected) + 1} now has a ${lengthReadout(selected.ceilingM)} ceiling.`,
-                            );
-                          }}
-                          className="mt-1 text-[11px] font-medium text-primary hover:underline"
-                        >
-                          Use this ceiling for every room on floor{" "}
-                          {floorOf(selected) + 1}
-                        </button>
-                      )}
-                    </div>
-                    <label className="block">
-                      <span className="text-xs text-muted-foreground">
-                        Floor
-                      </span>
-                      <select
-                        value={floorOf(selected)}
-                        aria-label="Room floor"
-                        onChange={(event) =>
-                          commit((current) =>
-                            setRoomFloor(
-                              current,
-                              selected.id,
-                              Number(event.target.value),
-                            ),
-                          )
-                        }
-                        className="mt-1 w-full rounded border border-border bg-background px-2 py-1"
-                      >
-                        {Array.from({ length: floors }, (_, index) => (
-                          <option key={index} value={index}>
-                            Floor {index + 1}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {isStair(selected) &&
-                      (() => {
-                        const flight = stairFlightFrom(
-                          document,
-                          floorOf(selected),
-                        );
-                        const upper = floorOf(selected) + 2;
-                        return (
-                          <div
-                            role="group"
-                            aria-label="Staircase"
-                            className="space-y-2 rounded-lg border border-border p-2 text-xs"
-                          >
-                            <p className="font-semibold uppercase tracking-wider text-muted-foreground">
-                              Staircase
-                            </p>
-                            <p
-                              className="text-muted-foreground"
-                              data-testid="stair-flight"
-                            >
-                              Rises {lengthReadout(flight.riseMm / 1000)} to
-                              floor {upper}: {flight.risers} risers of about{" "}
-                              {Math.round(flight.riserMm)} mm and{" "}
-                              {flight.treads} treads of {flight.goingMm} mm. A
-                              straight flight needs{" "}
-                              {lengthReadout(flight.straightRunM)}; a dog-leg
-                              fits in {lengthReadout(flight.dogLeg.w)} ×{" "}
-                              {lengthReadout(flight.dogLeg.h)}. Planning
-                              figures, not a regulation check.
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                commit(
-                                  (current) =>
-                                    alignStairAbove(current, selected.id),
-                                  undefined,
-                                  `line up stairwell on floor ${upper}`,
-                                );
-                                setStatus(
-                                  `The stairwell on floor ${upper} now sits over this staircase.`,
-                                );
-                              }}
-                              className="w-full rounded border border-border px-2 py-1 hover:bg-accent"
-                            >
-                              Line up floor {upper}
-                            </button>
-                          </div>
-                        );
-                      })()}
-                    {selectedOpenings.length > 0 ? (
-                      <p className="text-xs text-muted-foreground">
-                        {selectedOpenings.length} placed openings:{" "}
-                        {
-                          selectedOpenings.filter(
-                            (opening) => opening.category === "window",
-                          ).length
-                        }{" "}
-                        windows,{" "}
-                        {
-                          selectedOpenings.filter(
-                            (opening) => opening.category !== "window",
-                          ).length
-                        }{" "}
-                        doors. The counts the calculators take come from these.
-                      </p>
-                    ) : (
-                      <>
-                        {/* Before anything is placed, a room is described by its
-                          counts, and those are what the engines price. They stay
-                          editable until the first opening is put on a wall. */}
-                        <div className="grid grid-cols-2 gap-2">
-                          {(
-                            [
-                              ["doors", selected.doors, "Doors"],
-                              ["windows", selected.windows, "Windows"],
-                            ] as const
-                          ).map(([key, value, label]) => (
-                            <label key={key} className="block">
-                              <span className="text-xs text-muted-foreground">
-                                {label}
-                              </span>
-                              <DraftNumberField
-                                min={0}
-                                max={99}
-                                decimals={0}
-                                value={value}
-                                aria-label={label}
-                                onCommit={(next) =>
-                                  patchSelected({
-                                    [key]: Math.max(0, Math.round(next)),
-                                  })
-                                }
-                                className="mt-1 w-full rounded border border-border bg-background px-2 py-1 tabular-nums"
-                              />
-                            </label>
-                          ))}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          Counted for now. Place one on a wall below to say
-                          where it goes; the counted openings are carried onto
-                          walls first, so none are lost.
-                        </p>
-                      </>
-                    )}
-                    {/* Openings placed on a chosen wall, in the shared openings
-                      model's own categories and millimetres, so the schedule
-                      the calculators read is these same objects. */}
-                    <div
-                      data-tutorial="openings"
-                      className="space-y-2 rounded-lg border border-border p-2"
-                    >
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Doors and windows
-                      </p>
-                      {selectedOpenings.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">
-                          None placed yet. The room is priced on its{" "}
-                          {selected.doors} doors and {selected.windows} windows;
-                          place one below to choose the wall.
-                        </p>
-                      ) : (
-                        <ul className="space-y-2">
-                          {selectedOpenings.map((opening) => (
-                            <li
-                              key={opening.id}
-                              className={`space-y-1 rounded border p-2 ${
-                                opening.id === selectedOpeningId
-                                  ? "border-primary"
-                                  : "border-border/60"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-medium">
-                                  {OPENING_CATEGORY_LABELS[opening.category]}
-                                </span>
-                                <button
-                                  type="button"
-                                  aria-label={`Remove ${OPENING_CATEGORY_LABELS[opening.category]} on the ${opening.wall} wall`}
-                                  onClick={() => {
-                                    commit((current) =>
-                                      removeOpening(
-                                        current,
-                                        selected.id,
-                                        opening.id,
-                                      ),
-                                    );
-                                    setSelectedOpeningId(null);
-                                  }}
-                                  className="rounded p-1 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
-                                >
-                                  <Trash2 className="h-3 w-3" aria-hidden />
-                                </button>
-                              </div>
-                              <div className="grid grid-cols-2 gap-1">
-                                <label className="block">
-                                  <span className="text-[10px] uppercase text-muted-foreground">
-                                    Type
-                                  </span>
-                                  <select
-                                    value={opening.category}
-                                    aria-label={`Type of ${opening.id}`}
-                                    onChange={(event) =>
-                                      commit((current) =>
-                                        updateOpening(
-                                          current,
-                                          selected.id,
-                                          opening.id,
-                                          {
-                                            category: event.target
-                                              .value as OpeningCategory,
-                                          },
-                                        ),
-                                      )
-                                    }
-                                    className="w-full rounded border border-border bg-background px-1 py-0.5 text-xs"
-                                  >
-                                    {(
-                                      Object.keys(
-                                        OPENING_CATEGORY_LABELS,
-                                      ) as OpeningCategory[]
-                                    ).map((category) => (
-                                      <option key={category} value={category}>
-                                        {OPENING_CATEGORY_LABELS[category]}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </label>
-                                <label className="block">
-                                  <span className="text-[10px] uppercase text-muted-foreground">
-                                    Wall
-                                  </span>
-                                  <select
-                                    value={opening.wall}
-                                    aria-label={`Wall of ${opening.id}`}
-                                    onChange={(event) => {
-                                      const wall = event.target
-                                        .value as PresetOpening["wall"];
-                                      // The place the opening held travels with
-                                      // it: a window centred on the south wall
-                                      // is centred on the east wall too, and a
-                                      // door at a corner stays at that corner
-                                      // rather than sliding to a new offset.
-                                      commit(
-                                        (current) =>
-                                          updateOpening(
-                                            updateOpening(
-                                              current,
-                                              selected.id,
-                                              opening.id,
-                                              { wall },
-                                            ),
-                                            selected.id,
-                                            opening.id,
-                                            {
-                                              offsetMm: offsetOnAnotherWall(
-                                                selected,
-                                                opening,
-                                                wall,
-                                              ),
-                                            },
-                                          ),
-                                        `opening:${opening.id}:wall`,
-                                        `move the ${OPENING_CATEGORY_LABELS[opening.category].toLowerCase()} to the ${wall} wall`,
-                                      );
-                                    }}
-                                    className="w-full rounded border border-border bg-background px-1 py-0.5 text-xs"
-                                  >
-                                    {PRESET_WALLS.map((wall) => (
-                                      <option key={wall} value={wall}>
-                                        {PRESET_WALL_LABELS[wall]}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </label>
-                              </div>
-                              <div className="grid grid-cols-2 gap-1">
-                                <label className="block">
-                                  <span className="text-[10px] uppercase text-muted-foreground">
-                                    Style
-                                  </span>
-                                  <select
-                                    value={openingStyleOf(opening)}
-                                    aria-label={`Style of ${opening.id}`}
-                                    onChange={(event) => {
-                                      const style = event.target
-                                        .value as OpeningStyle;
-                                      const widthMm = widthForStyleChange(
-                                        opening,
-                                        style,
-                                        marketCode,
-                                        openingDefaultsForMarket(marketCode)[
-                                          opening.category
-                                        ].widthMm,
-                                      );
-                                      commit(
-                                        (current) =>
-                                          updateOpening(
-                                            current,
-                                            selected.id,
-                                            opening.id,
-                                            {
-                                              style,
-                                              widthMm,
-                                              panes: undefined,
-                                            },
-                                          ),
-                                        undefined,
-                                        `make it a ${styleOptionsFor(
-                                          opening.category,
-                                        )
-                                          .find(
-                                            (entry) => entry.value === style,
-                                          )
-                                          ?.label.toLowerCase()}`,
-                                      );
-                                    }}
-                                    className="w-full rounded border border-border bg-background px-1 py-0.5 text-xs"
-                                  >
-                                    {styleOptionsFor(opening.category).map(
-                                      (entry) => (
-                                        <option
-                                          key={entry.value}
-                                          value={entry.value}
-                                        >
-                                          {entry.label}
-                                        </option>
-                                      ),
-                                    )}
-                                  </select>
-                                </label>
-                                {styleHasPaneChoice(opening) ? (
-                                  <label className="block">
-                                    <span className="text-[10px] uppercase text-muted-foreground">
-                                      {opening.category === "window"
-                                        ? "Panes"
-                                        : "Leaves"}
-                                    </span>
-                                    <select
-                                      value={panesOf(opening)}
-                                      aria-label={`${opening.category === "window" ? "Panes" : "Leaves"} of ${opening.id}`}
-                                      onChange={(event) =>
-                                        commit(
-                                          (current) =>
-                                            updateOpening(
-                                              current,
-                                              selected.id,
-                                              opening.id,
-                                              {
-                                                panes: Number(
-                                                  event.target.value,
-                                                ),
-                                              },
-                                            ),
-                                          `opening:${opening.id}:panes`,
-                                          "change the panes",
-                                        )
-                                      }
-                                      className="w-full rounded border border-border bg-background px-1 py-0.5 text-xs tabular-nums"
-                                    >
-                                      {Array.from(
-                                        { length: MAX_PANES },
-                                        (_, index) => index + 1,
-                                      )
-                                        .filter(
-                                          (count) =>
-                                            !(
-                                              (openingStyleOf(opening) ===
-                                                "sliding" ||
-                                                openingStyleOf(opening) ===
-                                                  "bifold") &&
-                                              count < 2
-                                            ),
-                                        )
-                                        .map((count) => (
-                                          <option key={count} value={count}>
-                                            {count}
-                                          </option>
-                                        ))}
-                                    </select>
-                                  </label>
-                                ) : null}
-                              </div>
-                              {/* Every wall has three places a plan reaches
-                                  for, and one click puts the opening on one:
-                                  a door centred, a window at a corner. The
-                                  offsets run left to right along a horizontal
-                                  wall and top to bottom along a vertical one,
-                                  which the caption says rather than leaving the
-                                  reader to guess which end is the start. */}
-                              <div
-                                role="group"
-                                aria-label={`Place of this opening on the ${opening.wall} wall`}
-                                className="grid grid-cols-3 gap-1"
-                              >
-                                {OPENING_POSITIONS.map((position) => {
-                                  const at = openingPositionOf(
-                                    selected,
-                                    opening,
-                                  );
-                                  const active = at === position;
-                                  return (
-                                    <button
-                                      key={position}
-                                      type="button"
-                                      aria-pressed={active}
-                                      aria-label={`${OPENING_POSITION_LABELS[position]} of the ${opening.wall} wall`}
-                                      onClick={() =>
-                                        commit(
-                                          (current) =>
-                                            updateOpening(
-                                              current,
-                                              selected.id,
-                                              opening.id,
-                                              {
-                                                offsetMm: openingOffsetFor(
-                                                  selected,
-                                                  opening.wall,
-                                                  opening.widthMm,
-                                                  position,
-                                                ),
-                                              },
-                                            ),
-                                          `opening:${opening.id}:place`,
-                                          `${position === "centre" ? "centre" : `move to the ${position} of`} the ${opening.wall} wall`,
-                                        )
-                                      }
-                                      className={`rounded border px-1 py-0.5 text-[11px] transition ${
-                                        active
-                                          ? "border-primary bg-primary/10 font-medium text-foreground"
-                                          : "border-border text-muted-foreground hover:border-primary/60 hover:bg-accent"
-                                      }`}
-                                    >
-                                      {OPENING_POSITION_LABELS[position]}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                              <p className="text-[10px] text-muted-foreground">
-                                Measured from the{" "}
-                                {OPENING_WALL_START_CORNER[opening.wall]}, or
-                                drag the opening on the board.
-                              </p>
-                              <div className="grid grid-cols-4 gap-1">
-                                {(
-                                  [
-                                    ["widthMm", opening.widthMm, "W mm"],
-                                    ["heightMm", opening.heightMm, "H mm"],
-                                    ["sillMm", opening.sillMm ?? 0, "Sill mm"],
-                                    ["offsetMm", opening.offsetMm, "At mm"],
-                                  ] as const
-                                ).map(([key, value, label]) => (
-                                  <label key={key} className="block">
-                                    <span className="text-[10px] uppercase text-muted-foreground">
-                                      {label}
-                                    </span>
-                                    <DraftNumberField
-                                      min={
-                                        key === "widthMm" || key === "heightMm"
-                                          ? 100
-                                          : 0
-                                      }
-                                      max={PRESET_MAX_ROOM_M * 1000}
-                                      decimals={0}
-                                      value={value}
-                                      aria-label={`${label} of ${opening.id}`}
-                                      onCommit={(next) =>
-                                        commit(
-                                          (current) =>
-                                            updateOpening(
-                                              current,
-                                              selected.id,
-                                              opening.id,
-                                              {
-                                                [key]: Math.round(next),
-                                              },
-                                            ),
-                                          `opening:${opening.id}:${key}`,
-                                        )
-                                      }
-                                      className="w-full rounded border border-border bg-background px-1 py-0.5 text-xs tabular-nums"
-                                    />
-                                  </label>
-                                ))}
-                              </div>
-                              {opening.category !== "window" &&
-                                ["single", "double", "bifold"].includes(
-                                  openingStyleOf(opening),
-                                ) && (
-                                  <div className="grid grid-cols-2 gap-1">
-                                    <button
-                                      type="button"
-                                      aria-label={`Hinge side of ${opening.id}`}
-                                      onClick={() =>
-                                        commit(
-                                          (current) =>
-                                            updateOpening(
-                                              current,
-                                              selected.id,
-                                              opening.id,
-                                              {
-                                                hinge:
-                                                  opening.hinge === "end"
-                                                    ? "start"
-                                                    : "end",
-                                              },
-                                            ),
-                                          undefined,
-                                          "flip door hinge",
-                                        )
-                                      }
-                                      className="rounded border border-border px-1 py-0.5 text-[11px] hover:bg-accent"
-                                    >
-                                      Hinge:{" "}
-                                      {opening.hinge === "end"
-                                        ? "far end"
-                                        : "near end"}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      aria-label={`Swing of ${opening.id}`}
-                                      onClick={() =>
-                                        commit(
-                                          (current) =>
-                                            updateOpening(
-                                              current,
-                                              selected.id,
-                                              opening.id,
-                                              {
-                                                swing:
-                                                  opening.swing === "out"
-                                                    ? "in"
-                                                    : "out",
-                                              },
-                                            ),
-                                          undefined,
-                                          "flip door swing",
-                                        )
-                                      }
-                                      className="rounded border border-border px-1 py-0.5 text-[11px] hover:bg-accent"
-                                    >
-                                      Opens{" "}
-                                      {opening.swing === "out"
-                                        ? "outward"
-                                        : "inward"}
-                                    </button>
-                                  </div>
-                                )}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-
-                      {/* The sizes a plan reaches for, placed on the chosen wall in one click */}
-                      <div className="space-y-1">
-                        <span className="text-[10px] uppercase text-muted-foreground">
-                          Standard sizes on the {openingWall} wall
-                        </span>
-                        <div className="flex flex-wrap gap-1">
-                          {openingPalette.map((entry) => (
-                            <button
-                              key={entry.key}
-                              type="button"
-                              onClick={() =>
-                                commit((current) =>
-                                  addOpening(
-                                    current,
-                                    selected.id,
-                                    {
-                                      category: entry.category,
-                                      wall: openingWall,
-                                      widthMm: entry.widthMm,
-                                      heightMm: entry.heightMm,
-                                    },
-                                    marketCode,
-                                  ),
-                                )
-                              }
-                              className="rounded-full border border-border bg-background px-2 py-0.5 text-[11px] text-foreground transition hover:border-primary/60 hover:bg-primary/10"
-                            >
-                              {entry.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Four walls, one click each: the type chosen below,
-                          placed in the middle of that wall. "South centre" is
-                          a place a draughtsman asks for by name, and asking for
-                          it should not mean placing a door and then nudging it
-                          until the numbers agree. */}
-                      <div className="space-y-1">
-                        <span className="text-[10px] uppercase text-muted-foreground">
-                          Place a{" "}
-                          {OPENING_CATEGORY_LABELS[
-                            openingCategory
-                          ].toLowerCase()}{" "}
-                          in the middle of
-                        </span>
-                        <div
-                          role="group"
-                          aria-label="Place a new opening in the middle of a wall"
-                          className="grid grid-cols-2 gap-1"
-                        >
-                          {PRESET_WALLS.map((wall) => (
-                            <button
-                              key={wall}
-                              type="button"
-                              onClick={() => {
-                                commit(
-                                  (current) => {
-                                    const room = current.rooms.find(
-                                      (entry) => entry.id === selected.id,
-                                    );
-                                    if (!room) return current;
-                                    // The width the market's own opening model
-                                    // gives this type, said explicitly so the
-                                    // centred offset is computed from the same
-                                    // number the opening is placed at. Reading
-                                    // the width back afterwards centred the
-                                    // wrong opening: placing the first opening
-                                    // on a room also carries its counted doors
-                                    // and windows onto walls, and the counted
-                                    // door was the first new one in the list.
-                                    const widthMm =
-                                      openingDefaultsForMarket(marketCode)[
-                                        openingCategory
-                                      ].widthMm;
-                                    return addOpening(
-                                      current,
-                                      selected.id,
-                                      {
-                                        category: openingCategory,
-                                        wall,
-                                        widthMm,
-                                        offsetMm: openingOffsetFor(
-                                          room,
-                                          wall,
-                                          widthMm,
-                                          "centre",
-                                        ),
-                                      },
-                                      marketCode,
-                                    );
-                                  },
-                                  undefined,
-                                  `place a ${OPENING_CATEGORY_LABELS[openingCategory].toLowerCase()} centred on the ${wall} wall`,
-                                );
-                                setOpeningWall(wall);
-                              }}
-                              className="rounded border border-border px-1.5 py-1 text-[11px] capitalize hover:border-primary/60 hover:bg-primary/10"
-                            >
-                              {wall} centre
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-1">
-                        <label className="block">
-                          <span className="text-[10px] uppercase text-muted-foreground">
-                            Add a
-                          </span>
-                          <select
-                            value={openingCategory}
-                            aria-label="New opening type"
-                            onChange={(event) =>
-                              setOpeningCategory(
-                                event.target.value as OpeningCategory,
-                              )
-                            }
-                            className="w-full rounded border border-border bg-background px-1 py-1 text-xs"
-                          >
-                            {(
-                              Object.keys(
-                                OPENING_CATEGORY_LABELS,
-                              ) as OpeningCategory[]
-                            ).map((category) => (
-                              <option key={category} value={category}>
-                                {OPENING_CATEGORY_LABELS[category]}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label className="block">
-                          <span className="text-[10px] uppercase text-muted-foreground">
-                            On the
-                          </span>
-                          <select
-                            value={openingWall}
-                            aria-label="New opening wall"
-                            onChange={(event) =>
-                              setOpeningWall(
-                                event.target.value as PresetOpening["wall"],
-                              )
-                            }
-                            className="w-full rounded border border-border bg-background px-1 py-1 text-xs"
-                          >
-                            {PRESET_WALLS.map((wall) => (
-                              <option key={wall} value={wall}>
-                                {PRESET_WALL_LABELS[wall]}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          commit((current) =>
-                            addOpening(
-                              current,
-                              selected.id,
-                              { category: openingCategory, wall: openingWall },
-                              marketCode,
-                            ),
-                          );
-                        }}
-                        className="w-full rounded border border-border px-2 py-1 text-xs hover:bg-accent"
-                      >
-                        Place opening
-                      </button>
-                    </div>
-
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={duplicateSelected}
-                        className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs hover:bg-accent"
-                      >
-                        <Copy className="h-3.5 w-3.5" aria-hidden /> Duplicate
-                      </button>
-                      <button
-                        type="button"
-                        onClick={deleteSelected}
-                        className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete
-                        room
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mt-2 space-y-2">
-                    <p className="text-sm text-muted-foreground">
-                      Click a room on the drawing, or pick one above, to edit
-                      its name, use, position, size, doors and windows.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={addRoomAndSelect}
-                      className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
-                    >
-                      <Plus className="h-3.5 w-3.5" aria-hidden /> Add a room
-                    </button>
-                  </div>
-                )}
-              </section>
-
-              <section
-                data-tutorial="checks"
-                className={drawerSectionClass(boardView.viewport)}
-              >
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  Checks
-                </h2>
-                {issues.length === 0 ? (
-                  <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-400">
-                    The drawing passes every check: no overlapping rooms, no
-                    room narrower than its use allows, and every room touches
-                    the plan.
-                  </p>
-                ) : (
-                  <ul className="mt-2 space-y-2 text-sm">
-                    {issues.map((issue, index) => (
-                      <li
-                        key={`${issue.code}-${index}`}
-                        className={
-                          issue.level === "error"
-                            ? "text-red-700 dark:text-red-400"
-                            : "text-amber-700 dark:text-amber-400"
-                        }
-                      >
-                        {issue.level === "error" ? "Error: " : "Check: "}
-                        {issue.message}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="mt-3 text-xs text-muted-foreground">
-                  {errors.length === 0
-                    ? "Ready to save and measure."
-                    : `${errors.length} error${errors.length === 1 ? "" : "s"} to fix before this plan is buildable.`}
-                </p>
-              </section>
-
-              <section
-                data-tutorial="start-from"
-                className={drawerSectionClass(boardView.viewport)}
-              >
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  Start from a published plan
-                </h2>
-                <label className="mt-2 block text-sm">
-                  <span className="text-xs text-muted-foreground">
-                    Building type
-                  </span>
-                  <select
-                    aria-label="Start from a building type"
-                    value=""
-                    onChange={(event) => startFromType(event.target.value)}
-                    className="mt-1 w-full rounded border border-border bg-background px-2 py-1"
-                  >
-                    <option value="">Choose a type…</option>
-                    {BUILDING_TYPE_CATALOGUE.map((type) => (
-                      <option key={type.key} value={type.key}>
-                        {type.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Seeds the board with that type's economy plan, which you can
-                  then reshape.
-                </p>
-              </section>
+              <StartFromSection
+                boardView={boardView}
+                startFromType={startFromType}
+              />
 
               {/* Reading a drawing the visitor already has: the plan comes in as
                 rooms and sizes, and the studio draws the rest. */}
-              <section className={drawerSectionClass(boardView.viewport)}>
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  Read a plan from a photo
-                </h2>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Photograph a printed or hand-drawn plan and the studio reads
-                  the room names, dimensions, and the doors and windows it marks
-                  off it. Sizes are read in your units (
-                  {getStoredUnitSystem() === "imperial"
-                    ? "feet and inches"
-                    : "metres"}
-                  ); check the openings against the drawing before measuring.
-                </p>
-                <OcrDrawingReader
-                  marketCode={marketCode}
-                  useLabel="Use this plan on the board"
-                  onUse={(next, result) => {
-                    commit(next);
-                    setSelectedId(null);
-                    setStatus(
-                      `Read ${result.review.roomsFound} room${result.review.roomsFound === 1 ? "" : "s"} from the drawing. Place the doors and windows, then measure.`,
-                    );
-                  }}
-                />
-              </section>
+              <OcrReaderSection
+                boardView={boardView}
+                commit={commit}
+                marketCode={marketCode}
+                setSelectedId={setSelectedId}
+                setStatus={setStatus}
+              />
 
               {/* The account library. The browser save above is the guest path;
                 this one follows the account to any device. */}
-              <section className={drawerSectionClass(boardView.viewport)}>
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  Saved to your account
-                </h2>
-                {!accountLibraryAvailable() ? (
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    The account library is not available on this build. Saving
-                    in this browser still works.
-                  </p>
-                ) : !user ? (
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    <Link to="/login" className="text-primary underline">
-                      Sign in
-                    </Link>{" "}
-                    to keep presets on your account and open them on any device.
-                    Until then, saving in this browser still works.
-                  </p>
-                ) : (
-                  <div className="mt-2 space-y-3 text-sm">
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        disabled={accountBusy || document.rooms.length === 0}
-                        onClick={async () => {
-                          setAccountBusy(true);
-                          // The drawing this save is for. If another drawing
-                          // is loaded before the save comes back, the saved
-                          // preset is not linked to it, so the next save
-                          // cannot overwrite this one with a different plan.
-                          const savingGeneration = drawingGeneration.current;
-                          try {
-                            const saved = await saveAccountPreset(
-                              user.id,
-                              document,
-                              accountPresetId,
-                            );
-                            if (
-                              drawingGeneration.current === savingGeneration
-                            ) {
-                              setAccountPresetId(saved.id);
-                            }
-                            setAccountPresets((entries) => [
-                              saved,
-                              ...entries.filter(
-                                (entry) => entry.id !== saved.id,
-                              ),
-                            ]);
-                            setStatus(
-                              accountPresetId
-                                ? `Updated "${saved.name}" in your library.`
-                                : `Saved "${saved.name}" to your library.`,
-                            );
-                          } catch {
-                            setStatus("Could not save to your library.");
-                          } finally {
-                            setAccountBusy(false);
-                          }
-                        }}
-                        className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs hover:bg-accent disabled:opacity-50"
-                      >
-                        <Save className="h-3.5 w-3.5" aria-hidden />
-                        {accountPresetId
-                          ? "Update in library"
-                          : "Save to library"}
-                      </button>
-                      {accountPresetId && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAccountPresetId(null);
-                            setStatus(
-                              "The next save will create a new preset.",
-                            );
-                          }}
-                          className="rounded border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-accent"
-                        >
-                          Save as new
-                        </button>
-                      )}
-                    </div>
-                    {accountPresets.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">
-                        No presets on your account yet.
-                      </p>
-                    ) : (
-                      <ul className="divide-y divide-border">
-                        {accountPresets.map((entry) => (
-                          <li
-                            key={entry.id}
-                            className="flex items-center justify-between gap-2 py-1.5"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => {
-                                loadDrawing(entry.document);
-                                setAccountPresetId(entry.id);
-                                setStatus(
-                                  `Opened "${entry.name}" from your library.`,
-                                );
-                              }}
-                              className="min-w-0 flex-1 text-left"
-                            >
-                              <span className="block truncate font-medium text-foreground">
-                                {entry.name}
-                              </span>
-                              <span className="block text-xs text-muted-foreground">
-                                {entry.floors}{" "}
-                                {entry.floors === 1 ? "floor" : "floors"} ·{" "}
-                                {new Date(entry.updatedAt).toLocaleDateString()}
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              aria-label={`Delete ${entry.name} from your library`}
-                              onClick={async () => {
-                                try {
-                                  await deleteAccountPreset(user.id, entry.id);
-                                  setAccountPresets((entries) =>
-                                    entries.filter(
-                                      (item) => item.id !== entry.id,
-                                    ),
-                                  );
-                                  if (accountPresetId === entry.id) {
-                                    setAccountPresetId(null);
-                                  }
-                                  setStatus(`Deleted "${entry.name}".`);
-                                } catch {
-                                  setStatus("Could not delete that preset.");
-                                }
-                              }}
-                              className="rounded p-1 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {accountCursor && (
-                      <button
-                        type="button"
-                        disabled={accountLoadingMore}
-                        onClick={loadMoreAccountPresets}
-                        className="w-full rounded border border-border px-2 py-1 text-xs hover:bg-accent disabled:opacity-50"
-                      >
-                        {accountLoadingMore
-                          ? "Loading more plans…"
-                          : "Show more saved plans"}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </section>
+              <AccountLibrarySection
+                accountBusy={accountBusy}
+                accountCursor={accountCursor}
+                accountLoadingMore={accountLoadingMore}
+                accountPresetId={accountPresetId}
+                accountPresets={accountPresets}
+                boardView={boardView}
+                document={document}
+                drawingGeneration={drawingGeneration}
+                loadDrawing={loadDrawing}
+                loadMoreAccountPresets={loadMoreAccountPresets}
+                setAccountBusy={setAccountBusy}
+                setAccountPresetId={setAccountPresetId}
+                setAccountPresets={setAccountPresets}
+                setStatus={setStatus}
+                user={user}
+              />
 
-              <section className={drawerSectionClass(boardView.viewport)}>
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  Saved in this browser
-                </h2>
-                {library.length === 0 ? (
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Nothing saved yet. Save a preset and it stays on this
-                    device.
-                  </p>
-                ) : (
-                  <ul className="mt-2 divide-y divide-border text-sm">
-                    {library.map((entry) => (
-                      <li
-                        key={entry.id}
-                        className="flex items-center justify-between gap-2 py-2"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            loadDrawing(entry.document);
-                            setStatus(`Opened "${entry.name}".`);
-                          }}
-                          className="text-left hover:text-primary"
-                        >
-                          <span className="font-medium">{entry.name}</span>
-                          <span className="block text-xs text-muted-foreground">
-                            {entry.document.rooms.length} rooms ·{" "}
-                            {areaReadout(
-                              measuresOf(entry.document).floorAreaM2,
-                            )}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Delete ${entry.name}`}
-                          onClick={() => {
-                            const next = library.filter(
-                              (item) => item.id !== entry.id,
-                            );
-                            setLibrary(next);
-                            if (!writeLibrary(next)) {
-                              setStatus(
-                                `"${entry.name}" was removed from this list, but the browser would not update its storage, so it may return when the page reloads.`,
-                              );
-                            }
-                          }}
-                          className="text-muted-foreground hover:text-red-600"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
+              <BrowserLibrarySection
+                boardView={boardView}
+                library={library}
+                loadDrawing={loadDrawing}
+                setLibrary={setLibrary}
+                setStatus={setStatus}
+              />
 
               <button
                 type="button"
