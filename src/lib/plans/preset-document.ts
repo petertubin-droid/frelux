@@ -1186,6 +1186,70 @@ export function outlineOf(rooms: PresetRoom[]): PresetOutline {
   };
 }
 
+/** True when a point lies inside a convex corner ring, clear of its edges. */
+function strictlyInside(point: Point, ring: Point[], margin: number): boolean {
+  let sign = 0;
+  for (let i = 0; i < ring.length; i += 1) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    if (length < 1e-9) continue;
+    const cross =
+      ((b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x)) / length;
+    if (Math.abs(cross) <= margin) return false;
+    const s = Math.sign(cross);
+    if (sign === 0) sign = s;
+    else if (s !== sign) return false;
+  }
+  return true;
+}
+
+/**
+ * Total length of room edges that run through the floor of another room,
+ * measured in 1 cm steps. Zero for a plan whose rooms do not overlap.
+ */
+function edgeInsideOtherRooms(rooms: PresetRoom[]): number {
+  const rings = rooms.map((room) => roomCorners(room));
+  const overlapping = rooms.map((room, i) =>
+    rooms.some((other, j) => j !== i && roomsOverlap(room, other)),
+  );
+  let total = 0;
+  rings.forEach((ring, i) => {
+    if (!overlapping[i]) return;
+    const cx = ring.reduce((t, c) => t + c.x, 0) / ring.length;
+    const cy = ring.reduce((t, c) => t + c.y, 0) / ring.length;
+    for (let k = 0; k < ring.length; k += 1) {
+      const a = ring[k];
+      const b = ring[(k + 1) % ring.length];
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      const steps = Math.max(1, Math.ceil(length / 0.01));
+      const piece = length / steps;
+      for (let n = 0; n < steps; n += 1) {
+        const t = (n + 0.5) / steps;
+        const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+        const others = rings.filter((_, j) => j !== i && overlapping[j]);
+        if (others.some((other) => strictlyInside(p, other, 0.0005))) {
+          total += piece;
+          continue;
+        }
+        // An edge lying along another room's edge with both floors on the
+        // same side is an overlap, not a shared wall. Both rooms list it and
+        // the outline once, so each room takes out half.
+        const nx = -(b.y - a.y) / length;
+        const ny = (b.x - a.x) / length;
+        const side = (cx - p.x) * nx + (cy - p.y) * ny >= 0 ? 1 : -1;
+        const inward = {
+          x: p.x + nx * side * 0.002,
+          y: p.y + ny * side * 0.002,
+        };
+        if (others.some((other) => strictlyInside(inward, other, 0.0005)))
+          total += piece / 2;
+      }
+    }
+  });
+  return total;
+}
+
 /** Length of wall two rooms share. Counted once, on a per-cell basis. */
 export function internalWallRun(rooms: PresetRoom[]): number {
   if (rooms.length < 2) return 0;
@@ -1194,7 +1258,12 @@ export function internalWallRun(rooms: PresetRoom[]): number {
     // boundary walls are the union's perimeter, so half of what is left is the
     // length of the partitions. This holds for any angles.
     const own = rooms.reduce((total, room) => total + 2 * (room.w + room.h), 0);
-    return clean(Math.max(0, (own - outlineOf(rooms).perimeterM) / 2));
+    // Where turned rooms overlap, the edge of one runs inside the other. That
+    // edge is on no outline, so the formula above read it as half a wall and
+    // priced walls that are not there (audit 2026-12-15, item 18). Edge that
+    // lies inside another room is taken out first.
+    const inside = edgeInsideOtherRooms(rooms);
+    return clean(Math.max(0, (own - outlineOf(rooms).perimeterM - inside) / 2));
   }
   const xs = [
     ...new Set(rooms.flatMap((r) => [clean(r.x), clean(r.x + r.w)])),

@@ -73,15 +73,15 @@ export function RoomWallPanel({
     if (!room) return;
     const at = axis === "vertical" ? room.x + room.w / 2 : room.y + room.h / 2;
     const snapped = Math.round(at / PRESET_GRID_M) * PRESET_GRID_M;
-    const { document: next, newRoomId } = splitRoom(
-      document,
-      room.id,
-      axis,
-      snapped,
-    );
+    const {
+      document: next,
+      newRoomId,
+      reason,
+    } = splitRoom(document, room.id, axis, snapped);
     if (!newRoomId) {
       setNotice(
-        `${room.name} is too small to divide that way: each part needs its minimum width.`,
+        reason ??
+          `${room.name} is too small to divide that way: each part needs its minimum width.`,
       );
       return;
     }

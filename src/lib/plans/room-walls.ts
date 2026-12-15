@@ -478,7 +478,7 @@ export function splitRoom(
   roomId: string,
   axis: RoomWallAxis,
   at: number,
-): { document: PresetDocument; newRoomId: string | null } {
+): { document: PresetDocument; newRoomId: string | null; reason?: string } {
   const room = document.rooms.find((entry) => entry.id === roomId);
   if (!room) return { document, newRoomId: null };
   const deg = roomRotationDeg(room);
@@ -492,7 +492,8 @@ export function splitRoom(
     const relative = at - (axis === "vertical" ? room.x : room.y);
     const framedAt = (axis === "vertical" ? framed.x : framed.y) + relative;
     const result = splitRoomInFrame(frame.document, roomId, axis, framedAt);
-    if (!result.newRoomId) return { document, newRoomId: null };
+    if (!result.newRoomId)
+      return { document, newRoomId: null, reason: result.reason };
     return {
       document: frame.restore(result.document),
       newRoomId: result.newRoomId,
@@ -506,7 +507,7 @@ function splitRoomInFrame(
   roomId: string,
   axis: RoomWallAxis,
   at: number,
-): { document: PresetDocument; newRoomId: string | null } {
+): { document: PresetDocument; newRoomId: string | null; reason?: string } {
   const room = document.rooms.find((entry) => entry.id === roomId);
   if (!room || !square(room) || !Number.isFinite(at)) {
     return { document, newRoomId: null };
@@ -517,6 +518,28 @@ function splitRoomInFrame(
   const cut = r3(snapSigned(at) - start);
   const min = minSideForRoom(room) - EPS;
   if (cut < min || size - cut < min) return { document, newRoomId: null };
+
+  // A cut through a door or window used to shift the opening to the new
+  // wall's edge without a word (audit 2026-12-15, item 20). The cut is refused
+  // instead, so the visitor moves the opening or divides the other way.
+  const alongWalls: OpeningWall[] = vertical
+    ? ["north", "south"]
+    : ["east", "west"];
+  const cutLineMm = cut * 1000;
+  const blocking = (room.openings ?? []).find(
+    (opening) =>
+      alongWalls.includes(opening.wall) &&
+      opening.offsetMm < cutLineMm - 1 &&
+      opening.offsetMm + opening.widthMm > cutLineMm + 1,
+  );
+  if (blocking) {
+    const kind = blocking.category === "window" ? "a window" : "a door";
+    return {
+      document,
+      newRoomId: null,
+      reason: `The new wall would run through ${kind} on the ${blocking.wall} wall. Move it along the wall first, or divide the room the other way.`,
+    };
+  }
 
   const id = nextRoomId("room");
   const first: PresetRoom = vertical
