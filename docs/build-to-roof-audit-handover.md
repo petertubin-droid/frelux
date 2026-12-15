@@ -140,15 +140,27 @@ tests and 2,473 Plan Studio tests pass. `quote-export` and
 `warranty-certificate-document` time out only under a full parallel run and pass
 on their own.
 
+## Batch 4 (2026-12-15)
+
+- 36. "Customize in Studio" sends `studioCurrencyFor(market)`, the selected
+  market's currency code, instead of a fixed `NGN`.
+- 47. Rebar price fields and the reinforcement table name the market's stock
+  length from `resolveRebarStockLength` (12 m NG, 6.1 m US/CA, 6 m AU/NZ).
+- 30 (partly). The blocks-per-m² comment now states the 12 mm joint and
+  8.86 blocks/m².
+
+Helpers in `src/lib/estimation/build-to-roof-display.ts`, guarded by
+`__tests__/build-to-roof-display.test.ts` and a screen test for the labels.
+
 ## Still open after batch 3
 
-1. 36 Studio currency, 38 required local block size, 39 validate the door and
+1. 38 required local block size, 39 validate the door and
    window schedule on screen, 40 errors on the current phase, 41 the country
    versus custom rates switch.
 2. 19 flat concrete slab roof option, 21 screw wastage (partly correct), 30
    stale comments.
 3. 42-55 usability (phase gating, unused 11-step setup, long forms, clearable
-   number fields, market block sizes, rebar stock length labels, row IDs, dark
+   number fields, market block sizes, row IDs, dark
    mode colours, accessibility, mobile phase bar, duplicate print buttons, ads
    inside the report, animation, file split).
 4. A screen field for `roofing_long_span_per_m` (the screen has per m² only).

@@ -164,6 +164,17 @@ describe("BuildToRoofEstimator 4-Phase UI", () => {
     });
   });
 
+  it("labels rebar prices with the market's stock length", () => {
+    render(
+      <MemoryRouter>
+        <BuildToRoofEstimator />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Rates & Pricing/i }));
+    expect(screen.getByText(/Rebar prices \(per 12 m stock length\)/i)).toBeTruthy();
+    expect(screen.getByLabelText(/12mm rebar per 12 m length/i)).toBeTruthy();
+  });
+
   it("offers a percentage contractor's fee and skips trades the measured rates already pay", () => {
     render(
       <MemoryRouter>

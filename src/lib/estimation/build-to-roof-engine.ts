@@ -583,8 +583,8 @@ export function mortarToMaterials(
  * direct course count exactly:
  *   blocks in a P×H wall = (P/(L+j)) × (H/(h+j)) = P·H × blocksPerM2
  *
- * For the standard 18″×9″ block with the 25 mm engine joint this gives
- * ≈ 8.18 blocks/m² (the joint-free face-area figure was 9.57/m², a ~15%
+ * For the standard 18″×9″ block with the 12 mm engine joint this gives
+ * ≈ 8.86 blocks/m² (the joint-free face-area figure was 9.57/m², a ~15%
  * over-estimate that did not account for mortar).
  *
  * mortarJointM defaults to the engine constant; pass 0 for the joint-free

@@ -140,6 +140,10 @@ import type { RoofGeometry } from "@/lib/roof/geometry-types";
 import { trackBuildToRoofRewards } from "@/lib/rewards-integration";
 import { monitoredCalc } from "@/lib/calculator-monitor";
 import { resolveRebarStockLength } from "@/config/steel-stock";
+import {
+  rebarStockLabel,
+  studioCurrencyFor,
+} from "@/lib/estimation/build-to-roof-display";
 import { SITE_URL } from "@/lib/seo";
 import { Button } from "@/components/ui/shadcn/button";
 import { useEngineAccess } from "@/lib/use-engine-access";
@@ -2923,11 +2927,11 @@ export default function BuildToRoofEstimator({
                             />
                             <div className="col-span-2">
                               <p className="text-xs text-muted-foreground mb-1">
-                                Rebar prices (per 12m standard length):
+                                Rebar prices (per {rebarStockLabel(marketCode)} stock length):
                               </p>
                             </div>
                             <Field
-                              label="12mm rebar/length"
+                              label={`12mm rebar per ${rebarStockLabel(marketCode)} length`}
                               unit={currencySymbol}
                               {...priceFieldProps(
                                 "rebar_12mm_per_length",
@@ -2938,7 +2942,7 @@ export default function BuildToRoofEstimator({
                               )}
                             />
                             <Field
-                              label="16mm rebar/length"
+                              label={`16mm rebar per ${rebarStockLabel(marketCode)} length`}
                               unit={currencySymbol}
                               {...priceFieldProps(
                                 "rebar_16mm_per_length",
@@ -2960,7 +2964,7 @@ export default function BuildToRoofEstimator({
                               )}
                             />
                             <Field
-                              label="25mm rebar/length"
+                              label={`25mm rebar per ${rebarStockLabel(marketCode)} length`}
                               unit={currencySymbol}
                               {...priceFieldProps(
                                 "rebar_25mm_per_length",
@@ -3726,6 +3730,7 @@ function EstimateResult({
   embedded?: boolean;
 }) {
   const { t } = useLanguage();
+  const { market, marketCode } = useMarket();
   const engineAccess = useEngineAccess("/build-to-roof-estimator");
   const { symbol: displayCurrencySymbol } = useDisplayCurrency();
   const transportation = useTransportation("build-to-roof");
@@ -4080,9 +4085,8 @@ function EstimateResult({
               </h3>
             </div>
             <p className="text-sm text-muted-foreground mb-4">
-              {t(
-                "Steel rods split by diameter, priced per 12m standard length",
-              )}
+              {t("Steel rods split by diameter, priced per stock length")}{" "}
+              ({rebarStockLabel(marketCode)})
             </p>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -4487,7 +4491,7 @@ function EstimateResult({
                 title:
                   result.project_name || "Roofing and construction estimate",
                 document_type: "bill_of_quantities",
-                currency: "NGN",
+                currency: studioCurrencyFor(market),
                 notes: `Project: ${result.project_name}. Location: ${result.location}. Floor area: ${result.total_floor_area} m². Materials subtotal: ${result.materials_total}. Labour subtotal: ${result.labour_total}. Wastage allowance: ${result.wastage_allowance}. Contingency: ${result.contingency}. Grand total: ${result.grand_total}. Price source: ${result.price_source}, dated ${result.price_date}.`,
                 materials: result.shopping_list.map((item) => ({
                   label: item.label,
