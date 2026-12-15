@@ -1,0 +1,135 @@
+name: Price scan
+
+# Refreshes the material price book from the verified retailer catalogues and
+# commits the evidence back to main:
+#   data/price-scan/report-<date>.json, data/price-scan/latest.json
+#   src/lib/international/price-verification.json  (market verdict the UI ships)
+#   data/price-scan/price-notice.json              (only when a price moved)
+#
+# Schedule: Mondays and Thursdays 05:00 UTC (06:00 Africa/Lagos). Each run
+# writes at most MAX_APPLY new prices; anything beyond waits for the next run,
+# so a bad feed can never reprice a whole market in one go.
+#
+# Required repository secrets (Settings > Secrets and variables > Actions):
+#   SUPABASE_URL                 project URL
+#   SUPABASE_ANON_KEY            read key
+#   SUPABASE_SERVICE_ROLE_KEY    write key; without it the run reports only
+
+on:
+  schedule:
+    - cron: "0 5 * * 1,4"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Write validated prices to the live book"
+        type: boolean
+        default: true
+      max_apply:
+        description: "Most new prices this run may write"
+        type: string
+        default: "40"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: price-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+      MAX_APPLY: ${{ inputs.max_apply || '40' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # tsx is needed to publish the price notice; skip install scripts
+      # (husky, sharp, playwright) because the scan never uses them.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check secrets
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::SUPABASE_URL and SUPABASE_ANON_KEY secrets are required"
+            exit 1
+          fi
+          if [ "$APPLY" = "true" ] && [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::warning::SUPABASE_SERVICE_ROLE_KEY is not set: the run will report but not write prices"
+          fi
+
+      - name: Unit tests for the price rules
+        run: npx vitest run --project app src/lib/pricing/price-scan-plan.test.ts src/lib/pricing/price-scan-match.test.ts
+
+      - name: Scan
+        run: |
+          FLAGS="--fetch --max-apply=$MAX_APPLY"
+          if [ "$APPLY" = "true" ]; then FLAGS="$FLAGS --apply"; fi
+          node scripts/price-scan/scan.mjs $FLAGS
+
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f data/price-scan/latest.json ]; then
+            node -e '
+              const r = require("./data/price-scan/latest.json");
+              const a = r.apply || {};
+              const lines = [
+                "## Price scan " + r.generated_at.slice(0, 10),
+                "",
+                "| | |", "|---|---|",
+                "| Active prices read | " + r.material_prices_active + " |",
+                "| Catalogues verified | " + r.catalogues_verified + " of " + r.catalogues_registered + " |",
+                "| Outcomes | " + Object.entries(r.outcomes || {}).map(([k, v]) => k + ": " + v).join(", ") + " |",
+                "| Written / retired / confirmed | " + (a.written || 0) + " / " + (a.retired || 0) + " / " + (a.confirmed || 0) + " |",
+                "| Apply note | " + (a.reason || "-") + " |",
+              ];
+              console.log(lines.join("\n"));
+            ' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Commit even when a write failed, so the report showing the failure is
+      # kept; the job still ends red because the scan step failed.
+      - name: Commit results to main
+        if: success() || failure()
+        run: |
+          git config user.name "frelux-price-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/price-scan src/lib/international/price-verification.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          STAMP=$(date -u +%Y-%m-%d)
+          SUMMARY=$(node -e 'const r=require("./data/price-scan/latest.json");const a=r.apply||{};console.log(`${a.written||0} updated, ${a.confirmed||0} confirmed`)')
+          git commit -m "chore(prices): price scan $STAMP ($SUMMARY)"
+          # Someone may have pushed while the scan ran: rebase and retry.
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --rebase origin main
+          done
+          echo "::error::could not push the scan results to main"
+          exit 1
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: price-scan-${{ github.run_id }}
+          path: data/price-scan/latest.json
+          retention-days: 30
+          if-no-files-found: ignore
