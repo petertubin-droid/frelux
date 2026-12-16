@@ -120,16 +120,11 @@ export function planEngineInput(
     building_width: measures.depthM,
     floor_to_floor_height: ceiling,
     wall_thickness: walls.externalThicknessMm / 1000,
-    // A plain opening is wall that is never built, so the run the engine turns
-    // into blocks and paint loses the length that area represents.
-    internal_wall_length: Math.max(
-      0,
-      round3(
-        measures.internalWallM -
-          plainOpeningDeduction(document).runM -
-          partitionHeightDeduction(document, ceiling),
-      ),
-    ),
+    // The run stays whole: the DPC and footings under a partition run under
+    // its plain openings and under a low wall too. The face nobody builds
+    // comes off the wall area instead, through the engine's unbuilt-face input.
+    internal_wall_length: measures.internalWallM,
+    internal_wall_void_area: partitionVoidAreaM2(document, ceiling * storeys),
     internal_wall_thickness: walls.internalThicknessMm / 1000,
     // Blocks are sold by width in inches, and the engine names the unit that way.
     block_width: blockInches,
@@ -149,13 +144,48 @@ export function planEngineInput(
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
 
 /**
+ * The internal wall face the engine would count but nobody builds, in m².
+ *
+ * The engine prices the whole internal run at one height, the storey height
+ * times the number of storeys. A hand-drawn partition only stands to its own
+ * height (or its floor's ceiling), so everything above it is taken off; and
+ * every plain opening in it is taken off at its own height. Doors and windows
+ * are not here: they are in the opening schedule, which the engine deducts
+ * itself.
+ */
+export function partitionVoidAreaM2(
+  document: PresetDocument,
+  engineWallHeightM: number,
+): number {
+  if (!(engineWallHeightM > 0)) return 0;
+  const ceilingOf = new Map<number, number>();
+  for (const room of document.rooms) {
+    const floor = floorOf(room);
+    ceilingOf.set(floor, Math.max(ceilingOf.get(floor) ?? 0, room.ceilingM));
+  }
+  let area = 0;
+  for (const wall of document.partitions ?? []) {
+    const lengthM = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+    if (!(lengthM > 0)) continue;
+    const ceiling = ceilingOf.get(wall.floor ?? 0) ?? 3;
+    const ownHeightM = Math.min(
+      engineWallHeightM,
+      wall.heightMm && wall.heightMm > 0 ? wall.heightMm / 1000 : ceiling,
+    );
+    area += lengthM * (engineWallHeightM - ownHeightM);
+  }
+  area += plainOpeningDeduction(document).areaM2;
+  return round3(area);
+}
+
+/**
  * The run a part-height partition does not have.
  *
  * The engine builds every metre of internal run to the full floor-to-floor
  * height, so a 1.2 m screen wall in a 3 m storey was priced as 3 m of wall.
- * The run handed to the engine is shortened by the share of height the wall
- * does not have, which leaves its area (and so its blocks, mortar, plaster and
- * paint) at what is actually built.
+ * Kept as the equivalent run, for display and for the thickness adjustment;
+ * the engine itself now gets the unbuilt face as an area (see
+ * `partitionVoidAreaM2`), so the DPC and footings keep the full run.
  */
 export function partitionHeightDeduction(
   document: PresetDocument,
@@ -284,11 +314,11 @@ export function partitionThicknessNotes(document: PresetDocument): string[] {
  *
  * A plain opening is a way through with no leaf and no frame, so it is kept out
  * of the priced schedule rather than sold as a door. The wall it cuts is still
- * not built, so it has to come out of the wall area and out of the run the
- * engines turn into blocks and paint. Measured at the opening's own height, or
- * the full wall height where none was given, and reported as an equivalent run
- * at that floor's ceiling, which is the length of wall the same area would have
- * been.
+ * not built, so its area comes out of the wall area (here, and through
+ * `partitionVoidAreaM2` in the engine). The run is left whole: the DPC and
+ * footing carry on under it. Measured at the opening's own height, or the full
+ * wall height where none was given. `runM` is the same area as a length of wall
+ * at that floor's ceiling, for display only.
  */
 export function plainOpeningDeduction(document: PresetDocument): {
   areaM2: number;

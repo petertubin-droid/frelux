@@ -72,6 +72,10 @@ export interface RoomWall {
 
 const EPS = 0.001;
 const r3 = (value: number) => Math.round(value * 1000) / 1000;
+/** Float noise only: a turned room's sides are off the grid in its frame. */
+const r6 = (value: number) => Math.round(value * 1e6) / 1e6;
+/** A size, to the tenth of a millimetre a turned room is stored to. */
+const r4 = (value: number) => Math.round(value * 1e4) / 1e4;
 const span = (a1: number, a2: number, b1: number, b2: number) =>
   Math.min(a2, b2) - Math.max(a1, b1);
 
@@ -214,6 +218,11 @@ function applyMove(
   wall: RoomWall,
   delta: number,
 ): PresetDocument {
+  // Sizes change by exactly the step, and every room either side is then set
+  // against the same line. Moving each room's side on its own (and rounding
+  // each to the millimetre) let the two sides of a turned wall drift apart a
+  // fraction of a millimetre per nudge, until the wall was no longer found.
+  const line = wall.at + delta;
   const before = new Set(wall.before);
   const after = new Set(wall.after);
   const vertical = wall.axis === "vertical";
@@ -222,14 +231,18 @@ function applyMove(
     rooms: document.rooms.map((room) => {
       if (before.has(room.id)) {
         const next = vertical
-          ? { ...room, w: r3(room.w + delta) }
-          : { ...room, h: r3(room.h + delta) };
+          ? { ...room, w: r4(room.w + delta), x: r6(line - r4(room.w + delta)) }
+          : {
+              ...room,
+              h: r4(room.h + delta),
+              y: r6(line - r4(room.h + delta)),
+            };
         return fitOpeningsToRoom(next);
       }
       if (after.has(room.id)) {
         let next = vertical
-          ? { ...room, x: r3(room.x + delta), w: r3(room.w - delta) }
-          : { ...room, y: r3(room.y + delta), h: r3(room.h - delta) };
+          ? { ...room, x: r6(line), w: r4(room.w - delta) }
+          : { ...room, y: r6(line), h: r4(room.h - delta) };
         // Doors on the walls running across the move keep their place on the
         // plan; their offsets are measured from the corner that moved.
         next = shiftOpenings(
@@ -387,6 +400,27 @@ export function roomWallLabel(
 }
 
 /**
+ * Where a turned wall sits, said the way a person can read it: the depth of
+ * the first room before it, from that room's own far side to the wall. A
+ * turned wall's line is a coordinate in its tilted frame, which can be
+ * negative and means nothing on the plan. Null for a square wall, whose line
+ * is read straight off the plan.
+ */
+export function roomWallDepth(
+  document: PresetDocument,
+  wall: RoomWall,
+): { roomId: string; depthM: number } | null {
+  if (wall.frameDeg === 0 || wall.before.length === 0) return null;
+  const frame = inRoomFrame(document, wall.floor, wall.frameDeg);
+  const room = frame.document.rooms.find(
+    (entry) => entry.id === wall.before[0],
+  );
+  if (!room) return null;
+  const start = wall.axis === "vertical" ? room.x : room.y;
+  return { roomId: room.id, depthM: r4(wall.at - start) };
+}
+
+/**
  * Hang a door, window or opening in a room wall, centred on the shared span.
  * It belongs to the room on the west or north side, which is how a schedule
  * counts a door between two rooms: once.
@@ -515,7 +549,9 @@ function splitRoomInFrame(
   const vertical = axis === "vertical";
   const start = vertical ? room.x : room.y;
   const size = vertical ? room.w : room.h;
-  const cut = r3(snapSigned(at) - start);
+  // Snapped as a length from the room's own side, so a turned room, whose
+  // side is off the grid in its frame, divides at the length asked for.
+  const cut = r3(snapSigned(at - start));
   const min = minSideForRoom(room) - EPS;
   if (cut < min || size - cut < min) return { document, newRoomId: null };
 
@@ -550,15 +586,15 @@ function splitRoomInFrame(
         ...room,
         id,
         name: `${room.name} 2`,
-        x: r3(room.x + cut),
-        w: r3(size - cut),
+        x: r6(room.x + cut),
+        w: r4(size - cut),
       }
     : {
         ...room,
         id,
         name: `${room.name} 2`,
-        y: r3(room.y + cut),
-        h: r3(size - cut),
+        y: r6(room.y + cut),
+        h: r4(size - cut),
       };
 
   const along: OpeningWall[] = vertical ? ["north", "south"] : ["east", "west"];

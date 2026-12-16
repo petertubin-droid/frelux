@@ -2343,7 +2343,14 @@ function calcWalls(input: BuildToRoofInput): StageResult {
 
   const roofWall = roofWallArea(input);
   const externalGrossArea = perimeter * wallHeight + roofWall.area;
-  const internalGrossArea = input.internal_wall_length * wallHeight;
+  const internalRunArea = input.internal_wall_length * wallHeight;
+  // Face counted in the run but never built (low partitions, plain openings),
+  // never more than the run itself.
+  const internalVoidArea = Math.min(
+    internalRunArea,
+    Math.max(0, input.internal_wall_void_area ?? 0),
+  );
+  const internalGrossArea = internalRunArea - internalVoidArea;
 
   // A structural wall deducts an opening in full. Internal doors are in the
   // partitions; windows and entrance doors are in the external walls.
@@ -2404,8 +2411,19 @@ function calcWalls(input: BuildToRoofInput): StageResult {
   quantities.push(
     qtyLine(
       "Internal wall gross area",
-      "Internal wall length × Wall height × Floors",
-      { internal_length: input.internal_wall_length, wall_height: wallHeight },
+      internalVoidArea > 0
+        ? "Internal wall length × Wall height × Floors − Unbuilt internal wall face"
+        : "Internal wall length × Wall height × Floors",
+      internalVoidArea > 0
+        ? {
+            internal_length: input.internal_wall_length,
+            wall_height: wallHeight,
+            unbuilt_face: internalVoidArea,
+          }
+        : {
+            internal_length: input.internal_wall_length,
+            wall_height: wallHeight,
+          },
       internalGrossArea,
       "m²",
       0,
@@ -3589,6 +3607,11 @@ export function convertBuildToRoofUnits(
     width: o.width * factor,
     height: o.height * factor,
   }));
+  if (input.internal_wall_void_area !== undefined) {
+    // An area, so it scales by the square of the length factor.
+    converted.internal_wall_void_area =
+      input.internal_wall_void_area * factor * factor;
+  }
   converted.structural_members = (input.structural_members ?? []).map((m) => ({
     ...m,
     length: m.length * factor,
@@ -3679,6 +3702,8 @@ export function validateBuildToRoofInput(rawInput: BuildToRoofInput): string[] {
   num("Wall height per floor", input.floor_to_floor_height, 2, 8);
   num("Wall thickness", input.wall_thickness, 0.05, 0.6);
   nonNeg("Internal wall length", input.internal_wall_length);
+  if (input.internal_wall_void_area !== undefined)
+    nonNeg("Unbuilt internal wall face", input.internal_wall_void_area);
   if (input.internal_wall_length > 0)
     num("Internal wall thickness", input.internal_wall_thickness, 0.05, 0.6);
   // A zero here gives a quiet zero line, not an estimate, so it is refused.

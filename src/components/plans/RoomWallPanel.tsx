@@ -21,6 +21,7 @@ import {
   addOpeningToRoomWall,
   moveRoomWall,
   removeRoomWall,
+  roomWallDepth,
   roomWallLabel,
   roomWallLength,
   roomWallsOnFloor,
@@ -67,6 +68,12 @@ export function RoomWallPanel({
     [document, floor],
   );
   const selected = walls.find((wall) => wall.key === selectedKey) ?? null;
+  // A turned wall is placed by the depth of the room before it; its line in
+  // the tilted frame is not a distance anyone can measure on the plan.
+  const depth = selected ? roomWallDepth(document, selected) : null;
+  const depthRoom = depth
+    ? document.rooms.find((entry) => entry.id === depth.roomId)
+    : undefined;
   const room = document.rooms.find((entry) => entry.id === selectedRoomId);
 
   const divide = (axis: RoomWallAxis) => {
@@ -179,13 +186,18 @@ export function RoomWallPanel({
         <div className="mt-3 space-y-3 border-t border-border pt-3">
           <label className="block">
             <span className="text-xs uppercase tracking-wide text-muted-foreground">
-              {selected.axis === "vertical"
-                ? `Line, from the left (${u.long})`
-                : `Line, from the top (${u.long})`}
+              {depth
+                ? `Depth of ${depthRoom?.name ?? "room"}, to this wall (${u.long})`
+                : selected.axis === "vertical"
+                  ? `Line, from the left (${u.long})`
+                  : `Line, from the top (${u.long})`}
             </span>
             <DraftNumberField
               aria-label="Room wall position"
-              value={Math.round(u.toLong(selected.at) * 100) / 100}
+              value={
+                Math.round(u.toLong(depth ? depth.depthM : selected.at) * 100) /
+                100
+              }
               min={0}
               max={Math.ceil(u.toLong(200) * 100) / 100}
               step={u.longStep}
@@ -193,7 +205,13 @@ export function RoomWallPanel({
               onCommit={(typed) =>
                 commit(
                   (current) =>
-                    moveRoomWall(current, selected.key, u.fromLong(typed)),
+                    moveRoomWall(
+                      current,
+                      selected.key,
+                      depth
+                        ? selected.at - depth.depthM + u.fromLong(typed)
+                        : u.fromLong(typed),
+                    ),
                   "move room wall",
                 )
               }

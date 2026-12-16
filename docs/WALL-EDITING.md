@@ -125,6 +125,27 @@ runs along and slides it square to itself.
   `PlanStudio.room-walls.test.tsx`). The message cannot be rewritten without
   rewriting `main`, so the record is corrected here.
 
+## Closed 2026-12-16
+
+- **Substructure keeps the whole internal run.** Plain openings and low
+  partitions used to shorten `internal_wall_length`, which also shortened the
+  DPC and internal footings under them. The run is now passed whole, and the
+  face nobody builds goes to the engine as `internal_wall_void_area`
+  (`partitionVoidAreaM2` in `plan-costing.ts`), which comes off the internal
+  wall gross area only. It is clamped to the run, validated as non-negative and
+  scaled as an area in feet estimates. Covered by
+  `build-to-roof-internal-void.test.ts`, `plain-openings.test.ts` and
+  `partition-pricing.test.ts`.
+- **Turned rooms keep their shared wall.** The room frame no longer rounds to
+  the millimetre in and out, a slide sets both rooms against the same line, and
+  a turned room is reopened to 0.1 mm (including a negative corner) instead of
+  being snapped to the grid. Covered at nine angles for save and reopen, and
+  also for division, forty nudges out and back, and the minimum size
+  (`room-walls-turned-precision.test.ts`).
+- **The position field of a turned wall** shows the depth of the room before it
+  (`roomWallDepth`), not a frame coordinate that could be negative
+  (`RoomWallPanel.test.tsx`).
+
 ## Notes for whoever picks this up
 
 - The wall layer sits between the room fills and the furniture, so a bed drawn

@@ -131,6 +131,14 @@ export interface BuildToRoofInput {
   // Internal walls
   internal_wall_length: number; // total length of internal partition walls (m)
   internal_wall_thickness: number; // meters
+  /**
+   * Internal wall face that is counted in `internal_wall_length × height` but
+   * never built: a partition lower than the wall height above its own top, and
+   * the plain openings cut through internal walls. Area in the measurement
+   * unit squared. It reduces the internal wall area only; the run, and the DPC
+   * and footings under it, are unchanged.
+   */
+  internal_wall_void_area?: number;
 
   // Openings (doors/windows), used for wall deductions only
   openings: OpeningInput[];

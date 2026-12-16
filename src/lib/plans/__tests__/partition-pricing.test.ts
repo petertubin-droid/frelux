@@ -40,14 +40,15 @@ const withWall = (options: { heightMm?: number; thicknessMm?: number }) =>
   addWall(house(), { x: 5, y: 0 }, { x: 5, y: 8 }, options);
 
 describe("partition height", () => {
-  it("shortens the engine's run by the height a partition does not have", () => {
-    const full = planEngineInput(withWall({}), "NG").internal_wall_length;
-    const half = planEngineInput(
-      withWall({ heightMm: 1500 }),
-      "NG",
-    ).internal_wall_length;
-    // 8 m of wall at half the 3 m storey is 4 m of full-height wall.
-    expect(full - half).toBeCloseTo(4, 3);
+  it("takes the height a partition does not have off its face, not its run", () => {
+    const full = planEngineInput(withWall({}), "NG");
+    const half = planEngineInput(withWall({ heightMm: 1500 }), "NG");
+    // The footing and DPC still run the whole 8 m.
+    expect(half.internal_wall_length).toBe(full.internal_wall_length);
+    // 8 m of wall missing the top 1.5 m of a 3 m storey.
+    expect(
+      (half.internal_wall_void_area ?? 0) - (full.internal_wall_void_area ?? 0),
+    ).toBeCloseTo(8 * 1.5, 3);
   });
 
   it("prices a half-height partition below a full-height one", () => {

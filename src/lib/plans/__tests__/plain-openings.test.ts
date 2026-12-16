@@ -19,6 +19,7 @@ import {
   planEngineInput,
   plainOpeningDeduction,
 } from "../plan-costing";
+import { calculateBuildToRoof } from "@/lib/estimation/build-to-roof-engine";
 
 const room = (
   name: string,
@@ -105,7 +106,7 @@ describe("plain openings are deducted, not sold", () => {
     expect(plainOpeningDeduction(cut).areaM2).toBeCloseTo(2 * 1.0 * 2.1, 3);
   });
 
-  it("shortens the run the engine turns into blocks", () => {
+  it("takes the face out of the wall area, not the run under it", () => {
     const bare = withPartition();
     const before = planEngineInput(bare.document, "NG");
     const cut = addWallOpening(bare.document, bare.wall.id, {
@@ -115,9 +116,23 @@ describe("plain openings are deducted, not sold", () => {
       offsetMm: 1000,
     });
     const after = planEngineInput(cut, "NG");
+    // The DPC and footing carry on under a plain opening, so the run is whole.
+    expect(after.internal_wall_length).toBe(before.internal_wall_length);
     expect(
-      before.internal_wall_length - after.internal_wall_length,
-    ).toBeCloseTo((1.2 * 2.1) / 3, 3);
+      (after.internal_wall_void_area ?? 0) -
+        (before.internal_wall_void_area ?? 0),
+    ).toBeCloseTo(1.2 * 2.1, 3);
+    const quantity = (input: typeof before, label: string) =>
+      calculateBuildToRoof(input)
+        .stages.flatMap((stage) => stage.quantities)
+        .find((line) => line.label === label)?.base_quantity ?? NaN;
+    expect(
+      quantity(before, "Internal wall gross area") -
+        quantity(after, "Internal wall gross area"),
+    ).toBeCloseTo(1.2 * 2.1, 2);
+    for (const label of ["DPC length", "Internal wall footing concrete"]) {
+      expect(quantity(after, label)).toBeCloseTo(quantity(before, label), 6);
+    }
   });
 
   it("comes out of the wall area the sidebar prints", () => {

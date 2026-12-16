@@ -3186,6 +3186,23 @@ export function snapImported(value: number): number {
   return snapToGrid(value);
 }
 
+/** Where a stored room's box is read back to: the grid, unless it is turned. */
+function placeOnLoad(
+  entry: Partial<PresetRoom>,
+  key: "x" | "y" | "w" | "h",
+): number {
+  const value = entry[key] as number;
+  const rotationDeg = Number.isFinite(entry.rotationDeg)
+    ? (entry.rotationDeg as number)
+    : 0;
+  if (roomRotationDeg({ rotationDeg }) === 0) return snapImported(value);
+  if (!Number.isFinite(value)) return 0;
+  const rounded = Math.round(value * 10000) / 10000;
+  // A size cannot be negative; a turned room's corner can sit left of or above
+  // the origin.
+  return key === "w" || key === "h" ? Math.max(0, rounded) : rounded;
+}
+
 /** Parse a saved or imported preset, rejecting anything that is not one. */
 export function parsePreset(raw: string): PresetDocument | null {
   let parsed: unknown;
@@ -3238,8 +3255,8 @@ export function parsePreset(raw: string): PresetDocument | null {
     while (usedRoomIds.has(roomId)) roomId = nextRoomId();
     usedRoomIds.add(roomId);
     const size = {
-      w: snapImported(entry.w as number),
-      h: snapImported(entry.h as number),
+      w: placeOnLoad(entry, "w"),
+      h: placeOnLoad(entry, "h"),
     };
     const openings = parseOpenings(entry.openings)
       // A door or window has to be on its wall: one that starts before the
@@ -3265,8 +3282,11 @@ export function parsePreset(raw: string): PresetDocument | null {
       id: roomId,
       name: entry.name,
       spaceType: (entry.spaceType as SpaceType) ?? "other",
-      x: snapImported(entry.x as number),
-      y: snapImported(entry.y as number),
+      // A turned room keeps the place its edits gave it, to a tenth of a
+      // millimetre: snapping its box to the plan grid on load pulled divided
+      // turned rooms apart and lost the wall between them.
+      x: placeOnLoad(entry, "x"),
+      y: placeOnLoad(entry, "y"),
       w: size.w,
       h: size.h,
       ceilingM: Number.isFinite(entry.ceilingM)

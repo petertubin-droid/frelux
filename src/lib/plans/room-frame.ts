@@ -20,6 +20,19 @@ import {
 
 const EPS = 1e-6;
 const r3 = (value: number) => Math.round(value * 1000) / 1000;
+/**
+ * Inside a frame, coordinates are only cleaned of float noise. Rounding them to
+ * the millimetre on the way in and again on the way out moved a turned room's
+ * sides by up to a millimetre independently of each other, which was enough to
+ * lose the wall two turned rooms share.
+ */
+const clean = (value: number) => Math.round(value * 1e9) / 1e9;
+/**
+ * A turned room goes back to the drawing to a tenth of a millimetre: fine
+ * enough that rooms sharing a wall still meet, coarse enough to stay readable.
+ */
+export const TURNED_ROOM_PRECISION_M = 0.0001;
+const r4 = (value: number) => Math.round(value * 10000) / 10000;
 
 /** What a room looked like before it was expressed in a frame. */
 interface FrameRecord {
@@ -59,8 +72,8 @@ export function toFramePoint(
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
   return {
-    x: r3(point.x * cos - point.y * sin),
-    y: r3(point.x * sin + point.y * cos),
+    x: clean(point.x * cos - point.y * sin),
+    y: clean(point.x * sin + point.y * cos),
   };
 }
 
@@ -73,8 +86,8 @@ export function fromFramePoint(
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
   return {
-    x: r3(point.x * cos - point.y * sin),
-    y: r3(point.x * sin + point.y * cos),
+    x: clean(point.x * cos - point.y * sin),
+    y: clean(point.x * sin + point.y * cos),
   };
 }
 
@@ -103,8 +116,8 @@ export function inRoomFrame(
     if (!aligned) {
       return {
         ...room,
-        x: r3(framed.x - room.w / 2),
-        y: r3(framed.y - room.h / 2),
+        x: clean(framed.x - room.w / 2),
+        y: clean(framed.y - room.h / 2),
         rotationDeg: r3(delta),
       };
     }
@@ -112,10 +125,10 @@ export function inRoomFrame(
     const h = swapped ? room.w : room.h;
     return {
       ...room,
-      x: r3(framed.x - w / 2),
-      y: r3(framed.y - h / 2),
-      w: r3(w),
-      h: r3(h),
+      x: clean(framed.x - w / 2),
+      y: clean(framed.y - h / 2),
+      w: clean(w),
+      h: clean(h),
       rotationDeg: 0,
     };
   });
@@ -137,10 +150,10 @@ export function inRoomFrame(
       const h = swapped ? room.w : room.h;
       return {
         ...room,
-        x: r3(centre.x - w / 2),
-        y: r3(centre.y - h / 2),
-        w: r3(w),
-        h: r3(h),
+        x: r4(centre.x - w / 2),
+        y: r4(centre.y - h / 2),
+        w: r4(w),
+        h: r4(h),
         rotationDeg,
       };
     }),
