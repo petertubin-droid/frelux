@@ -186,3 +186,29 @@ describe("Concrete takeoff: what a visitor sees", () => {
     expect(card("Wet column volume")).toBe("0.270 m³");
   });
 });
+
+describe("Concrete takeoff: a free visitor", () => {
+  afterEach(() => resetEntitlement());
+
+  it("sees the preview lines and the plan panel, with no PDF export", () => {
+    publishEntitlement({ isPaid: false, isAdmin: false });
+    renderCalculator();
+    slab();
+    calculate();
+    expect(screen.getAllByText("What stays free").length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("button", { name: /Export quote \(PDF\)/ }),
+    ).toBeNull();
+  });
+
+  it("gets the PDF export on a plan", () => {
+    publishEntitlement({ isPaid: true, isAdmin: false });
+    renderCalculator();
+    slab();
+    calculate();
+    expect(screen.queryByText("What stays free")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /Export quote \(PDF\)/ }),
+    ).toBeInTheDocument();
+  });
+});
