@@ -26,11 +26,22 @@ ScreedingCostEstimator, TemporaryWorks, TileCalculator, TileCostEstimator.
 
 | Batch | Pages | Commit |
 | --- | --- | --- |
-| 1 | SteelBeamEstimator (5 tests) | this commit |
+| 1 | SteelBeamEstimator (5 tests) | 2de91ae3 |
+| 2 | RetainingWallEstimator (4 tests); shared `specialty-shell-helpers.ts` (billQty, calculate, useUnit) | this commit |
 
-## To do (54 pages, smallest first is cheapest)
+## Priority: calculator pages whose current tests never interact (0 clicks/changes)
+ConduitWiringEstimator, ConfigurableFinishCalculator, DefsCalculator,
+EifsWallEstimator, FinishEstimator, FoundationEstimator, GeneratorEstimator,
+GlobalSiteSafetyEstimator, IcfWallEstimator, IncreteFlooringEstimator,
+PopCeilingCalculator, RenovationEstimator, TallBuildingCalculator,
+TyroleneEstimator, UsFramingTakeoff, WaterTowerEstimator,
+WaterproofingEstimator. Then 1–2 interactions: CostEstimator,
+FoundationCalculator, ImageEstimator, BlueprintTakeoff, GermanFloorCalculator,
+SoffitGutterEstimator, SteelFramingCalculator, TimberFrameEstimator.
+
+## Full to-do list (pages without a __behavior__ file)
 SoffitGutterEstimator, DeckingTakeoff, ExternalScaffoldingEstimator,
-LabourEstimator, RetainingWallEstimator, SmartCalculator,
+LabourEstimator, SmartCalculator,
 ConversationalEstimator, ParapetFasciaCalculator, MarginCalculator,
 DefsCalculator, TimberFrameEstimator, UsFramingTakeoff, FlooringEstimator,
 GermanFloorCalculator, GlobalSiteSafetyEstimator, GeneratorEstimator,
