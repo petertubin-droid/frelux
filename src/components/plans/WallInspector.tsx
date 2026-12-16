@@ -11,7 +11,7 @@
  * panel keeps no copy of the drawing: it reads the document it is given and
  * reports what the person asked for.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   AppWindow,
   DoorOpen,
@@ -148,6 +148,9 @@ export function WallInspector({
         (wall) => wall.id !== selected.id && wallsInLine(selected, wall),
       ) ?? null)
     : null;
+  // What the last join did, so a dropped opening is said out loud rather than
+  // disappearing when the walls become one.
+  const [joinNote, setJoinNote] = useState<string | null>(null);
   const thicknessM = selected ? wallThicknessM(document, selected) : 0;
   const openings = selected?.openings ?? [];
   const maxOpening = selected ? maxOpeningWidthMm(selected) : 0;
@@ -586,15 +589,35 @@ export function WallInspector({
                 // Only the selected wall's own run: selecting one screen does
                 // not authorise joining every pair on the floor.
                 const id = selected.id;
+                const report = joinWallWithNeighbours(document, id);
                 commit(
                   (current) => joinWallWithNeighbours(current, id).document,
                   "join walls",
+                );
+                const walls = report.joined.length + 1;
+                const dropped = report.joined.reduce(
+                  (total, join) => total + (join.droppedOpenings ?? 0),
+                  0,
+                );
+                setJoinNote(
+                  report.joined.length === 0
+                    ? "No wall in line could be joined."
+                    : `Joined ${walls} walls into one.` +
+                        (dropped > 0
+                          ? ` ${dropped} opening${dropped === 1 ? "" : "s"} did not fit on the joined wall and ${dropped === 1 ? "was" : "were"} dropped.`
+                          : ""),
                 );
               }}
             >
               <Link2 className="h-3.5 w-3.5" aria-hidden />
               Join walls in line
             </button>
+          ) : null}
+
+          {joinNote ? (
+            <p role="status" className="text-xs text-muted-foreground">
+              {joinNote}
+            </p>
           ) : null}
 
           <button

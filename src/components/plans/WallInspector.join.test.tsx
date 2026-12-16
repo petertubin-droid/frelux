@@ -118,4 +118,38 @@ describe("WallInspector join", () => {
     expect(next.partitions).toHaveLength(1);
     expect(wallLengthMm(next.partitions![0])).toBe(4000);
   });
+
+  it("says how many walls it joined", () => {
+    renderInspector(
+      plan([wall(), wall({ id: "wall-2", x1: 2, x2: 4 })]),
+      "wall-1",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /join the walls that sit in line/i }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(/joined 2 walls/i);
+  });
+
+  it("says so when an opening does not fit on the joined wall", () => {
+    // Two 1.5 m walls make a 3 m run; a 2.95 m door cannot keep a nib at each
+    // end, so it is dropped and the draughtsman is told.
+    renderInspector(
+      plan([
+        wall({ id: "wall-1", x1: 0, x2: 1.5 }),
+        wall({
+          id: "wall-2",
+          x1: 1.5,
+          x2: 3,
+          openings: [
+            { id: "op-1", category: "door", widthMm: 2950, offsetMm: 0 },
+          ],
+        }),
+      ]),
+      "wall-1",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /join the walls that sit in line/i }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(/dropped/i);
+  });
 });
