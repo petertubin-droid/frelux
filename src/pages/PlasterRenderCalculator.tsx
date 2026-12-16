@@ -227,6 +227,9 @@ export default function PlasterRenderCalculator() {
     setGrainMm(2);
     setTexturedCoatMm("4");
     setOpeningAreaM2("0");
+    // The rows feed the openings figure, so they go too, or the next row
+    // added would bring the cleared ones back into the deduction.
+    setOpeningRows([]);
     setCornerM("0");
     setPerimeterM("0");
     setWastePercent("10");
