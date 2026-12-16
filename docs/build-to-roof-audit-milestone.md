@@ -1,6 +1,6 @@
 # Build-to-Roof audit milestone (55-point review)
 
-Last updated after batch 4. Continue from here; do not redo items marked done.
+Last updated after batch 5. Continue from here; do not redo items marked done.
 
 ## Done, with tests
 
@@ -22,6 +22,11 @@ Last updated after batch 4. Continue from here; do not redo items marked done.
   jumping to and focusing the chosen one (`PhaseSectionNav`); price-field comments no longer
   say ₦ for every market. Tests: `audit-ui` section-nav test.
 
+- Batch 5 (#55, stage 1): result view moved to `src/components/build-to-roof/EstimateResult.tsx`
+  and form parts (`Field`, `SelectField`, `SectionCard`, `PhaseSectionNav`, `priceFieldProps`) to
+  `src/components/build-to-roof/fields.tsx`. Main screen is ~3.6K lines, down from ~4.7K.
+  No behaviour change; premium-access test now points at the result view that holds the gate.
+
 ## Checked and left as is
 
 - Flat roof is priced as timber joists with sheeting; the engine states it is not a concrete
@@ -31,9 +36,10 @@ Last updated after batch 4. Continue from here; do not redo items marked done.
 
 ## Open
 
-- #55 `BuildToRoofEstimator.tsx` (~4.6K lines) is monolithic and re-renders on every input.
-  Needs a staged split (phase components, memoised result view) with the existing screen tests
-  as the safety net. Not started.
+- #55 stage 2: split each phase (Envelope, Assemblies, Rates) into its own component and
+  memoise them so typing in one phase does not re-render the others. The phases share a lot
+  of state through closures, so pass `input`/`update` explicitly and keep the screen tests
+  as the safety net.
 
 ## Rules for whoever continues
 

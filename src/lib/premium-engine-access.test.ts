@@ -110,7 +110,8 @@ describe("registry matches the app", () => {
       "src/pages/ReinforcementEstimator.tsx",
       "src/pages/EarthworksEstimator.tsx",
       "src/pages/RoofFramingEstimator.tsx",
-      "src/pages/BuildToRoofEstimator.tsx",
+      // Build-to-Roof gates export in its result view.
+      "src/components/build-to-roof/EstimateResult.tsx",
       "src/pages/StandaloneTakeoffPage.tsx",
     ];
     for (const file of wired) {
