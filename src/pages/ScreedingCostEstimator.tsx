@@ -113,7 +113,9 @@ export default function ScreedingCostEstimator({
 }: { embedded?: boolean } = {}) {
   const resetInputs = () => {
     setNetArea(0);
-    setSelectedSystem(null);
+    // Back to the system the page opens on. Clearing it left nothing
+    // selected, so the next area typed after Start over priced nothing.
+    setSelectedSystem(puttyConfig ? "putty" : null);
     setCoats(null);
     setResult(null);
   };
@@ -128,8 +130,7 @@ export default function ScreedingCostEstimator({
   useSeo(
     !embedded
       ? {
-          title:
-            "Wall Screeding Cost Calculator: Cost per Square Metre",
+          title: "Wall Screeding Cost Calculator: Cost per Square Metre",
           description:
             "Estimate wall screeding costs with Putty or White Cement + Screeding Paint. Configurable coverage, coats, waste, labour, and material pricing.",
           canonicalPath: "/screeding-cost-estimator",
