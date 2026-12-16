@@ -222,7 +222,8 @@ export default function EarthworksEstimator() {
                   {t("Survey cross-sections")}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Chainage in metres; section areas in square metres.
+                  {/* The page opens in feet; this follows the unit toggles. */}
+                  {`Chainage in ${chainageLabel}; section areas in ${areaLabel}.`}
                 </p>
               </div>
               <button
