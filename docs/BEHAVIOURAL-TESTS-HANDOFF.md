@@ -27,7 +27,8 @@ ScreedingCostEstimator, TemporaryWorks, TileCalculator, TileCostEstimator.
 | Batch | Pages | Commit |
 | --- | --- | --- |
 | 1 | SteelBeamEstimator (5 tests) | 2de91ae3 |
-| 2 | RetainingWallEstimator (4 tests); shared `specialty-shell-helpers.ts` (billQty, calculate, useUnit) | this commit |
+| 2 | RetainingWallEstimator (4 tests); shared `specialty-shell-helpers.ts` (billQty, calculate, useUnit) | 4e3ccd88 |
+| 3 | SoffitGutterEstimator (5 tests: metres, footprint band, feet, PVC, blank) | this commit |
 
 ## Priority: calculator pages whose current tests never interact (0 clicks/changes)
 ConduitWiringEstimator, ConfigurableFinishCalculator, DefsCalculator,
@@ -40,7 +41,9 @@ FoundationCalculator, ImageEstimator, BlueprintTakeoff, GermanFloorCalculator,
 SoffitGutterEstimator, SteelFramingCalculator, TimberFrameEstimator.
 
 ## Full to-do list (pages without a __behavior__ file)
-SoffitGutterEstimator, DeckingTakeoff, ExternalScaffoldingEstimator,
+Next easiest shell pages: ExternalScaffoldingEstimator (338 lines),
+ParapetFasciaCalculator (444), FlooringEstimator (706).
+DeckingTakeoff, ExternalScaffoldingEstimator,
 LabourEstimator, SmartCalculator,
 ConversationalEstimator, ParapetFasciaCalculator, MarginCalculator,
 DefsCalculator, TimberFrameEstimator, UsFramingTakeoff, FlooringEstimator,
