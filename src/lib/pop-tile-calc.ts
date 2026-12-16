@@ -506,8 +506,17 @@ export function calculateTile(
     }
   }
 
+  // A blank price or coverage reaches here as null and turns its line into
+  // NaN, which used to wipe out the whole total (shown as 0) even with the
+  // tiles priced. An unpriced line is excluded, as the warnings above say.
+  const priced = (v: number) => (Number.isFinite(v) ? v : 0);
   const materialCost =
-    tileCost + adhesiveCost + cementCost + sandCost + groutCost + spacerCost;
+    priced(tileCost) +
+    priced(adhesiveCost) +
+    priced(cementCost) +
+    priced(sandCost) +
+    priced(groutCost) +
+    priced(spacerCost);
   const labourCost = 0; // Labour not included, negotiated separately
   const grandTotal = materialCost;
 
