@@ -287,6 +287,11 @@ export default function StandaloneTakeoffPage({
     elementDepth: "0.2",
     scaffoldLength: "12",
     scaffoldHeight: "6",
+    // Formwork keeps its own allowance: "waste" is the masonry and paving
+    // cutting allowance, and the admin formwork default used to land there
+    // while the formwork takeoff ignored it and always used 10 %.
+    formworkWaste: "10",
+    formworkReuseCycles: "1",
     occupants: "4",
     dailyFlow: "120",
     retentionDays: "2",
@@ -512,10 +517,18 @@ export default function StandaloneTakeoffPage({
                     },
                     {
                       rules: takeoffRules,
-                      field: "waste",
+                      field: "formworkWaste",
                       key: "default_formwork_waste_pct",
                       fallback: 10,
                       min: 0,
+                      max: 50,
+                    },
+                    {
+                      rules: takeoffRules,
+                      field: "formworkReuseCycles",
+                      key: "default_formwork_reuse_cycles",
+                      fallback: 1,
+                      min: 1,
                       max: 50,
                     },
                   ]
@@ -992,6 +1005,8 @@ export default function StandaloneTakeoffPage({
               depthOrHeightM: number("elementDepth"),
             },
           ],
+          formworkWastePercent: number("formworkWaste", 10),
+          formworkReuseCycles: number("formworkReuseCycles", 1),
           scaffoldRunLengthM: number("scaffoldLength"),
           scaffoldWorkingHeightM: number("scaffoldHeight"),
         });
@@ -1031,6 +1046,8 @@ export default function StandaloneTakeoffPage({
           "elementDepth",
           "scaffoldLength",
           "scaffoldHeight",
+          "formworkWaste",
+          "formworkReuseCycles",
         ],
         insulation: ["area", "thickness", "layers", "packCoverage", "waste"],
         demolition: [
@@ -1464,7 +1481,11 @@ export default function StandaloneTakeoffPage({
                     {field("fall", "Specified fall", "mm/m")}{" "}
                     {field("trenchWidth", "Trench width")}{" "}
                     {field("trenchDepth", "Trench depth")}{" "}
-                    {field("pipeBeddingDepth", "Bedding depth under pipe", "mm")}{" "}
+                    {field(
+                      "pipeBeddingDepth",
+                      "Bedding depth under pipe",
+                      "mm",
+                    )}{" "}
                     {field("pipeBeddingWaste", "Bedding waste", "%")}
                   </>
                 )}
@@ -1505,7 +1526,14 @@ export default function StandaloneTakeoffPage({
                     {field("elementWidth", "Slab width")}{" "}
                     {field("elementDepth", "Slab thickness")}{" "}
                     {field("scaffoldLength", "Scaffold run")}{" "}
-                    {field("scaffoldHeight", "Working height")}
+                    {field("scaffoldHeight", "Working height")}{" "}
+                    {field("formworkWaste", "Formwork cutting allowance", "%")}{" "}
+                    {field(
+                      "formworkReuseCycles",
+                      "Formwork reuse cycles",
+                      "uses",
+                      1,
+                    )}
                   </>
                 )}
                 {engine === "insulation" && (
