@@ -237,6 +237,9 @@ export default function ReinforcementEstimator() {
       len_16mm_m: run(lens.len_16mm_m),
       len_20mm_m: run(lens.len_20mm_m),
       len_25mm_m: run(lens.len_25mm_m),
+      // The market sets the stock length the merchant sells (12 m, 20 ft,
+      // 6 m), which decides how many bars the visitor buys.
+      marketCode,
       labour: {
         mode: labourMode,
         per_tonne_rate:
@@ -244,7 +247,7 @@ export default function ReinforcementEstimator() {
         lump_sum: labourMode === "lump_sum" ? Number(labourRate) || null : null,
       },
     };
-  }, [lens, labourMode, labourRate, toMetres]);
+  }, [lens, labourMode, labourRate, toMetres, marketCode]);
 
   const run = useCallback(() => {
     const res = calculateReinforcement(input, rules, priceMap);
