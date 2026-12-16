@@ -15,6 +15,7 @@ import { useMemo } from "react";
 import {
   AppWindow,
   DoorOpen,
+  Link2,
   PenLine,
   Plus,
   RotateCcw,
@@ -42,6 +43,8 @@ import {
   setWallLength,
   setWallOpeningWidth,
   setWallThickness,
+  joinWallsInLine,
+  wallsInLine,
   wallAngleDeg,
   wallLengthMm,
   wallThicknessM,
@@ -137,6 +140,14 @@ export function WallInspector({
   );
   const walls = useMemo(() => wallsOnFloor(document, floor), [document, floor]);
   const selected = walls.find((wall) => wall.id === selectedWallId) ?? null;
+  // A wall drawn in two passes, or a nib that ends where a longer screen
+  // begins, is one wall to the person building it. The inspector offers the
+  // join only when there is a wall in line to join with.
+  const inLinePartner = selected
+    ? (walls.find(
+        (wall) => wall.id !== selected.id && wallsInLine(selected, wall),
+      ) ?? null)
+    : null;
   const thicknessM = selected ? wallThicknessM(document, selected) : 0;
   const openings = selected?.openings ?? [];
   const maxOpening = selected ? maxOpeningWidthMm(selected) : 0;
@@ -565,6 +576,20 @@ export function WallInspector({
               </ul>
             )}
           </div>
+
+          {inLinePartner ? (
+            <button
+              type="button"
+              aria-label="Join the walls that sit in line"
+              className={`${smallButton} border-primary/40 text-primary hover:bg-primary/10`}
+              onClick={() => {
+                commit((current) => joinWallsInLine(current).document, "join walls");
+              }}
+            >
+              <Link2 className="h-3.5 w-3.5" aria-hidden />
+              Join walls in line
+            </button>
+          ) : null}
 
           <button
             type="button"

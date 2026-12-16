@@ -1015,3 +1015,236 @@ export function pointAlongWall(wall: PresetWall, t: number): Point {
     y: round3(wall.y1 + (wall.y2 - wall.y1) * t),
   };
 }
+
+/* ------------------------------------------------------------------------- *
+ * Two walls that sit in line are one wall.
+ *
+ * A draughtsman draws a screen in two passes: the first half, then the second,
+ * or a nib that ends where a longer screen begins. To the person building it
+ * that is one wall, with one thickness, one finish and one line in the
+ * schedule, so the drawing is allowed to say so. The join keeps every opening
+ * where it sits on the finished run, and refuses rather than guesses when the
+ * two walls are not the same wall: a different thickness, a different height, a
+ * gap between them, or a run past the length a single wall may be.
+ * ------------------------------------------------------------------------- */
+
+/** How close two ends must be to count as touching, in metres. */
+export const WALL_JOIN_TOLERANCE_M = 0.001;
+
+export interface WallJoin {
+  /** The wall that survived, carrying the merged run. */
+  keptId: string;
+  /** The wall that was folded into it. */
+  absorbedId: string;
+  lengthMm: number;
+}
+
+export interface WallJoinRefusal {
+  wallIds: [string, string];
+  reason: string;
+}
+
+export interface WallJoinResult {
+  document: PresetDocument;
+  joined: WallJoin[];
+  refused: WallJoinRefusal[];
+}
+
+/** The unit direction of a wall, and its length. */
+function wallVector(wall: PresetWall): { ux: number; uy: number; length: number } {
+  const dx = wall.x2 - wall.x1;
+  const dy = wall.y2 - wall.y1;
+  const length = Math.hypot(dx, dy);
+  if (length < EPS) return { ux: 0, uy: 0, length: 0 };
+  return { ux: dx / length, uy: dy / length, length };
+}
+
+/**
+ * Whether two walls lie on one line and meet, so they are one wall.
+ *
+ * Same floor, same line within a millimetre, and their runs touching or
+ * overlapping. A gap, a parallel offset, or a turn all answer no.
+ */
+export function wallsInLine(a: PresetWall, b: PresetWall): boolean {
+  if ((a.floor ?? 0) !== (b.floor ?? 0)) return false;
+  const first = wallVector(a);
+  const second = wallVector(b);
+  if (first.length < EPS || second.length < EPS) return false;
+  // Parallel to within a tenth of a degree, in both directions.
+  const cross = Math.abs(first.ux * second.uy - first.uy * second.ux);
+  if (cross > 0.0017) return false;
+  // The second wall's ends must sit on the first wall's line.
+  for (const point of [
+    { x: b.x1, y: b.y1 },
+    { x: b.x2, y: b.y2 },
+  ]) {
+    const dx = point.x - a.x1;
+    const dy = point.y - a.y1;
+    const across = Math.abs(dx * first.uy - dy * first.ux);
+    if (across > WALL_JOIN_TOLERANCE_M) return false;
+  }
+  // And their runs must meet: overlapping, or touching end to end.
+  const along = (point: { x: number; y: number }) =>
+    (point.x - a.x1) * first.ux + (point.y - a.y1) * first.uy;
+  const aFrom = 0;
+  const aTo = first.length;
+  const bFrom = Math.min(along({ x: b.x1, y: b.y1 }), along({ x: b.x2, y: b.y2 }));
+  const bTo = Math.max(along({ x: b.x1, y: b.y1 }), along({ x: b.x2, y: b.y2 }));
+  const gap = Math.max(aFrom, bFrom) - Math.min(aTo, bTo);
+  return gap <= WALL_JOIN_TOLERANCE_M;
+}
+
+/**
+ * The one wall two in-line walls make, or null when they cannot be one wall.
+ *
+ * Openings keep their place on the finished run, measured from its start, so a
+ * door does not move when the halves are joined.
+ */
+export function mergeWallsInLine(
+  a: PresetWall,
+  b: PresetWall,
+): PresetWall | null {
+  if (!wallsInLine(a, b)) return null;
+  const axis = wallVector(a);
+  const along = (point: { x: number; y: number }) =>
+    (point.x - a.x1) * axis.ux + (point.y - a.y1) * axis.uy;
+  const projections = [
+    along({ x: a.x1, y: a.y1 }),
+    along({ x: a.x2, y: a.y2 }),
+    along({ x: b.x1, y: b.y1 }),
+    along({ x: b.x2, y: b.y2 }),
+  ];
+  const from = Math.min(...projections);
+  const to = Math.max(...projections);
+  const lengthM = to - from;
+  if (lengthM <= WALL_JOIN_TOLERANCE_M) return null;
+  if (lengthM > WALL_MAX_LENGTH_M + EPS) return null;
+
+  const start = {
+    x: round3(a.x1 + axis.ux * from),
+    y: round3(a.y1 + axis.uy * from),
+  };
+  const end = {
+    x: round3(a.x1 + axis.ux * to),
+    y: round3(a.y1 + axis.uy * to),
+  };
+
+  const lengthMm = roundMm(lengthM * 1000);
+  const openings: PresetWallOpening[] = [];
+  for (const wall of [a, b]) {
+    for (const opening of wall.openings ?? []) {
+      const base = along({ x: wall.x1, y: wall.y1 }) - from;
+      // The opening's near edge, measured along the finished run.
+      const offsetMm = roundMm(base * 1000 + opening.offsetMm);
+      const widthMm = Math.max(WALL_OPENING_MIN_MM, roundMm(opening.widthMm));
+      const kept: PresetWallOpening = {
+        ...opening,
+        widthMm,
+        offsetMm: Math.max(
+          0,
+          Math.min(offsetMm, lengthMm - widthMm - WALL_OPENING_NIB_MM),
+        ),
+      };
+      const clashes = openings.some((other) => openingsOverlap(other, kept));
+      if (!clashes) openings.push(kept);
+    }
+  }
+
+  return {
+    id: a.id,
+    x1: start.x,
+    y1: start.y,
+    x2: end.x,
+    y2: end.y,
+    ...(a.thicknessMm !== undefined ? { thicknessMm: a.thicknessMm } : {}),
+    ...(a.heightMm !== undefined ? { heightMm: a.heightMm } : {}),
+    ...((a.floor ?? 0) !== 0 ? { floor: a.floor } : {}),
+    ...(a.note ?? b.note ? { note: a.note ?? b.note } : {}),
+    ...(openings.length > 0 ? { openings } : {}),
+  };
+}
+
+/**
+ * Join every pair of partition walls that sit in line, and report what was
+ * joined and what was left alone.
+ *
+ * The run is repeated until nothing else joins, so three walls in line become
+ * one. A pair that cannot be one wall is reported with the reason instead of
+ * being forced, because a refusal a draughtsman can read is worth more than a
+ * wall that quietly changed thickness.
+ */
+export function joinWallsInLine(document: PresetDocument): WallJoinResult {
+  let current = document;
+  const joined: WallJoin[] = [];
+  const refused: WallJoinRefusal[] = [];
+  const seenRefusals = new Set<string>();
+
+  for (let pass = 0; pass < 20; pass += 1) {
+    const walls = current.partitions ?? [];
+    let mergedThisPass = false;
+
+    for (let i = 0; i < walls.length && !mergedThisPass; i += 1) {
+      for (let j = i + 1; j < walls.length && !mergedThisPass; j += 1) {
+        const a = walls[i];
+        const b = walls[j];
+        if (!wallsInLine(a, b)) continue;
+
+        const refusalKey = `${a.id}|${b.id}`;
+        const thicknessA = wallThicknessM(current, a);
+        const thicknessB = wallThicknessM(current, b);
+        if (Math.abs(thicknessA - thicknessB) > EPS) {
+          if (!seenRefusals.has(refusalKey)) {
+            seenRefusals.add(refusalKey);
+            refused.push({
+              wallIds: [a.id, b.id],
+              reason: "The two walls are built at different thicknesses.",
+            });
+          }
+          continue;
+        }
+        const heightA = a.heightMm ?? null;
+        const heightB = b.heightMm ?? null;
+        if (heightA !== heightB) {
+          if (!seenRefusals.has(refusalKey)) {
+            seenRefusals.add(refusalKey);
+            refused.push({
+              wallIds: [a.id, b.id],
+              reason: "The two walls are built to different heights.",
+            });
+          }
+          continue;
+        }
+
+        const merged = mergeWallsInLine(a, b);
+        if (!merged) {
+          if (!seenRefusals.has(refusalKey)) {
+            seenRefusals.add(refusalKey);
+            refused.push({
+              wallIds: [a.id, b.id],
+              reason: `The joined wall would be longer than ${WALL_MAX_LENGTH_M} m.`,
+            });
+          }
+          continue;
+        }
+
+        current = {
+          ...current,
+          partitions: [
+            ...walls.filter((wall) => wall.id !== a.id && wall.id !== b.id),
+            merged,
+          ],
+        };
+        joined.push({
+          keptId: merged.id,
+          absorbedId: b.id,
+          lengthMm: wallLengthMm(merged),
+        });
+        mergedThisPass = true;
+      }
+    }
+
+    if (!mergedThisPass) break;
+  }
+
+  return { document: current, joined, refused };
+}
