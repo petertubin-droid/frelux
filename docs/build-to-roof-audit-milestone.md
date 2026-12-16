@@ -1,6 +1,6 @@
 # Build-to-Roof audit milestone (55-point review)
 
-Last updated after batch 3. Continue from here; do not redo items marked done.
+Last updated after batch 4. Continue from here; do not redo items marked done.
 
 ## Done, with tests
 
@@ -18,6 +18,10 @@ Last updated after batch 3. Continue from here; do not redo items marked done.
   verified) instead of Nigerian inches; #45 an emptied number box says which value the estimate
   still uses and restores it on blur. Tests: `local-price.test.tsx`, `audit-ui`.
 
+- Batch 4: #44 long phases get an "On this step" bar listing the section cards actually shown,
+  jumping to and focusing the chosen one (`PhaseSectionNav`); price-field comments no longer
+  say ₦ for every market. Tests: `audit-ui` section-nav test.
+
 ## Checked and left as is
 
 - Flat roof is priced as timber joists with sheeting; the engine states it is not a concrete
@@ -27,12 +31,9 @@ Last updated after batch 3. Continue from here; do not redo items marked done.
 
 ## Open
 
-- #44 long phases need in-phase section links or sub-steps.
 - #55 `BuildToRoofEstimator.tsx` (~4.6K lines) is monolithic and re-renders on every input.
   Needs a staged split (phase components, memoised result view) with the existing screen tests
   as the safety net. Not started.
-- Comments in `src/types/build-to-roof.ts` price fields still say "₦ per ..."; values are
-  market-currency. Cosmetic.
 
 ## Rules for whoever continues
 

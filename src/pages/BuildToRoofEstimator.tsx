@@ -434,8 +434,10 @@ function SectionCard({
   className?: string;
 }) {
   return (
-    <div
-      className={`rounded-2xl border border-border bg-card shadow-card p-4 sm:p-6 transition-shadow duration-300 hover:shadow-card-hover ${className}`}
+    <section
+      data-btr-section={title}
+      aria-label={title}
+      className={`scroll-mt-24 rounded-2xl border border-border bg-card shadow-card p-4 sm:p-6 transition-shadow duration-300 hover:shadow-card-hover ${className}`}
     >
       <div className="flex items-center gap-2.5 mb-4 sm:mb-5">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary/15 to-primary/5 ring-1 ring-brand-purple/10">
@@ -446,7 +448,79 @@ function SectionCard({
         </h3>
       </div>
       {children}
-    </div>
+    </section>
+  );
+}
+
+/**
+ * "On this step" links for long phases. It reads the section cards the phase
+ * actually rendered, so conditional sections only appear when they are shown.
+ */
+function PhaseSectionNav({
+  containerRef,
+  phase,
+}: {
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  phase: number;
+}) {
+  const [sections, setSections] = useState<string[]>([]);
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root) return;
+    const read = () =>
+      setSections(
+        Array.from(root.querySelectorAll<HTMLElement>("[data-btr-section]"))
+          .map((el) => el.dataset.btrSection ?? "")
+          .filter(Boolean),
+      );
+    read();
+    if (typeof MutationObserver === "undefined") return;
+    const obs = new MutationObserver(read);
+    obs.observe(root, { childList: true, subtree: true });
+    return () => obs.disconnect();
+  }, [containerRef, phase]);
+
+  if (sections.length < 3) return null;
+  const jump = (title: string) => {
+    const el = Array.from(
+      containerRef.current?.querySelectorAll<HTMLElement>(
+        "[data-btr-section]",
+      ) ?? [],
+    ).find((node) => node.dataset.btrSection === title);
+    if (!el) return;
+    const reduce =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView?.({
+      behavior: reduce ? "auto" : "smooth",
+      block: "start",
+    });
+    const heading = el.querySelector<HTMLElement>("h3");
+    if (heading) {
+      heading.setAttribute("tabindex", "-1");
+      heading.focus({ preventScroll: true });
+    }
+  };
+  return (
+    <nav
+      aria-label="Sections in this step"
+      data-testid="btr-section-nav"
+      className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-muted/40 p-2.5"
+    >
+      <span className="px-1 text-xs font-medium text-muted-foreground">
+        On this step:
+      </span>
+      {sections.map((title) => (
+        <button
+          key={title}
+          type="button"
+          onClick={() => jump(title)}
+          className="rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-brand-purple/40 hover:bg-primary/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-purple/30"
+        >
+          {title}
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -743,6 +817,7 @@ export default function BuildToRoofEstimator({
   // another market's estimate; unpriced items show "enter your local price".
   const [missingLocalPrices, setMissingLocalPrices] = useState<string[]>([]);
   const [marketBlockNote, setMarketBlockNote] = useState<string | null>(null);
+  const phaseBodyRef = useRef<HTMLDivElement | null>(null);
   // The market's own verified masonry sizes, for the block tip. Null means
   // the market has no verified table (Nigeria uses its own fixed tip).
   const [marketUnitSizes, setMarketUnitSizes] = useState<string[] | null>(null);
@@ -1446,7 +1521,12 @@ export default function BuildToRoofEstimator({
               />
             ) : (
               <>
-                <div key={phase} className="animate-step-slide-in space-y-6">
+                <div
+                  key={phase}
+                  ref={phaseBodyRef}
+                  className="animate-step-slide-in space-y-6"
+                >
+                  <PhaseSectionNav containerRef={phaseBodyRef} phase={phase} />
                   {/* Phase 1: Building Footprint & Envelope */}
                   {phase === 1 && (
                     <div className="space-y-6">

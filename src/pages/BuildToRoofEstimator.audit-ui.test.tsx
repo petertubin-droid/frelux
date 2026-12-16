@@ -185,4 +185,37 @@ describe("Build-to-Roof screen audit fixes", () => {
     fireEvent.blur(box);
     expect(box.value).toBe("1");
   });
+
+  it("lists the sections of a long step and jumps to the one chosen", async () => {
+    const scrolled: string[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push((this as HTMLElement).dataset.btrSection ?? "");
+    };
+    try {
+      renderPage();
+      fireEvent.click(screen.getByRole("button", { name: /Assemblies/i }));
+      const nav = await screen.findByTestId("btr-section-nav");
+      const links = Array.from(nav.querySelectorAll("button")).map(
+        (b) => b.textContent,
+      );
+      expect(links).toEqual(
+        expect.arrayContaining([
+          "Foundation Details",
+          "Block Specification",
+          "Concrete Mix Ratio",
+          "Roof Configuration",
+        ]),
+      );
+      fireEvent.click(
+        Array.from(nav.querySelectorAll("button")).find(
+          (b) => b.textContent === "Roof Configuration",
+        )!,
+      );
+      expect(scrolled).toEqual(["Roof Configuration"]);
+      expect(document.activeElement?.textContent).toBe("Roof Configuration");
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
 });

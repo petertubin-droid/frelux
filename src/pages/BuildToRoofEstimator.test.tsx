@@ -56,7 +56,9 @@ describe("BuildToRoofEstimator 4-Phase UI", () => {
     );
 
     // Initial phase is Phase 1 (Envelope)
-    expect(screen.getByText("Building Dimensions")).toBeDefined();
+    expect(
+      screen.getByRole("heading", { name: "Building Dimensions" }),
+    ).toBeDefined();
 
     // Click Assemblies phase
     const assembliesBtn = screen.getByRole("button", { name: /Assemblies/i });
@@ -82,7 +84,9 @@ describe("BuildToRoofEstimator 4-Phase UI", () => {
     // Direct jump back to Phase 1
     const envelopeBtn = screen.getByRole("button", { name: /Envelope/i });
     fireEvent.click(envelopeBtn);
-    expect(screen.getByText("Building Dimensions")).toBeDefined();
+    expect(
+      screen.getByRole("heading", { name: "Building Dimensions" }),
+    ).toBeDefined();
   });
 
   it("toggles modular assembly stages on and off", () => {
@@ -171,7 +175,9 @@ describe("BuildToRoofEstimator 4-Phase UI", () => {
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByRole("button", { name: /Rates & Pricing/i }));
-    expect(screen.getByText(/Rebar prices \(per 12 m stock length\)/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Rebar prices \(per 12 m stock length\)/i),
+    ).toBeTruthy();
     expect(screen.getByLabelText(/12mm rebar per 12 m length/i)).toBeTruthy();
   });
 

@@ -286,27 +286,28 @@ export interface WastageConfig {
   formwork?: number; // %
 }
 
+/** Unit prices in the selected market's currency (₦ only for Nigeria). */
 export interface PriceConfig {
-  cement_per_bag: number; // ₦ per 50kg bag
-  block_per_piece: number; // ₦ per block
+  cement_per_bag: number; // per 50kg bag
+  block_per_piece: number; // per block
   /**
    * Price of the thinner partition block used for internal walls. When it is
    * missing the external block price is used and the estimate says so.
    */
   internal_block_per_piece?: number;
-  sand_per_m3: number; // ₦ per cubic meter
-  sand_per_trip: number; // ₦ per 5-tonne trip (3.13 m³ at 1,600 kg/m³)
-  granite_per_m3: number; // ₦ per cubic meter
-  granite_per_trip: number; // ₦ per 5-tonne trip (3.13 m³ basis)
-  hardcore_per_m3: number; // ₦ per cubic meter (hardcore stone/laterite)
-  reinforcement_per_tonne: number; // ₦ per tonne (bulk fallback)
+  sand_per_m3: number; // per cubic meter
+  sand_per_trip: number; // per 5-tonne trip (3.13 m³ at 1,600 kg/m³)
+  granite_per_m3: number; // per cubic meter
+  granite_per_trip: number; // per 5-tonne trip (3.13 m³ basis)
+  hardcore_per_m3: number; // per cubic meter (hardcore stone/laterite)
+  reinforcement_per_tonne: number; // per tonne (bulk fallback)
   // Per-diameter rebar prices (Nigerian market sells by diameter × length)
-  rebar_12mm_per_length: number; // ₦ per 12m length of 12mm bar
-  rebar_16mm_per_length: number; // ₦ per 12m length of 16mm bar
-  rebar_20mm_per_length: number; // ₦ per 12m length of 20mm bar
-  rebar_25mm_per_length: number; // ₦ per 12m length of 25mm bar
-  binding_wire_per_kg: number; // ₦ per kg
-  timber_per_m: number; // ₦ per linear meter (2x4 equivalent)
+  rebar_12mm_per_length: number; // per 12m length of 12mm bar
+  rebar_16mm_per_length: number; // per 12m length of 16mm bar
+  rebar_20mm_per_length: number; // per 12m length of 20mm bar
+  rebar_25mm_per_length: number; // per 12m length of 25mm bar
+  binding_wire_per_kg: number; // per kg
+  timber_per_m: number; // per linear meter (2x4 equivalent)
   /** 2x6 timber for tie beams and ceiling joists, per linear metre. */
   timber_2x6_per_m?: number;
   /** Eaves gutter per linear metre. Measured always; priced when given. */
@@ -315,7 +316,7 @@ export interface PriceConfig {
   flashing_per_meter?: number;
   /** Ceiling insulation per m². Measured always; priced when given. */
   insulation_per_m2?: number;
-  roofing_sheet_per_piece: number; // ₦ per sheet
+  roofing_sheet_per_piece: number; // per sheet
   /**
    * Long-span roofing per m² of sheet cover. Long span is cut to the slope, so
    * a "piece" is a different size on every roof; when this is given it prices
@@ -324,12 +325,12 @@ export interface PriceConfig {
   roofing_sheet_per_m2?: number;
   /** Long-span roofing per running metre of 0.9 m cover sheet. Used when no per-m² price is given. */
   roofing_long_span_per_m?: number;
-  ridge_cap_per_meter: number; // ₦ per linear meter
-  roofing_screws_per_piece: number; // ₦ per screw
-  fascia_per_meter: number; // ₦ per linear meter
-  dpc_per_meter: number; // ₦ per linear meter (DPC roll)
-  dpm_per_m2: number; // ₦ per m² (DPM membrane, different from DPC roll)
-  formwork_per_m2: number; // ₦ per m² of formwork (plywood + nails)
+  ridge_cap_per_meter: number; // per linear meter
+  roofing_screws_per_piece: number; // per screw
+  fascia_per_meter: number; // per linear meter
+  dpc_per_meter: number; // per linear meter (DPC roll)
+  dpm_per_m2: number; // per m² (DPM membrane, different from DPC roll)
+  formwork_per_m2: number; // per m² of formwork (plywood + nails)
   /**
    * Adjustable steel props (acrow props) bought outright, per piece. Nigerian
    * sites buy them and resell after the job, so a purchase price is the honest
@@ -349,23 +350,23 @@ export interface PriceConfig {
 }
 
 export interface LabourConfig {
-  excavation_per_m3: number; // ₦ per m³ excavated
-  blockwork_per_block: number; // ₦ per block laid
-  concrete_per_m3: number; // ₦ per m³ cast
-  reinforcement_per_tonne: number; // ₦ per tonne fixed
-  formwork_per_m2: number; // ₦ per m² erected/removed
-  roofing_per_m2: number; // ₦ per m² roof area
-  blinding_per_m3: number; // ₦ per m³
-  hardcore_per_m3: number; // ₦ per m³ (laying + compacting)
-  sand_filling_per_m3: number; // ₦ per m³
-  compaction_per_m3: number; // ₦ per m³ (compaction of hardcore/filling)
-  backfilling_per_m3: number; // ₦ per m³
-  general_labour_per_day: number; // ₦ per day
+  excavation_per_m3: number; // per m³ excavated
+  blockwork_per_block: number; // per block laid
+  concrete_per_m3: number; // per m³ cast
+  reinforcement_per_tonne: number; // per tonne fixed
+  formwork_per_m2: number; // per m² erected/removed
+  roofing_per_m2: number; // per m² roof area
+  blinding_per_m3: number; // per m³
+  hardcore_per_m3: number; // per m³ (laying + compacting)
+  sand_filling_per_m3: number; // per m³
+  compaction_per_m3: number; // per m³ (compaction of hardcore/filling)
+  backfilling_per_m3: number; // per m³
+  general_labour_per_day: number; // per day
   general_labour_days: number; // estimated days for site prep + clearing + setting out
   // Role-based daily rates (Nigerian construction)
-  bricklayer_per_day: number; // ₦ per day per bricklayer/mason
+  bricklayer_per_day: number; // per day per bricklayer/mason
   bricklayer_days: number; // estimated bricklayer-days for blockwork
-  contractor_fee: number; // ₦, lump sum or daily rate × days
+  contractor_fee: number; // lump sum or daily rate × days
   /**
    * daily: fee × days; contract: lump sum; percent: contractor_fee_percent of
    * materials plus measured labour, so the fee scales with the job.
@@ -373,13 +374,13 @@ export interface LabourConfig {
   contractor_fee_type: "daily" | "contract" | "percent"; // payment mode
   contractor_fee_percent?: number; // % when contractor_fee_type is "percent"
   contractor_days: number; // if daily, estimated contractor days
-  supervisor_per_day: number; // ₦ per day
+  supervisor_per_day: number; // per day
   supervisor_days: number; // estimated supervisor days
-  foreman_per_day: number; // ₦ per day
+  foreman_per_day: number; // per day
   foreman_days: number; // estimated foreman days
-  carpenter_per_day: number; // ₦ per day (formwork + roof timber)
+  carpenter_per_day: number; // per day (formwork + roof timber)
   carpenter_days: number; // estimated carpenter days
-  concrete_labourer_per_day: number; // ₦ per day
+  concrete_labourer_per_day: number; // per day
   concrete_labourer_days: number; // estimated concrete labourer days
 }
 
