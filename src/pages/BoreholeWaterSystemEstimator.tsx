@@ -6,7 +6,8 @@ import HowCalculatedSection from "@/components/calculators/HowCalculatedSection"
 import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
 import {} from "@/components/seo/SeoSections";
 import { ShareEstimateButton } from "@/components/ShareEstimateButton";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { resolveWaterDemand } from "@/config/water-demand";
 import {} from "@/lib/seo";
 import Container from "@/components/ui/Container";
 import { Button } from "@/components/ui/shadcn/button";
@@ -57,17 +58,32 @@ import { buildSequenceHowTo } from "@/lib/build-sequence-seo";
 import AdSlot from "@/components/ui/AdSlot";
 import ToolShell from "@/components/tools/ToolShell";
 
+/** The markets the stand and takeoff can be set to on this page. */
+const STAND_MARKETS = ["NG", "GH", "KE", "ZA", "GB", "US"];
+
 export default function BoreholeWaterSystemEstimator() {
   const { marketCode } = useMarket();
+  // The visitor's own market drives the cement bag, trench cover and demand.
+  // It used to start on Nigeria for everyone, while the pump voltage already
+  // followed the visitor, so a US visitor got 110 V with Nigerian materials.
+  const visitorMarket = String(marketCode || "NG").toUpperCase();
+  const defaultPower = (): PowerSupply =>
+    visitorMarket === "US" || visitorMarket === "CA"
+      ? "single_phase_110v"
+      : "single_phase_220v";
   const resetInputs = () => {
     setDepthM(60);
     setStaticLevelM(18);
+    setYieldM3h(2.5);
     setAquifer("fractured_basement");
     setCasingMat("upvc");
     setTowerHeightM(6);
     setOccupants(6);
     setTier("suburban_standard");
-    setPower("single_phase_220v");
+    setPower(defaultPower());
+    marketPicked.current = false;
+    setMarket(visitorMarket);
+    setStandStructure("blockwork");
     setTurbidity(3.5);
     setIron(0.25);
     setManganese(0.05);
@@ -91,11 +107,7 @@ export default function BoreholeWaterSystemEstimator() {
   const [occupants, setOccupants] = useState<number>(6);
   const [tier, setTier] = useState<ConsumptionTier>("suburban_standard");
   const [reserveDays, _setReserveDays] = useState<number>(1.5);
-  const [power, setPower] = useState<PowerSupply>(() =>
-    marketCode === "US" || marketCode === "CA"
-      ? "single_phase_110v"
-      : "single_phase_220v",
-  );
+  const [power, setPower] = useState<PowerSupply>(defaultPower);
 
   // Water Quality States
   const [turbidity, setTurbidity] = useState<number>(3.5);
@@ -109,7 +121,13 @@ export default function BoreholeWaterSystemEstimator() {
   const [unitSystem, setUnitSystem] = useState<"metric" | "imperial">("metric");
   const [standStructure, setStandStructure] =
     useState<StandStructure>("blockwork");
-  const [market, setMarket] = useState<string>("NG");
+  const [market, setMarket] = useState<string>(visitorMarket);
+  // The market context can settle after the first render; follow it until the
+  // visitor picks a market here themselves.
+  const marketPicked = useRef(false);
+  useEffect(() => {
+    if (!marketPicked.current) setMarket(visitorMarket);
+  }, [visitorMarket]);
   const [soilType, setSoilType] = useState<SoilType>("firm_clay");
   // Blank until somebody has a test figure, which is what makes the flag honest.
   const [testedBearingKpa, setTestedBearingKpa] = useState<string>("");
@@ -976,14 +994,17 @@ export default function BoreholeWaterSystemEstimator() {
                       }
                       className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs sm:text-sm"
                     >
+                      {/* The per-person figure is the market's own, the one
+                          the engine sizes with; it used to read Nigeria's
+                          80/150/250 L whatever the market. */}
                       <option value="rural_basic">
-                        Basic Residential / Rural (80 L/capita/day)
+                        {`Basic Residential / Rural (${resolveWaterDemand(market, "rural_basic").litresPerPersonPerDay} L/capita/day)`}
                       </option>
                       <option value="suburban_standard">
-                        Standard Suburban Household (150 L/capita/day)
+                        {`Standard Suburban Household (${resolveWaterDemand(market, "base").litresPerPersonPerDay} L/capita/day)`}
                       </option>
                       <option value="urban_high">
-                        Luxury / High Consumption (250 L/capita/day)
+                        {`Luxury / High Consumption (${resolveWaterDemand(market, "urban_high").litresPerPersonPerDay} L/capita/day)`}
                       </option>
                     </select>
                   </div>
@@ -1167,10 +1188,16 @@ export default function BoreholeWaterSystemEstimator() {
                       <select
                         aria-label="Stand market"
                         value={market}
-                        onChange={(event) => setMarket(event.target.value)}
+                        onChange={(event) => {
+                          marketPicked.current = true;
+                          setMarket(event.target.value);
+                        }}
                         className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs"
                       >
-                        {["NG", "GH", "KE", "ZA", "GB", "US"].map((code) => (
+                        {(STAND_MARKETS.includes(visitorMarket)
+                          ? STAND_MARKETS
+                          : [visitorMarket, ...STAND_MARKETS]
+                        ).map((code) => (
                           <option key={code} value={code}>
                             {code}
                           </option>
