@@ -234,3 +234,36 @@ describe("Reinforcement estimator: what a visitor sees", () => {
     );
   });
 });
+
+describe("Reinforcement estimator: a free visitor", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    market.code = "NG";
+    queries.rules = [];
+    queries.prices = new Map();
+  });
+  afterEach(() => resetEntitlement());
+
+  it("sees the quantities and the plan panel, with no PDF export or share", async () => {
+    publishEntitlement({ isPaid: false, isAdmin: false });
+    await renderPage();
+    type(cutting(12), "100");
+    calculate();
+    expect(qty("rebar_12mm")).toBe("3");
+    expect(screen.getAllByText("What stays free").length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("button", { name: /Export quote \(PDF\)/ }),
+    ).toBeNull();
+  });
+
+  it("gets the PDF export on a plan", async () => {
+    publishEntitlement({ isPaid: true, isAdmin: false });
+    await renderPage();
+    type(cutting(12), "100");
+    calculate();
+    expect(screen.queryByText("What stays free")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /Export quote \(PDF\)/ }),
+    ).toBeInTheDocument();
+  });
+});

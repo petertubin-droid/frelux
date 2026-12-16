@@ -145,3 +145,42 @@ describe("Borehole water system: what a visitor sees", () => {
     expect(tank()).toBe("3,000 L");
   });
 });
+
+describe("Borehole water system: a free visitor", () => {
+  beforeEach(() => {
+    marketState.code = "NG";
+  });
+  afterEach(() => resetEntitlement());
+
+  it("sees the sizing and the plan panel, with both CSV exports switched off", () => {
+    publishEntitlement({ isPaid: false, isAdmin: false });
+    renderPage();
+    expect(tank()).toBe("1,500 L");
+    expect(screen.getAllByText("What stays free").length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("button", { name: /Export BOQ CSV/ }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", {
+        name: /Download Full Engineering Takeoff CSV/,
+      }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(/CSV export is part of a plan/),
+    ).toBeInTheDocument();
+  });
+
+  it("gets both CSV exports on a plan", () => {
+    publishEntitlement({ isPaid: true, isAdmin: false });
+    renderPage();
+    expect(screen.queryByText("What stays free")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /Export BOQ CSV/ }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("button", {
+        name: /Download Full Engineering Takeoff CSV/,
+      }),
+    ).toBeEnabled();
+  });
+});

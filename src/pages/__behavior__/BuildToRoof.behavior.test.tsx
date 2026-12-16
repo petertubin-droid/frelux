@@ -6,7 +6,7 @@
  * shows back, worked by hand from the default 15 m × 10 m single-storey house.
  */
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
@@ -35,6 +35,7 @@ vi.mock("@/components/ui/Toast", () => ({
 }));
 
 import BuildToRoofEstimator from "@/pages/BuildToRoofEstimator";
+import { publishEntitlement, resetEntitlement } from "@/lib/entitlement-store";
 
 async function renderPage() {
   render(
@@ -253,5 +254,37 @@ describe("Build-to-Roof estimator: what a visitor sees", () => {
     await renderPage();
     type(field(/^Building length in m$/), "0");
     expect(screen.getByTestId("btr-phase-missing")).toBeInTheDocument();
+  });
+});
+
+describe("Build-to-Roof estimator: a free visitor", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    window.confirm = vi.fn().mockReturnValue(true);
+  });
+  afterEach(() => resetEntitlement());
+
+  it("sees the summary and the plan panel, with no PDF or CSV export", async () => {
+    publishEntitlement({ isPaid: false, isAdmin: false });
+    await renderPage();
+    await generate();
+    expect(screen.getAllByText("What stays free").length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("button", { name: /Export quote \(PDF\)/ }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /CSV/ })).toBeNull();
+  });
+
+  it("gets the PDF and CSV exports on a plan", async () => {
+    publishEntitlement({ isPaid: true, isAdmin: false });
+    await renderPage();
+    await generate();
+    expect(screen.queryByText("What stays free")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /Export quote \(PDF\)/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: /CSV/ }).length,
+    ).toBeGreaterThan(0);
   });
 });
