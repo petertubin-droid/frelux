@@ -120,7 +120,8 @@ export default function EarthworksEstimator() {
    * a summary without its intervals cannot be checked back to the survey.
    */
   const exportCsv = () => {
-    if (!result) return;
+    // Export is a paid action, the same rule the button shows.
+    if (!result || !engineAccess.canExport) return;
     const rows: Record<string, unknown>[] = [
       ...earthworkRows.map(([item, value, unit]) => ({
         section: "Summary",
@@ -463,46 +464,53 @@ The soil description is recorded for the job record. It does not change the quan
                   />
                   <ShareEstimateButton
                     showPdf
-                    estimate={{
-                      kind: "Earthworks Quantity Report",
-                      title: "Cut and fill volumes",
-                      summaryLines: [
-                        {
-                          label: "Sections measured",
-                          value: String(result.intervals.length),
-                        },
-                        {
-                          label: "Stations in schedule",
-                          value: String(result.intervals.length * 2),
-                        },
-                      ],
-                      lineItems: (engineAccess.limited
-                        ? earthworkRows.slice(0, engineAccess.visibleLines)
-                        : earthworkRows
-                      ).map(([label, value, unit]) => ({
-                        description: String(label),
-                        quantity: `${display(Number(value))} ${unit}`,
-                      })),
-                      totals:
-                        result.netBankSurplusM3 !== null
-                          ? [
+                    estimate={
+                      engineAccess.canExport
+                        ? {
+                            kind: "Earthworks Quantity Report",
+                            title: "Cut and fill volumes",
+                            summaryLines: [
                               {
-                                label:
-                                  result.importBankM3 === 0
-                                    ? "Potential bank-volume surplus"
-                                    : "Indicative bank-volume import",
-                                value: `${display(
-                                  result.importBankM3 === 0
-                                    ? result.netBankSurplusM3
-                                    : result.importBankM3!,
-                                )} m³`,
-                                emphasized: true,
+                                label: "Sections measured",
+                                value: String(result.intervals.length),
                               },
-                            ]
-                          : [],
-                      notes: result.assumptions,
-                      link: "/earthworks-estimator",
-                    }}
+                              {
+                                label: "Stations in schedule",
+                                value: String(result.intervals.length * 2),
+                              },
+                            ],
+                            lineItems: (engineAccess.limited
+                              ? earthworkRows.slice(
+                                  0,
+                                  engineAccess.visibleLines,
+                                )
+                              : earthworkRows
+                            ).map(([label, value, unit]) => ({
+                              description: String(label),
+                              quantity: `${display(Number(value))} ${unit}`,
+                            })),
+                            totals:
+                              result.netBankSurplusM3 !== null
+                                ? [
+                                    {
+                                      label:
+                                        result.importBankM3 === 0
+                                          ? "Potential bank-volume surplus"
+                                          : "Indicative bank-volume import",
+                                      value: `${display(
+                                        result.importBankM3 === 0
+                                          ? result.netBankSurplusM3
+                                          : result.importBankM3!,
+                                      )} m³`,
+                                      emphasized: true,
+                                    },
+                                  ]
+                                : [],
+                            notes: result.assumptions,
+                            link: "/earthworks-estimator",
+                          }
+                        : null
+                    }
                     compact
                   />
                 </div>
@@ -514,7 +522,13 @@ The soil description is recorded for the job record. It does not change the quan
                     <button
                       type="button"
                       onClick={exportCsv}
-                      className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                      disabled={!engineAccess.canExport}
+                      title={
+                        engineAccess.canExport
+                          ? undefined
+                          : "CSV export is part of a plan"
+                      }
+                      className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Export CSV
                     </button>

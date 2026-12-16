@@ -8,7 +8,9 @@
  * = 60 m³. Bulking 25 % → 87.5 m³ loose; shrinkage 20 % → 60 / 0.8 = 75 m³
  * bank-equivalent fill.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { downloadCsv } from "@/lib/export-utils";
+import { publishEntitlement, resetEntitlement } from "@/lib/entitlement-store";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import EarthworksEstimator from "@/pages/EarthworksEstimator";
@@ -202,6 +204,49 @@ describe("Earthworks cut & fill: what a visitor sees", () => {
     fireEvent.click(screen.getByRole("button", { name: "Square metres" }));
     expect(
       screen.getByText("Chainage in m; section areas in m²."),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("Earthworks cut & fill: a free visitor", () => {
+  afterEach(() => {
+    resetEntitlement();
+    vi.mocked(downloadCsv).mockClear();
+  });
+
+  it("sees the first volumes, the plan panel and no way to take the full answer away", () => {
+    publishEntitlement({ isPaid: false, isAdmin: false });
+    renderPage();
+    enterStations(THREE_STATIONS);
+    setFactors("25", "20");
+    calculate();
+    // The preview rows are the same numbers a paying visitor gets.
+    expect(volume("Bank cut")).toBe("70 m³");
+    expect(volume("Compacted fill")).toBe("60 m³");
+    expect(
+      screen.queryByText("Bank-equivalent fill", { exact: true }),
+    ).toBeNull();
+    expect(screen.getAllByText("What stays free").length).toBeGreaterThan(0);
+    const csv = screen.getByRole("button", { name: "Export CSV" });
+    expect(csv).toBeDisabled();
+    fireEvent.click(csv);
+    expect(downloadCsv).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /Export PDF/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /WhatsApp/ })).toBeNull();
+  });
+
+  it("gets every row and the exports once the plan is known", () => {
+    publishEntitlement({ isPaid: true, isAdmin: false });
+    renderPage();
+    enterStations(THREE_STATIONS);
+    setFactors("25", "20");
+    calculate();
+    expect(volume("Bank-equivalent fill")).toBe("75 m³");
+    expect(screen.queryByText("What stays free")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    expect(downloadCsv).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole("button", { name: /Export PDF/ }),
     ).toBeInTheDocument();
   });
 });

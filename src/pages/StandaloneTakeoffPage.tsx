@@ -1160,6 +1160,7 @@ export default function StandaloneTakeoffPage({
     };
   };
   const exportTakeoffPdf = () => {
+    if (!engineAccess.canExport) return;
     const quote = buildTakeoffQuote();
     if (!quote) return;
     printQuote(quote, `frelux-${engine}-takeoff.html`);
@@ -1747,15 +1748,17 @@ export default function StandaloneTakeoffPage({
                       </div>
                     )}
                   <div className="mt-5 flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="rounded-xl"
-                      onClick={exportTakeoffPdf}
-                    >
-                      <Download className="mr-2 h-4 w-4" />
-                      {t("Export PDF")}
-                    </Button>
+                    {engineAccess.canExport && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="rounded-xl"
+                        onClick={exportTakeoffPdf}
+                      >
+                        <Download className="mr-2 h-4 w-4" />
+                        {t("Export PDF")}
+                      </Button>
+                    )}
                     <CalculatorResetButton
                       onReset={resetInputs}
                       className="mb-4"

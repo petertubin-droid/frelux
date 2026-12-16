@@ -192,3 +192,31 @@ describe("Roof framing: what a visitor sees", () => {
     );
   });
 });
+
+describe("Roof framing: a free visitor", () => {
+  afterEach(() => resetEntitlement());
+
+  it("sees the totals and the plan panel but cannot export the schedule", () => {
+    publishEntitlement({ isPaid: false, isAdmin: false });
+    renderPage();
+    enterRoof();
+    enterSections();
+    calculate();
+    expect(tile("Total board feet")).toBe("561.01 BF");
+    expect(screen.getAllByText("What stays free").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: /Export PDF/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /WhatsApp/ })).toBeNull();
+  });
+
+  it("gets the schedule export on a plan", () => {
+    publishEntitlement({ isPaid: true, isAdmin: false });
+    renderPage();
+    enterRoof();
+    enterSections();
+    calculate();
+    expect(screen.queryByText("What stays free")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /Export PDF/ }),
+    ).toBeInTheDocument();
+  });
+});

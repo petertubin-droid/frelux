@@ -677,52 +677,56 @@ export default function RoofFramingEstimator() {
                         />
                         <ShareEstimateButton
                           showPdf
-                          estimate={{
-                            kind: "Roof Framing Schedule",
-                            summaryLines: [
-                              {
-                                label: "Total board feet",
-                                value: `${format(result.totalBoardFeet)} BF`,
-                              },
-                              {
-                                label: "Total linear timber",
-                                value: `${format(result.totalLinearM)} m`,
-                              },
-                              {
-                                label: "Ridge length",
-                                value: `${format(result.ridgeLengthM)} m`,
-                              },
-                              {
-                                label: "Roof rise",
-                                value: `${format(result.roofRiseM)} m`,
-                              },
-                            ],
-                            lineItems: [
-                              {
-                                description: "Total linear timber",
-                                quantity: `${format(result.totalLinearM)} m`,
-                              },
-                              {
-                                description: "Ridge length",
-                                quantity: `${format(result.ridgeLengthM)} m`,
-                              },
-                              {
-                                description: "Roof rise",
-                                quantity: `${format(result.roofRiseM)} m`,
-                              },
-                            ],
-                            totals: [
-                              {
-                                label: "Total board feet",
-                                value: `${format(result.totalBoardFeet)} BF`,
-                                emphasized: true,
-                              },
-                            ],
-                            notes: [
-                              "Timber quantities, priced where the market has a timber rate. Fixings are not included in this schedule.",
-                            ],
-                            link: "/roof-framing-calculator",
-                          }}
+                          estimate={
+                            engineAccess.canExport
+                              ? {
+                                  kind: "Roof Framing Schedule",
+                                  summaryLines: [
+                                    {
+                                      label: "Total board feet",
+                                      value: `${format(result.totalBoardFeet)} BF`,
+                                    },
+                                    {
+                                      label: "Total linear timber",
+                                      value: `${format(result.totalLinearM)} m`,
+                                    },
+                                    {
+                                      label: "Ridge length",
+                                      value: `${format(result.ridgeLengthM)} m`,
+                                    },
+                                    {
+                                      label: "Roof rise",
+                                      value: `${format(result.roofRiseM)} m`,
+                                    },
+                                  ],
+                                  lineItems: [
+                                    {
+                                      description: "Total linear timber",
+                                      quantity: `${format(result.totalLinearM)} m`,
+                                    },
+                                    {
+                                      description: "Ridge length",
+                                      quantity: `${format(result.ridgeLengthM)} m`,
+                                    },
+                                    {
+                                      description: "Roof rise",
+                                      quantity: `${format(result.roofRiseM)} m`,
+                                    },
+                                  ],
+                                  totals: [
+                                    {
+                                      label: "Total board feet",
+                                      value: `${format(result.totalBoardFeet)} BF`,
+                                      emphasized: true,
+                                    },
+                                  ],
+                                  notes: [
+                                    "Timber quantities, priced where the market has a timber rate. Fixings are not included in this schedule.",
+                                  ],
+                                  link: "/roof-framing-calculator",
+                                }
+                              : null
+                          }
                           compact
                         />
                       </div>

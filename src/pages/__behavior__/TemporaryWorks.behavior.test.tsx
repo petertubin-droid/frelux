@@ -57,9 +57,9 @@ vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
 import StandaloneTakeoffPage from "@/pages/StandaloneTakeoffPage";
 import { publishEntitlement, resetEntitlement } from "@/lib/entitlement-store";
 
-const renderPage = () =>
+const renderPage = (path = "/") =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <StandaloneTakeoffPage initialEngine="temporary-works" />
     </MemoryRouter>,
   );
@@ -174,5 +174,35 @@ describe("Temporary works: what a visitor sees", () => {
     expect(
       screen.getAllByText(/designed\/checked by a competent person/).length,
     ).toBeGreaterThan(0);
+  });
+});
+
+describe("Temporary works: a free visitor", () => {
+  beforeEach(() => {
+    rulesState.rules = {};
+  });
+  afterEach(() => resetEntitlement());
+
+  it("sees the first rows and the plan panel, with no PDF of the full takeoff", () => {
+    publishEntitlement({ isPaid: false, isAdmin: false });
+    renderPage("/temporary-works-calculator");
+    calculate();
+    expect(row("Formwork contact area (m²)")).toBe("80");
+    expect(
+      screen.queryByText("Scaffold guardrail (m)", { exact: true }),
+    ).toBeNull();
+    expect(screen.getAllByText("What stays free").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: /Export PDF/ })).toBeNull();
+  });
+
+  it("gets every row and the PDF on a plan", () => {
+    publishEntitlement({ isPaid: true, isAdmin: false });
+    renderPage("/temporary-works-calculator");
+    calculate();
+    expect(row("Scaffold guardrail (m)")).toBe("72");
+    expect(screen.queryByText("What stays free")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /Export PDF/ }),
+    ).toBeInTheDocument();
   });
 });
