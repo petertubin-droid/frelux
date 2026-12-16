@@ -192,3 +192,21 @@ Helpers in `src/lib/estimation/build-to-roof-display.ts`, guarded by
   because the repo script's 3 GB cap runs out of memory in this sandbox.
 - Never run two vitest instances at once.
 - Keep pushing to a branch in small batches and update this file each batch.
+
+## Batch 7: estimates outside Nigeria (2026-12-16)
+
+Ran engine estimates for US (feet), GB, KE and GH. Checked units, cement bag
+(42.6 / 25 / 50 kg), rebar stock length (6.1 m US, 12 m elsewhere), labour
+withheld when no local rates are given, no naira or Nigerian trips. All held,
+and the feet estimate prints metric values.
+
+Found and fixed: the building-code line cited another country's code. KE and
+GH cited the Nigerian National Building Code, every cavity-wall market (DE, NL,
+IE, ZA...) the England and Wales Approved Documents, and SE/NO/FI the IRC.
+`localiseStandards()` in `typology-assemblies.ts` now gives NG, GH, KE, IN, GB,
+IE, ZA, US and CA their own codes; any other market gets the design standard
+(Eurocode or ACI) with "confirm your local building code". Guarded by
+`__tests__/typology-standards-by-market.test.ts`. 3,239 estimation and
+Build-to-Roof tests and the app typecheck pass.
+
+Still not done: a check in a real browser in a non-Nigerian market.

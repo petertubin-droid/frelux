@@ -720,6 +720,95 @@ function calculateEuropeanCavityWall(
 export function calculateTypologyAssembly(
   input: TypologyAssemblyInput,
 ): TypologyAssemblyResult {
+  return localiseStandards(
+    calculateTypologyAssemblyUnlocalised(input),
+    input.market_code,
+  );
+}
+
+/**
+ * Codes each assembly cites, by market. The assemblies were written for one
+ * home market each (US, GB, AU, NG), so a Kenyan, German or Swedish estimate
+ * used to cite the Nigerian code, the England and Wales Approved Documents or
+ * the IRC. A market listed here gets its own codes; any other market gets the
+ * design standard with a plain prompt to confirm the local code, never another
+ * country's building regulations.
+ */
+const RC_FRAME_STANDARDS: Record<string, string> = {
+  NG: "Nigerian National Building Code / BS 8110 / Eurocode 2",
+  GH: "Ghana Building Code (GS 1207:2018) / BS 8110 / Eurocode 2",
+  KE: "Kenya National Building Code 2024 / Eurocode 2 (KS EN 1992)",
+  IN: "IS 456:2000 / National Building Code of India 2016",
+};
+const RC_FRAME_FALLBACK =
+  "Reinforced concrete to Eurocode 2, ACI 318 or BS 8110, as your engineer specifies; confirm your local building code";
+
+const CAVITY_STANDARDS: Record<string, { name: string; standards: string }> = {
+  GB: {
+    name: "British & European Insulated Cavity Wall (Eurocode 6 / Approved Doc A, C, L)",
+    standards:
+      "BS EN 1996 (Eurocode 6 Design of Masonry), Building Regulations England & Wales Approved Doc A, C, L",
+  },
+  IE: {
+    name: "Insulated Cavity Wall (Eurocode 6 / Irish TGD A, L)",
+    standards:
+      "I.S. EN 1996 (Eurocode 6) with Irish National Annex, Building Regulations Technical Guidance Documents A and L",
+  },
+  ZA: {
+    name: "Insulated Cavity Wall (SANS 10400)",
+    standards:
+      "SANS 10400 (National Building Regulations), SANS 10164 masonry structures",
+  },
+};
+const CAVITY_FALLBACK = {
+  name: "Insulated Cavity Wall (Eurocode 6)",
+  standards:
+    "EN 1996 (Eurocode 6) with your national annex; confirm your national building regulations",
+};
+
+const TIMBER_STANDARDS: Record<string, { name: string; standards: string }> = {
+  US: {
+    name: "North American Light-Frame Wood Construction (IRC 2024)",
+    standards:
+      "IRC 2024 (R602 Wall Construction), IBC 2024, NDS for Wood Construction",
+  },
+  CA: {
+    name: "North American Light-Frame Wood Construction (NBC Canada Part 9)",
+    standards:
+      "National Building Code of Canada 2020 Part 9, CSA O86 Engineering Design in Wood",
+  },
+};
+const TIMBER_FALLBACK = {
+  name: "Light-Frame Timber Construction (Eurocode 5)",
+  standards:
+    "EN 1995 (Eurocode 5) with your national annex; confirm your national building regulations",
+};
+
+export function localiseStandards(
+  result: TypologyAssemblyResult,
+  marketCode?: string,
+): TypologyAssemblyResult {
+  const code = (marketCode ?? result.market_code ?? "").trim().toUpperCase();
+  if (result.typology === "rc_frame_block_infill") {
+    return {
+      ...result,
+      applicable_standards: RC_FRAME_STANDARDS[code] ?? RC_FRAME_FALLBACK,
+    };
+  }
+  if (result.typology === "european_cavity_wall") {
+    const s = CAVITY_STANDARDS[code] ?? CAVITY_FALLBACK;
+    return { ...result, assembly_name: s.name, applicable_standards: s.standards };
+  }
+  if (result.typology === "north_american_timber") {
+    const s = TIMBER_STANDARDS[code] ?? TIMBER_FALLBACK;
+    return { ...result, assembly_name: s.name, applicable_standards: s.standards };
+  }
+  return result;
+}
+
+function calculateTypologyAssemblyUnlocalised(
+  input: TypologyAssemblyInput,
+): TypologyAssemblyResult {
   const typology = input.typology ?? resolveDefaultTypology(input.market_code);
 
   switch (typology) {
@@ -740,7 +829,7 @@ export function calculateTypologyAssembly(
         applicable_standards:
           "Nigerian National Building Code / BS 8110 / Eurocode 2",
         governing_notes: [
-          "Standard reinforced concrete column-and-beam skeletal frame with infill sandcrete/concrete block walls.",
+          "Standard reinforced concrete column-and-beam skeletal frame with infill concrete block walls.",
           "Processed via core build-to-roof takeoff engine.",
         ],
         wall_area_gross_m2: round(
@@ -770,7 +859,7 @@ export function calculateTypologyAssembly(
         ),
         materials: [],
         assumptions: [
-          "Handled by primary calculateBuildToRoof engine for RC framing, sandcrete blocks, and timber truss takeoff.",
+          "Handled by primary calculateBuildToRoof engine for RC framing, block walls, and timber truss takeoff.",
         ],
         limitations_notice:
           "Baseline preliminary takeoff for RC frame + block infill. Refer to main build-to-roof schedule for itemized breakdown.",
