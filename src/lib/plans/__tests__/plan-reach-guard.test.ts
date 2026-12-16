@@ -14,7 +14,24 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const PAGES = join(process.cwd(), "src/pages");
-const read = (file: string) => readFileSync(join(PAGES, file), "utf8");
+
+/**
+ * Pages split into a component folder: the page keeps state, the step
+ * components hold the fields, so the guard reads them together.
+ */
+const PAGE_PARTS: Record<string, string> = {
+  "BuildToRoofEstimator.tsx": "src/components/build-to-roof",
+};
+
+const read = (file: string) => {
+  const source = readFileSync(join(PAGES, file), "utf8");
+  const dir = PAGE_PARTS[file];
+  if (!dir) return source;
+  const parts = readdirSync(join(process.cwd(), dir))
+    .filter((f) => f.endsWith(".tsx") && !f.endsWith(".test.tsx"))
+    .map((f) => readFileSync(join(process.cwd(), dir, f), "utf8"));
+  return [source, ...parts].join("\n");
+};
 
 /** Pages that measure a building the visitor has already sized. */
 const BUILDING_AWARE = [

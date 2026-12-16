@@ -1,6 +1,6 @@
 # Build-to-Roof audit milestone (55-point review)
 
-Last updated after batch 5. Continue from here; do not redo items marked done.
+Last updated after batch 6. Continue from here; do not redo items marked done.
 
 ## Done, with tests
 
@@ -36,10 +36,9 @@ Last updated after batch 5. Continue from here; do not redo items marked done.
 
 ## Open
 
-- #55 stage 2: split each phase (Envelope, Assemblies, Rates) into its own component and
-  memoise them so typing in one phase does not re-render the others. The phases share a lot
-  of state through closures, so pass `input`/`update` explicitly and keep the screen tests
-  as the safety net.
+- #55 is done. Stage 2 (batch 6) moved each step into `src/components/build-to-roof/`
+  (`EnvelopePhase`, `AssembliesPhase`, `RatesPhase`). Only the active step renders, so the
+  split is for maintainability; memoising was not added because it would not save work.
 
 ## Rules for whoever continues
 

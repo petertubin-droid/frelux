@@ -33,6 +33,7 @@ const NOT_A_CALCULATOR = new Set([
  */
 const PAGE_PARTS = {
   "PlanStudio.tsx": "src/components/plans/studio",
+  "BuildToRoofEstimator.tsx": "src/components/build-to-roof",
 };
 
 function sourceWithParts(name, source) {
