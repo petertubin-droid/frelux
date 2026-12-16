@@ -4180,6 +4180,9 @@ export function calculateBuildToRoof(
     suspended_floor_takeoff: suspendedTakeoff,
     materials_total: round(materialsTotal),
     labour_total: round(labourTotal),
+    role_labour: roleLines
+      .filter((r) => r.total > 0)
+      .map((r) => ({ role: r.role, total: round(r.total), note: r.note })),
     wastage_allowance: round(wastageAllowance),
     contingency: round(contingency),
     grand_total: round(grandTotal),

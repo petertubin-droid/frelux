@@ -552,6 +552,12 @@ export interface BuildToRoofResult {
   // Totals
   materials_total: number;
   labour_total: number;
+  /**
+   * Day-rate trades, supervision and the contractor's fee: labour paid on
+   * top of the measured stage labour. Included in `labour_total`, listed so
+   * the stage table can show the row that makes its labour column add up.
+   */
+  role_labour?: { role: string; total: number; note: string }[];
   wastage_allowance: number; // extra cost due to wastage
   contingency: number;
   grand_total: number;

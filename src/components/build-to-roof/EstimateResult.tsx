@@ -323,6 +323,40 @@ export default function EstimateResult({
                   </td>
                 </tr>
               ))}
+              {(result.role_labour ?? []).length > 0 && (
+                <tr
+                  className="border-b border-border/50"
+                  data-testid="btr-role-labour-row"
+                >
+                  <td className="px-4 sm:px-6 py-3 font-medium text-foreground">
+                    {t("Supervision, day-rate trades & contractor's fee")}
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {(result.role_labour ?? [])
+                        .map((r) => r.note)
+                        .join(" · ")}
+                    </span>
+                  </td>
+                  <td className="px-4 sm:px-6 py-3 text-right text-muted-foreground">
+                    {formatCurrency(0)}
+                  </td>
+                  <td className="px-4 sm:px-6 py-3 text-right text-muted-foreground">
+                    {formatCurrency(
+                      (result.role_labour ?? []).reduce(
+                        (s, r) => s + r.total,
+                        0,
+                      ),
+                    )}
+                  </td>
+                  <td className="px-4 sm:px-6 py-3 text-right font-semibold text-foreground">
+                    {formatCurrency(
+                      (result.role_labour ?? []).reduce(
+                        (s, r) => s + r.total,
+                        0,
+                      ),
+                    )}
+                  </td>
+                </tr>
+              )}
               <tr className="border-t-2 border-border bg-muted/50">
                 <td className="px-4 sm:px-6 py-3 font-bold text-foreground">
                   {t("TOTAL")}
