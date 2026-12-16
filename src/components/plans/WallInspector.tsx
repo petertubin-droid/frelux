@@ -43,7 +43,7 @@ import {
   setWallLength,
   setWallOpeningWidth,
   setWallThickness,
-  joinWallsInLine,
+  joinWallWithNeighbours,
   wallsInLine,
   wallAngleDeg,
   wallLengthMm,
@@ -583,7 +583,13 @@ export function WallInspector({
               aria-label="Join the walls that sit in line"
               className={`${smallButton} border-primary/40 text-primary hover:bg-primary/10`}
               onClick={() => {
-                commit((current) => joinWallsInLine(current).document, "join walls");
+                // Only the selected wall's own run: selecting one screen does
+                // not authorise joining every pair on the floor.
+                const id = selected.id;
+                commit(
+                  (current) => joinWallWithNeighbours(current, id).document,
+                  "join walls",
+                );
               }}
             >
               <Link2 className="h-3.5 w-3.5" aria-hidden />

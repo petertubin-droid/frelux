@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import {
   WALL_MAX_LENGTH_M,
   WALL_OPENING_NIB_MM,
+  joinWallWithNeighbours,
   joinWallsInLine,
   mergeWallsInLine,
   wallLengthMm,
@@ -238,6 +239,174 @@ describe("joinWallsInLine", () => {
   it("changes nothing when there is nothing in line to join", () => {
     const document = plan([wall()]);
     const result = joinWallsInLine(document);
+    expect(result.document).toEqual(document);
+    expect(result.joined).toEqual([]);
+  });
+});
+
+/**
+ * The cases a verification pass turned up. Each one is a way the join could be
+ * wrong while the happy path still looked right.
+ */
+describe("joinWallsInLine: walls drawn against each other", () => {
+  it("joins two walls drawn in opposite directions", () => {
+    // The second wall was dragged from its far end back towards the first.
+    const first = wall({ id: "wall-1", x1: 0, x2: 2 });
+    const second = wall({ id: "wall-2", x1: 4, x2: 2 });
+    const result = joinWallsInLine(plan([first, second]));
+    expect(result.document.partitions).toHaveLength(1);
+    const merged = result.document.partitions![0];
+    expect(wallLengthMm(merged)).toBe(4000);
+    expect(Math.min(merged.x1, merged.x2)).toBe(0);
+    expect(Math.max(merged.x1, merged.x2)).toBe(4);
+  });
+
+  it("keeps an opening's place when its wall was drawn backwards", () => {
+    const first = wall({ id: "wall-1", x1: 0, x2: 2 });
+    const second = wall({
+      id: "wall-2",
+      x1: 4,
+      x2: 2,
+      // 1 m from the far end, so 3 m along the finished run.
+      openings: [{ id: "op-1", category: "door", widthMm: 900, offsetMm: 1000 }],
+    });
+    const merged = joinWallsInLine(plan([first, second])).document.partitions![0];
+    expect(merged.openings?.[0]).toMatchObject({ offsetMm: 3000, widthMm: 900 });
+  });
+
+  it("takes the union when one wall already contains the other", () => {
+    const first = wall({ id: "wall-1", x1: 0, x2: 4 });
+    const second = wall({ id: "wall-2", x1: 1, x2: 2 });
+    const result = joinWallsInLine(plan([first, second]));
+    expect(result.document.partitions).toHaveLength(1);
+    expect(wallLengthMm(result.document.partitions![0])).toBe(4000);
+  });
+
+  it("is stable: joining an already joined drawing changes nothing", () => {
+    const once = joinWallsInLine(
+      plan([
+        wall({ id: "wall-1", x1: 0, x2: 2 }),
+        wall({ id: "wall-2", x1: 2, x2: 4 }),
+      ]),
+    ).document;
+    const twice = joinWallsInLine(once);
+    expect(twice.document).toEqual(once);
+    expect(twice.joined).toEqual([]);
+  });
+});
+
+describe("joinWallsInLine: heights a draughtsman would call the same", () => {
+  it("joins a wall with no stated height to one at the room's ceiling", () => {
+    // The room's ceiling is 3 m, so an explicit 3000 mm is the same wall.
+    const document = plan([
+      wall({ id: "wall-1", x1: 0, x2: 2, heightMm: 3000 }),
+      wall({ id: "wall-2", x1: 2, x2: 4 }),
+    ]);
+    const result = joinWallsInLine(document);
+    expect(result.joined).toHaveLength(1);
+    expect(result.document.partitions).toHaveLength(1);
+    expect(result.refused).toEqual([]);
+  });
+
+  it("still refuses walls built to genuinely different heights", () => {
+    const document = plan([
+      wall({ id: "wall-1", x1: 0, x2: 2, heightMm: 3000 }),
+      wall({ id: "wall-2", x1: 2, x2: 4, heightMm: 2400 }),
+    ]);
+    const result = joinWallsInLine(document);
+    expect(result.joined).toEqual([]);
+    expect(result.refused[0].reason).toMatch(/height/i);
+  });
+});
+
+describe("joinWallsInLine: openings on the finished run", () => {
+  it("never leaves an opening hanging into the nib at the end of the wall", () => {
+    const first = wall({ id: "wall-1", x1: 0, x2: 1.5 });
+    const second = wall({
+      id: "wall-2",
+      x1: 1.5,
+      x2: 3,
+      openings: [{ id: "op-1", category: "door", widthMm: 2950, offsetMm: 0 }],
+    });
+    const merged = joinWallsInLine(plan([first, second])).document.partitions![0];
+    const lengthMm = wallLengthMm(merged);
+    for (const opening of merged.openings ?? []) {
+      expect(opening.offsetMm).toBeGreaterThanOrEqual(WALL_OPENING_NIB_MM);
+      expect(opening.offsetMm + opening.widthMm).toBeLessThanOrEqual(
+        lengthMm - WALL_OPENING_NIB_MM,
+      );
+    }
+  });
+
+  it("keeps everything about an opening except its position", () => {
+    const first = wall({ id: "wall-1", x1: 0, x2: 2 });
+    const second = wall({
+      id: "wall-2",
+      x1: 2,
+      x2: 4,
+      openings: [
+        {
+          id: "op-1",
+          category: "window",
+          label: "Awning window",
+          widthMm: 1200,
+          heightMm: 900,
+          sillMm: 1000,
+          offsetMm: 500,
+        },
+      ],
+    });
+    const merged = joinWallsInLine(plan([first, second])).document.partitions![0];
+    expect(merged.openings?.[0]).toMatchObject({
+      id: "op-1",
+      category: "window",
+      label: "Awning window",
+      widthMm: 1200,
+      heightMm: 900,
+      sillMm: 1000,
+      offsetMm: 2500,
+    });
+  });
+});
+
+describe("joinWallWithNeighbours", () => {
+  it("joins the chosen wall and leaves an unrelated pair alone", () => {
+    const document = plan([
+      wall({ id: "wall-1", x1: 0, x2: 2, y1: 2, y2: 2 }),
+      wall({ id: "wall-2", x1: 2, x2: 4, y1: 2, y2: 2 }),
+      wall({ id: "wall-3", x1: 0, x2: 2, y1: 4, y2: 4 }),
+      wall({ id: "wall-4", x1: 2, x2: 4, y1: 4, y2: 4 }),
+    ]);
+    const result = joinWallWithNeighbours(document, "wall-1");
+    expect(result.document.partitions).toHaveLength(3);
+    const kept = result.document.partitions!.find((entry) => entry.id === "wall-1");
+    expect(wallLengthMm(kept!)).toBe(4000);
+    // The unrelated pair on the other line is untouched.
+    expect(
+      result.document.partitions!.some((entry) => entry.id === "wall-3"),
+    ).toBe(true);
+    expect(
+      result.document.partitions!.some((entry) => entry.id === "wall-4"),
+    ).toBe(true);
+  });
+
+  it("keeps going through the chosen wall until nothing else meets it", () => {
+    const document = plan([
+      wall({ id: "wall-1", x1: 0, x2: 1 }),
+      wall({ id: "wall-2", x1: 1, x2: 2 }),
+      wall({ id: "wall-3", x1: 2, x2: 3 }),
+    ]);
+    const result = joinWallWithNeighbours(document, "wall-1");
+    expect(result.document.partitions).toHaveLength(1);
+    expect(wallLengthMm(result.document.partitions![0])).toBe(3000);
+  });
+
+  it("changes nothing when the chosen wall has no neighbour in line", () => {
+    const document = plan([
+      wall({ id: "wall-1", x1: 0, x2: 2 }),
+      wall({ id: "wall-2", x1: 3, x2: 5 }),
+    ]);
+    const result = joinWallWithNeighbours(document, "wall-1");
     expect(result.document).toEqual(document);
     expect(result.joined).toEqual([]);
   });

@@ -76,6 +76,32 @@ describe("WallInspector join", () => {
     ).toBeNull();
   });
 
+  it("joins only the selected wall's run, not every pair on the floor", () => {
+    const document = plan([
+      wall({ id: "wall-1", x1: 0, x2: 2, y1: 2, y2: 2 }),
+      wall({ id: "wall-2", x1: 2, x2: 4, y1: 2, y2: 2 }),
+      wall({ id: "wall-3", x1: 0, x2: 2, y1: 4, y2: 4 }),
+      wall({ id: "wall-4", x1: 2, x2: 4, y1: 4, y2: 4 }),
+    ]);
+    const commit = renderInspector(document, "wall-1");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /join the walls that sit in line/i }),
+    );
+
+    const update = commit.mock.calls[0][0] as (
+      current: PresetDocument,
+    ) => PresetDocument;
+    const next = update(document);
+    expect(next.partitions).toHaveLength(3);
+    expect(wallLengthMm(next.partitions!.find((w) => w.id === "wall-1")!)).toBe(
+      4000,
+    );
+    // The unrelated pair on the other line is still two walls.
+    expect(next.partitions!.some((w) => w.id === "wall-3")).toBe(true);
+    expect(next.partitions!.some((w) => w.id === "wall-4")).toBe(true);
+  });
+
   it("leaves one wall where there were two when it is pressed", () => {
     const document = plan([wall(), wall({ id: "wall-2", x1: 2, x2: 4 })]);
     const commit = renderInspector(document, "wall-1");

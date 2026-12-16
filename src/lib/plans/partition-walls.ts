@@ -25,6 +25,7 @@
 import {
   PRESET_GRID_M,
   PRESET_MAX_ROOM_M,
+  floorOf,
   roomBounds,
   snapSigned,
   snapToGrid,
@@ -1037,6 +1038,11 @@ export interface WallJoin {
   /** The wall that was folded into it. */
   absorbedId: string;
   lengthMm: number;
+  /**
+   * Openings that could not sit on the joined run with a nib at each end, so
+   * they were dropped rather than left hanging off the wall.
+   */
+  droppedOpenings?: number;
 }
 
 export interface WallJoinRefusal {
@@ -1095,15 +1101,44 @@ export function wallsInLine(a: PresetWall, b: PresetWall): boolean {
 }
 
 /**
- * The one wall two in-line walls make, or null when they cannot be one wall.
+ * The height a wall is built to, in millimetres.
  *
- * Openings keep their place on the finished run, measured from its start, so a
- * door does not move when the halves are joined.
+ * A wall with no stated height is built to the ceiling of the rooms on its
+ * floor, so "3 m by the room" and "3000 mm by hand" are the same wall. Comparing
+ * the raw fields instead refused that pair as different heights.
  */
-export function mergeWallsInLine(
+export function resolvedWallHeightMm(
+  document: PresetDocument,
+  wall: PresetWall,
+): number {
+  if (wall.heightMm && wall.heightMm > 0) return roundMm(wall.heightMm);
+  const floor = wall.floor ?? 0;
+  const ceilings = document.rooms
+    .filter((room) => floorOf(room) === floor)
+    .map((room) => room.ceilingM)
+    .filter((value) => Number.isFinite(value) && value > 0);
+  if (ceilings.length === 0) return 3000;
+  return roundMm(Math.max(...ceilings) * 1000);
+}
+
+interface MergeOutcome {
+  wall: PresetWall;
+  /** Openings that could not sit on the joined run with a nib at each end. */
+  droppedOpenings: number;
+}
+
+/**
+ * The one wall two in-line walls make, with what it cost to make it.
+ *
+ * Openings are placed on the drawing by their own wall's direction and then
+ * measured along the finished run, so a wall dragged from its far end keeps its
+ * door where the door is. An opening that cannot sit on the joined run with a
+ * nib at each end is dropped and counted, never clamped into the nib.
+ */
+function mergeWallsInLineDetailed(
   a: PresetWall,
   b: PresetWall,
-): PresetWall | null {
+): MergeOutcome | null {
   if (!wallsInLine(a, b)) return null;
   const axis = wallVector(a);
   const along = (point: { x: number; y: number }) =>
@@ -1131,49 +1166,71 @@ export function mergeWallsInLine(
 
   const lengthMm = roundMm(lengthM * 1000);
   const openings: PresetWallOpening[] = [];
+  let droppedOpenings = 0;
   for (const wall of [a, b]) {
+    const own = wallVector(wall);
     for (const opening of wall.openings ?? []) {
-      const base = along({ x: wall.x1, y: wall.y1 }) - from;
-      // The opening's near edge, measured along the finished run.
-      const offsetMm = roundMm(base * 1000 + opening.offsetMm);
-      const widthMm = Math.max(WALL_OPENING_MIN_MM, roundMm(opening.widthMm));
-      const kept: PresetWallOpening = {
-        ...opening,
-        widthMm,
-        offsetMm: Math.max(
-          0,
-          Math.min(offsetMm, lengthMm - widthMm - WALL_OPENING_NIB_MM),
-        ),
+      // Where the opening's near edge sits on the drawing, then where that is
+      // on the finished run. Direction of the original wall does not matter.
+      const edge = {
+        x: wall.x1 + own.ux * (opening.offsetMm / 1000),
+        y: wall.y1 + own.uy * (opening.offsetMm / 1000),
       };
-      const clashes = openings.some((other) => openingsOverlap(other, kept));
-      if (!clashes) openings.push(kept);
+      const offsetMm = roundMm((along(edge) - from) * 1000);
+      const widthMm = Math.max(WALL_OPENING_MIN_MM, roundMm(opening.widthMm));
+      const fits =
+        offsetMm >= WALL_OPENING_NIB_MM &&
+        offsetMm + widthMm <= lengthMm - WALL_OPENING_NIB_MM;
+      if (!fits) {
+        droppedOpenings += 1;
+        continue;
+      }
+      const kept: PresetWallOpening = { ...opening, widthMm, offsetMm };
+      if (openings.some((other) => openingsOverlap(other, kept))) {
+        droppedOpenings += 1;
+        continue;
+      }
+      openings.push(kept);
     }
   }
 
   return {
-    id: a.id,
-    x1: start.x,
-    y1: start.y,
-    x2: end.x,
-    y2: end.y,
-    ...(a.thicknessMm !== undefined ? { thicknessMm: a.thicknessMm } : {}),
-    ...(a.heightMm !== undefined ? { heightMm: a.heightMm } : {}),
-    ...((a.floor ?? 0) !== 0 ? { floor: a.floor } : {}),
-    ...(a.note ?? b.note ? { note: a.note ?? b.note } : {}),
-    ...(openings.length > 0 ? { openings } : {}),
+    droppedOpenings,
+    wall: {
+      id: a.id,
+      x1: start.x,
+      y1: start.y,
+      x2: end.x,
+      y2: end.y,
+      ...(a.thicknessMm !== undefined ? { thicknessMm: a.thicknessMm } : {}),
+      ...(a.heightMm !== undefined ? { heightMm: a.heightMm } : {}),
+      ...((a.floor ?? 0) !== 0 ? { floor: a.floor } : {}),
+      ...(a.note ?? b.note ? { note: a.note ?? b.note } : {}),
+      ...(openings.length > 0 ? { openings } : {}),
+    },
   };
 }
 
+/** The one wall two in-line walls make, or null when they cannot be one wall. */
+export function mergeWallsInLine(
+  a: PresetWall,
+  b: PresetWall,
+): PresetWall | null {
+  return mergeWallsInLineDetailed(a, b)?.wall ?? null;
+}
+
 /**
- * Join every pair of partition walls that sit in line, and report what was
- * joined and what was left alone.
+ * Join the walls in line, either across the drawing or only around one wall.
  *
  * The run is repeated until nothing else joins, so three walls in line become
  * one. A pair that cannot be one wall is reported with the reason instead of
  * being forced, because a refusal a draughtsman can read is worth more than a
  * wall that quietly changed thickness.
  */
-export function joinWallsInLine(document: PresetDocument): WallJoinResult {
+function runJoins(
+  document: PresetDocument,
+  involves: (wall: PresetWall) => boolean,
+): WallJoinResult {
   let current = document;
   const joined: WallJoin[] = [];
   const refused: WallJoinRefusal[] = [];
@@ -1187,43 +1244,35 @@ export function joinWallsInLine(document: PresetDocument): WallJoinResult {
       for (let j = i + 1; j < walls.length && !mergedThisPass; j += 1) {
         const a = walls[i];
         const b = walls[j];
+        if (!involves(a) && !involves(b)) continue;
         if (!wallsInLine(a, b)) continue;
 
         const refusalKey = `${a.id}|${b.id}`;
-        const thicknessA = wallThicknessM(current, a);
-        const thicknessB = wallThicknessM(current, b);
-        if (Math.abs(thicknessA - thicknessB) > EPS) {
-          if (!seenRefusals.has(refusalKey)) {
-            seenRefusals.add(refusalKey);
-            refused.push({
-              wallIds: [a.id, b.id],
-              reason: "The two walls are built at different thicknesses.",
-            });
-          }
+        const refuse = (reason: string) => {
+          if (seenRefusals.has(refusalKey)) return;
+          seenRefusals.add(refusalKey);
+          refused.push({ wallIds: [a.id, b.id], reason });
+        };
+
+        if (
+          Math.abs(wallThicknessM(current, a) - wallThicknessM(current, b)) >
+          EPS
+        ) {
+          refuse("The two walls are built at different thicknesses.");
           continue;
         }
-        const heightA = a.heightMm ?? null;
-        const heightB = b.heightMm ?? null;
-        if (heightA !== heightB) {
-          if (!seenRefusals.has(refusalKey)) {
-            seenRefusals.add(refusalKey);
-            refused.push({
-              wallIds: [a.id, b.id],
-              reason: "The two walls are built to different heights.",
-            });
-          }
+        if (
+          Math.abs(
+            resolvedWallHeightMm(current, a) - resolvedWallHeightMm(current, b),
+          ) > 1
+        ) {
+          refuse("The two walls are built to different heights.");
           continue;
         }
 
-        const merged = mergeWallsInLine(a, b);
-        if (!merged) {
-          if (!seenRefusals.has(refusalKey)) {
-            seenRefusals.add(refusalKey);
-            refused.push({
-              wallIds: [a.id, b.id],
-              reason: `The joined wall would be longer than ${WALL_MAX_LENGTH_M} m.`,
-            });
-          }
+        const outcome = mergeWallsInLineDetailed(a, b);
+        if (!outcome) {
+          refuse(`The joined wall would be longer than ${WALL_MAX_LENGTH_M} m.`);
           continue;
         }
 
@@ -1231,13 +1280,16 @@ export function joinWallsInLine(document: PresetDocument): WallJoinResult {
           ...current,
           partitions: [
             ...walls.filter((wall) => wall.id !== a.id && wall.id !== b.id),
-            merged,
+            outcome.wall,
           ],
         };
         joined.push({
-          keptId: merged.id,
+          keptId: outcome.wall.id,
           absorbedId: b.id,
-          lengthMm: wallLengthMm(merged),
+          lengthMm: wallLengthMm(outcome.wall),
+          ...(outcome.droppedOpenings > 0
+            ? { droppedOpenings: outcome.droppedOpenings }
+            : {}),
         });
         mergedThisPass = true;
       }
@@ -1247,4 +1299,26 @@ export function joinWallsInLine(document: PresetDocument): WallJoinResult {
   }
 
   return { document: current, joined, refused };
+}
+
+/** Join every pair of walls in line anywhere on the drawing. */
+export function joinWallsInLine(document: PresetDocument): WallJoinResult {
+  return runJoins(document, () => true);
+}
+
+/**
+ * Join one wall with the walls in line with it, and leave the rest of the
+ * drawing alone. This is what the inspector offers: a draughtsman who selects a
+ * screen means that screen, not every pair on the floor.
+ */
+export function joinWallWithNeighbours(
+  document: PresetDocument,
+  wallId: string,
+): WallJoinResult {
+  return runJoins(
+    document,
+    // The surviving wall keeps the chosen id, so following the id follows the
+    // run as it grows through its neighbours.
+    (wall) => wall.id === wallId,
+  );
 }
