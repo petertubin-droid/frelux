@@ -50,6 +50,7 @@ import { MarketProvider } from "@/lib/international/market-context";
 import { GlobalSettingsProvider } from "@/lib/settings/settings-store";
 import { CreditsProvider } from "@/lib/credits-context";
 import { ToastProvider } from "@/components/ui/Toast";
+import { NotificationsProvider } from "@/lib/notifications/centre-context";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 
 const AnalyticsScripts = lazy(() => import("@/components/AnalyticsScripts"));
@@ -804,6 +805,7 @@ export default function App() {
         <MarketProvider>
           <GlobalSettingsProvider>
             <ToastProvider>
+              <NotificationsProvider>
               <CreditsProvider>
                 <WorkspaceProvider>
                   <Suspense fallback={null}>
@@ -3323,6 +3325,7 @@ export default function App() {
                   </BrowserRouter>
                 </WorkspaceProvider>
               </CreditsProvider>
+              </NotificationsProvider>
             </ToastProvider>
           </GlobalSettingsProvider>
         </MarketProvider>

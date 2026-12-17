@@ -84,6 +84,12 @@ import { Button } from "@/components/ui/shadcn/button";
 const AdFreePromptNotice = lazy(
   () => import("@/components/subscription/AdFreePromptNotice"),
 );
+const NotificationBell = lazy(() =>
+  import("@/components/notifications/NotificationBell").then((m) => ({
+    default: m.NotificationBell,
+  })),
+);
+
 const DisplaySettings = lazy(
   () => import("@/components/layout/DisplaySettings"),
 );
@@ -736,6 +742,13 @@ export default function Navbar() {
                 <Mail className="h-[18px] w-[18px]" />
               </a>
             </div>
+
+            {/* What is waiting for this visitor: unread count and the list
+                behind it. Present at every breakpoint, because a phone is
+                where most people come back to. */}
+            <Suspense fallback={<div aria-hidden="true" className="h-10 w-10" />}>
+              <NotificationBell />
+            </Suspense>
 
             {/* Language switcher (11 supported languages) */}
             <div className="relative">

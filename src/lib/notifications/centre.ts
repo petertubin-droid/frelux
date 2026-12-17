@@ -132,7 +132,11 @@ export function safeHref(href: unknown): string | undefined {
   const trimmed = href.trim();
   if (!trimmed.startsWith("/")) return undefined;
   if (trimmed.startsWith("//")) return undefined;
-  if (/[\s\u0000-\u001f]/.test(trimmed)) return undefined;
+  if (trimmed.includes(" ")) return undefined;
+  for (const character of trimmed) {
+    const code = character.codePointAt(0) ?? 0;
+    if (code <= 0x1f || code === 0x7f) return undefined;
+  }
   return trimmed;
 }
 
