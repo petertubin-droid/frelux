@@ -1211,15 +1211,16 @@ describe("PROPAGATION, admin config change reaches every consumer", () => {
     });
   }
 
-  it("paint coverage + pack-size config propagates: paint_types → engine → agent takeoff", async () => {
+  it("paint coverage config propagates and every quote is in 20 L buckets: paint_types → engine → agent takeoff", async () => {
     seedPaintType(5, [4]);
     const r5 = await executeEngine("painting_project", { ...ROOM });
     expect(r5.ok).toBe(true);
     const litres5 = (r5.raw as { adjustedLiters: number }).adjustedLiters;
-    // The admin pack size reaches the container recommendation.
-    expect(r5.quantities.map((q) => q.label).join()).toContain(
-      "4 litre containers",
-    );
+    // Paint is quoted in 20 L buckets only (owner rule, e490f1d1): a smaller
+    // tin an admin lists never becomes the recommendation.
+    const labels5 = r5.quantities.map((q) => q.label).join();
+    expect(labels5).toContain("20 litre containers");
+    expect(labels5).not.toContain("4 litre containers");
 
     // ADMIN CHANGE: coverage 10, 20L buckets.
     db.tables.paint_types = [];
