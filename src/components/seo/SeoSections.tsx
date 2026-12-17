@@ -83,6 +83,12 @@ export function RelatedTools({
   title?: string;
   links: RelatedLink[];
 }) {
+  // Pages build this list by hand and several repeated an entry, which showed
+  // the visitor the same tool twice. Keep the first link for each path.
+  const seen = new Set<string>();
+  const unique = links.filter((link) =>
+    seen.has(link.path) ? false : (seen.add(link.path), true),
+  );
   return (
     <section
       className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8"
@@ -92,7 +98,7 @@ export function RelatedTools({
         {title}
       </h2>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {links.map((link) => (
+        {unique.map((link) => (
           <Link
             key={link.path}
             to={link.path}

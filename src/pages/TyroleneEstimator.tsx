@@ -1997,8 +1997,6 @@ export default function TyroleneEstimator({
               CALC_LINKS.finishEstimator,
               CALC_LINKS.paintCalculator,
               CALC_LINKS.buildToRoof,
-              CALC_LINKS.paintCalculator,
-              CALC_LINKS.buildToRoof,
               CALC_LINKS.imageEstimator,
             ]}
           />
