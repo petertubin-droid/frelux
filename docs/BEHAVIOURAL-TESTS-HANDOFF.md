@@ -58,6 +58,7 @@ IcfWallEstimator,
 PopCeilingCalculator. Then 1–2 interactions: CostEstimator,
 FoundationCalculator, ImageEstimator, BlueprintTakeoff, GermanFloorCalculator,
 SoffitGutterEstimator, SteelFramingCalculator, TimberFrameEstimator.
+| 26 | FenceBlockCalculator (5 tests: full plot 5 coaches with a 3 m gate 4 coaches high and 3 courses below ground → 91.44 m perimeter, 1.18 m wall, 2.82 m² opening deducted, 9.25 blocks/m², 166.97 m² of wall, 1,545 laid + 78 breakage = 1,623; breakage always a twentieth of laid; no gate buys more blocks; US market offers CMU radios and no 9 inch block; 0 coaches asks for the height instead of a zero bill). Live page, no Calculate button; the guide carries its own worked example, so results are read inside the `#fence-results` section. | this batch |
 
 ## Full to-do list (pages without a __behavior__ file)
 All SpecialtyCalculatorShell pages now have a behaviour file. FlooringEstimator (706) loads its own prices via `@/lib/estimation/queries` (mock that, not useSpecialtyPrices).
@@ -67,7 +68,7 @@ TimberFrameEstimator, FlooringEstimator,
 GermanFloorCalculator, SolarPvEstimator,
 JoineryMetalworkEstimator, PlumbingEstimator,
 DoorsWindowsEstimator, FinishEstimator,
-FenceBlockCalculator, ConfigurableFinishCalculator wrappers (Stucco,
+ConfigurableFinishCalculator wrappers (Stucco,
 MineralStone, VisualFinishing), WindowBlindsEstimator,
 PopCeilingCostEstimator, ElectricalEstimator, TvConsoleCalculator,
 PopCeilingCalculator, WallFinishEstimator, FoundationCalculator,
