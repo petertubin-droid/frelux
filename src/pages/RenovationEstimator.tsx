@@ -516,7 +516,12 @@ export default function RenovationEstimator() {
         ? `${row.roomName}: ${row.description}`
         : row.description,
       material_slug: slugFor(row),
-      quantity: row.quantityWithWaste ?? row.quantity,
+      // Labour is paid on the area worked, not on the paint or tiles lost in
+      // the tray: only bought items carry their waste allowance into the bill.
+      quantity:
+        row.costClass === "labour"
+          ? row.quantity
+          : (row.quantityWithWaste ?? row.quantity),
       quantity_source: "rule_derived",
       unit: row.unit,
       detail: row.basis,

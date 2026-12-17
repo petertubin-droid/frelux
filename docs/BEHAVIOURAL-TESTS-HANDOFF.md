@@ -32,20 +32,21 @@ ScreedingCostEstimator, TemporaryWorks, TileCalculator, TileCostEstimator.
 | 4 | ExternalScaffoldingEstimator (5 tests: tube schedule, bamboo, netting, 1.2 m bay, blank) | e76ae8ca |
 | 5 | ParapetFasciaCalculator (6 tests: blockwork, cast-in-place steel/formwork, precast panels, in-situ fascia, feet, blank) | 792d7e9e |
 | 6 | SlabPropFormworkCalculator (5 tests: 35 props on a 6×4 m 1.0 m grid, columns clamps/push-pull/oil, weekly hire, feet, blank). Pages with a Save button need `vi.mock("@/components/calculators/SaveToProjectButton", () => ({ default: () => null }))` | a8447535 |
-| 7 | ConduitWiringEstimator quick mode (4 tests: default house, larger house, exact 100 m coils, Start over). Sliders: `fireEvent.change` on the range input. **Bug fixed:** the shell bill table printed quantity and unit with no space ("2100 m coils" when copied/read aloud); added a space in `SpecialtyCalculatorShell.tsx`. Router and fill modes already covered by `ConduitWiringEstimator.test.tsx` / `ConduitFillCheck.test.tsx`. | see git log |
+| 7 | ConduitWiringEstimator quick mode (4 tests: default house, larger house, exact 100 m coils, Start over). Sliders: `fireEvent.change` on the range input. **Bug fixed:** the shell bill table printed quantity and unit with no space ("2100 m coils" when copied/read aloud); added a space in `SpecialtyCalculatorShell.tsx`. Router and fill modes already covered by `ConduitWiringEstimator.test.tsx` / `ConduitFillCheck.test.tsx`. | 3996bce3 |
+| 8 | RenovationEstimator (4 tests: wall paint area, ceiling tick, feet, blank room). **Bug fixed:** the page billed labour lines on the with-waste quantity, so a painter was paid for 83.16 m² on a 75.6 m² job (10% roller loss). Labour now bills the measured area; bought items keep their waste. | see git log |
 
 ## Priority: calculator pages whose current tests never interact (0 clicks/changes)
 ConduitWiringEstimator, ConfigurableFinishCalculator, DefsCalculator,
 EifsWallEstimator, FinishEstimator, FoundationEstimator, GeneratorEstimator,
 GlobalSiteSafetyEstimator, IcfWallEstimator, IncreteFlooringEstimator,
-PopCeilingCalculator, RenovationEstimator, TallBuildingCalculator,
+PopCeilingCalculator, TallBuildingCalculator,
 TyroleneEstimator, UsFramingTakeoff, WaterTowerEstimator,
 WaterproofingEstimator. Then 1–2 interactions: CostEstimator,
 FoundationCalculator, ImageEstimator, BlueprintTakeoff, GermanFloorCalculator,
 SoffitGutterEstimator, SteelFramingCalculator, TimberFrameEstimator.
 
 ## Full to-do list (pages without a __behavior__ file)
-Remaining shell page: RenovationEstimator. FlooringEstimator (706) loads its own prices via `@/lib/estimation/queries` (mock that, not useSpecialtyPrices).
+All SpecialtyCalculatorShell pages now have a behaviour file. FlooringEstimator (706) loads its own prices via `@/lib/estimation/queries` (mock that, not useSpecialtyPrices).
 DeckingTakeoff, ExternalScaffoldingEstimator,
 LabourEstimator, SmartCalculator,
 ConversationalEstimator, MarginCalculator,
@@ -53,7 +54,7 @@ DefsCalculator, TimberFrameEstimator, UsFramingTakeoff, FlooringEstimator,
 GermanFloorCalculator, GlobalSiteSafetyEstimator, GeneratorEstimator, IncreteFlooringEstimator, SolarPvEstimator,
 WaterproofingEstimator, WaterTowerEstimator,
 FoundationEstimator, JoineryMetalworkEstimator, PlumbingEstimator,
-RenovationEstimator, DoorsWindowsEstimator, FinishEstimator,
+DoorsWindowsEstimator, FinishEstimator,
 FenceBlockCalculator, ConfigurableFinishCalculator (also Stucco,
 MineralStone, VisualFinishing wrappers), WindowBlindsEstimator,
 PopCeilingCostEstimator, ElectricalEstimator, TvConsoleCalculator,
@@ -62,6 +63,11 @@ EifsWallEstimator, SteelFramingCalculator, BlueprintTakeoff,
 TallBuildingCalculator, IcfWallEstimator, WallpaperCalculator,
 ImageEstimator, CostEstimator, StandaloneTakeoffPage, TyroleneEstimator,
 PaintingEstimator, StructuralCalculator, PaintCalculator.
+
+## Verification (batches 5–8)
+- `npx vitest run src/pages/__behavior__/ src/components/calculators/` → 39 files, 480 tests passed after batch 7; shell-page tests 9 files/27 tests passed.
+- `NODE_OPTIONS=--max-old-space-size=7000 npx tsc -p tsconfig.app.json --noEmit` passes (default heap runs out of memory).
+- Pushing: GitHub CLI credentials are absent in the agent sandbox; batches go through the GitHub API (blob → tree → commit → ref).
 
 ## Known
 - Full suite last run (pre-merge Build-to-Roof branch): 5 failures in 4 files,
