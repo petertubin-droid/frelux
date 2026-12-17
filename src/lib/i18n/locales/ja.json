@@ -3639,5 +3639,6 @@
   "Your saved calculator configurations. Private and secure.": "保存された計算機の構成。プライベートで安全。",
   "Your saved calculator templates are private and tied to your account.": "保存した計算機テンプレートは非公開であり、アカウントに関連付けられています。",
   "Zoom in": "ズームイン",
-  "Zoom out": "ズームアウト"
+  "Zoom out": "ズームアウト",
+  "Labour rates could not be loaded. Reload the page to try again.": "労務歩掛を読み込めませんでした。ページを再読み込みしてもう一度お試しください。"
 }

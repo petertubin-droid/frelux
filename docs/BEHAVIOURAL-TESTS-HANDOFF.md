@@ -41,6 +41,7 @@ ScreedingCostEstimator, TemporaryWorks, TileCalculator, TileCostEstimator.
 | 13 | WaterTowerEstimator (5 tests: needs both soil and wind first; 5,000 L on 20 ft steel = 5,334 kg dead load and 4.37 kN wind at 30 m/s; build sequence in metres; 10,000 L tank > 10.3 t; concrete columns with 50 kg NG bags). Live page, no Calculate button. **Bug fixed:** the page handed the height in feet to the build-sequence drawing as metres, so a 20 ft tower was drawn and labelled "20 m" with 7 bracing tiers; the engine uses 6.1 m and 2 tiers. | see git log |
 | 14 | WaterproofingEstimator (6 tests: DPC 40 m +10% = 44, DPM 55.5 → 56, tape 18 × 1.05 → 19, terrace 30 m² × 2 layers ÷ 8.5 → 8 rolls; coating (10 + 20) × 2 ÷ 4 = 15 bags; door added after typing deducts 2.04 m² → 9 bags; switching units after typing; ft/ft² default; no coverage rate refuses). Also mock `fetchMarketRoleMappings`. **Bug fixed:** the page's input memo left out the unit converters and wall openings, so switching to m² after typing (100 m² billed as 10) or adding a door after typing the wall area was silently ignored until another field changed. | see git log |
 | 15 | DeckingTakeoff (6 tests: default 5 × 4 m deck → 27 rows × 2 = 54 +10% = 60 boards, 14 joists / 56 m, 891 screws; 3.6 m deck on 3.6 m boards with no butt joints; 10 mm gap → 26 rows; derivation shown; blank width and negative waste refused). Live page, no Calculate button. Fields that carry a `FieldHelper` include its summary in their label, so look them up with `getByLabelText(/^Label/)`. Metric only (no feet mode) — noted for later, not changed. | see git log |
+| 16 | LabourEstimator (7 tests: 100 m² blockwork at 10 m²/wd − 20% = 8 → 12.5 worker-days ÷ crew 3 → 5 days; '1 day' singular; exact 64 m² ÷ 8 ÷ 2 = 4 days not 5; crew 2.5 and quantity 0 refused; efficiency rule 120% falls back to 15% with a warning → 12 days; rate-load failure). **Bug fixed:** when the rates failed to load, the page also said "No labour rates configured yet … FRELUX never publishes guessed figures", which is untrue; it now says the rates could not be loaded (new string in all 12 locales). | see git log |
 
 ## Priority: calculator pages whose current tests never interact (0 clicks/changes)
 ConduitWiringEstimator,
@@ -53,7 +54,7 @@ SoffitGutterEstimator, SteelFramingCalculator, TimberFrameEstimator.
 
 ## Full to-do list (pages without a __behavior__ file)
 All SpecialtyCalculatorShell pages now have a behaviour file. FlooringEstimator (706) loads its own prices via `@/lib/estimation/queries` (mock that, not useSpecialtyPrices).
-LabourEstimator, SmartCalculator,
+SmartCalculator,
 ConversationalEstimator, MarginCalculator,
 TimberFrameEstimator, UsFramingTakeoff, FlooringEstimator,
 GermanFloorCalculator, GlobalSiteSafetyEstimator, IncreteFlooringEstimator, SolarPvEstimator,

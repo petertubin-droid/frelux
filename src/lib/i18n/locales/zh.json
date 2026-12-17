@@ -3639,5 +3639,6 @@
   "Your saved calculator configurations. Private and secure.": "您保存的计算器配置。私密且安全。",
   "Your saved calculator templates are private and tied to your account.": "您保存的计算器模板是私人的并与您的帐户绑定。",
   "Zoom in": "放大",
-  "Zoom out": "缩小"
+  "Zoom out": "缩小",
+  "Labour rates could not be loaded. Reload the page to try again.": "无法加载劳动定额。请刷新页面重试。"
 }

@@ -115,7 +115,15 @@ export default function LabourEstimator() {
             <div className="mb-3">
               <MeasurementTip what="measurement unit and work quantity" />
             </div>
-            {rates.length === 0 ? (
+            {rates.length === 0 && loadError ? (
+              // The rates could not be fetched: saying none are configured
+              // would tell the visitor something the page does not know.
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  "Labour rates could not be loaded. Reload the page to try again.",
+                )}
+              </p>
+            ) : rates.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 No labour rates configured yet. Rates are entered by FRELUX team
                 from verifiable sources (contractor data, benchmark studies) :

@@ -3639,5 +3639,6 @@
   "Your saved calculator configurations. Private and secure.": "Vos configurations de calculatrice enregistrées. Privé et sécurisé.",
   "Your saved calculator templates are private and tied to your account.": "Vos modèles de calculatrice enregistrés sont privés et liés à votre compte.",
   "Zoom in": "Zoomer",
-  "Zoom out": "Zoom arrière"
+  "Zoom out": "Zoom arrière",
+  "Labour rates could not be loaded. Reload the page to try again.": "Les rendements de main-d'œuvre n'ont pas pu être chargés. Rechargez la page pour réessayer."
 }

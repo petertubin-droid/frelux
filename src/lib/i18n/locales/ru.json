@@ -3639,5 +3639,6 @@
   "Your saved calculator configurations. Private and secure.": "Ваши сохраненные конфигурации калькулятора. Частный и безопасный.",
   "Your saved calculator templates are private and tied to your account.": "Сохраненные вами шаблоны калькуляторов являются конфиденциальными и привязаны к вашей учетной записи.",
   "Zoom in": "Увеличить масштаб",
-  "Zoom out": "Уменьшить масштаб"
+  "Zoom out": "Уменьшить масштаб",
+  "Labour rates could not be loaded. Reload the page to try again.": "Не удалось загрузить нормы выработки. Обновите страницу, чтобы повторить попытку."
 }

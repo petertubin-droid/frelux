@@ -3639,5 +3639,6 @@
   "Your saved calculator configurations. Private and secure.": "Las configuraciones de su calculadora guardadas. Privado y seguro.",
   "Your saved calculator templates are private and tied to your account.": "Sus plantillas de calculadora guardadas son privadas y están vinculadas a su cuenta.",
   "Zoom in": "Dar un golpe de zoom",
-  "Zoom out": "alejar"
+  "Zoom out": "alejar",
+  "Labour rates could not be loaded. Reload the page to try again.": "No se pudieron cargar los rendimientos de mano de obra. Recarga la página para intentarlo de nuevo."
 }
