@@ -328,7 +328,9 @@ export default function SolarPvEstimator() {
         : null,
       usable_roof_area_m2: roofArea ? toSqm(roofArea) : undefined,
       daily_energy_target_kwh: energyTarget ? Number(energyTarget) : undefined,
-      cable_run_m: Number(cableRun),
+      // The cable run is typed in the visitor's unit (feet by default); the
+      // engine reads metres, as the save path already does.
+      cable_run_m: cableToMetres(cableRun),
       battery_storage_kwh: storage ? Number(storage) : null,
       prices: priceMap,
       rules: rules.map((r) => ({
