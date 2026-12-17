@@ -385,7 +385,8 @@ export default function WaterTowerEstimator() {
                         variant="secondary"
                         className="text-xs font-mono shrink-0"
                       >
-                        {Math.max(1, Math.round(height / 3))} bracing tiers
+                        {Math.max(1, Math.round(toMetres(height) / 3))} bracing
+                        tiers
                       </Badge>
                     </div>
                   </CardHeader>
@@ -393,7 +394,7 @@ export default function WaterTowerEstimator() {
                     <WaterTowerInstallationSequence
                       steps={result.installationSteps}
                       material={material}
-                      heightMeters={height}
+                      heightMeters={Number(toMetres(height).toFixed(1))}
                       hasFootings={result.footing.padSizeMeters > 0}
                     />
                   </CardContent>
