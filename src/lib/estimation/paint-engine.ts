@@ -465,7 +465,35 @@ export function calculateTradeOpeningDeduction(
 // Rule Helpers
 // =========================================================
 
+/**
+ * FRELUX purchase rule: every paint quote is in 20 L buckets only.
+ * The product/market/rule pack size is still read (see getSourcePackSizeLitres)
+ * so a price entered per smaller pack can be scaled to a 20 L basis.
+ */
 export function getPackSizeLitres(
+  _product: EstimationProduct | null,
+  _packSizeRule: EstimationCalcRule | null,
+  _marketCode?: string | null,
+): number {
+  return 20;
+}
+
+/**
+ * Price per 20 L bucket. A price stored for a 4 L tin is scaled per litre
+ * (×5) so the quote never charges a tin price for a full bucket.
+ */
+export function priceFor20LBucket(
+  unitPrice: number,
+  sourcePackLitres: number,
+): number {
+  if (!Number.isFinite(unitPrice) || unitPrice <= 0) return 0;
+  if (!Number.isFinite(sourcePackLitres) || sourcePackLitres <= 0)
+    return unitPrice;
+  return Math.round(((unitPrice * 20) / sourcePackLitres) * 100) / 100;
+}
+
+/** The pack size the stored price refers to (product → market → rule → 20). */
+export function getSourcePackSizeLitres(
   product: EstimationProduct | null,
   packSizeRule: EstimationCalcRule | null,
   marketCode?: string | null,
@@ -1209,7 +1237,15 @@ export function calculateRoom(
   }
 
   // ── STEP 16: Pricing ──
-  const unitPrice = config.price?.price ?? 0;
+  const sourcePackLitres = getSourcePackSizeLitres(
+    config.product,
+    config.packSizeRule,
+    config.marketCode,
+  );
+  const unitPrice = priceFor20LBucket(
+    config.price?.price ?? 0,
+    sourcePackLitres,
+  );
   const priceConfigured = isPriceConfigured(unitPrice);
   if (!priceConfigured) {
     warnings.push(

@@ -217,6 +217,30 @@ describe("PaintingEstimator", () => {
     );
   });
 
+  it("quotes the default room in whole 20 L buckets only", async () => {
+    const user = userEvent.setup();
+    renderEstimator();
+    await waitFor(
+      () =>
+        expect(
+          (screen.getByLabelText(/Paint Type/i) as unknown as HTMLSelectElement)
+            .value,
+        ).toBe("prod-1"),
+      { timeout: 4000 },
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Calculate Estimate/i }),
+    );
+    await waitFor(
+      () => {
+        const text = document.body.textContent ?? "";
+        expect(text).toMatch(/Purchase: \d+ × 20 L bucket/);
+        expect(text).not.toMatch(/× (1|4|5|10)[- ]L/);
+      },
+      { timeout: 4000 },
+    );
+  });
+
   describe("with no quality levels configured (live default state)", () => {
     beforeEach(() => {
       vi.mocked(estimationQueries.fetchProductQualityLevels).mockResolvedValue({

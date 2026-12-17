@@ -182,14 +182,9 @@ describe("calculateAdjustedPaintRequired", () => {
 // ─────────────────────────────────────────────────────────
 describe("recommendContainerCombination", () => {
   it("recommends largest containers first", () => {
-    // 25 L with [1, 4, 20] → 1×20L + 2×4L (but 5 remaining → 1×4L + 1×1L)
+    // 20 L buckets only: 25 L → 2 × 20 L (15 L excess)
     const result = recommendContainerCombination(25, [1, 4, 20]);
-    // 25/20 = 1 (remaining 5), 5/4 = 1 (remaining 1), 1/1 = 1
-    expect(result).toEqual([
-      { size: 20, count: 1 },
-      { size: 4, count: 1 },
-      { size: 1, count: 1 },
-    ]);
+    expect(result).toEqual([{ size: 20, count: 2 }]);
   });
 
   it("returns empty for 0 liters", () => {
@@ -197,9 +192,9 @@ describe("recommendContainerCombination", () => {
   });
 
   it("adds smallest container for remainder", () => {
-    // 0.5 L → can't fill even 1L, so 1×1L (smallest)
+    // 0.5 L → one whole 20 L bucket (no small tins)
     const result = recommendContainerCombination(0.5, [1, 4, 20]);
-    expect(result).toEqual([{ size: 1, count: 1 }]);
+    expect(result).toEqual([{ size: 20, count: 1 }]);
   });
 
   it("uses default container sizes when none provided", () => {
@@ -209,7 +204,7 @@ describe("recommendContainerCombination", () => {
 
   it("handles exact fit (no remainder)", () => {
     const result = recommendContainerCombination(8, [4, 20]);
-    expect(result).toEqual([{ size: 4, count: 2 }]);
+    expect(result).toEqual([{ size: 20, count: 1 }]);
   });
 });
 
@@ -497,14 +492,13 @@ describe("Edge cases: container recommendation", () => {
 
   it("should handle fractional liters by rounding up to smallest", () => {
     const result = recommendContainerCombination(0.5, [20, 4, 1]);
-    expect(result).toEqual([{ size: 1, count: 1 }]);
+    expect(result).toEqual([{ size: 20, count: 1 }]);
   });
 
   it("should prefer larger containers when possible", () => {
     const result = recommendContainerCombination(24, [20, 4, 1]);
-    // 1 × 20L + 1 × 4L = 24L
-    expect(result).toContainEqual({ size: 20, count: 1 });
-    expect(result).toContainEqual({ size: 4, count: 1 });
+    // 20 L only: 24 L → 2 × 20 L
+    expect(result).toEqual([{ size: 20, count: 2 }]);
   });
 });
 
@@ -740,7 +734,7 @@ describe("recommendPracticalContainers", () => {
 
   it("uses single smallest when under smallest size", () => {
     const result = recommendPracticalContainers(0.5, [1, 4, 20]);
-    expect(result).toEqual([{ size: 1, count: 1 }]);
+    expect(result).toEqual([{ size: 20, count: 1 }]);
   });
 
   it("handles exact multiples", () => {
@@ -757,11 +751,9 @@ describe("recommendPracticalContainers", () => {
 // Documented purchase examples (audit 2026-10-09)
 // ─────────────────────────────────────────────────────────
 describe("container recommendation purchase examples", () => {
-  it("theoretical: 9 L mixes 4 L and 1 L containers exactly", () => {
-    // The classic documented example: 9 L need → 2 × 4 L + 1 × 1 L
+  it("theoretical: 9 L is one 20 L bucket, never 4 L/1 L tins", () => {
     expect(recommendContainerCombination(9, [1, 4, 20])).toEqual([
-      { size: 4, count: 2 },
-      { size: 1, count: 1 },
+      { size: 20, count: 1 },
     ]);
   });
 
@@ -790,19 +782,20 @@ describe("container recommendation purchase examples", () => {
     expect(recommendContainerCombination(20, [1, 4, 20])).toEqual([
       { size: 20, count: 1 },
     ]);
-    expect(recommendContainerCombination(24, [1, 4, 20])).toEqual([
-      { size: 20, count: 1 },
-      { size: 4, count: 1 },
+    expect(recommendContainerCombination(40, [1, 4, 20])).toEqual([
+      { size: 20, count: 2 },
+    ]);
+    expect(recommendContainerCombination(44, [1, 4, 20])).toEqual([
+      { size: 20, count: 3 },
     ]);
   });
 
-  it("product-specific sizes: only 4 L containers available", () => {
-    // A product sold only in 4 L containers must not recommend 20 L buckets
+  it("product-specific small sizes are ignored: 20 L buckets only", () => {
     expect(recommendContainerCombination(9, [4])).toEqual([
-      { size: 4, count: 3 },
+      { size: 20, count: 1 },
     ]);
     expect(recommendPracticalContainers(9, [4])).toEqual([
-      { size: 4, count: 3 },
+      { size: 20, count: 1 },
     ]);
   });
 

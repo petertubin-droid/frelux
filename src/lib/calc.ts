@@ -32,7 +32,25 @@ import {
 // The central Paint Calculation Engine uses admin-configured coverage from the database.
 // This default is only used by the legacy calculatePaint() when no DB config is available.
 export const DEFAULT_COVERAGE_M2_PER_LITER = 10;
-export const DEFAULT_CONTAINER_SIZES_LITERS = [1, 4, 20];
+/**
+ * FRELUX purchase rule: paint is quoted and bought ONLY in 20 L buckets.
+ * No 1 L, 4 L, 5 L or 10 L tins are ever recommended. 44 L → 3 × 20 L = 60 L
+ * with 16 L excess.
+ */
+export const PAINT_BUCKET_LITRES = 20;
+export const DEFAULT_CONTAINER_SIZES_LITERS = [PAINT_BUCKET_LITRES];
+
+/** Whole 20 L buckets needed to cover `liters` (always rounds up). */
+export function paintBucketsFor20L(liters: number): number {
+  if (!Number.isFinite(liters) || liters <= 0) return 0;
+  // Tolerate float noise such as 40.0000000001 L so exact multiples stay exact.
+  return Math.ceil(liters / PAINT_BUCKET_LITRES - 1e-9);
+}
+
+function twentyLitreOnly(liters: number): ContainerRecommendation[] {
+  const count = paintBucketsFor20L(liters);
+  return count > 0 ? [{ size: PAINT_BUCKET_LITRES, count }] : [];
+}
 
 export const DEFAULT_DOOR_DIMS: OpeningDimensions = {
   width: DEFAULT_DOOR_WIDTH_M,
@@ -314,101 +332,21 @@ function mergeSameSizeRecommendations(
 
 export function recommendContainerCombination(
   liters: number,
-  containerSizes: number[],
+  _containerSizes?: number[],
 ): ContainerRecommendation[] {
-  const sizes =
-    containerSizes.length > 0
-      ? [...containerSizes].sort((a, b) => b - a) // descending, prefer larger containers
-      : [...DEFAULT_CONTAINER_SIZES_LITERS].sort((a, b) => b - a);
-
-  let remaining = Math.max(0, liters);
-  const recommendations: ContainerRecommendation[] = [];
-
-  for (const size of sizes) {
-    if (remaining <= 0) break;
-    const count = Math.floor(remaining / size);
-    if (count > 0) {
-      recommendations.push({ size, count });
-      remaining -= count * size;
-    }
-  }
-
-  // If there's a remainder, add one of the smallest container.
-  if (remaining > 0) {
-    const smallest = sizes[sizes.length - 1];
-    recommendations.push({ size: smallest, count: 1 });
-  }
-
-  return mergeSameSizeRecommendations(recommendations);
+  // Configured small sizes are ignored on purpose: 20 L buckets only.
+  return twentyLitreOnly(liters);
 }
 
 /**
- * Practical container recommendation, prefers larger containers (20L buckets)
- * over multiple smaller ones, even when it means buying slightly more paint.
- * This follows FRELUX's "20-litre buckets as standard purchase unit" rule.
- *
- * Example: 19L needed → 1 × 20L bucket (practical) vs 4×4L + 3×1L (theoretical)
+ * Practical container recommendation: whole 20 L buckets only, always rounded
+ * up. Example: 44 L → 3 × 20 L (60 L, 16 L excess); 19 L → 1 × 20 L.
  */
 export function recommendPracticalContainers(
   liters: number,
-  containerSizes: number[],
+  _containerSizes?: number[],
 ): ContainerRecommendation[] {
-  const sizes =
-    containerSizes.length > 0
-      ? [...containerSizes].sort((a, b) => b - a)
-      : [...DEFAULT_CONTAINER_SIZES_LITERS].sort((a, b) => b - a);
-
-  const need = Math.max(0, liters);
-  if (need === 0) return [];
-
-  // Find the smallest single container that covers the full requirement.
-  // sizes is sorted descending, so iterate from the end (smallest) to find
-  // the smallest container that can cover the entire need in one purchase.
-  for (let i = sizes.length - 1; i >= 0; i--) {
-    if (sizes[i] >= need) {
-      return [{ size: sizes[i], count: 1 }];
-    }
-  }
-
-  // No single container covers everything, use greedy fill, then round up last container.
-  let remaining = need;
-  const recommendations: ContainerRecommendation[] = [];
-
-  for (const size of sizes) {
-    if (remaining <= 0) break;
-    const count = Math.floor(remaining / size);
-    if (count > 0) {
-      recommendations.push({ size, count });
-      remaining -= count * size;
-    }
-  }
-
-  // If there's a remainder, round up to one more of the smallest practical size.
-  if (remaining > 0) {
-    // Prefer rounding up to a 20L bucket if the remainder is more than half a bucket
-    const _largest = sizes[0];
-    const smallest = sizes[sizes.length - 1];
-    if (remaining > smallest * 0.5 && recommendations.length > 0) {
-      // Check if upgrading the last recommendation to a larger size is better
-      const lastRec = recommendations[recommendations.length - 1];
-      // Find next larger size
-      const nextSize = sizes.find((s) => s > lastRec.size);
-      if (nextSize && remaining <= nextSize) {
-        // Replace last rec with one larger container
-        recommendations[recommendations.length - 1] = {
-          size: nextSize,
-          count: 1,
-        };
-        remaining = 0;
-      } else {
-        recommendations.push({ size: smallest, count: 1 });
-      }
-    } else {
-      recommendations.push({ size: smallest, count: 1 });
-    }
-  }
-
-  return mergeSameSizeRecommendations(recommendations);
+  return twentyLitreOnly(liters);
 }
 
 // ─────────────────────────────────────────────────────────

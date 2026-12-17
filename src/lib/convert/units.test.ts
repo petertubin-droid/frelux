@@ -134,14 +134,11 @@ describe("paint buckets", () => {
     expect(paintBuckets(1, [0.0000001, 1])).toBeNull();
   });
 
-  it("prefers 20 L plus 4 L over two 20 L buckets", () => {
+  it("rounds 24 L up to two 20 L buckets (20 L only)", () => {
     const plan = paintBuckets(24);
-    expect(plan?.totalLitres).toBe(24);
-    expect(plan?.leftoverLitres).toBeCloseTo(0, 9);
-    expect(plan?.best).toEqual([
-      { sizeLitres: 20, count: 1 },
-      { sizeLitres: 4, count: 1 },
-    ]);
+    expect(plan?.totalLitres).toBe(40);
+    expect(plan?.leftoverLitres).toBeCloseTo(16, 9);
+    expect(plan?.best).toEqual([{ sizeLitres: 20, count: 2 }]);
   });
 
   it("handles exact large quantities", () => {
@@ -151,7 +148,11 @@ describe("paint buckets", () => {
   });
 
   it("reports each bucket size on its own", () => {
-    const plan = paintBuckets(26);
+    expect(paintBuckets(26)?.perSize).toEqual([
+      expect.objectContaining({ sizeLitres: 20, toBuy: 2 }),
+    ]);
+    // Explicit custom sizes are still supported for comparison.
+    const plan = paintBuckets(26, [20, 10, 4]);
     expect(plan?.perSize.find((p) => p.sizeLitres === 20)?.toBuy).toBe(2);
     expect(plan?.perSize.find((p) => p.sizeLitres === 10)?.toBuy).toBe(3);
     expect(plan?.perSize.find((p) => p.sizeLitres === 4)?.toBuy).toBe(7);

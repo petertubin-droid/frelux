@@ -298,8 +298,9 @@ describe("gates", () => {
     expect(t.net_wall_area_m2).toBeCloseTo(15.12, 2);
     // 15.12 × 2 ÷ 10 = 3.02 L → one bucket.
     expect(t.practical_total_buckets).toBe(1);
+    // 20 L buckets only, even when 4 L tins are configured.
     expect(legacy(input, [4, 20]).recommendedContainers).toEqual([
-      { size: 4, count: 1 },
+      { size: 20, count: 1 },
     ]);
   });
 });

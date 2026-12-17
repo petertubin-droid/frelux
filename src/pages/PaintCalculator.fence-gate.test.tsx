@@ -250,12 +250,13 @@ describe("PaintCalculator fence with a gate, pillars and wall top", () => {
     // 203.74 m² is what gets bought: shown as the paintable area.
     expect(document.body.textContent ?? "").toMatch(/20[34](\.\d+)?\s*m²/);
     // 203.74 m² × 2 coats ÷ 10 m²/L = 40.75 L, plus the default waste:
-    // two 20 L buckets and one 4 L can (the old quote stopped at 28 L).
+    // three 20 L buckets only, never a 4 L can (FRELUX 20 L-only rule).
     await waitFor(
       () => {
         expect(document.body.textContent ?? "").toMatch(
-          /Recommended containers\s*2 × 20 L bucket\s*1 × 4 L can/,
+          /Recommended containers\s*3 × 20 L bucket/,
         );
+        expect(document.body.textContent ?? "").not.toMatch(/× 4 L can/);
         expect(document.body.textContent ?? "").toMatch(
           /Total (buckets|paint) to purchase\s*3 /,
         );

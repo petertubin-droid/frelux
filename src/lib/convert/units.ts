@@ -510,13 +510,12 @@ export interface PaintBucketResult {
 }
 
 /**
- * Paint is sold in 4 L, 10 L and 20 L buckets in Nigeria. Picking the fewest
- * litres you must actually buy beats rounding one size up: 24 L is better
- * served by 20 + 4 than by two 20 L buckets.
+ * FRELUX quotes paint in 20 L buckets only: 24 L → 2 × 20 L, 44 L → 3 × 20 L.
+ * Custom sizes may still be passed explicitly for the per-size comparison.
  */
 export function paintBuckets(
   litres: number,
-  sizes: number[] = [20, 10, 4],
+  sizes: number[] = [20],
 ): PaintBucketResult | null {
   if (
     !Number.isFinite(litres) ||

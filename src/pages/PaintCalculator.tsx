@@ -2965,7 +2965,7 @@ function ResultCard({
             { label: "Waste margin", value: `${input.wasteMargin}%` },
             {
               label: "Container sizes",
-              value: `${(calcDefaults.containerSizes as number[])?.join(", ") ?? "1, 4, 20"} L`,
+              value: "20 L buckets only",
             },
             {
               label: "Primer",

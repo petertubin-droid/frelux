@@ -181,13 +181,14 @@ describe("measurement converter page", () => {
     expect(screen.getByText(/400 bags/)).toBeInTheDocument();
   });
 
-  it("plans paint in 20 L and 4 L buckets rather than wasting litres", () => {
+  it("plans paint in whole 20 L buckets only (44 L → 3 x 20 L)", () => {
     renderPage();
     openTab(/^Paint$/i);
     fireEvent.change(screen.getByLabelText(/litres needed/i), {
-      target: { value: "24" },
+      target: { value: "44" },
     });
-    expect(screen.getByText(/1 x 20 L \+ 1 x 4 L/)).toBeInTheDocument();
+    expect(screen.getByText(/3 x 20 L/)).toBeInTheDocument();
+    expect(screen.queryByText(/x 4 L/)).not.toBeInTheDocument();
   });
 });
 

@@ -9,7 +9,10 @@ import {
   resolvePaintPackLitres,
   resolvePaintPacks,
 } from "@/lib/estimation/paint-packaging";
-import { getPackSizeLitres } from "@/lib/estimation/paint-engine";
+import {
+  getPackSizeLitres,
+  getSourcePackSizeLitres,
+} from "@/lib/estimation/paint-engine";
 import type { EstimationCalcRule, EstimationProduct } from "@/types/estimation";
 
 const bucketRule: EstimationCalcRule = {
@@ -66,11 +69,13 @@ describe("engine pack size resolution", () => {
   it("keeps the 20 L rule for metric markets", () => {
     expect(getPackSizeLitres(null, bucketRule, "NG")).toBe(20);
     // GB sells 5 L tins, so the global rule does not reach it.
-    expect(getPackSizeLitres(null, null, "GB")).toBe(5);
+    expect(getSourcePackSizeLitres(null, null, "GB")).toBe(5);
+    expect(getPackSizeLitres(null, null, "GB")).toBe(20);
   });
 
   it("refuses to quote a 20 L bucket in a gallon market", () => {
-    const litres = getPackSizeLitres(null, bucketRule, "US");
+    expect(getPackSizeLitres(null, bucketRule, "US")).toBe(20);
+    const litres = getSourcePackSizeLitres(null, bucketRule, "US");
     expect(litres).toBeCloseTo(LITRES_PER_US_GALLON, 6);
     expect(litres).not.toBe(20);
     expect(litres).not.toBeCloseTo(US_FIVE_GALLON_LITRES, 3);
@@ -80,7 +85,8 @@ describe("engine pack size resolution", () => {
     const product = {
       standard_pack_size: 3.785411784,
     } as unknown as EstimationProduct;
-    expect(getPackSizeLitres(product, bucketRule, "US")).toBeCloseTo(
+    expect(getPackSizeLitres(product, bucketRule, "US")).toBe(20);
+    expect(getSourcePackSizeLitres(product, bucketRule, "US")).toBeCloseTo(
       LITRES_PER_US_GALLON,
       6,
     );
@@ -130,7 +136,8 @@ describe("paint packaging, UK shelf", () => {
       created_at: "2026-01-01",
       updated_at: "2026-01-01",
     } as never;
-    expect(getPackSizeLitres(null, globalRule, "GB")).toBe(5);
+    expect(getSourcePackSizeLitres(null, globalRule, "GB")).toBe(5);
+    expect(getPackSizeLitres(null, globalRule, "GB")).toBe(20);
     expect(getPackSizeLitres(null, globalRule, "NG")).toBe(20);
   });
 });

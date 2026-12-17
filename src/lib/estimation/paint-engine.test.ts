@@ -4,6 +4,7 @@ import {
   normalizeCoverage,
   getCoverageUnitLabel,
   getPackSizeLitres,
+  getSourcePackSizeLitres,
   getRoundingRule,
   getStandardHeight,
   getStandardCoatCount,
@@ -82,13 +83,15 @@ describe("paint-engine, getCoverageUnitLabel", () => {
 describe("paint-engine, getPackSizeLitres", () => {
   it("uses product standard_pack_size when set", () => {
     const product = { standard_pack_size: 4 } as EstimationProduct;
-    expect(getPackSizeLitres(product, null)).toBe(4);
+    expect(getSourcePackSizeLitres(product, null)).toBe(4);
+    expect(getPackSizeLitres(product, null)).toBe(20);
   });
 
   it("uses rule litres when product has no pack size", () => {
     const product = { standard_pack_size: null } as EstimationProduct;
     const rule = makeRule({ litres: 5 });
-    expect(getPackSizeLitres(product, rule)).toBe(5);
+    expect(getSourcePackSizeLitres(product, rule)).toBe(5);
+    expect(getPackSizeLitres(product, rule)).toBe(20);
   });
 
   it("defaults to 20 when neither set", () => {
