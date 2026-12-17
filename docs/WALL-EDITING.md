@@ -107,8 +107,22 @@ runs along and slides it square to itself.
 
 ## Still open
 
-- Merging collinear partitions with the room walls, so two walls in line are
-  drawn as one. They are drawn separately and overlap cleanly.
+- Nothing in this area. Real-world accuracy of the quantities still needs
+  checking against real bills of quantities; that is data, not code.
+
+## Closed 2026-12-17: walls in line are one wall, priced once
+
+Joining two hand-drawn walls (`joinWallsInLine`) makes them one wall in the
+document. Until they are joined, and for a wall drawn along a room's edge
+(shared or outside), the stretch they share was priced twice and drawn twice.
+`partitionSharedSpans` in `preset-document.ts` finds those stretches (lines
+within 25 mm, overlap over 10 mm, turned rooms included, earlier walls kept
+whole), and every count uses only the rest (`partitionBuiltLengths`): the
+internal run and wall area, the face above a low wall, and the off-block runs.
+The board and the printed sheet draw only a wall's own stretch, so the two read
+as one; a chosen wall still shows its whole length. Openings stay where they
+were placed. The studio warns (`wall-on-wall`) so a duplicate drawn by mistake
+can be removed. Covered by `__tests__/partition-collinear.test.ts`.
 
 ## Closed 2026-12-14
 

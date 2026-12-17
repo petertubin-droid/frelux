@@ -59,6 +59,136 @@ export function partitionsOnFloor(
   );
 }
 
+/**
+ * How close a hand-drawn wall's line has to come to another wall's line, in
+ * metres, to be read as the same wall. The wall tools snap ends onto room
+ * lines, so a wall drawn along a room wall lands on it exactly; the tolerance
+ * only absorbs rounding.
+ */
+export const COLLINEAR_TOLERANCE_M = 0.025;
+
+/** Overlaps shorter than this are corners touching, not a shared wall. */
+const COLLINEAR_MIN_OVERLAP_M = 0.01;
+
+export type WallSpan = [number, number];
+type Span = WallSpan;
+
+/**
+ * The stretch of a hand-drawn wall, as distances from its start, that lies on
+ * the segment a to b. Null unless the segment runs along the wall's own line.
+ */
+function spanOnWall(
+  wall: Pick<PresetWall, "x1" | "y1" | "x2" | "y2">,
+  a: Point,
+  b: Point,
+): Span | null {
+  const length = partitionLengthM(wall);
+  if (!(length > 0)) return null;
+  const ux = (wall.x2 - wall.x1) / length;
+  const uy = (wall.y2 - wall.y1) / length;
+  const off = (p: Point) =>
+    Math.abs((p.x - wall.x1) * uy - (p.y - wall.y1) * ux);
+  if (off(a) > COLLINEAR_TOLERANCE_M || off(b) > COLLINEAR_TOLERANCE_M)
+    return null;
+  const along = (p: Point) => (p.x - wall.x1) * ux + (p.y - wall.y1) * uy;
+  const lo = Math.max(0, Math.min(along(a), along(b)));
+  const hi = Math.min(length, Math.max(along(a), along(b)));
+  return hi - lo > COLLINEAR_MIN_OVERLAP_M ? [lo, hi] : null;
+}
+
+function mergeSpans(spans: Span[]): Span[] {
+  const sorted = [...spans].sort((x, y) => x[0] - y[0]);
+  const out: Span[] = [];
+  for (const [lo, hi] of sorted) {
+    const last = out[out.length - 1];
+    if (last && lo <= last[1] + 1e-9) last[1] = Math.max(last[1], hi);
+    else out.push([lo, hi]);
+  }
+  return out;
+}
+
+/**
+ * The stretches of each hand-drawn wall that another wall already builds.
+ *
+ * A wall drawn along a room's edge, or over an earlier hand-drawn wall that was
+ * not joined to it, is the same blockwork: one wall, built once. The room edge
+ * is already in the external or internal run, and an earlier hand-drawn wall is
+ * already priced, so those stretches are not priced again. Walls are compared
+ * on their own floor only, and earlier walls (by drawing order) keep their full
+ * length. Keyed by wall id; each value is merged, sorted, in metres from the
+ * start.
+ */
+export function partitionSharedSpans(
+  rooms: readonly PresetRoom[],
+  partitions: readonly PresetWall[],
+): Map<string, Span[]> {
+  const result = new Map<string, Span[]>();
+  partitions.forEach((wall, index) => {
+    const floor = partitionFloorOf(wall);
+    const spans: Span[] = [];
+    for (const room of rooms) {
+      if (Math.max(0, Math.trunc(room.floor ?? 0)) !== floor) continue;
+      const corners = roomCorners(room);
+      for (let i = 0; i < corners.length; i += 1) {
+        const span = spanOnWall(
+          wall,
+          corners[i],
+          corners[(i + 1) % corners.length],
+        );
+        if (span) spans.push(span);
+      }
+    }
+    for (const earlier of partitions.slice(0, index)) {
+      if (partitionFloorOf(earlier) !== floor) continue;
+      const span = spanOnWall(
+        wall,
+        { x: earlier.x1, y: earlier.y1 },
+        { x: earlier.x2, y: earlier.y2 },
+      );
+      if (span) spans.push(span);
+    }
+    result.set(wall.id, mergeSpans(spans));
+  });
+  return result;
+}
+
+/** What is left of a wall once its shared stretches are taken out, in metres. */
+export function partitionOwnSpans(
+  wall: Pick<PresetWall, "x1" | "y1" | "x2" | "y2">,
+  shared: readonly Span[] = [],
+): Span[] {
+  const length = partitionLengthM(wall);
+  const out: Span[] = [];
+  let at = 0;
+  for (const [lo, hi] of shared) {
+    if (lo - at > COLLINEAR_MIN_OVERLAP_M) out.push([at, lo]);
+    at = Math.max(at, hi);
+  }
+  if (length - at > COLLINEAR_MIN_OVERLAP_M) out.push([at, length]);
+  return out;
+}
+
+/**
+ * The length of each hand-drawn wall that is its own blockwork, by wall id:
+ * its length less every stretch another wall already builds.
+ */
+export function partitionBuiltLengths(
+  document: Pick<PresetDocument, "rooms" | "partitions">,
+): Map<string, number> {
+  const partitions = document.partitions ?? [];
+  const shared = partitionSharedSpans(document.rooms, partitions);
+  const out = new Map<string, number>();
+  for (const wall of partitions) {
+    const length = partitionLengthM(wall);
+    const covered = (shared.get(wall.id) ?? []).reduce(
+      (total, [lo, hi]) => total + (hi - lo),
+      0,
+    );
+    out.set(wall.id, Math.max(0, length - covered));
+  }
+  return out;
+}
+
 /** Keep a partition's openings on it after its length changed. */
 function refitPartitionOpenings(wall: PresetWall): PresetWall {
   const lengthMm = Math.round(partitionLengthM(wall) * 1000);
@@ -878,6 +1008,7 @@ export interface PresetIssue {
     | "wall-too-short"
     | "wall-outside"
     | "wall-past-building"
+    | "wall-on-wall"
     | "wall-opening-too-wide"
     | "wall-opening-overlap";
   message: string;
@@ -1378,8 +1509,11 @@ function withPartitions(
     : 0;
   let run = 0;
   let area = 0;
+  // A stretch drawn along a room wall or an earlier hand-drawn wall is that
+  // wall, already in the run: it is counted once, not twice.
+  const built = partitionBuiltLengths({ rooms, partitions });
   for (const wall of partitions) {
-    const length = partitionLengthM(wall);
+    const length = built.get(wall.id) ?? partitionLengthM(wall);
     if (!(length > 0)) continue;
     const height =
       wall.heightMm && wall.heightMm > 0 ? wall.heightMm / 1000 : ceiling;

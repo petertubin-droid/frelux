@@ -33,6 +33,7 @@ import {
   type PresetDocument,
   type PresetIssue,
   type PresetRoom,
+  partitionSharedSpans,
 } from "./preset-document";
 
 /** The shortest wall worth drawing: a nib beside a door. */
@@ -855,8 +856,26 @@ export function wallIssues(
   if (walls.length === 0) return issues;
 
   const bounds = roomBoundsOf(rooms);
+  const shared = partitionSharedSpans(rooms, walls);
   for (const wall of walls) {
     const length = wallLengthMm(wall);
+    const sharedMm = Math.round(
+      (shared.get(wall.id) ?? []).reduce(
+        (total, [lo, hi]) => total + hi - lo,
+        0,
+      ) * 1000,
+    );
+    if (sharedMm > 0) {
+      issues.push({
+        level: "warning",
+        code: "wall-on-wall",
+        message:
+          sharedMm >= length - 1
+            ? "A wall is drawn on top of another wall, so it is the same wall. It is priced once; remove the copy if you did not mean to draw it."
+            : `${sharedMm} mm of a wall runs along another wall. That stretch is one wall and is priced once.`,
+        roomIds: [wall.id],
+      });
+    }
     if (length < WALL_MIN_LENGTH_M * 1000 - 1) {
       issues.push({
         level: "warning",

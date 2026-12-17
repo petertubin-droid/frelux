@@ -24,6 +24,7 @@ import {
   floorOf,
   measuresOf,
   openingSchedule,
+  partitionBuiltLengths,
   wallsOf,
   type PresetDocument,
 } from "./preset-document";
@@ -164,8 +165,11 @@ export function partitionVoidAreaM2(
     ceilingOf.set(floor, Math.max(ceilingOf.get(floor) ?? 0, room.ceilingM));
   }
   let area = 0;
+  // Only the wall's own blockwork: a stretch along a room wall is that room
+  // wall, which stands full height and is not in the partitions' run.
+  const built = partitionBuiltLengths(document);
   for (const wall of document.partitions ?? []) {
-    const lengthM = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+    const lengthM = built.get(wall.id) ?? 0;
     if (!(lengthM > 0)) continue;
     const ceiling = ceilingOf.get(wall.floor ?? 0) ?? 3;
     const ownHeightM = Math.min(
@@ -193,9 +197,10 @@ export function partitionHeightDeduction(
 ): number {
   if (!(storeyHeightM > 0)) return 0;
   let runM = 0;
+  const built = partitionBuiltLengths(document);
   for (const wall of document.partitions ?? []) {
     if (!(wall.heightMm && wall.heightMm > 0)) continue;
-    const lengthM = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+    const lengthM = built.get(wall.id) ?? 0;
     if (!(lengthM > 0)) continue;
     const heightM = Math.min(wall.heightMm / 1000, storeyHeightM);
     runM += lengthM * (1 - heightM / storeyHeightM);
@@ -221,10 +226,11 @@ export function offThicknessRuns(
     ? Math.max(...document.rooms.map((room) => room.ceilingM))
     : 3;
   const byThickness = new Map<number, { lengthM: number; runM: number }>();
+  const built = partitionBuiltLengths(document);
   for (const wall of document.partitions ?? []) {
     const thickness = wall.thicknessMm;
     if (!(thickness && thickness > 0) || thickness === internalMm) continue;
-    const lengthM = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+    const lengthM = built.get(wall.id) ?? 0;
     if (!(lengthM > 0)) continue;
     const heightShare =
       wall.heightMm && wall.heightMm > 0 && storeyHeight > 0

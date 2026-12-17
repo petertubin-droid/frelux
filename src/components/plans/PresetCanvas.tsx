@@ -42,6 +42,8 @@ import {
   type PresetDocument,
   type PresetOpening,
   type PresetRoom,
+  partitionOwnSpans,
+  partitionSharedSpans,
 } from "@/lib/plans/preset-document";
 import type { SpaceType } from "@/lib/measurement/types";
 import {
@@ -421,6 +423,10 @@ export function PresetCanvas({
     [preset, floor],
   );
   const outline = useMemo(() => outlineOf(rooms), [rooms]);
+  const sharedWallSpans = useMemo(
+    () => partitionSharedSpans(rooms, walls),
+    [rooms, walls],
+  );
   /**
    * Points an outer wall's handle keeps clear of: the selected room's grips,
    * and every door and window on this floor, so a handle never sits on top of
@@ -1862,6 +1868,13 @@ export function PresetCanvas({
         {walls.length > 0 && (
           <g data-wall-layer>
             {walls.map((wall) => {
+              // A stretch along a room wall or an earlier wall is that wall:
+              // drawn once, so the two read as one wall, unless this one is
+              // chosen and shows its whole length.
+              const ownSpans = partitionOwnSpans(
+                wall,
+                sharedWallSpans.get(wall.id),
+              );
               const thickness = wallThicknessM(preset, wall);
               const length = wallLengthM(wall);
               const ux = (wall.x2 - wall.x1) / (length || 1);
@@ -1890,15 +1903,26 @@ export function PresetCanvas({
                     style={{ cursor: "move" }}
                     onPointerDown={(event) => beginWallDrag(event, wall)}
                   />
-                  <line
-                    x1={wall.x1}
-                    y1={wall.y1}
-                    x2={wall.x2}
-                    y2={wall.y2}
-                    stroke={chosen ? "#0f766e" : "#334155"}
-                    strokeWidth={thickness}
-                    strokeLinecap="butt"
-                  />
+                  {(chosen
+                    ? ([[0, length]] as [number, number][])
+                    : ownSpans
+                  ).map(([lo, hi]) => {
+                    const a = at(lo);
+                    const b = at(hi);
+                    return (
+                      <line
+                        key={`${lo}-${hi}`}
+                        data-wall-run
+                        x1={a.x}
+                        y1={a.y}
+                        x2={b.x}
+                        y2={b.y}
+                        stroke={chosen ? "#0f766e" : "#334155"}
+                        strokeWidth={thickness}
+                        strokeLinecap="butt"
+                      />
+                    );
+                  })}
                   {/* Openings are cut out of the wall, not laid on top of it. */}
                   {openings.map((opening) => {
                     const from = opening.offsetMm / 1000;

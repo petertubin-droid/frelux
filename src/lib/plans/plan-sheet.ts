@@ -18,6 +18,8 @@ import {
   roomArea,
   roomBounds,
   roomCentre,
+  partitionOwnSpans,
+  partitionSharedSpans,
   roomCorners,
   roomOpenings,
   roomRotationDeg,
@@ -346,6 +348,7 @@ export function planSheet(
 
   // Walls drawn by hand, poched like the rest, with their openings cut.
   const handWalls = wallsOnFloor(document, floor);
+  const sharedWalls = partitionSharedSpans(document.rooms, handWalls);
   for (const wall of handWalls) {
     const thickness = (wall.thicknessMm ?? 115) / 1000;
     const length = wallLengthMm(wall) / 1000;
@@ -355,9 +358,14 @@ export function planSheet(
       x: wall.x1 + ux * m,
       y: wall.y1 + uy * m,
     });
-    parts.push(
-      `<line data-wall="${escapeXml(wall.id)}" x1="${n(tx(wall.x1))}" y1="${n(ty(wall.y1))}" x2="${n(tx(wall.x2))}" y2="${n(ty(wall.y2))}" stroke="#0f172a" stroke-width="${n(thickness * k)}" stroke-linecap="butt"/>`,
-    );
+    // A stretch along a room wall or an earlier wall is that wall, drawn once.
+    for (const [lo, hi] of partitionOwnSpans(wall, sharedWalls.get(wall.id))) {
+      const a = at(lo);
+      const b = at(hi);
+      parts.push(
+        `<line data-wall="${escapeXml(wall.id)}" x1="${n(tx(a.x))}" y1="${n(ty(a.y))}" x2="${n(tx(b.x))}" y2="${n(ty(b.y))}" stroke="#0f172a" stroke-width="${n(thickness * k)}" stroke-linecap="butt"/>`,
+      );
+    }
     for (const opening of wall.openings ?? []) {
       const from = at(opening.offsetMm / 1000);
       const to = at((opening.offsetMm + opening.widthMm) / 1000);
