@@ -60,7 +60,11 @@ export default function IncreteFlooringEstimator() {
   const resetInputs = () => {
     setLength("");
     setWidth("");
+    // Units go back to the opening metres and millimetres too; leaving feet
+    // selected silently changed how the next figures were read.
+    setAreaUnit("m2");
     setThickness("");
+    setThicknessUnit("mm");
     setLabour("");
     setProducts([blankProduct()]);
     setStatus("");
