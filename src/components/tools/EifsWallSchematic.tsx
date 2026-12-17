@@ -5,7 +5,6 @@ import { Layers, ShieldCheck, Thermometer, Wind } from "lucide-react";
 import type {
   EifsSubstrateType,
   EifsInsulationType,
-  EifsThicknessMm,
   EifsSystemType,
   EifsFinishTexture,
 } from "@/lib/estimation/eifs-engine";
@@ -13,7 +12,7 @@ import type {
 interface EifsWallSchematicProps {
   substrateType: EifsSubstrateType;
   insulationType: EifsInsulationType;
-  insulationThicknessMm: EifsThicknessMm;
+  insulationThicknessMm: number;
   systemType: EifsSystemType;
   finishTexture: EifsFinishTexture;
   wallLengthM: number;

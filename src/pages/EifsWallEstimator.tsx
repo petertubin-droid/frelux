@@ -1,7 +1,7 @@
 import CalculatorGuideBlock from "@/components/calculators/CalculatorGuideBlock";
 import { eifsWallEstimatorGuide } from "@/content/calculator-guides/eifs-wall-estimator";
 import OpeningsEditor from "@/components/estimators/OpeningsEditor";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useState } from "react";
 import ToolShell from "@/components/tools/ToolShell";
 import AdSlot from "@/components/ui/AdSlot";
 import { resolveEifsPrices } from "@/lib/estimation/icf-eifs-market";
@@ -104,6 +104,16 @@ export default function EifsWallEstimator() {
     { name: "EIFS Wall Estimator", path: "/eifs-wall-estimator" },
   ]);
   const { marketCode } = useMarket();
+  const fieldId = useId();
+  const ids = {
+    length: `${fieldId}-length`,
+    height: `${fieldId}-height`,
+    corners: `${fieldId}-corners`,
+    customThickness: `${fieldId}-custom-thickness`,
+    waste: `${fieldId}-waste`,
+    impactMesh: `${fieldId}-impact-mesh`,
+    impactHeight: `${fieldId}-impact-height`,
+  };
   const [priceResolution, setPriceResolution] = useState<Awaited<
     ReturnType<typeof resolveEifsPrices>
   > | null>(null);
@@ -195,6 +205,7 @@ export default function EifsWallEstimator() {
     setSystemType("drainable_eifs");
     setInsulationType("standard_eps");
     setInsulationThicknessMm(50);
+    setCustomThicknessMm("");
     setAttachmentMethod("dual_adhesive_mechanical");
     setFinishTexture("medium_swirl");
     setHasImpactMesh(true);
@@ -273,7 +284,7 @@ export default function EifsWallEstimator() {
     const lines = [
       "FRELUX EIFS / ETICS Continuous Insulation Bill of Quantities",
       `Gross Wall Area: ${engineResult.geometry.grossAreaM2} m² | Net Facade Area: ${engineResult.geometry.netFacadeAreaM2} m²`,
-      `Continuous Insulation: ${insulationThicknessMm}mm ${insulationType} | Continuous R-value: R-${engineResult.insulation.continuousRValueUS} (U-${engineResult.insulation.uFactorMetric})`,
+      `Continuous Insulation: ${engineResult.insulation.thicknessMm}mm ${insulationType} | Continuous R-value: R-${engineResult.insulation.continuousRValueUS} (U-${engineResult.insulation.uFactorMetric})`,
       "----------------------------------------------------------------",
       "Item Code | Category | Description | Quantity | Unit | Notes",
       ...engineResult.boq.map(
@@ -432,7 +443,7 @@ export default function EifsWallEstimator() {
         <EifsWallSchematic
           substrateType={substrateType}
           insulationType={insulationType}
-          insulationThicknessMm={insulationThicknessMm}
+          insulationThicknessMm={engineResult.insulation.thicknessMm}
           systemType={systemType}
           finishTexture={finishTexture}
           wallLengthM={lengthM}
@@ -459,7 +470,7 @@ export default function EifsWallEstimator() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">
+                  <Label htmlFor={ids.length} className="text-xs font-medium">
                     Total Wall Perimeter (
                     {unitSystem === "metric" ? "meters" : "feet"})
                   </Label>
@@ -467,6 +478,7 @@ export default function EifsWallEstimator() {
                     type="number"
                     min="1"
                     step="0.5"
+                    id={ids.length}
                     value={wallLength}
                     onChange={(e) => setWallLength(e.target.value)}
                     className="h-8 text-sm"
@@ -477,13 +489,14 @@ export default function EifsWallEstimator() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">
+                  <Label htmlFor={ids.height} className="text-xs font-medium">
                     Wall Height ({unitSystem === "metric" ? "meters" : "feet"})
                   </Label>
                   <Input
                     type="number"
                     min="1"
                     step="0.1"
+                    id={ids.height}
                     value={wallHeight}
                     onChange={(e) => setWallHeight(e.target.value)}
                     className="h-8 text-sm"
@@ -496,13 +509,14 @@ export default function EifsWallEstimator() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">
+                  <Label htmlFor={ids.corners} className="text-xs font-medium">
                     Outside 90° Corners Count
                   </Label>
                   <Input
                     type="number"
                     min="0"
                     max="32"
+                    id={ids.corners}
                     value={cornersCount}
                     onChange={(e) =>
                       setCornersCount(
@@ -708,6 +722,8 @@ export default function EifsWallEstimator() {
                     max={300}
                     step={5}
                     inputMode="numeric"
+                    id={ids.customThickness}
+                    aria-label="Custom board thickness (mm)"
                     placeholder="Custom board mm (10-300), optional"
                     value={customThicknessMm}
                     onChange={(e) => setCustomThicknessMm(e.target.value)}
@@ -756,13 +772,14 @@ export default function EifsWallEstimator() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">
+                  <Label htmlFor={ids.waste} className="text-xs font-medium">
                     Cutting & Waste Factor (%)
                   </Label>
                   <Input
                     type="number"
                     min="2"
                     max="20"
+                    id={ids.waste}
                     value={wastePct}
                     onChange={(e) =>
                       setWastePct(
@@ -781,7 +798,10 @@ export default function EifsWallEstimator() {
               <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
-                    <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <Label
+                      htmlFor={ids.impactMesh}
+                      className="text-xs font-semibold text-foreground flex items-center gap-1.5"
+                    >
                       <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
                       High-Impact Ground Mesh (Armor Mesh)
                     </Label>
@@ -791,20 +811,25 @@ export default function EifsWallEstimator() {
                     </p>
                   </div>
                   <Switch
+                    id={ids.impactMesh}
                     checked={hasImpactMesh}
                     onCheckedChange={setHasImpactMesh}
                   />
                 </div>
                 {hasImpactMesh && (
                   <div className="flex items-center gap-2 pt-1.5 border-t border-border/40">
-                    <span className="text-[11px] font-medium text-foreground">
+                    <label
+                      htmlFor={ids.impactHeight}
+                      className="text-[11px] font-medium text-foreground"
+                    >
                       Armor Zone Height:
-                    </span>
+                    </label>
                     <Input
                       type="number"
                       min="1.0"
                       max="4.0"
                       step="0.5"
+                      id={ids.impactHeight}
                       value={impactMeshHeightM}
                       onChange={(e) => setImpactMeshHeightM(e.target.value)}
                       className="h-7 w-20 text-xs text-center"
@@ -989,7 +1014,7 @@ export default function EifsWallEstimator() {
                   Insulation Board Size:
                 </span>
                 <span className="font-semibold">
-                  1200mm x 600mm x {insulationThicknessMm}mm
+                  1200mm x 600mm x {engineResult.insulation.thicknessMm}mm
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-border/50">
