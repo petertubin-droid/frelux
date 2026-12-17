@@ -233,14 +233,16 @@ export default function FoundationEstimator() {
   }, [fields, labourMode, labourRate, toM3, toSqm]);
 
   const run = useCallback(() => {
-    const res = calculateFoundation(input, calcRules, priceMap);
+    // The visitor's market sizes the cement bag (25 kg in the UK, 42.6 kg in
+    // the US) and the nominal block when no blocks-per-m² rule is set.
+    const res = calculateFoundation(input, calcRules, priceMap, { marketCode });
     setResult(res);
     track("calculator_completed", {
       calculator: "foundation",
       incomplete: res.incomplete,
       lines: res.lines.length,
     });
-  }, [input, calcRules, priceMap]);
+  }, [input, calcRules, priceMap, marketCode]);
 
   // Printable professional quote, worldwide-currency formatted.
   const buildQuote = (): Parameters<typeof printQuote>[0] | null => {

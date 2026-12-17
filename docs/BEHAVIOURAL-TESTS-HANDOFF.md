@@ -36,10 +36,11 @@ ScreedingCostEstimator, TemporaryWorks, TileCalculator, TileCostEstimator.
 | 8 | RenovationEstimator (4 tests: wall paint area, ceiling tick, feet, blank room). **Bug fixed:** the page billed labour lines on the with-waste quantity, so a painter was paid for 83.16 m² on a 75.6 m² job (10% roller loss). Labour now bills the measured area; bought items keep their waste. | 772228a2 |
 | 9 | DefsCalculator (4 tests: default 40 × 3 m facade schedule, shorter wall with 0% allowance, masonry omits board/screws/tape, zero length). Live-updating page, no Calculate button; fields by `spinbutton` order. Also: in-line wall join kept reversed-wall doors on the wrong jamb (fixed, fbf2c5f5). | f6473cb3 |
 | 10 | ConfigurableFinishCalculator (3 tests: 50 m² × 2 coats ÷ 10 m²/pack + 10% waste = 11 packs, NGN 55,000; 538 ft² converts to 49.98 m² and still rounds up to 11; product without verified coverage refuses to quote). Mock `fetchConfigurableFinishProducts` from `@/lib/estimation/queries` plus a chainable `@/lib/supabase`. Wrappers (Stucco, MineralStone, VisualFinishing) still untested. | see git log |
+| 11 | FoundationEstimator (7 tests: 10 m³ 1:2:4 → 64 × 50 kg bags / 5 m³ sand / 9 m³ granite, NG sandcrete blocks with no rule (92 on 10 m²), GB 25 kg bags (127) and 440×215 blocks (98), cubic-feet default, prices + per-m³ labour, no mix ratio refuses, blank fields incomplete). **Bug fixed:** the page never passed the visitor's market to the engine, so every market got 50 kg bags and the market nominal block was never used ("no blocks rule"). Mocks: `@/lib/estimation/queries` + `resolveStructuralMarketPricing`. | see git log |
 
 ## Priority: calculator pages whose current tests never interact (0 clicks/changes)
 ConduitWiringEstimator,
-EifsWallEstimator, FinishEstimator, FoundationEstimator, GeneratorEstimator,
+EifsWallEstimator, FinishEstimator, GeneratorEstimator,
 GlobalSiteSafetyEstimator, IcfWallEstimator, IncreteFlooringEstimator,
 PopCeilingCalculator, TallBuildingCalculator,
 TyroleneEstimator, UsFramingTakeoff, WaterTowerEstimator,
@@ -55,7 +56,7 @@ ConversationalEstimator, MarginCalculator,
 TimberFrameEstimator, UsFramingTakeoff, FlooringEstimator,
 GermanFloorCalculator, GlobalSiteSafetyEstimator, GeneratorEstimator, IncreteFlooringEstimator, SolarPvEstimator,
 WaterproofingEstimator, WaterTowerEstimator,
-FoundationEstimator, JoineryMetalworkEstimator, PlumbingEstimator,
+JoineryMetalworkEstimator, PlumbingEstimator,
 DoorsWindowsEstimator, FinishEstimator,
 FenceBlockCalculator, ConfigurableFinishCalculator wrappers (Stucco,
 MineralStone, VisualFinishing), WindowBlindsEstimator,
