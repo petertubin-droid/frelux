@@ -3640,5 +3640,6 @@
   "Your saved calculator templates are private and tied to your account.": "保存した計算機テンプレートは非公開であり、アカウントに関連付けられています。",
   "Zoom in": "ズームイン",
   "Zoom out": "ズームアウト",
-  "Labour rates could not be loaded. Reload the page to try again.": "労務歩掛を読み込めませんでした。ページを再読み込みしてもう一度お試しください。"
+  "Labour rates could not be loaded. Reload the page to try again.": "労務歩掛を読み込めませんでした。ページを再読み込みしてもう一度お試しください。",
+  "Margin presets could not be loaded. Reload the page to try again.": "利益率プリセットを読み込めませんでした。ページを再読み込みしてもう一度お試しください。"
 }

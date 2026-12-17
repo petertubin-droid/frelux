@@ -3640,5 +3640,6 @@
   "Your saved calculator templates are private and tied to your account.": "आपके सहेजे गए कैलकुलेटर टेम्प्लेट निजी हैं और आपके खाते से जुड़े हुए हैं।",
   "Zoom in": "ज़ूम इन",
   "Zoom out": "ज़ूम आउट",
-  "Labour rates could not be loaded. Reload the page to try again.": "श्रम दरें लोड नहीं हो सकीं। फिर से प्रयास करने के लिए पेज रीलोड करें।"
+  "Labour rates could not be loaded. Reload the page to try again.": "श्रम दरें लोड नहीं हो सकीं। फिर से प्रयास करने के लिए पेज रीलोड करें।",
+  "Margin presets could not be loaded. Reload the page to try again.": "मार्जिन प्रीसेट लोड नहीं हो सके। फिर से प्रयास करने के लिए पेज रीलोड करें।"
 }

@@ -3640,5 +3640,6 @@
   "Your saved calculator templates are private and tied to your account.": "您保存的计算器模板是私人的并与您的帐户绑定。",
   "Zoom in": "放大",
   "Zoom out": "缩小",
-  "Labour rates could not be loaded. Reload the page to try again.": "无法加载劳动定额。请刷新页面重试。"
+  "Labour rates could not be loaded. Reload the page to try again.": "无法加载劳动定额。请刷新页面重试。",
+  "Margin presets could not be loaded. Reload the page to try again.": "无法加载利润率预设。请刷新页面重试。"
 }

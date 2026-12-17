@@ -42,6 +42,7 @@ ScreedingCostEstimator, TemporaryWorks, TileCalculator, TileCostEstimator.
 | 14 | WaterproofingEstimator (6 tests: DPC 40 m +10% = 44, DPM 55.5 → 56, tape 18 × 1.05 → 19, terrace 30 m² × 2 layers ÷ 8.5 → 8 rolls; coating (10 + 20) × 2 ÷ 4 = 15 bags; door added after typing deducts 2.04 m² → 9 bags; switching units after typing; ft/ft² default; no coverage rate refuses). Also mock `fetchMarketRoleMappings`. **Bug fixed:** the page's input memo left out the unit converters and wall openings, so switching to m² after typing (100 m² billed as 10) or adding a door after typing the wall area was silently ignored until another field changed. | see git log |
 | 15 | DeckingTakeoff (6 tests: default 5 × 4 m deck → 27 rows × 2 = 54 +10% = 60 boards, 14 joists / 56 m, 891 screws; 3.6 m deck on 3.6 m boards with no butt joints; 10 mm gap → 26 rows; derivation shown; blank width and negative waste refused). Live page, no Calculate button. Fields that carry a `FieldHelper` include its summary in their label, so look them up with `getByLabelText(/^Label/)`. Metric only (no feet mode) — noted for later, not changed. | see git log |
 | 16 | LabourEstimator (7 tests: 100 m² blockwork at 10 m²/wd − 20% = 8 → 12.5 worker-days ÷ crew 3 → 5 days; '1 day' singular; exact 64 m² ÷ 8 ÷ 2 = 4 days not 5; crew 2.5 and quantity 0 refused; efficiency rule 120% falls back to 15% with a warning → 12 days; rate-load failure). **Bug fixed:** when the rates failed to load, the page also said "No labour rates configured yet … FRELUX never publishes guessed figures", which is untrue; it now says the rates could not be loaded (new string in all 12 locales). | see git log |
+| 17 | MarginCalculator (6 tests: components 500k + 100k + 200 h × 1,500 + 50k × 4 wk = 1.1M, 25% markup → 1,375,000 + 7.5% VAT = 1,478,125, 20% margin equivalent; 30% margin on price 700k → 1,000,000 + VAT = 1,075,000, 42.86% markup equivalent; US visitor with a USD rate configured; blank component disables Calculate, 0 allowed; negative refused; preset-load failure). **Bugs fixed:** (1) results were formatted with `formatCurrency()`, which treats every figure as naira: a visitor whose display currency was USD typed dollars into "Base cost ($)" and saw ₦ results, or, with a USD rate configured, saw their dollars converted again ($10,000 → about $9). Results now use the display symbol with no conversion. (2) Same 'no presets configured' claim on load failure as batch 16; new string in all 12 locales. Reset FX state with `setDisplayCurrencyState("NGN", { enabled: false, rates: {} })` after currency tests. | see git log |
 
 ## Priority: calculator pages whose current tests never interact (0 clicks/changes)
 ConduitWiringEstimator,
@@ -55,7 +56,7 @@ SoffitGutterEstimator, SteelFramingCalculator, TimberFrameEstimator.
 ## Full to-do list (pages without a __behavior__ file)
 All SpecialtyCalculatorShell pages now have a behaviour file. FlooringEstimator (706) loads its own prices via `@/lib/estimation/queries` (mock that, not useSpecialtyPrices).
 SmartCalculator,
-ConversationalEstimator, MarginCalculator,
+ConversationalEstimator,
 TimberFrameEstimator, UsFramingTakeoff, FlooringEstimator,
 GermanFloorCalculator, GlobalSiteSafetyEstimator, IncreteFlooringEstimator, SolarPvEstimator,
 JoineryMetalworkEstimator, PlumbingEstimator,
@@ -75,6 +76,7 @@ PaintingEstimator, StructuralCalculator, PaintCalculator.
 - Pushing: GitHub CLI credentials are absent in the agent sandbox; batches go through the GitHub API (blob → tree → commit → ref).
 
 ## Known
+- Other pages that format visitor-typed money with `formatCurrency()` may share the batch-17 currency bug; check each one when it is tested.
 - Full suite last run (pre-merge Build-to-Roof branch): 5 failures in 4 files,
   names not recorded; earlier known unrelated failures were ColorPreview,
   ImageEstimator and QR verification.

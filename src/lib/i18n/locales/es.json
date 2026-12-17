@@ -3640,5 +3640,6 @@
   "Your saved calculator templates are private and tied to your account.": "Sus plantillas de calculadora guardadas son privadas y están vinculadas a su cuenta.",
   "Zoom in": "Dar un golpe de zoom",
   "Zoom out": "alejar",
-  "Labour rates could not be loaded. Reload the page to try again.": "No se pudieron cargar los rendimientos de mano de obra. Recarga la página para intentarlo de nuevo."
+  "Labour rates could not be loaded. Reload the page to try again.": "No se pudieron cargar los rendimientos de mano de obra. Recarga la página para intentarlo de nuevo.",
+  "Margin presets could not be loaded. Reload the page to try again.": "No se pudieron cargar los márgenes predefinidos. Recarga la página para intentarlo de nuevo."
 }
