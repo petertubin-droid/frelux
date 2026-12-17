@@ -15,7 +15,7 @@ import {
   pageText,
   pick,
   typeInto,
-  useUnit,
+  chooseUnit,
 } from "./specialty-shell-helpers";
 
 vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
@@ -50,7 +50,7 @@ function wall(length: string, height: string) {
       <RetainingWallEstimator />
     </MemoryRouter>,
   );
-  useUnit("Metres");
+  chooseUnit("Metres");
   typeInto(/^Wall length/, length);
   typeInto(/^Wall height/, height);
 }

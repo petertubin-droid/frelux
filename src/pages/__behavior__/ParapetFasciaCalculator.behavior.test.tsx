@@ -15,7 +15,7 @@ import {
   hasBillRow,
   pick,
   typeInto,
-  useUnit,
+  chooseUnit,
 } from "./specialty-shell-helpers";
 
 vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
@@ -54,7 +54,7 @@ const open = () =>
 describe("Parapet & fascia calculator — visitor flow", () => {
   it("10 m × 1 m blockwork parapet in 9 inch blocks", () => {
     open();
-    useUnit("Metres");
+    chooseUnit("Metres");
     typeInto(/^Parapet run/, "10");
     typeInto(/^Height above the roof/, "1");
     calculate();
@@ -68,7 +68,7 @@ describe("Parapet & fascia calculator — visitor flow", () => {
 
   it("cast-in-place parapet: stem + coping concrete, steel and formwork", () => {
     open();
-    useUnit("Metres");
+    chooseUnit("Metres");
     pick(/^How is the parapet built/, "reinforced_concrete");
     typeInto(/^Parapet run/, "10");
     typeInto(/^Height above the roof/, "1");
@@ -83,7 +83,7 @@ describe("Parapet & fascia calculator — visitor flow", () => {
 
   it("precast parapet counts whole panels and buys no site concrete", () => {
     open();
-    useUnit("Metres");
+    chooseUnit("Metres");
     pick(/^How is the parapet built/, "precast_panel");
     typeInto(/^Parapet run/, "10");
     typeInto(/^Panel length/, "1.2");
@@ -95,7 +95,7 @@ describe("Parapet & fascia calculator — visitor flow", () => {
 
   it("an in-situ fascia on a blockwork parapet adds its own steel", () => {
     open();
-    useUnit("Metres");
+    chooseUnit("Metres");
     typeInto(/^Parapet run/, "10");
     pick(/^Fascia at the slab edge/, "in_situ");
     typeInto(/^Fascia depth/, "250");
@@ -109,7 +109,7 @@ describe("Parapet & fascia calculator — visitor flow", () => {
 
   it("converts feet: 32.8 ft × 3.28 ft is the 10 m × 1 m wall", () => {
     open();
-    useUnit("Feet");
+    chooseUnit("Feet");
     typeInto(/^Parapet run/, "32.8084");
     typeInto(/^Height above the roof/, "3.28084");
     calculate();

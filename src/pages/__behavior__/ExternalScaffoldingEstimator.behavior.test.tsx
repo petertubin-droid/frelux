@@ -20,7 +20,7 @@ import {
   hasBillRow,
   pick,
   typeInto,
-  useUnit,
+  chooseUnit,
 } from "./specialty-shell-helpers";
 
 vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
@@ -55,7 +55,7 @@ function face(run: string, height: string) {
       <ExternalScaffoldingEstimator />
     </MemoryRouter>,
   );
-  useUnit("Metres");
+  chooseUnit("Metres");
   typeInto(/^Length of the face/, run);
   typeInto(/^Scaffold height/, height);
 }

@@ -1057,7 +1057,11 @@ export interface WallJoinResult {
 }
 
 /** The unit direction of a wall, and its length. */
-function wallVector(wall: PresetWall): { ux: number; uy: number; length: number } {
+function wallVector(wall: PresetWall): {
+  ux: number;
+  uy: number;
+  length: number;
+} {
   const dx = wall.x2 - wall.x1;
   const dy = wall.y2 - wall.y1;
   const length = Math.hypot(dx, dy);
@@ -1094,8 +1098,14 @@ export function wallsInLine(a: PresetWall, b: PresetWall): boolean {
     (point.x - a.x1) * first.ux + (point.y - a.y1) * first.uy;
   const aFrom = 0;
   const aTo = first.length;
-  const bFrom = Math.min(along({ x: b.x1, y: b.y1 }), along({ x: b.x2, y: b.y2 }));
-  const bTo = Math.max(along({ x: b.x1, y: b.y1 }), along({ x: b.x2, y: b.y2 }));
+  const bFrom = Math.min(
+    along({ x: b.x1, y: b.y1 }),
+    along({ x: b.x2, y: b.y2 }),
+  );
+  const bTo = Math.max(
+    along({ x: b.x1, y: b.y1 }),
+    along({ x: b.x2, y: b.y2 }),
+  );
   const gap = Math.max(aFrom, bFrom) - Math.min(aTo, bTo);
   return gap <= WALL_JOIN_TOLERANCE_M;
 }
@@ -1169,15 +1179,21 @@ function mergeWallsInLineDetailed(
   let droppedOpenings = 0;
   for (const wall of [a, b]) {
     const own = wallVector(wall);
+    // A wall drawn the other way round: its near edge is the joined run's far
+    // edge, its start hinge is the run's end hinge, and its inside face is the
+    // run's outside face. Measuring the near edge as-is moved a door by its own
+    // width and hung it on the wrong jamb (2026-12-17).
+    const reversed = own.ux * axis.ux + own.uy * axis.uy < 0;
     for (const opening of wall.openings ?? []) {
       // Where the opening's near edge sits on the drawing, then where that is
-      // on the finished run. Direction of the original wall does not matter.
+      // on the finished run.
       const edge = {
         x: wall.x1 + own.ux * (opening.offsetMm / 1000),
         y: wall.y1 + own.uy * (opening.offsetMm / 1000),
       };
-      const offsetMm = roundMm((along(edge) - from) * 1000);
       const widthMm = Math.max(WALL_OPENING_MIN_MM, roundMm(opening.widthMm));
+      const offsetMm =
+        roundMm((along(edge) - from) * 1000) - (reversed ? widthMm : 0);
       const fits =
         offsetMm >= WALL_OPENING_NIB_MM &&
         offsetMm + widthMm <= lengthMm - WALL_OPENING_NIB_MM;
@@ -1186,6 +1202,14 @@ function mergeWallsInLineDetailed(
         continue;
       }
       const kept: PresetWallOpening = { ...opening, widthMm, offsetMm };
+      if (reversed) {
+        if (opening.hinge) {
+          kept.hinge = opening.hinge === "start" ? "end" : "start";
+        }
+        if (opening.category === "door" || opening.swing) {
+          kept.swing = (opening.swing ?? "in") === "in" ? "out" : "in";
+        }
+      }
       if (openings.some((other) => openingsOverlap(other, kept))) {
         droppedOpenings += 1;
         continue;
@@ -1205,7 +1229,7 @@ function mergeWallsInLineDetailed(
       ...(a.thicknessMm !== undefined ? { thicknessMm: a.thicknessMm } : {}),
       ...(a.heightMm !== undefined ? { heightMm: a.heightMm } : {}),
       ...((a.floor ?? 0) !== 0 ? { floor: a.floor } : {}),
-      ...(a.note ?? b.note ? { note: a.note ?? b.note } : {}),
+      ...((a.note ?? b.note) ? { note: a.note ?? b.note } : {}),
       ...(openings.length > 0 ? { openings } : {}),
     },
   };
@@ -1272,7 +1296,9 @@ function runJoins(
 
         const outcome = mergeWallsInLineDetailed(a, b);
         if (!outcome) {
-          refuse(`The joined wall would be longer than ${WALL_MAX_LENGTH_M} m.`);
+          refuse(
+            `The joined wall would be longer than ${WALL_MAX_LENGTH_M} m.`,
+          );
           continue;
         }
 

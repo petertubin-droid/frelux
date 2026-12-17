@@ -12,7 +12,7 @@ export const pick = typeInto;
 export const calculate = () =>
   fireEvent.click(screen.getByRole("button", { name: /^Calculate materials$/ }));
 
-export const useUnit = (name: "Metres" | "Feet") =>
+export const chooseUnit = (name: "Metres" | "Feet") =>
   fireEvent.click(screen.getAllByRole("button", { name })[0]);
 
 /** Quantity printed in the bill row whose label matches, or null if missing. */

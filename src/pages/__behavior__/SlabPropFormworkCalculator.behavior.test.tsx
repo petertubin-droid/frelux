@@ -17,7 +17,7 @@ import {
   hasBillRow,
   pick,
   typeInto,
-  useUnit,
+  chooseUnit,
 } from "./specialty-shell-helpers";
 
 vi.mock("@/components/calculators/SaveToProjectButton", () => ({
@@ -64,7 +64,7 @@ const sizedProps = () => {
 describe("Slab prop & formwork calculator — visitor flow", () => {
   it("6 × 4 m slab on a 1.0 m grid sets 35 props at every intersection", () => {
     open();
-    useUnit("Metres");
+    chooseUnit("Metres");
     typeInto(/^Floor-to-soffit headroom/, "3");
     typeInto(/^Slab length/, "6");
     typeInto(/^Slab width/, "4");
@@ -80,7 +80,7 @@ describe("Slab prop & formwork calculator — visitor flow", () => {
 
   it("columns only: contact area, clamps, push-pull props and oil", () => {
     open();
-    useUnit("Metres");
+    chooseUnit("Metres");
     pick(/^Decking slab/, "no");
     pick(/^Columns$/, "yes");
     typeInto(/^Number of columns/, "4");
@@ -101,7 +101,7 @@ describe("Slab prop & formwork calculator — visitor flow", () => {
 
   it("weekly hire bills 14 days as 2 prop-weeks per prop", () => {
     open();
-    useUnit("Metres");
+    chooseUnit("Metres");
     typeInto(/^Floor-to-soffit headroom/, "3");
     typeInto(/^Slab length/, "6");
     typeInto(/^Slab width/, "4");
@@ -115,7 +115,7 @@ describe("Slab prop & formwork calculator — visitor flow", () => {
 
   it("converts feet: a 19.685 × 13.123 ft slab is the 6 × 4 m slab", () => {
     open();
-    useUnit("Feet");
+    chooseUnit("Feet");
     typeInto(/^Floor-to-soffit headroom/, "9.8425");
     typeInto(/^Slab length/, "19.685");
     typeInto(/^Slab width/, "13.123");

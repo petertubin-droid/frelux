@@ -17,7 +17,7 @@ import {
   hasBillRow,
   pick,
   typeInto,
-  useUnit,
+  chooseUnit,
 } from "./specialty-shell-helpers";
 
 vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
@@ -56,7 +56,7 @@ const open = () =>
 describe("Soffit & gutter estimator — visitor flow", () => {
   it("40 m eaves perimeter at 0.6 m overhang gives the hand-worked bill", () => {
     open();
-    useUnit("Metres");
+    chooseUnit("Metres");
     typeInto(/^Roof perimeter at the eaves/, "40");
     typeInto(/^Eaves overhang width/, "0.6");
     calculate();
@@ -69,7 +69,7 @@ describe("Soffit & gutter estimator — visitor flow", () => {
 
   it("derives the eaves from a 10 × 8 m footprint without double-counting corners", () => {
     open();
-    useUnit("Metres");
+    chooseUnit("Metres");
     pick(/^How do you have the perimeter/, "footprint");
     typeInto(/^Building length/, "10");
     typeInto(/^Building width/, "8");
@@ -83,7 +83,7 @@ describe("Soffit & gutter estimator — visitor flow", () => {
 
   it("converts feet: 100 ft perimeter with a 2 ft overhang", () => {
     open();
-    useUnit("Feet");
+    chooseUnit("Feet");
     typeInto(/^Roof perimeter at the eaves/, "100");
     typeInto(/^Eaves overhang width/, "2");
     calculate();
@@ -95,7 +95,7 @@ describe("Soffit & gutter estimator — visitor flow", () => {
 
   it("PVC finish names the soffit line PVC", () => {
     open();
-    useUnit("Metres");
+    chooseUnit("Metres");
     typeInto(/^Roof perimeter at the eaves/, "40");
     pick(/^Soffit finish/, "pvc");
     calculate();

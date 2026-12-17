@@ -14,7 +14,7 @@ import {
   hasBillRow,
   pick,
   typeInto,
-  useUnit,
+  chooseUnit,
 } from "./specialty-shell-helpers";
 
 vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
