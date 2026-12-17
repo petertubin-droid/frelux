@@ -109,3 +109,125 @@ describe("Conduit & wiring estimator — visitor flow", () => {
     expect(billQty("Switch plates")).toBe(reset ? 12 : 40);
   });
 });
+
+/**
+ * Manhattan router: points are joined in list order. Each run is the
+ * horizontal |dx| + |dy| plus a rise from each end to the ceiling (device
+ * heights: board 1.5, switch 1.2, socket 0.3, light 3.0 m). The total takes
+ * 10% wastage; pipes = ceil(total ÷ 2.9 m). Seeded points, worked at a 3 m
+ * ceiling:
+ *   board → switch 3 + (1.5 + 1.8) = 6.3
+ *   switch → light 3 + (1.8 + 0) = 4.8
+ *   light → socket 1 4.5 + (0 + 2.7) = 7.2
+ *   socket 1 → socket 2 4.5 + (2.7 + 2.7) = 9.9
+ *   = 15 m across + 13.2 m drops = 28.2 × 1.1 = 31.02 m → ceil(10.7) = 11 pipes.
+ */
+describe("Conduit & wiring estimator — Manhattan router", () => {
+  const router = () =>
+    fireEvent.click(screen.getByRole("button", { name: /Manhattan Router/ }));
+  const text = () => (document.body.textContent ?? "").replace(/\s+/g, " ");
+
+  it("routes the seeded room by hand in metres", () => {
+    open();
+    router();
+    chooseUnit("Metres");
+    typeInto(/^Ceiling \(m\)/, "3");
+    expect(text()).toContain("11 Lengths");
+    expect(text()).toContain("31.02m total");
+    expect(text()).toContain("15m + 13.2m");
+    // 31.02 × 3 conductors = 93.06 m: one coil of each cable.
+    expect(text()).toMatch(/1 Coil\(s\).*1 Coil\(s\)/);
+  });
+
+  it("reads the default ceiling in feet", () => {
+    open();
+    router();
+    typeInto(/^Ceiling \(ft\)/, "10");
+    // 10 ft = 3.048 m, so all 8 run ends (the 3 m light included) drop
+    // 0.048 m further: 13.2 + 8 × 0.048 = 13.584 m. 15 + 13.584 = 28.584
+    // × 1.1 = 31.44 m → ceil(10.84) = 11 pipes.
+    expect(text()).toContain("31.44m total");
+    expect(text()).toContain("11 Lengths");
+  });
+
+  it("removes exactly the point the visitor asks for", () => {
+    open();
+    router();
+    chooseUnit("Metres");
+    typeInto(/^Ceiling \(m\)/, "3");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove Ring Socket 2" }),
+    );
+    // 6.3 + 4.8 + 7.2 = 18.3 × 1.1 = 20.13 m → ceil(6.94) = 7 pipes.
+    expect(text()).toContain("20.13m total");
+    expect(text()).toContain("7 Lengths");
+    expect(screen.queryByText("Ring Socket 2")).toBeNull();
+  });
+
+  it("gives two quickly added points their own ids", () => {
+    open();
+    router();
+    const add = screen.getByRole("button", { name: /^Add$/ });
+    fireEvent.click(add);
+    fireEvent.click(add);
+    const removes = () => screen.getAllByRole("button", { name: /^Remove / });
+    expect(removes()).toHaveLength(7);
+    fireEvent.click(removes()[6]);
+    // Only the last one goes; the other new socket stays.
+    expect(removes()).toHaveLength(6);
+  });
+
+  it("asks for a second point before routing", () => {
+    open();
+    router();
+    for (const name of [
+      "Remove Door Switch",
+      "Remove Center Light",
+      "Remove Ring Socket 1",
+      "Remove Ring Socket 2",
+    ]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+    }
+    expect(text()).toContain("0 Lengths");
+    expect(text()).toContain("0m total");
+  });
+
+  it("syncs the room to the quick takeoff without leaving the old bill", () => {
+    open();
+    calculate();
+    expect(billQty("Switch plates")).toBe(12);
+
+    router();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Sync to Quick Takeoff/ }),
+    );
+    // Door switch + centre light count as 2 lighting points, 2 sockets.
+    expect(screen.getByLabelText(/^Lighting points/)).toHaveValue("2");
+    expect(screen.getByLabelText(/^Socket and outlet points/)).toHaveValue("2");
+    // The 12-light bill no longer matches these figures, so it is gone.
+    expect(hasBillRow("Switch plates")).toBe(false);
+    calculate();
+    expect(billQty("Switch plates")).toBe(2);
+    expect(billQty("Socket outlets")).toBe(2);
+  });
+
+  it("drops the bill when a slider moves after Calculate", () => {
+    open();
+    calculate();
+    expect(hasBillRow("Switch plates")).toBe(true);
+    slide(/^Lighting points/, 20);
+    expect(hasBillRow("Switch plates")).toBe(false);
+    calculate();
+    expect(billQty("Switch plates")).toBe(20);
+  });
+
+  it("Start over puts the router back in feet", () => {
+    open();
+    router();
+    chooseUnit("Metres");
+    expect(screen.getByLabelText(/^Width \(m\)/)).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: /start over/i })[0]);
+    router();
+    expect(screen.getByLabelText(/^Width \(ft\)/)).toHaveValue(20);
+  });
+});

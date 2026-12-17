@@ -90,6 +90,10 @@ export default function ConduitWiringEstimator() {
   const [sockets, setSockets] = useState(10);
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [result, setResult] = useState<SpecialtyResult | null>(null);
+  // The inputs the bill on screen was worked out from. A bill only shows while
+  // the inputs still match, so moving a slider or syncing the router no longer
+  // leaves an old bill under new figures.
+  const [resultKey, setResultKey] = useState("");
 
   // Router mode inputs
   // Routed dimensions are entered in the visitor's unit and normalised to
@@ -117,6 +121,7 @@ export default function ConduitWiringEstimator() {
     setSockets(10);
     setOverrides({});
     setResult(null);
+    setRouterUnit("feet");
     setRoomWidth(20);
     setRoomLength(26);
     setCeilingHeight(9.8);
@@ -150,9 +155,13 @@ export default function ConduitWiringEstimator() {
     socket_points: sockets,
   };
 
+  const inputKey = JSON.stringify([area, lights, sockets, prices]);
+  const shownResult = result && resultKey === inputKey ? result : null;
+
   const run = () => {
     const res = calculateConduitWiring(input, rules, prices);
     setResult(res);
+    setResultKey(inputKey);
     track("calculator_completed", {
       calculator: "conduit_wiring",
       incomplete: res.incomplete,
@@ -161,7 +170,9 @@ export default function ConduitWiringEstimator() {
   };
 
   const addPointAtCenter = () => {
-    const newId = `p-${Date.now()}`;
+    // Date.now() gave two points added in the same millisecond one id, so
+    // removing one removed both.
+    const newId = `p-${crypto.randomUUID()}`;
     const nextOffset = (routerPoints.length % 5) * 0.8;
     setRouterPoints((prev) => [
       ...prev,
@@ -267,7 +278,7 @@ export default function ConduitWiringEstimator() {
         "Cable lengths are planning allowances per point, not measured routes: ceiling height, wall thickness and switch drops change them.",
         "Conduit is sized from floor area or Manhattan taxicab pathing with a 10% physical installation wastage allowance.",
       ]}
-      result={result}
+      result={shownResult}
       onRun={run}
       priceOverrides={overrides}
       onPriceOverride={(slug, value) =>
@@ -640,6 +651,7 @@ export default function ConduitWiringEstimator() {
                       <button
                         type="button"
                         onClick={() => removePoint(p.id)}
+                        aria-label={`Remove ${p.label ?? "point"}`}
                         className="text-muted-foreground hover:text-red-500 p-1"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
