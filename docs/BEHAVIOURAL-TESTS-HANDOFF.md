@@ -44,11 +44,12 @@ ScreedingCostEstimator, TemporaryWorks, TileCalculator, TileCostEstimator.
 | 16 | LabourEstimator (7 tests: 100 m² blockwork at 10 m²/wd − 20% = 8 → 12.5 worker-days ÷ crew 3 → 5 days; '1 day' singular; exact 64 m² ÷ 8 ÷ 2 = 4 days not 5; crew 2.5 and quantity 0 refused; efficiency rule 120% falls back to 15% with a warning → 12 days; rate-load failure). **Bug fixed:** when the rates failed to load, the page also said "No labour rates configured yet … FRELUX never publishes guessed figures", which is untrue; it now says the rates could not be loaded (new string in all 12 locales). | see git log |
 | 17 | MarginCalculator (6 tests: components 500k + 100k + 200 h × 1,500 + 50k × 4 wk = 1.1M, 25% markup → 1,375,000 + 7.5% VAT = 1,478,125, 20% margin equivalent; 30% margin on price 700k → 1,000,000 + VAT = 1,075,000, 42.86% markup equivalent; US visitor with a USD rate configured; blank component disables Calculate, 0 allowed; negative refused; preset-load failure). **Bugs fixed:** (1) results were formatted with `formatCurrency()`, which treats every figure as naira: a visitor whose display currency was USD typed dollars into "Base cost ($)" and saw ₦ results, or, with a USD rate configured, saw their dollars converted again ($10,000 → about $9). Results now use the display symbol with no conversion. (2) Same 'no presets configured' claim on load failure as batch 16; new string in all 12 locales. Reset FX state with `setDisplayCurrencyState("NGN", { enabled: false, rates: {} })` after currency tests. | see git log |
 | 18 | UsFramingTakeoff (6 tests: 12 × 8 ft partition both faces at 24 in + 3 extra → 10 studs, 36 lf plates, 192 sqft × 1.1 / 32 = 7 sheets, 224 screws; 0% waste → 5 sheets in both panels; 1,000 sqft roof no ridge → 11 squares / 33 bundles / 3 rolls / 3,520 nails; zero wall and negative ridge refused, Export disabled; ZIP 123 refused, 10001 → $65 national baseline; Start over). Live page, no Calculate button; fields via `getByText(label, { selector: "label > span" })`. **Bug fixed:** the "Drywall for the same wall face" panel ignored the visitor's waste and always added 10%, so at 0% waste it said 6 sheets beside the wall panel's 5. | see git log |
+| 19 | GlobalSiteSafetyEstimator (6 tests: 400 / 50 ft = 8 signs, 410 → 9; metres 100 / 15 → 7; crew 13 + 2 reserve = 15 hats/vests, 13 boots, 20 at height capped at 13, ceil(13 / 6) = 3 kits, fall tick off → 0; excavation 25.5 m × 2 lines = 51 m tape, 3 signs, hot work 3 extinguishers; blank/negative → 0; Start over). Live page. **Bugs fixed:** (1) the number fields' labels were not tied to their boxes (no `htmlFor`/`id`), so screen readers read unnamed fields; (2) Start over set the perimeter to 120 and sign spacing to 15 (metre-style figures in the default feet fields) instead of the opening 400 / 50, and it left the excavation perimeter as typed; it now restores the opening figures. Excavation perimeter stays in metres whatever the unit toggle says — noted, not changed. | see git log |
 
 ## Priority: calculator pages whose current tests never interact (0 clicks/changes)
 ConduitWiringEstimator,
 EifsWallEstimator, FinishEstimator,
-GlobalSiteSafetyEstimator, IcfWallEstimator, IncreteFlooringEstimator,
+IcfWallEstimator, IncreteFlooringEstimator,
 PopCeilingCalculator, TallBuildingCalculator,
 TyroleneEstimator. Then 1–2 interactions: CostEstimator,
 FoundationCalculator, ImageEstimator, BlueprintTakeoff, GermanFloorCalculator,
@@ -59,7 +60,7 @@ All SpecialtyCalculatorShell pages now have a behaviour file. FlooringEstimator 
 SmartCalculator,
 ConversationalEstimator,
 TimberFrameEstimator, FlooringEstimator,
-GermanFloorCalculator, GlobalSiteSafetyEstimator, IncreteFlooringEstimator, SolarPvEstimator,
+GermanFloorCalculator, IncreteFlooringEstimator, SolarPvEstimator,
 JoineryMetalworkEstimator, PlumbingEstimator,
 DoorsWindowsEstimator, FinishEstimator,
 FenceBlockCalculator, ConfigurableFinishCalculator wrappers (Stucco,

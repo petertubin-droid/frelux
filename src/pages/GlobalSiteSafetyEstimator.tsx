@@ -5,7 +5,7 @@ import HowCalculatedSection from "@/components/calculators/HowCalculatedSection"
 import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
 import AdSlot from "@/components/ui/AdSlot";
 import { ShareEstimateButton } from "@/components/ShareEstimateButton";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {} from "@/lib/seo";
 import { siteUrl } from "@/lib/site-config";
@@ -65,13 +65,16 @@ function QuantityField({
   step?: number;
   unit?: string;
 }) {
+  // Tie the label to its box so screen readers announce the field name.
+  const id = useId();
   return (
     <div className="space-y-2">
-      <Label>
+      <Label htmlFor={id}>
         {label}
         {unit ? ` (${unit})` : ""}
       </Label>
       <Input
+        id={id}
         type="number"
         min={min}
         step={step}
@@ -84,10 +87,14 @@ function QuantityField({
 
 export default function GlobalSiteSafetyEstimator() {
   const resetInputs = () => {
-    setPerimeterMeters(120);
+    // The figures the page opens with. This reset used to set 120 and 15,
+    // metre-style values typed into the default feet fields, so Start over
+    // changed the sign count instead of restoring it.
+    setPerimeterMeters(400);
     setCrewCount(10);
     setReservePpe(2);
-    setSignSpacingMeters(15);
+    setSignSpacingMeters(50);
+    setExcavationPerimeterMeters(20);
     setHasFallRisk(true);
     setWorkersAtHeight(4);
     setHasExcavation(false);
