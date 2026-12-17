@@ -83,7 +83,7 @@ export function NotificationPanel({
       id={id}
       role="dialog"
       aria-label={t("Notifications")}
-      className="absolute right-0 top-12 z-50 w-[min(92vw,22rem)] overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-xl"
+      className="absolute end-0 top-12 z-50 w-[min(92vw,22rem)] overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-xl"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
         <h2 className="text-sm font-semibold">{t("Notifications")}</h2>
