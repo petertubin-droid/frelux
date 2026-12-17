@@ -738,10 +738,10 @@ export default function TallBuildingCalculator() {
 
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">
+              <Label htmlFor="tall-floors-above-ground" className="text-xs text-muted-foreground">
                 Floors above ground
               </Label>
-              <Input
+              <Input id="tall-floors-above-ground"
                 type="number"
                 min={3}
                 max={140}
@@ -751,10 +751,10 @@ export default function TallBuildingCalculator() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">
+              <Label htmlFor="tall-typical-floor-height-m" className="text-xs text-muted-foreground">
                 Typical floor height (m)
               </Label>
-              <Input
+              <Input id="tall-typical-floor-height-m"
                 type="number"
                 step="0.1"
                 value={params.floor_height}
@@ -763,10 +763,10 @@ export default function TallBuildingCalculator() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">
+              <Label htmlFor="tall-ground-floor-height-m" className="text-xs text-muted-foreground">
                 Ground floor height (m)
               </Label>
-              <Input
+              <Input id="tall-ground-floor-height-m"
                 type="number"
                 step="0.1"
                 value={params.ground_floor_height}
@@ -775,10 +775,10 @@ export default function TallBuildingCalculator() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">
+              <Label htmlFor="tall-concrete-fck-mpa" className="text-xs text-muted-foreground">
                 Concrete fck (MPa)
               </Label>
-              <Input
+              <Input id="tall-concrete-fck-mpa"
                 type="number"
                 step="5"
                 value={params.concrete_grade_mpa}
@@ -787,10 +787,10 @@ export default function TallBuildingCalculator() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">
+              <Label htmlFor="tall-plan-length-m" className="text-xs text-muted-foreground">
                 Plan length (m)
               </Label>
-              <Input
+              <Input id="tall-plan-length-m"
                 type="number"
                 step="0.5"
                 value={params.plan_length}
@@ -799,10 +799,10 @@ export default function TallBuildingCalculator() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">
+              <Label htmlFor="tall-plan-width-m" className="text-xs text-muted-foreground">
                 Plan width (m)
               </Label>
-              <Input
+              <Input id="tall-plan-width-m"
                 type="number"
                 step="0.5"
                 value={params.plan_width}
@@ -811,10 +811,10 @@ export default function TallBuildingCalculator() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">
+              <Label htmlFor="tall-dead-load-kpa" className="text-xs text-muted-foreground">
                 Dead load (kPa)
               </Label>
-              <Input
+              <Input id="tall-dead-load-kpa"
                 type="number"
                 step="0.5"
                 value={params.dead_load_kpa}
@@ -823,10 +823,10 @@ export default function TallBuildingCalculator() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">
+              <Label htmlFor="tall-live-load-kpa" className="text-xs text-muted-foreground">
                 Live load (kPa)
               </Label>
-              <Input
+              <Input id="tall-live-load-kpa"
                 type="number"
                 step="0.5"
                 value={params.live_load_kpa}
@@ -838,7 +838,7 @@ export default function TallBuildingCalculator() {
 
           <div className="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">
+              <Label htmlFor="tall-lateral-system" className="text-xs text-muted-foreground">
                 Lateral system
               </Label>
               <Select
@@ -850,7 +850,7 @@ export default function TallBuildingCalculator() {
                   }))
                 }
               >
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger id="tall-lateral-system" className="h-8 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -869,7 +869,7 @@ export default function TallBuildingCalculator() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">
+              <Label htmlFor="tall-terrain-exposure" className="text-xs text-muted-foreground">
                 Terrain exposure
               </Label>
               <Select
@@ -881,7 +881,7 @@ export default function TallBuildingCalculator() {
                   }))
                 }
               >
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger id="tall-terrain-exposure" className="h-8 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -892,7 +892,7 @@ export default function TallBuildingCalculator() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Soil</Label>
+              <Label htmlFor="tall-soil" className="text-xs text-muted-foreground">Soil</Label>
               <Select
                 value={params.soil_type}
                 onValueChange={(value) =>
@@ -902,7 +902,7 @@ export default function TallBuildingCalculator() {
                   }))
                 }
               >
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger id="tall-soil" className="h-8 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -920,10 +920,10 @@ export default function TallBuildingCalculator() {
           {showAdvanced && (
             <div className="grid grid-cols-2 gap-4 border-t border-border/60 pt-3 sm:grid-cols-4">
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">
+                <Label htmlFor="tall-basic-wind-speed-m-s" className="text-xs text-muted-foreground">
                   Basic wind speed (m/s)
                 </Label>
-                <Input
+                <Input id="tall-basic-wind-speed-m-s"
                   type="number"
                   step="1"
                   value={params.basic_wind_speed_ms}
@@ -932,10 +932,10 @@ export default function TallBuildingCalculator() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">
+                <Label htmlFor="tall-force-coefficient-cf" className="text-xs text-muted-foreground">
                   Force coefficient Cf
                 </Label>
-                <Input
+                <Input id="tall-force-coefficient-cf"
                   type="number"
                   step="0.05"
                   value={params.force_coefficient_cf}
@@ -944,8 +944,8 @@ export default function TallBuildingCalculator() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">SDS (g)</Label>
-                <Input
+                <Label htmlFor="tall-sds-g" className="text-xs text-muted-foreground">SDS (g)</Label>
+                <Input id="tall-sds-g"
                   type="number"
                   step="0.05"
                   value={params.seismic_sds}
@@ -954,8 +954,8 @@ export default function TallBuildingCalculator() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">SD1 (g)</Label>
-                <Input
+                <Label htmlFor="tall-sd1-g" className="text-xs text-muted-foreground">SD1 (g)</Label>
+                <Input id="tall-sd1-g"
                   type="number"
                   step="0.05"
                   value={params.seismic_sd1}
@@ -964,10 +964,10 @@ export default function TallBuildingCalculator() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">
+                <Label htmlFor="tall-response-factor-r" className="text-xs text-muted-foreground">
                   Response factor R
                 </Label>
-                <Input
+                <Input id="tall-response-factor-r"
                   type="number"
                   step="0.5"
                   value={params.seismic_r}
@@ -976,10 +976,10 @@ export default function TallBuildingCalculator() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">
+                <Label htmlFor="tall-spt-n-at-pile-level" className="text-xs text-muted-foreground">
                   SPT N at pile level
                 </Label>
-                <Input
+                <Input id="tall-spt-n-at-pile-level"
                   type="number"
                   step="1"
                   value={params.spt_n}
@@ -988,10 +988,10 @@ export default function TallBuildingCalculator() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">
+                <Label htmlFor="tall-pile-diameter-m" className="text-xs text-muted-foreground">
                   Pile diameter (m)
                 </Label>
-                <Input
+                <Input id="tall-pile-diameter-m"
                   type="number"
                   step="0.1"
                   value={params.pile_diameter_m}
@@ -1000,10 +1000,10 @@ export default function TallBuildingCalculator() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">
+                <Label htmlFor="tall-pile-length-m" className="text-xs text-muted-foreground">
                   Pile length (m)
                 </Label>
-                <Input
+                <Input id="tall-pile-length-m"
                   type="number"
                   step="1"
                   value={params.pile_length_m}
@@ -1012,10 +1012,10 @@ export default function TallBuildingCalculator() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">
+                <Label htmlFor="tall-water-table-m" className="text-xs text-muted-foreground">
                   Water table (m)
                 </Label>
-                <Input
+                <Input id="tall-water-table-m"
                   type="number"
                   step="1"
                   value={params.water_table_m}
@@ -1024,7 +1024,7 @@ export default function TallBuildingCalculator() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">
+                <Label htmlFor="tall-occupancy" className="text-xs text-muted-foreground">
                   Occupancy
                 </Label>
                 <Select
@@ -1036,7 +1036,7 @@ export default function TallBuildingCalculator() {
                     }))
                   }
                 >
-                  <SelectTrigger className="h-8 text-xs">
+                  <SelectTrigger id="tall-occupancy" className="h-8 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -1048,10 +1048,10 @@ export default function TallBuildingCalculator() {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">
+                <Label htmlFor="tall-cycle-per-floor-days" className="text-xs text-muted-foreground">
                   Cycle per floor (days)
                 </Label>
-                <Input
+                <Input id="tall-cycle-per-floor-days"
                   type="number"
                   step="1"
                   value={params.cycle_days_per_floor}
