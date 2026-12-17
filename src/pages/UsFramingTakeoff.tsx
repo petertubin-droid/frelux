@@ -144,11 +144,16 @@ export default function UsFramingTakeoff() {
 
   const ceiling = useMemo(() => {
     try {
-      return drywall({ area_sqft: Number(length) * Number(height) });
+      // Same waste allowance as the wall board above, so the two panels
+      // agree for one face; without it this panel always added 10%.
+      return drywall({
+        area_sqft: Number(length) * Number(height),
+        waste: Number(waste) / 100,
+      });
     } catch {
       return null;
     }
-  }, [length, height]);
+  }, [length, height, waste]);
 
   /** The same takeoff the PDF prints, offered as a WhatsApp message too. */
   const shareableEstimate = useMemo(() => {
