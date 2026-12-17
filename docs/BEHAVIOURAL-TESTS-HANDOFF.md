@@ -31,7 +31,8 @@ ScreedingCostEstimator, TemporaryWorks, TileCalculator, TileCostEstimator.
 | 3 | SoffitGutterEstimator (5 tests: metres, footprint band, feet, PVC, blank) | 09109bc0 |
 | 4 | ExternalScaffoldingEstimator (5 tests: tube schedule, bamboo, netting, 1.2 m bay, blank) | e76ae8ca |
 | 5 | ParapetFasciaCalculator (6 tests: blockwork, cast-in-place steel/formwork, precast panels, in-situ fascia, feet, blank) | 792d7e9e |
-| 6 | SlabPropFormworkCalculator (5 tests: 35 props on a 6×4 m 1.0 m grid, columns clamps/push-pull/oil, weekly hire, feet, blank). Pages with a Save button need `vi.mock("@/components/calculators/SaveToProjectButton", () => ({ default: () => null }))` | see git log |
+| 6 | SlabPropFormworkCalculator (5 tests: 35 props on a 6×4 m 1.0 m grid, columns clamps/push-pull/oil, weekly hire, feet, blank). Pages with a Save button need `vi.mock("@/components/calculators/SaveToProjectButton", () => ({ default: () => null }))` | a8447535 |
+| 7 | ConduitWiringEstimator quick mode (4 tests: default house, larger house, exact 100 m coils, Start over). Sliders: `fireEvent.change` on the range input. **Bug fixed:** the shell bill table printed quantity and unit with no space ("2100 m coils" when copied/read aloud); added a space in `SpecialtyCalculatorShell.tsx`. Router and fill modes already covered by `ConduitWiringEstimator.test.tsx` / `ConduitFillCheck.test.tsx`. | see git log |
 
 ## Priority: calculator pages whose current tests never interact (0 clicks/changes)
 ConduitWiringEstimator, ConfigurableFinishCalculator, DefsCalculator,
@@ -44,13 +45,12 @@ FoundationCalculator, ImageEstimator, BlueprintTakeoff, GermanFloorCalculator,
 SoffitGutterEstimator, SteelFramingCalculator, TimberFrameEstimator.
 
 ## Full to-do list (pages without a __behavior__ file)
-Remaining shell pages: ConduitWiringEstimator, RenovationEstimator. FlooringEstimator (706) loads its own prices via `@/lib/estimation/queries` (mock that, not useSpecialtyPrices).
+Remaining shell page: RenovationEstimator. FlooringEstimator (706) loads its own prices via `@/lib/estimation/queries` (mock that, not useSpecialtyPrices).
 DeckingTakeoff, ExternalScaffoldingEstimator,
 LabourEstimator, SmartCalculator,
 ConversationalEstimator, MarginCalculator,
 DefsCalculator, TimberFrameEstimator, UsFramingTakeoff, FlooringEstimator,
-GermanFloorCalculator, GlobalSiteSafetyEstimator, GeneratorEstimator,
-ConduitWiringEstimator, IncreteFlooringEstimator, SolarPvEstimator,
+GermanFloorCalculator, GlobalSiteSafetyEstimator, GeneratorEstimator, IncreteFlooringEstimator, SolarPvEstimator,
 WaterproofingEstimator, WaterTowerEstimator,
 FoundationEstimator, JoineryMetalworkEstimator, PlumbingEstimator,
 RenovationEstimator, DoorsWindowsEstimator, FinishEstimator,

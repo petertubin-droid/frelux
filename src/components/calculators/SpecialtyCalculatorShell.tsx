@@ -375,7 +375,9 @@ export function SpecialtyCalculatorShell({
                               <td className="py-3 pr-3 text-right tabular-nums">
                                 {line.quantity === null
                                   ? "missing"
-                                  : line.quantity.toLocaleString()}
+                                  : line.quantity.toLocaleString()}{" "}
+                                {/* The space keeps "2" and "100 m coils" apart when
+                                    the row is copied or read aloud. */}
                                 <span className="ml-1 text-xs text-muted-foreground">
                                   {line.unit}
                                 </span>
