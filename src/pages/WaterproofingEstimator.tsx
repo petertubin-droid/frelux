@@ -248,9 +248,7 @@ export default function WaterproofingEstimator() {
       dpm_area_m2: run(areas.dpm_area_m2, "area"),
       wet_floor_area_m2: run(areas.wet_floor_area_m2, "area"),
       wet_wall_area_m2:
-        wetWall === null
-          ? null
-          : Math.max(0, wetWall - wallDeductionM2),
+        wetWall === null ? null : Math.max(0, wetWall - wallDeductionM2),
       wet_perimeter_m: run(areas.wet_perimeter_m, "length"),
       terrace_area_m2: run(areas.terrace_area_m2, "area"),
       labour: {
@@ -260,7 +258,10 @@ export default function WaterproofingEstimator() {
         lump_sum: labourMode === "lump_sum" ? Number(labourRate) || null : null,
       },
     };
-  }, [areas, labourMode, labourRate]);
+    // The unit converters and the openings are inputs too: leaving them out
+    // kept the old reading when the visitor switched units or added a door
+    // after typing the areas.
+  }, [areas, labourMode, labourRate, wallOpenings, lengthToMetres, areaToSqm]);
 
   const run = useCallback(() => {
     const res = calculateWaterproofing(input, rules, priceMap);

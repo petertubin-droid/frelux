@@ -39,14 +39,14 @@ ScreedingCostEstimator, TemporaryWorks, TileCalculator, TileCostEstimator.
 | 11 | FoundationEstimator (7 tests: 10 m³ 1:2:4 → 64 × 50 kg bags / 5 m³ sand / 9 m³ granite, NG sandcrete blocks with no rule (92 on 10 m²), GB 25 kg bags (127) and 440×215 blocks (98), cubic-feet default, prices + per-m³ labour, no mix ratio refuses, blank fields incomplete). **Bug fixed:** the page never passed the visitor's market to the engine, so every market got 50 kg bags and the market nominal block was never used ("no blocks rule"). Mocks: `@/lib/estimation/queries` + `resolveStructuralMarketPricing`. | see git log |
 | 12 | GeneratorEstimator (6 tests: 2 × 30 kVA with one ATS, two batteries, 24 kW continuous; 10% cable allowance 12.3 m → 14 m; unticking ATS/battery; priced bill 2,430,000 + 150,000 labour; blank cable incomplete; fractional units refused). Product slugs are `gen-unit-<size>`. **Label fixed:** the ATS tick-box said "one per set" but the engine (deliberately) bills one per installation; label and all 12 locale keys now say "one per installation" (the Arabic string had translated ATS as "amphetamines"). | see git log |
 | 13 | WaterTowerEstimator (5 tests: needs both soil and wind first; 5,000 L on 20 ft steel = 5,334 kg dead load and 4.37 kN wind at 30 m/s; build sequence in metres; 10,000 L tank > 10.3 t; concrete columns with 50 kg NG bags). Live page, no Calculate button. **Bug fixed:** the page handed the height in feet to the build-sequence drawing as metres, so a 20 ft tower was drawn and labelled "20 m" with 7 bracing tiers; the engine uses 6.1 m and 2 tiers. | see git log |
+| 14 | WaterproofingEstimator (6 tests: DPC 40 m +10% = 44, DPM 55.5 → 56, tape 18 × 1.05 → 19, terrace 30 m² × 2 layers ÷ 8.5 → 8 rolls; coating (10 + 20) × 2 ÷ 4 = 15 bags; door added after typing deducts 2.04 m² → 9 bags; switching units after typing; ft/ft² default; no coverage rate refuses). Also mock `fetchMarketRoleMappings`. **Bug fixed:** the page's input memo left out the unit converters and wall openings, so switching to m² after typing (100 m² billed as 10) or adding a door after typing the wall area was silently ignored until another field changed. | see git log |
 
 ## Priority: calculator pages whose current tests never interact (0 clicks/changes)
 ConduitWiringEstimator,
 EifsWallEstimator, FinishEstimator,
 GlobalSiteSafetyEstimator, IcfWallEstimator, IncreteFlooringEstimator,
 PopCeilingCalculator, TallBuildingCalculator,
-TyroleneEstimator, UsFramingTakeoff,
-WaterproofingEstimator. Then 1–2 interactions: CostEstimator,
+TyroleneEstimator, UsFramingTakeoff. Then 1–2 interactions: CostEstimator,
 FoundationCalculator, ImageEstimator, BlueprintTakeoff, GermanFloorCalculator,
 SoffitGutterEstimator, SteelFramingCalculator, TimberFrameEstimator.
 
@@ -57,7 +57,6 @@ LabourEstimator, SmartCalculator,
 ConversationalEstimator, MarginCalculator,
 TimberFrameEstimator, UsFramingTakeoff, FlooringEstimator,
 GermanFloorCalculator, GlobalSiteSafetyEstimator, IncreteFlooringEstimator, SolarPvEstimator,
-WaterproofingEstimator,
 JoineryMetalworkEstimator, PlumbingEstimator,
 DoorsWindowsEstimator, FinishEstimator,
 FenceBlockCalculator, ConfigurableFinishCalculator wrappers (Stucco,
