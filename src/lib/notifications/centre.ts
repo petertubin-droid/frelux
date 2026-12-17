@@ -35,11 +35,7 @@ export const NOTIFICATION_LIMIT = 100;
 export const NOTIFICATION_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 
 export type NotificationCategory =
-  | "estimate"
-  | "message"
-  | "marketplace"
-  | "account"
-  | "system";
+  "estimate" | "message" | "marketplace" | "account" | "system";
 
 export const NOTIFICATION_CATEGORIES: readonly NotificationCategory[] = [
   "estimate",
@@ -155,9 +151,7 @@ function normaliseItem(
       ? input.id.trim()
       : `${createdAt}-${index}-${title.slice(0, 24)}`;
   const key =
-    typeof input.key === "string" && input.key.trim()
-      ? input.key.trim()
-      : id;
+    typeof input.key === "string" && input.key.trim() ? input.key.trim() : id;
   const body =
     typeof input.body === "string" && input.body.trim()
       ? input.body.trim()
@@ -259,8 +253,19 @@ export function dismissNotification(
   return items.length === centre.items.length ? centre : { ...centre, items };
 }
 
+/**
+ * Clear what the visitor can see.
+ *
+ * A category that is switched off keeps its history until it is switched back
+ * on, so "Clear all" in the panel clears the categories the panel is showing and
+ * leaves the hidden ones alone. Clearing them too would delete history the
+ * visitor could not see at the moment they pressed the button.
+ */
 export function clearAll(centre: NotificationCentre): NotificationCentre {
-  return centre.items.length === 0 ? centre : { ...centre, items: [] };
+  const items = centre.items.filter(
+    (item) => centre.prefs.categories[item.category] === false,
+  );
+  return items.length === centre.items.length ? centre : { ...centre, items };
 }
 
 export function setCategoryEnabled(
@@ -288,9 +293,7 @@ export function setDesktopAlerts(
 }
 
 /** Newest first, switched-off categories left out. */
-export function visibleItems(
-  centre: NotificationCentre,
-): AppNotification[] {
+export function visibleItems(centre: NotificationCentre): AppNotification[] {
   return centre.items
     .filter((item) => centre.prefs.categories[item.category] !== false)
     .slice()
@@ -328,7 +331,8 @@ function parseItem(raw: unknown): AppNotification | null {
   if (!raw || typeof raw !== "object") return null;
   const source = raw as Record<string, unknown>;
   const title = typeof source.title === "string" ? source.title.trim() : "";
-  const createdAt = typeof source.createdAt === "string" ? iso(source.createdAt) : null;
+  const createdAt =
+    typeof source.createdAt === "string" ? iso(source.createdAt) : null;
   if (!title || !createdAt) return null;
   if (!isNotificationCategory(source.category)) return null;
   const id =
@@ -336,14 +340,15 @@ function parseItem(raw: unknown): AppNotification | null {
       ? source.id.trim()
       : `${createdAt}-${title.slice(0, 24)}`;
   const key =
-    typeof source.key === "string" && source.key.trim() ? source.key.trim() : id;
+    typeof source.key === "string" && source.key.trim()
+      ? source.key.trim()
+      : id;
   const body =
     typeof source.body === "string" && source.body.trim()
       ? source.body.trim()
       : undefined;
   const href = safeHref(source.href);
-  const readAt =
-    typeof source.readAt === "string" ? iso(source.readAt) : null;
+  const readAt = typeof source.readAt === "string" ? iso(source.readAt) : null;
   return {
     id,
     key,

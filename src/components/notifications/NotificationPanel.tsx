@@ -51,8 +51,16 @@ export function NotificationPanel({
   id?: string;
 }) {
   const { t, language } = useLanguage();
-  const { items, unread, prefs, markRead, markAllRead, dismiss, clearAll, setCategory } =
-    useNotifications();
+  const {
+    items,
+    unread,
+    prefs,
+    markRead,
+    markAllRead,
+    dismiss,
+    clearAll,
+    setCategory,
+  } = useNotifications();
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -113,8 +121,13 @@ export function NotificationPanel({
 
       {items.length === 0 ? (
         <div className="px-4 py-8 text-center">
-          <BellOff className="mx-auto h-6 w-6 text-muted-foreground" aria-hidden />
-          <p className="mt-2 text-sm font-medium">{t("No notifications yet")}</p>
+          <BellOff
+            className="mx-auto h-6 w-6 text-muted-foreground"
+            aria-hidden
+          />
+          <p className="mt-2 text-sm font-medium">
+            {t("No notifications yet")}
+          </p>
           <p className="mt-1 text-xs text-muted-foreground">
             {t(
               "You are all caught up. New estimates, replies and account news land here.",
@@ -148,7 +161,12 @@ export function NotificationPanel({
                     {item.href ? (
                       <Link
                         to={item.href}
-                        onClick={() => markRead(item.id)}
+                        onClick={() => {
+                          // Following the link is reading it, and it leaves
+                          // the panel: close it and hand focus back to the bell.
+                          markRead(item.id);
+                          onClose();
+                        }}
                         className="hover:underline"
                       >
                         {item.title}
@@ -175,7 +193,7 @@ export function NotificationPanel({
                     <button
                       type="button"
                       onClick={() => markRead(item.id)}
-                      aria-label={t("Mark as read")}
+                      aria-label={`${t("Mark as read")}: ${item.title}`}
                       className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
                     >
                       <CheckCheck className="h-3.5 w-3.5" aria-hidden />
@@ -184,7 +202,7 @@ export function NotificationPanel({
                   <button
                     type="button"
                     onClick={() => dismiss(item.id)}
-                    aria-label={t("Dismiss notification")}
+                    aria-label={`${t("Dismiss notification")}: ${item.title}`}
                     className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden />
@@ -209,7 +227,9 @@ export function NotificationPanel({
               <input
                 type="checkbox"
                 checked={prefs.categories[category] !== false}
-                onChange={(event) => setCategory(category, event.target.checked)}
+                onChange={(event) =>
+                  setCategory(category, event.target.checked)
+                }
                 className="h-3.5 w-3.5"
               />
               {t(CATEGORY_LABELS[category])}

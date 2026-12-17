@@ -66,8 +66,7 @@ function renderBell(storage: StorageLike) {
   );
 }
 
-const bell = () =>
-  screen.getByRole("button", { name: /^Notifications/ });
+const bell = () => screen.getByRole("button", { name: /^Notifications/ });
 
 describe("the bell", () => {
   it("carries a plain label and no badge when nothing is waiting", () => {
@@ -82,7 +81,12 @@ describe("the bell", () => {
       fakeStorage(
         stored([
           item(),
-          item({ id: "n2", key: "n2", title: "New reply", category: "message" }),
+          item({
+            id: "n2",
+            key: "n2",
+            title: "New reply",
+            category: "message",
+          }),
         ]),
       ),
     );
@@ -116,7 +120,9 @@ describe("the panel", () => {
     renderBell(fakeStorage(stored([item()])));
     fireEvent.click(bell());
     expect(bell()).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("dialog", { name: "Notifications" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Notifications" }),
+    ).toBeInTheDocument();
     fireEvent.click(bell());
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -125,7 +131,9 @@ describe("the panel", () => {
     renderBell(fakeStorage(stored([item()])));
     fireEvent.click(bell());
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("button", { name: "Close notifications" })).toHaveFocus();
+    expect(
+      within(dialog).getByRole("button", { name: "Close notifications" }),
+    ).toHaveFocus();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(bell()).toHaveFocus();
@@ -187,7 +195,7 @@ describe("the panel", () => {
     expect(row).not.toBeNull();
     fireEvent.click(
       within(row as HTMLElement).getByRole("button", {
-        name: "Dismiss notification",
+        name: "Dismiss notification: Second",
       }),
     );
     expect(within(dialog).queryByText("Second")).toBeNull();
@@ -201,7 +209,12 @@ describe("the panel", () => {
       fakeStorage(
         stored([
           item(),
-          item({ id: "m1", key: "m1", category: "marketplace", title: "New enquiry" }),
+          item({
+            id: "m1",
+            key: "m1",
+            category: "marketplace",
+            title: "New enquiry",
+          }),
         ]),
       ),
     );
@@ -220,25 +233,29 @@ describe("the panel", () => {
       fakeStorage(
         stored([
           item({ id: "ok", key: "ok", href: "/estimates" }),
-          item({ id: "bad", key: "bad", title: "Suspicious", href: "javascript:alert(1)" }),
+          item({
+            id: "bad",
+            key: "bad",
+            title: "Suspicious",
+            href: "javascript:alert(1)",
+          }),
         ]),
       ),
     );
     fireEvent.click(bell());
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("link", { name: "Estimate saved" })).toHaveAttribute(
-      "href",
-      "/estimates",
-    );
-    expect(within(dialog).queryByRole("link", { name: "Suspicious" })).toBeNull();
+    expect(
+      within(dialog).getByRole("link", { name: "Estimate saved" }),
+    ).toHaveAttribute("href", "/estimates");
+    expect(
+      within(dialog).queryByRole("link", { name: "Suspicious" }),
+    ).toBeNull();
     expect(within(dialog).getByText("Suspicious")).toBeInTheDocument();
   });
 
   it("keeps a read notification listed, without the unread marker", () => {
     renderBell(
-      fakeStorage(
-        stored([item({ readAt: "2026-12-17T09:59:00.000Z" })]),
-      ),
+      fakeStorage(stored([item({ readAt: "2026-12-17T09:59:00.000Z" })])),
     );
     fireEvent.click(bell());
     expect(screen.getByText("Estimate saved")).toBeInTheDocument();
@@ -253,7 +270,9 @@ describe("storage", () => {
     renderBell(storage);
     fireEvent.click(bell());
     fireEvent.click(screen.getByRole("button", { name: "Mark all as read" }));
-    const written = JSON.parse(storage.data.get(NOTIFICATION_STORAGE_KEY) ?? "{}");
+    const written = JSON.parse(
+      storage.data.get(NOTIFICATION_STORAGE_KEY) ?? "{}",
+    );
     expect(written.items[0].readAt).toBe(NOW);
   });
 
