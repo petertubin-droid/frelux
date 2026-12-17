@@ -166,6 +166,7 @@ export default function EifsWallEstimator() {
     {
       id: "win-1",
       label: "Front Windows",
+      category: "window",
       widthM: 1.5,
       heightM: 1.2,
       count: 4,
@@ -174,6 +175,7 @@ export default function EifsWallEstimator() {
     {
       id: "door-1",
       label: "Entry Door",
+      category: "entrance_door",
       widthM: 1.0,
       heightM: 2.1,
       count: 1,
@@ -214,6 +216,7 @@ export default function EifsWallEstimator() {
       {
         id: "win-1",
         label: "Front Windows",
+        category: "window",
         widthM: 1.5,
         heightM: 1.2,
         count: 4,
@@ -222,6 +225,7 @@ export default function EifsWallEstimator() {
       {
         id: "door-1",
         label: "Entry Door",
+        category: "entrance_door",
         widthM: 1.0,
         heightM: 2.1,
         count: 1,
@@ -852,6 +856,7 @@ export default function EifsWallEstimator() {
               openings={openings}
               onChange={setOpenings}
               unitSystem={unitSystem}
+              minCount={0}
               title="Window & Door Openings (Deductions & Butterfly Patches)"
               description="Subtracts face area, calculates rough flashing, corner mesh beads, and 45° anti-crack butterfly patches."
             />

@@ -596,6 +596,7 @@ export function toMetreOpenings(groups: OpeningGroup[]): Array<{
   count: number;
   label?: string;
   revealDepthMm?: number;
+  category?: OpeningCategory;
 }> {
   return groups.map((g) => ({
     widthM: g.widthMm / 1000,
@@ -603,6 +604,7 @@ export function toMetreOpenings(groups: OpeningGroup[]): Array<{
     count: g.count,
     label: g.label,
     revealDepthMm: g.revealDepthMm,
+    category: g.category,
   }));
 }
 

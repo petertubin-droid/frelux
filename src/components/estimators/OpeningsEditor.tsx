@@ -85,6 +85,8 @@ export interface OpeningsEditorProps {
   openings: readonly OpeningRow[];
   onChange: (rows: OpeningRow[]) => void;
   mode?: OpeningsMode;
+  /** Lowest count a row accepts. 0 lets a visitor keep a row but count none. */
+  minCount?: 0 | 1;
   unitSystem?: Unit | "metric" | "imperial";
   title?: string;
   description?: string;
@@ -160,6 +162,7 @@ export default function OpeningsEditor({
   variant = "card",
   allowAdd = true,
   deductionPolicy,
+  minCount = 1,
 }: OpeningsEditorProps) {
   const update = (id: string, patch: Partial<OpeningRow>) =>
     onChange(
@@ -173,7 +176,7 @@ export default function OpeningsEditor({
       !Number.isInteger(row.count) ||
       !(row.widthM > 0) ||
       !(row.heightM > 0) ||
-      !(row.count >= 1),
+      !(row.count >= minCount),
   );
 
   const header = (
@@ -283,15 +286,14 @@ export default function OpeningsEditor({
               <div className="flex items-center gap-1">
                 <span className="text-[10px] text-muted-foreground">Qty:</span>
                 <NumericInput
-                  min={1}
+                  min={minCount}
                   step={1}
                   value={op.count}
                   onValueChange={(n) =>
                     update(op.id, {
-                      count: Math.max(
-                        1,
-                        Math.floor(Math.round(n) || 1),
-                      ),
+                      count: Number.isFinite(n)
+                        ? Math.max(minCount, Math.round(n))
+                        : Math.max(minCount, 1),
                     })
                   }
                   className="h-7 w-12 text-xs"

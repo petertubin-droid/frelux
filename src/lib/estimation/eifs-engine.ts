@@ -70,6 +70,16 @@ export interface EifsOpening {
   count: number;
   /** Jamb/sill return reveal depth in mm (typically 50mm to 150mm). */
   revealDepthMm?: number;
+  /** Door or window. Rows without one are read as doors when labelled "door". */
+  category?: "window" | "internal_door" | "entrance_door";
+}
+
+/** A door reaches the ground, so it interrupts the starter track; a window does not. */
+export function isEifsDoor(
+  op: Pick<EifsOpening, "category" | "label">,
+): boolean {
+  if (op.category) return op.category !== "window";
+  return /\bdoor/i.test(op.label ?? "");
 }
 
 export interface EifsWallInput {
@@ -330,6 +340,7 @@ export function calculateEifsWall(input: EifsWallInput): EifsWallResult {
             heightM: o.heightM,
             count: o.count,
             revealDepthMm: o.revealDepthMm,
+            category: o.category,
           }),
         )
       : (input.openings ?? []);
@@ -338,11 +349,18 @@ export function calculateEifsWall(input: EifsWallInput): EifsWallResult {
   let openingsPerimeterM = 0;
   let revealAreaM2 = 0;
   let totalOpeningsCount = 0;
+  // Width of starter track interrupted by doors at grade.
+  let doorWidthAtBaseM = 0;
 
   for (const op of openings) {
     const w = Math.max(0, Number(op.widthM) || 0);
     const h = Math.max(0, Number(op.heightM) || 0);
-    const count = Math.max(1, Math.floor(Number(op.count) || 1));
+    // An explicit 0 means "none of these"; only a missing count defaults to 1.
+    const rawCount = Number(op.count);
+    const count =
+      op.count === undefined || op.count === null || !Number.isFinite(rawCount)
+        ? 1
+        : Math.max(0, Math.floor(rawCount));
     const revealDepthM = Math.max(0, (Number(op.revealDepthMm) || 0) / 1000);
 
     const singleArea = w * h;
@@ -353,6 +371,7 @@ export function calculateEifsWall(input: EifsWallInput): EifsWallResult {
     openingsPerimeterM += singlePerimeter * count;
     revealAreaM2 += singleReveal * count;
     totalOpeningsCount += count;
+    if (isEifsDoor(op)) doorWidthAtBaseM += w * count;
   }
 
   openingsAreaM2 = Math.round(openingsAreaM2 * 100) / 100;
@@ -507,10 +526,11 @@ export function calculateEifsWall(input: EifsWallInput): EifsWallResult {
   const finishPails25Kg = ceilU(finishCoatKg / 25);
 
   // 7. Trim, Beads, Expansion Joints & Sealant
-  // Starter weep screed / base track: wall perimeter minus grade door openings (approx 1.0m per door)
+  // Starter weep screed / base track: wall perimeter minus the width of every
+  // door at grade. Windows sit above the track, so they never shorten it.
   const starterWeepTrackM = Math.max(
     0,
-    Math.round((wallLengthM - (totalOpeningsCount > 0 ? 1.0 : 0)) * 10) / 10,
+    Math.round((wallLengthM - doorWidthAtBaseM) * 10) / 10,
   );
   const starterTrackPieces3M = ceilU(starterWeepTrackM / 3.0);
 

@@ -164,4 +164,25 @@ describe("EIFS wall estimator — visitor behaviour", () => {
     );
     expect(page()).toMatch(/1200mm x 600mm x 50mm/);
   });
+
+  it("a window-only wall keeps its full starter track", async () => {
+    await renderPage();
+    // Default: 40 m less the 1.0 m door = 39 m -> 13 pieces.
+    expect(page()).toMatch(/PVC Starter Weep Track:\s*13 pcs/);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Entry Door" }));
+    // Windows only: the full 40 m -> 14 pieces.
+    expect(page()).toMatch(/PVC Starter Weep Track:\s*14 pcs/);
+  });
+
+  it("an opening count of 0 stays at 0 and deducts nothing", async () => {
+    await renderPage();
+    const windowsQty = screen.getAllByLabelText("Opening count")[0];
+    fireEvent.change(windowsQty, { target: { value: "0" } });
+    fireEvent.blur(windowsQty);
+    expect(windowsQty).toHaveValue(0);
+    // Only the door is left: 2.1 m² deducted, perimeter 6.2 m.
+    expect(page()).toMatch(/Total Openings Deducted: 1/);
+    expect(page()).toMatch(/Openings Area: 2\.1 m²/);
+    expect(page()).toMatch(/Perimeter: 6\.2 m/);
+  });
 });
