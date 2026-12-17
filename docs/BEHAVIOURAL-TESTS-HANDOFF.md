@@ -64,6 +64,7 @@ SoffitGutterEstimator, SteelFramingCalculator, TimberFrameEstimator.
 
 ## Covered outside this folder
 PaintCalculator: `src/pages/PaintCalculator.20l-only.test.tsx` (wizard fill → calculate → whole 20 L buckets only, no small tins) and `PaintCalculator.fence-gate.test.tsx`. PaintingEstimator still needs a `__behavior__` file.
+| 29 | WallpaperCalculator (4 tests: standard 0.53 × 10 m roll, 0.3 m trim, no repeat → a 3.6 × 3 m wall is ceil(3.6/0.53) = 7 drops cut at 3.3 m, floor(10/3.3) = 3 per roll, so 3 rolls; 5.3 m wide → 10 drops → 4 rolls; two doors deduct area but sell no fewer drops; zero width raises "Check Wall 1: dimensions or opening deductions are invalid" instead of quoting 0 rolls). Live page, no Calculate button: assert the sentence "You need N rolls, which is M packages from the shop."; fields are `NumberField` labels (`/^width/i`, `/^doors/i`); the pattern-repeat field only exists once a matching pattern is chosen. | this batch |
 
 ## Full to-do list (pages without a __behavior__ file)
 All SpecialtyCalculatorShell pages now have a behaviour file. FlooringEstimator (706) loads its own prices via `@/lib/estimation/queries` (mock that, not useSpecialtyPrices).
@@ -77,7 +78,7 @@ MineralStone, VisualFinishing), WindowBlindsEstimator,
 PopCeilingCostEstimator, ElectricalEstimator, TvConsoleCalculator,
 PopCeilingCalculator, WallFinishEstimator, FoundationCalculator,
 EifsWallEstimator, SteelFramingCalculator, BlueprintTakeoff,
-TallBuildingCalculator, IcfWallEstimator, WallpaperCalculator,
+TallBuildingCalculator, IcfWallEstimator,
 ImageEstimator, CostEstimator, StandaloneTakeoffPage,
 PaintingEstimator, StructuralCalculator, PaintCalculator.
 
