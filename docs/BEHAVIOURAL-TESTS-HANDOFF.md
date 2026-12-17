@@ -27,16 +27,17 @@ ScreedingCostEstimator, TemporaryWorks, TileCalculator, TileCostEstimator.
 | Batch | Pages | Commit |
 | --- | --- | --- |
 | 1 | SteelBeamEstimator (5 tests) | 2de91ae3 |
-| 2 | RetainingWallEstimator (4 tests); shared `specialty-shell-helpers.ts` (billQty, calculate, useUnit) | 4e3ccd88 |
+| 2 | RetainingWallEstimator (4 tests); shared `specialty-shell-helpers.ts` (billQty, calculate, chooseUnit — renamed from useUnit, whose `use` prefix failed CI lint) | 4e3ccd88 |
 | 3 | SoffitGutterEstimator (5 tests: metres, footprint band, feet, PVC, blank) | 09109bc0 |
 | 4 | ExternalScaffoldingEstimator (5 tests: tube schedule, bamboo, netting, 1.2 m bay, blank) | e76ae8ca |
 | 5 | ParapetFasciaCalculator (6 tests: blockwork, cast-in-place steel/formwork, precast panels, in-situ fascia, feet, blank) | 792d7e9e |
 | 6 | SlabPropFormworkCalculator (5 tests: 35 props on a 6×4 m 1.0 m grid, columns clamps/push-pull/oil, weekly hire, feet, blank). Pages with a Save button need `vi.mock("@/components/calculators/SaveToProjectButton", () => ({ default: () => null }))` | a8447535 |
 | 7 | ConduitWiringEstimator quick mode (4 tests: default house, larger house, exact 100 m coils, Start over). Sliders: `fireEvent.change` on the range input. **Bug fixed:** the shell bill table printed quantity and unit with no space ("2100 m coils" when copied/read aloud); added a space in `SpecialtyCalculatorShell.tsx`. Router and fill modes already covered by `ConduitWiringEstimator.test.tsx` / `ConduitFillCheck.test.tsx`. | 3996bce3 |
-| 8 | RenovationEstimator (4 tests: wall paint area, ceiling tick, feet, blank room). **Bug fixed:** the page billed labour lines on the with-waste quantity, so a painter was paid for 83.16 m² on a 75.6 m² job (10% roller loss). Labour now bills the measured area; bought items keep their waste. | see git log |
+| 8 | RenovationEstimator (4 tests: wall paint area, ceiling tick, feet, blank room). **Bug fixed:** the page billed labour lines on the with-waste quantity, so a painter was paid for 83.16 m² on a 75.6 m² job (10% roller loss). Labour now bills the measured area; bought items keep their waste. | 772228a2 |
+| 9 | DefsCalculator (4 tests: default 40 × 3 m facade schedule, shorter wall with 0% allowance, masonry omits board/screws/tape, zero length). Live-updating page, no Calculate button; fields by `spinbutton` order. Also: in-line wall join kept reversed-wall doors on the wrong jamb (fixed, fbf2c5f5). | see git log |
 
 ## Priority: calculator pages whose current tests never interact (0 clicks/changes)
-ConduitWiringEstimator, ConfigurableFinishCalculator, DefsCalculator,
+ConduitWiringEstimator, ConfigurableFinishCalculator,
 EifsWallEstimator, FinishEstimator, FoundationEstimator, GeneratorEstimator,
 GlobalSiteSafetyEstimator, IcfWallEstimator, IncreteFlooringEstimator,
 PopCeilingCalculator, TallBuildingCalculator,
@@ -50,7 +51,7 @@ All SpecialtyCalculatorShell pages now have a behaviour file. FlooringEstimator 
 DeckingTakeoff, ExternalScaffoldingEstimator,
 LabourEstimator, SmartCalculator,
 ConversationalEstimator, MarginCalculator,
-DefsCalculator, TimberFrameEstimator, UsFramingTakeoff, FlooringEstimator,
+TimberFrameEstimator, UsFramingTakeoff, FlooringEstimator,
 GermanFloorCalculator, GlobalSiteSafetyEstimator, GeneratorEstimator, IncreteFlooringEstimator, SolarPvEstimator,
 WaterproofingEstimator, WaterTowerEstimator,
 FoundationEstimator, JoineryMetalworkEstimator, PlumbingEstimator,
