@@ -34,10 +34,11 @@ ScreedingCostEstimator, TemporaryWorks, TileCalculator, TileCostEstimator.
 | 6 | SlabPropFormworkCalculator (5 tests: 35 props on a 6×4 m 1.0 m grid, columns clamps/push-pull/oil, weekly hire, feet, blank). Pages with a Save button need `vi.mock("@/components/calculators/SaveToProjectButton", () => ({ default: () => null }))` | a8447535 |
 | 7 | ConduitWiringEstimator quick mode (4 tests: default house, larger house, exact 100 m coils, Start over). Sliders: `fireEvent.change` on the range input. **Bug fixed:** the shell bill table printed quantity and unit with no space ("2100 m coils" when copied/read aloud); added a space in `SpecialtyCalculatorShell.tsx`. Router and fill modes already covered by `ConduitWiringEstimator.test.tsx` / `ConduitFillCheck.test.tsx`. | 3996bce3 |
 | 8 | RenovationEstimator (4 tests: wall paint area, ceiling tick, feet, blank room). **Bug fixed:** the page billed labour lines on the with-waste quantity, so a painter was paid for 83.16 m² on a 75.6 m² job (10% roller loss). Labour now bills the measured area; bought items keep their waste. | 772228a2 |
-| 9 | DefsCalculator (4 tests: default 40 × 3 m facade schedule, shorter wall with 0% allowance, masonry omits board/screws/tape, zero length). Live-updating page, no Calculate button; fields by `spinbutton` order. Also: in-line wall join kept reversed-wall doors on the wrong jamb (fixed, fbf2c5f5). | see git log |
+| 9 | DefsCalculator (4 tests: default 40 × 3 m facade schedule, shorter wall with 0% allowance, masonry omits board/screws/tape, zero length). Live-updating page, no Calculate button; fields by `spinbutton` order. Also: in-line wall join kept reversed-wall doors on the wrong jamb (fixed, fbf2c5f5). | f6473cb3 |
+| 10 | ConfigurableFinishCalculator (3 tests: 50 m² × 2 coats ÷ 10 m²/pack + 10% waste = 11 packs, NGN 55,000; 538 ft² converts to 49.98 m² and still rounds up to 11; product without verified coverage refuses to quote). Mock `fetchConfigurableFinishProducts` from `@/lib/estimation/queries` plus a chainable `@/lib/supabase`. Wrappers (Stucco, MineralStone, VisualFinishing) still untested. | see git log |
 
 ## Priority: calculator pages whose current tests never interact (0 clicks/changes)
-ConduitWiringEstimator, ConfigurableFinishCalculator,
+ConduitWiringEstimator,
 EifsWallEstimator, FinishEstimator, FoundationEstimator, GeneratorEstimator,
 GlobalSiteSafetyEstimator, IcfWallEstimator, IncreteFlooringEstimator,
 PopCeilingCalculator, TallBuildingCalculator,
@@ -56,8 +57,8 @@ GermanFloorCalculator, GlobalSiteSafetyEstimator, GeneratorEstimator, IncreteFlo
 WaterproofingEstimator, WaterTowerEstimator,
 FoundationEstimator, JoineryMetalworkEstimator, PlumbingEstimator,
 DoorsWindowsEstimator, FinishEstimator,
-FenceBlockCalculator, ConfigurableFinishCalculator (also Stucco,
-MineralStone, VisualFinishing wrappers), WindowBlindsEstimator,
+FenceBlockCalculator, ConfigurableFinishCalculator wrappers (Stucco,
+MineralStone, VisualFinishing), WindowBlindsEstimator,
 PopCeilingCostEstimator, ElectricalEstimator, TvConsoleCalculator,
 PopCeilingCalculator, WallFinishEstimator, FoundationCalculator,
 EifsWallEstimator, SteelFramingCalculator, BlueprintTakeoff,
