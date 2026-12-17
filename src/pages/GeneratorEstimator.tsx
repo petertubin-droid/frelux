@@ -411,7 +411,7 @@ export default function GeneratorEstimator() {
                 checked={includeAts}
                 onChange={(e) => setIncludeAts(e.target.checked)}
               />
-              {t("Include ATS (one per set, labelled)")}
+              {t("Include ATS (one per installation)")}
             </label>
             <label className="inline-flex items-center gap-2">
               <input

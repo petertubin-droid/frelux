@@ -1415,7 +1415,7 @@
   "In Progress": "進行中",
   "In motion": "動いている",
   "Inactive": "非アクティブ",
-  "Include ATS (one per set, labelled)": "ATS を含む (1 セットに 1 つ、ラベル付き)",
+  "Include ATS (one per installation)": "ATSを含める（設備ごとに1台）",
   "Include Ceiling Painting": "天井塗装を含む",
   "Include Foundation": "財団を含む",
   "Include Roof": "屋根を含む",
