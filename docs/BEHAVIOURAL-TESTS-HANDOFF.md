@@ -50,7 +50,7 @@ ScreedingCostEstimator, TemporaryWorks, TileCalculator, TileCostEstimator.
 ## Priority: calculator pages whose current tests never interact (0 clicks/changes)
 ConduitWiringEstimator,
 EifsWallEstimator, FinishEstimator,
-IcfWallEstimator, IncreteFlooringEstimator,
+IcfWallEstimator,
 PopCeilingCalculator, TallBuildingCalculator,
 TyroleneEstimator. Then 1–2 interactions: CostEstimator,
 FoundationCalculator, ImageEstimator, BlueprintTakeoff, GermanFloorCalculator,
