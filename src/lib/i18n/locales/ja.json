@@ -3652,5 +3652,9 @@
   "Your saved calculator configurations. Private and secure.": "保存された計算機の構成。プライベートで安全。",
   "Your saved calculator templates are private and tied to your account.": "保存した計算機テンプレートは非公開であり、アカウントに関連付けられています。",
   "Zoom in": "ズームイン",
-  "Zoom out": "ズームアウト"
+  "Zoom out": "ズームアウト",
+  "Saved to your projects": "プロジェクトに保存しました",
+  "Saved on this device": "この端末に保存しました",
+  "Estimate saved": "見積もりを保存しました",
+  "New message": "新しいメッセージ"
 }

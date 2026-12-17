@@ -41,6 +41,7 @@ import {
   type NotificationPrefs,
   type StorageLike,
 } from "./centre";
+import { NOTIFICATION_EVENT, notificationFromEvent } from "./bus";
 
 export interface NotificationsValue {
   centre: NotificationCentre;
@@ -115,6 +116,18 @@ export function NotificationsProvider({
     },
     [clock],
   );
+
+  // Code outside React (a save function, a realtime listener) posts here.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onNotification = (event: Event) => {
+      const input = notificationFromEvent(event);
+      if (input) notify(input);
+    };
+    window.addEventListener(NOTIFICATION_EVENT, onNotification);
+    return () =>
+      window.removeEventListener(NOTIFICATION_EVENT, onNotification);
+  }, [notify]);
   const markRead = useCallback(
     (id: string) => {
       setCentre((current) => markReadIn(current, id, clock()));

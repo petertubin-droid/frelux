@@ -3652,5 +3652,9 @@
   "Your saved calculator configurations. Private and secure.": "您保存的计算器配置。私密且安全。",
   "Your saved calculator templates are private and tied to your account.": "您保存的计算器模板是私人的并与您的帐户绑定。",
   "Zoom in": "放大",
-  "Zoom out": "缩小"
+  "Zoom out": "缩小",
+  "Saved to your projects": "已保存到您的项目",
+  "Saved on this device": "已保存在此设备上",
+  "Estimate saved": "估算已保存",
+  "New message": "新消息"
 }

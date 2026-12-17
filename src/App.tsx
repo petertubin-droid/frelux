@@ -53,6 +53,9 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { NotificationsProvider } from "@/lib/notifications/centre-context";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 
+const MessageNotifier = lazy(
+  () => import("@/components/notifications/MessageNotifier"),
+);
 const AnalyticsScripts = lazy(() => import("@/components/AnalyticsScripts"));
 const TrafficTracker = lazy(() => import("@/components/TrafficTracker"));
 const AdBlockNotice = lazy(() =>
@@ -825,6 +828,9 @@ export default function App() {
                       <TrafficTracker />
                     </Suspense>
                     <NotificationClickHandler />
+                    <Suspense fallback={null}>
+                      <MessageNotifier />
+                    </Suspense>
                     <Suspense fallback={null}>
                       <PrintReturnHandler />
                     </Suspense>

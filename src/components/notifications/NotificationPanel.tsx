@@ -169,10 +169,10 @@ export function NotificationPanel({
                         }}
                         className="hover:underline"
                       >
-                        {item.title}
+                        {t(item.title)}
                       </Link>
                     ) : (
-                      item.title
+                      t(item.title)
                     )}
                   </p>
                   {item.body ? (
@@ -193,7 +193,7 @@ export function NotificationPanel({
                     <button
                       type="button"
                       onClick={() => markRead(item.id)}
-                      aria-label={`${t("Mark as read")}: ${item.title}`}
+                      aria-label={`${t("Mark as read")}: ${t(item.title)}`}
                       className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
                     >
                       <CheckCheck className="h-3.5 w-3.5" aria-hidden />
@@ -202,7 +202,7 @@ export function NotificationPanel({
                   <button
                     type="button"
                     onClick={() => dismiss(item.id)}
-                    aria-label={`${t("Dismiss notification")}: ${item.title}`}
+                    aria-label={`${t("Dismiss notification")}: ${t(item.title)}`}
                     className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden />

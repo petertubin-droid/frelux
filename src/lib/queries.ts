@@ -47,6 +47,11 @@ import type {
 } from "@/types/database";
 import type { ColorFilter } from "@/types";
 import { trackProjectSaveWithRewards } from "@/lib/rewards-integration";
+import { emitNotification } from "@/lib/notifications/bus";
+import {
+  estimateSavedNotification,
+  projectSavedNotification,
+} from "@/lib/notifications/sources";
 
 // Centralized data access for the public (anon-key) frontend.
 // Each function returns { data, error } so callers can render loading/error/empty states.
@@ -740,6 +745,7 @@ export async function saveUserProject(
         localTypeMap[safeType] || "cost_estimate",
         projectData,
       );
+      emitNotification(projectSavedNotification({ name, where: "device" }));
       return { error: null };
     }
 
@@ -757,6 +763,13 @@ export async function saveUserProject(
 
     if (!error) {
       trackProjectSaveWithRewards();
+      emitNotification(
+        projectSavedNotification({
+          name,
+          where: "account",
+          id: (data as DbUserProject | null)?.id,
+        }),
+      );
       return { error: null, data: data as DbUserProject | null };
     }
 
@@ -1473,6 +1486,11 @@ export async function saveAdvancedEstimate(params: {
   // A spent free allowance is a product state, not a fault: the caller says so
   // and offers the next step instead of showing a raw database error.
   const classified = classifySavedEstimateError(error?.message);
+  if (!error) {
+    emitNotification(
+      estimateSavedNotification({ title: params.title, id: data?.id }),
+    );
+  }
   return {
     id: data?.id ?? null,
     error: error ? classified.message || error.message : null,

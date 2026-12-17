@@ -240,3 +240,42 @@ test("in Arabic the page is right to left, the bell speaks Arabic and the panel 
   await expect(page.getByRole("dialog", { name: "الإشعارات" })).toBeVisible();
   await expectInsideViewport(page, "#notification-panel");
 });
+
+test("a save or a reply posted from outside the page's own code reaches the bell", async ({
+  page,
+}) => {
+  // Save functions and the message listener post a browser event, not a
+  // React call. This is that event, sent into the real page.
+  await page.goto("/paint-calculator");
+  await expect(bell(page)).toHaveAttribute("aria-label", "Notifications");
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new CustomEvent("frelux:notification", {
+        detail: {
+          category: "estimate",
+          key: "project-saved:e2e",
+          title: "Saved on this device",
+          body: "Fence, Owerri",
+          href: "/my-projects",
+        },
+      }),
+    );
+    // A malformed event is dropped, never shown.
+    window.dispatchEvent(
+      new CustomEvent("frelux:notification", { detail: { title: "x" } }),
+    );
+  });
+  await expect(bell(page)).toHaveAttribute("aria-label", /\(1 /);
+  await bell(page).click();
+  const panel = page.getByRole("dialog", { name: "Notifications" });
+  await expect(panel).toContainText("Fence, Owerri");
+  await panel.getByRole("link", { name: "Saved on this device" }).click();
+  await expect(page).toHaveURL(/\/my-projects$/);
+  // Recorded, so it is still there after a reload.
+  await page.reload();
+  await expect(bell(page)).toBeVisible();
+  const stored = await page.evaluate(() =>
+    localStorage.getItem("frelux:notifications"),
+  );
+  expect(stored).toContain("Fence, Owerri");
+});

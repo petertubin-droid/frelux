@@ -1,6 +1,6 @@
 {
   "generatedFrom": "supabase/migrations",
-  "migrations": 848,
+  "migrations": 849,
   "tables": 623,
   "userScopedTables": 236,
   "userScopedRlsMissing": 0,
