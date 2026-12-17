@@ -8,7 +8,7 @@
  * 1.2 × 2.4 m standard partition (2.88 m²) and no pack sizes, so each quantity
  * rounds up to a whole unit:
  *   10 partitions → × 2.5 → cement 2.5 → 3 bags, sand 15, bond 7.5 → 8 kg,
- *     seal 2.5 → 3 kg, anti-fungal 1.25 → 2 kg. Cement at 9,000 → 27,000.
+ *     seal 2.5 → 3 kg, anti-fungal 1.25 → 2 kg. Cement at the NG book price 13,000 → 39,000.
  *   3 partitions of 2.4 × 2.4 m = 17.28 m² ÷ 2.88 = 6 equivalent → × 1.5 →
  *     cement 1.5 → 2, sand 9, bond 4.5 → 5.
  *   3 partitions of 8 × 8 ft = 3 × 2.4384² = 17.8377 m² ÷ 2.88 = 6.1937.
@@ -77,7 +77,7 @@ vi.mock("@/lib/estimation/queries", () => ({
             id: "price-cement",
             ref_type: "material",
             ref_id: "mat-cement",
-            price: 9000,
+            price: 13000,
             currency: "NGN",
             effective_date: "2026-12-01",
             is_active: true,
@@ -206,7 +206,7 @@ describe("Tyrolene estimator — visitor flow", () => {
     expect(material("Acrylic bond")).toMatchObject({ theoretical: 7.5, practical: 8 });
     expect(material("Water seal")).toMatchObject({ theoretical: 2.5, practical: 3 });
     expect(material("Anti-fungal")).toMatchObject({ theoretical: 1.25, practical: 2 });
-    expect(material("Cement").text).toMatch(/27,000/);
+    expect(material("Cement").text).toMatch(/39,000/);
   });
 
   it("the + button adds one partition to the default count", async () => {

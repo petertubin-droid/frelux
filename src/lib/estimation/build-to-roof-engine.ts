@@ -4218,7 +4218,9 @@ export const DEFAULT_PRICES = {
   // price-scanner.ts FALLBACK_PRICES for per-item sources — the two
   // catalogs now carry the SAME values so engine fallbacks and the
   // admin price updater agree).
-  cement_per_bag: 12500, // Dangote/BUA 50kg, N12,000-15,000 range
+  // Owner-set NG price 2026-12-17 (the price book holds the same figure;
+  // the page reads the book, this is only the pre-load reference).
+  cement_per_bag: 13000,
   block_per_piece: 800, // 9-inch vibrated hollow block
   sand_per_m3: 21000, // sharp sand per m³ (reference only)
   sand_per_trip: 65000, // per 5-tonne trip = 3.13 m³ at 1,600 kg/m³, PRIMARY

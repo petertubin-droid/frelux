@@ -33,9 +33,9 @@ export interface FallbackPrice {
  */
 export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   cement_per_bag: {
-    price: 12500,
+    price: 13000,
     price_source:
-      "NG market survey 2026-10-10: Dangote ~N12,000 Abuja, N12,000-15,000 national range",
+      "Owner-set NG price 2026-12-17: N13,000 per 50 kg bag (earlier survey 2026-10-10: N12,000-15,000 national range)",
     unit: "bag",
     name: "Cement (50kg)",
     slug: "cement-per-bag",

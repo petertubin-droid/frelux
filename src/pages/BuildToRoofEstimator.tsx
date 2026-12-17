@@ -63,6 +63,7 @@ import {
   ZERO_PRICES,
   DEFAULT_WASTAGE,
 } from "@/lib/estimation/build-to-roof-engine";
+import { resolveBuildToRoofBookPrices } from "@/lib/estimation/build-to-roof-price-book";
 import type {
   WastageConfig,
   BuildToRoofInput,
@@ -558,13 +559,11 @@ export default function BuildToRoofEstimator({
       if (marketCode === "NG") {
         setMarketCementNote(null);
         setMarketRebarNote(null);
-        // Query dynamic material prices and labor rates from admin database
+        // Material prices come from the NG price book; labour rates from the
+        // admin labour table.
         try {
-          const [{ data: matData }, { data: labData }] = await Promise.all([
-            supabase
-              .from("material_prices")
-              .select("name, unit_price, is_active")
-              .eq("is_active", true),
+          const [book, { data: labData }] = await Promise.all([
+            resolveBuildToRoofBookPrices("NG"),
             supabase
               .from("labor_rates")
               .select("role, rate_per_unit, is_active")
@@ -572,57 +571,26 @@ export default function BuildToRoofEstimator({
           ]);
 
           if (!alive) return;
-          if (matData && matData.length > 0) {
-            const priceUpdates: Partial<BuildToRoofInput["prices"]> = {};
-            for (const item of matData) {
-              const lower = (item.name || "").toLowerCase();
-              const price = Number(item.unit_price) || 0;
-              if (price <= 0) continue;
-              if (lower.includes("cement")) priceUpdates.cement_per_bag = price;
-              else if (
-                lower.includes("sand") &&
-                (lower.includes("trip") || lower.includes("tipper"))
-              )
-                priceUpdates.sand_per_trip = price;
-              else if (lower.includes("sand")) priceUpdates.sand_per_m3 = price;
-              else if (
-                lower.includes("granite") &&
-                (lower.includes("trip") || lower.includes("tipper"))
-              )
-                priceUpdates.granite_per_trip = price;
-              else if (lower.includes("granite"))
-                priceUpdates.granite_per_m3 = price;
-              else if (
-                lower.includes("9-inch") ||
-                lower.includes("9 inch") ||
-                lower.includes("block")
-              )
-                priceUpdates.block_per_piece = price;
-              else if (lower.includes("12mm"))
-                priceUpdates.rebar_12mm_per_length = price;
-              else if (lower.includes("16mm"))
-                priceUpdates.rebar_16mm_per_length = price;
-              else if (lower.includes("20mm"))
-                priceUpdates.rebar_20mm_per_length = price;
-              else if (lower.includes("25mm"))
-                priceUpdates.rebar_25mm_per_length = price;
-              else if (lower.includes("binding wire"))
-                priceUpdates.binding_wire_per_kg = price;
-              else if (lower.includes("timber"))
-                priceUpdates.timber_per_m = price;
-              else if (
-                lower.includes("roofing sheet") ||
-                lower.includes("aluminium")
-              )
-                priceUpdates.roofing_sheet_per_piece = price;
-            }
-            if (Object.keys(priceUpdates).length > 0) {
-              setInput((prev) => ({
-                ...prev,
-                prices: { ...prev.prices, ...priceUpdates },
-              }));
-            }
+          marketPricesRef.current = { ...book.prices };
+          if (Object.keys(book.prices).length > 0) {
+            setInput((prev) => ({
+              ...prev,
+              prices: { ...prev.prices, ...book.prices },
+            }));
           }
+          const naira = (value: number) =>
+            `\u20a6${Math.round(value).toLocaleString("en-NG")}`;
+          const notInBook =
+            book.missing.length > 0
+              ? ` Not in the price book yet, so the reference figure is shown: ${book.missing
+                  .map((key) => key.replace(/_/g, " "))
+                  .join(", ")}.`
+              : "";
+          setMarketCementNote(
+            (book.prices.cement_per_bag != null
+              ? `Material prices from the NG price book. Cement: ${naira(book.prices.cement_per_bag)} per 50 kg bag.`
+              : "Material prices from the NG price book.") + notInBook,
+          );
 
           if (labData && labData.length > 0) {
             const labourUpdates: Partial<BuildToRoofInput["labour"]> = {};
@@ -654,7 +622,12 @@ export default function BuildToRoofEstimator({
             }
           }
         } catch {
-          // Retain default prices if fetch fails
+          // The price book could not be read: the reference figures stay and
+          // the visitor is told so.
+          if (alive)
+            setMarketCementNote(
+              "The NG price book could not be loaded, so reference prices are shown. Check them in the Prices step.",
+            );
         }
         if (alive) setMarketPricesLoading(false);
         return;
@@ -1103,7 +1076,10 @@ export default function BuildToRoofEstimator({
                         // Back to this market's own figures, not Nigeria's.
                         prices:
                           marketCode === "NG"
-                            ? DEFAULT_PRICES
+                            ? {
+                                ...DEFAULT_PRICES,
+                                ...marketPricesRef.current,
+                              }
                             : {
                                 ...ZERO_PRICES,
                                 ...marketPricesRef.current,

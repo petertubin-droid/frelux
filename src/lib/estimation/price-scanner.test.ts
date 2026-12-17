@@ -21,7 +21,7 @@ import {
 describe("estimation/price-scanner", () => {
   it("FALLBACK_PRICES has cement, block, sand, granite", () => {
     expect(FALLBACK_PRICES.cement_per_bag).toBeTruthy();
-    expect(FALLBACK_PRICES.cement_per_bag.price).toBe(12500);
+    expect(FALLBACK_PRICES.cement_per_bag.price).toBe(13000);
     expect(FALLBACK_PRICES.block_per_piece.price).toBe(800);
     expect(FALLBACK_PRICES.sand_per_m3).toBeTruthy();
     expect(FALLBACK_PRICES.granite_per_m3).toBeTruthy();
@@ -98,9 +98,9 @@ describe("estimation/price-scanner", () => {
     );
     expect(cement).toBeTruthy();
     expect(cement!.configured_price).toBe(8000);
-    expect(cement!.reference_price).toBe(12500);
-    // (12500 − 8000) / 8000 = +56.25%
-    expect(cement!.change_percent).toBe(56.25);
+    expect(cement!.reference_price).toBe(13000);
+    // (13000 − 8000) / 8000 = +62.5%
+    expect(cement!.change_percent).toBe(62.5);
   });
 
   it("unconfigured materials are reported as NOT CONFIGURED, never priced", async () => {
@@ -112,7 +112,7 @@ describe("estimation/price-scanner", () => {
     expect(cement!.change_percent).toBeNull();
     expect(report.materials_unconfigured).toBeGreaterThan(0);
     // the reference is still shown for the admin to verify - not applied silently
-    expect(cement!.reference_price).toBe(12500);
+    expect(cement!.reference_price).toBe(13000);
   });
 
   it("an entry with no reference reports low confidence and asks for admin entry", async () => {
