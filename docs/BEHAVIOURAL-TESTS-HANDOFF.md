@@ -59,6 +59,7 @@ PopCeilingCalculator. Then 1–2 interactions: CostEstimator,
 FoundationCalculator, ImageEstimator, BlueprintTakeoff, GermanFloorCalculator,
 SoffitGutterEstimator, SteelFramingCalculator, TimberFrameEstimator.
 | 26 | FenceBlockCalculator (5 tests: full plot 5 coaches with a 3 m gate 4 coaches high and 3 courses below ground → 91.44 m perimeter, 1.18 m wall, 2.82 m² opening deducted, 9.25 blocks/m², 166.97 m² of wall, 1,545 laid + 78 breakage = 1,623; breakage always a twentieth of laid; no gate buys more blocks; US market offers CMU radios and no 9 inch block; 0 coaches asks for the height instead of a zero bill). Live page, no Calculate button; the guide carries its own worked example, so results are read inside the `#fence-results` section. | this batch |
+| 27 | JoineryMetalworkEstimator (5 tests: 3.6 m base run + 4 wall units → 6 base cabinets at the 600 mm module, 4 wall units, worktop and plinth 3.6 m, 2 end panels; balustrade 3.6 m at 1.1 m → ceil(3.6/1.8)+1 = 3 posts, floor(3.6/0.11) = 32 infill bars, 35.2 m of bar, 3.6 m top rail; no rate → "No rates entered" and no priced total; negative run refused with an alert and no take-off; nothing measured asks for a measurement). Unit buttons are `getByRole("button", { name: /^metres$/i })` from `UnitToggle`; the form repeats "Run"/"Height" labels, so fields are scoped to their block by heading. | this batch |
 
 ## Full to-do list (pages without a __behavior__ file)
 All SpecialtyCalculatorShell pages now have a behaviour file. FlooringEstimator (706) loads its own prices via `@/lib/estimation/queries` (mock that, not useSpecialtyPrices).
@@ -66,7 +67,7 @@ SmartCalculator,
 ConversationalEstimator,
 TimberFrameEstimator, FlooringEstimator,
 GermanFloorCalculator, SolarPvEstimator,
-JoineryMetalworkEstimator, PlumbingEstimator,
+PlumbingEstimator,
 DoorsWindowsEstimator, FinishEstimator,
 ConfigurableFinishCalculator wrappers (Stucco,
 MineralStone, VisualFinishing), WindowBlindsEstimator,
