@@ -17,6 +17,8 @@ import {
   isRotatedPhone,
   showDesktopNote,
   type Viewport,
+  canUseLandscape,
+  LANDSCAPE_FRAME_CLASS,
 } from "./board-view";
 
 const phone: Viewport = { width: 390, height: 844, touch: true };
@@ -76,9 +78,36 @@ describe("the board frame", () => {
     });
     // The control set a flag the frame used to ignore, so the board stayed at
     // 60svh: the browser test caught what jsdom could not.
-    expect(requested).toContain("h-[100svh]");
+    expect(requested).toBe(LANDSCAPE_FRAME_CLASS);
     expect(requested).not.toContain("46svh");
-    expect(requested).toContain("border-0");
+  });
+
+  // 18 Dec 2026: a landscape board sized to 100svh inside the page sat under
+  // the site's fixed top bar (z-40), its sticky section menu and the floating
+  // feedback card, which together covered much of a ~370 px tall screen.
+  it("puts a landscape board above the site's fixed bars, like full screen", () => {
+    for (const viewport of [phone, rotated]) {
+      const className = boardFrameClass({
+        viewport,
+        boardSize: "standard",
+        fullscreen: false,
+        landscape: true,
+      });
+      expect(className).toContain("fixed");
+      expect(className).toContain("inset-0");
+      expect(className).toContain("z-50");
+      expect(className).toContain("h-[100dvh]");
+      // inset-0 is the visible width; w-screen (100vw) ran under a desktop
+      // scrollbar and clipped the board's right edge.
+      expect(className).not.toContain("w-screen");
+    }
+  });
+
+  it("offers the landscape control on a phone either way up, not on a desktop", () => {
+    expect(canUseLandscape(phone)).toBe(true);
+    // Wider than Tailwind's sm: `sm:hidden` hid the control on this phone.
+    expect(canUseLandscape(rotated)).toBe(true);
+    expect(canUseLandscape(desktop)).toBe(false);
   });
 
   it("takes the screen when fullscreen, with no border and no cap", () => {

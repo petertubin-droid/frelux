@@ -122,3 +122,85 @@ test.describe("a desktop keeps its sheet, and can take the screen", () => {
     await expect(board).not.toHaveAttribute("data-board-fullscreen", "true");
   });
 });
+
+/*
+ * 18 Dec 2026, the owner: "the plan studio and drawer shows over screen on
+ * mobile". Measured on a Pixel 5: on its side, the site's fixed top bar, the
+ * sticky section menu, the feedback card and the back-to-top button sat on top
+ * of a board ~370 px tall; in full screen, the exit button covered the zoom
+ * level and zoom-in. These tests sample the screen the way a finger does.
+ */
+const coveredShare = (page: Page) =>
+  page.locator("[data-board-size]").evaluate((board) => {
+    const box = board.getBoundingClientRect();
+    const left = Math.max(box.left, 0) + 4;
+    const right = Math.min(box.right, window.innerWidth) - 4;
+    const top = Math.max(box.top, 0) + 4;
+    const bottom = Math.min(box.bottom, window.innerHeight) - 4;
+    let total = 0;
+    let covered = 0;
+    for (let x = left; x < right; x += 16) {
+      for (let y = top; y < bottom; y += 16) {
+        total += 1;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !board.contains(hit)) covered += 1;
+      }
+    }
+    return total ? covered / total : 1;
+  });
+
+test.describe("nothing on the page sits over the board on a phone", () => {
+  test("a rotated phone's board is the whole screen, under nothing", async ({ page }) => {
+    const board = await openStudio(page, ROTATED);
+    await expect(board).toHaveAttribute("data-board-landscape", "true");
+    const box = await board.boundingBox();
+    expect(box!.y).toBeLessThanOrEqual(1);
+    expect(await coveredShare(page)).toBe(0);
+  });
+
+  test("a rotated phone can give the screen back to the page and take it again", async ({ page }) => {
+    const board = await openStudio(page, ROTATED);
+    await page.getByRole("button", { name: /Leave landscape board/i }).click();
+    await expect(board).not.toHaveAttribute("data-board-landscape", "true");
+    // The drawer is reachable again: the page scrolls past the board.
+    await expect(page.locator('[aria-label="Plot and walls"]')).toBeAttached();
+    await page.getByRole("button", { name: "Landscape board", exact: true }).click();
+    await expect(board).toHaveAttribute("data-board-landscape", "true");
+    expect(await coveredShare(page)).toBe(0);
+  });
+
+  test("the landscape board asked for on an upright phone is under nothing", async ({ page }) => {
+    const board = await openStudio(page, PHONE);
+    await page.getByRole("button", { name: "Landscape board", exact: true }).click();
+    await expect(board).toHaveAttribute("data-board-landscape", "true");
+    expect(await coveredShare(page)).toBe(0);
+  });
+
+  test("the full screen exit does not cover the zoom controls", async ({ page }) => {
+    const board = await openStudio(page, { width: 360, height: 740 });
+    await page.getByRole("button", { name: /Full screen board/i }).click();
+    await expect(board).toHaveAttribute("data-board-fullscreen", "true");
+    const exit = await page
+      .getByRole("button", { name: /Exit full screen board/i })
+      .boundingBox();
+    for (const name of ["Zoom out", "Zoom level", "Zoom in", "Fit the plan"]) {
+      const control = await board.getByLabel(name, { exact: true }).first().boundingBox();
+      if (!control) continue;
+      const overlaps =
+        exit!.x < control.x + control.width &&
+        control.x < exit!.x + exit!.width &&
+        exit!.y < control.y + control.height &&
+        control.y < exit!.y + exit!.height;
+      expect(overlaps, `${name} is under the exit button`).toBe(false);
+    }
+  });
+
+  test("the studio is no wider than the phone", async ({ page }) => {
+    await openStudio(page, { width: 360, height: 740 });
+    const widths = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    }));
+    expect(widths.scroll).toBeLessThanOrEqual(widths.client);
+  });
+});

@@ -96,8 +96,13 @@ export function boardFrameClass({
   landscape,
 }: BoardFrameInput): string {
   if (fullscreen) {
-    return "fixed inset-0 z-50 h-[100dvh] w-screen overflow-hidden bg-white dark:bg-slate-950 p-1 sm:p-2";
+    return "fixed inset-0 z-50 h-[100dvh] overflow-hidden bg-white dark:bg-slate-950 p-1 sm:p-2";
   }
+  // Landscape on a phone is the whole screen, the same layer as full screen.
+  // Sizing it to 100svh in the page left the site's fixed top bar, the sticky
+  // section menu and the floating feedback card and back-to-top button on top
+  // of a board that is only ~370 px tall (owner, 18 Dec 2026).
+  if (landscape) return LANDSCAPE_FRAME_CLASS;
   const border = isPhone(viewport) ? "border-0" : "border border-border";
   const rounded = isPhone(viewport) ? "rounded-none" : "rounded-lg";
   const height =
@@ -105,6 +110,22 @@ export function boardFrameClass({
       ? "h-[100svh] min-h-0"
       : boardHeightClass(boardSize, viewport);
   return `${height} ${border} ${rounded} overflow-hidden bg-white dark:bg-slate-950`;
+}
+
+/**
+ * The landscape board's frame: above the site chrome (z-40) like the full
+ * screen board, and it keeps its own scroll so a drag never scrolls the page.
+ */
+export const LANDSCAPE_FRAME_CLASS =
+  "fixed inset-0 z-50 h-[100dvh] overflow-hidden overscroll-contain bg-white dark:bg-slate-950 p-1";
+
+/**
+ * A phone, upright or on its side: the screens that get the landscape control.
+ * A rotated phone is wider than Tailwind's `sm`, so the control cannot be
+ * hidden with `sm:hidden`; that hid it on exactly the phone that needed it.
+ */
+export function canUseLandscape(viewport: Viewport): boolean {
+  return isPhone(viewport) || isRotatedPhone(viewport);
 }
 
 /** The drawer's frame: the same rule, because it is the same complaint. */

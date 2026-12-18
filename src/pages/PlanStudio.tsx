@@ -1742,19 +1742,20 @@ export default function PlanStudio() {
                         ? "Exit full screen"
                         : "Full screen"}
                     </button>
-                    <button
-                      type="button"
-                      onClick={boardView.toggleLandscape}
-                      aria-pressed={boardView.landscapeForced}
-                      aria-label={
-                        boardView.landscapeForced
-                          ? "Leave landscape board"
-                          : "Landscape board"
-                      }
-                      className="rounded-md border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent sm:hidden"
-                    >
-                      {boardView.landscapeForced ? "Portrait" : "Landscape"}
-                    </button>
+                    {/* Offered on any phone, upright or on its side, and
+                        not while the board has the screen: the board then
+                        carries its own way back. */}
+                    {boardView.canLandscape && !boardView.landscape ? (
+                      <button
+                        type="button"
+                        onClick={boardView.toggleLandscape}
+                        aria-pressed={false}
+                        aria-label="Landscape board"
+                        className="rounded-md border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent"
+                      >
+                        Landscape
+                      </button>
+                    ) : null}
                   </div>
                 </div>
 
@@ -1815,14 +1816,26 @@ export default function PlanStudio() {
                     landscape: boardView.landscape,
                   })}
                 >
+                  {/* Top left: the board's own toolbar (magnet, undo, zoom)
+                      sits top right, and this button used to cover its zoom
+                      level and zoom-in on a phone. */}
                   {boardView.fullscreen ? (
                     <button
                       type="button"
                       onClick={() => void boardView.toggleFullscreen()}
                       aria-label="Exit full screen board"
-                      className="absolute right-2 top-2 z-20 rounded-md border border-border bg-card/95 px-2 py-1 text-xs font-semibold shadow-sm"
+                      className="absolute left-2 top-2 z-20 rounded-md border border-border bg-card/95 px-2 py-1 text-xs font-semibold shadow-sm"
                     >
                       Exit full screen
+                    </button>
+                  ) : boardView.landscape ? (
+                    <button
+                      type="button"
+                      onClick={boardView.toggleLandscape}
+                      aria-label="Leave landscape board"
+                      className="absolute left-2 top-2 z-20 rounded-md border border-border bg-card/95 px-2 py-1 text-xs font-semibold shadow-sm"
+                    >
+                      Back to page
                     </button>
                   ) : null}
                   <PresetCanvas

@@ -74,7 +74,54 @@ describe("Plan Studio board framing", () => {
       window.dispatchEvent(new Event("orientationchange"));
     });
     expect(board().dataset.boardLandscape).toBe("true");
-    expect(board().className).toContain("h-[100svh]");
+    // The whole screen, above the site's fixed top bar, not 100svh in the page.
+    expect(board().className).toContain("fixed inset-0 z-50");
+  });
+
+  it("gives a rotated phone a way back to the page, and the board again", () => {
+    renderStudio();
+    act(() => {
+      setViewport(844, 390);
+      window.dispatchEvent(new Event("orientationchange"));
+    });
+    // The board covers the page, so it carries its own way back, top left,
+    // clear of its toolbar.
+    const back = screen.getByRole("button", { name: /Leave landscape board/i });
+    expect(back.className).toContain("left-2");
+    fireEvent.click(back);
+    expect(board().dataset.boardLandscape).toBeUndefined();
+    expect(board().className).not.toContain("fixed");
+    // A rotated phone is wider than sm; the control must still be there.
+    fireEvent.click(screen.getByRole("button", { name: /^Landscape board$/i }));
+    expect(board().dataset.boardLandscape).toBe("true");
+  });
+
+  it("takes the screen again after the phone is turned upright and back", () => {
+    renderStudio();
+    act(() => {
+      setViewport(844, 390);
+      window.dispatchEvent(new Event("orientationchange"));
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Leave landscape board/i }));
+    expect(board().dataset.boardLandscape).toBeUndefined();
+    act(() => {
+      setViewport(390, 844);
+      window.dispatchEvent(new Event("orientationchange"));
+    });
+    act(() => {
+      setViewport(844, 390);
+      window.dispatchEvent(new Event("orientationchange"));
+    });
+    expect(board().dataset.boardLandscape).toBe("true");
+  });
+
+  it("keeps the full screen exit clear of the board's toolbar", () => {
+    renderStudio();
+    fireEvent.click(screen.getByRole("button", { name: /Full screen board/i }));
+    const exit = screen.getByRole("button", { name: /Exit full screen board/i });
+    // It sat at right-2 top-2, over the zoom level and zoom-in on a phone.
+    expect(exit.className).toContain("left-2");
+    expect(exit.className).not.toContain("right-2");
   });
 
   it("has a landscape control on a phone, and gives the height back", () => {

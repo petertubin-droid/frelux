@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { isRotatedPhone, type Viewport } from "./board-view";
+import { canUseLandscape, isRotatedPhone, type Viewport } from "./board-view";
 
 /**
  * How far the page's own display scale has zoomed the layout out.
@@ -56,8 +56,13 @@ export interface BoardView {
   cssFullscreen: boolean;
   /** Take the screen, or give it back. */
   toggleFullscreen: () => Promise<void>;
-  /** Force landscape on a phone that has not been rotated (a preview). */
+  /**
+   * On an upright phone, force landscape (a preview). On a rotated phone, hand
+   * the screen back to the page, or take it again.
+   */
   toggleLandscape: () => void;
+  /** This screen is a phone, so the landscape control is offered. */
+  canLandscape: boolean;
   landscapeForced: boolean;
   /** The element the Fullscreen API is asked for. */
   frameRef: React.MutableRefObject<HTMLDivElement | null>;
@@ -68,6 +73,13 @@ export function useBoardView(): BoardView {
   const [fullscreen, setFullscreen] = useState(false);
   const [cssFullscreen, setCssFullscreen] = useState(false);
   const [landscapeForced, setLandscapeForced] = useState(false);
+  // A rotated phone takes the screen on its own; the reader can give it back
+  // to reach the drawer, until the phone is turned upright again.
+  const [rotatedDismissed, setRotatedDismissed] = useState(false);
+  const rotated = isRotatedPhone(viewport);
+  useEffect(() => {
+    if (!rotated) setRotatedDismissed(false);
+  }, [rotated]);
   const frameRef = useRef<HTMLDivElement | null>(null) as React.MutableRefObject<HTMLDivElement | null>;
 
   useEffect(() => {
@@ -120,12 +132,20 @@ export function useBoardView(): BoardView {
   }, []);
 
   const toggleLandscape = useCallback(() => {
+    if (rotated) {
+      const showing = landscapeForced || !rotatedDismissed;
+      // Giving the screen back also drops a preview asked for while upright.
+      if (showing) setLandscapeForced(false);
+      setRotatedDismissed(showing);
+      return;
+    }
     setLandscapeForced((current) => !current);
-  }, []);
+  }, [rotated, landscapeForced, rotatedDismissed]);
 
   return {
     viewport,
-    landscape: landscapeForced || isRotatedPhone(viewport),
+    landscape: landscapeForced || (rotated && !rotatedDismissed),
+    canLandscape: canUseLandscape(viewport),
     fullscreen: fullscreen || cssFullscreen,
     cssFullscreen,
     toggleFullscreen,
