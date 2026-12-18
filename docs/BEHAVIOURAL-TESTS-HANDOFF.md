@@ -56,7 +56,6 @@ ScreedingCostEstimator, TemporaryWorks, TileCalculator, TileCostEstimator.
 
 ## Priority: calculator pages whose current tests never interact (0 clicks/changes)
 
-IcfWallEstimator,
 PopCeilingCalculator. Then 1–2 interactions: CostEstimator,
 ImageEstimator, BlueprintTakeoff, GermanFloorCalculator,
 SoffitGutterEstimator, SteelFramingCalculator, TimberFrameEstimator.
@@ -72,6 +71,7 @@ PaintCalculator: `src/pages/PaintCalculator.20l-only.test.tsx` (wizard fill → 
 | 31 | TimberFrameEstimator (5 tests: 10 x 2.4 m wall, 38 x 89 at 400 mm, 3 plates, noggings at 1350 mm, 10% waste, one 0.9 x 2.1 m opening, OSB → ceil(10/0.4) + 1 = 26 studs, 68.64 m of stud, 33 m of plate, 1 nogging row x 25 bays x 0.4 x 1.1 = 11 m, lintel (0.9 + 0.3) x 1.1 = 1.32 m, net face 22.11 m², sheathing 24.32 m², ceil(24.32 / 2.973) = 9 sheets, fixings 3.247 kg, ₦176,638 at ₦1,550/m with sheathing and fixings unpriced; 40 x 8 ft wall less a 3 x 7 ft door → 32 studs, 299.0 sq ft (27.78 m²), lintel 4.4 ft (1.34 m); the openings list replaces the shortcut boxes instead of adding to them; 600 mm centres / 2 plates / no noggings / no waste → 18 studs, 43.2 m, 20 m; a wall with no height shows nothing, a 5 m wall flags ratio 56.2 and a 3.5 m opening flags the lintel). Mocks `useMarket` (as `{ market }`) and `usePriceBook`. No defect found. Noted, not changed: fixings are counted at 6 per metre of nogging although the engine comment says per nogging end; the priced lines show role keys (`timber-stud`) rather than readable names; the shortcut opening width/height labels do not name the unit. | this batch |
 | 32 | FoundationCalculator (8 tests: NG strip on lateritic 250 kN/m², 40 kN/m → 1.1 × 40 / 250 = 176 mm, 300 mm minimum governs, 146.7 kN/m², margin 1.70, excavation 0.3 × 0.9 × 50 = 13.5 m³, concrete 3.4 m³; firm clay 120 kN/m → 900 mm, margin 1.02; pad 200 kN → √0.88 = 938 → 1000 × 1000 mm, 220 kN/m², 1.14; raft 15 × 10 m → 14.7 kN/m², 17.05, 45 m³; 3 ft deep, 50 × 30 ft → 473.22 ft³; switching to ft converts the column size; US visitor opens with feet and lb/ft figures; zero width named). Mock `useMarket` (code + `preferredLengthUnit`); fields by id (`fnd-*`). **Bugs fixed:** (1) a feet/imperial visitor opened (and Reset) with the metric numbers relabelled: 40 lb/ft (≈ 0.58 kN/m, a fiftieth of the intended load), 200 kip (890 kN), 0.9 ft deep (0.27 m, under the frost warning), 15 × 10 ft; defaults are now 2,741 lb/ft, 45 kip, 3,133 psf, 3 ft, 50 × 33 ft; (2) the m/ft switch converted depth and building size but not the water table or the column face, so a 300 mm column became 300 in (7.6 m); (3) Reset always chose lateritic soil, even outside NG/GH; it now restores the market's soil; (4) the Allowable Bearing card always printed kN/m², even in psf mode. Noted, not changed: the engine rounds volumes to 0.1 m³ before the page converts them to ft³ (≈ 0.3% drift); m → ft → m round-trips 0.9 m to 0.899 m and raises the shallow-depth warning. | this batch |
 | 33 | FinishEstimator (3 tests: painting a 4 × 3 m room 2.7 m high → 37.8 m² × 2 coats ÷ 10 m²/L = 7.56 L + 10% = 8.316 L → 3 × 4 L tins, 24,000; 6 × 4 × 3 m = 60 m² → 12 L exactly 3 tins but + 10% = 13.2 L → 4 tins, 32,000; no paint configured → "No materials are configured" warning instead of a zero quote). Mock `fetchFinishTypes` from `@/lib/queries` with a row whose `slug` is the finish type. File: `src/pages/__behavior__/FinishEstimator.behavior.test.tsx`. | see git log |
+| 34 | IcfWallEstimator (3 tests, `src/pages/__behavior__/IcfWallEstimator.behavior.test.tsx`: default 40 × 3 m wall less 6.42 m² openings → 113.58 m² net, 113.58 ÷ 0.48 × 1.04 → 247 blocks (8 courses × 4 corners = 32 corner, 215 straight), core 113.58 × 0.15 × 0.985 + 5% = 17.62 m³; 20 m perimeter → 53.58 m², 117 blocks (85 + 32); imperial 100 × 10 ft → 86.48 m², 188 blocks (156 + 32)). Market prices mocked empty; quantities still shown. No bugs found. | see git log |
 
 ## Full to-do list (pages without a **behavior** file)
 
@@ -86,7 +86,7 @@ MineralStone, VisualFinishing), WindowBlindsEstimator,
 PopCeilingCostEstimator, ElectricalEstimator, TvConsoleCalculator,
 PopCeilingCalculator, WallFinishEstimator,
 EifsWallEstimator, SteelFramingCalculator, BlueprintTakeoff,
-TallBuildingCalculator, IcfWallEstimator,
+TallBuildingCalculator,
 ImageEstimator, CostEstimator, StandaloneTakeoffPage,
 PaintingEstimator, StructuralCalculator, PaintCalculator.
 
