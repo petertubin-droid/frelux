@@ -58,7 +58,7 @@ ScreedingCostEstimator, TemporaryWorks, TileCalculator, TileCostEstimator.
 
 Then 1–2 interactions: CostEstimator,
 ImageEstimator, BlueprintTakeoff, GermanFloorCalculator,
-SoffitGutterEstimator, SteelFramingCalculator, TimberFrameEstimator.
+SoffitGutterEstimator.
 | 26 | FenceBlockCalculator (5 tests: full plot 5 coaches with a 3 m gate 4 coaches high and 3 courses below ground → 91.44 m perimeter, 1.18 m wall, 2.82 m² opening deducted, 9.25 blocks/m², 166.97 m² of wall, 1,545 laid + 78 breakage = 1,623; breakage always a twentieth of laid; no gate buys more blocks; US market offers CMU radios and no 9 inch block; 0 coaches asks for the height instead of a zero bill). Live page, no Calculate button; the guide carries its own worked example, so results are read inside the `#fence-results` section. | this batch |
 | 27 | JoineryMetalworkEstimator (5 tests: 3.6 m base run + 4 wall units → 6 base cabinets at the 600 mm module, 4 wall units, worktop and plinth 3.6 m, 2 end panels; balustrade 3.6 m at 1.1 m → ceil(3.6/1.8)+1 = 3 posts, floor(3.6/0.11) = 32 infill bars, 35.2 m of bar, 3.6 m top rail; no rate → "No rates entered" and no priced total; negative run refused with an alert and no take-off; nothing measured asks for a measurement). Unit buttons are `getByRole("button", { name: /^metres$/i })` from `UnitToggle`; the form repeats "Run"/"Height" labels, so fields are scoped to their block by heading. | this batch |
 | 28 | PlumbingEstimator (4 tests: cold 20 m / hot 10 m / waste 10 m / drainage 15 m bought as measured with waste shown separately, taps 2 pieces and one WC, shower and sink connection kit; quantities shown with "PRICE NOT CONFIGURED" and no invented price, estimate stated INCOMPLETE; a `pipe_waste_pct` rule of 10 buys 22 m on a 20 m run; counting taps to 0 removes the line instead of showing a zero-piece row). Rules arrive from `fetchCalcRules` on a promise, so mock `@/lib/estimation/queries` and flush before pressing Calculate; "Showers"/"Sinks" appear twice (fixtures and the WSFU table), so fields are scoped by heading; the page opens with a house already counted. | this batch |
@@ -73,6 +73,7 @@ PaintCalculator: `src/pages/PaintCalculator.20l-only.test.tsx` (wizard fill → 
 | 33 | FinishEstimator (3 tests: painting a 4 × 3 m room 2.7 m high → 37.8 m² × 2 coats ÷ 10 m²/L = 7.56 L + 10% = 8.316 L → 3 × 4 L tins, 24,000; 6 × 4 × 3 m = 60 m² → 12 L exactly 3 tins but + 10% = 13.2 L → 4 tins, 32,000; no paint configured → "No materials are configured" warning instead of a zero quote). Mock `fetchFinishTypes` from `@/lib/queries` with a row whose `slug` is the finish type. File: `src/pages/__behavior__/FinishEstimator.behavior.test.tsx`. | see git log |
 | 34 | IcfWallEstimator (3 tests, `src/pages/__behavior__/IcfWallEstimator.behavior.test.tsx`: default 40 × 3 m wall less 6.42 m² openings → 113.58 m² net, 113.58 ÷ 0.48 × 1.04 → 247 blocks (8 courses × 4 corners = 32 corner, 215 straight), core 113.58 × 0.15 × 0.985 + 5% = 17.62 m³; 20 m perimeter → 53.58 m², 117 blocks (85 + 32); imperial 100 × 10 ft → 86.48 m², 188 blocks (156 + 32)). Market prices mocked empty; quantities still shown. No bugs found. | see git log |
 | 35 | PopCeilingCalculator (4 tests: 4 × 5 m at 10% → 22 m² ÷ 2 m²/bag = 11 bags, 38,500, 2 m² waste; decorative and optional lines only when switched on → 44,000 at 0%; 20 × 10 ft = 200 sq ft → 9.29 bags bought as 10; missing width shows an alert and no estimate). Material book mocked via `vi.hoisted`. **Bugs fixed:** the result carried a second waste selector reading "Using 10% waste (fallback)" whatever margin the visitor chose, and changing it altered nothing (removed; the form's margin is the one billed); the decorative/optional switches had no accessible name (now `aria-label`). | see git log |
+| 36 | SteelFramingCalculator (5 tests: the sample house stripped to one 6 m × 2.7 m GB wall → ceil(6000/600)+1 = 11 studs cut 2,697 mm, one 6,000 mm top and bottom track, 2 strap rows on both flanges = 4; 400 mm centres → 16; two identical walls → 22 studs, 2 tracks; imperial shows 106.18 in / 236.22 in; a cleared length gives an alert and no schedule). Fields are found by id (`sf-w0-l`, `sf-corners`, `sf-spacing`); focus/blur around a change so `LengthField` keeps the typed text. **Bug fixed:** clearing the first wall's length still drew the wall diagram, as an SVG with NaN sizes; it is hidden until the run has a positive length and height. | see git log |
 
 ## Full to-do list (pages without a **behavior** file)
 
@@ -86,7 +87,7 @@ ConfigurableFinishCalculator wrappers (Stucco,
 MineralStone, VisualFinishing), WindowBlindsEstimator,
 PopCeilingCostEstimator, ElectricalEstimator, TvConsoleCalculator,
 PopCeilingCalculator, WallFinishEstimator,
-EifsWallEstimator, SteelFramingCalculator, BlueprintTakeoff,
+EifsWallEstimator, BlueprintTakeoff,
 TallBuildingCalculator,
 ImageEstimator, CostEstimator, StandaloneTakeoffPage,
 PaintingEstimator, StructuralCalculator, PaintCalculator.

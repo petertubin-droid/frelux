@@ -493,15 +493,19 @@ export default function SteelFramingCalculator() {
                 </h2>
                 {/* The first run drawn to scale, so the stud and opening rules
                     can be checked against a picture of the wall they describe. */}
-                {input.walls[0] && (
-                  <SteelFramingDiagram
-                    className="mt-3"
-                    wall={input.walls[0]}
-                    studSpacingMm={input.studSpacingMm}
-                    headerType={input.headerType}
-                    units={units}
-                  />
-                )}
+                {/* Hidden while the first run's length or height is blank or
+                    not positive: drawing it then gave an SVG of NaN sizes. */}
+                {input.walls[0] &&
+                  input.walls[0].lengthMm > 0 &&
+                  input.walls[0].heightMm > 0 && (
+                    <SteelFramingDiagram
+                      className="mt-3"
+                      wall={input.walls[0]}
+                      studSpacingMm={input.studSpacingMm}
+                      headerType={input.headerType}
+                      units={units}
+                    />
+                  )}
                 <button
                   type="button"
                   className="inline-flex items-center gap-1 rounded-lg border border-border/60 px-2.5 py-1.5 text-xs font-semibold hover:bg-muted"
