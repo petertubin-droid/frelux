@@ -79,8 +79,14 @@ describe("price book account sync on the page", () => {
 
   it("says the rates are browser only when there is no account", async () => {
     renderPage();
-    expect(await screen.findByTestId("price-book-storage")).toHaveTextContent(
-      /saved in this browser\. Sign in to keep them on your account/i,
+    // The line appears while the account is still being read; wait for
+    // the outcome, not the first text (CI, 18 Dec 2026).
+    await waitFor(
+      () =>
+        expect(screen.getByTestId("price-book-storage")).toHaveTextContent(
+          /saved in this browser\. Sign in to keep them on your account/i,
+        ),
+      { timeout: 4000 },
     );
   });
 
@@ -110,8 +116,14 @@ describe("price book account sync on the page", () => {
   it("says the account copy did not update when the read fails", async () => {
     sync.fetched = { status: "failed", entries: [], reason: "network down" };
     renderPage();
-    expect(await screen.findByTestId("price-book-storage")).toHaveTextContent(
-      /account copy did not update just now/i,
+    // The line appears while the account is still being read; wait for
+    // the outcome, not the first text (CI, 18 Dec 2026).
+    await waitFor(
+      () =>
+        expect(screen.getByTestId("price-book-storage")).toHaveTextContent(
+          /account copy did not update just now/i,
+        ),
+      { timeout: 4000 },
     );
   });
 

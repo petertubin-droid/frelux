@@ -7,6 +7,12 @@ import { dismissCookieBanner } from "./helpers";
  * paint type that (wrongly) also lists 4 L tins — they must be ignored.
  */
 test.beforeEach(async ({ page }) => {
+  // The 20 L bucket rule is the Nigerian paint trade's. Without a saved
+  // market the app picks one from the browser, and GitHub's runners read as
+  // the US, which quotes in US containers: pin the market under test.
+  await page.addInitScript(() => {
+    window.localStorage.setItem("frelux_market", "NG");
+  });
   await dismissCookieBanner(page);
   await page.route(/\/rest\/v1\//, async (route) => {
     const url = route.request().url();
