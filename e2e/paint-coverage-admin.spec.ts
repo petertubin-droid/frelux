@@ -45,9 +45,18 @@ async function quoteFence(page: Page) {
   await page.getByRole("button", { name: /Fence or Gate/i }).first().click();
   await page.getByRole("button", { name: /Continue/i }).click();
   await page.getByRole("button", { name: "Feet", exact: true }).click();
-  await page.getByLabel("Length per partition").fill("6");
-  await page.getByLabel("Height per partition").fill("8");
-  await page.getByLabel("Partitions").fill("10");
+  await page
+    .getByRole("spinbutton", { name: /^Length per partition$/ })
+    .first()
+    .fill("6");
+  await page
+    .getByRole("spinbutton", { name: /^Height per partition$/ })
+    .first()
+    .fill("8");
+  await page
+    .getByRole("spinbutton", { name: /^Partitions$/ })
+    .first()
+    .fill("10");
   await page.getByRole("button", { name: /Continue/i }).click();
   await page.getByRole("button", { name: /calculate/i }).first().click();
   await expect(page.getByText(/Paintable area/i)).toBeVisible();
@@ -87,9 +96,18 @@ test("a paint type with no coverage rate refuses to quote", async ({ page }) => 
   await page.getByRole("button", { name: /Fence or Gate/i }).first().click();
   await page.getByRole("button", { name: /Continue/i }).click();
   await page.getByRole("button", { name: "Feet", exact: true }).click();
-  await page.getByLabel("Length per partition").fill("6");
-  await page.getByLabel("Height per partition").fill("8");
-  await page.getByLabel("Partitions").fill("10");
+  await page
+    .getByRole("spinbutton", { name: /^Length per partition$/ })
+    .first()
+    .fill("6");
+  await page
+    .getByRole("spinbutton", { name: /^Height per partition$/ })
+    .first()
+    .fill("8");
+  await page
+    .getByRole("spinbutton", { name: /^Partitions$/ })
+    .first()
+    .fill("10");
   await page.getByRole("button", { name: /Continue/i }).click();
   await page.getByRole("button", { name: /calculate/i }).first().click();
   await expect(page.getByText(/Coverage not configured/i).first()).toBeVisible();
