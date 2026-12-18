@@ -22,6 +22,7 @@ import {} from "@/lib/seo";
 import { Button } from "@/components/ui/shadcn/button";
 import AdSlot from "@/components/ui/AdSlot";
 import { useMarket } from "@/lib/international/market-context";
+import { cementBagKg } from "@/config/cement-bag";
 import ToolShell from "@/components/tools/ToolShell";
 import {
   CALIBRATION_UNITS,
@@ -518,6 +519,9 @@ export default function BlueprintTakeoff() {
       marks,
       scalesByPage,
       slabThicknessM: Number(slabDepthInput),
+      // Count cement in the visitor's market bag (25 kg in the UK), not the
+      // engine's 50 kg fallback.
+      cementBagMassKg: cementBagKg(marketCode),
     });
     if ("errors" in out) {
       setHandoff(null);
