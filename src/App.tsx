@@ -329,6 +329,9 @@ const AdminTyroleneConfig = lazy(
   () => import("@/pages/admin/AdminTyroleneConfig"),
 );
 const AdminPaintTypes = lazy(() => import("@/pages/admin/AdminPaintTypes"));
+const AdminCoverageRates = lazy(
+  () => import("@/pages/admin/AdminCoverageRates"),
+);
 const AdminPricing = lazy(() => import("@/pages/admin/AdminPricing"));
 const AdminSubscriptionPricing = lazy(
   () => import("@/pages/admin/AdminSubscriptionPricing"),
@@ -3109,6 +3112,14 @@ export default function App() {
                         <Route
                           path="price-pipeline"
                           element={<AdminPricePipeline />}
+                        />
+                        <Route
+                          path="coverage-rates"
+                          element={
+                            <Suspense fallback={<PageLoader />}>
+                              <AdminCoverageRates />
+                            </Suspense>
+                          }
                         />
                         <Route
                           path="engine-config"

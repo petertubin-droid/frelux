@@ -119,6 +119,11 @@ import {
 } from "@/components/calculators";
 import CalculatorNearMe from "@/components/calculators/CalculatorNearMe";
 import UnitToggle from "@/components/measurement/UnitToggle";
+import {
+  COVERAGE_UNCONFIGURED_MESSAGE,
+  coverageRuleRate,
+  resolvePaintCoverage,
+} from "@/lib/estimation/paint-coverage";
 import type {
   CalculatorInput,
   CalculatorResult,
@@ -860,6 +865,28 @@ export default function PaintCalculator({
       return;
     }
 
+    // Coverage is the administrator's to set, so a paint type with no rate is
+    // a configuration gap, not a reason to quote zero buckets. Refuse, and say
+    // where the rate belongs.
+    const configuredCoverage = resolvePaintCoverage({
+      qualityRate: selectedQuality?.coverage ?? null,
+      paintTypeRate: selectedPaintType?.coverage_rate ?? null,
+      rule: estCalcRules.get("paint_coverage_rate") ?? null,
+    });
+    if (!configuredCoverage) {
+      toast({
+        type: "warning",
+        title: "Coverage not configured",
+        message: COVERAGE_UNCONFIGURED_MESSAGE,
+      });
+      setErrors((prev) => ({
+        ...prev,
+        paintType: "No coverage rate is configured for this paint.",
+      }));
+      setStepAttempted(true);
+      return;
+    }
+
     // Try the central Paint Calculation Engine first (uses DB-configured coverage/prices)
     const estProduct = estProducts.find(
       (p) => p.slug === "emulsion" || p.slug === "matt" || p.slug === "satin",
@@ -911,10 +938,37 @@ export default function PaintCalculator({
         return;
       }
 
+      // Coverage comes from the administrator, never from the source: the
+      // quality's own rate first, then the paint type's, then the fallback rule
+      // set in Admin, Coverage rates. The engine is handed the resolved rate so
+      // a product with no rate anywhere is refused instead of guessed.
+      const coverageRule =
+        estCalcRules.get("paint_coverage_rate") ?? null;
+      const resolvedCoverage = resolvePaintCoverage({
+        qualityRate: matchedQuality?.coverage ?? null,
+        paintTypeRate: selectedPaintType?.coverage_rate ?? null,
+        rule: coverageRule,
+      });
+      const qualityWithCoverage = matchedQuality
+        ? {
+            ...matchedQuality,
+            coverage: resolvedCoverage
+              ? resolvedCoverage.rate
+              : matchedQuality.coverage,
+          }
+        : matchedQuality;
+      if (!resolvedCoverage && matchedQuality) {
+        toast({
+          type: "warning",
+          title: "Coverage not configured",
+          message: COVERAGE_UNCONFIGURED_MESSAGE,
+        });
+      }
+
       const engineConfig: PaintEngineConfig = {
         product: matchedProduct,
         marketCode,
-        quality: matchedQuality,
+        quality: qualityWithCoverage,
         price: price,
         primer_price: null,
         ceilingRule,

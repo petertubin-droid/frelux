@@ -168,6 +168,12 @@ export const navModules: NavModule[] = [
         icon: FlaskConical,
       },
       {
+        label: "Coverage Rates",
+        to: "/admin/coverage-rates",
+        icon: Paintbrush,
+        group: "Materials & Finishes",
+      },
+      {
         label: "Paint Types (Legacy)",
         to: "/admin/paint-types",
         icon: Paintbrush,

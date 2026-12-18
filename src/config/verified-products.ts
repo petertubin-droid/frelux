@@ -65,6 +65,12 @@ export interface VerifiedProduct {
   category: VerifiedProductCategory;
   finish: VerifiedFinish | null;
   /** Coverage the manufacturer publishes, m² per litre per coat. */
+  /**
+   * Left null on purpose. A spread rate is a property of the product and the
+   * surface, and the administrator owns it in Admin, Coverage rates, so the
+   * site never publishes a rate typed into this file. Anything that shows a
+   * coverage line must handle null by saying nothing.
+   */
   coveragePerLitre: number | null;
   /** Coats the manufacturer recommends for a full colour change. */
   coats: number | null;
@@ -92,7 +98,7 @@ export const VERIFIED_PRODUCTS: readonly VerifiedProduct[] = [
     line: "Luxol Premium Matt",
     category: "paint",
     finish: "matt",
-    coveragePerLitre: 16,
+    coveragePerLitre: null,
     coats: 2,
     packs: [{ size: 20, unit: "L", priceLow: 119110, priceHigh: 131795 }],
     summary:
@@ -151,7 +157,7 @@ export const VERIFIED_PRODUCTS: readonly VerifiedProduct[] = [
     line: "Dulux Trade Vinyl Matt",
     category: "paint",
     finish: "matt",
-    coveragePerLitre: 17,
+    coveragePerLitre: null,
     coats: 2,
     packs: [],
     summary:
@@ -171,7 +177,7 @@ export const VERIFIED_PRODUCTS: readonly VerifiedProduct[] = [
     line: "Dulux Trade Vinyl Silk",
     category: "paint",
     finish: "silk",
-    coveragePerLitre: 16,
+    coveragePerLitre: null,
     coats: 2,
     packs: [],
     summary:
@@ -191,7 +197,7 @@ export const VERIFIED_PRODUCTS: readonly VerifiedProduct[] = [
     line: "Dulux Trade Vinyl Matt",
     category: "paint",
     finish: "matt",
-    coveragePerLitre: 17,
+    coveragePerLitre: null,
     coats: 2,
     packs: [{ size: 7.5, unit: "L", priceLow: 34.49, priceHigh: 34.49 }],
     summary:
@@ -233,7 +239,7 @@ export const VERIFIED_PRODUCTS: readonly VerifiedProduct[] = [
     line: "Crown Silk Vinyl Emulsion",
     category: "paint",
     finish: "silk",
-    coveragePerLitre: 10,
+    coveragePerLitre: null,
     coats: 2,
     packs: [{ size: 20, unit: "L", priceLow: 14500, priceHigh: 14500 }],
     summary:
