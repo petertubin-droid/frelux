@@ -78,7 +78,6 @@ import {
   EngineConfidenceDetail,
   EngineExplanationPanel,
   EngineAlreadyHaveInput,
-  EngineWasteSelector,
   EngineMaterialSummaryCard,
 } from "@/components/engine";
 import type { PopCalcInput, PopCalcResult, Unit } from "@/types";
@@ -1015,11 +1014,10 @@ function PopResultCard({
             unit="packages"
           />
 
-          <EngineWasteSelector
-            resolution={engine.wasteResolution}
-            userWaste={engine.userWaste}
-            onUserWasteChange={engine.setUserWaste}
-          />
+          {/* No second waste selector here: the margin chosen on the form is
+              the one the bill uses. The engine selector beside the result
+              read "10% (fallback)" whatever the visitor chose, and changing
+              it altered nothing. */}
 
           <EngineExplanationPanel
             result={engine.buildExplanation({
@@ -1221,6 +1219,7 @@ function Toggle({
       <button
         type="button"
         role="switch"
+        aria-label={label}
         onClick={() => onChange(!checked)}
         className={
           "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-0 p-0 transition-colors " +
