@@ -39,7 +39,9 @@ vi.mock("@/lib/credits", () => ({
   REWARD_EVENTS: {},
 }));
 vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
-vi.mock("@/lib/queries", () => ({
+// Partial mock: the result view also reads other queries (rewarded access).
+vi.mock("@/lib/queries", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/queries")>()),
   fetchPopMaterials: vi.fn().mockResolvedValue({
     data: [
       mat({ name: "POP cement", coverage_rate: 2, unit_price: 3500 }),
