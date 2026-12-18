@@ -37,7 +37,9 @@ test("fence quote is in 20 L buckets only", async ({ page }) => {
   await page.getByRole("button", { name: /^met(er|re)s$/i }).click();
   await page.getByLabel("Length per partition").fill("6");
   await page.getByLabel("Height per partition").fill("5");
-  await page.getByLabel("Partitions").fill("25");
+  await page
+    .getByRole("spinbutton", { name: "Partitions", exact: true })
+    .fill("25");
   await page.getByRole("button", { name: /Continue/i }).click();
   await page.getByRole("button", { name: /calculate/i }).first().click();
   const body = page.locator("body");

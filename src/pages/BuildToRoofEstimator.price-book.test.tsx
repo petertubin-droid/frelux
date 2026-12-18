@@ -94,9 +94,16 @@ describe("BuildToRoofEstimator NG prices come from the price book", () => {
       { timeout: 4000 },
     );
     expect(resolveBuildToRoofBookPrices).toHaveBeenCalledWith("NG");
-    // the book's block price (not the 800 reference) is what the form uses
-    expect(screen.getByDisplayValue("850")).toBeTruthy();
-    expect(screen.getAllByDisplayValue("13000").length).toBeGreaterThan(0);
+    // The book's block price (not the 800 reference) is what the form uses.
+    // The fields fill in a render after the cement note appears, so wait for
+    // them too; reading them at once raced on a loaded CI runner.
+    await waitFor(
+      () => {
+        expect(screen.getByDisplayValue("850")).toBeTruthy();
+        expect(screen.getAllByDisplayValue("13000").length).toBeGreaterThan(0);
+      },
+      { timeout: 4000 },
+    );
     // materials the book lacks are named, not passed off as book prices
     expect(screen.getByText(/Not in the price book yet.*granite per m3/i)).toBeTruthy();
   });
