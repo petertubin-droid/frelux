@@ -60,6 +60,7 @@ export function NotificationPanel({
     dismiss,
     clearAll,
     setCategory,
+    now,
   } = useNotifications();
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
@@ -185,7 +186,7 @@ export function NotificationPanel({
                     title={absoluteTime(item.createdAt, language)}
                   >
                     {unreadItem ? `${t("Unread")} · ` : ""}
-                    {relativeTime(item.createdAt, language)}
+                    {relativeTime(item.createdAt, language, now())}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">

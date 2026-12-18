@@ -55,6 +55,8 @@ export interface NotificationsValue {
   clearAll: () => void;
   setCategory: (category: NotificationCategory, enabled: boolean) => void;
   setAlerts: (enabled: boolean) => void;
+  /** The clock ages are read against: the provider's, so a test can fix it. */
+  now: () => Date;
 }
 
 const NotificationsContext = createContext<NotificationsValue | null>(null);
@@ -166,9 +168,11 @@ export function NotificationsProvider({
       clearAll,
       setCategory,
       setAlerts,
+      now: clock,
     }),
     [
       centre,
+      clock,
       notify,
       markRead,
       markAllRead,
@@ -211,6 +215,7 @@ export function useNotifications(): NotificationsValue {
     },
   };
   return {
+    now: () => new Date(),
     centre: empty,
     items: [],
     unread: 0,
