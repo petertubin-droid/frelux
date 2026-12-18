@@ -449,6 +449,34 @@ export default function AdminCoverageRates() {
                 </a>{" "}
                 sets pack sizes and waste for every material.
               </li>
+              <li>
+                The other coverage-driven libraries keep their own screens, and
+                every one of them is a rate an administrator types, not a number
+                in the code:{" "}
+                <a className="text-primary underline" href="/admin/screeding">
+                  Wall screeding
+                </a>
+                ,{" "}
+                <a className="text-primary underline" href="/admin/tile-materials">
+                  Tile library
+                </a>
+                ,{" "}
+                <a className="text-primary underline" href="/admin/pop-materials">
+                  POP ceiling
+                </a>
+                ,{" "}
+                <a className="text-primary underline" href="/admin/tyrolene-config">
+                  Tyrolene
+                </a>{" "}
+                and{" "}
+                <a
+                  className="text-primary underline"
+                  href="/admin/estimation-products"
+                >
+                  estimation products
+                </a>
+                .
+              </li>
             </ul>
           </section>
         </>
