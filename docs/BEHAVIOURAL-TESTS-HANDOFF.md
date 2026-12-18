@@ -75,6 +75,24 @@ PaintCalculator: `src/pages/PaintCalculator.20l-only.test.tsx` (wizard fill → 
 | 35 | PopCeilingCalculator (4 tests: 4 × 5 m at 10% → 22 m² ÷ 2 m²/bag = 11 bags, 38,500, 2 m² waste; decorative and optional lines only when switched on → 44,000 at 0%; 20 × 10 ft = 200 sq ft → 9.29 bags bought as 10; missing width shows an alert and no estimate). Material book mocked via `vi.hoisted`. **Bugs fixed:** the result carried a second waste selector reading "Using 10% waste (fallback)" whatever margin the visitor chose, and changing it altered nothing (removed; the form's margin is the one billed); the decorative/optional switches had no accessible name (now `aria-label`). | see git log |
 | 36 | SteelFramingCalculator (5 tests: the sample house stripped to one 6 m × 2.7 m GB wall → ceil(6000/600)+1 = 11 studs cut 2,697 mm, one 6,000 mm top and bottom track, 2 strap rows on both flanges = 4; 400 mm centres → 16; two identical walls → 22 studs, 2 tracks; imperial shows 106.18 in / 236.22 in; a cleared length gives an alert and no schedule). Fields are found by id (`sf-w0-l`, `sf-corners`, `sf-spacing`); focus/blur around a change so `LengthField` keeps the typed text. **Bug fixed:** clearing the first wall's length still drew the wall diagram, as an SVG with NaN sizes; it is hidden until the run has a positive length and height. | see git log |
 
+## Running the browser specs in the sandbox
+
+Playwright needs a build, and a build needs a Supabase target or every page
+throws "supabaseUrl is required." before it renders:
+
+```
+ALLOW_NON_PRODUCTION_SUPABASE=1 \
+VITE_SUPABASE_URL=https://placeholder.supabase.co \
+VITE_SUPABASE_ANON_KEY=placeholder-anon-key \
+NODE_OPTIONS=--max-old-space-size=7000 npm run build
+npx vite preview --port 4173 &
+PLAYWRIGHT_BASE_URL=http://localhost:4173 npx playwright test e2e/<spec> --reporter=line
+```
+
+`npx playwright install chromium` once per sandbox. A build without the env vars
+also rewrites `public/sitemap.xml` and `scripts/generated/building-types.mjs`;
+`git checkout --` those before committing, they are build artifacts.
+
 ## Full to-do list (pages without a **behavior** file)
 
 All SpecialtyCalculatorShell pages now have a behaviour file. FlooringEstimator (706) loads its own prices via `@/lib/estimation/queries` (mock that, not useSpecialtyPrices).
