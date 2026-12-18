@@ -27,6 +27,7 @@ import type {
 } from "@/types/database";
 import { Button } from "@/components/ui/shadcn/button";
 import { useLanguage } from "@/lib/i18n";
+import { useNotifications } from "@/lib/notifications/centre-context";
 
 export interface SaveToProjectButtonProps {
   /** Calculator type slug (paint, screeding, pop_ceiling, tile, finish, tyrolene, cost, etc.) */
@@ -128,6 +129,7 @@ export default function SaveToProjectButton({
   const { t } = useLanguage();
   const { user } = useAuth();
   const { toast } = useToast();
+  const { notify } = useNotifications();
   const [showModal, setShowModal] = useState(false);
   const [projects, setProjects] = useState<DbContractorProject[]>([]);
   const [loading, setLoading] = useState(false);
@@ -265,6 +267,15 @@ export default function SaveToProjectButton({
       trackProjectSaveWithRewards();
       sessionStorage.removeItem("frelux_pending_calc_save");
       toast({ title: "Calculation saved to project!", type: "success" });
+      // The toast is gone in four seconds; the bell keeps the fact. Same key
+      // while it is unread, so saving three times in a row says it once.
+      notify({
+        key: `estimate-saved:${calculatorSlug}`,
+        category: "estimate",
+        title: "Calculation saved to your project",
+        body: title,
+        href: "/projects",
+      });
       setShowModal(false);
       setSelectedProject(null);
     } catch (e) {

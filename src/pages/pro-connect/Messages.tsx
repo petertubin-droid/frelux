@@ -44,6 +44,7 @@ import { classNames } from "@/lib/utils";
 import { Button } from "@/components/ui/shadcn/button";
 import { Badge } from "@/components/ui/shadcn/badge";
 import { useLanguage } from "@/lib/i18n";
+import { useNotifications } from "@/lib/notifications/centre-context";
 import { getCreditWallet } from "@/lib/credits";
 import { uploadStoredFile } from "@/lib/storage/files";
 import PageHeader from "@/components/ui/PageHeader";
@@ -82,6 +83,7 @@ function formatMessageDateGroup(isoDate: string): string {
 }
 
 export default function Messages() {
+  const { notify } = useNotifications();
   const { t } = useLanguage();
   const { conversationId } = useParams();
   const navigate = useNavigate();
@@ -207,6 +209,16 @@ export default function Messages() {
               onClick: () => {
                 navigate(`/messages/${conversationId}`);
               },
+            });
+            // The desktop alert lives for a moment; the bell keeps it. One row
+            // per conversation, replaced while unread, so a fast exchange does
+            // not bury the list.
+            notify({
+              key: `message:${conversationId}`,
+              category: "message",
+              title: name,
+              body: newMsg.body?.slice(0, 140) || t("Sent you a message"),
+              href: `/messages/${conversationId}`,
             });
           }
         },
