@@ -85,6 +85,24 @@ function formatFoundationVolume(m3: number, unit: "m" | "ft"): string {
     : `${m3} m³`;
 }
 
+/**
+ * Opening figures in the visitor's own units. The metric set is 40 kN/m on a
+ * 0.9 m deep footing under a 15 × 10 m building; a feet visitor gets the same
+ * job in feet and lb/ft, not the metric numbers relabelled (40 "lb/ft" is a
+ * fiftieth of the intended load and 0.9 "ft" a third of the depth).
+ */
+function foundationDefaults(unit: "m" | "ft", loads: LoadUnitSystem) {
+  const imperial = loads === "imperial";
+  return {
+    wallLoad: imperial ? Math.round(40 / KN_PER_M_PER_LB_PER_FT) : 40,
+    columnLoad: imperial ? Math.round((200 / KN_PER_KIP) * 10) / 10 : 200,
+    customBearing: imperial ? Math.round(150 / KPA_PER_PSF) : 150,
+    depth: unit === "ft" ? 3 : 0.9,
+    buildingLength: unit === "ft" ? 50 : 15,
+    buildingWidth: unit === "ft" ? 33 : 10,
+  };
+}
+
 export default function FoundationCalculator() {
   const [columnWidthInput, setColumnWidthInput] = useState<number | null>(null);
   const [columnLengthInput, setColumnLengthInput] = useState<number | null>(
@@ -93,18 +111,19 @@ export default function FoundationCalculator() {
   const [designCodeInput, setDesignCodeInput] = useState<string>("");
 
   const resetInputs = () => {
+    const d = foundationDefaults(measurementUnit, loadSystem);
     setShape("strip");
-    setSoilType("lateritic");
-    setCustomBearing(150);
-    setWallLoad(40);
-    setColumnLoad(200);
+    setSoilType(marketDefaultSoil);
+    setCustomBearing(d.customBearing);
+    setWallLoad(d.wallLoad);
+    setColumnLoad(d.columnLoad);
     setColumnWidthInput(null);
     setColumnLengthInput(null);
     setDesignCodeInput("");
-    setDepth(0.9);
+    setDepth(d.depth);
     setWaterTableDepth(null);
-    setBuildingLength(15);
-    setBuildingWidth(10);
+    setBuildingLength(d.buildingLength);
+    setBuildingWidth(d.buildingWidth);
     setShowFormulas(false);
     setResult(null);
   };
@@ -119,23 +138,33 @@ export default function FoundationCalculator() {
   const { preferredLengthUnit, marketCode } = useMarket();
 
   const [shape, setShape] = useState<FoundationShape>("strip");
-  const [soilType, setSoilType] = useState<SoilType>(() =>
-    marketCode === "NG" || marketCode === "GH" ? "lateritic" : "firm_clay",
+  const marketDefaultSoil: SoilType =
+    marketCode === "NG" || marketCode === "GH" ? "lateritic" : "firm_clay";
+  const [soilType, setSoilType] = useState<SoilType>(marketDefaultSoil);
+  const openingDefaults = foundationDefaults(
+    preferredLengthUnit === "feet" ? "ft" : "m",
+    preferredLengthUnit === "feet" ? "imperial" : "metric",
   );
-  const [customBearing, setCustomBearing] = useState(150);
-  const [wallLoad, setWallLoad] = useState(40);
-  const [columnLoad, setColumnLoad] = useState(200);
+  const [customBearing, setCustomBearing] = useState(
+    openingDefaults.customBearing,
+  );
+  const [wallLoad, setWallLoad] = useState(openingDefaults.wallLoad);
+  const [columnLoad, setColumnLoad] = useState(openingDefaults.columnLoad);
   // Loads decide the footing, and a US or UK engineer works in plf and ksf.
   // The engine stays in kN and kPa; the conversion happens exactly here.
   const [loadSystem, setLoadSystem] = useState<LoadUnitSystem>(
     preferredLengthUnit === "feet" ? "imperial" : "metric",
   );
-  const [depth, setDepth] = useState(0.9);
+  const [depth, setDepth] = useState(openingDefaults.depth);
   const [waterTableDepth, setWaterTableDepth] = useState<number | null>(null);
   const { building } = useBuildingSize();
   const [footprintNote, setFootprintNote] = useState<string | null>(null);
-  const [buildingLength, setBuildingLength] = useState(15);
-  const [buildingWidth, setBuildingWidth] = useState(10);
+  const [buildingLength, setBuildingLength] = useState(
+    openingDefaults.buildingLength,
+  );
+  const [buildingWidth, setBuildingWidth] = useState(
+    openingDefaults.buildingWidth,
+  );
   const [measurementUnit, setMeasurementUnit] = useState<"m" | "ft">(() =>
     preferredLengthUnit === "feet" ? "ft" : "m",
   );
@@ -307,6 +336,19 @@ export default function FoundationCalculator() {
                       setBuildingWidth(
                         parseFloat((buildingWidth * 0.3048).toFixed(2)),
                       );
+                      // Water table and column size are typed too; left as
+                      // they were, 10 ft of water read as 10 m and a 12 in
+                      // column as 12 mm.
+                      if (waterTableDepth !== null)
+                        setWaterTableDepth(
+                          parseFloat((waterTableDepth * 0.3048).toFixed(2)),
+                        );
+                      if (columnWidthInput !== null)
+                        setColumnWidthInput(Math.round(columnWidthInput * 25.4));
+                      if (columnLengthInput !== null)
+                        setColumnLengthInput(
+                          Math.round(columnLengthInput * 25.4),
+                        );
                     }
                   }}
                   className={`px-3 py-1.5 text-xs font-medium transition-colors ${measurementUnit === "m" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted/50 dark:hover:bg-white/5"}`}
@@ -325,6 +367,18 @@ export default function FoundationCalculator() {
                       setBuildingWidth(
                         parseFloat((buildingWidth / 0.3048).toFixed(2)),
                       );
+                      if (waterTableDepth !== null)
+                        setWaterTableDepth(
+                          parseFloat((waterTableDepth / 0.3048).toFixed(2)),
+                        );
+                      if (columnWidthInput !== null)
+                        setColumnWidthInput(
+                          parseFloat((columnWidthInput / 25.4).toFixed(1)),
+                        );
+                      if (columnLengthInput !== null)
+                        setColumnLengthInput(
+                          parseFloat((columnLengthInput / 25.4).toFixed(1)),
+                        );
                     }
                   }}
                   className={`px-3 py-1.5 text-xs font-medium transition-colors ${measurementUnit === "ft" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted/50 dark:hover:bg-white/5"}`}
@@ -881,10 +935,7 @@ export default function FoundationCalculator() {
                     {t("Allowable Bearing")}
                   </p>
                   <p className="text-2xl font-bold text-foreground dark:text-primary-foreground">
-                    {result.bearing_capacity}
-                    <span className="text-sm font-normal text-muted-foreground ml-1">
-                      kN/m²
-                    </span>
+                    {formatPressure(result.bearing_capacity, loadSystem)}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-border/80 bg-muted/50 p-5 dark:border-white/10 dark:bg-white/5">
