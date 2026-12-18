@@ -2689,10 +2689,30 @@ function ResultCard({
   const areaUnit: "sqft" | "sqm" = input.unit === "meters" ? "sqm" : "sqft";
   const area = (sqm: number, digits = 0) =>
     formatArea(sqm, { unit: areaUnit, digits });
-  const totalBuckets = result.recommendedContainers.reduce(
+  // Paint and primer are two products a primed job has to buy, so the headline
+  // and the purchase total count both. Before this, a fence that needed one
+  // bucket of paint and one of primer said "1 bucket" and the visitor came home
+  // short of primer.
+  const paintBuckets = result.recommendedContainers.reduce(
     (s2, c) => s2 + c.count,
     0,
   );
+  const primerBuckets = result.primerContainers.reduce(
+    (s2, c) => s2 + c.count,
+    0,
+  );
+  const totalBuckets = paintBuckets + primerBuckets;
+  /** "1 bucket", not "1 buckets": the count is read before the noun. */
+  const nounFor = (count: number) =>
+    paintPackTerm
+      ? `containers (${paintPackTerm})`
+      : count === 1
+        ? "bucket"
+        : "buckets";
+  const primerExcess =
+    primerBuckets > 0
+      ? Math.max(0, result.primerTotalLiters - result.primerLiters)
+      : 0;
   return (
     <div className="mt-8 card overflow-hidden dark:border-white/5 animate-fade-in-up dark:border-white/5">
       <div className="relative bg-gradient-to-br from-background to-primary p-6 text-primary-foreground sm:p-8">
@@ -2717,11 +2737,13 @@ function ResultCard({
             ` · ${SURFACE_CONDITION_FACTORS[result.surfaceCondition]?.label ?? ""}`}
         </p>
         <p className="relative mt-1 text-4xl font-bold sm:text-5xl animate-count-glow">
-          {result.recommendedContainers.reduce((s, c) => s + c.count, 0)}{" "}
-          {bucketNoun}
+          {totalBuckets}{" "}
+          {nounFor(totalBuckets)}
         </p>
         <p className="relative mt-1 text-sm text-primary-foreground/60">
-          estimated paint {bucketNoun} required for your project
+          {primerBuckets > 0
+            ? `estimated paint and primer ${nounFor(totalBuckets)} required for your project`
+            : `estimated paint ${nounFor(totalBuckets)} required for your project`}
         </p>
       </div>
 
@@ -2734,27 +2756,26 @@ function ResultCard({
           value={`${area(result.coverageRate)} per coat`}
         />
         <Stat
-          label={
-            paintPackTerm
-              ? "Paint containers (theoretical)"
-              : "Paint buckets (theoretical)"
-          }
-          value={`${result.recommendedContainers.reduce((s, c) => s + c.count, 0)} ${bucketNoun}`}
-          countValue={result.recommendedContainers.reduce(
-            (s, c) => s + c.count,
-            0,
-          )}
+          label={paintPackTerm ? "Paint containers" : "Paint buckets"}
+          value={`${paintBuckets} ${nounFor(paintBuckets)}`}
+          countValue={paintBuckets}
           decimals={0}
-          suffix={` ${bucketNoun}`}
+          suffix={` ${nounFor(paintBuckets)}`}
         />
+        {primerBuckets > 0 && (
+          <Stat
+            label={paintPackTerm ? "Primer containers" : "Primer buckets"}
+            value={`${primerBuckets} ${nounFor(primerBuckets)}`}
+            countValue={primerBuckets}
+            decimals={0}
+            suffix={` ${nounFor(primerBuckets)}`}
+          />
+        )}
         {input.wasteMargin > 0 && (
           <Stat
-            label="After waste margin"
-            value={`${result.recommendedContainers.reduce((s, c) => s + c.count, 0)} ${bucketNoun}`}
-            countValue={result.recommendedContainers.reduce(
-              (s, c) => s + c.count,
-              0,
-            )}
+            label="Paint buckets after waste margin"
+            value={`${paintBuckets} ${nounFor(paintBuckets)}`}
+            countValue={paintBuckets}
             decimals={0}
             suffix={` ${bucketNoun}`}
           />
@@ -2765,20 +2786,26 @@ function ResultCard({
               ? "Total paint to purchase"
               : "Total buckets to purchase"
           }
-          value={`${result.recommendedContainers.reduce((s, c) => s + c.count, 0)} ${bucketNoun}`}
-          countValue={result.recommendedContainers.reduce(
-            (s, c) => s + c.count,
-            0,
-          )}
+          value={`${totalBuckets} ${nounFor(totalBuckets)}`}
+          countValue={totalBuckets}
           decimals={0}
-          suffix={` ${bucketNoun}`}
+          suffix={` ${nounFor(totalBuckets)}`}
           highlight
         />
         {result.leftoverLiters > 0 && (
           <Stat
-            label={paintPackTerm ? "Excess paint" : "Excess from buckets"}
+            label={primerBuckets > 0 ? "Excess paint" : paintPackTerm ? "Excess paint" : "Excess from buckets"}
             value={`${formatNumber(result.leftoverLiters, 1)} L`}
             countValue={result.leftoverLiters}
+            decimals={1}
+            suffix=" L"
+          />
+        )}
+        {primerExcess > 0 && (
+          <Stat
+            label="Excess primer"
+            value={`${formatNumber(primerExcess, 1)} L`}
+            countValue={primerExcess}
             decimals={1}
             suffix=" L"
           />
@@ -2841,10 +2868,19 @@ function ResultCard({
         <div className="mt-2 flex flex-wrap gap-2">
           {result.recommendedContainers.map((c, i) => (
             <span
-              key={i}
+              key={`paint-${i}`}
               className="rounded-lg border border-border bg-muted/50 dark:border-white/5 dark:bg-white/5 px-3 py-1.5 text-sm font-semibold text-foreground dark:text-primary-foreground"
             >
               {c.count} × {paintPackLabel(c.size, marketCode)}{" "}
+              {paintPackNoun(c.size, marketCode)}
+            </span>
+          ))}
+          {result.primerContainers.map((c, i) => (
+            <span
+              key={`primer-${i}`}
+              className="rounded-lg border border-border bg-muted/50 dark:border-white/5 dark:bg-white/5 px-3 py-1.5 text-sm font-semibold text-foreground dark:text-primary-foreground"
+            >
+              {c.count} × {paintPackLabel(c.size, marketCode)} primer{" "}
               {paintPackNoun(c.size, marketCode)}
             </span>
           ))}
