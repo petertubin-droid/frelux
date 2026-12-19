@@ -1166,8 +1166,13 @@ export function calculatePaintingProject(
       ? (config.qualities.get(room.product_id) ?? [])
       : [];
     const quality = qualities.find((q) => q.id === room.quality_id) ?? null;
-    const priceKey = room.quality_id ?? room.product_id;
-    const price = config.prices.get(priceKey) ?? null;
+    // The quality tier's price first, then the paint's own bucket price.
+    // (`quality_id ?? product_id` never reached the product price: an
+    // unpriced tier still has a quality id, so the room went unpriced.)
+    const price =
+      (room.quality_id ? config.prices.get(room.quality_id) : undefined) ??
+      config.prices.get(room.product_id) ??
+      null;
 
     const roomResult = calculateRoom(room, {
       product,

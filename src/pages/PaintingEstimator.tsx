@@ -186,6 +186,7 @@ function paintingQuoteOptions(
     lineItems: {
       item_name: string;
       practical_purchase_qty: number;
+      unit?: string;
       unit_price: number;
       total_price: number;
     }[];
@@ -209,7 +210,7 @@ function paintingQuoteOptions(
     lines: args.lineItems.map((li) => ({
       label: li.item_name,
       quantity: String(li.practical_purchase_qty),
-      unit: "L",
+      unit: li.unit ?? "bucket(s)",
       unit_price: fmt(li.unit_price),
       line_total: fmt(li.total_price),
     })),
@@ -250,7 +251,25 @@ export default function PaintingEstimator({
   // One default room again, re-keyed to the market's unit. Paint selection,
   // surface condition and coat count are page settings and stay as chosen.
   const resetInputs = () => {
-    setRooms([createDefaultRoom()]);
+    // Keep the first room's paint settings so Calculate works straight away
+    // (a blank product would fail validation: the auto-select only runs
+    // when the configuration loads).
+    const keep = rooms[0];
+    const fresh = createDefaultRoom();
+    setRooms([
+      keep
+        ? {
+            ...fresh,
+            product_id: keep.product_id,
+            quality_id: keep.quality_id,
+            colour_condition_key: keep.colour_condition_key,
+            surface_condition_key: keep.surface_condition_key,
+            coats: keep.coats,
+          }
+        : fresh,
+    ]);
+    setSaved(false);
+    setAdjustments([]);
     setProjectDescription("");
     setLocationCountry("");
     setNigeriaInOwerri(null);
@@ -710,7 +729,13 @@ export default function PaintingEstimator({
         if (i !== roomIndex) return r;
         return {
           ...r,
-          doors: [...r.doors, { quantity: 1, width: 3, height: 7 }],
+          doors: [
+            ...r.doors,
+            {
+              quantity: 1,
+              ...DOOR_DIM_DEFAULTS[r.unit === "meters" ? "meters" : "feet"],
+            },
+          ],
         };
       }),
     );
@@ -749,7 +774,13 @@ export default function PaintingEstimator({
         if (i !== roomIndex) return r;
         return {
           ...r,
-          windows: [...r.windows, { quantity: 1, width: 4, height: 4 }],
+          windows: [
+            ...r.windows,
+            {
+              quantity: 1,
+              ...WINDOW_DIM_DEFAULTS[r.unit === "meters" ? "meters" : "feet"],
+            },
+          ],
         };
       }),
     );
@@ -841,6 +872,8 @@ export default function PaintingEstimator({
     trackCalculationWithRewards("painting", "Painting Estimator");
   }, [
     market.currencyCode,
+    marketCode,
+    quoteCurrencyCode,
     rooms,
     products,
     qualities,
@@ -1233,12 +1266,7 @@ export default function PaintingEstimator({
           {result && (
             <Button
               variant="ghost"
-              onClick={() => {
-                setRooms([createDefaultRoom()]);
-                setResult(null);
-                setSaved(false);
-                setAdjustments([]);
-              }}
+              onClick={resetInputs}
               className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted/50 dark:border-white/10 dark:bg-card dark:text-muted-foreground/60"
             >
               <RotateCcw aria-hidden="true" className="h-4 w-4" />
@@ -1362,6 +1390,7 @@ function RoomCard({
   const area = (m2: number) =>
     `${formatNumber(areaUnit.fromSqm(m2))} ${areaUnit.label}`;
   const roomQualities = qualities.get(room.product_id) ?? [];
+  const unitShort = room.unit === "meters" ? "m" : "ft";
   // Market-aware pack term (e.g. "1 gal / 5 gal pail"); NG keeps its
   // established "bucket(s)" phrasing.
   const localTerm = useLocalTerm();
@@ -1422,6 +1451,7 @@ function RoomCard({
           {canRemove && (
             <Button
               variant="ghost"
+              aria-label={`Remove ${room.room_name || `room ${roomIndex + 1}`}`}
               onClick={(e) => {
                 e.stopPropagation();
                 onRemove();
@@ -1472,18 +1502,21 @@ function RoomCard({
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <NumberField
                 label="Length"
+                ariaLabel={`Room ${roomIndex + 1} length (${unitShort})`}
                 value={room.length}
                 onChange={(v) => onUpdate({ length: v })}
                 unit={room.unit}
               />
               <NumberField
                 label="Breadth"
+                ariaLabel={`Room ${roomIndex + 1} breadth (${unitShort})`}
                 value={room.breadth}
                 onChange={(v) => onUpdate({ breadth: v })}
                 unit={room.unit}
               />
               <NumberField
                 label="Wall Height"
+                ariaLabel={`Room ${roomIndex + 1} wall height (${unitShort})`}
                 value={room.height}
                 onChange={(v) => onUpdate({ height: v })}
                 unit={room.unit}
@@ -1493,9 +1526,15 @@ function RoomCard({
                   {t("Unit")}
                 </span>
                 <select
+                  aria-label={`Room ${roomIndex + 1} unit`}
                   value={room.unit}
                   onChange={(e) =>
-                    onUpdate({ unit: e.target.value as "feet" | "meters" })
+                    onUpdate(
+                      convertRoomUnit(
+                        room,
+                        e.target.value as "feet" | "meters",
+                      ),
+                    )
                   }
                   className="mt-1.5 w-full rounded-lg border border-border bg-card px-2 py-2 text-sm dark:border-white/10 dark:bg-card dark:text-primary-foreground"
                 >
@@ -1524,21 +1563,25 @@ function RoomCard({
                 <div key={di} className="mb-2 flex items-end gap-2">
                   <NumberField
                     label={di === 0 ? "Qty" : ""}
+                    ariaLabel={`Door ${di + 1} quantity`}
                     value={door.quantity}
                     onChange={(v) => onUpdateDoor(di, { quantity: v })}
                   />
                   <NumberField
-                    label={di === 0 ? "Width (ft)" : ""}
+                    label={di === 0 ? `Width (${unitShort})` : ""}
+                    ariaLabel={`Door ${di + 1} width (${unitShort})`}
                     value={door.width}
                     onChange={(v) => onUpdateDoor(di, { width: v })}
                   />
                   <NumberField
-                    label={di === 0 ? "Height (ft)" : ""}
+                    label={di === 0 ? `Height (${unitShort})` : ""}
+                    ariaLabel={`Door ${di + 1} height (${unitShort})`}
                     value={door.height}
                     onChange={(v) => onUpdateDoor(di, { height: v })}
                   />
                   <Button
                     variant="ghost"
+                    aria-label={`Remove door ${di + 1}`}
                     onClick={() => onRemoveDoor(di)}
                     className="mb-2 rounded p-2 text-muted-foreground hover:text-red-500"
                   >
@@ -1577,21 +1620,25 @@ function RoomCard({
                 <div key={wi} className="mb-2 flex items-end gap-2">
                   <NumberField
                     label={wi === 0 ? "Qty" : ""}
+                    ariaLabel={`Window ${wi + 1} quantity`}
                     value={win.quantity}
                     onChange={(v) => onUpdateWindow(wi, { quantity: v })}
                   />
                   <NumberField
-                    label={wi === 0 ? "Width (ft)" : ""}
+                    label={wi === 0 ? `Width (${unitShort})` : ""}
+                    ariaLabel={`Window ${wi + 1} width (${unitShort})`}
                     value={win.width}
                     onChange={(v) => onUpdateWindow(wi, { width: v })}
                   />
                   <NumberField
-                    label={wi === 0 ? "Height (ft)" : ""}
+                    label={wi === 0 ? `Height (${unitShort})` : ""}
+                    ariaLabel={`Window ${wi + 1} height (${unitShort})`}
                     value={win.height}
                     onChange={(v) => onUpdateWindow(wi, { height: v })}
                   />
                   <Button
                     variant="ghost"
+                    aria-label={`Remove window ${wi + 1}`}
                     onClick={() => onRemoveWindow(wi)}
                     className="mb-2 rounded p-2 text-muted-foreground hover:text-red-500"
                   >
@@ -1867,10 +1914,11 @@ function EstimateResult({
   // The market's standard purchase container, so a US reader sees "cans" and
   // a British one "tins" where Nigeria sees "buckets", matching the shelf the
   // packs were bought from rather than a fixed phrasing.
-  const containerWord = (() => {
-    const noun = paintPackNoun(resolvePaintPackLitres(marketCode), marketCode);
-    return noun.endsWith("s") ? noun : `${noun}s`;
-  })();
+  const containerSingular = paintPackNoun(
+    resolvePaintPackLitres(marketCode),
+    marketCode,
+  ).replace(/s$/, "");
+  const containerWord = `${containerSingular}s`;
 
   // Labour completion: area the painters actually cover
   const paintAreaM2 = result.rooms.reduce(
@@ -2042,7 +2090,7 @@ function EstimateResult({
                 highlight
               />
               <StatBox
-                label="Paint Buckets Required"
+                label="Theoretical paint"
                 value={`${room.theoretical_total_litres.toFixed(2)} L (internal)`}
               />
               <StatBox
@@ -2210,7 +2258,10 @@ function EstimateResult({
                         {entry.theoretical_litres.toFixed(2)} L theoretical
                       </span>
                       <span className="font-medium text-card-foreground dark:text-muted-foreground/60">
-                        {entry.practical_buckets} {bucketUnit}
+                        {entry.practical_buckets}{" "}
+                        {entry.practical_buckets === 1
+                          ? containerSingular
+                          : containerWord}
                       </span>
                       <span className="font-semibold text-foreground dark:text-primary-foreground">
                         {formatCurrency(entry.material_cost, result.currency)}
@@ -2241,12 +2292,16 @@ function EstimateResult({
                         {item.item_name}
                       </span>
                       <span className="block text-muted-foreground dark:text-muted-foreground">
-                        {item.practical_purchase_qty} L ×{" "}
+                        {item.practical_purchase_qty}{" "}
+                        {item.practical_purchase_qty === 1
+                          ? containerSingular
+                          : containerWord}{" "}
+                        ×{" "}
                         {formatCurrency(
                           item.unit_price,
-                          item.price_snapshot.currency ?? "NGN",
+                          item.price_snapshot.currency ?? result.currency,
                         )}
-                        /L
+                        /{containerSingular}
                       </span>
                     </div>
                     <span className="font-semibold text-foreground dark:text-primary-foreground">
@@ -2580,6 +2635,31 @@ function EstimateResult({
 // Helper Components
 // =========================================================
 
+/**
+ * Switch a room between feet and metres. The figures are converted, not
+ * relabelled: a 10 ft wall becomes 3.048 m, never 10 m.
+ */
+function convertRoomUnit(
+  room: PaintingRoomInput,
+  unit: "feet" | "meters",
+): Partial<PaintingRoomInput> {
+  if (room.unit === unit) return { unit };
+  const conv = (v: number) =>
+    unit === "meters"
+      ? Math.round(v * 0.3048 * 1000) / 1000
+      : Math.round((v / 0.3048) * 100) / 100;
+  const openings = (list: OpeningInput[]) =>
+    list.map((o) => ({ ...o, width: conv(o.width), height: conv(o.height) }));
+  return {
+    unit,
+    length: conv(room.length),
+    breadth: conv(room.breadth),
+    height: conv(room.height),
+    doors: openings(room.doors),
+    windows: openings(room.windows),
+  };
+}
+
 function Section({
   icon,
   title,
@@ -2602,11 +2682,14 @@ function Section({
 
 function NumberField({
   label,
+  ariaLabel,
   value,
   onChange,
   unit,
 }: {
   label: string;
+  /** Spoken name; rows after the first have no visible label. */
+  ariaLabel?: string;
   value: number;
   onChange: (v: number) => void;
   unit?: string;
@@ -2620,6 +2703,7 @@ function NumberField({
       )}
       <div className="flex items-center gap-1">
         <NumericInput
+          aria-label={ariaLabel}
           value={value}
           min={0}
           step={0.1}
