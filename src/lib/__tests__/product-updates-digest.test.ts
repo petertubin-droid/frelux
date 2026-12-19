@@ -35,7 +35,11 @@ describe("product updates digest", () => {
 
   it("stays silent when there is nothing new to say", () => {
     expect(fn).toContain("if (batch.length === 0)");
-    expect(fn).toContain('reason: "no published updates"');
+    // With nothing published the function returns early and says why.
+    // The same response also covers a missing email key, so match the
+    // reason wherever it sits on that line rather than its exact layout.
+    expect(fn).toContain("if (updates.length === 0 || !apiKey)");
+    expect(fn).toMatch(/reason:[^\n]*"no published updates"/);
   });
 
   it("seeds real shipped work rather than placeholders", () => {
