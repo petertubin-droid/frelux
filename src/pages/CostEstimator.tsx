@@ -1014,6 +1014,7 @@ export default function CostEstimator({
                 <Toggle
                   checked={input.includePrimer}
                   onChange={(v) => update("includePrimer", v)}
+                  label={t("Include primer")}
                 />
                 <span className="text-sm text-muted-foreground">
                   {t("Include primer")}
@@ -1616,9 +1617,12 @@ function Field({
 function Toggle({
   checked,
   onChange,
+  label,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
+  /** Accessible name; a switch without one is announced as just "switch". */
+  label?: string;
 }) {
   return (
     // Plain <button>, not shadcn's <Button variant="ghost">, whose hover
@@ -1633,6 +1637,7 @@ function Toggle({
         (checked ? "bg-accent-green" : "bg-muted")
       }
       aria-checked={checked}
+      aria-label={label}
     >
       <span
         className={
@@ -1668,7 +1673,11 @@ function MaterialToggle({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Toggle checked={checked} onChange={onToggle} />
+          <Toggle
+            checked={checked}
+            onChange={onToggle}
+            label={`Include ${label}`}
+          />
           <span className="text-sm font-semibold text-card-foreground">
             {label}
           </span>
