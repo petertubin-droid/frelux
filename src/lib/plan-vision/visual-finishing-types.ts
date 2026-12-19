@@ -153,6 +153,9 @@ export interface FinishingOptions {
     includeCeiling: boolean;
     includePrimer: boolean;
     userPricePerBucket?: number | null;
+    /** The visitor's primer price per 20 L bucket. Primer is a different
+     *  product from the emulsion, so the paint price is never reused for it. */
+    userPrimerPricePerBucket?: number | null;
     /** Published spread rate for the chosen product, m² per litre per coat. */
     coverageM2PerL?: number | null;
   };
@@ -160,6 +163,8 @@ export interface FinishingOptions {
     systemType: "putty" | "white_cement_paint";
     coats: number;
     userPricePerUnit?: number | null;
+    /** The visitor's white cement price per 40 kg bag (mix system only). */
+    userCementPricePerBag?: number | null;
   };
   tiling?: {
     surfaceType: "floor" | "wall";
@@ -169,12 +174,21 @@ export interface FinishingOptions {
     tilesPerBox: number;
     wastePct: number;
     userPricePerBox?: number | null;
+    /** The visitor's own prices for the sundries. A tile box price says
+     *  nothing about adhesive, grout or spacers, so none is derived from it. */
+    userAdhesivePricePerBag?: number | null;
+    userGroutPricePerKg?: number | null;
+    userSpacerPricePerPack?: number | null;
   };
   popCeiling?: {
     workflow: "nigeria" | "international";
     includeDecorative: boolean;
     wastePct: number;
     userPricePerUnit?: number | null;
+    /** The visitor's own prices for the binder and fibre, never derived from
+     *  the POP bag price. */
+    userCementPricePerBag?: number | null;
+    userFibrePricePerPack?: number | null;
   };
   flooring?: {
     flooringType: "laminate" | "vinyl" | "parquet";
@@ -182,6 +196,10 @@ export interface FinishingOptions {
     includeAdhesive: boolean;
     wastePct: number;
     userPricePerPack?: number | null;
+    /** The visitor's own prices for the extras, each in its selling unit. */
+    userUnderlayPricePerRoll?: number | null;
+    userAdhesivePricePerBag?: number | null;
+    userSkirtingPricePerM?: number | null;
   };
 }
 

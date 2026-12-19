@@ -129,6 +129,12 @@ export function VisualFinishingEstimator({
     "laminate" | "vinyl" | "parquet"
   >("laminate");
   const [customUnitPrice, setCustomUnitPrice] = useState<string>("");
+  const [primerPrice, setPrimerPrice] = useState<string>("");
+  // The visitor's own prices for the sundries, keyed by EXTRA_PRICE_FIELDS.
+  // None is derived from the main product's price.
+  const [extraPrices, setExtraPrices] = useState<Record<string, string>>({});
+  const extraPrice = (key: string) =>
+    extraPrices[key] ? Number(extraPrices[key]) : null;
   const [marketRates, setMarketRates] = useState<MarketFinishingRates | null>(
     null,
   );
@@ -175,6 +181,8 @@ export function VisualFinishingEstimator({
   const videoInputRef = useRef<HTMLInputElement>(null);
   const coatsInputId = useId();
   const customPriceInputId = useId();
+  const primerPriceInputId = useId();
+  const extraPriceIdBase = useId();
   const tileWidthInputId = useId();
   const tileHeightInputId = useId();
 
@@ -518,11 +526,13 @@ export function VisualFinishingEstimator({
         includeCeiling,
         includePrimer,
         userPricePerBucket: userPrice,
+        userPrimerPricePerBucket: primerPrice ? Number(primerPrice) : null,
       },
       screeding: {
         systemType: screedSystem,
         coats,
         userPricePerUnit: userPrice,
+        userCementPricePerBag: extraPrice("screedCement"),
       },
       tiling: {
         surfaceType: "floor",
@@ -532,12 +542,17 @@ export function VisualFinishingEstimator({
         tilesPerBox: 4,
         wastePct: 10,
         userPricePerBox: userPrice,
+        userAdhesivePricePerBag: extraPrice("tileAdhesive"),
+        userGroutPricePerKg: extraPrice("tileGrout"),
+        userSpacerPricePerPack: extraPrice("tileSpacers"),
       },
       popCeiling: {
         workflow: marketCode === "NG" ? "nigeria" : "international",
         includeDecorative: true,
         wastePct: 10,
         userPricePerUnit: userPrice,
+        userCementPricePerBag: extraPrice("popCement"),
+        userFibrePricePerPack: extraPrice("popFibre"),
       },
       flooring: {
         flooringType,
@@ -545,6 +560,8 @@ export function VisualFinishingEstimator({
         includeAdhesive: false,
         wastePct: 10,
         userPricePerPack: userPrice,
+        userUnderlayPricePerRoll: extraPrice("floorUnderlay"),
+        userSkirtingPricePerM: extraPrice("floorSkirting"),
       },
     };
 
@@ -557,6 +574,55 @@ export function VisualFinishingEstimator({
     setResult(est);
     setStep(4);
   };
+
+  // The main price field prices the activity's own product, in its own unit.
+  const mainMarketPrice =
+    activity === "painting"
+      ? (marketRates?.paintBucketPrice ?? null)
+      : activity === "screeding"
+        ? (marketRates?.puttyBucketPrice ?? null)
+        : activity === "tiling"
+          ? (marketRates?.tileBoxPrice ?? null)
+          : activity === "pop_ceiling"
+            ? (marketRates?.popBagPrice ?? null)
+            : flooringType === "laminate"
+              ? (marketRates?.flooringPackPrice ?? null)
+              : null;
+  const mainPriceUnit =
+    activity === "painting"
+      ? "20 L bucket of paint"
+      : activity === "screeding"
+        ? screedSystem === "putty"
+          ? "bucket of putty"
+          : "bucket of screeding paint"
+        : activity === "tiling"
+          ? "box of tiles"
+          : activity === "pop_ceiling"
+            ? "40 kg bag of POP"
+            : flooringType === "laminate"
+              ? "pack of laminate"
+              : `m² of ${flooringType}`;
+
+  const extraPriceFields: Array<{ key: string; label: string }> =
+    activity === "screeding" && screedSystem === "white_cement_paint"
+      ? [{ key: "screedCement", label: "White cement price per 40 kg bag" }]
+      : activity === "tiling"
+        ? [
+            { key: "tileAdhesive", label: "Tile adhesive price per 20 kg bag" },
+            { key: "tileGrout", label: "Grout price per kg" },
+            { key: "tileSpacers", label: "Spacer price per 100-piece pack" },
+          ]
+        : activity === "pop_ceiling"
+          ? [
+              { key: "popCement", label: "Cement price per 50 kg bag" },
+              { key: "popFibre", label: "Reinforcing fibre price per pack" },
+            ]
+          : activity === "flooring"
+            ? [
+                { key: "floorUnderlay", label: "Underlay price per roll" },
+                { key: "floorSkirting", label: "Skirting price per metre" },
+              ]
+            : [];
 
   return (
     <div className="mx-auto max-w-5xl rounded-xl border border-border bg-card p-4 sm:p-6 shadow-sm">
@@ -1180,6 +1246,27 @@ export function VisualFinishingEstimator({
                       {t("Include Undercoat / Primer")}
                     </label>
                   </div>
+                  {includePrimer && (
+                    <div className="sm:col-span-2">
+                      <Label htmlFor={primerPriceInputId} className="text-xs">
+                        Primer price per 20 L bucket (
+                        {getCountryCurrency(marketCode)})
+                      </Label>
+                      <Input
+                        id={primerPriceInputId}
+                        type="number"
+                        min="0"
+                        placeholder="Your supplier's price"
+                        value={primerPrice}
+                        onChange={(e) => setPrimerPrice(e.target.value)}
+                        className="mt-1"
+                      />
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Primer is priced only from the figure you enter here;
+                        the paint price is not reused for it.
+                      </p>
+                    </div>
+                  )}
                 </>
               )}
 
@@ -1317,6 +1404,39 @@ export function VisualFinishingEstimator({
                 )}
               </div>
 
+              {extraPriceFields.length > 0 && (
+                <div className="space-y-3 sm:col-span-2">
+                  {extraPriceFields.map((field) => (
+                    <div key={field.key}>
+                      <Label
+                        htmlFor={`${extraPriceIdBase}-${field.key}`}
+                        className="text-xs"
+                      >
+                        {field.label} ({getCountryCurrency(marketCode)})
+                      </Label>
+                      <Input
+                        id={`${extraPriceIdBase}-${field.key}`}
+                        type="number"
+                        min="0"
+                        placeholder="Your supplier's price"
+                        value={extraPrices[field.key] ?? ""}
+                        onChange={(e) =>
+                          setExtraPrices((current) => ({
+                            ...current,
+                            [field.key]: e.target.value,
+                          }))
+                        }
+                        className="mt-1"
+                      />
+                    </div>
+                  ))}
+                  <p className="text-xs text-muted-foreground">
+                    These lines are priced only from the figures you enter; no
+                    price is derived from the main product's price.
+                  </p>
+                </div>
+              )}
+
               <div>
                 <Label
                   htmlFor={customPriceInputId}
@@ -1328,17 +1448,18 @@ export function VisualFinishingEstimator({
                   id={customPriceInputId}
                   type="number"
                   placeholder={
-                    marketRates?.paintBucketPrice
-                      ? `Default: ${marketRates.paintBucketPrice}`
-                      : "e.g. 35000"
+                    mainMarketPrice != null
+                      ? `Default: ${mainMarketPrice}`
+                      : "Your supplier's price"
                   }
                   value={customUnitPrice}
                   onChange={(e) => setCustomUnitPrice(e.target.value)}
                   className="mt-1"
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Overrides database rates. If no database or manual rate is
-                  provided, cost displays honestly as price unavailable.
+                  Price per {mainPriceUnit}. Overrides database rates. If no
+                  database or manual rate is provided, cost displays honestly as
+                  price unavailable.
                 </p>
               </div>
             </div>
@@ -1445,6 +1566,11 @@ export function VisualFinishingEstimator({
                         >
                           {m.priceStatus}
                         </Badge>
+                        {m.priceNote && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {m.priceNote}
+                          </p>
+                        )}
                       </td>
                     </tr>
                   ))}

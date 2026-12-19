@@ -200,6 +200,56 @@ describe("Visual Finishing Engine - Layer E & F: Deterministic Estimation across
     return applyCalibrationToSurfaces(rawSurfaces, calib).surfaces;
   };
 
+  it("never prices primer from the paint price (regression: 80% of paint, marked verified)", () => {
+    const surfaces = getCalibratedSurfaces();
+    const base: FinishingOptions = {
+      activity: "painting",
+      marketCode: "NG",
+      currency: "NGN",
+      currencySymbol: "₦",
+      unitSystem: "metric",
+      painting: {
+        qualityName: "Premium Emulsion",
+        coats: 2,
+        includeCeiling: false,
+        includePrimer: true,
+        userPricePerBucket: 30000,
+      },
+    };
+    const res = calculateVisualFinishingEstimate(surfaces, base);
+    const primer = res.materials.find((m) => m.id === "mat-primer")!;
+    expect(
+      res.materials.find((m) => m.id === "mat-paint-wall")!.totalCost,
+    ).toBe(30000);
+    expect(primer.unitPrice).toBeNull();
+    expect(primer.totalCost).toBeNull();
+    expect(primer.priceStatus).toBe("price_unavailable");
+    expect(primer.priceNote).toMatch(/primer price/i);
+    expect(res.subtotalMaterialCost).toBeNull();
+    // Paint is priced, so the note names the gap rather than claiming no prices.
+    expect(
+      res.assumptions.some(
+        (a) =>
+          a.includes("Alkali Resistant Primer") && a.includes("No subtotal"),
+      ),
+    ).toBe(true);
+    expect(
+      res.assumptions.some((a) =>
+        a.includes("No validated finishing price rows"),
+      ),
+    ).toBe(false);
+
+    const priced = calculateVisualFinishingEstimate(surfaces, {
+      ...base,
+      painting: { ...base.painting!, userPrimerPricePerBucket: 18000 },
+    });
+    const p2 = priced.materials.find((m) => m.id === "mat-primer")!;
+    expect(p2.totalCost).toBe(p2.packageCount! * 18000);
+    expect(p2.priceStatus).toBe("user_provided");
+    expect(priced.isFullyPriced).toBe(true);
+    expect(priced.subtotalMaterialCost).toBe(30000 * 1 + p2.totalCost!);
+  });
+
   it("calculates deterministic painting quantities for NG without unsupported default pricing", () => {
     const surfaces = getCalibratedSurfaces();
     const options: FinishingOptions = {
@@ -372,6 +422,61 @@ describe("Visual Finishing Engine - Layer E & F: Deterministic Estimation across
     expect(res.materials.some((m) => m.id === "mat-tile-adhesive")).toBe(true);
     expect(res.materials.some((m) => m.id === "mat-tile-grout")).toBe(true);
     expect(res.materials.some((m) => m.id === "mat-tile-spacers")).toBe(true);
+  });
+
+  it("tiles a measured floor in real metres (regression: unit 'm' read as 0 m)", () => {
+    const floor = {
+      id: "f",
+      category: "floor",
+      name: "Floor",
+      confidence: 1,
+      bbox: { x: 0, y: 0, width: 1, height: 1 },
+      measurementStatus: "user_confirmed",
+      calibrationMethod: "user_supplied",
+      widthM: 4,
+      heightM: 5,
+      grossAreaM2: 20,
+      openings: [],
+      deductedOpeningAreaM2: 0,
+      netAreaM2: 20,
+      surfaceCondition: "smooth_new",
+      isPartiallyObscured: false,
+      notes: [],
+    } as unknown as VisualSurface;
+    const res = calculateVisualFinishingEstimate([floor], {
+      activity: "tiling",
+      marketCode: "NG",
+      currency: "NGN",
+      currencySymbol: "₦",
+      unitSystem: "metric",
+      tiling: {
+        surfaceType: "floor",
+        method: "adhesive",
+        tileWidthMm: 600,
+        tileHeightMm: 600,
+        tilesPerBox: 4,
+        wastePct: 10,
+        userPricePerBox: 12000,
+      },
+    });
+    const tiles = res.materials.find((m) => m.id === "mat-tile-boxes")!;
+    // 20 m² × 1.1 = 22 m² ÷ 0.36 m² = 61.1 → 62 tiles → 16 boxes.
+    expect(tiles.quantity).toBe(62);
+    expect(tiles.packageCount).toBe(16);
+    expect(tiles.totalCost).toBe(192000);
+    // Sundries are not priced from the tile box.
+    for (const id of [
+      "mat-tile-adhesive",
+      "mat-tile-grout",
+      "mat-tile-spacers",
+    ]) {
+      const line = res.materials.find((m) => m.id === id)!;
+      expect(line.packageCount).toBeGreaterThan(0);
+      expect(line.unitPrice).toBeNull();
+      expect(line.priceStatus).toBe("price_unavailable");
+    }
+    expect(res.isFullyPriced).toBe(false);
+    expect(res.subtotalMaterialCost).toBeNull();
   });
 
   it("calculates POP ceiling requirements and components", () => {

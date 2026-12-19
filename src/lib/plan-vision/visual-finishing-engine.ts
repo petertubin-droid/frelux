@@ -348,6 +348,14 @@ export function applyCalibrationToSurfaces(
 // LAYER E & F: DETERMINISTIC ESTIMATION ACROSS ALL 32 MARKETS
 // =========================================================
 
+/** A visitor-entered price, or null when it is blank, zero or not a number. */
+function enteredPrice(value: number | null | undefined): number | null {
+  return value != null && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+const SUNDRY_PRICE_NOTE = (what: string) =>
+  `No ${what} price is published for this market, and none is derived from another product's price. Enter your supplier's price.`;
+
 export function calculateVisualFinishingEstimate(
   surfaces: VisualSurface[],
   options: FinishingOptions,
@@ -558,9 +566,17 @@ export function calculateVisualFinishingEstimate(
     if (includePrimer) {
       const primerLitres = Math.round((wallNetArea / 12) * 100) / 100; // 1 coat primer @ 12m²/L
       const primerBuckets = Math.ceil(primerLitres / bucketLitres);
-      const primerPrice = paintPricePerBucket
-        ? Math.round(paintPricePerBucket * 0.8)
-        : null;
+      // Primer is its own product. It used to be priced at 80% of the paint
+      // bucket and carry the paint's "verified" status, a figure nobody had
+      // published or entered. It is now priced only from the visitor's own
+      // primer price and otherwise stays unpriced, with the reason shown.
+      const userPrimerPrice = options.painting?.userPrimerPricePerBucket;
+      const primerPrice =
+        userPrimerPrice != null &&
+        Number.isFinite(userPrimerPrice) &&
+        userPrimerPrice > 0
+          ? userPrimerPrice
+          : null;
       const primerCost = primerPrice ? primerBuckets * primerPrice : null;
       if (primerCost === null) allPriced = false;
 
@@ -574,7 +590,12 @@ export function calculateVisualFinishingEstimate(
         packageUnit: "20L buckets",
         unitPrice: primerPrice,
         totalCost: primerCost,
-        priceStatus: paintPriceStatus,
+        priceStatus:
+          primerPrice != null ? "user_provided" : "price_unavailable",
+        priceNote:
+          primerPrice == null
+            ? "No primer price is published for this market. Enter your supplier's price per 20 L bucket."
+            : undefined,
         isOptional: true,
       });
     }
@@ -597,6 +618,10 @@ export function calculateVisualFinishingEstimate(
         : unitPrice != null
           ? "verified"
           : "price_unavailable";
+
+    const cementBagPrice = enteredPrice(
+      options.screeding?.userCementPricePerBag,
+    );
 
     const config: ScreedingSystemConfig = {
       systemType: sysType,
@@ -621,7 +646,9 @@ export function calculateVisualFinishingEstimate(
       cementName: "White Cement (40kg)",
       cementQuantity: 1,
       cementUnit: "bag",
-      cementPricePerUnit: unitPrice ? Math.round(unitPrice * 0.7) : null,
+      // White cement is its own product: it used to be priced at 70% of the
+      // putty bucket. Only the visitor's own bag price is used now.
+      cementPricePerUnit: cementBagPrice,
     };
 
     if (sysType === "putty") {
@@ -657,10 +684,9 @@ export function calculateVisualFinishingEstimate(
         res.paint.totalCost ??
         (unitPrice ? res.paint.purchaseQuantity * unitPrice : null);
       const cementCost =
-        res.cement.totalCost ??
-        (unitPrice
-          ? res.cement.purchaseQuantity * Math.round(unitPrice * 0.7)
-          : null);
+        cementBagPrice != null
+          ? res.cement.purchaseQuantity * cementBagPrice
+          : null;
       if (paintCost === null || cementCost === null) allPriced = false;
 
       materials.push(
@@ -684,9 +710,14 @@ export function calculateVisualFinishingEstimate(
           unit: "bags",
           packageCount: res.cement.purchaseQuantity,
           packageUnit: "40kg bags",
-          unitPrice: res.cement.pricePerUnit,
+          unitPrice: cementBagPrice,
           totalCost: cementCost,
-          priceStatus,
+          priceStatus:
+            cementBagPrice != null ? "user_provided" : "price_unavailable",
+          priceNote:
+            cementBagPrice == null
+              ? SUNDRY_PRICE_NOTE("white cement")
+              : undefined,
         },
       );
     }
@@ -714,6 +745,17 @@ export function calculateVisualFinishingEstimate(
 
     const targetArea = floorArea > 0 ? floorArea : wallNetArea;
 
+    // Sundries are priced only from the visitor's own figures. They used to be
+    // 60% (adhesive bag), 15% (grout kg) and 10% (spacer pack) of the tile box
+    // price, shown with the tile's "verified" status.
+    const adhesivePrice = enteredPrice(options.tiling?.userAdhesivePricePerBag);
+    const groutPrice = enteredPrice(options.tiling?.userGroutPricePerKg);
+    const spacerPrice = enteredPrice(options.tiling?.userSpacerPricePerPack);
+    const sundryStatus = (price: number | null) =>
+      price != null
+        ? ("user_provided" as const)
+        : ("price_unavailable" as const);
+
     const tileInput = {
       surfaceType: (floorArea > 0 ? "floor" : "wall") as "floor" | "wall",
       method: "adhesive" as const,
@@ -725,7 +767,7 @@ export function calculateVisualFinishingEstimate(
       tilesPerBox,
       tilePricePerBox: tileBoxPrice ?? 0,
       adhesiveCoverageRate: 4, // 4 m² per 20kg bag
-      adhesivePricePerBag: tileBoxPrice ? Math.round(tileBoxPrice * 0.6) : 0,
+      adhesivePricePerBag: adhesivePrice ?? 0,
       cementCoverageRate: 3,
       cementPricePerBag: 0,
       cementPackageSize: 50,
@@ -733,13 +775,13 @@ export function calculateVisualFinishingEstimate(
       sandPricePerBag: 0,
       sandPackageSize: 1,
       groutCoverageRate: 15,
-      groutPricePerKg: tileBoxPrice ? Math.round(tileBoxPrice * 0.15) : 0,
+      groutPricePerKg: groutPrice ?? 0,
       spacerCoverageRate: 10,
-      spacerPricePerPack: tileBoxPrice ? Math.round(tileBoxPrice * 0.1) : 0,
+      spacerPricePerPack: spacerPrice ?? 0,
       spacerPackageSize: 100,
       wasteMargin: wastePct,
       labourRatePerSqm: 0,
-      unit: "m" as Unit,
+      unit: "meters" as Unit,
     };
 
     const res = calculateTile(tileInput, [], currency, currencySymbol);
@@ -749,17 +791,22 @@ export function calculateVisualFinishingEstimate(
     });
 
     const tileCost = tileBoxPrice ? res.boxesNeeded * tileBoxPrice : null;
-    const adhesiveCost = tileBoxPrice
-      ? Math.ceil(res.adhesiveNeeded) * Math.round(tileBoxPrice * 0.6)
-      : null;
-    const groutCost = tileBoxPrice
-      ? Math.ceil(res.groutNeeded) * Math.round(tileBoxPrice * 0.15)
-      : null;
-    const spacerCost = tileBoxPrice
-      ? res.spacerNeeded * Math.round(tileBoxPrice * 0.1)
-      : null;
+    const adhesiveCost =
+      adhesivePrice != null
+        ? Math.ceil(res.adhesiveNeeded) * adhesivePrice
+        : null;
+    const groutCost =
+      groutPrice != null ? Math.ceil(res.groutNeeded) * groutPrice : null;
+    const spacerCost =
+      spacerPrice != null ? res.spacerNeeded * spacerPrice : null;
 
-    if (tileCost === null) allPriced = false;
+    if (
+      tileCost === null ||
+      adhesiveCost === null ||
+      groutCost === null ||
+      spacerCost === null
+    )
+      allPriced = false;
 
     materials.push(
       {
@@ -782,9 +829,11 @@ export function calculateVisualFinishingEstimate(
         unit: "bags",
         packageCount: Math.ceil(res.adhesiveNeeded),
         packageUnit: "20kg bags",
-        unitPrice: tileBoxPrice ? Math.round(tileBoxPrice * 0.6) : null,
+        unitPrice: adhesivePrice,
         totalCost: adhesiveCost,
-        priceStatus,
+        priceStatus: sundryStatus(adhesivePrice),
+        priceNote:
+          adhesivePrice == null ? SUNDRY_PRICE_NOTE("adhesive") : undefined,
       },
       {
         id: "mat-tile-grout",
@@ -794,9 +843,10 @@ export function calculateVisualFinishingEstimate(
         unit: "kg",
         packageCount: Math.ceil(res.groutNeeded),
         packageUnit: "kg packs",
-        unitPrice: tileBoxPrice ? Math.round(tileBoxPrice * 0.15) : null,
+        unitPrice: groutPrice,
         totalCost: groutCost,
-        priceStatus,
+        priceStatus: sundryStatus(groutPrice),
+        priceNote: groutPrice == null ? SUNDRY_PRICE_NOTE("grout") : undefined,
       },
       {
         id: "mat-tile-spacers",
@@ -806,9 +856,11 @@ export function calculateVisualFinishingEstimate(
         unit: "packs",
         packageCount: res.spacerNeeded,
         packageUnit: "100-pc packs",
-        unitPrice: tileBoxPrice ? Math.round(tileBoxPrice * 0.1) : null,
+        unitPrice: spacerPrice,
         totalCost: spacerCost,
-        priceStatus,
+        priceStatus: sundryStatus(spacerPrice),
+        priceNote:
+          spacerPrice == null ? SUNDRY_PRICE_NOTE("spacer") : undefined,
       },
     );
   } else if (options.activity === "pop_ceiling") {
@@ -841,15 +893,19 @@ export function calculateVisualFinishingEstimate(
       detail: `${targetCeiling.toFixed(1)} m² ceiling with ${wastePct}% waste requires ${popBags} bags of Plaster of Paris, ${cementBags} bags cement, and ${fibrePacks} packs fibre.`,
     });
 
+    // Cement and fibre used to be priced at 80% and 40% of the POP bag and
+    // carry its status; each now takes only the visitor's own price.
+    const popCementPrice = enteredPrice(
+      options.popCeiling?.userCementPricePerBag,
+    );
+    const fibrePrice = enteredPrice(options.popCeiling?.userFibrePricePerPack);
     const popCost = popBagPrice ? popBags * popBagPrice : null;
-    const cementCost = popBagPrice
-      ? cementBags * Math.round(popBagPrice * 0.8)
-      : null;
-    const fibreCost = popBagPrice
-      ? fibrePacks * Math.round(popBagPrice * 0.4)
-      : null;
+    const cementCost =
+      popCementPrice != null ? cementBags * popCementPrice : null;
+    const fibreCost = fibrePrice != null ? fibrePacks * fibrePrice : null;
 
-    if (popCost === null) allPriced = false;
+    if (popCost === null || cementCost === null || fibreCost === null)
+      allPriced = false;
 
     materials.push(
       {
@@ -872,9 +928,12 @@ export function calculateVisualFinishingEstimate(
         unit: "bags",
         packageCount: cementBags,
         packageUnit: "50kg bags",
-        unitPrice: popBagPrice ? Math.round(popBagPrice * 0.8) : null,
+        unitPrice: popCementPrice,
         totalCost: cementCost,
-        priceStatus,
+        priceStatus:
+          popCementPrice != null ? "user_provided" : "price_unavailable",
+        priceNote:
+          popCementPrice == null ? SUNDRY_PRICE_NOTE("cement") : undefined,
       },
       {
         id: "mat-pop-fibre",
@@ -884,9 +943,10 @@ export function calculateVisualFinishingEstimate(
         unit: "packs",
         packageCount: fibrePacks,
         packageUnit: "packs",
-        unitPrice: popBagPrice ? Math.round(popBagPrice * 0.4) : null,
+        unitPrice: fibrePrice,
         totalCost: fibreCost,
-        priceStatus,
+        priceStatus: fibrePrice != null ? "user_provided" : "price_unavailable",
+        priceNote: fibrePrice == null ? SUNDRY_PRICE_NOTE("fibre") : undefined,
       },
     );
   } else if (options.activity === "flooring") {
@@ -917,12 +977,42 @@ export function calculateVisualFinishingEstimate(
       adhesive_coverage_m2_per_bag: 20,
     };
 
+    // Each line is priced in its own selling unit from its own source. These
+    // used to be derived from one laminate pack price: vinyl at half of it per
+    // m², parquet at 1.5 times, an underlay roll at 80% and an adhesive bag at
+    // 60%, all shown as "verified". The market pack price is a laminate pack
+    // price, so it prices laminate only; vinyl and parquet (sold per m²) take
+    // the visitor's own figure.
+    const coveringPrice =
+      fType === "laminate" ? packPrice : enteredPrice(userPackPrice);
+    const coveringStatus =
+      coveringPrice == null
+        ? ("price_unavailable" as const)
+        : enteredPrice(userPackPrice) != null
+          ? ("user_provided" as const)
+          : priceStatus;
     const prices: Record<string, number | null> = {
-      "flooring-laminate-pack": packPrice,
-      "flooring-vinyl-m2": packPrice ? Math.round(packPrice / 2) : null,
-      "flooring-parquet-m2": packPrice ? Math.round(packPrice * 1.5) : null,
-      "flooring-underlay-roll": packPrice ? Math.round(packPrice * 0.8) : null,
-      "flooring-adhesive-bag": packPrice ? Math.round(packPrice * 0.6) : null,
+      "flooring-laminate-pack": fType === "laminate" ? coveringPrice : null,
+      "flooring-vinyl-m2": fType === "vinyl" ? coveringPrice : null,
+      "flooring-parquet-m2": fType === "parquet" ? coveringPrice : null,
+      "flooring-underlay-roll": enteredPrice(
+        options.flooring?.userUnderlayPricePerRoll,
+      ),
+      "flooring-adhesive-bag": enteredPrice(
+        options.flooring?.userAdhesivePricePerBag,
+      ),
+      "flooring-skirting-m": enteredPrice(
+        options.flooring?.userSkirtingPricePerM,
+      ),
+    };
+    const flooringNote: Record<string, string> = {
+      floor_covering:
+        fType === "laminate"
+          ? "No flooring pack price is published for this market. Enter your supplier's price per pack."
+          : `No ${fType} price per m² is published for this market, and none is derived from a laminate pack price. Enter your supplier's price per m².`,
+      underlay: SUNDRY_PRICE_NOTE("underlay"),
+      adhesive: SUNDRY_PRICE_NOTE("flooring adhesive"),
+      skirting: SUNDRY_PRICE_NOTE("skirting"),
     };
 
     const res = calculateFlooring(
@@ -955,7 +1045,13 @@ export function calculateVisualFinishingEstimate(
         packageUnit: l.unit,
         unitPrice: l.unit_price,
         totalCost: l.line_total,
-        priceStatus,
+        priceStatus:
+          l.line_total == null
+            ? "price_unavailable"
+            : l.key === "floor_covering"
+              ? coveringStatus
+              : "user_provided",
+        priceNote: l.line_total == null ? flooringNote[l.key] : undefined,
       });
     }
   }
@@ -970,8 +1066,13 @@ export function calculateVisualFinishingEstimate(
   subtotalCost = allPriced ? Math.round(totalCostSum * 100) / 100 : null;
 
   if (!allPriced) {
+    const unpriced = materials
+      .filter((m) => m.totalCost == null)
+      .map((m) => m.name);
     assumptions.push(
-      `No validated finishing price rows are available for this estimate in market "${marketCode}". Physical quantities are calculated from the entered dimensions; price fields remain unpriced until a user supplies local prices.`,
+      unpriced.length === materials.length
+        ? `No validated finishing price rows are available for this estimate in market "${marketCode}". Physical quantities are calculated from the entered dimensions; price fields remain unpriced until a user supplies local prices.`
+        : `Not every line has a price in market "${marketCode}": ${unpriced.join(", ")}. No subtotal is given until those lines are priced; enter local supplier prices for them.`,
     );
   }
 
