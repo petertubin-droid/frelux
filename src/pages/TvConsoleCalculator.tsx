@@ -144,6 +144,20 @@ export default function TvConsoleCalculator() {
     setDoors(0);
     setReveal(2);
     setWaste(10);
+    setSheetW(1220);
+    setSheetL(2440);
+    setSelectedId(TV_CONSOLE_TEMPLATES[0].id);
+    // Every rate, not just labour: a board or transport price left behind
+    // would quietly price the next console.
+    setSheetPrice("");
+    setBackSheetPrice("");
+    setBandingPrice("");
+    setHingePrice("");
+    setSupportPrice("");
+    setHandlePrice("");
+    setSlidePrice("");
+    setInstallPrice("");
+    setTransportPrice("");
     setWorkshopRate("");
     setFinishingRate("");
     setTaxPercent("");
@@ -316,6 +330,12 @@ export default function TvConsoleCalculator() {
     installPrice,
     transportPrice,
     taxPercent,
+    // Panelling and LED feed their own cost lines; without them here a rate
+    // typed after choosing a feature-wall preset stayed "unpriced".
+    wallPanelHeight,
+    ledMetres,
+    wallPanelRate,
+    ledRate,
     currency,
   ]);
 
