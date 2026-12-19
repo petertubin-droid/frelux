@@ -37,13 +37,21 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || "/";
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if ("focus" in client) {
-          return client.focus();
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((clientList) => {
+        for (const client of clientList) {
+          // Focus the tab the person already has, but take it to the message
+          // the notification was about. Focusing without navigating dropped
+          // the person on whatever page happened to be open.
+          if ("focus" in client) {
+            if ("navigate" in client) {
+              return client.navigate(url).then(() => client.focus());
+            }
+            return client.focus();
+          }
         }
-      }
-      return self.clients.openWindow(url);
-    }),
+        return self.clients.openWindow(url);
+      }),
   );
 });

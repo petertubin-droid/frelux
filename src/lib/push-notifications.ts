@@ -1,8 +1,31 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { resolveClientProviderKey } from '@/lib/integrations/provider-keys';
 
-// VAPID public key, set this in your environment / Supabase auth settings
-// The private key is used server-side (in Supabase Edge Functions) to send pushes.
-const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined;
+// The VAPID public key is public by design, so it is read the same way the
+// workflow push path reads it: the build-time variable first, then the key an
+// administrator pasted in Admin, Integration Center. The previous version only
+// looked at VITE_VAPID_PUBLIC_KEY, which is empty in the deployed build, so
+// every subscription attempt returned false and no device was ever registered.
+// The private half stays server-side in the send-push-notification function.
+const VAPID_PUBLIC_KEY_ENV = import.meta.env.VITE_VAPID_PUBLIC_KEY as
+  | string
+  | undefined;
+
+export async function getPushPublicKey(): Promise<string | undefined> {
+  const key = VAPID_PUBLIC_KEY_ENV ?? (await resolveClientProviderKey('web-push-public'));
+  return key && key.trim() ? key.trim() : undefined;
+}
+
+// One service worker for push. /sw-push.js is the one with a push handler;
+// the app's own /sw.js has none, so waiting on serviceWorker.ready could hand
+// back a registration that silently drops every push.
+const PUSH_SCOPE = '/sw-push.js';
+
+async function pushRegistration(): Promise<ServiceWorkerRegistration> {
+  const existing = await navigator.serviceWorker.getRegistration(PUSH_SCOPE);
+  if (existing) return existing;
+  return navigator.serviceWorker.register(PUSH_SCOPE);
+}
 
 export function isPushSupported(): boolean {
   return typeof window !== 'undefined' &&
@@ -21,8 +44,13 @@ export function getNotificationPermission(): NotificationPermission {
  * Stores the subscription in the `push_subscriptions` table.
  */
 export async function subscribeToPush(): Promise<boolean> {
-  if (!isPushSupported() || !isSupabaseConfigured || !VAPID_PUBLIC_KEY) {
-    if (import.meta.env.DEV) console.warn('[push] Push not supported or VAPID key not configured');
+  if (!isPushSupported() || !isSupabaseConfigured) {
+    if (import.meta.env.DEV) console.warn('[push] Push not supported here');
+    return false;
+  }
+  const VAPID_PUBLIC_KEY = await getPushPublicKey();
+  if (!VAPID_PUBLIC_KEY) {
+    if (import.meta.env.DEV) console.warn('[push] No VAPID public key configured');
     return false;
   }
 
@@ -34,8 +62,9 @@ export async function subscribeToPush(): Promise<boolean> {
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') return false;
 
-    // Get service worker registration
-    const reg = await navigator.serviceWorker.ready;
+    // Register the push worker itself, not whichever worker happens to be ready.
+    const reg = await pushRegistration();
+    await navigator.serviceWorker.ready;
 
     // Create push subscription
     const subscription = await reg.pushManager.subscribe({
@@ -76,7 +105,7 @@ export async function unsubscribeFromPush(): Promise<boolean> {
   if (!user) return false;
 
   try {
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await pushRegistration();
     const subscription = await reg.pushManager.getSubscription();
 
     if (subscription) {
@@ -105,7 +134,7 @@ export async function hasPushSubscription(): Promise<boolean> {
   if (!user) return false;
 
   try {
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await pushRegistration();
     const subscription = await reg.pushManager.getSubscription();
     return !!subscription;
   } catch {

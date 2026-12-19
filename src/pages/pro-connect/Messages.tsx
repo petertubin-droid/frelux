@@ -48,6 +48,7 @@ import { useNotifications } from "@/lib/notifications/centre-context";
 import { getCreditWallet } from "@/lib/credits";
 import { uploadStoredFile } from "@/lib/storage/files";
 import PageHeader from "@/components/ui/PageHeader";
+import NotificationSettings from "@/components/NotificationSettings";
 
 const QUICK_PROMPTS = [
   "Can you provide a formal quotation for this project?",
@@ -512,6 +513,15 @@ export default function Messages() {
       />
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        {/*
+          A reply that arrives while the tab is closed is the case this page is
+          worst at: the person is not looking. The toggle lives here because
+          this is where a worker already is when they decide they want to be
+          told. It asks the browser for permission once and registers the device.
+        */}
+        <div className="mb-5">
+          <NotificationSettings />
+        </div>
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 min-h-[640px]">
           {/* Conversation Sidebar (4 cols on lg) */}
           <div
