@@ -26,6 +26,23 @@ type PushProbe = {
 const SITE_KEY =
   "BKn_85zQ-xkD_wk8fGYpL1QMVc0t4Pv0_9BvHFoqWZPzQhSauJScUhCt8AHQKcflf5d-iL2lOeriPfZ2iG6ZTLM";
 
+// The shared config starts Chromium with service workers switched off, so
+// the site sees no push support and never shows the Enable button. This
+// test is about registering the push worker, so it keeps the config's
+// offline proxy and turns service workers back on.
+test.use({
+  launchOptions: {
+    args: [
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--disable-gpu",
+      "--disable-features=BackgroundFetch,PeriodicBackgroundSync",
+      "--proxy-server=http://127.0.0.1:0",
+      "--proxy-bypass-list=localhost;127.0.0.1",
+    ],
+  },
+});
+
 test.beforeEach(async ({ context }) => {
   await context.grantPermissions(["notifications"]);
 });
@@ -43,23 +60,31 @@ test("Enable registers /sw-push.js and stores a usable subscription", async ({
       w.__pushPosts = [];
       w.__registered = [];
 
-      // A signed-in visitor, so the settings control renders.
-      localStorage.setItem(
-        "sb-placeholder-auth-token",
-        JSON.stringify({
-          access_token: "e2e-access-token",
-          token_type: "bearer",
-          expires_in: 3600,
-          expires_at: Math.floor(Date.now() / 1000) + 3600,
-          refresh_token: "e2e-refresh",
-          user: {
-            id: "11111111-1111-4111-8111-111111111111",
-            aud: "authenticated",
-            role: "authenticated",
-            email: "worker@frelux.test",
-          },
-        }),
-      );
+      // A signed-in visitor, so the settings control renders. Supabase keeps
+      // the session under sb-<project ref>-auth-token, and the ref comes from
+      // the build's VITE_SUPABASE_URL (a real project when CI has the secret,
+      // "placeholder" otherwise). Answer for any project ref so the test does
+      // not depend on which one the build was given.
+      const session = JSON.stringify({
+        access_token: "e2e-access-token",
+        token_type: "bearer",
+        expires_in: 3600,
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        refresh_token: "e2e-refresh",
+        user: {
+          id: "11111111-1111-4111-8111-111111111111",
+          aud: "authenticated",
+          role: "authenticated",
+          email: "worker@frelux.test",
+        },
+      });
+      const realGetItem = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (key: string) {
+        if (/^sb-[^-]+-auth-token$/.test(key)) {
+          return realGetItem.call(this, key) ?? session;
+        }
+        return realGetItem.call(this, key);
+      };
 
       const realFetch = window.fetch.bind(window);
       window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -82,6 +107,15 @@ test("Enable registers /sw-push.js and stores a usable subscription", async ({
             ]),
             { status: 200, headers: { "Content-Type": "application/json" } },
           );
+        }
+        if (url.includes("/rest/v1/notification_preferences")) {
+          // No saved preferences yet: the defaults apply. Without this the
+          // read goes to the dead proxy and the client's retries keep the
+          // settings on "Checking notification settings…" past the timeout.
+          return new Response(JSON.stringify([]), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
         }
         if (url.includes("/rest/v1/push_subscriptions")) {
           if ((init?.method ?? "GET").toUpperCase() === "POST") {

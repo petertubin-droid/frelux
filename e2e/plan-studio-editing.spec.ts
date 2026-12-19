@@ -15,6 +15,17 @@ const num = async (page: Page, label: RegExp) =>
 
 async function openStudio(page: Page) {
   await dismissCookieBanner(page);
+  // The numbers below are metres. Pin the unit setting: otherwise the
+  // visitor's detected market (en-US in the test browser) can switch the
+  // board to feet part-way through, which happened on the slower mobile
+  // run and made the same 2.5 m ceiling read back as 8.2 ft.
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "frelux_global_settings_v1",
+      JSON.stringify({ measurementSystem: "metric" }),
+    );
+    localStorage.setItem("frelux_unit_system", "metric");
+  });
   await page.goto("/plan-studio");
   await expect(page.getByRole("button", { name: /^Add room$/ })).toBeVisible({
     timeout: 60_000,
