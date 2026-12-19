@@ -88,6 +88,9 @@ export default function FlooringEstimator() {
     setIncludeAdhesive(false);
     setLabourMode("none");
     setLabourRate("");
+    // A supplier price typed for the last job must not price the next one.
+    setOverrides({});
+    setSaveState(null);
     setResult(null);
   };
   const { t } = useLanguage();
