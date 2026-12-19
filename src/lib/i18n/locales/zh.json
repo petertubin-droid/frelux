@@ -3656,5 +3656,14 @@
   "Saved to your projects": "已保存到您的项目",
   "Saved on this device": "已保存在此设备上",
   "Estimate saved": "估算已保存",
-  "New message": "新消息"
+  "New message": "新消息",
+  "Your plan is active": "您的套餐已生效",
+  "Your plan was renewed": "您的套餐已续订",
+  "Your plan has ended": "您的套餐已结束",
+  "Credits added to your account": "已向您的账户添加积分",
+  "Credits removed from your account": "已从您的账户扣除积分",
+  "You have used all your credits": "您的积分已全部用完",
+  "Your account is temporarily paused": "您的账户已被暂时暂停",
+  "Your account is active again": "您的账户已恢复正常",
+  "Some features on your account are restricted": "您账户的部分功能受到限制"
 }

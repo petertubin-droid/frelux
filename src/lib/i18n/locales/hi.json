@@ -3656,5 +3656,14 @@
   "Saved to your projects": "आपके प्रोजेक्ट्स में सहेजा गया",
   "Saved on this device": "इस डिवाइस पर सहेजा गया",
   "Estimate saved": "अनुमान सहेजा गया",
-  "New message": "नया संदेश"
+  "New message": "नया संदेश",
+  "Your plan is active": "आपका प्लान सक्रिय है",
+  "Your plan was renewed": "आपका प्लान नवीनीकृत हो गया",
+  "Your plan has ended": "आपका प्लान समाप्त हो गया",
+  "Credits added to your account": "आपके खाते में क्रेडिट जोड़े गए",
+  "Credits removed from your account": "आपके खाते से क्रेडिट हटाए गए",
+  "You have used all your credits": "आपने अपने सभी क्रेडिट इस्तेमाल कर लिए हैं",
+  "Your account is temporarily paused": "आपका खाता अस्थायी रूप से रोका गया है",
+  "Your account is active again": "आपका खाता फिर से सक्रिय है",
+  "Some features on your account are restricted": "आपके खाते की कुछ सुविधाएँ प्रतिबंधित हैं"
 }

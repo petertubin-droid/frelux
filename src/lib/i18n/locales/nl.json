@@ -3656,5 +3656,14 @@
   "Saved to your projects": "Opgeslagen in je projecten",
   "Saved on this device": "Opgeslagen op dit apparaat",
   "Estimate saved": "Raming opgeslagen",
-  "New message": "Nieuw bericht"
+  "New message": "Nieuw bericht",
+  "Your plan is active": "Uw abonnement is actief",
+  "Your plan was renewed": "Uw abonnement is verlengd",
+  "Your plan has ended": "Uw abonnement is beëindigd",
+  "Credits added to your account": "Er zijn credits aan uw account toegevoegd",
+  "Credits removed from your account": "Er zijn credits van uw account afgehaald",
+  "You have used all your credits": "U hebt al uw credits gebruikt",
+  "Your account is temporarily paused": "Uw account is tijdelijk gepauzeerd",
+  "Your account is active again": "Uw account is weer actief",
+  "Some features on your account are restricted": "Sommige functies van uw account zijn beperkt"
 }

@@ -3656,5 +3656,14 @@
   "Saved to your projects": "プロジェクトに保存しました",
   "Saved on this device": "この端末に保存しました",
   "Estimate saved": "見積もりを保存しました",
-  "New message": "新しいメッセージ"
+  "New message": "新しいメッセージ",
+  "Your plan is active": "プランが有効になりました",
+  "Your plan was renewed": "プランが更新されました",
+  "Your plan has ended": "プランが終了しました",
+  "Credits added to your account": "アカウントにクレジットが追加されました",
+  "Credits removed from your account": "アカウントからクレジットが差し引かれました",
+  "You have used all your credits": "クレジットをすべて使い切りました",
+  "Your account is temporarily paused": "アカウントは一時停止中です",
+  "Your account is active again": "アカウントが再び有効になりました",
+  "Some features on your account are restricted": "アカウントの一部の機能が制限されています"
 }

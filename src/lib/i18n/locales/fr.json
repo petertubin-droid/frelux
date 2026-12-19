@@ -3656,5 +3656,14 @@
   "Saved to your projects": "Enregistré dans vos projets",
   "Saved on this device": "Enregistré sur cet appareil",
   "Estimate saved": "Estimation enregistrée",
-  "New message": "Nouveau message"
+  "New message": "Nouveau message",
+  "Your plan is active": "Votre abonnement est actif",
+  "Your plan was renewed": "Votre abonnement a été renouvelé",
+  "Your plan has ended": "Votre abonnement a pris fin",
+  "Credits added to your account": "Des crédits ont été ajoutés à votre compte",
+  "Credits removed from your account": "Des crédits ont été retirés de votre compte",
+  "You have used all your credits": "Vous avez utilisé tous vos crédits",
+  "Your account is temporarily paused": "Votre compte est temporairement suspendu",
+  "Your account is active again": "Votre compte est de nouveau actif",
+  "Some features on your account are restricted": "Certaines fonctionnalités de votre compte sont restreintes"
 }

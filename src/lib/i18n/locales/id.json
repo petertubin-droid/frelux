@@ -3656,5 +3656,14 @@
   "Saved to your projects": "Disimpan ke proyek Anda",
   "Saved on this device": "Disimpan di perangkat ini",
   "Estimate saved": "Estimasi disimpan",
-  "New message": "Pesan baru"
+  "New message": "Pesan baru",
+  "Your plan is active": "Paket Anda aktif",
+  "Your plan was renewed": "Paket Anda telah diperpanjang",
+  "Your plan has ended": "Paket Anda telah berakhir",
+  "Credits added to your account": "Kredit ditambahkan ke akun Anda",
+  "Credits removed from your account": "Kredit dikurangi dari akun Anda",
+  "You have used all your credits": "Anda telah menggunakan semua kredit Anda",
+  "Your account is temporarily paused": "Akun Anda dijeda sementara",
+  "Your account is active again": "Akun Anda aktif kembali",
+  "Some features on your account are restricted": "Beberapa fitur di akun Anda dibatasi"
 }

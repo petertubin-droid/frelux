@@ -52,7 +52,9 @@ export function ServerNotificationSync() {
       try {
         const { data, error } = await supabase
           .from("user_notifications")
-          .select("id, category, dedupe_key, title, body, href, read_at, created_at")
+          .select(
+            "id, category, dedupe_key, title, body, href, read_at, created_at",
+          )
           .eq("user_id", userId)
           .is("read_at", null)
           .order("created_at", { ascending: false })
@@ -114,9 +116,11 @@ export function ServerNotificationSync() {
           table: "user_notifications",
           filter: `user_id=eq.${userId}`,
         },
-        (payload: { new?: ServerNotificationRow }) => {
+        (payload: { new?: Record<string, unknown> }) => {
           if (cancelled || !payload?.new) return;
-          const item = toLocalNotification(payload.new);
+          const item = toLocalNotification(
+            payload.new as unknown as ServerNotificationRow,
+          );
           if (item) emitNotification(item);
         },
       )
@@ -133,31 +137,45 @@ export function ServerNotificationSync() {
       ).detail;
       if (!detail) return;
       const nowIso = new Date().toISOString();
+      // A Supabase query is lazy: it is only sent when something calls
+      // .then() on it. `void query` alone never reached the server, so a
+      // notice read or cleared here came back unread on the next visit.
+      const send = (query: PromiseLike<unknown>) => {
+        query.then(
+          () => undefined,
+          () => undefined,
+        );
+      };
       if (detail.type === "read" && detail.id.startsWith("srv:")) {
         const rowId = detail.id.slice(4);
-        void supabase
-          .from("user_notifications")
-          .update({ read_at: nowIso })
-          .eq("id", rowId)
-          .eq("user_id", userId);
+        send(
+          supabase
+            .from("user_notifications")
+            .update({ read_at: nowIso })
+            .eq("id", rowId)
+            .eq("user_id", userId),
+        );
       } else if (detail.type === "read_all") {
-        void supabase
-          .from("user_notifications")
-          .update({ read_at: nowIso })
-          .eq("user_id", userId)
-          .is("read_at", null);
+        send(
+          supabase
+            .from("user_notifications")
+            .update({ read_at: nowIso })
+            .eq("user_id", userId)
+            .is("read_at", null),
+        );
       } else if (detail.type === "dismiss" && detail.id.startsWith("srv:")) {
         const rowId = detail.id.slice(4);
-        void supabase
-          .from("user_notifications")
-          .delete()
-          .eq("id", rowId)
-          .eq("user_id", userId);
+        send(
+          supabase
+            .from("user_notifications")
+            .delete()
+            .eq("id", rowId)
+            .eq("user_id", userId),
+        );
       } else if (detail.type === "clear_all") {
-        void supabase
-          .from("user_notifications")
-          .delete()
-          .eq("user_id", userId);
+        send(
+          supabase.from("user_notifications").delete().eq("user_id", userId),
+        );
       }
     };
 

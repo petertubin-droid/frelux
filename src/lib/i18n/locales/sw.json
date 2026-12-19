@@ -3656,5 +3656,14 @@
   "Saved to your projects": "Imehifadhiwa kwenye miradi yako",
   "Saved on this device": "Imehifadhiwa kwenye kifaa hiki",
   "Estimate saved": "Makadirio yamehifadhiwa",
-  "New message": "Ujumbe mpya"
+  "New message": "Ujumbe mpya",
+  "Your plan is active": "Mpango wako unatumika",
+  "Your plan was renewed": "Mpango wako umesasishwa",
+  "Your plan has ended": "Mpango wako umekwisha",
+  "Credits added to your account": "Salio la mikopo limeongezwa kwenye akaunti yako",
+  "Credits removed from your account": "Salio la mikopo limeondolewa kwenye akaunti yako",
+  "You have used all your credits": "Umetumia salio lako lote la mikopo",
+  "Your account is temporarily paused": "Akaunti yako imesimamishwa kwa muda",
+  "Your account is active again": "Akaunti yako inatumika tena",
+  "Some features on your account are restricted": "Baadhi ya vipengele vya akaunti yako vimezuiwa"
 }

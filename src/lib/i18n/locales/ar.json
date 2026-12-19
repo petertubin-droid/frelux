@@ -3656,5 +3656,14 @@
   "Saved to your projects": "تم الحفظ في مشاريعك",
   "Saved on this device": "تم الحفظ على هذا الجهاز",
   "Estimate saved": "تم حفظ التقدير",
-  "New message": "رسالة جديدة"
+  "New message": "رسالة جديدة",
+  "Your plan is active": "خطتك مفعّلة",
+  "Your plan was renewed": "تم تجديد خطتك",
+  "Your plan has ended": "انتهت خطتك",
+  "Credits added to your account": "تمت إضافة رصيد إلى حسابك",
+  "Credits removed from your account": "تمت إزالة رصيد من حسابك",
+  "You have used all your credits": "لقد استخدمت كل رصيدك",
+  "Your account is temporarily paused": "حسابك موقوف مؤقتًا",
+  "Your account is active again": "حسابك نشط مرة أخرى",
+  "Some features on your account are restricted": "بعض الميزات في حسابك مقيّدة"
 }

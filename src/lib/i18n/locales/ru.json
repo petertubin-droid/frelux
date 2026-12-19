@@ -3656,5 +3656,14 @@
   "Saved to your projects": "Сохранено в ваших проектах",
   "Saved on this device": "Сохранено на этом устройстве",
   "Estimate saved": "Смета сохранена",
-  "New message": "Новое сообщение"
+  "New message": "Новое сообщение",
+  "Your plan is active": "Ваш тариф активен",
+  "Your plan was renewed": "Ваш тариф продлён",
+  "Your plan has ended": "Срок действия вашего тарифа истёк",
+  "Credits added to your account": "На ваш счёт зачислены кредиты",
+  "Credits removed from your account": "С вашего счёта списаны кредиты",
+  "You have used all your credits": "Вы израсходовали все кредиты",
+  "Your account is temporarily paused": "Ваш аккаунт временно приостановлен",
+  "Your account is active again": "Ваш аккаунт снова активен",
+  "Some features on your account are restricted": "Некоторые функции вашего аккаунта ограничены"
 }
