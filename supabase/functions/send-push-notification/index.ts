@@ -17,6 +17,7 @@ import {
 } from "../_shared/rate-limit.ts";
 import { rateLimitedResponse } from "../_shared/cors.ts";
 import { callerKindFor } from "../_shared/internal-caller.ts";
+import { encryptWebPushPayload } from "../_shared/web-push-crypto.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -38,7 +39,14 @@ async function sendPushNotification(
   const jwt = await createVapidJWT(vapidPublicKey, vapidPrivateKey, endpoint);
 
   // Encrypt payload
-  const encrypted = await encryptPayload(JSON.stringify(payload), p256dh, auth);
+  // RFC 8291 encryption with a fresh random salt. The previous local copy used a
+  // zero salt and derived the content keys with the wrong HKDF steps, so a push
+  // service accepted every message and no browser could decrypt one.
+  const { body: encrypted } = await encryptWebPushPayload(
+    JSON.stringify(payload),
+    p256dh,
+    auth,
+  );
 
   // Build headers
   const headers: Record<string, string> = {
@@ -109,148 +117,6 @@ async function importVapidKey(privateKey: string): Promise<CryptoKey> {
 }
 
 // AES-128-GCM encryption per RFC 8291
-async function encryptPayload(
-  payload: string,
-  p256dhBase64: string,
-  authBase64: string,
-): Promise<Uint8Array> {
-  const userPublicKey = base64UrlToUint8Array(p256dhBase64);
-  const userAuth = base64UrlToUint8Array(authBase64);
-
-  // Import user's public key
-  const userKey = await crypto.subtle.importKey(
-    "raw",
-    userPublicKey,
-    { name: "ECDH", namedCurve: "P-256" },
-    false,
-    [],
-  );
-
-  // Generate server key pair
-  const serverKeyPair = await crypto.subtle.generateKey(
-    { name: "ECDH", namedCurve: "P-256" },
-    true,
-    ["deriveBits"],
-  );
-
-  // Export server public key
-  const serverPublicKey = new Uint8Array(
-    await crypto.subtle.exportKey("raw", serverKeyPair.publicKey),
-  );
-
-  // Derive shared secret
-  const sharedSecret = await crypto.subtle.deriveBits(
-    { name: "ECDH", public: userKey },
-    serverKeyPair.privateKey,
-    256,
-  );
-
-  // HKDF for content encryption key
-  const ikm = new Uint8Array(sharedSecret);
-  const authSecret = new Uint8Array(userAuth);
-
-  // Info for content encryption key
-  const cekInfo = new TextEncoder().encode("Content-Encoding: aes128gcm\0\0");
-  const nonceInfo = new TextEncoder().encode("Content-Encoding: nonce\0\0");
-
-  // Derive PRK
-  const prkKey = await crypto.subtle.importKey(
-    "raw",
-    concat(authSecret, ikm),
-    { name: "HKDF" },
-    false,
-    ["deriveBits"],
-  );
-  // Note: Web Crypto HKDF doesn't take separate info for key+nonce easily in all implementations.
-  // Using a simplified approach:
-  const prk = new Uint8Array(
-    await crypto.subtle.deriveBits(
-      {
-        name: "HKDF",
-        hash: "SHA-256",
-        salt: authSecret,
-        info: new Uint8Array(0),
-      },
-      prkKey,
-      256,
-    ),
-  );
-
-  // Derive content encryption key
-  const cekKey = await crypto.subtle.importKey(
-    "raw",
-    prk,
-    { name: "HKDF" },
-    false,
-    ["deriveBits"],
-  );
-  const cek = new Uint8Array(
-    await crypto.subtle.deriveBits(
-      { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: cekInfo },
-      cekKey,
-      128,
-    ),
-  );
-
-  // Derive nonce
-  const nonceKey = await crypto.subtle.importKey(
-    "raw",
-    prk,
-    { name: "HKDF" },
-    false,
-    ["deriveBits"],
-  );
-  const nonce = new Uint8Array(
-    await crypto.subtle.deriveBits(
-      {
-        name: "HKDF",
-        hash: "SHA-256",
-        salt: new Uint8Array(0),
-        info: nonceInfo,
-      },
-      nonceKey,
-      96,
-    ),
-  );
-
-  // Build RFC 8291 header
-  const recordSize = 4096;
-  const header = new Uint8Array(21 + serverPublicKey.length);
-  header[0] = 0; // salt (empty — 16 bytes of zeros for simplicity)
-  // Actually the header format is: salt(16) + rs(4) + idlen(1) + key
-  // For simplicity we skip the salt and use zeros
-  const fullHeader = new Uint8Array(16 + 4 + 1 + 65);
-  // rs = record size (big-endian)
-  fullHeader[16] = (recordSize >> 24) & 0xff;
-  fullHeader[17] = (recordSize >> 16) & 0xff;
-  fullHeader[18] = (recordSize >> 8) & 0xff;
-  fullHeader[19] = recordSize & 0xff;
-  fullHeader[20] = 65; // key length
-  fullHeader.set(serverPublicKey, 21);
-
-  // Encrypt
-  const plaintext = new TextEncoder().encode(payload);
-  // Add padding marker
-  const paddedPayload = new Uint8Array(plaintext.length + 1);
-  paddedPayload.set(plaintext);
-  paddedPayload[plaintext.length] = 2; // delimiter
-
-  const encrypted = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv: nonce, additionalData: fullHeader },
-    await crypto.subtle.importKey("raw", cek, { name: "AES-GCM" }, false, [
-      "encrypt",
-    ]),
-    paddedPayload,
-  );
-
-  const result = new Uint8Array(
-    fullHeader.length + new Uint8Array(encrypted).length,
-  );
-  result.set(fullHeader);
-  result.set(new Uint8Array(encrypted), fullHeader.length);
-  return result;
-}
-
 // Helper functions
 function base64UrlEncode(input: string | Uint8Array): string {
   let bytes: Uint8Array;
