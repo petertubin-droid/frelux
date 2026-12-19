@@ -205,8 +205,7 @@ export default function PopCeilingCostEstimator({
   useSeo(
     !embedded
       ? {
-          title:
-            "POP Ceiling Cost Calculator: Bags, Boards & Labour",
+          title: "POP Ceiling Cost Calculator: Bags, Boards & Labour",
           description:
             "Estimate the full cost of your POP ceiling project: materials and waste, with an optional labour section priced at your own rates.",
           canonicalPath: "/pop-ceiling-cost-estimator",
@@ -276,7 +275,8 @@ export default function PopCeilingCostEstimator({
   const openingInput = useRef(input);
   const resetInputs = () => {
     setInput(openingInput.current);
-    setUsingNgReference(false);
+    // The materials loaded for this market are unchanged by Start over, so a
+    // Nigerian-reference disclosure must stay while those materials are used.
     setSaveMsg("");
     setResult(null);
   };
