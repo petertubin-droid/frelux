@@ -118,6 +118,12 @@ const NUM_LABELS: Record<NumField, string> = {
   distribution_boards: "Distribution boards",
 };
 
+function labourAmount(v: string): number | null {
+  if (!v.trim()) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
 function fmtN(v: number | null): string {
   return v === null ? "N/A" : v.toLocaleString();
 }
@@ -152,6 +158,7 @@ export default function ElectricalEstimator() {
   // the catalogue the engine prices against.
   const resetInputs = () => {
     setBuildingType(DEFAULT_BUILDING_TYPE);
+    setCounts(DEFAULT_COUNTS);
     setRuns(DEFAULT_RUNS);
     setLabourMode("none");
     setLabourRate("");
@@ -317,12 +324,13 @@ export default function ElectricalEstimator() {
         : null,
       labour: {
         mode: labourMode,
+        // 0 is a real rate (labour given free); only a blank box is missing.
         per_point_rate:
-          labourMode === "per_point" ? Number(labourRate) || null : null,
-        lump_sum: labourMode === "lump_sum" ? Number(labourRate) || null : null,
+          labourMode === "per_point" ? labourAmount(labourRate) : null,
+        lump_sum: labourMode === "lump_sum" ? labourAmount(labourRate) : null,
       },
     };
-  }, [buildingType, counts, runs, labourMode, labourRate]);
+  }, [buildingType, counts, runs, labourMode, labourRate, isFeet]);
 
   const run = useCallback(() => {
     const res = calculateElectrical(input, calcRules, priceMap);
