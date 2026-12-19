@@ -368,7 +368,7 @@ export default function FoundationEstimator() {
     setSaving(true);
     setSaveState(null);
     try {
-      const ref = `FOUND-${Date.now()}}}}.toString(36).toUpperCase()}`;
+      const ref = `FOUND-${Date.now().toString(36).toUpperCase()}`;
       const { data: estimate, error } = await createEstimate({
         estimate_ref: ref,
         user_id: user?.id ?? null,

@@ -267,7 +267,7 @@ export default function GeneratorEstimator() {
     setSaving(true);
     setSaveState(null);
     try {
-      const ref = `GENPWR-${Date.now()}}}}}}.toString(36).toUpperCase()}`;
+      const ref = `GENPWR-${Date.now().toString(36).toUpperCase()}`;
       const { data: estimate, error } = await createEstimate({
         estimate_ref: ref,
         user_id: user?.id ?? null,

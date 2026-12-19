@@ -150,6 +150,10 @@ export default function DoorsWindowsEstimator() {
   >("none");
   const [labourRate, setLabourRate] = useState("");
   const [result, setResult] = useState<DoorsWindowsResult | null>(null);
+  // The labour mode the shown result was calculated with. The select can
+  // change afterwards; the summary, quote and save describe the result.
+  const [resultLabourMode, setResultLabourMode] =
+    useState<typeof labourMode>("none");
   const [saveState, setSaveState] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -253,12 +257,13 @@ export default function DoorsWindowsEstimator() {
   const run = useCallback(() => {
     const res = calculateDoorsWindows(input, rules, effectivePrices);
     setResult(res);
+    setResultLabourMode(labourMode);
     track("calculator_completed", {
       calculator: "doors_windows",
       incomplete: res.incomplete,
       lines: res.lines.length,
     });
-  }, [input, rules, priceMap]);
+  }, [input, rules, effectivePrices, labourMode]);
 
   // Printable professional quote, worldwide-currency formatted.
   const buildQuote = (): Parameters<typeof printQuote>[0] | null => {
@@ -299,7 +304,7 @@ export default function DoorsWindowsEstimator() {
         {
           label: "Labour",
           value:
-            labourMode === "none"
+            resultLabourMode === "none"
               ? "Not included"
               : formatCurrency(result.labour_total, currencySymbol),
         },
@@ -384,7 +389,7 @@ export default function DoorsWindowsEstimator() {
     setSaving(true);
     setSaveState(null);
     try {
-      const ref = `DOORWIN-${Date.now()}}}}}.toString(36).toUpperCase()}`;
+      const ref = `DOORWIN-${Date.now().toString(36).toUpperCase()}`;
       const { data: estimate, error } = await createEstimate({
         estimate_ref: ref,
         user_id: user?.id ?? null,
@@ -403,7 +408,7 @@ export default function DoorsWindowsEstimator() {
         total_material_cost: result.material_subtotal ?? 0,
         currency: currencyCode,
         labour_status:
-          labourMode === "none"
+          resultLabourMode === "none"
             ? "not_included"
             : result.labour_total > 0
               ? "included"
@@ -448,7 +453,7 @@ export default function DoorsWindowsEstimator() {
     } finally {
       setSaving(false);
     }
-  }, [result, saving, user, input, labourMode, currencyCode]);
+  }, [result, saving, user, input, resultLabourMode, currencyCode]);
 
   const numberInput = (
     label: string,
@@ -931,7 +936,7 @@ export default function DoorsWindowsEstimator() {
               <div className="rounded-lg border bg-card p-4">
                 <p className="text-sm text-muted-foreground">{t("Labour")}</p>
                 <p className="text-xl font-semibold">
-                  {labourMode === "none"
+                  {resultLabourMode === "none"
                     ? "Not included"
                     : formatCurrency(result.labour_total, currencySymbol)}
                 </p>

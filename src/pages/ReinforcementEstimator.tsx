@@ -346,7 +346,7 @@ export default function ReinforcementEstimator() {
     setSaving(true);
     setSaveState(null);
     try {
-      const ref = `REBAR-${Date.now()}}}.toString(36).toUpperCase()}`;
+      const ref = `REBAR-${Date.now().toString(36).toUpperCase()}`;
       const { data: estimate, error } = await createEstimate({
         estimate_ref: ref,
         user_id: user?.id ?? null,

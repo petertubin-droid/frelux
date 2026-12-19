@@ -360,7 +360,7 @@ export default function WaterproofingEstimator() {
     setSaving(true);
     setSaveState(null);
     try {
-      const ref = `WPROOF-${Date.now()}.toString(36).toUpperCase()}`;
+      const ref = `WPROOF-${Date.now().toString(36).toUpperCase()}`;
       const { data: estimate, error } = await createEstimate({
         estimate_ref: ref,
         user_id: user?.id ?? null,
