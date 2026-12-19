@@ -16,6 +16,13 @@ import { test, expect } from "@playwright/test";
  * stubbed to return the subscription shape a real one has. Everything else is
  * the shipped code path.
  */
+/** What the stubs above leave on window for the assertions to read. */
+type PushProbe = {
+  __pushPosts: unknown[];
+  __registered: string[];
+  __subscribedWith?: string;
+};
+
 const SITE_KEY =
   "BKn_85zQ-xkD_wk8fGYpL1QMVc0t4Pv0_9BvHFoqWZPzQhSauJScUhCt8AHQKcflf5d-iL2lOeriPfZ2iG6ZTLM";
 
@@ -130,15 +137,15 @@ test("Enable registers /sw-push.js and stores a usable subscription", async ({
   await enable.click();
 
   await expect
-    .poll(async () => page.evaluate(() => (window as any).__pushPosts.length), {
+    .poll(async () => page.evaluate(() => (window as unknown as PushProbe).__pushPosts.length), {
       timeout: 15000,
     })
     .toBeGreaterThan(0);
 
   const state = await page.evaluate(() => ({
-    posts: (window as any).__pushPosts,
-    registered: (window as any).__registered,
-    subscribedWith: (window as any).__subscribedWith,
+    posts: (window as unknown as PushProbe).__pushPosts,
+    registered: (window as unknown as PushProbe).__registered,
+    subscribedWith: (window as unknown as PushProbe).__subscribedWith,
   }));
 
   // 1. the worker with a push handler is the one registered
