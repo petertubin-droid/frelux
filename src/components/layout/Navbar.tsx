@@ -486,7 +486,7 @@ export default function Navbar() {
     <>
       <header
         className={classNames(
-          "neon-edge fixed top-0 z-40 w-full rounded-b-[26px] border-b transition-[background-color,border-color,box-shadow,border-radius] duration-300 lg:left-[var(--rail-w)] lg:w-[calc(100%-var(--rail-w))]",
+          "neon-edge fixed top-0 z-40 w-full rounded-b-[26px] border-b transition-[background-color,border-color,box-shadow,border-radius] duration-300 lg:left-[var(--rail-w)] lg:w-[calc(100%-var(--rail-w))] lg:rounded-none",
           scrolled
             ? "nav-glass border-border/40 shadow-[0_18px_44px_-34px_rgba(16,12,40,0.8)] dark:border-white/10"
             : "border-transparent bg-transparent backdrop-blur-none",
@@ -494,7 +494,7 @@ export default function Navbar() {
       >
         <nav
           ref={navRef}
-          className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:h-16 lg:justify-end lg:px-6"
+          className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:h-16 lg:max-w-none lg:gap-4 lg:px-6"
         >
           {/* Logo and drawer trigger: below lg only. On desktop the rail
               carries the brand and every destination. */}
@@ -519,6 +519,40 @@ export default function Navbar() {
             >
               <Logo decorative />
             </Link>
+          </div>
+
+          {/* Desktop left side. With the rail open the brand lives at the top
+              of the rail, so this is a wide search field; with the rail folded
+              to icons the full wordmark returns here, so the site name is
+              always on screen. */}
+          <div className="hidden min-w-0 flex-1 items-center gap-4 lg:flex">
+            <Link
+              to="/"
+              aria-label="FRELUX home"
+              data-testid="header-brand-desktop"
+              className="hidden shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 [html[data-rail=collapsed]_&]:inline-flex"
+            >
+              <Logo decorative />
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                document.dispatchEvent(
+                  new KeyboardEvent("keydown", { key: "k", metaKey: true }),
+                );
+              }}
+              aria-label="Search tools and pages"
+              data-testid="header-search-desktop"
+              className="group inline-flex h-10 w-full max-w-md items-center gap-2.5 rounded-xl border border-border/70 bg-background/70 px-3.5 text-left text-[13px] text-muted-foreground shadow-sm transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-white/10 dark:bg-white/[0.04]"
+            >
+              <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">
+                {t("Search calculators, prices and guides…")}
+              </span>
+              <kbd className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[11px] font-medium dark:border-white/10">
+                ⌘K
+              </kbd>
+            </button>
           </div>
 
           {/* Grouped dropdowns: tablet and below. On desktop the rail is the
@@ -689,27 +723,7 @@ export default function Navbar() {
           </div>
 
           {/* Right side: utility icons, account, and primary CTA */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Search (desktop only) */}
-            <Button
-              variant="ghost"
-              onClick={() => {
-                const e = new KeyboardEvent("keydown", {
-                  key: "k",
-                  metaKey: true,
-                });
-                document.dispatchEvent(e);
-              }}
-              className="hidden items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-border hover:text-muted-foreground xl:flex dark:border-white/10 dark:hover:border-white/20 dark:text-muted-foreground"
-              aria-label="Open command palette"
-            >
-              <Search className="h-3.5 w-3.5" />
-              <span>Search</span>
-              <kbd className="rounded border border-border px-1 text-xs font-medium dark:border-white/10">
-                ⌘K
-              </kbd>
-            </Button>
-
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {/* Utility toggles, desktop only, and deferred: a phone never
                 renders them, so it should not download them either. */}
             <div className="hidden items-center gap-1 lg:flex">
@@ -746,7 +760,9 @@ export default function Navbar() {
             {/* What is waiting for this visitor: unread count and the list
                 behind it. Present at every breakpoint, because a phone is
                 where most people come back to. */}
-            <Suspense fallback={<div aria-hidden="true" className="h-10 w-10" />}>
+            <Suspense
+              fallback={<div aria-hidden="true" className="h-10 w-10" />}
+            >
               <NotificationBell />
             </Suspense>
 
@@ -770,7 +786,10 @@ export default function Navbar() {
                     src={profile.avatar_url}
                     alt="Your profile photo"
                     className="h-8 w-8 rounded-full object-cover ring-1 ring-border/50 dark:ring-white/15"
-                    onError={() => setAvatarError(true)} decoding="async" loading="lazy" />
+                    onError={() => setAvatarError(true)}
+                    decoding="async"
+                    loading="lazy"
+                  />
                 ) : user ? (
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary-deep text-[13px] font-bold text-primary-foreground">
                     {(profile?.full_name?.charAt(0) || (user.email ?? "?"))
@@ -804,7 +823,10 @@ export default function Navbar() {
                               src={profile.avatar_url}
                               alt="Your profile photo"
                               className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-white shadow-md dark:ring-white/15"
-                              onError={() => setAvatarError(true)} decoding="async" loading="lazy" />
+                              onError={() => setAvatarError(true)}
+                              decoding="async"
+                              loading="lazy"
+                            />
                           ) : (
                             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary-deep text-lg font-bold text-primary-foreground shadow-md">
                               {(
@@ -1526,7 +1548,10 @@ export default function Navbar() {
                               src={profile.avatar_url}
                               alt="Your profile photo"
                               className="h-full w-full object-cover"
-                              onError={() => setAvatarError(true)} decoding="async" loading="lazy" />
+                              onError={() => setAvatarError(true)}
+                              decoding="async"
+                              loading="lazy"
+                            />
                           )}
                         </span>
                         <div className="min-w-0 flex-1">

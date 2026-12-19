@@ -271,6 +271,37 @@ describe("AppRail", () => {
     expect(brand).toHaveAttribute("href", "/");
   });
 
+  it("shows the FRELUX logo artwork in the brand slot, not a letter", () => {
+    renderRail();
+    const brand = screen.getByRole("link", { name: "FRELUX home" });
+    const mark = brand.querySelector("img");
+    expect(mark).not.toBeNull();
+    expect(mark?.getAttribute("src")).toBe("/brand/frelux-mark.png");
+    expect(brand.textContent).toContain("FRELUX");
+    expect(brand.textContent?.trim()).not.toBe("F");
+  });
+
+  it("keeps the mark, without the wordmark, when collapsed", async () => {
+    renderRail();
+    fireEvent.click(screen.getByRole("button", { name: "Close navigation" }));
+    const brand = await screen.findByRole("link", { name: "FRELUX home" });
+    await waitFor(() =>
+      expect(brand.textContent ?? "").not.toContain("FRELUX"),
+    );
+    expect(
+      brand.querySelector('img[src="/brand/frelux-mark.png"]'),
+    ).not.toBeNull();
+  });
+
+  it("lists the workspaces on Home instead of an empty filter result", () => {
+    renderRail("/");
+    expect(screen.queryByText(/No tools match/)).toBeNull();
+    const directory = screen.getByTestId("rail-directory");
+    expect(
+      within(directory).getByRole("link", { name: /Construction Tools/ }),
+    ).toHaveAttribute("href", "/construction-tools");
+  });
+
   it("routes the settings button to the single drawer", () => {
     renderRail();
     const opened = vi.fn();

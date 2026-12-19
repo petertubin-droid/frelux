@@ -38,7 +38,7 @@ const desktopBlock = (css.match(
 
 const EXPANDED_PX = remToPx(
   // The value inside the >=1024 media query, i.e. the desktop width.
-  (desktopBlock.match(/--rail-w:\s*([\d.]+rem)/) ?? ["", "18rem"])[1],
+  (desktopBlock.match(/--rail-w:\s*([\d.]+rem)/) ?? ["", "19rem"])[1],
 );
 const COLLAPSED_PX = remToPx(
   (collapsedBlock.match(/--rail-w:\s*([\d.]+rem)/) ?? ["", "4.5rem"])[1],
@@ -55,9 +55,9 @@ describe("desktop rail geometry", () => {
   it("pins the rail's rendered width to the same variable the content uses", () => {
     // A mismatch here is the classic bug: content padded 15.5rem while the
     // rail draws 14rem, leaving a strip of page visible underneath it.
-    expect(railSource).toContain("w-[18rem]");
+    expect(railSource).toContain("w-[19rem]");
     expect(railSource).toContain("w-[4.5rem]");
-    expect(EXPANDED_PX).toBe(18 * 16);
+    expect(EXPANDED_PX).toBe(19 * 16);
     expect(COLLAPSED_PX).toBe(4.5 * 16);
   });
 
@@ -82,7 +82,7 @@ describe("desktop rail geometry", () => {
   it("leaves a readable content column at the narrowest desktop width", () => {
     const narrowestDesktop = 1024;
     const content = narrowestDesktop - EXPANDED_PX;
-    // 1024 - 248 = 776px. A calculator needs room for two columns; below
+    // 1024 - 304 = 720px. A calculator needs room for two columns; below
     // ~720px the rail would be doing the page a disservice.
     expect(content).toBeGreaterThanOrEqual(720);
   });
@@ -91,7 +91,7 @@ describe("desktop rail geometry", () => {
     // Rail 4.5rem of icons plus a column that fills the rest of the offset.
     const RAIL_PX = 4.5 * 16;
     const COLUMN_PX = EXPANDED_PX - RAIL_PX;
-    expect(COLUMN_PX).toBe(216);
+    expect(COLUMN_PX).toBe(232);
 
     // The column is a real layout column: it scrolls on its own and cannot
     // overflow the shell, which is what replaced the portalled flyout.
@@ -100,6 +100,6 @@ describe("desktop rail geometry", () => {
     expect(railSource).toContain("overflow-y-auto overscroll-contain");
     expect(railSource).not.toContain("createPortal");
     // Collapsed, the column is not rendered at all, so the offset matches.
-    expect(railSource).toContain('collapsed ? "w-[4.5rem]" : "w-[18rem]"');
+    expect(railSource).toContain('collapsed ? "w-[4.5rem]" : "w-[19rem]"');
   });
 });

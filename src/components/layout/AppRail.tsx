@@ -30,8 +30,7 @@ import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
 import { useMarket } from "@/lib/international";
 import { classNames } from "@/lib/utils";
-import { useSeasonalDecor } from "@/lib/seasonal/seasonal-store";
-import LogoAccessory from "@/components/seasonal/LogoAccessory";
+import Logo from "@/components/brand/Logo";
 
 /**
  * The persistent desktop navigation.
@@ -113,10 +112,12 @@ const WORKSPACE_ICONS: Record<string, typeof Home> = {
 /** Read the stored preference and apply it before the first paint. */
 function applyStoredRailState() {
   if (typeof document === "undefined") return;
-  let collapsed = true;
+  // Must agree with the component's own default below (expanded on a first
+  // visit), or the content jumps sideways when the lazy rail mounts.
+  let collapsed = false;
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    collapsed = stored === null ? true : stored === "1";
+    collapsed = stored === "1";
   } catch {
     // Storage disabled: the quiet default still applies.
   }
@@ -151,7 +152,6 @@ export default function AppRail({
   className?: string;
 }) {
   const { t } = useLanguage();
-  const seasonal = useSeasonalDecor();
   const location = useLocation();
   const { user, profile, paidStatus, isPaid } = useAuth();
   const { theme, toggle: toggleTheme } = useTheme();
@@ -343,549 +343,614 @@ export default function AppRail({
       className={classNames(
         // A glass surface with a hairline edge and a soft cast shadow, so the
         // rail reads as a raised pane rather than a flat strip of card colour.
-        "fixed left-0 top-0 z-40 hidden h-[100svh] lg:flex",
+        "fixed left-0 top-0 z-40 hidden h-[100svh] flex-col lg:flex",
         "border-r border-border/60 bg-gradient-to-b from-card via-card/98 to-card/95 backdrop-blur-xl",
         "shadow-[1px_0_0_0_hsl(var(--border)/0.5),18px_0_40px_-32px_rgba(2,6,23,0.55)]",
         "dark:border-white/10 dark:from-background dark:via-background/98 dark:to-background/95 dark:shadow-[1px_0_0_0_rgba(255,255,255,0.06),18px_0_40px_-32px_rgba(0,0,0,0.8)]",
         "transition-[width] duration-300 ease-[cubic-bezier(0.22,0.61,0.36,1)] motion-reduce:transition-none",
-        collapsed ? "w-[4.5rem]" : "w-[18rem]",
+        collapsed ? "w-[4.5rem]" : "w-[19rem]",
         className,
       )}
     >
-      {/* Column one: the workspaces, as icons on a persistent rail. */}
-      <div className="flex w-[4.5rem] shrink-0 flex-col border-r border-border/50 bg-gradient-to-b from-muted/25 via-transparent to-transparent dark:border-white/[0.08] dark:from-white/[0.03]">
-        <Link
-          to="/"
-          aria-label={`${siteConfig.shortName} home`}
-          className="flex h-16 shrink-0 items-center justify-center text-foreground"
-        >
-          <span className="relative flex h-9 w-9 items-center justify-center rounded-[13px] bg-gradient-to-br from-primary via-primary to-primary/75 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/25 ring-1 ring-inset ring-white/25 transition-transform duration-200 ease-out hover:scale-[1.04] motion-reduce:transition-none">
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-1.5 top-0 h-px rounded-full bg-white/40"
-            />
-            F
-            {seasonal.showLogoDecor && (
-              <LogoAccessory
-                accessory={seasonal.accessory}
-                edge={30}
-                animation={seasonal.animation}
-                speed={seasonal.speed}
-              />
-            )}
-          </span>
-        </Link>
+      {/* Brand bar. The real FRELUX mark and wordmark, the same lockup the
+          mobile header and footer use, rather than a lettered placeholder
+          tile. Collapsed it keeps the mark alone, centred on the icon rail. */}
+      <Link
+        to="/"
+        aria-label={`${siteConfig.shortName} home`}
+        data-testid="rail-brand"
+        className={classNames(
+          "flex h-16 shrink-0 items-center border-b border-border/50 transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/45 dark:border-white/[0.08] dark:hover:bg-white/[0.03]",
+          collapsed ? "justify-center px-1" : "px-4",
+        )}
+      >
+        <Logo
+          decorative
+          size="lg"
+          variant={collapsed ? "mark" : "full"}
+          className="min-w-0"
+        />
+      </Link>
 
-        <div className="px-2 pb-2">
-          <button
-            type="button"
-            onClick={() => setCollapsed((value) => !value)}
-            aria-expanded={!collapsed}
-            aria-label={
-              collapsed ? t("Open navigation") : t("Close navigation")
-            }
-            title={
-              collapsed
-                ? `${t("Open the section list")} (⌘B)`
-                : `${t("Close the section list")} (⌘B)`
-            }
-            className={classNames(railItem(false), "mx-auto")}
-          >
-            {collapsed ? (
-              <PanelLeftOpen
-                className="h-[20px] w-[20px]"
-                strokeWidth={1.7}
-                aria-hidden="true"
-              />
-            ) : (
-              <PanelLeftClose
-                className="h-[20px] w-[20px]"
-                strokeWidth={1.7}
-                aria-hidden="true"
-              />
-            )}
-          </button>
-        </div>
-
-        <nav
-          aria-label={t("Site sections")}
-          className="flex-1 overflow-y-auto overscroll-contain px-2 pb-2 pt-1 [scrollbar-width:none]"
-        >
-          {grouped.map(({ group, workspaces }) => (
-            <div
-              key={group.key}
-              className="mb-1 border-b border-border/40 pb-1 last:border-0 dark:border-white/5"
+      <div className="flex min-h-0 flex-1">
+        {/* Column one: the workspaces, as icons on a persistent rail. */}
+        <div className="flex w-[4.5rem] shrink-0 flex-col border-r border-border/50 bg-gradient-to-b from-muted/25 via-transparent to-transparent dark:border-white/[0.08] dark:from-white/[0.03]">
+          <div className="px-2 pb-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setCollapsed((value) => !value)}
+              aria-expanded={!collapsed}
+              aria-label={
+                collapsed ? t("Open navigation") : t("Close navigation")
+              }
+              title={
+                collapsed
+                  ? `${t("Open the section list")} (⌘B)`
+                  : `${t("Close the section list")} (⌘B)`
+              }
+              className={classNames(railItem(false), "mx-auto")}
             >
-              <ul className="space-y-1">
-                {workspaces.map((workspace) => {
-                  const Icon = WORKSPACE_ICONS[workspace.label] ?? Home;
-                  const active = isActive(workspace);
-                  return (
-                    <li key={workspace.label}>
-                      <Link
-                        to={workspace.path}
-                        aria-label={t(workspace.label)}
-                        aria-current={active ? "page" : undefined}
-                        title={t(workspace.label)}
-                        onClick={(event) => {
-                          if (!active || !collapsed) return;
-                          event.preventDefault();
-                          setCollapsed(false);
-                        }}
-                        className={railItem(active)}
-                      >
-                        <Icon
-                          className="h-[20px] w-[20px]"
-                          strokeWidth={1.7}
-                          aria-hidden="true"
-                        />
-                        {active && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute -left-2 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-full bg-primary shadow-[0_0_10px_hsl(var(--primary)/0.65)]"
-                          />
-                        )}
-                        {collapsed && <RailTip>{t(workspace.label)}</RailTip>}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </nav>
+              {collapsed ? (
+                <PanelLeftOpen
+                  className="h-[20px] w-[20px]"
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
+              ) : (
+                <PanelLeftClose
+                  className="h-[20px] w-[20px]"
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          </div>
 
-        {/* Utility dock: search, theme, display and account sit in one inset
+          <nav
+            aria-label={t("Site sections")}
+            className="flex-1 overflow-y-auto overscroll-contain px-2 pb-2 pt-1 [scrollbar-width:none]"
+          >
+            {grouped.map(({ group, workspaces }) => (
+              <div
+                key={group.key}
+                className="mb-1 border-b border-border/40 pb-1 last:border-0 dark:border-white/5"
+              >
+                <ul className="space-y-1">
+                  {workspaces.map((workspace) => {
+                    const Icon = WORKSPACE_ICONS[workspace.label] ?? Home;
+                    const active = isActive(workspace);
+                    return (
+                      <li key={workspace.label}>
+                        <Link
+                          to={workspace.path}
+                          aria-label={t(workspace.label)}
+                          aria-current={active ? "page" : undefined}
+                          title={t(workspace.label)}
+                          onClick={(event) => {
+                            if (!active || !collapsed) return;
+                            event.preventDefault();
+                            setCollapsed(false);
+                          }}
+                          className={railItem(active)}
+                        >
+                          <Icon
+                            className="h-[20px] w-[20px]"
+                            strokeWidth={1.7}
+                            aria-hidden="true"
+                          />
+                          {active && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute -left-2 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-full bg-primary shadow-[0_0_10px_hsl(var(--primary)/0.65)]"
+                            />
+                          )}
+                          {collapsed && <RailTip>{t(workspace.label)}</RailTip>}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </nav>
+
+          {/* Utility dock: search, theme, display and account sit in one inset
             well, so the workspace icons above read as navigation and these read
             as controls rather than one undifferentiated list. */}
-        <div className="shrink-0 p-2 pt-1">
-          <ul className="space-y-1 rounded-2xl border border-border/50 bg-gradient-to-b from-muted/40 to-muted/10 p-1.5 shadow-inner shadow-black/[0.03] dark:border-white/[0.08] dark:from-white/[0.05] dark:to-transparent">
-            {collapsed && (
+          <div className="shrink-0 p-2 pt-1">
+            <ul className="space-y-1 rounded-2xl border border-border/50 bg-gradient-to-b from-muted/40 to-muted/10 p-1.5 shadow-inner shadow-black/[0.03] dark:border-white/[0.08] dark:from-white/[0.05] dark:to-transparent">
+              {collapsed && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.dispatchEvent(new CustomEvent("frelux:open-menu"))
+                    }
+                    aria-label={`${t("Market and currency preferences")}: ${marketCode} ${market.currencyCode}`}
+                    title={`${marketCode} · ${market.currencySymbol} ${market.currencyCode}`}
+                    className={classNames(railItem(false), "text-[14px]")}
+                  >
+                    <span aria-hidden="true">{getCountryFlag(marketCode)}</span>
+                    <RailTip>
+                      {marketCode} · {market.currencySymbol}{" "}
+                      {market.currencyCode}
+                    </RailTip>
+                  </button>
+                </li>
+              )}
+              <li>
+                <button
+                  type="button"
+                  onClick={handleSearch}
+                  aria-label={t("Search")}
+                  title={t("Search")}
+                  className={railItem(false)}
+                >
+                  <Search
+                    className="h-[20px] w-[20px]"
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                  />
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={t("Toggle theme")}
+                  title={
+                    theme === "dark"
+                      ? t("Switch to light mode")
+                      : t("Switch to dark mode")
+                  }
+                  className={railItem(false)}
+                >
+                  {theme === "dark" ? (
+                    <Sun
+                      className="h-[20px] w-[20px] text-amber-400"
+                      strokeWidth={1.7}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Moon
+                      className="h-[20px] w-[20px]"
+                      strokeWidth={1.7}
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              </li>
               <li>
                 <button
                   type="button"
                   onClick={() =>
                     window.dispatchEvent(new CustomEvent("frelux:open-menu"))
                   }
-                  aria-label={`${t("Market and currency preferences")}: ${marketCode} ${market.currencyCode}`}
-                  title={`${marketCode} · ${market.currencySymbol} ${market.currencyCode}`}
-                  className={classNames(railItem(false), "text-[14px]")}
+                  aria-label={t("Settings and display")}
+                  title={t("Settings and display")}
+                  className={railItem(false)}
                 >
-                  <span aria-hidden="true">{getCountryFlag(marketCode)}</span>
-                  <RailTip>
-                    {marketCode} · {market.currencySymbol} {market.currencyCode}
-                  </RailTip>
+                  <Settings2
+                    className="h-[20px] w-[20px]"
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                  />
                 </button>
               </li>
-            )}
-            <li>
-              <button
-                type="button"
-                onClick={handleSearch}
-                aria-label={t("Search")}
-                title={t("Search")}
-                className={railItem(false)}
-              >
-                <Search
-                  className="h-[20px] w-[20px]"
-                  strokeWidth={1.7}
-                  aria-hidden="true"
-                />
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={t("Toggle theme")}
-                title={
-                  theme === "dark"
-                    ? t("Switch to light mode")
-                    : t("Switch to dark mode")
-                }
-                className={railItem(false)}
-              >
-                {theme === "dark" ? (
-                  <Sun
-                    className="h-[20px] w-[20px] text-amber-400"
-                    strokeWidth={1.7}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Moon
-                    className="h-[20px] w-[20px]"
-                    strokeWidth={1.7}
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() =>
-                  window.dispatchEvent(new CustomEvent("frelux:open-menu"))
-                }
-                aria-label={t("Settings and display")}
-                title={t("Settings and display")}
-                className={railItem(false)}
-              >
-                <Settings2
-                  className="h-[20px] w-[20px]"
-                  strokeWidth={1.7}
-                  aria-hidden="true"
-                />
-              </button>
-            </li>
-            <li>
-              <Link
-                to={user ? "/profile" : "/signin"}
-                aria-label={t(user ? "Your account" : "Sign In")}
-                title={
-                  user ? profile?.full_name || t("Your account") : t("Sign In")
-                }
-                className={railItem(false)}
-              >
-                {user ? (
-                  <UserCircle
-                    className="h-[20px] w-[20px]"
-                    strokeWidth={1.7}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <LogIn
-                    className="h-[20px] w-[20px]"
-                    strokeWidth={1.7}
-                    aria-hidden="true"
-                  />
-                )}
-              </Link>
-            </li>
-          </ul>
+              <li>
+                <Link
+                  to={user ? "/profile" : "/signin"}
+                  aria-label={t(user ? "Your account" : "Sign In")}
+                  title={
+                    user
+                      ? profile?.full_name || t("Your account")
+                      : t("Sign In")
+                  }
+                  className={railItem(false)}
+                >
+                  {user ? (
+                    <UserCircle
+                      className="h-[20px] w-[20px]"
+                      strokeWidth={1.7}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <LogIn
+                      className="h-[20px] w-[20px]"
+                      strokeWidth={1.7}
+                      aria-hidden="true"
+                    />
+                  )}
+                </Link>
+              </li>
+            </ul>
+          </div>
         </div>
-      </div>
 
-      {/* Column two: the current workspace's destinations, inline and scrollable. */}
-      {!collapsed && (
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border/50 bg-gradient-to-b from-muted/20 to-transparent px-4 dark:border-white/[0.08]">
-            <div className="min-w-0">
-              <p className="truncate text-[13px] font-semibold tracking-tight text-foreground">
-                {t(activeWorkspace.label)}
-              </p>
-              <p className="mt-1 inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                <span
+        {/* Column two: the current workspace's destinations, inline and scrollable. */}
+        {!collapsed && (
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border/50 bg-gradient-to-b from-muted/20 to-transparent px-4 dark:border-white/[0.08]">
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-semibold tracking-tight text-foreground">
+                  {t(activeWorkspace.label)}
+                </p>
+                <p className="mt-1 inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <span
+                    aria-hidden="true"
+                    className="h-1 w-1 rounded-full bg-primary/60"
+                  />
+                  {activeSections.length === 0
+                    ? t("Start here")
+                    : `${activeSections.reduce(
+                        (total, section) => total + section.children.length,
+                        0,
+                      )} ${t("pages")}`}
+                </p>
+              </div>
+              <Link
+                to={activeWorkspace.path}
+                className="shrink-0 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary shadow-sm transition-all duration-200 hover:border-primary/40 hover:bg-primary/15 hover:shadow motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45"
+              >
+                {t("Open")}
+              </Link>
+            </div>
+
+            <div className="border-b border-border/40 px-3 py-2 dark:border-white/5">
+              <div className="relative flex items-center">
+                <Search
+                  className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted-foreground"
                   aria-hidden="true"
-                  className="h-1 w-1 rounded-full bg-primary/60"
                 />
-                {activeSections.reduce(
-                  (total, section) => total + section.children.length,
-                  0,
-                )}{" "}
-                {t("pages")}
-              </p>
+                <input
+                  ref={filterInputRef}
+                  value={filterQuery}
+                  onChange={(event) => setFilterQuery(event.target.value)}
+                  placeholder={`${t("Filter")} ${t(activeWorkspace.label)}...`}
+                  aria-label={`${t("Filter")} ${t(activeWorkspace.label)}`}
+                  className="h-8 w-full rounded-xl border border-border/50 bg-background/60 pl-8 pr-7 text-xs text-foreground shadow-inner shadow-black/[0.02] transition-colors placeholder:text-muted-foreground focus:border-primary/50 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/[0.08] dark:bg-white/[0.04]"
+                />
+                {filterQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilterQuery("");
+                      filterInputRef.current?.focus();
+                    }}
+                    aria-label={t("Clear filter")}
+                    className="absolute right-2 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
-            <Link
-              to={activeWorkspace.path}
-              className="shrink-0 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary shadow-sm transition-all duration-200 hover:border-primary/40 hover:bg-primary/15 hover:shadow motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45"
+
+            <nav
+              aria-label={t(activeWorkspace.label)}
+              className="flex-1 overflow-y-auto overscroll-contain px-2 py-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"
             >
-              {t("Open")}
-            </Link>
-          </div>
-
-          <div className="border-b border-border/40 px-3 py-2 dark:border-white/5">
-            <div className="relative flex items-center">
-              <Search
-                className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <input
-                ref={filterInputRef}
-                value={filterQuery}
-                onChange={(event) => setFilterQuery(event.target.value)}
-                placeholder={`${t("Filter")} ${t(activeWorkspace.label)}...`}
-                aria-label={`${t("Filter")} ${t(activeWorkspace.label)}`}
-                className="h-8 w-full rounded-xl border border-border/50 bg-background/60 pl-8 pr-7 text-xs text-foreground shadow-inner shadow-black/[0.02] transition-colors placeholder:text-muted-foreground focus:border-primary/50 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-white/[0.08] dark:bg-white/[0.04]"
-              />
-              {filterQuery && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilterQuery("");
-                    filterInputRef.current?.focus();
-                  }}
-                  aria-label={t("Clear filter")}
-                  className="absolute right-2 text-muted-foreground hover:text-foreground"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          <nav
-            aria-label={t(activeWorkspace.label)}
-            className="flex-1 overflow-y-auto overscroll-contain px-2 py-2 [scrollbar-gutter:stable] [scrollbar-width:thin]"
-          >
-            {!filterQuery && recentItems.length > 0 && (
-              <div className="mb-2 border-b border-border/40 pb-2 dark:border-white/5">
-                <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  {t("Recent")}
-                </p>
-                <ul className="space-y-0.5">
-                  {recentItems.map((child) => (
-                    <li key={`recent-${child.path}`}>
-                      <NavLink
-                        to={child.path}
-                        className={({ isActive: active }) =>
-                          classNames(
-                            "block rounded-lg border-l-2 py-1.5 pl-2.5 pr-2 text-[13px] transition-all duration-150 motion-reduce:transition-none",
-                            active
-                              ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]"
-                              : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground",
-                          )
-                        }
-                      >
-                        <span className="block truncate">{t(child.label)}</span>
-                      </NavLink>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {!filterQuery && pinnedItems.length > 0 && (
-              <div className="mb-2 border-b border-border/40 pb-2 dark:border-white/5">
-                <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
-                  <Pin className="h-3 w-3 fill-primary/30" />
-                  {t("Pinned")}
-                </p>
-                <ul className="space-y-0.5">
-                  {pinnedItems.map((child) => (
-                    <li
-                      key={`pin-${child.path}`}
-                      className="group/item flex items-center gap-1"
-                    >
-                      <NavLink
-                        to={child.path}
-                        className={({ isActive: active }) =>
-                          classNames(
-                            "min-w-0 flex-1 rounded-lg border-l-2 py-1.5 pl-2.5 pr-1 text-[13px] transition-all duration-150 motion-reduce:transition-none",
-                            active
-                              ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]"
-                              : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground",
-                          )
-                        }
-                      >
-                        <span className="block truncate">{t(child.label)}</span>
-                      </NavLink>
-                      <button
-                        type="button"
-                        onClick={() => togglePin(child.path)}
-                        aria-label={`${t("Unpin tool")}: ${t(child.label)}`}
-                        title={t("Unpin tool")}
-                        className="rounded p-1 text-primary"
-                      >
-                        <Pin className="h-3 w-3 fill-current" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {filteredSections.length === 0 ? (
-              <div className="px-3 py-8 text-center">
-                <p className="text-xs text-muted-foreground">
-                  {t("No tools match")} &ldquo;{filterQuery}&rdquo;
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setFilterQuery("")}
-                  className="mt-2 text-[11px] font-semibold text-primary hover:underline"
-                >
-                  {t("Clear filter")}
-                </button>
-              </div>
-            ) : (
-              filteredSections.map((section) => {
-                // Filtering opens everything it matched: a search that hides its
-                // own results behind a fold is worse than no search.
-                const filtered = filterQuery.trim().length > 0;
-                const open = filtered
-                  ? true
-                  : openSectionKeys.includes(section.key)
-                    ? true
-                    : foldedSectionKeys.includes(section.key)
-                      ? false
-                      : section.key === activeSectionKey;
-                const panelId = `rail-section-${section.key.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
-                return (
-                  <div key={section.key} className="pb-1 last:pb-0">
-                    <button
-                      type="button"
-                      aria-expanded={open}
-                      aria-controls={panelId}
-                      onClick={() => toggleSection(section.key, open)}
-                      className="group/section flex w-full items-center gap-2 rounded-lg px-2.5 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45"
-                    >
-                      <ChevronRight
-                        aria-hidden="true"
-                        className={classNames(
-                          "h-3 w-3 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
-                          open && "rotate-90",
-                        )}
-                      />
-                      <span className="truncate">{t(section.label)}</span>
-                      <span className="shrink-0 rounded-full bg-muted/70 px-1.5 py-px text-[9px] font-semibold tabular-nums text-muted-foreground dark:bg-white/[0.06]">
-                        {section.children.length}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="h-px flex-1 bg-gradient-to-r from-border/70 to-transparent dark:from-white/10"
-                      />
-                    </button>
-                    <ul id={panelId} hidden={!open} className="space-y-0.5">
-                      {section.children.map((child) => {
-                        const isPinned = pinnedPaths.includes(child.path);
-                        return (
-                          <li
-                            key={child.path}
-                            className="group/item flex items-center gap-1"
+              {!filterQuery && recentItems.length > 0 && (
+                <div className="mb-2 border-b border-border/40 pb-2 dark:border-white/5">
+                  <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                    {t("Recent")}
+                  </p>
+                  <ul className="space-y-0.5">
+                    {recentItems.map((child) => (
+                      <li key={`recent-${child.path}`}>
+                        <NavLink
+                          to={child.path}
+                          className={({ isActive: active }) =>
+                            classNames(
+                              "block rounded-lg border-l-2 py-1.5 pl-2.5 pr-2 text-[13px] transition-all duration-150 motion-reduce:transition-none",
+                              active
+                                ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]"
+                                : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground",
+                            )
+                          }
+                        >
+                          <span
+                            title={t(child.label)}
+                            className="line-clamp-2 block"
                           >
-                            <NavLink
-                              to={child.path}
-                              className={({ isActive: childActive }) =>
-                                classNames(
-                                  "min-w-0 flex-1 rounded-lg border-l-2 py-1.5 pl-2.5 pr-1 transition-all duration-150 motion-reduce:transition-none",
-                                  childActive
-                                    ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]"
-                                    : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/[0.06]",
-                                )
-                              }
+                            {t(child.label)}
+                          </span>
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {!filterQuery && pinnedItems.length > 0 && (
+                <div className="mb-2 border-b border-border/40 pb-2 dark:border-white/5">
+                  <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
+                    <Pin className="h-3 w-3 fill-primary/30" />
+                    {t("Pinned")}
+                  </p>
+                  <ul className="space-y-0.5">
+                    {pinnedItems.map((child) => (
+                      <li
+                        key={`pin-${child.path}`}
+                        className="group/item flex items-center gap-1"
+                      >
+                        <NavLink
+                          to={child.path}
+                          className={({ isActive: active }) =>
+                            classNames(
+                              "min-w-0 flex-1 rounded-lg border-l-2 py-1.5 pl-2.5 pr-1 text-[13px] transition-all duration-150 motion-reduce:transition-none",
+                              active
+                                ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]"
+                                : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground",
+                            )
+                          }
+                        >
+                          <span
+                            title={t(child.label)}
+                            className="line-clamp-2 block"
+                          >
+                            {t(child.label)}
+                          </span>
+                        </NavLink>
+                        <button
+                          type="button"
+                          onClick={() => togglePin(child.path)}
+                          aria-label={`${t("Unpin tool")}: ${t(child.label)}`}
+                          title={t("Unpin tool")}
+                          className="rounded p-1 text-primary"
+                        >
+                          <Pin className="h-3 w-3 fill-current" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {activeSections.length === 0 ? (
+                // A workspace with no sub-pages (Home) used to print "No tools
+                // match" with an empty quote. It shows the directory instead:
+                // every workspace, with how many pages each one holds.
+                <div data-testid="rail-directory">
+                  <p className="px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                    {t("Browse FRELUX")}
+                  </p>
+                  <ul className="space-y-0.5">
+                    {navWorkspaces
+                      .filter(
+                        (workspace) =>
+                          workspace.label !== activeWorkspace.label &&
+                          (!filterQuery.trim() ||
+                            workspace.label
+                              .toLowerCase()
+                              .includes(filterQuery.trim().toLowerCase())),
+                      )
+                      .map((workspace) => {
+                        const Icon = WORKSPACE_ICONS[workspace.label] ?? Home;
+                        const count = workspace.children?.length ?? 0;
+                        return (
+                          <li key={`dir-${workspace.label}`}>
+                            <Link
+                              to={workspace.path}
+                              className="group/dir flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45 dark:hover:bg-white/[0.06]"
                             >
-                              <span className="block truncate text-[13px] font-medium leading-snug">
-                                {t(child.label)}
-                              </span>
-                            </NavLink>
-                            <button
-                              type="button"
-                              onClick={() => togglePin(child.path)}
-                              aria-label={`${t(isPinned ? "Unpin tool" : "Pin tool")}: ${t(child.label)}`}
-                              title={t(isPinned ? "Unpin tool" : "Pin tool")}
-                              className={classNames(
-                                "shrink-0 rounded p-1 text-muted-foreground transition-opacity hover:text-primary",
-                                isPinned
-                                  ? "text-primary opacity-100"
-                                  : "opacity-0 group-hover/item:opacity-100 focus:opacity-100",
-                              )}
-                            >
-                              <Pin
-                                className={classNames(
-                                  "h-3 w-3",
-                                  isPinned && "fill-current",
-                                )}
+                              <Icon
+                                className="h-4 w-4 shrink-0 text-muted-foreground/80 group-hover/dir:text-primary"
+                                strokeWidth={1.7}
+                                aria-hidden="true"
                               />
-                            </button>
+                              <span className="min-w-0 flex-1 truncate">
+                                {t(workspace.label)}
+                              </span>
+                              {count > 0 && (
+                                <span className="shrink-0 rounded-full bg-muted/70 px-1.5 py-px text-[10px] font-semibold tabular-nums text-muted-foreground dark:bg-white/[0.06]">
+                                  {count}
+                                </span>
+                              )}
+                            </Link>
                           </li>
                         );
                       })}
-                    </ul>
-                  </div>
-                );
-              })
-            )}
+                  </ul>
+                </div>
+              ) : filteredSections.length === 0 ? (
+                <div className="px-3 py-8 text-center">
+                  <p className="text-xs text-muted-foreground">
+                    {t("No tools match")} &ldquo;{filterQuery}&rdquo;
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setFilterQuery("")}
+                    className="mt-2 text-[11px] font-semibold text-primary hover:underline"
+                  >
+                    {t("Clear filter")}
+                  </button>
+                </div>
+              ) : (
+                filteredSections.map((section) => {
+                  // Filtering opens everything it matched: a search that hides its
+                  // own results behind a fold is worse than no search.
+                  const filtered = filterQuery.trim().length > 0;
+                  const open = filtered
+                    ? true
+                    : openSectionKeys.includes(section.key)
+                      ? true
+                      : foldedSectionKeys.includes(section.key)
+                        ? false
+                        : section.key === activeSectionKey;
+                  const panelId = `rail-section-${section.key.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+                  return (
+                    <div key={section.key} className="pb-1 last:pb-0">
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-controls={panelId}
+                        onClick={() => toggleSection(section.key, open)}
+                        title={t(section.label)}
+                        className="group/section flex w-full items-center gap-2 rounded-lg px-2.5 pb-1.5 pt-2 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45"
+                      >
+                        <ChevronRight
+                          aria-hidden="true"
+                          className={classNames(
+                            "h-3 w-3 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
+                            open && "rotate-90",
+                          )}
+                        />
+                        <span className="min-w-0 truncate">
+                          {t(section.label)}
+                        </span>
+                        <span className="shrink-0 rounded-full bg-muted/70 px-1.5 py-px text-[9px] font-semibold tabular-nums text-muted-foreground dark:bg-white/[0.06]">
+                          {section.children.length}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="h-px flex-1 bg-gradient-to-r from-border/70 to-transparent dark:from-white/10"
+                        />
+                      </button>
+                      <ul id={panelId} hidden={!open} className="space-y-0.5">
+                        {section.children.map((child) => {
+                          const isPinned = pinnedPaths.includes(child.path);
+                          return (
+                            <li
+                              key={child.path}
+                              className="group/item flex items-center gap-1"
+                            >
+                              <NavLink
+                                to={child.path}
+                                className={({ isActive: childActive }) =>
+                                  classNames(
+                                    "min-w-0 flex-1 rounded-lg border-l-2 py-1.5 pl-2.5 pr-1 transition-all duration-150 motion-reduce:transition-none",
+                                    childActive
+                                      ? "border-primary bg-gradient-to-r from-primary/12 to-transparent font-medium text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.12)]"
+                                      : "border-transparent text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/[0.06]",
+                                  )
+                                }
+                              >
+                                <span
+                                  title={t(child.label)}
+                                  className="line-clamp-2 block text-[13px] font-medium leading-snug"
+                                >
+                                  {t(child.label)}
+                                </span>
+                              </NavLink>
+                              <button
+                                type="button"
+                                onClick={() => togglePin(child.path)}
+                                aria-label={`${t(isPinned ? "Unpin tool" : "Pin tool")}: ${t(child.label)}`}
+                                title={t(isPinned ? "Unpin tool" : "Pin tool")}
+                                className={classNames(
+                                  "shrink-0 rounded p-1 text-muted-foreground transition-opacity hover:text-primary",
+                                  isPinned
+                                    ? "text-primary opacity-100"
+                                    : "opacity-0 group-hover/item:opacity-100 focus:opacity-100",
+                                )}
+                              >
+                                <Pin
+                                  className={classNames(
+                                    "h-3 w-3",
+                                    isPinned && "fill-current",
+                                  )}
+                                />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  );
+                })
+              )}
 
-            {variant === "app" && (
-              <div className="mt-1 border-t border-border/60 pt-2 dark:border-white/10">
-                <ul className="space-y-0.5">
-                  <li>
-                    <NavLink
-                      to="/dashboard"
-                      className={({ isActive: linkActive }) =>
-                        classNames(
-                          "flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-all duration-150 motion-reduce:transition-none",
-                          linkActive
-                            ? "bg-gradient-to-r from-primary/15 to-transparent text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.15)]"
-                            : "text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/[0.06]",
-                        )
-                      }
-                    >
-                      <TrendingUp
-                        className="h-4 w-4 shrink-0"
-                        strokeWidth={1.7}
-                        aria-hidden="true"
-                      />
-                      {t("Dashboard")}
-                    </NavLink>
-                  </li>
-                  {isAdmin && (
+              {variant === "app" && (
+                <div className="mt-1 border-t border-border/60 pt-2 dark:border-white/10">
+                  <ul className="space-y-0.5">
                     <li>
                       <NavLink
-                        to="/admin"
+                        to="/dashboard"
                         className={({ isActive: linkActive }) =>
                           classNames(
-                            "flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors",
+                            "flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-all duration-150 motion-reduce:transition-none",
                             linkActive
-                              ? "bg-primary/10 text-primary"
-                              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/5",
+                              ? "bg-gradient-to-r from-primary/15 to-transparent text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.15)]"
+                              : "text-muted-foreground hover:translate-x-0.5 hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/[0.06]",
                           )
                         }
                       >
-                        <Shield
+                        <TrendingUp
                           className="h-4 w-4 shrink-0"
                           strokeWidth={1.7}
                           aria-hidden="true"
                         />
-                        {t("Admin")}
+                        {t("Dashboard")}
                       </NavLink>
                     </li>
-                  )}
-                </ul>
-              </div>
-            )}
-          </nav>
+                    {isAdmin && (
+                      <li>
+                        <NavLink
+                          to="/admin"
+                          className={({ isActive: linkActive }) =>
+                            classNames(
+                              "flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors",
+                              linkActive
+                                ? "bg-primary/10 text-primary"
+                                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/5",
+                            )
+                          }
+                        >
+                          <Shield
+                            className="h-4 w-4 shrink-0"
+                            strokeWidth={1.7}
+                            aria-hidden="true"
+                          />
+                          {t("Admin")}
+                        </NavLink>
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              )}
+            </nav>
 
-          <div className="shrink-0 border-t border-border/60 px-3 py-2 dark:border-white/10">
-            <div className="flex items-center justify-between gap-1">
-              <button
-                type="button"
-                onClick={() =>
-                  window.dispatchEvent(new CustomEvent("frelux:open-menu"))
-                }
-                aria-label={t("Market and currency preferences")}
-                title={t("Market and currency preferences")}
-                className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <span aria-hidden="true">{getCountryFlag(marketCode)}</span>
-                <span className="font-semibold text-foreground">
-                  {marketCode}
-                </span>
-                <span className="text-[10px]">· {market.currencySymbol}</span>
-              </button>
-              <div className="flex items-center gap-1.5">
-                {isAdmin ? (
-                  <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
-                    Admin
+            <div className="shrink-0 border-t border-border/60 px-3 py-2 dark:border-white/10">
+              <div className="flex items-center justify-between gap-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    window.dispatchEvent(new CustomEvent("frelux:open-menu"))
+                  }
+                  aria-label={t("Market and currency preferences")}
+                  title={t("Market and currency preferences")}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <span aria-hidden="true">{getCountryFlag(marketCode)}</span>
+                  <span className="font-semibold text-foreground">
+                    {marketCode}
                   </span>
-                ) : isPaid ? (
-                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-500">
-                    {paidStatus?.plan || "Pro"}
+                  <span className="text-[10px]">
+                    · {market.currencySymbol} {market.currencyCode}
                   </span>
-                ) : (
-                  <Link
-                    to="/pricing"
-                    className="rounded bg-muted px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground hover:text-foreground"
-                  >
-                    Free
-                  </Link>
-                )}
-                <span className="text-[10px] font-medium text-muted-foreground">
-                  {t("FRELUX")} · {t("Smart Calc")}
-                </span>
+                </button>
+                <div className="flex items-center gap-1.5">
+                  {isAdmin ? (
+                    <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
+                      Admin
+                    </span>
+                  ) : isPaid ? (
+                    <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-500">
+                      {paidStatus?.plan || "Pro"}
+                    </span>
+                  ) : (
+                    <Link
+                      to="/pricing"
+                      className="rounded bg-muted px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground hover:text-foreground"
+                    >
+                      Free
+                    </Link>
+                  )}
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </aside>
   );
 }

@@ -1,8 +1,13 @@
 <!doctype html>
-<html lang="en" data-rail="collapsed">
+<html lang="en">
   <head>
     <!-- Charset must sit in the first 1024 bytes or browsers ignore it. -->
     <meta charset="UTF-8" />
+    <!-- Desktop rail: expanded unless the visitor collapsed it. Set before paint
+         so the page is offset correctly on the first frame. -->
+    <script>
+      (function(){try{if(localStorage.getItem('frelux.rail.collapsed')==='1'){document.documentElement.setAttribute('data-rail','collapsed');}}catch(e){}})();
+    </script>
     <!-- Theme detection: must run before paint to prevent FOUC -->
     <script>
       (function(){var t=localStorage.getItem('theme');if(!t){t='light';}if(t==='dark'){document.documentElement.classList.add('dark');}})();
