@@ -139,6 +139,11 @@ const newOpening = (over: Partial<BlindOpening> = {}): BlindOpening => ({
 
 export default function WindowBlindsEstimator() {
   const resetInputs = () => {
+    // Back to the page as it opened: Nigeria in feet, nothing typed. Leaving
+    // the market or a typed extra behind meant a "reset" page could still be
+    // pricing in another market or carrying a quoted motor price.
+    setMarket("NG");
+    setExtras({});
     setUnit("ft");
     setGrade("standard");
     setInstall(true);
@@ -856,7 +861,7 @@ export default function WindowBlindsEstimator() {
                       ],
                       lineItems: result.rows.map((row) => ({
                         description: row.label,
-                        quantity: `${row.quantity} × ${row.cassette ?? row.typeLabel}`,
+                        quantity: `${row.quantity} × ${row.typeLabel}${row.cassette ? " with cassette" : ""}`,
                         amount:
                           row.blindsTotal === null
                             ? null
