@@ -88,6 +88,7 @@ import {
   Activity,
   ChevronDown,
   Receipt,
+  Snowflake,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { classNames } from "@/lib/utils";
@@ -537,6 +538,11 @@ export const navModules: NavModule[] = [
       { label: "Site Settings", to: "/admin/settings", icon: Settings },
       { label: "Currency & FX Rates", to: "/admin/currency", icon: Coins },
       { label: "Site Branding", to: "/admin/branding", icon: Palette },
+      {
+        label: "Seasonal Decorations",
+        to: "/admin/seasonal-decorations",
+        icon: Snowflake,
+      },
       { label: "Header Images", to: "/admin/header-images", icon: Image },
       { label: "Typography", to: "/admin/typography", icon: Type },
       {

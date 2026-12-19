@@ -380,6 +380,9 @@ const AdminRewardedAccess = lazy(
   () => import("@/pages/admin/AdminRewardedAccess"),
 );
 const AdminBranding = lazy(() => import("@/pages/admin/AdminBranding"));
+const AdminSeasonalDecor = lazy(
+  () => import("@/pages/admin/AdminSeasonalDecor"),
+);
 const AdminHeaderImages = lazy(() => import("@/pages/admin/AdminHeaderImages"));
 const AdminPdfBranding = lazy(() => import("@/pages/admin/AdminPdfBranding"));
 const AdminScreedingMaterials = lazy(
@@ -3019,6 +3022,10 @@ export default function App() {
                           element={<AdminRewardedAccess />}
                         />
                         <Route path="branding" element={<AdminBranding />} />
+                        <Route
+                          path="seasonal-decorations"
+                          element={<AdminSeasonalDecor />}
+                        />
                         <Route
                           path="header-images"
                           element={<AdminHeaderImages />}

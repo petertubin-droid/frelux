@@ -1,7 +1,14 @@
+import type { CSSProperties } from "react";
 import { siteConfig } from "@/config/site";
 import { classNames } from "@/lib/utils";
 import { useBranding } from "@/lib/branding";
 import { useTheme } from "@/lib/theme";
+import { useSeasonalDecor } from "@/lib/seasonal/seasonal-store";
+import {
+  SPEED_SECONDS,
+  type SeasonalDecorConfig,
+} from "@/lib/seasonal/seasonal-decor";
+import LogoAccessory from "@/components/seasonal/LogoAccessory";
 
 /**
  * Brand lockup.
@@ -58,6 +65,11 @@ interface LogoProps {
    * carries the label, so the name is not announced twice.
    */
   decorative?: boolean;
+  /**
+   * Render this seasonal look instead of the live one (admin preview). The
+   * live look comes from Admin > Seasonal Decorations.
+   */
+  seasonalPreview?: SeasonalDecorConfig;
 }
 
 /**
@@ -102,7 +114,9 @@ export default function Logo({
   light = false,
   size = "md",
   decorative = false,
+  seasonalPreview,
 }: LogoProps) {
+  const seasonal = useSeasonalDecor(seasonalPreview);
   const { branding } = useBranding();
   const { theme } = useTheme();
   const onDark = light || theme === "dark";
@@ -121,6 +135,17 @@ export default function Logo({
     !rawTagline || rawTagline === "Every Trade. Every Cost. One Platform."
       ? "Smart Calc"
       : rawTagline;
+  const showSeasonal = seasonal.showLogoDecor;
+  const descriptor =
+    showSeasonal && seasonal.greeting ? seasonal.greeting : tagline;
+  const wordmarkClass =
+    showSeasonal && seasonal.wordmark !== "none"
+      ? classNames(
+          "seasonal-wordmark",
+          `seasonal-wm-${seasonal.wordmark}`,
+          seasonal.animation === "shimmer" && "seasonal-wm-shimmer",
+        )
+      : undefined;
 
   return (
     <span
@@ -133,25 +158,38 @@ export default function Logo({
         className,
       )}
     >
-      {logoUrl ? (
-        <img
-          src={logoUrl}
-          alt="FRELUX"
-          aria-hidden="true"
-          width={token.edge}
-          height={token.edge}
-          decoding="async"
-          className="shrink-0 object-contain"
-          style={{ height: token.edge, width: "auto" }}
-          loading="lazy"
-        />
-      ) : (
-        <LogoMark
-          size={token.edge}
-          className="shrink-0"
-          variant={onDark ? "light" : "dark"}
-        />
-      )}
+      <span
+        className="relative inline-flex shrink-0"
+        data-seasonal={showSeasonal ? seasonal.config.theme : undefined}
+      >
+        {logoUrl ? (
+          <img
+            src={logoUrl}
+            alt="FRELUX"
+            aria-hidden="true"
+            width={token.edge}
+            height={token.edge}
+            decoding="async"
+            className="shrink-0 object-contain"
+            style={{ height: token.edge, width: "auto" }}
+            loading="lazy"
+          />
+        ) : (
+          <LogoMark
+            size={token.edge}
+            className="shrink-0"
+            variant={onDark ? "light" : "dark"}
+          />
+        )}
+        {showSeasonal && (
+          <LogoAccessory
+            accessory={seasonal.accessory}
+            edge={token.edge}
+            animation={seasonal.animation}
+            speed={seasonal.speed}
+          />
+        )}
+      </span>
       {variant === "full" && (
         <span className="flex min-w-0 flex-col justify-center">
           <span
@@ -159,7 +197,16 @@ export default function Logo({
               "font-display font-bold tracking-[-0.02em]",
               onDark ? "text-white" : "text-brand-purple",
               token.name,
+              wordmarkClass,
+              onDark && wordmarkClass && "seasonal-on-dark",
             )}
+            style={
+              wordmarkClass
+                ? ({
+                    "--seasonal-speed": `${SPEED_SECONDS[seasonal.speed]}s`,
+                  } as CSSProperties)
+                : undefined
+            }
           >
             {shortName}
           </span>
@@ -169,9 +216,10 @@ export default function Logo({
               onDark ? "text-white/65" : "text-muted-foreground",
               token.descriptor,
               token.rule,
+              descriptor !== tagline && "max-w-[11rem] truncate",
             )}
           >
-            {tagline}
+            {descriptor}
           </span>
         </span>
       )}

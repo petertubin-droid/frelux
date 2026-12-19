@@ -5,6 +5,7 @@ import Logo from "@/components/brand/Logo";
 import { siteConfig } from "@/config/site";
 import { useMarket } from "@/lib/international/market-context";
 import { useLanguage } from "@/lib/i18n";
+import SeasonalDecorToggle from "@/components/seasonal/SeasonalDecorToggle";
 import { getMarketNavigationLabel } from "@/lib/globalization/construction-terminology";
 import {
   listTemplateMarkets,
@@ -255,6 +256,7 @@ export default function Footer() {
                   "Estimates are guidance only, not a guarantee of final cost or quantity.",
                 )}
               </p>
+              <SeasonalDecorToggle className="mt-2 text-white/70 hover:text-white" />
             </div>
 
             <nav

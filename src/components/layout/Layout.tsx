@@ -15,6 +15,7 @@ const AdSlot = lazy(() => import("@/components/ui/AdSlot"));
 import { LocalePrompt } from "@/components/ui/LocalePrompt";
 import { Wrench } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
+import SeasonalEffects from "@/components/seasonal/SeasonalEffects";
 const NoticeBanner = lazy(() => import("@/components/layout/NoticeBanner"));
 import { selectNotice, type NoticeToShow } from "@/config/site-notices";
 const ReleaseNoticeBanner = lazy(() =>
@@ -791,6 +792,9 @@ export default function Layout() {
         <AppRail variant="public" />
       </Suspense>
       <Navbar />
+      {/* Seasonal snow/confetti chosen in Admin > Seasonal Decorations. Renders
+          nothing unless a season is running, and never for reduced motion. */}
+      <SeasonalEffects />
       {/* Site-wide neon viewport frame: illuminates ALL screen edges,
           completing the header and bottom-nav edge lights. Decorative,
           pointer-events-disabled, sits under the chrome (z-25). */}
