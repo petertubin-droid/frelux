@@ -119,4 +119,35 @@ describe("BuildToRoofEstimator NG prices come from the price book", () => {
       { timeout: 4000 },
     );
   });
+
+  it("keeps a rate typed before the book arrives, still custom, and Standard puts the book back", async () => {
+    let arrive: (v: unknown) => void = () => {};
+    resolveBuildToRoofBookPrices.mockReturnValue(
+      new Promise((resolve) => {
+        arrive = resolve;
+      }),
+    );
+    openPrices();
+    const cementField = () =>
+      screen.getByLabelText(/^Cement per bag/i, {
+        selector: "input",
+      }) as HTMLInputElement;
+    await waitFor(() => expect(cementField()).toBeTruthy());
+    fireEvent.change(cementField(), { target: { value: "99999" } });
+    fireEvent.blur(cementField());
+    // The book lands after the visitor typed.
+    arrive({ prices: { cement_per_bag: 13000, block_per_piece: 850 }, missing: [] });
+    await waitFor(() => expect(screen.getByDisplayValue("850")).toBeTruthy(), {
+      timeout: 4000,
+    });
+    // The typed cement survives and the mode still says custom.
+    expect(cementField().value).toBe("99999");
+    expect(
+      screen.getByTestId("btr-rates-custom").getAttribute("aria-pressed"),
+    ).toBe("true");
+    // Country Standard Rates returns the book's cement, not the typed one.
+    fireEvent.click(screen.getByTestId("btr-rates-standard"));
+    await waitFor(() => expect(cementField().value).toBe("13000"));
+    expect(screen.getByDisplayValue("850")).toBeTruthy();
+  });
 });

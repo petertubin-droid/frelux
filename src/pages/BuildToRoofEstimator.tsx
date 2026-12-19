@@ -490,11 +490,20 @@ export default function BuildToRoofEstimator({
   const marketPricesRef = useRef<Partial<BuildToRoofInput["prices"]>>({});
   const previousMarketRef = useRef<string | null>(null);
   const [calcPending, setCalcPending] = useState(false);
+  // Rates the visitor typed, with the value each replaced. A price book that
+  // arrives after the visitor has started typing must not overwrite those
+  // figures or call them "Country Standard Rates".
+  const typedRatesRef = useRef<{
+    prices: Record<string, { before: number; typed: number }>;
+    labour: Record<string, { before: number; typed: number }>;
+  }>({ prices: {}, labour: {} });
 
   useEffect(() => {
     let alive = true;
     setMarketPricesLoading(true);
     marketPricesRef.current = {};
+    // Rates typed for another market are in another currency.
+    typedRatesRef.current = { prices: {}, labour: {} };
     // A market switch starts from that market's base, never from the last
     // market's prices and labour in the wrong currency. The first run keeps
     // what the page opened with (its market-aware defaults or a restored
@@ -731,6 +740,21 @@ export default function BuildToRoofEstimator({
 
   const update = useCallback(
     <K extends keyof BuildToRoofInput>(key: K, value: BuildToRoofInput[K]) => {
+      if (key === "prices" || key === "labour") {
+        const group = key as "prices" | "labour";
+        const prevGroup = inputRef.current[group] as unknown as Record<string, unknown>;
+        const nextGroup = value as unknown as Record<string, unknown>;
+        const typed = typedRatesRef.current[group];
+        for (const k of Object.keys(nextGroup)) {
+          const next = nextGroup[k];
+          const before = prevGroup[k];
+          if (typeof next !== "number" || next === before) continue;
+          typed[k] = {
+            before: typed[k]?.before ?? (typeof before === "number" ? before : 0),
+            typed: next,
+          };
+        }
+      }
       setInput((prev) => ({ ...prev, [key]: value }));
       // Typing a rate is a custom rate: the mode switch says so instead of
       // claiming the market book is still in use.
@@ -751,14 +775,48 @@ export default function BuildToRoofEstimator({
   }, [input]);
   useEffect(() => {
     if (marketPricesLoading) return;
-    bookRatesRef.current = {
+    const book = {
       prices: { ...inputRef.current.prices },
       labour: { ...inputRef.current.labour },
     };
-    setUseStandardRates(true);
+    const typed = typedRatesRef.current;
+    const typedAny =
+      Object.keys(typed.prices).length + Object.keys(typed.labour).length > 0;
+    if (!typedAny) {
+      bookRatesRef.current = book;
+      setUseStandardRates(true);
+      return;
+    }
+    // The visitor typed while the book loaded. The book's figure is what the
+    // load wrote; a key the load left alone keeps the value it had before
+    // the visitor typed. The typed figures stay on the form, still custom.
+    for (const group of ["prices", "labour"] as const) {
+      const target = book[group] as unknown as Record<string, unknown>;
+      for (const [k, t] of Object.entries(typed[group])) {
+        if (target[k] === t.typed) target[k] = t.before;
+      }
+    }
+    bookRatesRef.current = book;
+    setInput((prev) => ({
+      ...prev,
+      prices: {
+        ...prev.prices,
+        ...Object.fromEntries(
+          Object.entries(typed.prices).map(([k, t]) => [k, t.typed]),
+        ),
+      },
+      labour: {
+        ...prev.labour,
+        ...Object.fromEntries(
+          Object.entries(typed.labour).map(([k, t]) => [k, t.typed]),
+        ),
+      },
+    }));
+    setUseStandardRates(false);
   }, [marketPricesLoading]);
   const restoreBookRates = useCallback(() => {
     const book = bookRatesRef.current;
+    typedRatesRef.current = { prices: {}, labour: {} };
     if (book) {
       setInput((prev) => ({
         ...prev,
@@ -1098,6 +1156,7 @@ export default function BuildToRoofEstimator({
                         walls: true,
                         roof: true,
                       });
+                      typedRatesRef.current = { prices: {}, labour: {} };
                       setResult(null);
                       setPhase(1);
                     }
