@@ -29,6 +29,10 @@ import {
 } from "@/lib/estimation/queries";
 import { formatNumber } from "@/lib/utils";
 import { useAreaUnit, useMarketAreaUnit } from "@/lib/use-length-unit";
+import {
+  marketSellsPaintByGallon,
+  paintPackLabel,
+} from "@/lib/estimation/paint-packaging";
 
 const LANGUAGE_LABELS: Record<ConversationLanguage | "auto", string> = {
   auto: "Auto-detect",
@@ -95,25 +99,32 @@ export default function ConversationalEstimator() {
               container_sizes?: number[];
             })
           | undefined;
-        const config: CalcConfig = {};
+        const config: CalcConfig = { marketCode };
+        const gallonMarket = marketSellsPaintByGallon(marketCode);
         const rate = Number(firstType?.coverage_rate);
         if (Number.isFinite(rate) && rate > 0) config.coverageRate = rate;
-        if (firstType?.container_sizes?.length) {
+        // Configured litre sizes are metric shelf stock; a gallon market keeps
+        // its own quart/gallon/drum ladder from the engine.
+        if (!gallonMarket && firstType?.container_sizes?.length) {
           config.containerSizes = firstType.container_sizes;
         }
-        if (packLitres != null) {
+        if (packLitres != null && !gallonMarket) {
           // The market's verified retail pack becomes the engine's
           // container hint so "how many buckets" answers in local packs.
           config.containerSizes = [packLitres as number];
           setMarketPackNote(
             `${roleRes!.message} Retail pack ${packLitres} L.${roleRes!.warnings.length > 0 ? ` ${roleRes!.warnings.join(" ")}` : ""}`,
           );
+        } else if (gallonMarket) {
+          setMarketPackNote(
+            "Paint here is bought in quarts, gallons and 5 gal drums; quantities only, no price implied.",
+          );
         } else {
           setMarketPackNote(
             "Interior paint prices are not yet verified in this market, quantities only, no price implied.",
           );
         }
-        setMarketCalcConfig(Object.keys(config).length > 0 ? config : null);
+        setMarketCalcConfig(config);
       } catch {
         if (alive) setMarketPackNote(null);
       }
@@ -163,15 +174,16 @@ export default function ConversationalEstimator() {
       ] as Array<[string, string]>,
       lines: paint
         ? paint.containers.map((c) => ({
-            label: `${c.size} L container`,
+            label: `${paintPackLabel(c.size, marketCode)} container`,
             quantity: String(c.count),
             unit: "container(s)",
           }))
         : [],
       totals: paint
         ? [
-            { label: "Paintable area", value: `${paint.paintableArea} sq ft` },
-            { label: "Litres required", value: `${paint.liters} L` },
+            // paintableArea is square metres; show it in the market's unit.
+            { label: "Paintable area", value: area(paint.paintableArea) },
+            { label: "Litres required", value: `${paint.liters.toFixed(2)} L` },
             {
               label: "Coats applied",
               value: String(paint.coats),
@@ -182,6 +194,7 @@ export default function ConversationalEstimator() {
       warnings: [
         ...(result.notFoundNote ? [result.notFoundNote] : []),
         ...result.followUpQuestions,
+        ...(paint?.assumptions ?? []),
         ...(paint?.warnings ?? []),
       ],
     };
@@ -194,7 +207,8 @@ export default function ConversationalEstimator() {
       const estimate = buildConversationalEstimate(thread, {
         language,
         packs,
-        calcConfig: marketCalcConfig ?? undefined,
+        calcConfig: marketCalcConfig ?? { marketCode },
+        market: marketCode,
       });
       setResult(estimate);
       track("conversational_estimate_run", {
@@ -364,9 +378,27 @@ export default function ConversationalEstimator() {
                     <p className="mt-3 text-sm">
                       <span className="font-medium">Buy:</span>{" "}
                       {result.paintEstimate.containers
-                        .map((c) => `${c.count} × ${c.size} L`)
+                        .map(
+                          (c) =>
+                            `${c.count} × ${paintPackLabel(c.size, marketCode)}`,
+                        )
                         .join(", ")}
                     </p>
+                  )}
+                  {result.paintEstimate.assumptions.length > 0 && (
+                    <div className="mt-3 rounded-md border border-dashed p-3 text-xs">
+                      <p className="font-medium">
+                        Assumed because your message did not say:
+                      </p>
+                      <ul
+                        className="mt-1 space-y-1 text-muted-foreground"
+                        aria-label="Assumptions"
+                      >
+                        {result.paintEstimate.assumptions.map((a) => (
+                          <li key={a}>• {a}</li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                   {result.paintEstimate.warnings.length > 0 && (
                     <ul className="mt-3 space-y-1 text-xs text-muted-foreground">

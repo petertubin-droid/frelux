@@ -230,3 +230,57 @@ describe("buildConversationalEstimate", () => {
     expect(a.understood).toEqual(b.understood);
   });
 });
+
+describe("conversational engine: sizes as people type them (batch 49)", () => {
+  it("reads metre-suffixed sizes: 4m by 3m, 4 metres x 3 metres, 4 x 3 m", () => {
+    for (const t of [
+      "paint my room 4m by 3m",
+      "paint my room 4 metres x 3 metres",
+      "paint my room 4 x 3 m",
+    ]) {
+      const p = extractParams(threadOf(t), "en");
+      expect(p.length?.value, t).toBe(4);
+      expect(p.width?.value, t).toBe(3);
+      expect(p.unit?.value, t).toBe("meters");
+    }
+  });
+
+  it("does not invent a unit or its evidence when none is stated", () => {
+    const p = extractParams(threadOf("paint my room 4 by 3"), "en");
+    expect(p.unit).toBeNull();
+    const r = buildConversationalEstimate("paint my room 4 by 3", { market: "NG" });
+    expect(r.paintEstimate!.assumptions).toContain(
+      "Unit not stated: sizes read as metres.",
+    );
+  });
+
+  it("keeps a 3 m wall when sizes are in feet (not a 3 ft wall)", () => {
+    const r = buildConversationalEstimate("paint my room 12ft by 10ft", {
+      market: "NG",
+    });
+    expect(r.paintEstimate!.input.wallHeight).toBe(10);
+    // 13.4112 × 3.048 + 11.148 − 4.77 = 47.26 m² (a 3 ft wall gave ~20 m²)
+    expect(r.paintEstimate!.paintableArea).toBeCloseTo(47.26, 1);
+  });
+
+  it("reads a stated height: '4 by 3 by 2.7 m' and 'height 2.7m'", () => {
+    const a = buildConversationalEstimate("paint room 4 by 3 by 2.7 m");
+    const b = buildConversationalEstimate("paint room 4 by 3 m, height 2.7m");
+    expect(a.paintEstimate!.input.wallHeight).toBe(2.7);
+    expect(b.paintEstimate!.input.wallHeight).toBe(2.7);
+    expect(a.paintEstimate!.paintableArea).toBeCloseTo(45.03, 2);
+  });
+
+  it("quotes 20 L buckets in metric markets and gallon packs in the US", () => {
+    const ng = buildConversationalEstimate("paint my fence 30 by 2 meters", {
+      market: "NG",
+      calcConfig: { containerSizes: [4, 20] },
+    });
+    expect(ng.paintEstimate!.paintableArea).toBeCloseTo(120, 2);
+    expect(ng.paintEstimate!.containers).toEqual([{ size: 20, count: 2 }]);
+    const us = buildConversationalEstimate("paint my room 12 by 10", {
+      market: "US",
+    });
+    expect(us.paintEstimate!.containers.every((c) => c.size !== 20)).toBe(true);
+  });
+});

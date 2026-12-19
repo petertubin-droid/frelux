@@ -92,7 +92,7 @@ describe("ConversationalEstimator page", () => {
     expect(await screen.findByText(/49\.23 m²/)).toBeInTheDocument();
     expect(screen.getByText(/9\.85 litres/)).toBeInTheDocument();
     // The engine shows what it heard, with evidence
-    expect(screen.getByText(/“4 by 3”/)).toBeInTheDocument();
+    expect(screen.getByText(/“4 by 3 meters”/)).toBeInTheDocument();
     // No follow-up questions: the thread had the size
     expect(screen.queryByText(/room size/i)).not.toBeInTheDocument();
   });

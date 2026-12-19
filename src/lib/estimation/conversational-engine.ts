@@ -31,6 +31,10 @@
 import { calculatePaint, type CalcConfig } from "../calc";
 import type { CalculatorInput, ProjectType, Unit } from "../../types";
 import { getRegions } from "@/lib/international/regions";
+import {
+  marketSellsPaintByGallon,
+  US_PAINT_PACKS,
+} from "@/lib/estimation/paint-packaging";
 
 // =========================================================
 // Language packs (defaults; DB-configurable)
@@ -315,6 +319,8 @@ export interface ExtractedParams {
   length: ExtractedFact<number> | null;
   width: ExtractedFact<number> | null;
   unit: ExtractedFact<Unit> | null;
+  /** Wall height in the same unit as length and width, when stated. */
+  height: ExtractedFact<number> | null;
   bedrooms: ExtractedFact<number> | null;
   coats: ExtractedFact<number> | null;
   doors: ExtractedFact<number> | null;
@@ -461,24 +467,61 @@ export function extractParams(
     }
   }
 
-  // ---- dimensions: "3 by 3", "3 x 3", "12ft by 10ft", "3by3" ----
+  // ---- dimensions: "3 by 3", "3 x 3", "12ft by 10ft", "3by3",
+  //      "4m by 3m", "4 metres x 3 metres", optional "by 2.7" height ----
   let length: ExtractedFact<number> | null = null;
   let width: ExtractedFact<number> | null = null;
+  let height: ExtractedFact<number> | null = null;
   let unit: ExtractedFact<Unit> | null = null;
 
+  const UNIT_WORD =
+    "(?:feet|feets|foot|ft|meters|metres|meter|metre|mtrs?|m(?![a-z])|leg|ẹsẹ̀|ese|ƙafa|kafa|mita|mitar)";
   const dimMatch = text.match(
-    /(\d+(?:\.\d+)?)\s*(?:feet|ft|foot|feets?|leg|ẹsẹ̀|ese|ƙafa|kafa)?\s*(?:by|x|×)\s*(\d+(?:\.\d+)?)/,
+    new RegExp(
+      `(\\d+(?:\\.\\d+)?)\\s*${UNIT_WORD}?\\s*(?:by|x|×)\\s*(\\d+(?:\\.\\d+)?)(?:\\s*${UNIT_WORD}?\\s*(?:by|x|×)\\s*(\\d+(?:\\.\\d+)?))?(?:\\s*${UNIT_WORD})?`,
+    ),
   );
   if (dimMatch) {
     length = { value: parseFloat(dimMatch[1]), evidence: dimMatch[0].trim() };
     width = { value: parseFloat(dimMatch[2]), evidence: dimMatch[0].trim() };
+    if (dimMatch[3]) {
+      height = { value: parseFloat(dimMatch[3]), evidence: dimMatch[0].trim() };
+    }
     const ctx = dimMatch[0];
-    const feetRe = /(feet|ft|foot|feets|leg|ẹsẹ̀|ese|ƙafa|kafa)/;
-    const meterRe = /(meter|metre|meters|metres|mita|mitar|mẹ́ta)/;
-    if (feetRe.test(ctx) || (feetRe.test(text) && !meterRe.test(text))) {
-      unit = { value: "feet", evidence: "feet" };
+    const feetRe = /(feet|feets|foot|\bft\b|\d\s*ft|leg|ẹsẹ̀|ese|ƙafa|kafa)/;
+    const meterRe =
+      /(meter|metre|meters|metres|mtrs?\b|\d\s*m(?![a-z])|mita|mitar|mẹ́ta)/;
+    if (feetRe.test(ctx)) {
+      unit = { value: "feet", evidence: (ctx.match(feetRe) ?? ["feet"])[0] };
+    } else if (meterRe.test(ctx)) {
+      unit = { value: "meters", evidence: (ctx.match(meterRe) ?? ["meters"])[0] };
     } else {
-      unit = { value: "meters", evidence: "meters" };
+      // Unit stated elsewhere in the thread ("the room is in feet").
+      const feetElsewhere = text.match(/\b(feet|foot)\b|\d\s*ft\b/);
+      const meterElsewhere = text.match(
+        /\b(meters|metres|meter|metre)\b|\d\s*m(?![a-z])/,
+      );
+      if (feetElsewhere && !meterElsewhere) {
+        unit = { value: "feet", evidence: feetElsewhere[0] };
+      } else if (meterElsewhere && !feetElsewhere) {
+        unit = { value: "meters", evidence: meterElsewhere[0] };
+      }
+      // Neither (or both) stated: left null, the caller discloses the
+      // market's default unit instead of inventing evidence for one.
+    }
+  }
+
+  // ---- wall height stated on its own ("height 2.7", "2.7m high") ----
+  if (!height) {
+    const hMatch =
+      text.match(
+        /(?:wall\s+)?height\s*(?:is|of|:)?\s*(\d+(?:\.\d+)?)\s*(?:m|meters?|metres?|ft|feet)?/,
+      ) ??
+      text.match(
+        /(\d+(?:\.\d+)?)\s*(?:m|meters?|metres?|ft|feet)?\s*(?:high|tall)\b/,
+      );
+    if (hMatch) {
+      height = { value: parseFloat(hMatch[1]), evidence: hMatch[0].trim() };
     }
   }
 
@@ -547,6 +590,7 @@ export function extractParams(
     length,
     width,
     unit,
+    height,
     bedrooms,
     coats,
     doors,
@@ -605,6 +649,9 @@ export interface ConversationalEstimate {
     paintableArea: number;
     coats: number;
     warnings: string[];
+    /** Every value the customer did not state and the engine had to
+     *  assume, so nothing is defaulted silently. */
+    assumptions: string[];
   } | null;
   replyTitle: string;
   notFoundNote: string | null;
@@ -660,13 +707,26 @@ export function buildConversationalEstimate(
       evidence: params.intentEvidence ?? "",
     });
   }
+  // A unit the customer did not state is read in the market's own unit
+  // (feet where paint is sold by the gallon, metres elsewhere) and disclosed.
+  const marketUnit: Unit = marketSellsPaintByGallon(options.market)
+    ? "feet"
+    : "meters";
+  const unitValue: Unit = params.unit?.value ?? marketUnit;
+  const unitStated = params.unit != null;
   if (params.length && params.width) {
     understood.push({
       label: "Size",
-      value: `${params.length.value} by ${params.width.value} ${params.unit?.value ?? "meters"}`,
+      value: `${params.length.value} by ${params.width.value} ${unitValue}`,
       evidence: params.length.evidence,
     });
   }
+  if (params.height)
+    understood.push({
+      label: "Wall height",
+      value: `${params.height.value} ${unitValue}`,
+      evidence: params.height.evidence,
+    });
   if (params.bedrooms)
     understood.push({
       label: "Bedrooms",
@@ -714,22 +774,61 @@ export function buildConversationalEstimate(
   // ---- paint estimate (full delegation for the flagship intent) ----
   let paintEstimate: ConversationalEstimate["paintEstimate"] = null;
   if (params.intent === "paint" && !missingCritical) {
-    const unit: Unit = params.unit?.value ?? "meters";
+    const unit: Unit = unitValue;
+    const isFence = params.propertyType?.value === "fence";
+    // 3 m standard wall height, expressed in the unit the sizes are in:
+    // a bare "3" read as feet would paint a 0.9 m wall.
+    const defaultHeight = unit === "feet" ? 10 : 3;
+    // "fence 30 by 2 metres" is 30 long and 2 high: a fence has no width,
+    // so the second size is its height unless a height is stated.
+    const fenceHeightFromSize = isFence && !params.height;
+    const wallHeight =
+      params.height?.value ??
+      (fenceHeightFromSize ? params.width!.value : defaultHeight);
+    const doors = params.doors?.value ?? (isFence ? 0 : 1);
+    const windows = params.windows?.value ?? (isFence ? 0 : 2);
+    const coats = params.coats?.value ?? 2;
+    const unitLabel = unit === "feet" ? "ft" : "m";
+    const assumptions: string[] = [];
+    if (!unitStated)
+      assumptions.push(
+        `Unit not stated: sizes read as ${unit === "feet" ? "feet" : "metres"}.`,
+      );
+    if (fenceHeightFromSize)
+      assumptions.push(
+        `Fence read as ${params.length!.value} ${unitLabel} long by ${params.width!.value} ${unitLabel} high, both faces painted.`,
+      );
+    else if (!params.height)
+      assumptions.push(
+        `Wall height not stated: ${defaultHeight} ${unitLabel} assumed.`,
+      );
+    if (!params.coats) assumptions.push("Coats not stated: 2 coats assumed.");
+    if (!params.doors)
+      assumptions.push(
+        isFence
+          ? "Doors not stated: none deducted from the fence."
+          : "Doors not stated: 1 standard door (0.9 × 2.1 m) deducted.",
+      );
+    if (!params.windows)
+      assumptions.push(
+        isFence
+          ? "Windows not stated: none deducted from the fence."
+          : "Windows not stated: 2 standard windows (1.2 × 1.2 m) deducted.",
+      );
+    if (!isFence)
+      assumptions.push("Ceiling included in the painted area.");
     const input: CalculatorInput = {
       projectType: params.propertyType?.value ?? "room",
       length: params.length!.value,
       width: params.width!.value,
-      wallHeight: 3,
+      wallHeight,
       // A fence or outside wall has no assumed doors or windows: deducting
       // a default door and two windows from a fence under-quotes it.
-      doors:
-        params.doors?.value ?? (params.propertyType?.value === "fence" ? 0 : 1),
+      doors,
       doorDims: { width: 0.9, height: 2.1 }, // FRELUX standard door
-      windows:
-        params.windows?.value ??
-        (params.propertyType?.value === "fence" ? 0 : 2),
+      windows,
       windowDims: { width: 1.2, height: 1.2 }, // FRELUX standard window
-      coats: params.coats?.value ?? 2,
+      coats,
       paintType: "standard",
       unit,
       includeCeiling: true,
@@ -738,7 +837,18 @@ export function buildConversationalEstimate(
       colorCondition: "same_or_light",
       includePrimer: false,
     };
-    const result = calculatePaint(input, options.calcConfig);
+    const gallonMarket = marketSellsPaintByGallon(
+      options.calcConfig?.marketCode ?? options.market,
+    );
+    const result = calculatePaint(input, {
+      ...options.calcConfig,
+      // Gallon markets buy quarts, gallons and 5 gal drums, not 20 L buckets.
+      ...(gallonMarket && !options.calcConfig?.containerSizes
+        ? { containerSizes: US_PAINT_PACKS.map((p) => p.litres) }
+        : {}),
+      // The market decides 20 L buckets (metric) or gallon cans (US, PR).
+      marketCode: options.calcConfig?.marketCode ?? options.market ?? null,
+    });
     const warnings: string[] = [];
     if (result.heightWarning) warnings.push(result.heightWarning);
     if (result.colorWarning) warnings.push(result.colorWarning);
@@ -754,6 +864,7 @@ export function buildConversationalEstimate(
       paintableArea: result.paintableArea,
       coats: result.coats,
       warnings,
+      assumptions,
     };
   }
 
