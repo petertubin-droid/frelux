@@ -30,6 +30,8 @@ import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
 import { useMarket } from "@/lib/international";
 import { classNames } from "@/lib/utils";
+import { useSeasonalDecor } from "@/lib/seasonal/seasonal-store";
+import LogoAccessory from "@/components/seasonal/LogoAccessory";
 
 /**
  * The persistent desktop navigation.
@@ -149,6 +151,7 @@ export default function AppRail({
   className?: string;
 }) {
   const { t } = useLanguage();
+  const seasonal = useSeasonalDecor();
   const location = useLocation();
   const { user, profile, paidStatus, isPaid } = useAuth();
   const { theme, toggle: toggleTheme } = useTheme();
@@ -362,6 +365,14 @@ export default function AppRail({
               className="absolute inset-x-1.5 top-0 h-px rounded-full bg-white/40"
             />
             F
+            {seasonal.showLogoDecor && (
+              <LogoAccessory
+                accessory={seasonal.accessory}
+                edge={30}
+                animation={seasonal.animation}
+                speed={seasonal.speed}
+              />
+            )}
           </span>
         </Link>
 
