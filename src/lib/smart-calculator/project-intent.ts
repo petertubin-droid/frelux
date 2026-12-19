@@ -163,10 +163,19 @@ const UNIT_TO_METRES: Record<"m" | "ft", number> = { m: 1, ft: 0.3048 };
 function normalise(text: string): string {
   return text
     .toLowerCase()
+    // Areas first: once "metres" has become "m", "square metres" can no
+    // longer be recognised, and a stated 20 m² floor would read as no size.
+    .replace(/²/g, "2")
+    .replace(
+      /\bsquare (?:metres?|meters?|m)\b|\bsq\.? ?(?:metres?|meters?|m)\b|\bsqm\b|\bm\^2/g,
+      "m2",
+    )
+    .replace(
+      /\bsquare (?:feet|foot|ft)\b|\bsq\.? ?(?:feet|foot|ft)\b|\bsqft\b|\bft\^2/g,
+      "ft2",
+    )
     .replace(/\bmetres?\b|\bmeters?\b|\bmetre\b|\bmeter\b/g, "m")
     .replace(/\bfeet\b|\bfoot\b|\bft\b/g, "ft")
-    .replace(/\bsquare metres?\b|\bsquare meters?\b/g, "m2")
-    .replace(/\bsquare feet\b|\bsq\.? ?ft\b/g, "ft2")
     .replace(/[×*]/g, "x")
     .replace(/\bby\b/g, "x")
     .replace(/\s+/g, " ")
@@ -255,12 +264,16 @@ export function parseProjectDimensions(text: string): ProjectDimensions {
     );
   }
 
+  // A count is a whole number of its own: the "2" closing "20 m2" or the
+  // "5" of "4.5" is not a number of rooms.
   const rooms = firstCount(haystack, [
-    /(\d+)\s*(?:bedroom|bedrooms|bed room|bed)\b/,
-    /(\d+)\s*(?:room|rooms)\b/,
+    /(?<![a-z0-9.])(\d+)\s*(?:bedroom|bedrooms|bed room|bed)\b/,
+    /(?<![a-z0-9.])(\d+)\s*(?:room|rooms)\b/,
   ]);
-  const doors = firstCount(haystack, [/(\d+)\s*doors?\b/]);
-  const windows = firstCount(haystack, [/(\d+)\s*windows?\b/]);
+  const doors = firstCount(haystack, [/(?<![a-z0-9.])(\d+)\s*doors?\b/]);
+  const windows = firstCount(haystack, [
+    /(?<![a-z0-9.])(\d+)\s*windows?\b/,
+  ]);
 
   return { rects, areasM2, rooms, doors, windows };
 }
@@ -292,8 +305,8 @@ export function readProject(text: string): ProjectReading {
   if (dimensions.rects.length > 0) {
     const described = dimensions.rects
       .map((rect) => {
-        const size = `${rect.length} x ${rect.width} ${rect.unit ?? "(unit not stated)"}`;
-        if (!rect.unit) return `${size}, unit not stated`;
+        if (!rect.unit) return `${rect.length} x ${rect.width}, unit not stated`;
+        const size = `${rect.length} x ${rect.width} ${rect.unit}`;
         return `${size} (${metres(rect.length, rect.unit)} m x ${metres(
           rect.width,
           rect.unit,
