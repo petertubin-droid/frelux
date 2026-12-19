@@ -103,7 +103,6 @@ const OPENING_DEFAULTS: Record<string, { w: number; h: number }> = {
   custom: { w: 1, h: 1 },
 };
 
-
 /**
  * Spread a room's doors and windows across its walls.
  *
@@ -125,8 +124,11 @@ export function distributeRoomOpenings(
   const capacity = walls.map(
     (wall) => Math.max(0, wall.lengthM) * Math.max(0, wall.heightM),
   );
-  const placed: { type: OpeningInput["type"]; widthM: number; heightM: number }[][] =
-    walls.map(() => []);
+  const placed: {
+    type: OpeningInput["type"];
+    widthM: number;
+    heightM: number;
+  }[][] = walls.map(() => []);
 
   for (const unit of units) {
     const area = Math.max(0, unit.widthM) * Math.max(0, unit.heightM);
@@ -220,9 +222,15 @@ function makeRoom(name: string, unit: RoomUnit = "meters"): DraftRoom {
 export default function WallFinishEstimator() {
   // One default room again, in the market's own unit.
   const resetInputs = () => {
-    setRooms([
-      makeRoom("Living room", resolveMarketRoomUnit(market, "meters")),
-    ]);
+    const marketUnit = resolveMarketRoomUnit(market, "meters");
+    setRooms([makeRoom("Living room", marketUnit)]);
+    // Start over clears the estimate and the layer edits too, and returns to
+    // the market's unit and country; it used to leave the old bill on screen.
+    setUnit(marketUnit);
+    setCountry(marketCode);
+    setOverrides({});
+    setResult(null);
+    setError(null);
     setBuildingType("residential");
     setRegion("");
     setContingency(10);
@@ -757,7 +765,27 @@ export default function WallFinishEstimator() {
                       key={u}
                       type="button"
                       aria-pressed={unit === u}
-                      onClick={() => setUnit(u)}
+                      onClick={() => {
+                        if (u === unit) return;
+                        // Same physical room in the new unit: 4 m becomes
+                        // 13.12 ft, not a 4 ft room.
+                        const factor = u === "feet" ? 1 / 0.3048 : 0.3048;
+                        const convert = (v: string) =>
+                          v.trim() === "" || !Number.isFinite(Number(v))
+                            ? v
+                            : String(
+                                Math.round(Number(v) * factor * 100) / 100,
+                              );
+                        setRooms((rs) =>
+                          rs.map((r) => ({
+                            ...r,
+                            lengthM: convert(r.lengthM),
+                            widthM: convert(r.widthM),
+                            heightM: convert(r.heightM),
+                          })),
+                        );
+                        setUnit(u);
+                      }}
                       className={`px-3 py-1.5 text-xs font-medium transition-colors ${
                         unit === u
                           ? "bg-primary text-primary-foreground"
@@ -922,8 +950,8 @@ export default function WallFinishEstimator() {
             ))}
             {rooms.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                Doors and windows are spread across the room's four walls, so
-                no single wall is over-deducted. Exterior walls finish with the
+                Doors and windows are spread across the room's four walls, so no
+                single wall is over-deducted. Exterior walls finish with the
                 country's exterior template.
               </p>
             )}

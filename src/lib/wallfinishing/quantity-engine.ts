@@ -321,11 +321,19 @@ export function calculateLayerQuantity(
     detail: `${round(baseQuantity, 3)} × (1 + ${waste}%) = ${round(adjusted, 3)}`,
   });
 
-  const purchase = roundPurchaseQuantity(adjusted, layer.unit);
+  // A volume layer's quantity is cubic metres of dry mortar. Its template unit
+  // reads "m² at 15 mm" (the area it covers), which printed "0.5 m² at 15 mm"
+  // for a 10 m² wall and rounded the m³ figure in half-unit steps. Name and
+  // round it as the volume it is.
+  const quantityUnit =
+    layer.quantityMode === "volume" && !/m³|m3/i.test(layer.unit)
+      ? "m³ dry mortar"
+      : layer.unit;
+  const purchase = roundPurchaseQuantity(adjusted, quantityUnit);
   if (purchase !== round(adjusted, 3)) {
     steps.push({
       label: "Purchase quantity",
-      detail: `${round(adjusted, 3)} rounded up to ${purchase} ${layer.unit}`,
+      detail: `${round(adjusted, 3)} rounded up to ${purchase} ${quantityUnit}`,
     });
   }
 
@@ -338,7 +346,7 @@ export function calculateLayerQuantity(
     wastePercent: waste,
     adjustedQuantity: round(adjusted, 3),
     purchaseQuantity: purchase,
-    purchaseUnit: layer.unit,
+    purchaseUnit: quantityUnit,
     steps,
     overridden,
     surfaceWarning: null,
