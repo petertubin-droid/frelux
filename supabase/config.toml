@@ -85,3 +85,9 @@ verify_jwt = false
 [functions.turnstile-verify]
 # Public: a visitor solves the widget before they have a session.
 verify_jwt = false
+
+[functions.send-push-notification]
+# Auth is strictly enforced inside the function: internal service-role key,
+# verified message sender (for Pro Connect), admin role (for broadcasts), or
+# the signed-in user for their own test notification.
+verify_jwt = false

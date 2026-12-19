@@ -1,121 +1,264 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { resolveClientProviderKey } from '@/lib/integrations/provider-keys';
 
-// The VAPID public key is public by design, so it is read the same way the
-// workflow push path reads it: the build-time variable first, then the key an
-// administrator pasted in Admin, Integration Center. The previous version only
-// looked at VITE_VAPID_PUBLIC_KEY, which is empty in the deployed build, so
-// every subscription attempt returned false and no device was ever registered.
-// The private half stays server-side in the send-push-notification function.
 const VAPID_PUBLIC_KEY_ENV = import.meta.env.VITE_VAPID_PUBLIC_KEY as
   | string
   | undefined;
 
 export async function getPushPublicKey(): Promise<string | undefined> {
-  const key = VAPID_PUBLIC_KEY_ENV ?? (await resolveClientProviderKey('web-push-public'));
+  const key =
+    VAPID_PUBLIC_KEY_ENV ?? (await resolveClientProviderKey('web-push-public'));
   return key && key.trim() ? key.trim() : undefined;
 }
 
-// One service worker for push. /sw-push.js is the one with a push handler;
-// the app's own /sw.js has none, so waiting on serviceWorker.ready could hand
-// back a registration that silently drops every push.
 const PUSH_SCOPE = '/sw-push.js';
+
+async function waitForActiveWorker(
+  reg: ServiceWorkerRegistration,
+): Promise<ServiceWorkerRegistration> {
+  if (reg.active) return reg;
+  const pending = reg.installing ?? reg.waiting;
+  if (!pending) return reg;
+  await new Promise<void>((resolve) => {
+    const done = () => {
+      pending.removeEventListener('statechange', onState);
+      resolve();
+    };
+    const onState = () => {
+      if (pending.state === 'activated' || pending.state === 'redundant') {
+        done();
+      }
+    };
+    pending.addEventListener('statechange', onState);
+    if (pending.state === 'activated' || pending.state === 'redundant') {
+      done();
+    }
+    setTimeout(done, 5000);
+  });
+  return reg;
+}
 
 async function pushRegistration(): Promise<ServiceWorkerRegistration> {
   const existing = await navigator.serviceWorker.getRegistration(PUSH_SCOPE);
-  if (existing) return existing;
-  return navigator.serviceWorker.register(PUSH_SCOPE);
+  if (existing) return waitForActiveWorker(existing);
+  const created = await navigator.serviceWorker.register(PUSH_SCOPE);
+  return waitForActiveWorker(created);
 }
 
 export function isPushSupported(): boolean {
-  return typeof window !== 'undefined' &&
+  return (
+    typeof window !== 'undefined' &&
     'Notification' in window &&
     'serviceWorker' in navigator &&
-    'PushManager' in window;
+    'PushManager' in window
+  );
 }
 
 export function getNotificationPermission(): NotificationPermission {
-  if (typeof window === 'undefined' || !('Notification' in window)) return 'denied';
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return 'denied';
+  }
   return Notification.permission;
 }
 
-/**
- * Subscribe the current user to push notifications.
- * Stores the subscription in the `push_subscriptions` table.
- */
-export async function subscribeToPush(): Promise<boolean> {
-  if (!isPushSupported() || !isSupabaseConfigured) {
-    if (import.meta.env.DEV) console.warn('[push] Push not supported here');
+export type PushSubscribeResult =
+  | { ok: true; endpoint: string }
+  | {
+      ok: false;
+      reason:
+        | 'unsupported'
+        | 'unauthenticated'
+        | 'missing_vapid_key'
+        | 'permission_denied'
+        | 'storage_failed'
+        | 'error';
+      message: string;
+    };
+
+export interface NotificationPreferenceSettings {
+  push_enabled: boolean;
+  new_message_notify: boolean;
+  price_update_notify: boolean;
+  feature_release_notify: boolean;
+  workflow_notify: boolean;
+}
+
+export const DEFAULT_NOTIFICATION_PREFS: NotificationPreferenceSettings = {
+  push_enabled: true,
+  new_message_notify: true,
+  price_update_notify: true,
+  feature_release_notify: true,
+  workflow_notify: true,
+};
+
+function keysMatch(
+  existing: PushSubscription,
+  vapidKeyBytes: Uint8Array,
+): boolean {
+  const current = existing.options?.applicationServerKey;
+  if (!current) return true;
+  const a = new Uint8Array(current);
+  if (a.length !== vapidKeyBytes.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== vapidKeyBytes[i]) return false;
+  }
+  return true;
+}
+
+async function persistSubscription(
+  userId: string,
+  subJSON: PushSubscriptionJSON,
+): Promise<boolean> {
+  if (!subJSON.endpoint || !subJSON.keys?.p256dh || !subJSON.keys?.auth) {
     return false;
   }
-  const VAPID_PUBLIC_KEY = await getPushPublicKey();
-  if (!VAPID_PUBLIC_KEY) {
-    if (import.meta.env.DEV) console.warn('[push] No VAPID public key configured');
+  const { error } = await supabase.from('push_subscriptions').upsert(
+    {
+      user_id: userId,
+      endpoint: subJSON.endpoint,
+      p256dh_key: subJSON.keys.p256dh,
+      auth_key: subJSON.keys.auth,
+      is_active: true,
+    },
+    { onConflict: 'endpoint' },
+  );
+  if (error) {
+    if (import.meta.env.DEV) {
+      console.error('[push] Failed to store subscription:', error.message);
+    }
     return false;
+  }
+  return true;
+}
+
+export async function subscribeToPushDetailed(): Promise<PushSubscribeResult> {
+  if (!isPushSupported() || !isSupabaseConfigured) {
+    return {
+      ok: false,
+      reason: 'unsupported',
+      message: 'Push notifications are not supported in this browser.',
+    };
   }
 
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return false;
+  const vapidPublicKey = await getPushPublicKey();
+  if (!vapidPublicKey) {
+    return {
+      ok: false,
+      reason: 'missing_vapid_key',
+      message:
+        'Push notifications are not configured on the server yet. Ask an admin to add Web Push keys in Integration Center.',
+    };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return {
+      ok: false,
+      reason: 'unauthenticated',
+      message: 'Sign in to enable push notifications.',
+    };
+  }
 
   try {
-    // Request permission if not already granted
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted') return false;
-
-    // Register the push worker itself, not whichever worker happens to be ready.
-    const reg = await pushRegistration();
-    await navigator.serviceWorker.ready;
-
-    // Create push subscription
-    const subscription = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
-    });
-
-    const subJSON = subscription.toJSON();
-
-    // Store in database
-    const { error } = await supabase.from('push_subscriptions').upsert({
-      user_id: user.id,
-      endpoint: subJSON.endpoint,
-      p256dh_key: subJSON.keys?.p256dh ?? null,
-      auth_key: subJSON.keys?.auth ?? null,
-      is_active: true,
-    }, { onConflict: 'endpoint' });
-
-    if (error) {
-      if (import.meta.env.DEV) console.error('[push] Failed to store subscription:', error.message);
-      return false;
+    const permission =
+      Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission();
+    if (permission !== 'granted') {
+      return {
+        ok: false,
+        reason: 'permission_denied',
+        message:
+          'Notifications are blocked in your browser settings. Allow notifications for this site to enable alerts.',
+      };
     }
 
-    return true;
+    const reg = await pushRegistration();
+    const appServerKey = urlBase64ToUint8Array(vapidPublicKey);
+
+    let subscription = await reg.pushManager.getSubscription();
+    if (subscription && !keysMatch(subscription, appServerKey)) {
+      await subscription.unsubscribe().catch(() => {});
+      subscription = null;
+    }
+
+    if (!subscription) {
+      try {
+        subscription = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: appServerKey as BufferSource,
+        });
+      } catch (subErr) {
+        if (
+          subErr instanceof DOMException &&
+          subErr.name === 'InvalidStateError'
+        ) {
+          const stale = await reg.pushManager.getSubscription();
+          if (stale) await stale.unsubscribe().catch(() => {});
+          subscription = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: appServerKey as BufferSource,
+          });
+        } else {
+          throw subErr;
+        }
+      }
+    }
+
+    const subJSON = subscription.toJSON();
+    const stored = await persistSubscription(user.id, subJSON);
+    if (!stored || !subJSON.endpoint) {
+      return {
+        ok: false,
+        reason: 'storage_failed',
+        message: 'Could not save this device subscription. Please try again.',
+      };
+    }
+
+    return { ok: true, endpoint: subJSON.endpoint };
   } catch (err) {
-    if (import.meta.env.DEV) console.error('[push] Subscription error:', err);
-    return false;
+    if (import.meta.env.DEV) {
+      console.error('[push] Subscription error:', err);
+    }
+    return {
+      ok: false,
+      reason: 'error',
+      message: 'Failed to enable notifications. Check your browser settings and try again.',
+    };
   }
 }
 
-/**
- * Unsubscribe the current user from push notifications.
- */
+export async function subscribeToPush(): Promise<boolean> {
+  const result = await subscribeToPushDetailed();
+  return result.ok;
+}
+
 export async function unsubscribeFromPush(): Promise<boolean> {
   if (!isPushSupported() || !isSupabaseConfigured) return false;
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) return false;
 
   try {
     const reg = await pushRegistration();
     const subscription = await reg.pushManager.getSubscription();
+    const endpoint = subscription?.endpoint ?? null;
 
     if (subscription) {
       await subscription.unsubscribe();
     }
 
-    // Mark inactive in database
-    await supabase.from('push_subscriptions')
-      .update({ is_active: false })
-      .eq('user_id', user.id);
+    if (endpoint) {
+      await supabase
+        .from('push_subscriptions')
+        .update({ is_active: false })
+        .eq('user_id', user.id)
+        .eq('endpoint', endpoint);
+    }
 
     return true;
   } catch (err) {
@@ -124,29 +267,163 @@ export async function unsubscribeFromPush(): Promise<boolean> {
   }
 }
 
-/**
- * Check if the current user has an active push subscription.
- */
+export async function syncSubscriptionChange(payload: {
+  oldEndpoint?: string | null;
+  subscription?: PushSubscriptionJSON | null;
+}): Promise<boolean> {
+  if (!isSupabaseConfigured || !payload.subscription) return false;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+
+  if (payload.oldEndpoint) {
+    await supabase
+      .from('push_subscriptions')
+      .update({ is_active: false })
+      .eq('user_id', user.id)
+      .eq('endpoint', payload.oldEndpoint);
+  }
+  return persistSubscription(user.id, payload.subscription);
+}
+
 export async function hasPushSubscription(): Promise<boolean> {
   if (!isPushSupported() || !isSupabaseConfigured) return false;
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) return false;
 
   try {
-    const reg = await pushRegistration();
-    const subscription = await reg.pushManager.getSubscription();
+    const existing = await navigator.serviceWorker.getRegistration(PUSH_SCOPE);
+    if (!existing) return false;
+    const subscription = await existing.pushManager.getSubscription();
     return !!subscription;
   } catch {
     return false;
   }
 }
 
-/**
- * Send a push notification to a specific user (called server-side or via Supabase function).
- * This is a client-side helper for testing; production sends should go through an edge function.
- */
-export async function sendPushToUser(userId: string, title: string, body: string, url?: string): Promise<boolean> {
+export async function loadNotificationPreferences(): Promise<NotificationPreferenceSettings> {
+  if (!isSupabaseConfigured) return { ...DEFAULT_NOTIFICATION_PREFS };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ...DEFAULT_NOTIFICATION_PREFS };
+
+  const full = await supabase
+    .from('notification_preferences')
+    .select(
+      'push_enabled, new_message_notify, price_update_notify, feature_release_notify, workflow_notify',
+    )
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (!full.error && full.data) {
+    return {
+      push_enabled: full.data.push_enabled !== false,
+      new_message_notify: full.data.new_message_notify !== false,
+      price_update_notify: full.data.price_update_notify !== false,
+      feature_release_notify: full.data.feature_release_notify !== false,
+      workflow_notify: full.data.workflow_notify !== false,
+    };
+  }
+
+  const legacy = await supabase
+    .from('notification_preferences')
+    .select('push_enabled, new_message_notify')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (!legacy.error && legacy.data) {
+    return {
+      ...DEFAULT_NOTIFICATION_PREFS,
+      push_enabled: legacy.data.push_enabled !== false,
+      new_message_notify: legacy.data.new_message_notify !== false,
+    };
+  }
+  return { ...DEFAULT_NOTIFICATION_PREFS };
+}
+
+export async function saveNotificationPreferences(
+  prefs: NotificationPreferenceSettings,
+): Promise<boolean> {
+  if (!isSupabaseConfigured) return false;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+
+  const { error } = await supabase.from('notification_preferences').upsert(
+    {
+      user_id: user.id,
+      push_enabled: prefs.push_enabled,
+      new_message_notify: prefs.new_message_notify,
+      price_update_notify: prefs.price_update_notify,
+      feature_release_notify: prefs.feature_release_notify,
+      workflow_notify: prefs.workflow_notify,
+    },
+    { onConflict: 'user_id' },
+  );
+  if (!error) return true;
+
+  const legacy = await supabase.from('notification_preferences').upsert(
+    {
+      user_id: user.id,
+      push_enabled: prefs.push_enabled,
+      new_message_notify: prefs.new_message_notify,
+    },
+    { onConflict: 'user_id' },
+  );
+  return !legacy.error;
+}
+
+export async function sendProMessagePush(
+  conversationId: string,
+  messageId: string,
+): Promise<boolean> {
+  if (!isSupabaseConfigured || !conversationId || !messageId) return false;
+  const { error } = await supabase.functions.invoke('send-push-notification', {
+    body: { type: 'pro_message', conversationId, messageId },
+  });
+  if (error) {
+    if (import.meta.env.DEV) {
+      console.error('[push] Failed to send pro message push:', error.message);
+    }
+    return false;
+  }
+  return true;
+}
+
+export async function sendTestPush(): Promise<{
+  ok: boolean;
+  sent: number;
+  reason?: string;
+}> {
+  if (!isSupabaseConfigured) {
+    return { ok: false, sent: 0, reason: 'not_configured' };
+  }
+  const { data, error } = await supabase.functions.invoke(
+    'send-push-notification',
+    { body: { type: 'test' } },
+  );
+  if (error) {
+    if (import.meta.env.DEV) {
+      console.error('[push] Failed to send test push:', error.message);
+    }
+    return { ok: false, sent: 0, reason: error.message };
+  }
+  const sent = Number((data as { sent?: number } | null)?.sent ?? 0);
+  const reason = (data as { reason?: string } | null)?.reason;
+  return { ok: sent > 0, sent, reason };
+}
+
+export async function sendPushToUser(
+  userId: string,
+  title: string,
+  body: string,
+  url?: string,
+): Promise<boolean> {
   if (!isSupabaseConfigured) return false;
 
   const { error } = await supabase.functions.invoke('send-push-notification', {
@@ -154,14 +431,15 @@ export async function sendPushToUser(userId: string, title: string, body: string
   });
 
   if (error) {
-    if (import.meta.env.DEV) console.error('[push] Failed to send push:', error.message);
+    if (import.meta.env.DEV) {
+      console.error('[push] Failed to send push:', error.message);
+    }
     return false;
   }
 
   return true;
 }
 
-// Helper: convert VAPID base64 to Uint8Array
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');

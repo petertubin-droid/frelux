@@ -11,7 +11,8 @@
 //     and its row must be pruned.
 //
 // Key imports use JWK (no hand-rolled DER for key material);
-// the only DER emitted is the small ES256 signature wrapper.
+// ES256 JWS signatures are normalized to raw 64-byte r||s
+// per RFC 7518 §3.4 and RFC 8292 (VAPID).
 // =========================================================
 
 const encoder = new TextEncoder();
@@ -269,14 +270,42 @@ export async function vapidHeader(
       toArrayBuffer(encoder.encode(unsigned)),
     ),
   );
-  // ES256 JWT signatures are DER. V8/Deno WebCrypto already
-  // emits DER (0x30 SEQUENCE first byte); Node emits the raw
-  // P1363 r||s instead — normalize so both runtimes produce a
-  // valid ES256 JWT.
-  const der = sig[0] === 0x30 ? sig : derSignature(sig);
+  // RFC 7518 §3.4 / RFC 8292: JWS ES256 signatures MUST be raw
+  // 64-byte IEEE P1363 (r || s). WebCrypto emits P1363 in Node,
+  // browsers, and Deno; if a runtime ever returns ASN.1 DER
+  // (0x30 SEQUENCE), unwrap it to 64-byte r || s so every push
+  // service (FCM, APNs, Mozilla autopush) verifies the JWT.
+  const rs = sig.length === 64 ? sig : rawSignature(sig);
 
-  const jwt = `${unsigned}.${base64UrlEncode(der)}`;
+  const jwt = `${unsigned}.${base64UrlEncode(rs)}`;
   return `vapid t=${jwt}, k=${publicKeyB64.replace(/=+$/, "")}`;
+}
+
+/** Unwraps an ASN.1 DER ECDSA signature into raw 64-byte r||s (IEEE P1363). */
+export function rawSignature(sig: Uint8Array): Uint8Array {
+  if (sig.length === 64) return sig;
+  if (sig.length < 8 || sig[0] !== 0x30) {
+    throw new Error("expected 64-byte r||s or DER ECDSA signature");
+  }
+  const readInt = (offset: number): [Uint8Array, number] => {
+    if (sig[offset] !== 0x02) throw new Error("invalid DER integer tag");
+    const len = sig[offset + 1];
+    const start = offset + 2;
+    const end = start + len;
+    if (end > sig.length) throw new Error("truncated DER integer");
+    const body = sig.slice(start, end);
+    const out = new Uint8Array(32);
+    out.set(body.slice(Math.max(0, body.length - 32)), 32 - Math.min(32, body.length));
+    return [out, end];
+  };
+  let pos = 2;
+  if (sig[1] & 0x80) pos = 2 + (sig[1] & 0x7f);
+  const [r, next] = readInt(pos);
+  const [s] = readInt(next);
+  const rs = new Uint8Array(64);
+  rs.set(r, 0);
+  rs.set(s, 32);
+  return rs;
 }
 
 /** DER: SEQUENCE { INTEGER(r), INTEGER(s) } for a 64-byte ECDSA signature. */

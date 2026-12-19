@@ -172,25 +172,73 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
+function safeTargetUrl(rawUrl) {
+  try {
+    const resolved = new URL(rawUrl || '/', self.location.origin);
+    if (resolved.origin !== self.location.origin) {
+      return `${self.location.origin}/`;
+    }
+    return resolved.href;
+  } catch {
+    return `${self.location.origin}/`;
+  }
+}
+
 // Handle notification click - focus or open the relevant page
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   if (event.action === 'dismiss') return;
 
-  const targetUrl = event.notification.data?.url || '/messages';
+  const targetUrl = safeTargetUrl(event.notification.data?.url || '/messages');
+  const parsed = new URL(targetUrl);
+  const internalPath = `${parsed.pathname}${parsed.search}${parsed.hash}`;
 
   event.waitUntil(
     self.clients
       .matchAll({ type: 'window', includeUncontrolled: true })
       .then((clientList) => {
         for (const client of clientList) {
-          if (client.url.includes(self.location.origin)) {
-            client.focus();
-            client.postMessage({ type: 'NOTIFICATION_CLICK', url: targetUrl });
-            return;
+          if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+            client.postMessage({ type: 'NOTIFICATION_CLICK', url: internalPath });
+            return client.focus();
           }
         }
         return self.clients.openWindow(targetUrl);
       })
+  );
+});
+
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const oldSub = event.oldSubscription;
+        const appServerKey = oldSub && oldSub.options
+          ? oldSub.options.applicationServerKey
+          : null;
+        let nextSub = event.newSubscription || null;
+        if (!nextSub && appServerKey) {
+          nextSub = await self.registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: appServerKey,
+          });
+        }
+        if (!nextSub) return;
+        const clients = await self.clients.matchAll({
+          type: 'window',
+          includeUncontrolled: true,
+        });
+        const payload = {
+          type: 'PUSH_SUBSCRIPTION_CHANGED',
+          oldEndpoint: oldSub ? oldSub.endpoint : null,
+          subscription: nextSub.toJSON(),
+        };
+        for (const client of clients) {
+          client.postMessage(payload);
+        }
+      } catch {
+        /* best-effort; re-synced on next visit */
+      }
+    })()
   );
 });

@@ -1,14 +1,20 @@
 // Supabase Edge Function: send-push-notification
-// Sends a web push notification to a user's active subscriptions.
+// Sends RFC 8291 / RFC 8292 Web Push notifications and records persistent
+// in-app notifications in public.user_notifications so signed-in users receive
+// alerts even when they are not currently on the website.
 //
-// Environment variables needed:
-//   VAPID_PUBLIC_KEY  — the VAPID public key (same as client-side)
-//   VAPID_PRIVATE_KEY — the VAPID private key (server-only)
-//
-// Invoke with: { "userId": "uuid", "title": "string", "body": "string", "url": "string" }
+// Supported modes (strictly authorized server-side):
+//   1. { type: "pro_message", conversationId, messageId }
+//      Authenticated sender only. Verifies caller owns pro_messages.sender_id,
+//      derives recipientId, display name, preview body, and URL from the DB.
+//   2. { type: "test" } or { userId: callerId, title, body, url, tag, category }
+//      Authenticated user notifying their own account (self-test).
+//   3. { type: "broadcast_release", updateId | releaseId | (title, body, url) }
+//      Internal service-role OR verified admin (profiles.role = 'admin').
+//   4. Internal service-role direct send:
+//      { userId, title, body, url, tag, category, dedupeKey }
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { getSiteHost } from "../_shared/site.ts";
 import { serveWithCors } from "../_shared/serve.ts";
 import {
   checkRateLimit,
@@ -17,248 +23,338 @@ import {
 } from "../_shared/rate-limit.ts";
 import { rateLimitedResponse } from "../_shared/cors.ts";
 import { callerKindFor } from "../_shared/internal-caller.ts";
-import { encryptWebPushPayload } from "../_shared/web-push-crypto.ts";
+import {
+  clipText,
+  dispatchPushToUser,
+  resolveVapidKeys,
+  safePushUrl,
+  type PushCategory,
+} from "../_shared/push-dispatch.ts";
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY")!;
-const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY")!;
+const JSON_HEADERS = { "Content-Type": "application/json" };
 
-const supabase = createClient(supabaseUrl, supabaseKey);
+const VALID_CATEGORIES = new Set<PushCategory>([
+  "message",
+  "price_update",
+  "feature_release",
+  "workflow",
+  "system",
+]);
 
-// Web Push implementation using Web Crypto API
-// Based on https://datatracker.ietf.org/doc/html/rfc8291
+function json(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
+}
 
-async function sendPushNotification(
-  endpoint: string,
-  p256dh: string,
-  auth: string,
-  payload: object,
-) {
-  // Create JWT for VAPID
-  const jwt = await createVapidJWT(vapidPublicKey, vapidPrivateKey, endpoint);
+function bearerToken(req: Request): string {
+  const authHeader = req.headers.get("Authorization") ?? "";
+  return /^Bearer\s+(.+)$/i.exec(authHeader)?.[1]?.trim() ?? "";
+}
 
-  // Encrypt payload
-  // RFC 8291 encryption with a fresh random salt. The previous local copy used a
-  // zero salt and derived the content keys with the wrong HKDF steps, so a push
-  // service accepted every message and no browser could decrypt one.
-  const { body: encrypted } = await encryptWebPushPayload(
-    JSON.stringify(payload),
-    p256dh,
-    auth,
-  );
-
-  // Build headers
-  const headers: Record<string, string> = {
-    TTL: "86400",
-    "Content-Encoding": "aes128gcm",
-    "Content-Type": "application/octet-stream",
-    Authorization: `vapid t=${jwt}, k=${vapidPublicKey}`,
+interface CallerDb {
+  auth: {
+    getUser: (
+      jwt: string,
+    ) => Promise<{ data?: { user?: { id?: string } | null } | null; error?: unknown }>;
   };
-
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers,
-    body: encrypted,
-  });
-
-  if (!response.ok) {
-    const text = await response.text();
-    console.error(
-      `[push] Failed to send to ${endpoint}: ${response.status} ${text}`,
-    );
-  }
-
-  return response.ok;
-}
-
-async function createVapidJWT(
-  publicKey: string,
-  privateKey: string,
-  endpoint: string,
-): Promise<string> {
-  const url = new URL(endpoint);
-  const origin = url.origin;
-
-  // Header
-  const header = { typ: "JWT", alg: "ES256" };
-  const headerB64 = base64UrlEncode(JSON.stringify(header));
-
-  // Payload
-  const now = Math.floor(Date.now() / 1000);
-  const payload = {
-    aud: origin,
-    exp: now + 12 * 3600,
-    sub: "mailto:freluxtools@gmail.com",
+  from: (table: string) => {
+    select: (columns: string) => {
+      eq: (column: string, value: string) => {
+        maybeSingle: () => PromiseLike<{ data?: { role?: string | null } | null }>;
+      };
+    };
   };
-  const payloadB64 = base64UrlEncode(JSON.stringify(payload));
-
-  // Sign
-  const key = await importVapidKey(privateKey);
-  const signature = await crypto.subtle.sign(
-    { name: "ECDSA", hash: "SHA-256" },
-    key,
-    new TextEncoder().encode(`${headerB64}.${payloadB64}`),
-  );
-
-  const signatureB64 = base64UrlEncode(new Uint8Array(signature));
-  return `${headerB64}.${payloadB64}.${signatureB64}`;
 }
 
-async function importVapidKey(privateKey: string): Promise<CryptoKey> {
-  const keyData = base64UrlToUint8Array(privateKey);
-  return crypto.subtle.importKey(
-    "pkcs8",
-    keyData,
-    { name: "ECDSA", namedCurve: "P-256" },
-    false,
-    ["sign"],
-  );
+async function resolveCallerUser(
+  db: CallerDb,
+  req: Request,
+): Promise<{ id: string; isAdmin: boolean } | null> {
+  const token = bearerToken(req);
+  if (!token) return null;
+  const { data: authUser, error } = await db.auth.getUser(token);
+  if (error || !authUser?.user?.id) return null;
+  const userId = String(authUser.user.id);
+  const { data: profile } = await db
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+  return { id: userId, isAdmin: profile?.role === "admin" };
 }
 
-// AES-128-GCM encryption per RFC 8291
-// Helper functions
-function base64UrlEncode(input: string | Uint8Array): string {
-  let bytes: Uint8Array;
-  if (typeof input === "string") {
-    bytes = new TextEncoder().encode(input);
-  } else {
-    bytes = input;
-  }
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary)
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+function isUuid(v: unknown): v is string {
+  return typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
 }
 
-function base64UrlToUint8Array(base64: string): Uint8Array {
-  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
-  const b64 = (base64 + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const binary = atob(b64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
-}
-
-function concat(a: Uint8Array, b: Uint8Array): Uint8Array {
-  const result = new Uint8Array(a.length + b.length);
-  result.set(a);
-  result.set(b, a.length);
-  return result;
-}
-
-// Main handler
 serveWithCors(async (req) => {
-  // Audit fix M-7 (2026-09-11): rate limit this endpoint per user
-  // (falls back to client IP). OPTIONS preflights are answered at
-  // the CORS boundary and never reach this check.
   const rl = checkRateLimit(await getRateLimitKey(req), RATE_LIMITS.GENERAL);
   if (!rl.allowed) return rateLimitedResponse(rl.resetAt);
 
   if (req.method !== "POST") {
-    return new Response("Method not allowed", { status: 405 });
+    return json({ error: "Method not allowed" }, 405);
   }
 
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!supabaseUrl || !serviceRoleKey) {
+    return json({ sent: 0, reason: "not configured" }, 200);
+  }
+
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false },
+  });
+
+  let body: Record<string, unknown>;
   try {
-    const { userId, title, body, url } = await req.json();
+    const parsed = await req.json();
+    body = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return json({ error: "Invalid JSON" }, 400);
+  }
 
-    if (!userId || !title) {
-      return new Response(
-        JSON.stringify({ error: "Missing required fields" }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
+  const isInternal = callerKindFor(req, { serviceRoleKey }) === "internal";
+
+  const keys = await resolveVapidKeys({
+    supabaseUrl,
+    serviceRoleKey,
+    envPublic: Deno.env.get("VAPID_PUBLIC_KEY"),
+    envPrivate: Deno.env.get("VAPID_PRIVATE_KEY"),
+  });
+
+  try {
+    // ── Mode 1: Verified Pro Connect message push ──────────────────────────
+    if (body?.type === "pro_message") {
+      const conversationId = body.conversationId;
+      const messageId = body.messageId;
+      if (!isUuid(conversationId) || !isUuid(messageId)) {
+        return json({ error: "Valid conversationId and messageId are required" }, 400);
+      }
+
+      const caller = isInternal ? null : await resolveCallerUser(supabase, req);
+      if (!isInternal && !caller) {
+        return json({ error: "Unauthorized" }, 401);
+      }
+
+      const { data: msg, error: msgError } = await supabase
+        .from("pro_messages")
+        .select("id, conversation_id, sender_id, body")
+        .eq("id", messageId)
+        .eq("conversation_id", conversationId)
+        .maybeSingle();
+
+      if (msgError || !msg) {
+        return json({ error: "Message not found" }, 404);
+      }
+      if (!isInternal && msg.sender_id !== caller?.id) {
+        return json({ error: "Forbidden" }, 403);
+      }
+
+      const { data: convo, error: convoError } = await supabase
+        .from("pro_conversations")
+        .select("id, customer_id, professional_id, pro_profiles(user_id, display_name)")
+        .eq("id", conversationId)
+        .maybeSingle();
+
+      if (convoError || !convo) {
+        return json({ error: "Conversation not found" }, 404);
+      }
+
+      const profile = Array.isArray(convo.pro_profiles)
+        ? convo.pro_profiles[0]
+        : convo.pro_profiles;
+      const senderIsCustomer = convo.customer_id === msg.sender_id;
+      const recipientId = senderIsCustomer
+        ? profile?.user_id
+        : convo.customer_id;
+
+      if (!recipientId || recipientId === msg.sender_id) {
+        return json({ sent: 0, reason: "no recipient" }, 200);
+      }
+
+      let senderName = senderIsCustomer
+        ? "A customer"
+        : String(profile?.display_name || "A professional");
+      if (senderIsCustomer) {
+        const { data: senderProfile } = await supabase
+          .from("profiles")
+          .select("full_name")
+          .eq("id", msg.sender_id)
+          .maybeSingle();
+        if (senderProfile?.full_name) {
+          senderName = String(senderProfile.full_name).trim() || senderName;
+        }
+      }
+
+      const result = await dispatchPushToUser(supabase, {
+        userId: String(recipientId),
+        keys,
+        dedupeKey: `pro-msg:${msg.id}`,
+        payload: {
+          title: `New message from ${senderName}`,
+          body: clipText(msg.body, 140) || "Sent an attachment",
+          url: `/messages/${conversationId}`,
+          tag: `pro-msg-${conversationId}`,
+          category: "message",
         },
-      );
-    }
+      });
 
-    // Anyone on the internet can reach this function (verify_jwt is off so the
-    // cron and other functions can call it), so the caller has to prove itself:
-    // either it holds the service key, or it is the signed-in user asking for a
-    // notification on their own account. Otherwise it is an open channel for
-    // sending any user a crafted notification.
-    if (callerKindFor(req, { serviceRoleKey: supabaseKey }) !== "internal") {
-      const authHeader = req.headers.get("Authorization") ?? "";
-      const token = /^Bearer\s+(.+)$/i.exec(authHeader)?.[1]?.trim() ?? "";
-      if (!token) {
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
-          status: 401,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      const { data: authUser, error: authError } =
-        await supabase.auth.getUser(token);
-      if (authError || !authUser?.user?.id) {
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
-          status: 401,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      if (authUser.user.id !== userId) {
-        return new Response(
-          JSON.stringify({ error: "Cannot notify another user" }),
-          { status: 403, headers: { "Content-Type": "application/json" } },
-        );
-      }
-    }
-
-    // Get user's active subscriptions
-    const { data: subscriptions, error } = await supabase
-      .from("push_subscriptions")
-      .select("endpoint, p256dh_key, auth_key")
-      .eq("user_id", userId)
-      .eq("is_active", true);
-
-    if (error) {
-      return new Response(JSON.stringify({ error: error.message }), {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
+      return json({
+        sent: result.sent,
+        failed: result.failed,
+        pruned: result.pruned,
+        total: result.total,
+        ...(result.skippedReason ? { reason: result.skippedReason } : {}),
       });
     }
 
-    if (!subscriptions || subscriptions.length === 0) {
-      return new Response(
-        JSON.stringify({ sent: 0, message: "No active subscriptions" }),
-        {
-          headers: { "Content-Type": "application/json" },
-        },
-      );
-    }
-
-    const payload = {
-      title,
-      body,
-      url: url || "/messages",
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
-      tag: "frelux-message",
-    };
-
-    let sentCount = 0;
-    for (const sub of subscriptions) {
-      if (sub.p256dh_key && sub.auth_key) {
-        const ok = await sendPushNotification(
-          sub.endpoint,
-          sub.p256dh_key,
-          sub.auth_key,
-          payload,
-        );
-        if (ok) sentCount++;
+    // ── Mode 2: Release / feature announcement broadcast (internal or admin) ─
+    if (body?.type === "broadcast_release") {
+      const caller = isInternal ? null : await resolveCallerUser(supabase, req);
+      if (!isInternal && (!caller || !caller.isAdmin)) {
+        return json({ error: "Admin authorization required" }, caller ? 403 : 401);
       }
+
+      let title = clipText(body.title, 120);
+      let text = clipText(body.body, 200);
+      let url = safePushUrl(body.url, "/");
+      let releaseKey = typeof body.releaseKey === "string" && body.releaseKey.trim()
+        ? body.releaseKey.trim()
+        : `release:${Date.now()}`;
+
+      if (isUuid(body.updateId)) {
+        const { data: update } = await supabase
+          .from("product_updates")
+          .select("id, slug, title, summary, link_path")
+          .eq("id", body.updateId)
+          .maybeSingle();
+        if (!update) return json({ error: "Product update not found" }, 404);
+        title = clipText(`New on Frelux: ${update.title}`, 120);
+        text = clipText(update.summary, 200);
+        url = safePushUrl(update.link_path, "/");
+        releaseKey = `product-update:${update.id}`;
+      } else if (isUuid(body.releaseId)) {
+        const { data: notice } = await supabase
+          .from("release_notices")
+          .select("id, notice_key, title, body")
+          .eq("id", body.releaseId)
+          .maybeSingle();
+        if (!notice) return json({ error: "Release notice not found" }, 404);
+        title = clipText(notice.title, 120);
+        text = clipText(notice.body, 200);
+        url = "/";
+        releaseKey = `release-notice:${notice.notice_key || notice.id}`;
+      }
+
+      if (!title) {
+        return json({ error: "Missing release title" }, 400);
+      }
+
+      const { data: subRows, error: subErr } = await supabase
+        .from("push_subscriptions")
+        .select("user_id")
+        .eq("is_active", true)
+        .limit(10000);
+      if (subErr) return json({ error: subErr.message }, 500);
+
+      const userIds = Array.from(
+        new Set((subRows ?? []).map((r: { user_id: string }) => String(r.user_id))),
+      );
+
+      let sent = 0;
+      let failed = 0;
+      let pruned = 0;
+      let skipped = 0;
+
+      for (const userId of userIds) {
+        const res = await dispatchPushToUser(supabase, {
+          userId,
+          keys,
+          dedupeKey: releaseKey,
+          payload: {
+            title,
+            body: text,
+            url,
+            tag: releaseKey,
+            category: "feature_release",
+          },
+        });
+        sent += res.sent;
+        failed += res.failed;
+        pruned += res.pruned;
+        if (res.skippedReason) skipped += 1;
+      }
+
+      return json({
+        users: userIds.length,
+        sent,
+        failed,
+        pruned,
+        skipped,
+        ...(keys ? {} : { reason: "not_configured" }),
+      });
     }
 
-    return new Response(
-      JSON.stringify({ sent: sentCount, total: subscriptions.length }),
-      {
-        headers: { "Content-Type": "application/json" },
+    // ── Mode 3: Self-test or internal direct send ──────────────────────────
+    const caller = isInternal ? null : await resolveCallerUser(supabase, req);
+    if (!isInternal && !caller) {
+      return json({ error: "Unauthorized" }, 401);
+    }
+
+    const isSelfTest = body?.type === "test";
+    const userId = isSelfTest ? caller!.id : body?.userId;
+    if (!userId) {
+      return json({ error: "Missing required fields" }, 400);
+    }
+    if (!isInternal && caller!.id !== userId) {
+      return json({ error: "Cannot notify another user" }, 403);
+    }
+
+    const title = isSelfTest
+      ? "Frelux notifications are active"
+      : clipText(body.title, 120);
+    const text = isSelfTest
+      ? "You'll receive alerts for Pro Connect messages, material price moves, and new features even when the site is closed."
+      : clipText(body.body ?? "", 220);
+
+    if (!title) {
+      return json({ error: "Missing required fields" }, 400);
+    }
+
+    const rawCategory = String(body?.category ?? (isSelfTest ? "system" : "message"));
+    const category: PushCategory = VALID_CATEGORIES.has(rawCategory as PushCategory)
+      ? (rawCategory as PushCategory)
+      : "system";
+
+    const url = safePushUrl(body?.url, isSelfTest ? "/messages" : "/");
+    const tag = typeof body?.tag === "string" && body.tag.trim()
+      ? body.tag.trim().slice(0, 80)
+      : isSelfTest
+        ? "frelux-test"
+        : `frelux-${category}`;
+
+    const result = await dispatchPushToUser(supabase, {
+      userId: String(userId),
+      keys,
+      bypassPreferences: isSelfTest,
+      skipRecord: isSelfTest,
+      dedupeKey: typeof body?.dedupeKey === "string" ? body.dedupeKey : undefined,
+      payload: {
+        title,
+        body: text,
+        url,
+        tag,
+        category,
       },
-    );
-  } catch (err) {
-    return new Response(JSON.stringify({ error: (err as Error).message }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
     });
+
+    return json({
+      sent: result.sent,
+      failed: result.failed,
+      pruned: result.pruned,
+      total: result.total,
+      ...(result.skippedReason ? { reason: result.skippedReason } : {}),
+    });
+  } catch (err) {
+    return json({ error: (err as Error).message }, 500);
   }
 });

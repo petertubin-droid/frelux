@@ -31,6 +31,11 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { serveWithCors } from "../_shared/serve.ts";
+import {
+  dispatchPushToUser,
+  resolveVapidKeys,
+  safePushUrl,
+} from "../_shared/push-dispatch.ts";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const FROM = "Frelux <noreply@freluxtools.com>";
@@ -154,12 +159,19 @@ const handler = async (req: Request): Promise<Response> => {
   const apiKey = await resolveResendKey();
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!apiKey || !supabaseUrl || !serviceRoleKey) {
+  if (!supabaseUrl || !serviceRoleKey) {
     return new Response(
       JSON.stringify({ sent: false, reason: "not configured" }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
   }
+
+  const vapidKeys = await resolveVapidKeys({
+    supabaseUrl,
+    serviceRoleKey,
+    envPublic: Deno.env.get("VAPID_PUBLIC_KEY"),
+    envPrivate: Deno.env.get("VAPID_PRIVATE_KEY"),
+  });
 
   const db = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false },
@@ -209,9 +221,89 @@ const handler = async (req: Request): Promise<Response> => {
     Deno.env.get("CONTACT_NOTIFY_EMAIL") ??
     "freluxtools@gmail.com";
 
-  // Heartbeat when nobody has subscribed yet.
+  let pushSent = 0;
+  let pushFailed = 0;
+  let pushPruned = 0;
+  let pushUsers = 0;
+
+  const { data: liveNotices } = await db
+    .from("release_notices")
+    .select("id, notice_key, title, body, published_at")
+    .eq("is_active", true)
+    .lte("published_at", new Date().toISOString())
+    .gt("expires_at", new Date().toISOString())
+    .order("published_at", { ascending: false })
+    .limit(5);
+
+  const pushCandidates: Array<{
+    key: string;
+    title: string;
+    body: string;
+    url: string;
+  }> = [
+    ...updates.slice(0, 3).map((u) => ({
+      key: `product-update:${u.id}`,
+      title: `New on Frelux: ${u.title}`,
+      body: u.summary,
+      url: safePushUrl(u.link_path, "/"),
+    })),
+    ...(liveNotices ?? []).map((n: { id: string; notice_key: string | null; title: string; body: string }) => ({
+      key: `release-notice:${n.notice_key || n.id}`,
+      title: n.title,
+      body: n.body,
+      url: "/",
+    })),
+  ];
+
+  if (pushCandidates.length > 0) {
+    const { data: subUserRows } = await db
+      .from("push_subscriptions")
+      .select("user_id")
+      .eq("is_active", true)
+      .limit(10000);
+    const activePushUsers = Array.from(
+      new Set((subUserRows ?? []).map((r: { user_id: string }) => String(r.user_id))),
+    );
+    pushUsers = activePushUsers.length;
+
+    if (activePushUsers.length > 0) {
+      const candidateKeys = pushCandidates.map((c) => c.key);
+      const { data: existingRows } = await db
+        .from("user_notifications")
+        .select("user_id, dedupe_key")
+        .in("dedupe_key", candidateKeys)
+        .limit(20000);
+      const alreadyNotified = new Set<string>();
+      for (const row of (existingRows ?? []) as { user_id: string; dedupe_key: string }[]) {
+        alreadyNotified.add(`${row.user_id}::${row.dedupe_key}`);
+      }
+
+      for (const userId of activePushUsers) {
+        const nextRelease = pushCandidates.find(
+          (c) => !alreadyNotified.has(`${userId}::${c.key}`),
+        );
+        if (!nextRelease) continue;
+        const res = await dispatchPushToUser(db, {
+          userId,
+          keys: vapidKeys,
+          dedupeKey: nextRelease.key,
+          payload: {
+            title: nextRelease.title,
+            body: nextRelease.body,
+            url: nextRelease.url,
+            tag: nextRelease.key,
+            category: "feature_release",
+          },
+        });
+        pushSent += res.sent;
+        pushFailed += res.failed;
+        pushPruned += res.pruned;
+      }
+    }
+  }
+
   if (subscribers.length === 0) {
-    if (ownerEmail) {
+    if (ownerEmail && apiKey) {
       await fetch(RESEND_ENDPOINT, {
         method: "POST",
         headers: {
@@ -232,14 +324,25 @@ const handler = async (req: Request): Promise<Response> => {
         sent: 0,
         subscribers: 0,
         publishedUpdates: updates.length,
+        pushUsers,
+        pushSent,
+        pushFailed,
+        pushPruned,
       }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
   }
 
-  if (updates.length === 0) {
+  if (updates.length === 0 || !apiKey) {
     return new Response(
-      JSON.stringify({ sent: 0, reason: "no published updates" }),
+      JSON.stringify({
+        sent: 0,
+        reason: updates.length === 0 ? "no published updates" : "email not configured",
+        pushUsers,
+        pushSent,
+        pushFailed,
+        pushPruned,
+      }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
   }
@@ -340,6 +443,10 @@ const handler = async (req: Request): Promise<Response> => {
       subscribers: subscribers.length,
       publishedUpdates: updates.length,
       deliveredRows,
+      pushUsers,
+      pushSent,
+      pushFailed,
+      pushPruned,
     }),
     { status: 200, headers: { "Content-Type": "application/json" } },
   );

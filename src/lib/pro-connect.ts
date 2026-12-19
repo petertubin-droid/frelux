@@ -17,7 +17,7 @@ import type {
   DbProPortfolioItem,
   ProAvailability,
 } from "@/types/pro-connect";
-import { sendPushToUser } from "@/lib/push-notifications";
+import { sendProMessagePush } from "@/lib/push-notifications";
 import { normalizeProConnectSearchQuery } from "@/lib/pro-connect-search";
 
 // =========================================================
@@ -1171,7 +1171,7 @@ export async function sendMessage(
       };
 
       if (result.success && result.message) {
-        sendPushNotification(conversationId, user.id, body).catch(() => {});
+        sendPushNotification(conversationId, result.message.id).catch(() => {});
         return result.message;
       }
 
@@ -1217,7 +1217,7 @@ export async function sendMessage(
           .update({ last_message_at: directMsg.created_at, updated_at: new Date().toISOString() })
           .eq("id", conversationId);
 
-        sendPushNotification(conversationId, user.id, body).catch(() => {});
+        sendPushNotification(conversationId, directMsg.id).catch(() => {});
         return directMsg;
       }
       if (directError) {
@@ -1231,24 +1231,9 @@ export async function sendMessage(
   return { error: "Message could not be sent. Please try again.", code: "SEND_FAILED" };
 }
 
-async function sendPushNotification(conversationId: string, senderId: string, body: string) {
+async function sendPushNotification(conversationId: string, messageId: string) {
   try {
-    const { data: convo } = await supabase
-      .from("pro_conversations")
-      .select("customer_id, professional_id, pro_profiles(user_id, display_name)")
-      .eq("id", conversationId)
-      .maybeSingle();
-    if (convo) {
-      const profile = Array.isArray(convo.pro_profiles) ? convo.pro_profiles[0] : convo.pro_profiles;
-      const recipientId = convo.customer_id === senderId ? profile?.user_id : convo.customer_id;
-      if (recipientId) {
-        const senderName = convo.customer_id === senderId
-          ? "A customer"
-          : profile?.display_name || "A professional";
-        const pushBody = body.length > 50 ? body.slice(0, 50) + "…" : body;
-        await sendPushToUser(recipientId, `New message from ${senderName}`, pushBody, `/messages/${conversationId}`);
-      }
-    }
+    await sendProMessagePush(conversationId, messageId);
   } catch {
     /* push is best-effort */
   }

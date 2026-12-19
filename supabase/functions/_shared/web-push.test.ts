@@ -19,6 +19,7 @@ import {
   encryptPayload,
   vapidHeader,
   derSignature,
+  rawSignature,
   deadEndpoint,
 } from "./web-push.ts";
 
@@ -233,45 +234,27 @@ describe("vapidHeader (RFC 8292)", () => {
     expect(claims.exp).toBeGreaterThan(Math.floor(Date.now() / 1000));
     expect(m[2]).toBe(base64UrlEncode(pubRaw));
 
-    // The JWT signature verifies against the public key in both
-    // runtime formats: V8 emits DER, Node emits P1363.
+    // RFC 7518 §3.4 / RFC 8292: ES256 JWS signatures are raw 64-byte r||s.
     const sigBytes = base64UrlDecode(sigB);
     const data = new TextEncoder().encode(`${h}.${p}`);
-    // The JWT signature must be DER (RFC 7515). Verify it in
-    // whichever form this runtime's WebCrypto accepts.
-    expect(sigBytes[0]).toBe(0x30); // DER SEQUENCE
-    const verified =
-      (await crypto.subtle.verify(
-        { name: "ECDSA", hash: "SHA-256" },
-        pair.publicKey,
-        sigBytes as unknown as ArrayBuffer,
-        data as unknown as ArrayBuffer,
-      )) ||
-      (await (async () => {
-        const unwrap = (der: Uint8Array): Uint8Array => {
-          // SEQUENCE(INTEGER r, INTEGER s) -> r||s padded to 32
-          const readInt = (i: number): [Uint8Array, number] => {
-            const len = der[i + 1];
-            const body = der.slice(i + 2, i + 2 + len);
-            const out = new Uint8Array(32);
-            out.set(body.slice(Math.max(0, len - 32)), 32 - Math.min(32, len));
-            return [out, i + 2 + len];
-          };
-          const [r, i2] = readInt(2);
-          const [s] = readInt(i2);
-          const rs = new Uint8Array(64);
-          rs.set(r, 0);
-          rs.set(s, 32);
-          return rs;
-        };
-        return crypto.subtle.verify(
-          { name: "ECDSA", hash: "SHA-256" },
-          pair.publicKey,
-          unwrap(sigBytes) as unknown as ArrayBuffer,
-          data as unknown as ArrayBuffer,
-        );
-      })());
+    expect(sigBytes.length).toBe(64);
+    const verified = await crypto.subtle.verify(
+      { name: "ECDSA", hash: "SHA-256" },
+      pair.publicKey,
+      sigBytes as unknown as ArrayBuffer,
+      data as unknown as ArrayBuffer,
+    );
     expect(verified).toBe(true);
+  });
+
+  it("unwraps ASN.1 DER signatures back to raw 64-byte r||s", () => {
+    const rs = new Uint8Array(64);
+    rs[0] = 0x00;
+    rs[1] = 0x01;
+    for (let i = 2; i < 32; i++) rs[i] = 0x42;
+    rs[32] = 0xff;
+    for (let i = 33; i < 64; i++) rs[i] = 0x03;
+    expect(rawSignature(derSignature(rs))).toEqual(rs);
   });
 });
 

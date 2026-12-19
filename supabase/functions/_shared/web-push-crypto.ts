@@ -20,7 +20,7 @@
 // byte of ciphertext.
 //
 // Body: salt(16) || rs(4, big endian) || idlen(1 = 65) || as_public(65) ||
-//       AES-128-GCM(CEK, NONCE, header as AAD, plaintext || 0x02)
+//       AES-128-GCM(CEK, NONCE, plaintext || 0x02)   (no AAD per RFC 8188 §2)
 //
 // The salt is random per message. A constant salt reuses the key stream across
 // messages, which is the one mistake that turns confidentiality into nothing.
@@ -194,7 +194,7 @@ export async function encryptWebPushPayload(
   const padded = concat(encoder.encode(payload), new Uint8Array([2]));
   const ciphertext = new Uint8Array(
     await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv: nonce as unknown as BufferSource, additionalData: header as unknown as BufferSource },
+      { name: "AES-GCM", iv: nonce as unknown as BufferSource, tagLength: 128 },
       await crypto.subtle.importKey("raw", cek as unknown as BufferSource, { name: "AES-GCM" }, false, ["encrypt"]),
       padded as unknown as BufferSource,
     ),
@@ -216,7 +216,6 @@ export async function decryptWebPushPayload(
   const salt = body.slice(0, 16);
   const idlen = body[20];
   const serverPublicKey = body.slice(21, 21 + idlen);
-  const header = body.slice(0, 21 + idlen);
   const ciphertext = body.slice(21 + idlen);
 
   const { cek, nonce } = await deriveWebPushKeys(
@@ -230,7 +229,7 @@ export async function decryptWebPushPayload(
 
   const plaintext = new Uint8Array(
     await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: nonce as unknown as BufferSource, additionalData: header as unknown as BufferSource },
+      { name: "AES-GCM", iv: nonce as unknown as BufferSource, tagLength: 128 },
       await crypto.subtle.importKey("raw", cek as unknown as BufferSource, { name: "AES-GCM" }, false, ["decrypt"]),
       ciphertext,
     ),

@@ -56,6 +56,9 @@ import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 const MessageNotifier = lazy(
   () => import("@/components/notifications/MessageNotifier"),
 );
+const ServerNotificationSync = lazy(
+  () => import("@/components/notifications/ServerNotificationSync"),
+);
 const AnalyticsScripts = lazy(() => import("@/components/AnalyticsScripts"));
 const TrafficTracker = lazy(() => import("@/components/TrafficTracker"));
 const AdBlockNotice = lazy(() =>
@@ -744,13 +747,34 @@ function PageLoader() {
   return <BrandedLoader />;
 }
 
-// Handle notification clicks from the service worker
+// Handle notification clicks and subscription rotations from the service worker
 function NotificationClickHandler() {
   const navigate = useNavigate();
   useEffect(() => {
     const handler = (event: MessageEvent) => {
-      if (event.data?.type === "NOTIFICATION_CLICK" && event.data?.url) {
-        navigate(event.data.url);
+      if (event.data?.type === "NOTIFICATION_CLICK" && typeof event.data?.url === "string") {
+        const raw = event.data.url.trim();
+        let target: string | null = null;
+        if (raw.startsWith("/") && !raw.startsWith("//")) {
+          target = raw;
+        } else {
+          try {
+            const parsed = new URL(raw, window.location.origin);
+            if (parsed.origin === window.location.origin) {
+              target = `${parsed.pathname}${parsed.search}${parsed.hash}` || "/";
+            }
+          } catch {
+            target = null;
+          }
+        }
+        if (target) navigate(target);
+      } else if (event.data?.type === "PUSH_SUBSCRIPTION_CHANGED") {
+        void import("@/lib/push-notifications").then(({ syncSubscriptionChange }) =>
+          syncSubscriptionChange({
+            oldEndpoint: event.data?.oldEndpoint ?? null,
+            subscription: event.data?.subscription ?? null,
+          }),
+        );
       }
     };
     navigator.serviceWorker?.addEventListener("message", handler);
@@ -833,6 +857,9 @@ export default function App() {
                     <NotificationClickHandler />
                     <Suspense fallback={null}>
                       <MessageNotifier />
+                    </Suspense>
+                    <Suspense fallback={null}>
+                      <ServerNotificationSync />
                     </Suspense>
                     <Suspense fallback={null}>
                       <PrintReturnHandler />

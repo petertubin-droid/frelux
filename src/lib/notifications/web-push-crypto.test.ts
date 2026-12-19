@@ -103,19 +103,22 @@ describe("RFC 8291 example", () => {
     expect(toB64u(keys.nonce)).toBe("4h_95klXJ5E_qnoN");
   });
 
-  it("reproduces the published body byte for byte up to the RFC's own erratum", async () => {
+  it("reproduces the full RFC 8291 Appendix A body byte for byte (header + ciphertext + GCM tag)", async () => {
     const result = await encryptWebPushPayload(
       RFC.plaintext,
       RFC.uaPublic,
       RFC.authSecret,
       { salt: bytes(RFC.salt), serverKeys: (await rfcKeys()) as unknown as CryptoKeyPair },
     );
-    const actual = toB64u(result.body);
-    // Header (salt, rs, idlen, ephemeral key) is 86 bytes; the published example
-    // stops two bytes short of the correct ciphertext (its Content-Length says
-    // 145 and its body is 144), so everything before that point must match.
-    expect(actual.slice(0, 128)).toBe(RFC.body.slice(0, 128));
-    expect(actual.slice(0, 86)).toBe(RFC.body.slice(0, 86));
+    const expectedHeader = bytes(
+      "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8",
+    );
+    const expectedCiphertext = bytes(
+      "8pfeW0KbunFT06SuDKoJH9Ql87S1QUrdirN6GcG7sFz1y1sqLgVi1VhjVkHsUoEsbI_0LpXMuGvnzQ",
+    );
+    expect(result.body.length).toBe(expectedHeader.length + expectedCiphertext.length); // 145
+    expect(result.body.slice(0, expectedHeader.length)).toEqual(expectedHeader);
+    expect(result.body.slice(expectedHeader.length)).toEqual(expectedCiphertext);
   });
 
   it("round-trips: a subscriber can read what the sender wrote", async () => {

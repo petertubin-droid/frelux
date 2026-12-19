@@ -130,21 +130,40 @@ export function NotificationsProvider({
     return () =>
       window.removeEventListener(NOTIFICATION_EVENT, onNotification);
   }, [notify]);
+  const emitSync = useCallback(
+    (detail: { type: "read"; id: string } | { type: "read_all" } | { type: "dismiss"; id: string } | { type: "clear_all" }) => {
+      if (typeof window === "undefined") return;
+      try {
+        window.dispatchEvent(new CustomEvent("frelux:notification-sync", { detail }));
+      } catch {
+        /* ignore in restricted environments */
+      }
+    },
+    [],
+  );
+
   const markRead = useCallback(
     (id: string) => {
       setCentre((current) => markReadIn(current, id, clock()));
+      if (id.startsWith("srv:")) emitSync({ type: "read", id });
     },
-    [clock],
+    [clock, emitSync],
   );
   const markAllRead = useCallback(() => {
     setCentre((current) => markAllReadIn(current, clock()));
-  }, [clock]);
-  const dismiss = useCallback((id: string) => {
-    setCentre((current) => dismissNotification(current, id));
-  }, []);
+    emitSync({ type: "read_all" });
+  }, [clock, emitSync]);
+  const dismiss = useCallback(
+    (id: string) => {
+      setCentre((current) => dismissNotification(current, id));
+      if (id.startsWith("srv:")) emitSync({ type: "dismiss", id });
+    },
+    [emitSync],
+  );
   const clearAll = useCallback(() => {
     setCentre((current) => clearAllIn(current));
-  }, []);
+    emitSync({ type: "clear_all" });
+  }, [emitSync]);
   const setCategory = useCallback(
     (category: NotificationCategory, enabled: boolean) => {
       setCentre((current) => setCategoryEnabled(current, category, enabled));

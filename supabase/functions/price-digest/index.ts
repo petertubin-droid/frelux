@@ -69,9 +69,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { serveWithCors } from "../_shared/serve.ts";
 import {
   buildAlertDigest,
+  formatMoney,
   marketAlertRows,
+  splitByThreshold,
   type MarketPriceRow,
 } from "../_shared/price-alert-digest.ts";
+import {
+  dispatchPushToUser,
+  resolveVapidKeys,
+} from "../_shared/push-dispatch.ts";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const FROM = "Frelux <noreply@freluxtools.com>";
@@ -170,12 +176,20 @@ const handler = async (req: Request): Promise<Response> => {
   const apiKey = await resolveResendKey();
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!apiKey || !supabaseUrl || !serviceRoleKey) {
+  if (!supabaseUrl || !serviceRoleKey) {
     return new Response(
       JSON.stringify({ sent: false, reason: "not configured" }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
   }
+
+  const vapidKeys = await resolveVapidKeys({
+    supabaseUrl,
+    serviceRoleKey,
+    envPublic: Deno.env.get("VAPID_PUBLIC_KEY"),
+    envPrivate: Deno.env.get("VAPID_PRIVATE_KEY"),
+  });
+  const weekKey = new Date().toISOString().slice(0, 10);
 
   const db = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false },
@@ -288,17 +302,17 @@ const handler = async (req: Request): Promise<Response> => {
   let alertsSent = 0;
   let alertsFailed = 0;
   let alertsSkipped = 0;
+  let pushSent = 0;
+  let pushFailed = 0;
+  let pushPruned = 0;
+  const pushedUsers = new Set<string>();
+
   for (const recipient of alertRecipients as {
     userId: string;
     market: string;
     threshold: number;
     cadence: string | null;
   }[]) {
-    const email = emails.get(recipient.userId);
-    if (!email) {
-      alertsSkipped += 1;
-      continue;
-    }
     const book = marketPrices.get(recipient.market);
     const { prices: marketRows, unusable } = marketAlertRows(
       book?.rows ?? [],
@@ -312,6 +326,37 @@ const handler = async (req: Request): Promise<Response> => {
       unusable,
       cadence: recipient.cadence,
     });
+
+    if (digest.hasMoves) {
+      const { moved } = splitByThreshold(marketRows, recipient.threshold);
+      const lead = moved[0];
+      const marketLabel = (book?.name ?? "").trim() || recipient.market;
+      const pushBody = lead
+        ? `${lead.name} is ${formatMoney(lead.price, lead.currency)} (${lead.changePct !== null && lead.changePct > 0 ? "+" : ""}${lead.changePct?.toFixed(1) ?? "0"}%)${moved.length > 1 ? ` · +${moved.length - 1} more` : ""}`
+        : `${moved.length} material price ${moved.length === 1 ? "move" : "moves"} in ${marketLabel}.`;
+      const pushResult = await dispatchPushToUser(db, {
+        userId: recipient.userId,
+        keys: vapidKeys,
+        dedupeKey: `price-alert:${recipient.market}:${weekKey}`,
+        payload: {
+          title: `${marketLabel} price alert`,
+          body: pushBody,
+          url: "/intelligence",
+          tag: `price-alert-${recipient.market}`,
+          category: "price_update",
+        },
+      });
+      pushSent += pushResult.sent;
+      pushFailed += pushResult.failed;
+      pushPruned += pushResult.pruned;
+      pushedUsers.add(recipient.userId);
+    }
+
+    const email = emails.get(recipient.userId);
+    if (!email || !apiKey) {
+      alertsSkipped += 1;
+      continue;
+    }
     try {
       const res = await fetch(RESEND_ENDPOINT, {
         method: "POST",
@@ -334,9 +379,62 @@ const handler = async (req: Request): Promise<Response> => {
     }
   }
 
-  // Heartbeat when nobody has subscribed yet and nobody asked for alerts.
-  if (activeSubscribers.length === 0 && alertRecipients.length === 0) {
-    if (ownerEmail) {
+  const latestChanges = Array.from(latestChangePerMaterial(changeList).values()).filter(
+    (c) => c.old_price && c.new_price && c.old_price !== c.new_price,
+  );
+  if (latestChanges.length > 0) {
+    const { data: disabledAlertRows } = await db
+      .from("intelligence_preferences")
+      .select("user_id")
+      .eq("price_alerts", false)
+      .limit(10000);
+    const disabledUsers = new Set(
+      (disabledAlertRows ?? []).map((r: { user_id: string }) => String(r.user_id)),
+    );
+    const { data: subUsers } = await db
+      .from("push_subscriptions")
+      .select("user_id")
+      .eq("is_active", true)
+      .limit(10000);
+    const extraPushUserIds = Array.from(
+      new Set((subUsers ?? []).map((r: { user_id: string }) => String(r.user_id))),
+    ).filter((id) => !pushedUsers.has(id) && !disabledUsers.has(id));
+
+    if (extraPushUserIds.length > 0) {
+      const top = latestChanges
+        .map((c) => ({
+          name: c.material_name,
+          pct: ((c.new_price! - c.old_price!) / c.old_price!) * 100,
+        }))
+        .sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct))[0];
+      const pctText = `${top.pct > 0 ? "+" : ""}${top.pct.toFixed(1)}%`;
+      const summaryBody =
+        latestChanges.length === 1
+          ? `${top.name} moved ${pctText} this week. Check current prices before you buy.`
+          : `${top.name} (${pctText}) and ${latestChanges.length - 1} other material${latestChanges.length - 1 === 1 ? "" : "s"} changed this week.`;
+
+      for (const userId of extraPushUserIds) {
+        const res = await dispatchPushToUser(db, {
+          userId,
+          keys: vapidKeys,
+          dedupeKey: `price-digest:${weekKey}`,
+          payload: {
+            title: "Weekly material price update",
+            body: summaryBody,
+            url: "/material-prices",
+            tag: "frelux-price-update",
+            category: "price_update",
+          },
+        });
+        pushSent += res.sent;
+        pushFailed += res.failed;
+        pushPruned += res.pruned;
+      }
+    }
+  }
+
+  if (activeSubscribers.length === 0 && alertRecipients.length === 0 && pushSent === 0) {
+    if (ownerEmail && apiKey) {
       await fetch(RESEND_ENDPOINT, {
         method: "POST",
         headers: {
@@ -353,23 +451,32 @@ const handler = async (req: Request): Promise<Response> => {
       }).catch(() => undefined);
     }
     return new Response(
-      JSON.stringify({ sent: 0, subscribers: 0, prices: priceList.length }),
+      JSON.stringify({
+        sent: 0,
+        subscribers: 0,
+        prices: priceList.length,
+        pushSent,
+        pushFailed,
+        pushPruned,
+      }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
   }
 
-  // Newsletter subscribers can be empty while alert recipients exist: the
-  // newsletter loop below then simply sends nothing.
-  if (activeSubscribers.length === 0) {
+  if (activeSubscribers.length === 0 || !apiKey) {
     return new Response(
       JSON.stringify({
         sent: 0,
         failed: 0,
-        subscribers: 0,
+        subscribers: activeSubscribers.length,
         prices: priceList.length,
         alertsSent,
         alertsFailed,
         alertsSkipped,
+        pushSent,
+        pushFailed,
+        pushPruned,
+        ...(apiKey ? {} : { emailReason: "not configured" }),
       }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
@@ -410,6 +517,9 @@ const handler = async (req: Request): Promise<Response> => {
       alertsSent,
       alertsFailed,
       alertsSkipped,
+      pushSent,
+      pushFailed,
+      pushPruned,
     }),
     { status: 200, headers: { "Content-Type": "application/json" } },
   );
