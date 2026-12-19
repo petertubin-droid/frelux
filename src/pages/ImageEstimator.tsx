@@ -318,7 +318,8 @@ export default function ImageEstimator() {
               clientId,
               clientHash,
               projectName: projectName || "AI-Estimated Building",
-              location: location || "Nigeria",
+              // An empty field is the visitor's own country, not Nigeria.
+              location: location.trim() || market?.countryName || "",
               // The function prices from the Nigerian book only. Without the
               // market it could not tell, so every visitor was priced in naira.
               market: market?.marketCode ?? "NG",
@@ -384,7 +385,18 @@ export default function ImageEstimator() {
       }
 
       // ── Got AI analysis ──
-      const aiAnalysis = data.analysis as BuildingAnalysisResult;
+      // A reading that leaves out its notes or warnings must not blank the
+      // review screen, which lists both.
+      const rawAnalysis = (data.analysis ?? {}) as BuildingAnalysisResult;
+      const aiAnalysis: BuildingAnalysisResult = {
+        ...rawAnalysis,
+        analysis_notes: Array.isArray(rawAnalysis.analysis_notes)
+          ? rawAnalysis.analysis_notes
+          : [],
+        warnings: Array.isArray(rawAnalysis.warnings)
+          ? rawAnalysis.warnings
+          : [],
+      };
       const aiInput = data.estimateInput as BuildToRoofInput;
       setAnalysis(aiAnalysis);
       setEstimateInput(aiInput);
@@ -404,7 +416,7 @@ export default function ImageEstimator() {
       setError("Failed to analyze image. Please try again.");
       setPhase("error");
     }
-  }, [imageDataUrl, projectName, location, resizeImage]);
+  }, [imageDataUrl, projectName, location, resizeImage, market]);
 
   // PHASE 6.5, pristine Gemini extraction for correction learning.
   const aiOriginalInput = useRef<BuildToRoofInput | null>(null);
