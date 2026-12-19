@@ -30,6 +30,7 @@ import type {
 } from "@/types/estimation";
 import {
   hasVerifiedPaintShelf,
+  marketSellsPaintByGallon,
   resolvePaintPackLitres,
 } from "./paint-packaging";
 import type { Unit } from "@/types";
@@ -471,10 +472,14 @@ export function calculateTradeOpeningDeduction(
  * so a price entered per smaller pack can be scaled to a 20 L basis.
  */
 export function getPackSizeLitres(
-  _product: EstimationProduct | null,
-  _packSizeRule: EstimationCalcRule | null,
-  _marketCode?: string | null,
+  product: EstimationProduct | null,
+  packSizeRule: EstimationCalcRule | null,
+  marketCode?: string | null,
 ): number {
+  // Gallon markets (US, PR) keep their local can; every other market is
+  // quoted in 20 L buckets only.
+  if (marketSellsPaintByGallon(marketCode))
+    return getSourcePackSizeLitres(product, packSizeRule, marketCode);
   return 20;
 }
 
@@ -485,11 +490,15 @@ export function getPackSizeLitres(
 export function priceFor20LBucket(
   unitPrice: number,
   sourcePackLitres: number,
+  quotePackLitres = 20,
 ): number {
   if (!Number.isFinite(unitPrice) || unitPrice <= 0) return 0;
   if (!Number.isFinite(sourcePackLitres) || sourcePackLitres <= 0)
     return unitPrice;
-  return Math.round(((unitPrice * 20) / sourcePackLitres) * 100) / 100;
+  if (Math.abs(quotePackLitres - sourcePackLitres) < 1e-9) return unitPrice;
+  return (
+    Math.round(((unitPrice * quotePackLitres) / sourcePackLitres) * 100) / 100
+  );
 }
 
 /** The pack size the stored price refers to (product → market → rule → 20). */
@@ -1245,6 +1254,7 @@ export function calculateRoom(
   const unitPrice = priceFor20LBucket(
     config.price?.price ?? 0,
     sourcePackLitres,
+    packSizeLitres,
   );
   const priceConfigured = isPriceConfigured(unitPrice);
   if (!priceConfigured) {

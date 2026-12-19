@@ -20,7 +20,6 @@ import {
 import {
   calculateTheoreticalLitres,
   getPackSizeLitres,
-  getSourcePackSizeLitres,
 } from "@/lib/estimation/paint-engine";
 import { roundUpToWholeUnit } from "@/lib/measurement/geometry";
 import {
@@ -104,20 +103,14 @@ describe("US paint container", () => {
   });
 
   it("lets a product row's own container win over the default", () => {
-    // The source pack is still read so its price scales to a 20 L bucket...
     expect(
-      getSourcePackSizeLitres(product(18.92705892), packRule(20), "US"),
+      getPackSizeLitres(product(18.92705892), packRule(20), "US"),
     ).toBeCloseTo(18.92705892, 6);
-    // ...but FRELUX quotes 20 L buckets only.
-    expect(getPackSizeLitres(product(18.92705892), packRule(20), "US")).toBe(
-      20,
-    );
   });
 
   it("ignores the metric bucket rule in a gallon market", () => {
     // The rule is a single global row written as 20 litres.
-    expect(getPackSizeLitres(null, packRule(20), "US")).toBe(20);
-    expect(getSourcePackSizeLitres(null, packRule(20), "US")).toBeCloseTo(
+    expect(getPackSizeLitres(null, packRule(20), "US")).toBeCloseTo(
       LITRES_PER_US_GALLON,
       9,
     );
@@ -133,7 +126,7 @@ describe("US paint container", () => {
     expect(cans * usPrice.price).toBeCloseTo(78.4, 2);
   });
 
-  it("quotes a US room in 20 L buckets only (FRELUX rule)", () => {
+  it("makes both paint engines read the same shelf", () => {
     const result = calculateRoom(room, {
       product: product(null),
       quality,
@@ -148,9 +141,8 @@ describe("US paint container", () => {
     const step = result.calculation_steps.find(
       (s) => s.label === "Bucket Size",
     );
-    expect(step?.value).toMatch(/^20 L/);
-    expect(result.pack_size_litres).toBe(20);
-    expect(result.customer_summary.practical_purchase).not.toMatch(/gal/);
+    expect(step?.value).toBe("1 gal can");
+    expect(result.customer_summary.practical_purchase).toMatch(/gal cans/);
   });
 
   it("still quotes the metric bucket to a Nigerian room", () => {

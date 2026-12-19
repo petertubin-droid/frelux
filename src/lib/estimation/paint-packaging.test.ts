@@ -74,8 +74,8 @@ describe("engine pack size resolution", () => {
   });
 
   it("refuses to quote a 20 L bucket in a gallon market", () => {
-    expect(getPackSizeLitres(null, bucketRule, "US")).toBe(20);
-    const litres = getSourcePackSizeLitres(null, bucketRule, "US");
+    const litres = getPackSizeLitres(null, bucketRule, "US");
+    expect(getSourcePackSizeLitres(null, bucketRule, "US")).toBe(litres);
     expect(litres).toBeCloseTo(LITRES_PER_US_GALLON, 6);
     expect(litres).not.toBe(20);
     expect(litres).not.toBeCloseTo(US_FIVE_GALLON_LITRES, 3);
@@ -85,8 +85,7 @@ describe("engine pack size resolution", () => {
     const product = {
       standard_pack_size: 3.785411784,
     } as unknown as EstimationProduct;
-    expect(getPackSizeLitres(product, bucketRule, "US")).toBe(20);
-    expect(getSourcePackSizeLitres(product, bucketRule, "US")).toBeCloseTo(
+    expect(getPackSizeLitres(product, bucketRule, "US")).toBeCloseTo(
       LITRES_PER_US_GALLON,
       6,
     );

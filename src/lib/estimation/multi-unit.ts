@@ -859,6 +859,7 @@ export function aggregateCalculatorResults(
    * tins for 60 L when a small surface happened to come first.
    */
   containerSizes?: number[],
+  marketCode?: string | null,
 ): CalculatorResult | null {
   if (results.length === 0) return null;
   const first = results[0];
@@ -890,7 +891,7 @@ export function aggregateCalculatorResults(
         : [20];
   const containers =
     adjustedLiters > 0
-      ? recommendPracticalContainers(adjustedLiters, sizes)
+      ? recommendPracticalContainers(adjustedLiters, sizes, marketCode)
       : [];
   const totalRecommendedLiters = containers.reduce(
     (s, c) => s + c.size * c.count,
@@ -899,7 +900,7 @@ export function aggregateCalculatorResults(
 
   const primerLiters = sum((r) => r.primerLiters);
   const primerContainers =
-    primerLiters > 0 ? recommendPracticalContainers(primerLiters, sizes) : [];
+    primerLiters > 0 ? recommendPracticalContainers(primerLiters, sizes, marketCode) : [];
   const primerTotalLiters = primerContainers.reduce(
     (s, c) => s + c.size * c.count,
     0,

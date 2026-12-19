@@ -17,6 +17,7 @@ import { resolveMarketRoomUnit } from "@/lib/international/room-unit-defaults";
 import {
   paintPackLabel,
   paintPackNoun,
+  marketSellsPaintByGallon,
 } from "@/lib/estimation/paint-packaging";
 import { useTemplateLoader } from "@/lib/useTemplateLoader";
 import {
@@ -511,8 +512,15 @@ export default function PaintCalculator({
       surfaceFactorOverride:
         effectiveSurfaceFactor !== 1.0 ? effectiveSurfaceFactor : undefined,
       minCoatsOverride: effectiveMinCoats > 2 ? effectiveMinCoats : undefined,
+      marketCode,
     };
-  }, [paintTypes, input.paintType, effectiveSurfaceFactor, effectiveMinCoats]);
+  }, [
+    paintTypes,
+    input.paintType,
+    effectiveSurfaceFactor,
+    effectiveMinCoats,
+    marketCode,
+  ]);
 
   const selectedPaintType = paintTypes.find(
     (t) => t.id === input.paintType || t.name === input.paintType,
@@ -1073,6 +1081,7 @@ export default function PaintCalculator({
       const agg = aggregateCalculatorResults(
         results,
         calcConfig?.containerSizes,
+        calcConfig?.marketCode,
       );
       if (agg && input.projectType === "fence")
         agg.fenceBreakdown = fenceBreakdownM2(input);
@@ -3055,7 +3064,9 @@ function ResultCard({
             { label: "Waste margin", value: `${input.wasteMargin}%` },
             {
               label: "Container sizes",
-              value: "20 L buckets only",
+              value: marketSellsPaintByGallon(marketCode)
+                ? "Local can sizes (gallon market)"
+                : "20 L buckets only",
             },
             {
               label: "Primer",

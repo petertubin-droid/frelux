@@ -1,3 +1,4 @@
+import { marketSellsPaintByGallon } from "@/lib/estimation/paint-packaging";
 import { PAINT_SURFACE_FACTORS } from "@/lib/estimation/site-conditions";
 import type {
   CalculatorInput,
@@ -211,6 +212,9 @@ export interface CalcConfig {
    *  scalar override; invalid values fall back to documented defaults. */
   minCoatsOverrides?: Partial<Record<ColorCondition, number>>;
   primerCoverageMultiplier?: number; // 1.3 = primer covers 30% more area per litre (admin-configurable)
+  /** Market code. Gallon markets (US, PR) keep local can sizes; every other
+   *  market is quoted in 20 L buckets only. */
+  marketCode?: string | null;
 }
 
 // ─────────────────────────────────────────────────────────
@@ -330,23 +334,137 @@ function mergeSameSizeRecommendations(
 // Container recommendation
 // ─────────────────────────────────────────────────────────
 
+/**
+ * The 20 L-only rule covers every metric market. Gallon markets (US, PR) keep
+ * their local can sizes from the configured container list.
+ */
+export function usesTwentyLitreBucketsOnly(marketCode?: string | null): boolean {
+  return !marketSellsPaintByGallon(marketCode);
+}
+
+/** Container sizes used where the 20 L rule does not apply (gallon markets). */
+const LOCAL_CONTAINER_SIZES_LITERS = [1, 4, 20];
+
 export function recommendContainerCombination(
   liters: number,
-  _containerSizes?: number[],
+  containerSizes?: number[],
+  marketCode?: string | null,
 ): ContainerRecommendation[] {
-  // Configured small sizes are ignored on purpose: 20 L buckets only.
-  return twentyLitreOnly(liters);
+  if (usesTwentyLitreBucketsOnly(marketCode)) return twentyLitreOnly(liters);
+  return localContainerCombination(liters, containerSizes ?? []);
 }
 
 /**
- * Practical container recommendation: whole 20 L buckets only, always rounded
- * up. Example: 44 L → 3 × 20 L (60 L, 16 L excess); 19 L → 1 × 20 L.
+ * Practical container recommendation. Metric markets: whole 20 L buckets only,
+ * always rounded up (44 L → 3 × 20 L = 60 L, 16 L excess). Gallon markets keep
+ * the local container ladder.
  */
 export function recommendPracticalContainers(
   liters: number,
-  _containerSizes?: number[],
+  containerSizes?: number[],
+  marketCode?: string | null,
 ): ContainerRecommendation[] {
-  return twentyLitreOnly(liters);
+  if (usesTwentyLitreBucketsOnly(marketCode)) return twentyLitreOnly(liters);
+  return localPracticalContainers(liters, containerSizes ?? []);
+}
+
+function localContainerCombination(
+  liters: number,
+  containerSizes: number[],
+): ContainerRecommendation[] {
+  const sizes =
+    containerSizes.length > 0
+      ? [...containerSizes].sort((a, b) => b - a) // descending, prefer larger containers
+      : [...LOCAL_CONTAINER_SIZES_LITERS].sort((a, b) => b - a);
+
+  let remaining = Math.max(0, liters);
+  const recommendations: ContainerRecommendation[] = [];
+
+  for (const size of sizes) {
+    if (remaining <= 0) break;
+    const count = Math.floor(remaining / size);
+    if (count > 0) {
+      recommendations.push({ size, count });
+      remaining -= count * size;
+    }
+  }
+
+  // If there's a remainder, add one of the smallest container.
+  if (remaining > 0) {
+    const smallest = sizes[sizes.length - 1];
+    recommendations.push({ size: smallest, count: 1 });
+  }
+
+  return mergeSameSizeRecommendations(recommendations);
+}
+
+/**
+ * Practical container recommendation, prefers larger containers (20L buckets)
+ * over multiple smaller ones, even when it means buying slightly more paint.
+ * This follows FRELUX's "20-litre buckets as standard purchase unit" rule.
+ *
+ * Example: 19L needed → 1 × 20L bucket (practical) vs 4×4L + 3×1L (theoretical)
+ */
+function localPracticalContainers(
+  liters: number,
+  containerSizes: number[],
+): ContainerRecommendation[] {
+  const sizes =
+    containerSizes.length > 0
+      ? [...containerSizes].sort((a, b) => b - a)
+      : [...LOCAL_CONTAINER_SIZES_LITERS].sort((a, b) => b - a);
+
+  const need = Math.max(0, liters);
+  if (need === 0) return [];
+
+  // Find the smallest single container that covers the full requirement.
+  // sizes is sorted descending, so iterate from the end (smallest) to find
+  // the smallest container that can cover the entire need in one purchase.
+  for (let i = sizes.length - 1; i >= 0; i--) {
+    if (sizes[i] >= need) {
+      return [{ size: sizes[i], count: 1 }];
+    }
+  }
+
+  // No single container covers everything, use greedy fill, then round up last container.
+  let remaining = need;
+  const recommendations: ContainerRecommendation[] = [];
+
+  for (const size of sizes) {
+    if (remaining <= 0) break;
+    const count = Math.floor(remaining / size);
+    if (count > 0) {
+      recommendations.push({ size, count });
+      remaining -= count * size;
+    }
+  }
+
+  // If there's a remainder, round up to one more of the smallest practical size.
+  if (remaining > 0) {
+    // Prefer rounding up to a 20L bucket if the remainder is more than half a bucket
+    const _largest = sizes[0];
+    const smallest = sizes[sizes.length - 1];
+    if (remaining > smallest * 0.5 && recommendations.length > 0) {
+      // Check if upgrading the last recommendation to a larger size is better
+      const lastRec = recommendations[recommendations.length - 1];
+      // Find next larger size
+      const nextSize = sizes.find((s) => s > lastRec.size);
+      if (nextSize && remaining <= nextSize) {
+        // Replace last rec with one larger container
+        recommendations[recommendations.length - 1] = {
+          size: nextSize,
+          count: 1,
+        };
+        remaining = 0;
+      } else {
+        recommendations.push({ size: smallest, count: 1 });
+      }
+    } else {
+      recommendations.push({ size: smallest, count: 1 });
+    }
+  }
+
+  return mergeSameSizeRecommendations(recommendations);
 }
 
 // ─────────────────────────────────────────────────────────
@@ -421,6 +539,7 @@ export function calculatePaint(
   const containers = recommendPracticalContainers(
     adjustedLiters,
     containerSizes,
+    config?.marketCode,
   );
   const totalRecommended = containers.reduce(
     (sum, c) => sum + c.count * c.size,
@@ -446,7 +565,7 @@ export function calculatePaint(
     : 0;
   const primerContainers =
     primerLiters > 0
-      ? recommendPracticalContainers(primerLiters, containerSizes)
+      ? recommendPracticalContainers(primerLiters, containerSizes, config?.marketCode)
       : [];
   const primerTotalLiters = primerContainers.reduce(
     (sum, c) => sum + c.count * c.size,
