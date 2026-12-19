@@ -437,7 +437,12 @@ export function calculateMineralStone(
       const pMax = ceilEpsilon(withWasteMax / packSize);
       result.purchase_min = pMin;
       result.purchase_max = pMax;
-      result.purchase_unit = `${fmt(packSize)} ${packUnit} ${packUnit === "kg" || packUnit === "L" ? (packSize === 1 ? "package" : "packages") : `${packUnit}(s)`}`;
+      // A pack named by its container ("bag", "pail") holds packSize of the
+      // material unit, so say "25 kg bag(s)", not "25 bag bag(s)".
+      const measuredPack = packUnit === "kg" || packUnit === "L";
+      result.purchase_unit = measuredPack
+        ? `${fmt(packSize)} ${packUnit} ${packSize === 1 ? "package" : "packages"}`
+        : `${fmt(packSize)} ${materialUnit} ${packUnit}(s)`;
       steps.push({
         label: "Package requirement",
         detail: `${fmt(withWasteMin, 4)} ÷ ${fmt(packSize, 4)} = ${fmt(withWasteMin / packSize, 4)} (min) · ${fmt(withWasteMax, 4)} ÷ ${fmt(packSize, 4)} = ${fmt(withWasteMax / packSize, 4)} (max), rounded up`,

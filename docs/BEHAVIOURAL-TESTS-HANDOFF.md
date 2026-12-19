@@ -61,6 +61,8 @@ Then 1–2 interactions: ImageEstimator (done, batch 40).
 | 27 | JoineryMetalworkEstimator (5 tests: 3.6 m base run + 4 wall units → 6 base cabinets at the 600 mm module, 4 wall units, worktop and plinth 3.6 m, 2 end panels; balustrade 3.6 m at 1.1 m → ceil(3.6/1.8)+1 = 3 posts, floor(3.6/0.11) = 32 infill bars, 35.2 m of bar, 3.6 m top rail; no rate → "No rates entered" and no priced total; negative run refused with an alert and no take-off; nothing measured asks for a measurement). Unit buttons are `getByRole("button", { name: /^metres$/i })` from `UnitToggle`; the form repeats "Run"/"Height" labels, so fields are scoped to their block by heading. | this batch |
 | 28 | PlumbingEstimator (4 tests: cold 20 m / hot 10 m / waste 10 m / drainage 15 m bought as measured with waste shown separately, taps 2 pieces and one WC, shower and sink connection kit; quantities shown with "PRICE NOT CONFIGURED" and no invented price, estimate stated INCOMPLETE; a `pipe_waste_pct` rule of 10 buys 22 m on a 20 m run; counting taps to 0 removes the line instead of showing a zero-piece row). Rules arrive from `fetchCalcRules` on a promise, so mock `@/lib/estimation/queries` and flush before pressing Calculate; "Showers"/"Sinks" appear twice (fixtures and the WSFU table), so fields are scoped by heading; the page opens with a house already counted. | this batch |
 
+| 41 | Stucco + Mineral Stone wrappers (`src/pages/__behavior__/StuccoMineralStone.behavior.test.tsx`, 4 tests: Stucco asks for the `stucco` category; mass-per-area 40 m² × 2 coats × 1.5 kg/m² = 120 kg, +10% = 132 kg ÷ 25 kg = 5.28 → 6 bags × 5,000 = 30,000; 430 ft² → 39.95 m² → still 6 bags; no verified kg/m² → refuses to quote; Mineral Stone asks for `mineral_stone` only). The shared ConfigurableFinishCalculator suite covered only the coverage model. **Bug fixed:** mass/volume products packed in a named container printed "6 25 bag bag(s)"; `mineral-stone-engine.ts` now prints "6 25 kg bag(s)" (kg/L packs unchanged: "25 kg packages"). | this batch |
+
 ## Covered outside this folder
 
 PaintCalculator: `src/pages/PaintCalculator.20l-only.test.tsx` (wizard fill → calculate → whole 20 L buckets only, no small tins) and `PaintCalculator.fence-gate.test.tsx`. PaintingEstimator still needs a `__behavior__` file.
@@ -108,8 +110,7 @@ All SpecialtyCalculatorShell pages now have a behaviour file. FlooringEstimator 
 SmartCalculator,
 ConversationalEstimator,
 GermanFloorCalculator,
-ConfigurableFinishCalculator wrappers (Stucco,
-MineralStone, VisualFinishing),
+ConfigurableFinishCalculator wrappers: VisualFinishing (Stucco + MineralStone done, batch 41),
 PopCeilingCalculator, WallFinishEstimator,
 EifsWallEstimator, BlueprintTakeoff,
 TallBuildingCalculator,
