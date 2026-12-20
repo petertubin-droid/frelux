@@ -25,7 +25,14 @@ import {
   concreteElementSequence,
 } from "@/lib/estimation/build-sequence";
 import { EnginePreviewLock } from "@/components/premium/EnginePreviewLock";
-import { useState, useCallback, useEffect, useMemo, useId, useRef } from "react";
+import {
+  useState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useId,
+  useRef,
+} from "react";
 import {} from "@/lib/seo";
 import {
   designBeam,
@@ -587,7 +594,9 @@ export function ConcreteTakeoffCalculator() {
   const { templateData: loadedTemplate } = useTemplateLoader();
   const applyConcreteTemplate = (data: Record<string, unknown>) => {
     if (typeof data.elementType === "string")
-      setElementType(data.elementType as "slab" | "beam" | "column" | "footing");
+      setElementType(
+        data.elementType as "slab" | "beam" | "column" | "footing",
+      );
     const text = (key: string) =>
       typeof data[key] === "string" || typeof data[key] === "number"
         ? String(data[key])
@@ -641,7 +650,18 @@ export function ConcreteTakeoffCalculator() {
       bagMass,
       bars,
     }),
-    [elementType, length, width, depth, cement, sand, aggregate, waste, bagMass, bars],
+    [
+      elementType,
+      length,
+      width,
+      depth,
+      cement,
+      sand,
+      aggregate,
+      waste,
+      bagMass,
+      bars,
+    ],
   );
 
   return (
@@ -2067,29 +2087,52 @@ function MeasuredSpanPicker({
 function BeamCalculator() {
   const { t } = useLanguage();
   const designAccess = useEngineAccess("/structural-calculator");
-  const [span, setSpan] = useState(4.5);
   // Lengths are entered in the unit the market actually uses. A US engineer
   // typing 16 into a field labelled metres would have designed a 16 m beam.
   const { preferredLengthUnit } = useMarket();
+  // The opening beam is stated in each system: 4.5 m span, 3 m tributary,
+  // 2 + 3 kPa, or 15 ft, 10 ft, 40 + 60 psf. A feet visitor used to get the
+  // metric numbers relabelled, a 4.5 ft beam under 2 and 3 psf (about a
+  // twentieth of the intended load).
+  const opensImperial = preferredLengthUnit !== "meters";
+  const [span, setSpan] = useState(opensImperial ? 15 : 4.5);
   const [lengthUnit, setLengthUnit] = useState<"m" | "ft">(
-    preferredLengthUnit === "meters" ? "m" : "ft",
+    opensImperial ? "ft" : "m",
   );
-  useEffect(() => {
-    setLengthUnit(preferredLengthUnit === "meters" ? "m" : "ft");
-  }, [preferredLengthUnit]);
   const toMetres = (value: number) =>
     lengthUnit === "ft" ? value * 0.3048 : value;
   const [beamType, setBeamType] = useState<BeamType>("suspended_beam");
   const [support, setSupport] = useState<SupportCondition>("simply_supported");
-  const [liveLoad, setLiveLoad] = useState(2.0);
-  const [deadLoad, setDeadLoad] = useState(3.0);
+  const [liveLoad, setLiveLoad] = useState(opensImperial ? 40 : 2.0);
+  const [deadLoad, setDeadLoad] = useState(opensImperial ? 60 : 3.0);
   // The span already follows the market; the loads that decide the section
   // have to as well. The engine stays in kN and kPa and the conversion happens
   // once, exactly, at the edge.
   const [loadSystem, setLoadSystem] = useState<LoadUnitSystem>(
-    preferredLengthUnit === "meters" ? "metric" : "imperial",
+    opensImperial ? "imperial" : "metric",
   );
-  const [tribWidth, setTribWidth] = useState(3.0);
+  const [tribWidth, setTribWidth] = useState(opensImperial ? 10 : 3.0);
+  // The market can settle after the first render: convert what is typed so
+  // the beam keeps its size and load instead of reading 4.5 m as 4.5 ft.
+  const beamUnitRef = useRef<"m" | "ft">(opensImperial ? "ft" : "m");
+  useEffect(() => {
+    const next = preferredLengthUnit === "meters" ? "m" : "ft";
+    if (beamUnitRef.current === next) return;
+    beamUnitRef.current = next;
+    const toFt = next === "ft";
+    const len = (v: number) =>
+      parseFloat((toFt ? v / 0.3048 : v * 0.3048).toFixed(2));
+    const pr = (v: number) =>
+      parseFloat(
+        (toFt ? v / KPA_PER_PSF : v * KPA_PER_PSF).toFixed(toFt ? 0 : 2),
+      );
+    setLengthUnit(next);
+    setSpan(len);
+    setTribWidth(len);
+    setLoadSystem(toFt ? "imperial" : "metric");
+    setLiveLoad(pr);
+    setDeadLoad(pr);
+  }, [preferredLengthUnit]);
 
   const { market } = useMarket();
   const [jurisdiction, setJurisdiction] = useState<JurisdictionCode>(() =>
@@ -2774,23 +2817,42 @@ function SlabCalculator() {
   const { t } = useLanguage();
   const designAccess = useEngineAccess("/structural-calculator");
   const { preferredLengthUnit } = useMarket();
+  // Opening panel in each system: 4 × 6 m at 2 + 1.5 kPa, or 13 × 20 ft at
+  // 40 + 30 psf. Feet visitors used to get a 4 × 6 ft panel at 2 psf.
+  const opensImperial = preferredLengthUnit !== "meters";
   const [lengthUnit, setLengthUnit] = useState<"m" | "ft">(
-    preferredLengthUnit === "meters" ? "m" : "ft",
+    opensImperial ? "ft" : "m",
   );
-  useEffect(() => {
-    setLengthUnit(preferredLengthUnit === "meters" ? "m" : "ft");
-  }, [preferredLengthUnit]);
   const toMetres = (value: number) =>
     lengthUnit === "ft" ? value * 0.3048 : value;
   const [loadSystem, setLoadSystem] = useState<LoadUnitSystem>(
-    preferredLengthUnit === "meters" ? "metric" : "imperial",
+    opensImperial ? "imperial" : "metric",
   );
-  const [spanX, setSpanX] = useState(4.0);
-  const [spanY, setSpanY] = useState(6.0);
+  const [spanX, setSpanX] = useState(opensImperial ? 13 : 4.0);
+  const [spanY, setSpanY] = useState(opensImperial ? 20 : 6.0);
   const [slabType, setSlabType] = useState<SlabType>("one_way");
   const [support, setSupport] = useState<SupportCondition>("simply_supported");
-  const [liveLoad, setLiveLoad] = useState(2.0);
-  const [deadLoad, setDeadLoad] = useState(1.5);
+  const [liveLoad, setLiveLoad] = useState(opensImperial ? 40 : 2.0);
+  const [deadLoad, setDeadLoad] = useState(opensImperial ? 30 : 1.5);
+  const slabUnitRef = useRef<"m" | "ft">(opensImperial ? "ft" : "m");
+  useEffect(() => {
+    const next = preferredLengthUnit === "meters" ? "m" : "ft";
+    if (slabUnitRef.current === next) return;
+    slabUnitRef.current = next;
+    const toFt = next === "ft";
+    const len = (v: number) =>
+      parseFloat((toFt ? v / 0.3048 : v * 0.3048).toFixed(2));
+    const pr = (v: number) =>
+      parseFloat(
+        (toFt ? v / KPA_PER_PSF : v * KPA_PER_PSF).toFixed(toFt ? 0 : 2),
+      );
+    setLengthUnit(next);
+    setSpanX(len);
+    setSpanY(len);
+    setLoadSystem(toFt ? "imperial" : "metric");
+    setLiveLoad(pr);
+    setDeadLoad(pr);
+  }, [preferredLengthUnit]);
 
   const { market } = useMarket();
   const [jurisdiction, setJurisdiction] = useState<JurisdictionCode>(() =>
