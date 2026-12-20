@@ -220,20 +220,29 @@ export default function Dashboard() {
 
   async function loadAll(userId: string) {
     setLoading(true);
+    // Each section loads on its own: one failing request (a dropped
+    // connection, a thrown error) used to reject the whole batch and leave
+    // the dashboard on loading placeholders forever.
+    const safe = <T,>(p: PromiseLike<T>, fallback: T): Promise<T> =>
+      Promise.resolve(p).catch(() => fallback);
+    const none = { data: [], error: null };
     const [projRes, favRes, recentRes, contractorRes, cryptoRes, docRes] =
       await Promise.all([
-        fetchUserProjects(),
-        fetchFavoriteColors(),
-        fetchRecentlyViewedColors(8),
-        supabase
-          .from("contractor_projects")
-          .select(
-            "id, name, status, progress_percentage, total_project_cost, currency_symbol, updated_at",
-          )
-          .order("updated_at", { ascending: false })
-          .limit(6),
-        fetchUserCryptoInvoices(userId),
-        fetchUserVerifiedDocuments(userId),
+        safe(fetchUserProjects(), none),
+        safe(fetchFavoriteColors(), none),
+        safe(fetchRecentlyViewedColors(8), none),
+        safe(
+          supabase
+            .from("contractor_projects")
+            .select(
+              "id, name, status, progress_percentage, total_project_cost, currency_symbol, updated_at",
+            )
+            .order("updated_at", { ascending: false })
+            .limit(6),
+          { data: null, error: null },
+        ),
+        safe(fetchUserCryptoInvoices(userId), []),
+        safe(fetchUserVerifiedDocuments(userId), []),
       ]);
     setCryptoInvoices(cryptoRes);
     setVerifiedDocs(docRes);
