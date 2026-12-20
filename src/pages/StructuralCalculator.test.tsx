@@ -91,8 +91,8 @@ describe("StructuralCalculator", () => {
     // Default shape 21, d12, A=1000, B=400, C=200: L = 1000+400+200-24-24 = 1552
     expect(await screen.findByText(/1552\s*mm/)).toBeInTheDocument();
     expect(screen.getAllByText(/BVBS/i).length).toBeGreaterThan(0);
-    // Lap card renders ACI tension development for the default inputs
-    expect(await screen.findByText(/Tension development/i)).toBeInTheDocument();
+    // Lap card opens on EC2 for an NG visitor (ACI is for US/CA/MX/SA)
+    expect(await screen.findByText(/Tension anchorage lbd/i)).toBeInTheDocument();
   });
 
   it("runs the seismic detailing tab: SDC-derived detailing and notes", async () => {

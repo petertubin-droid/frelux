@@ -1600,43 +1600,63 @@ function BarScheduleCalculator() {
   const [dimD, setDimD] = useState(300);
   const [dimE, setDimE] = useState(0);
   const [minimizeHooks, setMinimizeHooks] = useState(false);
-  const [errors, setErrors] = useState<string[]>([]);
   const [showFormulas, setShowFormulas] = useState(false);
 
-  // Lap / development inputs
-  const [lapStd, setLapStd] = useState<"ACI" | "EC2">("ACI");
-  const [lapDia, setLapDia] = useState(22.2);
+  // Lap / development inputs: the standard and the opening bar follow the
+  // market (ACI and a #7 bar in ACI markets, EC2 and a 20 mm bar elsewhere),
+  // including a market that settles after first paint.
+  const { market } = useMarket();
+  const aciMarket = ["US", "CA", "MX", "SA"].includes(market.marketCode);
+  const [lapStd, setLapStd] = useState<"ACI" | "EC2">(
+    aciMarket ? "ACI" : "EC2",
+  );
+  const [lapDia, setLapDia] = useState(aciMarket ? 22.2 : 20);
+  const lapMarketRef = useRef(aciMarket);
+  useEffect(() => {
+    if (lapMarketRef.current === aciMarket) return;
+    lapMarketRef.current = aciMarket;
+    setLapStd(aciMarket ? "ACI" : "EC2");
+    setLapDia(aciMarket ? 22.2 : 20);
+  }, [aciMarket]);
   const [fy, setFy] = useState(420);
   const [fc, setFc] = useState(28);
   const [bond, setBond] = useState<"good" | "poor">("good");
   const [topBar, setTopBar] = useState<"top" | "other">("other");
 
-  const calculate = useCallback(() => {
+  // The cutting length is worked from the inputs on screen. Holding it until
+  // Calculate left a stale length beside a live bar mass, so changing the
+  // bar size re-weighed the old length at the new size; and calculating
+  // during render looped forever when a dimension was invalid.
+  const { bbsResult, errors } = useMemo(() => {
     try {
       const res =
         minimizeHooks && (shape === "51" || shape === "63")
           ? bsMinimizedLinkLength(shape, { A: dimA, B: dimB, d })
           : bsShapeLength(shape, {
               A: dimA,
-              B: shape === "77" ? dimB : dimB,
-              C: shape === "77" ? dimC : dimC,
+              B: dimB,
+              C: dimC,
               D: dimD,
               E: dimE,
               d,
             });
-      setBbsResult(res);
-      setErrors([]);
+      if (!(res.L > 0)) {
+        return {
+          bbsResult: null,
+          errors: [
+            "These dimensions give no bar: the bends take more than the legs. Check A, B and C.",
+          ],
+        };
+      }
+      return { bbsResult: res, errors: [] as string[] };
     } catch (e) {
-      setErrors([e instanceof Error ? e.message : String(e)]);
-      setBbsResult(null);
+      return {
+        bbsResult: null,
+        errors: [e instanceof Error ? e.message : String(e)],
+      };
     }
   }, [shape, d, dimA, dimB, dimC, dimD, dimE, minimizeHooks]);
 
-  const [bbsResult, setBbsResult] = useState<{
-    L: number;
-    formula: string;
-  } | null>(null);
-  if (!bbsResult) calculate();
 
   const table2 = BS8666_TABLE2[d];
   const massPerM = BAR_MASS_KG_M[d] ?? 0;
@@ -1849,12 +1869,6 @@ function BarScheduleCalculator() {
           </InputGrid>
         </div>
         {errors.length > 0 && <WarningList warnings={errors} />}
-        <div className="mt-4">
-          <Button onClick={calculate} className="w-full sm:w-auto">
-            <Calculator aria-hidden="true" className="w-4 h-4" /> Calculate
-            Cutting Length
-          </Button>
-        </div>
       </div>
 
       {bbsResult && (
