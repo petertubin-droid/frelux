@@ -230,15 +230,21 @@ export default function MarketplaceHome() {
   productsOffsetRef.current = productsOffset;
   productsRef.current = products;
 
+  // Only the chosen category's id matters to the query. Depending on the
+  // whole category list made its arrival refetch every product page, so the
+  // grid flashed back to loading after the first results had shown.
+  const productCategoryId = useMemo(
+    () => productCategories.find((c) => c.slug === productCategory)?.id,
+    [productCategories, productCategory],
+  );
+
   const loadProducts = useCallback(
     async (reset = false) => {
       const requestId = productRequests.current.claim();
       setProductsLoading(true);
       const page = reset ? 1 : productPage;
       const off = (page - 1) * PRODUCTS_PER_PAGE;
-      const catId = productCategories.find(
-        (c) => c.slug === productCategory,
-      )?.id;
+      const catId = productCategoryId;
       setLoadError(null);
       try {
         const { products: data, total: count } = await searchProducts({
@@ -278,7 +284,7 @@ export default function MarketplaceHome() {
       productState,
       productCountry,
       productSort,
-      productCategories,
+      productCategoryId,
     ],
   );
 
