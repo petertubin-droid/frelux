@@ -190,7 +190,8 @@ describe("Register form: submitting", () => {
 describe("Register form: clearing", () => {
   it("erases the answers only after the visitor confirms", () => {
     fillValidNigerian();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const confirm = vi.fn().mockReturnValue(false);
+    window.confirm = confirm;
     fireEvent.click(screen.getByRole("button", { name: /Clear form/i }));
     expect(field("register-fullname").value).toBe("Emeka Okafor");
     confirm.mockReturnValue(true);
@@ -198,6 +199,5 @@ describe("Register form: clearing", () => {
     expect(field("register-fullname").value).toBe("");
     expect(field("register-email").value).toBe("");
     expect(field("register-password").value).toBe("");
-    confirm.mockRestore();
   });
 });
