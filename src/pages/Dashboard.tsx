@@ -223,7 +223,7 @@ export default function Dashboard() {
     // Each section loads on its own: one failing request (a dropped
     // connection, a thrown error) used to reject the whole batch and leave
     // the dashboard on loading placeholders forever.
-    const safe = <T,>(p: PromiseLike<T>, fallback: T): Promise<T> =>
+    const safe = <T, F = T>(p: PromiseLike<T>, fallback: F): Promise<T | F> =>
       Promise.resolve(p).catch(() => fallback);
     const none = { data: [], error: null };
     const [projRes, favRes, recentRes, contractorRes, cryptoRes, docRes] =

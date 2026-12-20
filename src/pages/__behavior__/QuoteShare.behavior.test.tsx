@@ -10,9 +10,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 const fetchQuoteShare = vi.fn();
-const buildBoqPdf = vi.fn(async () => ({ pdf: true }));
-const saveSealedPdf = vi.fn(async () => undefined);
-const openBoqPrint = vi.fn(async () => undefined);
+const buildBoqPdf = vi.fn(async (..._a: unknown[]) => ({ pdf: true }));
+const saveSealedPdf = vi.fn(async (..._a: unknown[]) => undefined);
+const openBoqPrint = vi.fn(async (..._a: unknown[]) => undefined);
 const access = { exportOk: true, printOk: true };
 
 vi.mock("@/lib/boq/share-queries", () => ({
