@@ -130,6 +130,8 @@ TallBuildingCalculator,
 ImageEstimator, StandaloneTakeoffPage (batch 56),
 StructuralCalculator (Column batch 53, Beam and Slab batch 55, Wind batch 57; Concrete volume tab is `ConcreteTakeoffCalculator`, covered by `ConcreteTakeoff.behavior.test.tsx`; Earthquake batch 58; Bar schedule batch 59. All Structural tabs covered). (PaintingEstimator done, batch 52; PaintCalculator done, batch 54.)
 
+**Status after batch 59 (2026-12-20):** every page on the list above has a behaviour file. Pages still without a `__behavior__` file are hubs/wrappers (Finishing, Painting, POP Ceiling, Screeding, Tile hubs, ConcreteTakeoffPage, MineralStoneCalculator), estimate-management pages (ClientEstimateEditor/View, EstimateAnalytics, EstimateRefresh, ConstructionTools) and the specialist pages (LiftTraffic, SwimmingPool, RoofCovering, SuspendedSlabStair), which are tested in `src/components/tools/specialist/__tests__/` with directional checks ("doubles the pump flow when turnover halves") rather than hand-worked figures. Next: hand-worked figure tests for the specialist pages, starting with Lift Traffic (CIBSE Guide D round-trip time), then Swimming Pool, Suspended Slab and Stair, Roof Covering.
+
 ## Verification (batches 5–8)
 
 - `npx vitest run src/pages/__behavior__/ src/components/calculators/` → 39 files, 480 tests passed after batch 7; shell-page tests 9 files/27 tests passed.
