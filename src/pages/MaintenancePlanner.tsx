@@ -25,7 +25,8 @@ import { useSearchParams } from "react-router-dom";
 import { track } from "@/lib/analytics";
 import { trackCalculation } from "@/lib/achievements";
 import { trackRecentTool } from "@/lib/smart-defaults";
-import { formatCurrency } from "@/lib/utils";
+import { formatWithSymbol } from "@/lib/international/currency-format";
+import { useDisplayCurrency } from "@/lib/international/currency-context";
 import { getSafeError } from "@/lib/safeError";
 import Container from "@/components/ui/Container";
 import ToolShell from "@/components/tools/ToolShell";
@@ -39,7 +40,6 @@ import {
 } from "@/lib/estimation/maintenance-engine";
 import type { MaintenanceProfile } from "@/types/estimation";
 import AdSlot from "@/components/ui/AdSlot";
-import { formatNGNForDisplay } from "@/lib/international/fx-display";
 import { useLanguage } from "@/lib/i18n";
 
 export default function MaintenancePlanner({
@@ -47,6 +47,13 @@ export default function MaintenancePlanner({
 }: { embedded?: boolean } = {}) {
   const { t } = useLanguage();
   const [searchParams] = useSearchParams();
+  // The installed cost is typed in the visitor's display currency, so the
+  // plan is printed and saved in that currency as typed. formatCurrency()
+  // read every figure as naira: a dollar cost printed as ₦, or with an FX
+  // rate configured was converted a second time.
+  const { code: currencyCode, symbol: currencySymbol } = useDisplayCurrency();
+  const money = (v: number) =>
+    formatWithSymbol(v, currencySymbol, { decimals: "auto" });
 
   const [profiles, setProfiles] = useState<MaintenanceProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,6 +115,22 @@ export default function MaintenancePlanner({
     [profiles, category],
   );
 
+  // Any edit clears the shown plan: Save used to store the inputs on screen
+  // with a schedule worked out from earlier ones.
+  const edit = <T,>(setter: (value: T) => void) => (value: T) => {
+    setter(value);
+    setResult(null);
+    setPlanRef(null);
+    setSaveMsg(null);
+  };
+  const horizonYears = horizon.trim() === "" ? Number.NaN : Number(horizon);
+  // Milestones inside the horizon, plus the horizon itself: a year-10
+  // milestone on a 5-year plan counted only the first 5 years' events.
+  const milestoneYears = [
+    ...[3, 5, 10].filter((y) => y < horizonYears),
+    horizonYears,
+  ];
+
   const run = () => {
     setResult(null);
     setPlanRef(null);
@@ -116,10 +139,10 @@ export default function MaintenancePlanner({
       category,
       surface_type: surface || "any",
       initial_cost: initialCost.trim() === "" ? null : Number(initialCost),
-      currency: "NGN",
+      currency: currencyCode,
       install_date: installDate,
-      horizon_years: Number(horizon) || 10,
-      milestone_years: [3, 5, 10],
+      horizon_years: horizonYears,
+      milestone_years: milestoneYears,
       profiles,
     });
     setResult(r);
@@ -143,9 +166,9 @@ export default function MaintenancePlanner({
       finish_category: category,
       surface_type: surface || "any",
       initial_cost: initialCost.trim() === "" ? null : Number(initialCost),
-      currency: "NGN",
+      currency: currencyCode,
       install_date: installDate,
-      horizon_years: Number(horizon) || 10,
+      horizon_years: horizonYears,
       profile_id: usedProfile?.id ?? null,
       profile_snapshot: (usedProfile ?? {}) as Record<string, unknown>,
       schedule: {
@@ -172,18 +195,18 @@ export default function MaintenancePlanner({
     const rows = result.events
       .map(
         (e) =>
-          `<tr><td>${escapeHtml(e.type.replace(/_/g, " "))}</td><td>${e.year_min === e.year_max ? `year ${e.year_min}` : `years ${e.year_min}–${e.year_max}`}</td><td>${escapeHtml(e.date_min)} → ${escapeHtml(e.date_max)}</td><td>${e.cost !== null ? escapeHtml(formatNGNForDisplay(e.cost)) : "N/A"}</td></tr>`,
+          `<tr><td>${escapeHtml(e.type.replace(/_/g, " "))}</td><td>${e.year_min === e.year_max ? `year ${e.year_min}` : `years ${e.year_min}–${e.year_max}`}</td><td>${escapeHtml(e.date_min)} → ${escapeHtml(e.date_max)}</td><td>${e.cost !== null ? escapeHtml(money(e.cost)) : "N/A"}</td></tr>`,
       )
       .join("");
     const miles = result.milestones
       .map(
         (m) =>
-          `<tr><td>Year ${m.year}</td><td>${m.cumulative_cost !== null ? escapeHtml(formatNGNForDisplay(m.cumulative_cost)) : "timing only"}</td><td>${m.events_included}</td></tr>`,
+          `<tr><td>Year ${m.year}</td><td>${m.cumulative_cost !== null ? escapeHtml(money(m.cumulative_cost)) : "timing only"}</td><td>${m.events_included}</td></tr>`,
       )
       .join("");
 
     const body = `
-      <h2>${escapeHtml(t("Schedule"))}</h2><table><tr><th>${escapeHtml(t("Event"))}</th><th>${escapeHtml(t("Timing"))}</th><th>${escapeHtml(t("Dates"))}</th><th>${escapeHtml(t("Cost (NGN)"))}</th></tr>${rows}</table>
+      <h2>${escapeHtml(t("Schedule"))}</h2><table><tr><th>${escapeHtml(t("Event"))}</th><th>${escapeHtml(t("Timing"))}</th><th>${escapeHtml(t("Dates"))}</th><th>${escapeHtml(`${t("Cost")} (${currencyCode})`)}</th></tr>${rows}</table>
       <h2>${escapeHtml(t("Cost milestones"))}</h2><table><tr><th>${escapeHtml(t("Year"))}</th><th>${escapeHtml(t("Cumulative cost"))}</th><th>${escapeHtml(t("Events"))}</th></tr>${miles}</table>`;
 
     w.document.write(
@@ -216,7 +239,12 @@ export default function MaintenancePlanner({
             <select
               className="rounded-lg border border-border bg-background px-3 py-2"
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => {
+                // A surface from the old category stayed selected (and was
+                // planned) while the select showed "Select surface".
+                edit(setCategory)(e.target.value);
+                setSurface("");
+              }}
             >
               <option value="">
                 {categories.length
@@ -235,7 +263,7 @@ export default function MaintenancePlanner({
             <select
               className="rounded-lg border border-border bg-background px-3 py-2"
               value={surface}
-              onChange={(e) => setSurface(e.target.value)}
+              onChange={(e) => edit(setSurface)(e.target.value)}
             >
               <option value="">{t("Select surface")}</option>
               {surfaces.map((sv) => (
@@ -246,7 +274,7 @@ export default function MaintenancePlanner({
             </select>
           </label>
           <label className="grid gap-1 text-sm font-medium">
-            {t("Installed cost (optional)")}
+            {t("Installed cost (optional)")} ({currencySymbol})
             <input
               type="number"
               min="0"
@@ -254,7 +282,7 @@ export default function MaintenancePlanner({
               placeholder="e.g. from a calculator result"
               className="rounded-lg border border-border bg-background px-3 py-2"
               value={initialCost}
-              onChange={(e) => setInitialCost(e.target.value)}
+              onChange={(e) => edit(setInitialCost)(e.target.value)}
             />
           </label>
           <label className="grid gap-1 text-sm font-medium">
@@ -263,7 +291,7 @@ export default function MaintenancePlanner({
               type="date"
               className="rounded-lg border border-border bg-background px-3 py-2"
               value={installDate}
-              onChange={(e) => setInstallDate(e.target.value)}
+              onChange={(e) => edit(setInstallDate)(e.target.value)}
             />
           </label>
           <label className="grid gap-1 text-sm font-medium">
@@ -274,7 +302,7 @@ export default function MaintenancePlanner({
               max="100"
               className="rounded-lg border border-border bg-background px-3 py-2"
               value={horizon}
-              onChange={(e) => setHorizon(e.target.value)}
+              onChange={(e) => edit(setHorizon)(e.target.value)}
             />
           </label>
         </div>
@@ -368,7 +396,7 @@ export default function MaintenancePlanner({
                 </p>
                 <p className="mt-1 text-xl font-bold">
                   {m.cumulative_cost !== null
-                    ? formatCurrency(m.cumulative_cost)
+                    ? money(m.cumulative_cost)
                     : "timing only"}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -406,7 +434,7 @@ export default function MaintenancePlanner({
                       {e.date_min} → {e.date_max}
                     </td>
                     <td className="p-3">
-                      {e.cost !== null ? formatCurrency(e.cost) : "N/A"}
+                      {e.cost !== null ? money(e.cost) : "N/A"}
                     </td>
                   </tr>
                 ))}

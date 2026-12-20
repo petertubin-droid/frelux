@@ -127,10 +127,11 @@ describe("calculateMaintenanceSchedule", () => {
     });
 
     const cycles = r.events.filter((e) => e.type === "maintenance_cycle");
-    // First cycle [4,6]; next on the max-cadence step: [10,12]
+    // nth cycle in [n x 4, n x 6]: first [4,6], second [8,12]
+    // (4 + 4 at the earliest, 6 + 6 at the latest)
     expect(cycles.map((c) => [c.year_min, c.year_max])).toEqual([
       [4, 6],
-      [10, 12],
+      [8, 12],
     ]);
     expect(cycles[0].cost).toBe(35000); // 0.35 × 100,000
 
@@ -150,7 +151,7 @@ describe("calculateMaintenanceSchedule", () => {
   it("computes conservative earliest-occurrence cost milestones (hand-verified)", () => {
     // Year 3: nothing due yet → 0
     // Year 5: first cycle (from year 4) → 35,000
-    // Year 10: cycles [4,6] + [10,12] + redecoration → 35,000+35,000+100,000
+    // Year 10: cycles [4,6] + [8,12] + redecoration → 35,000+35,000+100,000
     const r = calculateMaintenanceSchedule(input());
     expect(r.milestones).toEqual([
       { year: 3, cumulative_cost: 0, events_included: 0 },

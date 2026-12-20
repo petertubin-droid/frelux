@@ -252,14 +252,14 @@ export function calculateMaintenanceSchedule(
   const intMin = num(profile.maintenance_interval_min_years);
   const intMax = num(profile.maintenance_interval_max_years);
   if (intMin !== null && intMax !== null && intMin > 0) {
-    // Repeating cycle: first cycle at [intMin, intMax]; subsequent cycles
-    // offset by the max (deterministic: the earliest plausible first
-    // occurrence defines the conservative cadence).
-    const step = intMax;
-    for (let base = intMin; base <= horizon; base += step) {
-      const eMin = Math.round(base * 10) / 10;
-      const eMax = Math.round((base + (intMax - intMin)) * 10) / 10;
-      if (eMin > horizon) break;
+    // The nth cycle falls between n x the shortest and n x the longest
+    // interval: with a 4-6 year cadence the second re-coat can be due as
+    // early as year 8 (4 + 4) and as late as year 12 (6 + 6). Stepping on
+    // the longest interval alone put it at 10-12, so an owner budgeting for
+    // the earliest occurrence missed years 8 and 9.
+    for (let n = 1; n * intMin <= horizon; n += 1) {
+      const eMin = Math.round(n * intMin * 10) / 10;
+      const eMax = Math.round(n * intMax * 10) / 10;
       events.push({
         type: "maintenance_cycle",
         year_min: eMin,
