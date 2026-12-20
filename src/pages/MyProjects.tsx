@@ -211,7 +211,13 @@ export default function MyProjects() {
 
   async function handleDeleteProject(id: string) {
     if (!confirm("Delete this estimate?")) return;
-    await deleteUserProject(id);
+    // A failed delete used to remove the card and report success anyway, so
+    // the estimate reappeared on the next visit.
+    const { error: err } = await deleteUserProject(id);
+    if (err) {
+      toast({ title: "Could not delete estimate", message: err, type: "error" });
+      return;
+    }
     setProjects((prev) => prev.filter((p) => p.id !== id));
     toast({ title: "Estimate deleted", type: "success" });
   }
@@ -267,7 +273,12 @@ export default function MyProjects() {
   }
 
   async function handleDuplicate(id: string) {
-    await duplicateUserProject(id);
+    const { error: err } = await duplicateUserProject(id);
+    if (err) {
+      toast({ title: "Could not duplicate estimate", message: err, type: "error" });
+      return;
+    }
+    toast({ title: "Estimate duplicated", type: "success" });
     loadAll();
   }
 
@@ -356,7 +367,11 @@ export default function MyProjects() {
 
   async function handleDeleteCollection(id: string) {
     if (!confirm("Delete this collection and all its colors?")) return;
-    await deleteUserCollection(id);
+    const { error: err } = await deleteUserCollection(id);
+    if (err) {
+      toast({ title: "Could not delete collection", message: err, type: "error" });
+      return;
+    }
     setCollections((prev) => prev.filter((c) => c.id !== id));
   }
 
