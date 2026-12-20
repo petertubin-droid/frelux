@@ -65,22 +65,35 @@ function pickBore(flowM3h: number, maxV: number, bores: number[]) {
   return null;
 }
 
+// Error messages name each figure as the page labels it, so a visitor can
+// find the box: "Freeboard" and "Shallow end depth" matched no field.
 export function calculateSwimmingPool(input: PoolInput): PoolResult {
   const L = requireInRange(input.lengthM, "Length", 2, 60);
   const W = requireInRange(input.widthM, "Width", 1.5, 30);
-  const ds = requireInRange(input.shallowDepthM, "Shallow end depth", 0.3, 5);
-  const dd = requireInRange(input.deepDepthM, "Deep end depth", 0.3, 6);
+  const ds = requireInRange(
+    input.shallowDepthM,
+    "Shallow end water depth",
+    0.3,
+    5,
+  );
+  const dd = requireInRange(input.deepDepthM, "Deep end water depth", 0.3, 6);
   if (dd < ds)
     throw new SpecialistInputError(
       "The deep end must be at least as deep as the shallow end.",
     );
-  const fb = requireNonNegative(input.freeboardM ?? 0.15, "Freeboard");
+  const fb = requireNonNegative(
+    input.freeboardM ?? 0.15,
+    "Wall above the water line",
+  );
   const tw =
     requirePositive(input.wallThicknessMm ?? 200, "Wall thickness") / 1000;
   const tf =
     requirePositive(input.floorThicknessMm ?? 200, "Floor thickness") / 1000;
   const tb = requireNonNegative(input.blindingMm ?? 50, "Blinding") / 1000;
-  const ws = requireNonNegative(input.workingSpaceM ?? 0.6, "Working space");
+  const ws = requireNonNegative(
+    input.workingSpaceM ?? 0.6,
+    "Working space round the shell",
+  );
   const steel = requireNonNegative(input.steelKgPerM3 ?? 110, "Steel ratio");
   const waste =
     requireInRange(input.tileWastePercent ?? 10, "Tile waste", 0, 30) / 100;
