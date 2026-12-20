@@ -275,7 +275,10 @@ export function resolveSamplePreset(marketCode: string): BuildingPreset {
 export function sampleBuilding(presetOverride: BuildingPreset | null = null) {
   const preset = presetOverride ?? resolveSamplePreset(activeMarket);
   const applied = createAppliedBuildingFromPreset(preset);
-  return { preset, totals: applied.totals };
+  // The schedule travels with the totals: the masonry calculator measures a
+  // building from its schedule, and the sample has to be measured the same way
+  // or the two report different block counts for one house.
+  return { preset, totals: applied.totals, schedule: applied.schedule };
 }
 
 const POP_MATERIAL_NAMES = {
@@ -842,7 +845,7 @@ export function buildHomeSamples(
 ): HomeSamples {
   activeMarket = marketCode.toUpperCase();
   activeRates = rates;
-  const { preset, totals } = sampleBuilding();
+  const { preset, totals, schedule } = sampleBuilding();
   const wallAreaM2 = round(totals.netWallAreaM2, 2);
   const floorAreaM2 = round(totals.floorAreaM2, 2);
 
@@ -858,6 +861,7 @@ export function buildHomeSamples(
     wallAreaM2,
     grossWallAreaM2: round(totals.grossWallAreaM2, 2),
     openingsAreaM2: round(totals.openingsAreaM2, 2),
+    schedule,
   });
 
   const blockLines: SampleLine[] = wall.lines.map((line) =>
@@ -1185,6 +1189,9 @@ export function buildFullBuildingSample(
   activeRates = rates;
   const { preset, totals } = sampleBuilding(presetOverride);
   const applied = createAppliedBuildingFromPreset(preset);
+  // The schedule the masonry calculator would measure this house from, so the
+  // full sample and the calculator agree on its block count.
+  const schedule = applied.schedule;
   const envelope = derivedBuildingEnvelope(applied);
   if ("reason" in envelope) {
     throw new Error(
@@ -1496,6 +1503,7 @@ export function buildFullBuildingSample(
     wallAreaM2,
     grossWallAreaM2: round(totals.grossWallAreaM2, 2),
     openingsAreaM2: round(totals.openingsAreaM2, 2),
+    schedule,
   });
   const measuredBlocks = Math.round(wallTakeoff.quantities.units);
   let engineWallTotal = 0;

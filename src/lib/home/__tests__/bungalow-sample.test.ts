@@ -6,7 +6,7 @@ import {
 } from "@/lib/home/bungalow-sample";
 import { findBuildingPreset } from "@/lib/measurement/building-presets";
 import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
-import { calculateMasonryTakeoff } from "@/lib/estimation/masonry-standalone-engine";
+import { masonryTakeoffFromSchedule } from "@/lib/estimation/building-schedule-takeoff";
 import { calculateGermanFloor } from "@/lib/estimation/german-floor";
 
 /**
@@ -42,19 +42,23 @@ describe("homepage sample: the building", () => {
 });
 
 describe("homepage sample: blockwork matches the masonry engine", () => {
-  it("reproduces the engine's own block, cement and sand figures", () => {
-    const engine = calculateMasonryTakeoff({
+  it("reproduces the figures the masonry calculator gives for the same house", () => {
+    // The calculator measures a building from its schedule, per height run,
+    // with its openings deducted. The sample has to be measured by the same
+    // function, or the home page and the calculator report two different block
+    // counts for one house.
+    const preset = findBuildingPreset("NG", "wa-2br-bungalow");
+    expect(preset).toBeTruthy();
+    const schedule = createAppliedBuildingFromPreset(preset!).schedule;
+    const calculator = masonryTakeoffFromSchedule(schedule, {
       marketCode: "NG",
-      wallLengthM: sample.building.wallAreaM2 / sample.building.wallHeightM,
-      wallHeightM: sample.building.wallHeightM,
-      wallCount: 1,
       wastePercent: 5,
-      jointThicknessMm: 10,
-    } as never);
-    expect(sample.blockwork.blocks).toBe(engine.unitsRequiredGross);
-    expect(sample.blockwork.blocksPerM2).toBeCloseTo(engine.unitsPerM2, 2);
-    expect(sample.blockwork.cementBags).toBe(engine.cementBagsRequired);
-    expect(sample.blockwork.sandM3).toBeCloseTo(engine.sandVolumeM3, 2);
+    }).result;
+
+    expect(sample.blockwork.blocks).toBe(calculator.unitsRequiredGross);
+    expect(sample.blockwork.blocksPerM2).toBeCloseTo(calculator.unitsPerM2, 2);
+    expect(sample.blockwork.cementBags).toBe(calculator.cementBagsRequired);
+    expect(sample.blockwork.sandM3).toBeCloseTo(calculator.sandVolumeM3, 2);
   });
 
   it("costs the quantities at the bundled book's NG rates", () => {

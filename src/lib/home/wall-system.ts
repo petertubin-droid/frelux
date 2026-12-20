@@ -25,6 +25,11 @@
 import { calculateCarpentryFrame } from "@/lib/estimation/carpentry-frame-engine";
 import { calculateDrywallTakeoff } from "@/lib/estimation/drywall-standalone-engine";
 import { calculateMasonryTakeoff } from "@/lib/estimation/masonry-standalone-engine";
+import {
+  masonryTakeoffFromSchedule,
+  type MasonryBuildingConfig,
+} from "@/lib/estimation/building-schedule-takeoff";
+import type { ScheduleInput } from "@/lib/takeoff/types";
 
 export type WallSystem = "timber_frame" | "masonry";
 
@@ -46,9 +51,20 @@ export function cementBagLabelFor(marketCode: string): string {
   const code = marketCode.toUpperCase();
   if (code === "US") return "94 lb bags";
   if (
-    ["DE", "FR", "NL", "BE", "AT", "ES", "IT", "PT", "IE", "FI", "SK", "SI"].includes(
-      code,
-    )
+    [
+      "DE",
+      "FR",
+      "NL",
+      "BE",
+      "AT",
+      "ES",
+      "IT",
+      "PT",
+      "IE",
+      "FI",
+      "SK",
+      "SI",
+    ].includes(code)
   ) {
     return "25 kg bags";
   }
@@ -95,20 +111,32 @@ export interface MasonryWallInput {
   marketCode: string;
   wallAreaM2: number;
   wallHeightM: number;
+  /**
+   * The building's own wall schedule. When it is here the blockwork is measured
+   * by the same function the masonry calculator runs, so the sample on the home
+   * page and the calculator cannot report two different counts for one house.
+   */
+  schedule?: ScheduleInput;
 }
 
 /**
  * Blockwork in the market's own unit, from the masonry engine.
  */
 export function masonryWallPackage(input: MasonryWallInput): WallPackage {
-  const masonry = calculateMasonryTakeoff({
+  // The calculator's own configuration, so the two surfaces agree line for line.
+  const config: MasonryBuildingConfig = {
     marketCode: input.marketCode.toUpperCase(),
-    wallLengthM: input.wallAreaM2 / input.wallHeightM,
-    wallHeightM: input.wallHeightM,
-    wallCount: 1,
     wastePercent: 5,
-    jointThicknessMm: 10,
-  } as never);
+  };
+  const masonry = input.schedule
+    ? masonryTakeoffFromSchedule(input.schedule, config).result
+    : calculateMasonryTakeoff({
+        ...config,
+        wallLengthM: input.wallAreaM2 / input.wallHeightM,
+        wallHeightM: input.wallHeightM,
+        wallCount: 1,
+        jointThicknessMm: 10,
+      } as never);
 
   const bag = cementBagLabelFor(input.marketCode);
 
@@ -182,7 +210,8 @@ export function timberFrameWallPackage(input: TimberWallInput): WallPackage {
         label: "External walls",
         lengthM: input.perimeterM,
         heightM: input.wallHeightM,
-        openings: openings > 0 ? [{ widthM: 0.9, heightM: 2.1, count: openings }] : [],
+        openings:
+          openings > 0 ? [{ widthM: 0.9, heightM: 2.1, count: openings }] : [],
       },
     ],
     studSpacingMm: market === "US" || market === "CA" ? 406 : 400,
@@ -281,7 +310,7 @@ export function timberFrameWallPackage(input: TimberWallInput): WallPackage {
 }
 
 export function buildWallPackage(
-  input: TimberWallInput & { wallAreaM2: number },
+  input: TimberWallInput & { wallAreaM2: number; schedule?: ScheduleInput },
 ): WallPackage {
   return wallSystemFor(input.marketCode) === "timber_frame"
     ? timberFrameWallPackage(input)
@@ -289,5 +318,6 @@ export function buildWallPackage(
         marketCode: input.marketCode,
         wallAreaM2: input.wallAreaM2,
         wallHeightM: input.wallHeightM,
+        schedule: input.schedule,
       });
 }
