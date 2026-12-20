@@ -71,12 +71,12 @@ export function calculateSuspendedSlabStair(
     floorWidthM: need(input.floorWidthM, "Floor width", 1, 200),
     suspendedFloors: need(
       input.suspendedFloors,
-      "Number of suspended floors",
+      "Suspended floors",
       1,
       20,
     ),
     floorToFloorM: need(input.floorToFloorM, "Floor-to-floor height", 2, 6),
-    stairWidthM: optional(input.stairWidthM, "Stair clear width", 0.6, 3),
+    stairWidthM: optional(input.stairWidthM, "Clear stair width", 0.6, 3),
     maxPanelSpanM: optional(input.maxPanelSpanM, "Largest panel span", 2, 8),
     concreteGrade: input.concreteGrade?.trim() || undefined,
     concreteWastePercent: optional(
@@ -95,7 +95,7 @@ export function calculateSuspendedSlabStair(
   };
   if (!Number.isInteger(engineInput.suspendedFloors))
     throw new SpecialistInputError(
-      "Number of suspended floors must be a whole number.",
+      "Suspended floors must be a whole number.",
     );
 
   let takeoff: SuspendedFloorStairResult;
