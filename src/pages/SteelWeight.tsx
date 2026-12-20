@@ -110,6 +110,7 @@ export default function SteelWeight() {
   ]);
 
   const convertedLength = useMemo(() => {
+    if (lengthValue.trim() === "") return "Enter a number";
     try {
       return convertLength(Number(lengthValue), lengthFrom, lengthTo).toFixed(
         3,
@@ -120,6 +121,7 @@ export default function SteelWeight() {
   }, [lengthValue, lengthFrom, lengthTo]);
 
   const convertedMass = useMemo(() => {
+    if (massValue.trim() === "") return "Enter a number";
     try {
       return convertMass(Number(massValue), massFrom, massTo).toFixed(3);
     } catch {

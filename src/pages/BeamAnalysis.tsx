@@ -144,19 +144,40 @@ export default function BeamAnalysis() {
     [width, depth],
   );
 
-  const result: BeamResult = useMemo(
-    () =>
-      analyseBeam({
-        span: Number(span),
-        support,
-        udl: Number(udl) || 0,
-        pointLoads:
-          Number(point) > 0 ? [{ p: Number(point), a: Number(pointAt) }] : [],
-        e_gpa: Number(eGpa),
-        i_mm4: inertia,
-      }),
-    [span, support, udl, point, pointAt, eGpa, inertia],
-  );
+  const result: BeamResult = useMemo(() => {
+    const analysed = analyseBeam({
+      span: Number(span),
+      support,
+      udl: udl.trim() === "" ? 0 : Number(udl),
+      pointLoads:
+        point.trim() === "" || Number(point) === 0
+          ? []
+          : [
+              {
+                p: Number(point),
+                a: pointAt.trim() === "" ? Number.NaN : Number(pointAt),
+              },
+            ],
+      e_gpa: Number(eGpa),
+      i_mm4: inertia,
+    });
+    // The visitor types a width and a depth, not I: name those fields rather
+    // than a second moment of area they never see.
+    const sectionErrors: string[] = [];
+    if (!(Number(width) > 0)) sectionErrors.push("Enter a width greater than zero.");
+    if (!(Number(depth) > 0)) sectionErrors.push("Enter a depth greater than zero.");
+    if (sectionErrors.length === 0) return analysed;
+    return {
+      ...analysed,
+      ok: false,
+      errors: [
+        ...analysed.errors.filter(
+          (error) => !error.startsWith("Enter a second moment of area"),
+        ),
+        ...sectionErrors,
+      ],
+    };
+  }, [span, support, udl, point, pointAt, eGpa, inertia, width, depth]);
 
   const inputClass =
     "mt-1 h-11 w-full rounded-lg border border-border/60 bg-background px-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring";
@@ -316,7 +337,11 @@ export default function BeamAnalysis() {
                       unit={`kN at ${result.max_shear.at.toFixed(2)} m`}
                     />
                     <ResultRow
-                      label="Largest moment"
+                      label={
+                        support === "cantilever"
+                          ? "Largest moment (hogging)"
+                          : "Largest moment"
+                      }
                       value={result.max_moment.value.toFixed(2)}
                       unit={`kN·m at ${result.max_moment.at.toFixed(2)} m`}
                     />

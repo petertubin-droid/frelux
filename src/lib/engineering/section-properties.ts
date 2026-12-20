@@ -13,7 +13,19 @@
  *   I section      I = (B H^3 - (B - t_w) h_w^3) / 12
  *   section mod    Z = I / (h / 2)
  *   gyration       r = sqrt(I / A)
- *   Euler load     Pcr = pi^2 E I / (K L)^2
+ *   Euler load     Pcr = pi^2 E I_min / (K L)^2
+ *
+ * Minor (weak) axis, about the vertical centre line:
+ *
+ *   rectangle      I_y = h b^3 / 12
+ *   circle         I_y = I_x
+ *   hollow rect    I_y = (h b^3 - h_i b_i^3) / 12
+ *   I section      I_y = 2 t_f B^3 / 12 + h_w t_w^3 / 12
+ *
+ * A pin-ended column with no intermediate restraint buckles about the axis
+ * with the smaller second moment of area, so the Euler load uses I_min and
+ * r_min. Using the strong-axis I overstates the load (4 times for a 150 x 300
+ * rectangle, 13 times for a 150 x 300 I section).
  *
  * The effective length factor K follows the standard end conditions: pinned
  * 1.0, fixed-fixed 0.5, fixed-pinned 0.7, fixed-free 2.0. Those four values are
@@ -63,6 +75,14 @@ export interface SectionProperties {
   gyration: number;
   /** Depth used for the modulus, mm. */
   depth: number;
+  /** Second moment of area about the minor (weak) axis, mm^4. */
+  inertia_minor: number;
+  /** Elastic section modulus about the minor axis, mm^3. */
+  modulus_minor: number;
+  /** Radius of gyration about the minor axis, mm. */
+  gyration_minor: number;
+  /** Width used for the minor-axis modulus, mm. */
+  width: number;
 }
 
 export interface BucklingResult {
@@ -70,8 +90,12 @@ export interface BucklingResult {
   k: number;
   /** Effective length K L, mm. */
   effective_length: number;
-  /** Slenderness ratio K L / r. */
+  /** Slenderness ratio K L / r, on the axis it buckles about. */
   slenderness: number;
+  /** The axis the column buckles about: the one with the smaller I. */
+  axis: "major" | "minor";
+  /** Radius of gyration used, mm. */
+  gyration: number;
   /** Euler critical load, kN. */
   critical_load_kn: number;
   /** Euler critical stress, N/mm^2. */
@@ -90,54 +114,70 @@ function positive(value: number, label: string): number {
 
 /** Section properties for the four common shapes. */
 export function sectionProperties(input: SectionInput): SectionProperties {
-  const b = positive(input.b, "Width");
-  const h = positive(input.h, "Depth");
   let area: number;
   let inertia: number;
-  let depth = h;
+  let inertiaMinor: number;
+  let depth: number;
+  let width: number;
 
-  switch (input.kind) {
-    case "rectangle": {
-      area = b * h;
-      inertia = (b * h ** 3) / 12;
-      break;
-    }
-    case "circle": {
-      const d = positive(input.d ?? h, "Diameter");
-      area = (Math.PI * d ** 2) / 4;
-      inertia = (Math.PI * d ** 4) / 64;
-      depth = d;
-      break;
-    }
-    case "hollow_rectangle": {
-      const t = positive(input.t ?? 0, "Wall thickness");
-      if (2 * t >= b || 2 * t >= h) {
-        throw new Error("Wall thickness must be less than half the width and depth.");
+  if (input.kind === "circle") {
+    // A circle has no width or depth of its own: only the diameter is read.
+    const d = positive(input.d ?? input.h, "Diameter");
+    area = (Math.PI * d ** 2) / 4;
+    inertia = (Math.PI * d ** 4) / 64;
+    inertiaMinor = inertia;
+    depth = d;
+    width = d;
+  } else {
+    const b = positive(input.b, "Width");
+    const h = positive(input.h, "Depth");
+    depth = h;
+    width = b;
+    switch (input.kind) {
+      case "rectangle": {
+        area = b * h;
+        inertia = (b * h ** 3) / 12;
+        inertiaMinor = (h * b ** 3) / 12;
+        break;
       }
-      const bi = b - 2 * t;
-      const hi = h - 2 * t;
-      area = b * h - bi * hi;
-      inertia = (b * h ** 3 - bi * hi ** 3) / 12;
-      break;
-    }
-    case "i_section": {
-      const tw = positive(input.tw ?? 0, "Web thickness");
-      const tf = positive(input.tf ?? 0, "Flange thickness");
-      if (2 * tf >= h) throw new Error("Flange thickness must be less than half the depth.");
-      if (tw >= b) throw new Error("Web thickness must be less than the flange width.");
-      const hw = h - 2 * tf;
-      area = 2 * b * tf + hw * tw;
-      inertia = (b * h ** 3 - (b - tw) * hw ** 3) / 12;
-      break;
-    }
-    default: {
-      const exhaustive: never = input.kind;
-      throw new Error(`Unknown section kind: ${String(exhaustive)}`);
+      case "hollow_rectangle": {
+        const t = positive(input.t ?? 0, "Wall thickness");
+        if (2 * t >= b || 2 * t >= h) {
+          throw new Error(
+            "Wall thickness must be less than half the width and depth.",
+          );
+        }
+        const bi = b - 2 * t;
+        const hi = h - 2 * t;
+        area = b * h - bi * hi;
+        inertia = (b * h ** 3 - bi * hi ** 3) / 12;
+        inertiaMinor = (h * b ** 3 - hi * bi ** 3) / 12;
+        break;
+      }
+      case "i_section": {
+        const tw = positive(input.tw ?? 0, "Web thickness");
+        const tf = positive(input.tf ?? 0, "Flange thickness");
+        if (2 * tf >= h)
+          throw new Error("Flange thickness must be less than half the depth.");
+        if (tw >= b)
+          throw new Error("Web thickness must be less than the flange width.");
+        const hw = h - 2 * tf;
+        area = 2 * b * tf + hw * tw;
+        inertia = (b * h ** 3 - (b - tw) * hw ** 3) / 12;
+        inertiaMinor = (2 * tf * b ** 3) / 12 + (hw * tw ** 3) / 12;
+        break;
+      }
+      default: {
+        const exhaustive: never = input.kind as never;
+        throw new Error(`Unknown section kind: ${String(exhaustive)}`);
+      }
     }
   }
 
-  if (!(area > 0) || !(inertia > 0)) {
-    throw new Error("The dimensions give no section: check the wall or flange thickness.");
+  if (!(area > 0) || !(inertia > 0) || !(inertiaMinor > 0)) {
+    throw new Error(
+      "The dimensions give no section: check the wall or flange thickness.",
+    );
   }
 
   return {
@@ -146,6 +186,10 @@ export function sectionProperties(input: SectionInput): SectionProperties {
     modulus: inertia / (depth / 2),
     gyration: Math.sqrt(inertia / area),
     depth,
+    inertia_minor: inertiaMinor,
+    modulus_minor: inertiaMinor / (width / 2),
+    gyration_minor: Math.sqrt(inertiaMinor / area),
+    width,
   };
 }
 
@@ -170,7 +214,13 @@ export function columnBuckling(params: {
   }
 
   const effective = k * length;
-  const inertia = params.section.inertia;
+  // Buckling happens about the weaker axis. A section built before the minor
+  // axis was reported carries only the strong-axis figures; use those then.
+  const major = params.section.inertia;
+  const minor = params.section.inertia_minor ?? major;
+  const axis: "major" | "minor" = minor < major ? "minor" : "major";
+  const inertia = Math.min(major, minor);
+  const gyration = Math.sqrt(inertia / params.section.area);
   const critical = (Math.PI ** 2 * e * inertia) / effective ** 2;
   const stress = critical / params.section.area;
   const yieldStrength = params.yield_strength ?? 0;
@@ -178,7 +228,9 @@ export function columnBuckling(params: {
   return {
     k,
     effective_length: effective,
-    slenderness: effective / params.section.gyration,
+    slenderness: effective / gyration,
+    axis,
+    gyration,
     critical_load_kn: critical / 1000,
     critical_stress: stress,
     yields_before_buckling: yieldStrength > 0 && stress > yieldStrength,

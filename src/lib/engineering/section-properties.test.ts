@@ -32,8 +32,10 @@ import {
  *   Z = I/150 = 591,394.56 mm^3
  *   r = sqrt(15,273.62) = 123.5865 mm
  *
- * Euler, E 200,000 N/mm^2, I 88,709,176 mm^4, L 4,000 mm, pinned
- *   Pcr = pi^2 x 200,000 x 88,709,184 / 16,000,000 = 10,944,057 N = 10,944.06 kN
+ * Euler, E 200,000 N/mm^2, L 4,000 mm, pinned, about the weak axis
+ *   Iy = 2 x 12 x 150^3 / 12 + 276 x 8^3 / 12 = 6,761,776 mm^4
+ *   Pcr = pi^2 x 200,000 x 6,761,776 / 16,000,000 = 834,201 N = 834.20 kN
+ *   (the strong axis would give 10,944.06 kN, thirteen times too much)
  */
 describe("section properties", () => {
   it("matches the rectangle hand arithmetic", () => {
@@ -92,6 +94,30 @@ describe("section properties", () => {
   });
 });
 
+describe("minor axis", () => {
+  it("matches the weak-axis hand arithmetic for every shape", () => {
+    const rect = sectionProperties({ kind: "rectangle", b: 150, h: 300 });
+    expect(rect.inertia_minor).toBeCloseTo(84_375_000, 3);
+    expect(rect.modulus_minor).toBeCloseTo(1_125_000, 3);
+    expect(rect.gyration_minor).toBeCloseTo(43.3013, 3);
+    const hollow = sectionProperties({ kind: "hollow_rectangle", b: 200, h: 300, t: 10 });
+    // (300 x 200^3 - 280 x 180^3) / 12 = 63,920,000
+    expect(hollow.inertia_minor).toBeCloseTo(63_920_000, 2);
+    const ibeam = sectionProperties({ kind: "i_section", b: 150, h: 300, tw: 8, tf: 12 });
+    expect(ibeam.inertia_minor).toBeCloseTo(6_761_776, 2);
+    const circle = sectionProperties({ kind: "circle", b: Number.NaN, h: 0, d: 200 });
+    expect(circle.inertia_minor).toBeCloseTo(circle.inertia, 6);
+  });
+
+  it("buckles a rectangle about its weak axis", () => {
+    const rect = sectionProperties({ kind: "rectangle", b: 150, h: 300 });
+    const r = columnBuckling({ section: rect, e_modulus: 200_000, length: 4_000, end_condition: "pinned_pinned" });
+    expect(r.axis).toBe("minor");
+    expect(r.critical_load_kn).toBeCloseTo(10_409.348, 2);
+    expect(r.slenderness).toBeCloseTo(92.376, 2);
+  });
+});
+
 describe("column buckling", () => {
   const section = sectionProperties({
     kind: "i_section",
@@ -110,10 +136,12 @@ describe("column buckling", () => {
     });
     expect(r.k).toBe(1);
     expect(r.effective_length).toBe(4_000);
-    expect(r.critical_load_kn).toBeCloseTo(10_944.057, 2);
-    // 10,944,646 N / 5,808 mm^2 = 1,884.4 N/mm^2, above S275: yielding governs
-    expect(r.critical_stress).toBeCloseTo(1_884.307, 2);
-    expect(r.slenderness).toBeCloseTo(32.366, 2);
+    expect(r.axis).toBe("minor");
+    expect(r.critical_load_kn).toBeCloseTo(834.2007, 3);
+    // 834,201 N / 5,808 mm^2 = 143.6 N/mm^2, below S275: buckling governs
+    expect(r.critical_stress).toBeCloseTo(143.6296, 3);
+    expect(r.gyration).toBeCloseTo(34.1206, 3);
+    expect(r.slenderness).toBeCloseTo(117.2311, 3);
   });
 
   it("quadruples the load when both ends are fixed", () => {
@@ -140,10 +168,11 @@ describe("column buckling", () => {
   });
 
   it("reports yielding before buckling when the critical stress passes yield", () => {
+    // 1,000 mm: 834.2 x 16 = 13,347 kN, 2,298 N/mm^2, above S275
     const r = columnBuckling({
       section,
       e_modulus: 200_000,
-      length: 4_000,
+      length: 1_000,
       end_condition: "pinned_pinned",
       yield_strength: 275,
     });

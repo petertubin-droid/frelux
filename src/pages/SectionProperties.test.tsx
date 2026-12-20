@@ -11,8 +11,9 @@ import SectionProperties from "@/pages/SectionProperties";
  *   I = 150 x 300^3 / 12 = 337,500,000 mm^4
  *   Z = I / 150 = 2,250,000 mm^3
  *   r = sqrt(I/A) = sqrt(7,500) = 86.60 mm
- *   Pcr = pi^2 x 200,000 x 337,500,000 / 4000^2 = 41,637,446 N = 41,637.4 kN
- *   stress = 41,637,446 / 45,000 = 925.3 N/mm^2, above yield, so it squashes
+ *   The column buckles about the weak axis: Iy = 300 x 150^3 / 12 = 84,375,000
+ *   Pcr = pi^2 x 200,000 x 84,375,000 / 4000^2 = 10,409,348 N = 10,409.3 kN
+ *   stress = 10,409,348 / 45,000 = 231.3 N/mm^2, below yield, so buckling governs
  */
 
 vi.mock("@/lib/auth", () => ({
@@ -36,13 +37,13 @@ describe("section properties page", () => {
     expect(screen.getByText("86.60")).toBeInTheDocument();
   });
 
-  it("reports the Euler load and says the stocky column yields first", () => {
+  it("reports the weak-axis Euler load and says buckling governs", () => {
     renderPage();
-    expect(screen.getByText("41637.4")).toBeInTheDocument();
-    expect(screen.getByText("925.3")).toBeInTheDocument();
+    expect(screen.getByText("10409.3")).toBeInTheDocument();
+    expect(screen.getByText("231.3")).toBeInTheDocument();
     expect(
-      screen.getAllByText(/yields before it buckles/i).length,
-    ).toBeGreaterThanOrEqual(1);
+      screen.getByText(/buckling governs at this length/i),
+    ).toBeInTheDocument();
   });
 
   it("switches to a circle and uses pi d^4 over 64", () => {
@@ -54,9 +55,10 @@ describe("section properties page", () => {
       target: { value: "200" },
     });
     // A = 31,416 mm^2, I = 78,539,816 mm^4, r = 50.00 mm
+    // A circle has the same figures about both axes.
     expect(screen.getByText("31416")).toBeInTheDocument();
-    expect(screen.getByText("78539816")).toBeInTheDocument();
-    expect(screen.getByText("50.00")).toBeInTheDocument();
+    expect(screen.getAllByText("78539816")).toHaveLength(2);
+    expect(screen.getAllByText("50.00")).toHaveLength(2);
   });
 
   it("halves the effective length when both ends are fixed", () => {
@@ -66,7 +68,7 @@ describe("section properties page", () => {
     });
     expect(screen.getByText("2000")).toBeInTheDocument();
     // Four times the critical load of the pinned case.
-    expect(screen.getByText("166549.6")).toBeInTheDocument();
+    expect(screen.getByText("41637.4")).toBeInTheDocument();
   });
 
   it("rejects a dimension that cannot form a section", () => {

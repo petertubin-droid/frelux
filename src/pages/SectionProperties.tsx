@@ -309,10 +309,27 @@ export default function SectionProperties() {
                     value={computed.section.gyration.toFixed(2)}
                     unit="mm"
                   />
+                  <Stat
+                    label="Minor axis I"
+                    value={computed.section.inertia_minor.toFixed(0)}
+                    unit="mm⁴"
+                  />
+                  <Stat
+                    label="Minor axis Z"
+                    value={computed.section.modulus_minor.toFixed(0)}
+                    unit="mm³"
+                  />
+                  <Stat
+                    label="Minor axis r"
+                    value={computed.section.gyration_minor.toFixed(2)}
+                    unit="mm"
+                  />
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  I is about the strong axis at mid depth, Z is I divided by
-                  half the depth, and r is the square root of I over the area.
+                  I, Z and r are about the strong axis at mid depth; the minor
+                  axis figures are about the vertical centre line. Z is I
+                  divided by half the depth (or half the width for the minor
+                  axis), and r is the square root of I over the area.
                 </p>
               </section>
             )}
@@ -340,6 +357,15 @@ export default function SectionProperties() {
                     unit="mm"
                   />
                   <Stat
+                    label="Buckles about"
+                    value={
+                      computed.buckling.axis === "minor"
+                        ? "Minor axis"
+                        : "Either axis"
+                    }
+                    unit={`r ${computed.buckling.gyration.toFixed(2)} mm`}
+                  />
+                  <Stat
                     label="Slenderness KL/r"
                     value={computed.buckling.slenderness.toFixed(1)}
                     unit=""
@@ -356,9 +382,19 @@ export default function SectionProperties() {
                   />
                 </div>
                 <p className="mt-3 text-sm text-muted-foreground">
-                  {computed.buckling.yields_before_buckling
+                  {!(Number(fy) > 0)
+                    ? "Enter the yield strength to see whether the column yields or buckles first."
+                    : computed.buckling.yields_before_buckling
                     ? `The Euler stress exceeds the ${Number(fy).toFixed(0)} N/mm² yield strength, so this column yields before it buckles: a stocky column is governed by squash, not by the Euler curve.`
                     : `The Euler stress is below the ${Number(fy).toFixed(0)} N/mm² yield strength, so buckling governs at this length.`}
+                </p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  The Euler load is for a column with no restraint between its
+                  ends, buckling about its weaker axis. It is the elastic
+                  upper bound, not a design resistance: a code check (for
+                  example EN 1993-1-1 or AISC 360) reduces it for imperfections
+                  and inelastic buckling, and a licensed engineer must verify
+                  anything that gets built.
                 </p>
               </section>
             )}

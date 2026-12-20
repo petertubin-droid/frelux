@@ -94,8 +94,12 @@ export function analyseBeam(input: BeamInput): BeamAnalysis {
   const errors: string[] = [];
   const steps: string[] = [];
   const L = Number(input.span);
-  const w = Math.max(0, Number(input.udl ?? 0));
-  const loads = (input.pointLoads ?? []).filter(
+  const rawUdl = Number(input.udl ?? 0);
+  const w = Math.max(0, rawUdl);
+  const rawLoads = input.pointLoads ?? [];
+  // A zero load carries nothing and is skipped. A negative load or position is
+  // refused below: silently dropping it would analyse a different beam.
+  const loads = rawLoads.filter(
     (load) => Number(load.p) > 0 && Number(load.a) >= 0,
   );
   const E = Number(input.e_gpa) * 1000; // N/mm^2
@@ -104,6 +108,23 @@ export function analyseBeam(input: BeamInput): BeamAnalysis {
   if (!(L > 0)) errors.push("Enter a span greater than zero.");
   if (!(E > 0)) errors.push("Enter a modulus of elasticity in GPa.");
   if (!(I > 0)) errors.push("Enter a second moment of area in mm^4.");
+  if (!Number.isFinite(rawUdl) || rawUdl < 0) {
+    errors.push(
+      "Enter a uniform load of zero or more: uplift and other upward loads are not analysed here.",
+    );
+  }
+  for (const load of rawLoads) {
+    if (!Number.isFinite(Number(load.p)) || Number(load.p) < 0) {
+      errors.push(
+        "Enter a point load of zero or more: upward point loads are not analysed here.",
+      );
+    }
+    if (!Number.isFinite(Number(load.a)) || Number(load.a) < 0) {
+      errors.push(
+        "Enter the point load position as a distance of zero or more from the left end.",
+      );
+    }
+  }
   for (const load of loads) {
     if (load.a > L) {
       errors.push(`A point load sits at ${load.a} m, beyond the ${L} m span.`);
