@@ -18,6 +18,28 @@ const inputClass =
 const labelClass =
   "text-xs font-semibold uppercase tracking-wide text-muted-foreground";
 
+const ENTER = "Enter a number";
+const ABOVE_ZERO = "Enter a thickness above 0";
+const NOT_NEGATIVE = "Cannot be negative";
+
+/** A typed box as a number, or null when it is blank or not a number. */
+function readNumber(raw: string): number | null {
+  if (raw.trim() === "") return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
+/**
+ * One conversion as printed. A blank box is not 0: it asks for a number
+ * instead of printing 0.000, and a negative mass or length is refused.
+ */
+function convert(raw: string, fn: (value: number) => number): string {
+  const value = readNumber(raw);
+  if (value === null) return ENTER;
+  if (value < 0) return NOT_NEGATIVE;
+  return fn(value).toFixed(3);
+}
+
 function Stat({
   label,
   value,
@@ -33,10 +55,15 @@ function Stat({
         {label}
       </p>
       <p className="mt-1 text-lg font-semibold text-foreground dark:text-primary-foreground">
-        <span>{value}</span>{" "}
-        <span className="text-sm font-normal text-muted-foreground">
-          {unit}
-        </span>
+        <span>{value}</span>
+        {/^-?\d/.test(value) && (
+          <>
+            {" "}
+            <span className="text-sm font-normal text-muted-foreground">
+              {unit}
+            </span>
+          </>
+        )}
       </p>
     </div>
   );
@@ -51,23 +78,23 @@ export default function SteelUnitConverter() {
   const [kg, setKg] = useState("1000");
   const [lb, setLb] = useState("2204.62");
 
-  const computed = useMemo(() => {
-    try {
-      const result = {
-        derivation: [
-          "1 in = 25.4 mm, 1 ft = 0.3048 m, 1 lb = 0.45359237 kg",
-          "1 kg/m = 0.671969 lb/ft and 1 lb/ft = 1.488164 kg/m",
-          "Plate mass per square metre = thickness in mm x 7.85 kg/m2 per mm",
-        ],
-      };
-      return { result, error: null as string | null };
-    } catch (error) {
-      return {
-        result: null,
-        error: error instanceof Error ? error.message : "Enter valid figures.",
-      };
-    }
-  }, [thickness, kgPerM, lbPerFt, metres, feet, kg, lb]);
+  const derivation = [
+    "1 in = 25.4 mm, 1 ft = 0.3048 m, 1 lb = 0.45359237 kg",
+    "1 kg/m = 0.671969 lb/ft and 1 lb/ft = 1.488164 kg/m",
+    "Plate mass per square metre = thickness in mm x 7.85 kg/m2 per mm",
+    "Plate mass per square foot = kg/m2 x 0.09290304 / 0.45359237",
+  ];
+
+  const plate = useMemo(() => {
+    const t = readNumber(thickness);
+    if (t === null) return { perM2: ENTER, lbPerFt2: ENTER };
+    if (!(t > 0)) return { perM2: ABOVE_ZERO, lbPerFt2: ABOVE_ZERO };
+    const rows = plateUnits(t);
+    return {
+      perM2: rows[0].value.toFixed(3),
+      lbPerFt2: rows[3].value.toFixed(3),
+    };
+  }, [thickness]);
 
   return (
     <ToolShell route="/steel-unit-converter">
@@ -159,73 +186,40 @@ export default function SteelUnitConverter() {
           </section>
 
           <div className="space-y-6">
-            {computed.error && (
-              <p
-                role="alert"
-                className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+            <section
+              aria-labelledby="conversions"
+              className="rounded-2xl border border-border/60 bg-card p-5"
+            >
+              <h2
+                id="conversions"
+                className="text-lg font-bold text-foreground dark:text-primary-foreground"
               >
-                {computed.error}
-              </p>
-            )}
-
-            {computed.result && (
-              <section
-                aria-labelledby="conversions"
-                className="rounded-2xl border border-border/60 bg-card p-5"
-              >
-                <h2
-                  id="conversions"
-                  className="text-lg font-bold text-foreground dark:text-primary-foreground"
-                >
-                  Result
-                </h2>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <Stat
-                    label="Plate per m²"
-                    value={
-                      plateUnits(Number(thickness) || 0)[0]?.value.toFixed(3) ??
-                      "0"
-                    }
-                    unit="kg/m²"
-                  />
-                  <Stat
-                    label="kg/m in lb/ft"
-                    value={kgPerMToLbPerFt(Number(kgPerM) || 0).toFixed(3)}
-                    unit="lb/ft"
-                  />
-                  <Stat
-                    label="lb/ft in kg/m"
-                    value={lbPerFtToKgPerM(Number(lbPerFt) || 0).toFixed(3)}
-                    unit="kg/m"
-                  />
-                  <Stat
-                    label="m in ft"
-                    value={metresToFeet(Number(metres) || 0).toFixed(3)}
-                    unit="ft"
-                  />
-                  <Stat
-                    label="ft in m"
-                    value={feetToMetres(Number(feet) || 0).toFixed(3)}
-                    unit="m"
-                  />
-                  <Stat
-                    label="kg in lb"
-                    value={kgToLb(Number(kg) || 0).toFixed(3)}
-                    unit="lb"
-                  />
-                  <Stat
-                    label="lb in kg"
-                    value={lbToKg(Number(lb) || 0).toFixed(3)}
-                    unit="kg"
-                  />
-                </div>
-                <ol className="mt-4 space-y-1 text-xs text-muted-foreground">
-                  {computed.result.derivation.map((line: string) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ol>
-              </section>
-            )}
+                Result
+              </h2>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <Stat label="Plate per m²" value={plate.perM2} unit="kg/m²" />
+                <Stat label="Plate per ft²" value={plate.lbPerFt2} unit="lb/ft²" />
+                <Stat
+                  label="kg/m in lb/ft"
+                  value={convert(kgPerM, kgPerMToLbPerFt)}
+                  unit="lb/ft"
+                />
+                <Stat
+                  label="lb/ft in kg/m"
+                  value={convert(lbPerFt, lbPerFtToKgPerM)}
+                  unit="kg/m"
+                />
+                <Stat label="m in ft" value={convert(metres, metresToFeet)} unit="ft" />
+                <Stat label="ft in m" value={convert(feet, feetToMetres)} unit="m" />
+                <Stat label="kg in lb" value={convert(kg, kgToLb)} unit="lb" />
+                <Stat label="lb in kg" value={convert(lb, lbToKg)} unit="kg" />
+              </div>
+              <ol className="mt-4 space-y-1 text-xs text-muted-foreground">
+                {derivation.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ol>
+            </section>
 
             <AdSlot slotKey="calculator_native" className="mt-2" />
           </div>
