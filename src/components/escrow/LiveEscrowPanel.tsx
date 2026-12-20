@@ -34,9 +34,11 @@ export default function LiveEscrowPanel({
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
 
-  const load = useCallback(async () => {
+  // A reload after a release or refund must keep the outcome on screen; it
+  // used to clear the message, so the buyer never saw what was paid out.
+  const load = useCallback(async (keepMessage = false) => {
     setState("loading");
-    setMessage(null);
+    if (!keepMessage) setMessage(null);
     try {
       const rows = await fetchMyEscrowContracts();
       setContracts(rows);
@@ -74,13 +76,23 @@ export default function LiveEscrowPanel({
     contract: EscrowContractRow,
     milestone: EscrowMilestoneRow,
   ) {
+    // Releasing pays the seller and cannot be undone, so ask first.
+    if (
+      !window.confirm(
+        `Release ${formatMinor(Number(milestone.amount_minor), contract.currency)} for "${milestone.label}" to ${contract.seller_name}? This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
     setBusy(milestone.id);
     setMessage(null);
     try {
       const result = await releaseEscrowMilestone(contract.id, milestone.id);
       const payout = Number(result.seller_payout_minor ?? 0);
-      setMessage(`Released ${formatMinor(payout)} to ${contract.seller_name}.`);
-      await load();
+      setMessage(
+        `Released ${formatMinor(payout, contract.currency)} to ${contract.seller_name}.`,
+      );
+      await load(true);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Release failed.");
     } finally {
@@ -89,14 +101,22 @@ export default function LiveEscrowPanel({
   }
 
   async function refund(contract: EscrowContractRow) {
+    const refundable = contractFigures(contract).refundableMinor;
+    if (
+      !window.confirm(
+        `Refund ${formatMinor(refundable, contract.currency)} held for "${contract.title}"? The seller will not receive it.`,
+      )
+    ) {
+      return;
+    }
     setBusy(contract.id);
     setMessage(null);
     try {
       const result = await refundEscrow(contract.id);
       setMessage(
-        `Refund started for ${formatMinor(Number(result.refunded_minor ?? 0))}.`,
+        `Refund started for ${formatMinor(Number(result.refunded_minor ?? 0), contract.currency)}.`,
       );
-      await load();
+      await load(true);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Refund failed.");
     } finally {
@@ -157,6 +177,15 @@ export default function LiveEscrowPanel({
         const figures = contractFigures(contract);
         const copy = describeStatus(contract.status);
         const rows = milestones[contract.id] ?? [];
+        // Money only moves while funds are held: not before payment, not in a
+        // dispute (releases are frozen) and not once refunded or closed.
+        const canMoveMoney =
+          contract.status === "funds_held" ||
+          contract.status === "partially_released";
+        // One money action at a time per contract, so a release and a refund
+        // cannot be sent together.
+        const contractBusy =
+          busy === contract.id || rows.some((m) => m.id === busy);
         return (
           <article
             key={contract.id}
@@ -224,20 +253,19 @@ export default function LiveEscrowPanel({
                         - {milestone.state}
                       </p>
                     </div>
-                    {milestone.state === "pending" &&
-                      contract.status !== "pending_payment" && (
-                        <Button
-                          size="sm"
-                          disabled={busy === milestone.id}
-                          onClick={() => void release(contract, milestone)}
-                        >
-                          <CheckCircle2
-                            className="mr-2 h-4 w-4"
-                            aria-hidden="true"
-                          />
-                          {busy === milestone.id ? "Releasing..." : "Release"}
-                        </Button>
-                      )}
+                    {milestone.state === "pending" && canMoveMoney && (
+                      <Button
+                        size="sm"
+                        disabled={contractBusy}
+                        onClick={() => void release(contract, milestone)}
+                      >
+                        <CheckCircle2
+                          className="mr-2 h-4 w-4"
+                          aria-hidden="true"
+                        />
+                        {busy === milestone.id ? "Releasing..." : "Release"}
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -246,7 +274,7 @@ export default function LiveEscrowPanel({
             <div className="mt-4 flex flex-wrap gap-2">
               {contract.status === "pending_payment" && (
                 <Button
-                  disabled={busy === contract.id}
+                  disabled={contractBusy}
                   onClick={() => void fund(contract)}
                 >
                   <Banknote className="mr-2 h-4 w-4" aria-hidden="true" />
@@ -255,16 +283,15 @@ export default function LiveEscrowPanel({
                     : "Pay into escrow"}
                 </Button>
               )}
-              {figures.refundableMinor > 0 &&
-                contract.status !== "pending_payment" && (
-                  <Button
-                    variant="outline"
-                    disabled={busy === contract.id}
-                    onClick={() => void refund(contract)}
-                  >
-                    Refund held funds
-                  </Button>
-                )}
+              {figures.refundableMinor > 0 && canMoveMoney && (
+                <Button
+                  variant="outline"
+                  disabled={contractBusy}
+                  onClick={() => void refund(contract)}
+                >
+                  Refund held funds
+                </Button>
+              )}
               {contract.status !== "pending_payment" && (
                 <a
                   href="https://dashboard.paystack.com/#/transactions"
