@@ -27,97 +27,222 @@ import ToolShell from "@/components/tools/ToolShell";
 import BuildExpenseTrackerComponent from "@/components/diaspora/BuildExpenseTrackerComponent";
 import { Receipt, TrendingUp } from "lucide-react";
 
+type AmountParse =
+  | { ok: true; value: number }
+  | { ok: false; reason: "blank" | "nan" | "negative" };
+
+/** Reads a typed amount. A blank box is not 0: it is named, never priced as nothing. */
+function parseAmount(text: string): AmountParse {
+  const trimmed = text.trim().replace(/,/g, "");
+  if (trimmed === "") return { ok: false, reason: "blank" };
+  const value = Number(trimmed);
+  if (!Number.isFinite(value)) return { ok: false, reason: "nan" };
+  if (value < 0) return { ok: false, reason: "negative" };
+  return { ok: true, value };
+}
+
+interface PhaseRow {
+  name: string;
+  allocatedText: string;
+  spentText: string;
+  completed: boolean;
+}
+
+const fmt = (n: number) =>
+  n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+
 export default function DiasporaBudgetTracker() {
   const [activeView, setActiveView] = useState<"expense_tracker" | "fx_model">(
     "expense_tracker",
   );
-  const [sponsorBudget, setSponsorBudget] = useState(25000);
+  const [budgetText, setBudgetText] = useState("25000");
   const [sponsorCurrency, setSponsorCurrency] = useState("USD");
   const [localCurrency, setLocalCurrency] = useState("NGN");
-  const [parallelRate, setParallelRate] = useState(1620);
-  const [officialRate, setOfficialRate] = useState(1480);
+  const [parallelText, setParallelText] = useState("1620");
+  const [officialText, setOfficialText] = useState("1480");
+  // The currency pair each rate box was typed for. Switching currency does not
+  // change the numbers in the boxes, so the page asks for new rates instead of
+  // reading 1,620 NGN per USD as 1,620 NGN per GBP.
+  const [parallelFor, setParallelFor] = useState("USD/NGN");
+  const [officialFor, setOfficialFor] = useState("USD/NGN");
   const [annualInflation, setAnnualInflation] = useState(28);
   const [timelineMonths, setTimelineMonths] = useState(8);
 
-  const [milestones, setMilestones] = useState<DiasporaMilestone[]>([
+  const [rows, setRows] = useState<PhaseRow[]>([
     {
       name: "Land Acquisition & Survey",
-      allocatedForeign: 6000,
-      spentLocal: 9720000,
+      allocatedText: "6000",
+      spentText: "9720000",
       completed: true,
     },
     {
       name: "Foundation & Substructure",
-      allocatedForeign: 8000,
-      spentLocal: 12960000,
+      allocatedText: "8000",
+      spentText: "12960000",
       completed: true,
     },
     {
       name: "Superstructure & Blockwork",
-      allocatedForeign: 6000,
-      spentLocal: 0,
+      allocatedText: "6000",
+      spentText: "0",
       completed: false,
     },
     {
       name: "Roofing, Windows & Plaster",
-      allocatedForeign: 5000,
-      spentLocal: 0,
+      allocatedText: "5000",
+      spentText: "0",
       completed: false,
     },
   ]);
 
-  const result = useMemo(() => {
-    return calculateDiasporaBudgetTracker({
-      sponsorBaseBudgetForeign: sponsorBudget,
-      sponsorCurrency,
-      localCurrency,
-      parallelExchangeRate: parallelRate,
-      officialExchangeRate: officialRate,
-      annualInflationRatePercent: annualInflation,
-      timelineMonths,
-      milestones,
+  const pair = `${sponsorCurrency}/${localCurrency}`;
+  const budget = parseAmount(budgetText);
+  const parallel = parseAmount(parallelText);
+  const official = parseAmount(officialText);
+  const parallelRate =
+    parallel.ok && parallel.value > 0 ? parallel.value : null;
+
+  const { issues, milestones } = useMemo(() => {
+    const found: string[] = [];
+    if (!budget.ok) {
+      found.push(
+        budget.reason === "blank"
+          ? "Enter the sponsor budget."
+          : budget.reason === "nan"
+            ? "Sponsor budget is not a number."
+            : "Sponsor budget cannot be negative.",
+      );
+    }
+    if (!parallel.ok && parallel.reason === "blank") {
+      found.push("Enter the parallel (street) FX rate.");
+    } else if (!parallelRate) {
+      found.push("The parallel (street) FX rate must be a number above 0.");
+    }
+    if (
+      !(official.ok || official.reason === "blank") ||
+      (official.ok && official.value <= 0)
+    ) {
+      found.push(
+        "The official FX rate must be a number above 0, or left blank.",
+      );
+    }
+    const stale = [
+      parallelFor !== pair ? "parallel" : null,
+      officialText.trim() !== "" && officialFor !== pair ? "official" : null,
+    ].filter(Boolean);
+    if (stale.length > 0) {
+      found.push(
+        `The ${stale.join(" and ")} FX ${stale.length > 1 ? "rates were" : "rate was"} entered for ${(stale[0] === "parallel" ? parallelFor : officialFor).replace("/", " to ")}. Enter today's ${sponsorCurrency} to ${localCurrency} ${stale.length > 1 ? "rates" : "rate"}${stale.includes("official") ? " (or clear the official rate)" : ""}.`,
+      );
+    }
+    const parsed: DiasporaMilestone[] = [];
+    rows.forEach((r, i) => {
+      const label = `Phase ${i + 1} (${r.name.trim() || "unnamed"})`;
+      const a = parseAmount(r.allocatedText);
+      const sp = parseAmount(r.spentText);
+      if (!a.ok) {
+        found.push(
+          a.reason === "blank"
+            ? `${label}: enter the allocated amount.`
+            : `${label}: the allocated amount must be a number of 0 or more.`,
+        );
+      }
+      if (!sp.ok) {
+        found.push(
+          sp.reason === "blank"
+            ? `${label}: enter the on-site spend (0 if nothing is spent yet).`
+            : `${label}: the on-site spend must be a number of 0 or more.`,
+        );
+      }
+      if (a.ok && sp.ok) {
+        parsed.push({
+          name: r.name,
+          allocatedForeign: a.value,
+          spentLocal: sp.value,
+          completed: r.completed,
+        });
+      }
     });
+    return { issues: found, milestones: parsed };
   }, [
-    sponsorBudget,
+    budget,
+    parallel,
+    official,
+    parallelRate,
+    parallelFor,
+    officialFor,
+    officialText,
+    pair,
     sponsorCurrency,
     localCurrency,
+    rows,
+  ]);
+
+  const result = useMemo(() => {
+    if (issues.length > 0 || !budget.ok || !parallelRate) return null;
+    try {
+      return calculateDiasporaBudgetTracker({
+        sponsorBaseBudgetForeign: budget.value,
+        sponsorCurrency,
+        localCurrency,
+        parallelExchangeRate: parallelRate,
+        officialExchangeRate: official.ok ? official.value : undefined,
+        annualInflationRatePercent: annualInflation,
+        timelineMonths,
+        milestones,
+      });
+    } catch {
+      return null;
+    }
+  }, [
+    issues,
+    budget,
     parallelRate,
-    officialRate,
+    official,
+    sponsorCurrency,
+    localCurrency,
     annualInflation,
     timelineMonths,
     milestones,
   ]);
 
+  const setRate = (which: "parallel" | "official", text: string) => {
+    if (which === "parallel") {
+      setParallelText(text);
+      setParallelFor(pair);
+    } else {
+      setOfficialText(text);
+      setOfficialFor(pair);
+    }
+  };
+
   const addMilestone = () => {
-    setMilestones((prev) => [
+    setRows((prev) => [
       ...prev,
       {
         name: `Milestone Phase #${prev.length + 1}`,
-        allocatedForeign: 2500,
-        spentLocal: 0,
+        allocatedText: "2500",
+        spentText: "0",
         completed: false,
       },
     ]);
   };
 
   const removeMilestone = (index: number) => {
-    setMilestones((prev) => prev.filter((_, i) => i !== index));
+    setRows((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const updateMilestone = (
-    index: number,
-    field: keyof DiasporaMilestone,
-    value: unknown,
-  ) => {
-    setMilestones((prev) => {
+  const updateRow = (index: number, patch: Partial<PhaseRow>) => {
+    setRows((prev) => {
       const copy = [...prev];
-      copy[index] = { ...copy[index], [field]: value };
+      copy[index] = { ...copy[index], ...patch };
       return copy;
     });
   };
 
   const exportAuditCSV = () => {
-    const rows = [
+    if (!result) return;
+    const csvRows = [
       ["FRELUX Diaspora Escrow Forensic Audit & Inflation Schedule", ""],
       [
         "Sponsor Budget",
@@ -129,9 +254,16 @@ export default function DiasporaBudgetTracker() {
       ],
       [
         "Official FX Rate",
-        `1 ${sponsorCurrency} = ${result.officialExchangeRate} ${localCurrency}`,
+        result.officialExchangeRate === undefined
+          ? "Not entered"
+          : `1 ${sponsorCurrency} = ${result.officialExchangeRate} ${localCurrency}`,
       ],
-      ["Exchange Rate Spread (Gap)", `${result.exchangeRateGapPercent}%`],
+      [
+        "Exchange Rate Spread (Gap)",
+        result.exchangeRateGapPercent === undefined
+          ? "No official rate entered"
+          : `${result.exchangeRateGapPercent}%`,
+      ],
       ["Project Timeline", `${timelineMonths} Months`],
       ["Annual Construction Inflation", `${annualInflation}%`],
       ["Inflation Compounding Multiplier", `${result.inflationMultiplier}x`],
@@ -162,7 +294,7 @@ export default function DiasporaBudgetTracker() {
       ]),
     ];
 
-    const csvContent = rows
+    const csvContent = csvRows
       .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
       .join("\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
@@ -230,6 +362,7 @@ export default function DiasporaBudgetTracker() {
                   </span>
                   <div className="flex items-center gap-2">
                     <select
+                      aria-label="Sponsor currency"
                       value={sponsorCurrency}
                       onChange={(e) => setSponsorCurrency(e.target.value)}
                       className="rounded border border-input bg-background text-xs font-semibold px-1 py-0.5"
@@ -240,9 +373,11 @@ export default function DiasporaBudgetTracker() {
                       <option value="CAD">CAD ($)</option>
                     </select>
                     <input
-                      type="number"
-                      value={sponsorBudget}
-                      onChange={(e) => setSponsorBudget(Number(e.target.value))}
+                      aria-label="Sponsor budget"
+                      type="text"
+                      inputMode="decimal"
+                      value={budgetText}
+                      onChange={(e) => setBudgetText(e.target.value)}
                       className="w-full text-xl font-bold font-mono bg-transparent border-none focus:outline-hidden"
                     />
                   </div>
@@ -260,6 +395,7 @@ export default function DiasporaBudgetTracker() {
                       {sponsorCurrency}/
                     </span>
                     <select
+                      aria-label="Local currency"
                       value={localCurrency}
                       onChange={(e) => setLocalCurrency(e.target.value)}
                       className="rounded border border-input bg-background text-xs font-semibold px-1 py-0.5"
@@ -270,9 +406,11 @@ export default function DiasporaBudgetTracker() {
                       <option value="ZAR">ZAR (R)</option>
                     </select>
                     <input
-                      type="number"
-                      value={parallelRate}
-                      onChange={(e) => setParallelRate(Number(e.target.value))}
+                      aria-label="Parallel FX rate"
+                      type="text"
+                      inputMode="decimal"
+                      value={parallelText}
+                      onChange={(e) => setRate("parallel", e.target.value)}
                       className="w-full text-xl font-bold font-mono bg-transparent border-none focus:outline-hidden"
                     />
                   </div>
@@ -287,17 +425,22 @@ export default function DiasporaBudgetTracker() {
                   </span>
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold">
-                      {sponsorCurrency}/
+                      {sponsorCurrency}/{localCurrency}
                     </span>
                     <input
-                      type="number"
-                      value={officialRate}
-                      onChange={(e) => setOfficialRate(Number(e.target.value))}
+                      aria-label="Official FX rate"
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="Optional"
+                      value={officialText}
+                      onChange={(e) => setRate("official", e.target.value)}
                       className="w-full text-xl font-bold font-mono bg-transparent border-none focus:outline-hidden"
                     />
                   </div>
                   <span className="text-xs text-amber-500 font-medium">
-                    +{result.exchangeRateGapPercent}% Parallel Spread
+                    {result?.exchangeRateGapPercent === undefined
+                      ? "Enter the official rate to see the spread"
+                      : `${result.exchangeRateGapPercent > 0 ? "+" : ""}${result.exchangeRateGapPercent}% Parallel Spread`}
                   </span>
                 </div>
 
@@ -305,16 +448,50 @@ export default function DiasporaBudgetTracker() {
                   <span className="text-xs text-primary font-semibold block mb-1">
                     Inflation-Adjusted Target
                   </span>
-                  <div className="text-2xl font-bold font-mono text-foreground">
-                    {result.inflationAdjustedProjectedForeign.toLocaleString()}{" "}
-                    {sponsorCurrency}
+                  <div
+                    data-testid="inflation-target"
+                    className="text-2xl font-bold font-mono text-foreground"
+                  >
+                    {result
+                      ? `${fmt(result.inflationAdjustedProjectedForeign)} ${sponsorCurrency}`
+                      : "—"}
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    +{Math.round((result.inflationMultiplier - 1) * 100)}%
-                    buffer over {timelineMonths}mo
+                    {result
+                      ? `+${Math.round((result.inflationMultiplier - 1) * 100)}% buffer over ${timelineMonths}mo`
+                      : "Fix the boxes below to see the target"}
                   </span>
                 </div>
               </div>
+
+              {issues.length > 0 && (
+                <div
+                  role="alert"
+                  className="mb-6 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 text-sm"
+                >
+                  <p className="font-semibold">
+                    No figures are shown until these are fixed:
+                  </p>
+                  <ul className="mt-1 list-disc pl-5">
+                    {issues.map((i) => (
+                      <li key={i}>{i}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {result &&
+                result.allocatedTotalForeign !==
+                  result.sponsorBudgetForeign && (
+                  <p
+                    role="status"
+                    className="mb-6 rounded-xl border border-border bg-muted/40 p-3 text-sm"
+                  >
+                    {result.allocatedTotalForeign > result.sponsorBudgetForeign
+                      ? `The phases allocate ${fmt(result.allocatedTotalForeign)} ${sponsorCurrency}, ${fmt(result.allocatedTotalForeign - result.sponsorBudgetForeign)} ${sponsorCurrency} more than the sponsor budget of ${fmt(result.sponsorBudgetForeign)} ${sponsorCurrency}.`
+                      : `The phases allocate ${fmt(result.allocatedTotalForeign)} ${sponsorCurrency}; ${fmt(result.sponsorBudgetForeign - result.allocatedTotalForeign)} ${sponsorCurrency} of the sponsor budget is not yet given to a phase.`}
+                  </p>
+                )}
 
               {/* Inflation & Risk Config Panel */}
               <div className="rounded-xl border border-border bg-card p-6 mb-8 grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -369,8 +546,13 @@ export default function DiasporaBudgetTracker() {
                     <span className="text-xs font-semibold text-foreground block mb-1">
                       Budget Variance Health
                     </span>
-                    <div className="flex items-center gap-2">
-                      {result.isOverBudget ? (
+                    <div
+                      className="flex items-center gap-2"
+                      data-testid="budget-health"
+                    >
+                      {!result ? (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      ) : result.isOverBudget ? (
                         <Badge variant="destructive" className="gap-1 text-xs">
                           <AlertTriangle className="h-3.5 w-3.5" /> High Risk
                           Over-Budget
@@ -384,15 +566,26 @@ export default function DiasporaBudgetTracker() {
                           On-Track
                         </Badge>
                       )}
-                      <span className="text-xs font-mono font-bold">
-                        {result.materialDeviationPercent > 0
-                          ? `+${result.materialDeviationPercent}%`
-                          : `${result.materialDeviationPercent}%`}
-                      </span>
+                      {result && (
+                        <span className="text-xs font-mono font-bold">
+                          {result.materialDeviationPercent > 0
+                            ? `+${result.materialDeviationPercent}%`
+                            : `${result.materialDeviationPercent}%`}
+                        </span>
+                      )}
                     </div>
+                    {result && (
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        Spent {fmt(result.equivalentSpentForeign)}{" "}
+                        {sponsorCurrency} against{" "}
+                        {fmt(result.startedAllocatedForeign)} {sponsorCurrency}{" "}
+                        allocated to the phases started.
+                      </span>
+                    )}
                   </div>
                   <Button
                     onClick={exportAuditCSV}
+                    disabled={!result}
                     variant="outline"
                     size="sm"
                     className="gap-2 text-xs mt-3 w-full"
@@ -420,18 +613,23 @@ export default function DiasporaBudgetTracker() {
                 </div>
 
                 <div className="space-y-3">
-                  {milestones.map((m, idx) => {
-                    const spentForeignEquivalent =
-                      parallelRate > 0
-                        ? Math.round(m.spentLocal / parallelRate)
-                        : 0;
+                  {rows.map((m, idx) => {
+                    const n = idx + 1;
+                    const a = parseAmount(m.allocatedText);
+                    const sp = parseAmount(m.spentText);
+                    const spentLocal = sp.ok ? sp.value : 0;
+                    const rateOk =
+                      parallelRate !== null && parallelFor === pair;
+                    const equivalent =
+                      rateOk && sp.ok
+                        ? spentLocal / (parallelRate as number)
+                        : null;
                     const variance =
-                      m.allocatedForeign > 0 && m.spentLocal > 0
-                        ? Math.round(
-                            ((spentForeignEquivalent - m.allocatedForeign) /
-                              m.allocatedForeign) *
-                              100,
-                          )
+                      equivalent !== null &&
+                      a.ok &&
+                      a.value > 0 &&
+                      spentLocal > 0
+                        ? Math.round(((equivalent - a.value) / a.value) * 100)
                         : 0;
 
                     return (
@@ -447,21 +645,19 @@ export default function DiasporaBudgetTracker() {
                           <div className="flex items-center gap-3">
                             <input
                               type="checkbox"
+                              aria-label={`Phase ${n} completed`}
                               checked={m.completed}
                               onChange={(e) =>
-                                updateMilestone(
-                                  idx,
-                                  "completed",
-                                  e.target.checked,
-                                )
+                                updateRow(idx, { completed: e.target.checked })
                               }
                               className="h-4 w-4 rounded accent-primary"
                             />
                             <input
                               type="text"
+                              aria-label={`Phase ${n} name`}
                               value={m.name}
                               onChange={(e) =>
-                                updateMilestone(idx, "name", e.target.value)
+                                updateRow(idx, { name: e.target.value })
                               }
                               className="text-sm font-semibold bg-transparent border-none text-foreground focus:outline-hidden"
                             />
@@ -477,6 +673,7 @@ export default function DiasporaBudgetTracker() {
                             </Badge>
                             <button
                               type="button"
+                              aria-label={`Remove phase ${n}`}
                               onClick={() => removeMilestone(idx)}
                               className="text-muted-foreground hover:text-red-500 p-1"
                             >
@@ -491,14 +688,14 @@ export default function DiasporaBudgetTracker() {
                               Allocated ({sponsorCurrency})
                             </span>
                             <input
-                              type="number"
-                              value={m.allocatedForeign}
+                              type="text"
+                              inputMode="decimal"
+                              aria-label={`Phase ${n} allocated (${sponsorCurrency})`}
+                              value={m.allocatedText}
                               onChange={(e) =>
-                                updateMilestone(
-                                  idx,
-                                  "allocatedForeign",
-                                  Number(e.target.value),
-                                )
+                                updateRow(idx, {
+                                  allocatedText: e.target.value,
+                                })
                               }
                               className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 font-mono"
                             />
@@ -509,14 +706,12 @@ export default function DiasporaBudgetTracker() {
                               Actual On-Site ({localCurrency})
                             </span>
                             <input
-                              type="number"
-                              value={m.spentLocal}
+                              type="text"
+                              inputMode="decimal"
+                              aria-label={`Phase ${n} on-site spend (${localCurrency})`}
+                              value={m.spentText}
                               onChange={(e) =>
-                                updateMilestone(
-                                  idx,
-                                  "spentLocal",
-                                  Number(e.target.value),
-                                )
+                                updateRow(idx, { spentText: e.target.value })
                               }
                               className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 font-mono"
                             />
@@ -526,10 +721,14 @@ export default function DiasporaBudgetTracker() {
                             <span className="text-muted-foreground block mb-1">
                               Forensic Equiv. ({sponsorCurrency})
                             </span>
-                            <div className="font-mono font-semibold text-foreground">
-                              {spentForeignEquivalent.toLocaleString()}{" "}
-                              {sponsorCurrency}
-                              {m.spentLocal > 0 && (
+                            <div
+                              data-testid={`phase-${n}-equivalent`}
+                              className="font-mono font-semibold text-foreground"
+                            >
+                              {equivalent === null
+                                ? "—"
+                                : `${Math.round(equivalent).toLocaleString()} ${sponsorCurrency}`}
+                              {equivalent !== null && spentLocal > 0 && (
                                 <span
                                   className={`ml-2 text-xs ${
                                     variance > 0

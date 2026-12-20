@@ -36,11 +36,24 @@ import {
 } from "@/lib/market/observations";
 
 import { useEscapeKey } from "@/lib/use-escape-key";
+import { useAuth } from "@/lib/auth";
+
+const label = (category: string) => category.replace(/_/g, " ");
+
+/** "1,500" → 1500; blank, 0, negative or text → null. */
+function parsePrice(text: string): number | null {
+  const n = Number(text.trim().replace(/,/g, ""));
+  return text.trim() !== "" && Number.isFinite(n) && n > 0 ? n : null;
+}
+
 const fmt = (v: number) => formatCurrency(v || 0);
 
 export default function MaterialPriceTracker() {
   const { t } = useLanguage();
   const { toast } = useToast();
+  // Catalogue prices are changed by administrators only (row-level security);
+  // everyone else reports a price through the submission form above.
+  const { isAdmin } = useAuth();
 
   const [materials, setMaterials] = useState<MaterialWithPrice[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,6 +67,11 @@ export default function MaterialPriceTracker() {
   useEscapeKey(() => setHistoryFor(null));
   const [history, setHistory] = useState<DbMaterialPriceHistory[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  // Categories seen in any load, so picking one does not hide the others: a
+  // filtered load returns only that category's materials.
+  const [knownCategories, setKnownCategories] = useState<Set<string>>(
+    () => new Set(),
+  );
 
   // Scanner output: confirmed supplier observations and live price alerts.
   // Both were admin-only reads until now, so a stale price reached nobody.
@@ -81,6 +99,11 @@ export default function MaterialPriceTracker() {
     try {
       const data = await fetchMaterialsWithPrices(categoryFilter || undefined);
       setMaterials(data);
+      setKnownCategories((prev) => {
+        const next = new Set(prev);
+        data.forEach((m) => next.add(m.category));
+        return next.size === prev.size ? prev : next;
+      });
     } catch (e) {
       toast({ title: (e as Error).message, variant: "error" });
     } finally {
@@ -92,11 +115,10 @@ export default function MaterialPriceTracker() {
     loadData();
   }, [loadData]);
 
-  const categories = useMemo(() => {
-    const cats = new Set<string>();
-    materials.forEach((m) => cats.add(m.category));
-    return Array.from(cats).sort();
-  }, [materials]);
+  const categories = useMemo(
+    () => Array.from(knownCategories).sort(),
+    [knownCategories],
+  );
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -120,16 +142,19 @@ export default function MaterialPriceTracker() {
     const decreased = changed.filter(
       (m) => (m.current_price ?? 0) < (m.previous_price ?? 0),
     );
+    // A change from a previous price of 0 has no percentage; it is left out
+    // of the average rather than counted as 0%.
+    const measurable = changed.filter((m) => (m.previous_price ?? 0) > 0);
     const avgChange =
-      changed.length > 0
-        ? changed.reduce((sum, m) => {
-            const pct =
-              m.previous_price && m.previous_price > 0
-                ? ((m.current_price - m.previous_price) / m.previous_price) *
-                  100
-                : 0;
-            return sum + pct;
-          }, 0) / changed.length
+      measurable.length > 0
+        ? measurable.reduce(
+            (sum, m) =>
+              sum +
+              ((m.current_price - (m.previous_price as number)) /
+                (m.previous_price as number)) *
+                100,
+            0,
+          ) / measurable.length
         : 0;
     return {
       total: materials.length,
@@ -141,9 +166,12 @@ export default function MaterialPriceTracker() {
   }, [materials]);
 
   async function handleSavePrice(material: MaterialWithPrice) {
-    const newPrice = Number(editPrice);
-    if (!newPrice || newPrice <= 0) {
-      toast({ title: "Enter a valid price", variant: "error" });
+    const newPrice = parsePrice(editPrice);
+    if (newPrice === null) {
+      toast({
+        title: "Enter a price above 0, for example 8,500",
+        variant: "error",
+      });
       return;
     }
     setSaving(true);
@@ -319,7 +347,7 @@ export default function MaterialPriceTracker() {
             <option value="">{t("All Categories")}</option>
             {categories.map((c) => (
               <option key={c} value={c}>
-                {c.replace("_", " ")}
+                {label(c)}
               </option>
             ))}
           </select>
@@ -359,7 +387,7 @@ export default function MaterialPriceTracker() {
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground capitalize">
-                        {m.category.replace("_", " ")}
+                        {label(m.category)}
                         {m.unit && ` · ${m.unit}`}
                       </p>
                     </div>
@@ -374,11 +402,11 @@ export default function MaterialPriceTracker() {
                             </span>
                             <input
                               aria-label={t("New price")}
-                              type="number"
+                              type="text"
+                              inputMode="decimal"
                               value={editPrice}
                               onChange={(e) => setEditPrice(e.target.value)}
                               placeholder={t("New price")}
-                              min={0}
                               autoFocus
                               className="w-24 px-2 py-1.5 text-sm focus:outline-none border-l"
                             />
@@ -405,6 +433,7 @@ export default function MaterialPriceTracker() {
                           </Button>
                           <Button
                             variant="ghost"
+                            aria-label={`Cancel editing ${m.name}`}
                             onClick={() => {
                               setEditId(null);
                               setEditPrice("");
@@ -464,20 +493,24 @@ export default function MaterialPriceTracker() {
                     {/* Actions */}
                     {!isEditing && (
                       <div className="flex items-center gap-1 shrink-0">
+                        {isAdmin && (
+                          <Button
+                            variant="ghost"
+                            aria-label={`Edit price of ${m.name}`}
+                            onClick={() => {
+                              setEditId(m.id);
+                              setEditPrice(String(m.current_price));
+                              setEditSource(m.price_source || "");
+                            }}
+                            className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                            title={t("Edit price")}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
-                          onClick={() => {
-                            setEditId(m.id);
-                            setEditPrice(String(m.current_price));
-                            setEditSource(m.price_source || "");
-                          }}
-                          className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                          title={t("Edit price")}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
+                          aria-label={`Price history of ${m.name}`}
                           onClick={() => loadHistory(m)}
                           className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                           title={t("Price history")}
@@ -506,6 +539,7 @@ export default function MaterialPriceTracker() {
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
+            aria-label={`Price history of ${historyFor.name}`}
           >
             <div className="flex items-center justify-between mb-4">
               <div>
@@ -517,6 +551,7 @@ export default function MaterialPriceTracker() {
               </div>
               <Button
                 variant="ghost"
+                aria-label="Close price history"
                 onClick={() => setHistoryFor(null)}
                 className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
               >

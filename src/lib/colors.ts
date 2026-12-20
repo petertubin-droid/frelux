@@ -4,8 +4,10 @@
 const HEX_RE = /^#?([0-9a-fA-F]{6})$/;
 const HEX_RE_3 = /^#?([0-9a-fA-F]{3})$/;
 
-export function isValidHexColor(value: string | undefined | null): value is string {
-  if (!value || typeof value !== 'string') return false;
+export function isValidHexColor(
+  value: string | undefined | null,
+): value is string {
+  if (!value || typeof value !== "string") return false;
   return HEX_RE.test(value.trim()) || HEX_RE_3.test(value.trim());
 }
 
@@ -15,25 +17,26 @@ export function normalizeHex(value: string): string {
   if (m6) return `#${m6[1].toUpperCase()}`;
   const m3 = trimmed.match(HEX_RE_3);
   if (m3) {
-    const [r, g, b] = m3[1].split('');
+    const [r, g, b] = m3[1].split("");
     return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
   }
-  return '#CCCCCC';
+  return "#CCCCCC";
 }
 
 // Compute relative luminance for contrast checks (WCAG).
 export function relativeLuminance(hex: string): number {
-  const h = normalizeHex(hex).replace('#', '');
+  const h = normalizeHex(hex).replace("#", "");
   const r = parseInt(h.slice(0, 2), 16) / 255;
   const g = parseInt(h.slice(2, 4), 16) / 255;
   const b = parseInt(h.slice(4, 6), 16) / 255;
-  const toLin = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  const toLin = (c: number) =>
+    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
   return 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
 }
 
 // Pick black or white text for a given background hex.
 export function readableTextColor(bgHex: string): string {
-  return relativeLuminance(bgHex) > 0.45 ? '#1A1A1A' : '#FFFFFF';
+  return relativeLuminance(bgHex) > 0.45 ? "#1A1A1A" : "#FFFFFF";
 }
 
 // ─────────────────────────────────────────
@@ -41,7 +44,7 @@ export function readableTextColor(bgHex: string): string {
 // ─────────────────────────────────────────
 
 function hexToHsl(hex: string): { h: number; s: number; l: number } {
-  const h = normalizeHex(hex).replace('#', '');
+  const h = normalizeHex(hex).replace("#", "");
   const r = parseInt(h.slice(0, 2), 16) / 255;
   const g = parseInt(h.slice(2, 4), 16) / 255;
   const b = parseInt(h.slice(4, 6), 16) / 255;
@@ -54,9 +57,15 @@ function hexToHsl(hex: string): { h: number; s: number; l: number } {
     const d = max - min;
     sat = light > 0.5 ? d / (2 - max - min) : d / (max + min);
     switch (max) {
-      case r: hue = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
-      case g: hue = ((b - r) / d + 2) / 6; break;
-      case b: hue = ((r - g) / d + 4) / 6; break;
+      case r:
+        hue = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+        break;
+      case g:
+        hue = ((b - r) / d + 2) / 6;
+        break;
+      case b:
+        hue = ((r - g) / d + 4) / 6;
+        break;
     }
   }
   return { h: hue * 360, s: sat * 100, l: light * 100 };
@@ -69,14 +78,32 @@ function hslToHex(h: number, s: number, l: number): string {
   const c = (1 - Math.abs(2 * l - 1)) * s;
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
   const m = l - c / 2;
-  let r = 0, g = 0, b = 0;
-  if (h < 60) { r = c; g = x; }
-  else if (h < 120) { r = x; g = c; }
-  else if (h < 180) { g = c; b = x; }
-  else if (h < 240) { g = x; b = c; }
-  else if (h < 300) { r = x; b = c; }
-  else { r = c; b = x; }
-  const toHex = (v: number) => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+  let r = 0,
+    g = 0,
+    b = 0;
+  if (h < 60) {
+    r = c;
+    g = x;
+  } else if (h < 120) {
+    r = x;
+    g = c;
+  } else if (h < 180) {
+    g = c;
+    b = x;
+  } else if (h < 240) {
+    g = x;
+    b = c;
+  } else if (h < 300) {
+    r = x;
+    b = c;
+  } else {
+    r = c;
+    b = x;
+  }
+  const toHex = (v: number) =>
+    Math.round((v + m) * 255)
+      .toString(16)
+      .padStart(2, "0");
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
 }
 
@@ -120,12 +147,16 @@ export function matchingCeilingColor(hex: string): string {
 export function coordinatedAccentColor(hex: string): string {
   const { h, s, l } = hexToHsl(hex);
   // Accent uses complementary hue with adjusted saturation
-  return hslToHex(h + 180, Math.min(100, s * 1.3), Math.max(35, Math.min(65, l)));
+  return hslToHex(
+    h + 180,
+    Math.min(100, s * 1.3),
+    Math.max(35, Math.min(65, l)),
+  );
 }
 
 export function colorDistanceHex(a: string, b: string): number {
-  const ah = normalizeHex(a).replace('#', '');
-  const bh = normalizeHex(b).replace('#', '');
+  const ah = normalizeHex(a).replace("#", "");
+  const bh = normalizeHex(b).replace("#", "");
   const ar = parseInt(ah.slice(0, 2), 16);
   const ag = parseInt(ah.slice(2, 4), 16);
   const ab = parseInt(ah.slice(4, 6), 16);
@@ -135,11 +166,32 @@ export function colorDistanceHex(a: string, b: string): number {
   return Math.sqrt((ar - br) ** 2 + (ag - bg) ** 2 + (ab - bb) ** 2);
 }
 
-export function findClosestColors(targetHex: string, colors: { id: string; hex_code: string }[], limit = 4): string[] {
+export function findClosestColors(
+  targetHex: string,
+  colors: { id: string; hex_code: string }[],
+  limit = 4,
+): string[] {
   return colors
-    .filter((c) => c.hex_code.toUpperCase() !== normalizeHex(targetHex).toUpperCase())
+    .filter(
+      (c) => c.hex_code.toUpperCase() !== normalizeHex(targetHex).toUpperCase(),
+    )
     .map((c) => ({ id: c.id, dist: colorDistanceHex(targetHex, c.hex_code) }))
     .sort((a, b) => a.dist - b.dist)
     .slice(0, limit)
     .map((c) => c.id);
+}
+
+/**
+ * Warm or cool by hue: reds, oranges, yellows and red-purples (below 75° or
+ * from 300°) are warm; yellow-greens through blues and violets are cool. A
+ * colour with almost no saturation (greys, off-whites) is neutral whatever
+ * its nominal hue.
+ */
+export function colourTemperature(
+  h: number,
+  s: number,
+): "Warm" | "Cool" | "Neutral" {
+  if (s < 10) return "Neutral";
+  const hue = ((h % 360) + 360) % 360;
+  return hue < 75 || hue >= 300 ? "Warm" : "Cool";
 }

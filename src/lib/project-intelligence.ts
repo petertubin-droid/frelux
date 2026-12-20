@@ -287,19 +287,10 @@ export async function updateMaterialPrice(
 
   if (!material) throw new Error("Material not found");
 
-  // Insert price history record
-  await supabase.from("material_price_history").insert({
-    material_id: materialId,
-    material_name: material.name,
-    category: material.category,
-    old_price: material.current_price,
-    new_price: newPrice,
-    unit: material.package_unit,
-    price_source: source || null,
-  });
-
-  // Update material with new price
-  const { error } = await supabase
+  // Update first and read the row back: under row-level security a visitor
+  // who may not change the catalogue gets no error, just no row, and the
+  // page used to say "Price updated" while nothing had changed.
+  const { data: updated, error } = await supabase
     .from("material_catalog")
     .update({
       previous_price: material.current_price,
@@ -307,8 +298,32 @@ export async function updateMaterialPrice(
       price_updated_at: new Date().toISOString(),
       price_source: source || null,
     })
-    .eq("id", materialId);
+    .eq("id", materialId)
+    .select("id");
   if (error) throw new Error(error.message);
+  if (!updated || updated.length === 0) {
+    throw new Error(
+      "The price was not changed: only an administrator can update catalogue prices.",
+    );
+  }
+
+  // Record the change only once it has been made.
+  const { error: historyError } = await supabase
+    .from("material_price_history")
+    .insert({
+      material_id: materialId,
+      material_name: material.name,
+      category: material.category,
+      old_price: material.current_price,
+      new_price: newPrice,
+      unit: material.package_unit,
+      price_source: source || null,
+    });
+  if (historyError) {
+    throw new Error(
+      `The price was changed but its history entry was not saved: ${historyError.message}`,
+    );
+  }
 }
 
 export async function fetchMaterialPriceHistory(

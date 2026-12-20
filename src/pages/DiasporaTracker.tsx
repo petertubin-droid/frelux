@@ -31,6 +31,21 @@ const PROJECT_TYPES = [
   { value: "other", label: "Other" },
 ] as const;
 
+const TYPE_LABELS: Record<string, string> = Object.fromEntries(
+  PROJECT_TYPES.map((t) => [t.value, t.label]),
+);
+
+/** Blank → null (set later); "2,500,000" → 2500000; anything else is refused. */
+function parseBudget(
+  text: string,
+): { ok: true; value: number | null } | { ok: false } {
+  const trimmed = text.trim().replace(/[,\s]/g, "");
+  if (trimmed === "") return { ok: true, value: null };
+  const value = Number(trimmed);
+  if (!Number.isFinite(value) || value < 0) return { ok: false };
+  return { ok: true, value };
+}
+
 export default function DiasporaTracker() {
   useSeo({
     title: "Diaspora Site Tracker | FRELUXTOOLS",
@@ -52,6 +67,7 @@ export default function DiasporaTracker() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [form, setForm] = useState({
     name: "",
     type: PROJECT_TYPES[0].value as string,
@@ -63,13 +79,21 @@ export default function DiasporaTracker() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [list, limits] = await Promise.all([
-      fetchMyTrackedProjects(),
-      fetchPlanLimits(),
-    ]);
-    setProjects(list);
-    setPlans(limits as never);
-    setLoading(false);
+    setLoadError(null);
+    try {
+      const [list, limits] = await Promise.all([
+        fetchMyTrackedProjects(),
+        fetchPlanLimits(),
+      ]);
+      setProjects(list);
+      setPlans(limits as never);
+    } catch {
+      setLoadError(
+        "Your projects could not be loaded. Check your connection and refresh to try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -81,13 +105,24 @@ export default function DiasporaTracker() {
       setError("Give the project a name of at least three characters.");
       return;
     }
+    const budget = parseBudget(form.budget);
+    if (!budget.ok) {
+      setError(
+        "The budget must be a number of 0 or more in naira (for example 25,000,000), or left blank.",
+      );
+      return;
+    }
+    if (form.start && form.end && form.end < form.start) {
+      setError("The expected completion date is before the expected start.");
+      return;
+    }
     setCreating(true);
     setError(null);
     const { projectId, error: createError } = await createProject({
       name: form.name.trim(),
       projectType: form.type,
-      description: form.description || undefined,
-      budget: form.budget ? Number(form.budget) : null,
+      description: form.description.trim() || undefined,
+      budget: budget.value,
       currency: "NGN",
       startDate: form.start || undefined,
       endDate: form.end || undefined,
@@ -140,11 +175,24 @@ export default function DiasporaTracker() {
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold">Your projects</h2>
             {loading && (
-              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+              <Loader2
+                role="status"
+                aria-label="Loading projects"
+                className="h-4 w-4 animate-spin text-muted-foreground"
+              />
             )}
           </div>
 
-          {!loading && projects.length === 0 && (
+          {loadError && (
+            <p
+              role="alert"
+              className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+            >
+              {loadError}
+            </p>
+          )}
+
+          {!loading && !loadError && projects.length === 0 && (
             <p className="rounded-xl border border-dashed border-border/70 p-6 text-sm text-muted-foreground">
               No projects yet. Create one below, or accept an invitation from an
               owner who has added you to theirs.
@@ -167,8 +215,10 @@ export default function DiasporaTracker() {
                     )}
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {p.building_type ?? p.project_type ?? "Project"} · created{" "}
-                    {new Date(p.created_at).toLocaleDateString()}
+                    {(p.building_type && TYPE_LABELS[p.building_type]) ??
+                      p.building_type ??
+                      "Project"}{" "}
+                    · created {new Date(p.created_at).toLocaleDateString()}
                   </p>
                 </Link>
               </li>
@@ -242,10 +292,31 @@ export default function DiasporaTracker() {
                 className="mt-1 h-10 w-full rounded-md border border-border/70 bg-background px-3 text-sm"
               />
             </label>
+            <label className="text-xs sm:col-span-2">
+              <span className="text-muted-foreground">
+                Description (optional)
+              </span>
+              <textarea
+                value={form.description}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, description: e.target.value }))
+                }
+                rows={2}
+                placeholder="Plot, scope or anything your team should know"
+                className="mt-1 w-full rounded-md border border-border/70 bg-background px-3 py-2 text-sm"
+              />
+            </label>
             <div className="sm:col-span-2">
-              <Button onClick={handleCreate} disabled={creating}>
+              <Button
+                onClick={handleCreate}
+                disabled={creating}
+                aria-label={creating ? "Creating project" : undefined}
+              >
                 {creating ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2
+                    aria-hidden="true"
+                    className="h-4 w-4 animate-spin"
+                  />
                 ) : (
                   <>
                     <Plus aria-hidden="true" className="mr-1 h-4 w-4" /> Create
@@ -256,7 +327,10 @@ export default function DiasporaTracker() {
             </div>
           </div>
           {error && (
-            <p className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+            <p
+              role="alert"
+              className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+            >
               {error}
             </p>
           )}

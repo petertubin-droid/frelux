@@ -38,11 +38,16 @@ export interface DiasporaBudgetSummary {
   exchangeRateGapPercent?: number;
   totalSentForeign: number;
   remainingBudgetForeign: number;
+  /** Sum of every phase's allocation, to compare with the sponsor budget. */
+  allocatedTotalForeign: number;
+  /** Allocation of the phases that have started: completed, or with on-site spend. */
+  startedAllocatedForeign: number;
   totalSpentLocal: number;
   equivalentSpentForeign: number;
   inflationMultiplier: number;
   inflationAdjustedProjectedForeign: number;
-  materialDeviationPercent: number; // variance between budget progress and spent progress
+  /** On-site spend (in sponsor currency) against the allocation of the phases it was spent on. */
+  materialDeviationPercent: number;
   isOverBudget: boolean;
   summaryText: string;
 }
@@ -80,8 +85,21 @@ export function calculateDiasporaBudgetTracker(
     milestones,
   } = input;
 
-  if (parallelExchangeRate <= 0) {
+  if (!Number.isFinite(parallelExchangeRate) || parallelExchangeRate <= 0) {
     throw new RangeError("Exchange rate must be a positive number.");
+  }
+  if (!Number.isFinite(sponsorBaseBudgetForeign) || sponsorBaseBudgetForeign < 0) {
+    throw new RangeError("Sponsor budget cannot be negative.");
+  }
+  for (const m of milestones) {
+    if (
+      !Number.isFinite(m.allocatedForeign) ||
+      m.allocatedForeign < 0 ||
+      !Number.isFinite(m.spentLocal) ||
+      m.spentLocal < 0
+    ) {
+      throw new RangeError(`${m.name}: amounts cannot be negative.`);
+    }
   }
 
   const totalSentForeign = milestones.reduce(
@@ -93,6 +111,18 @@ export function calculateDiasporaBudgetTracker(
     sponsorBaseBudgetForeign - totalSentForeign,
   );
   const totalSpentLocal = milestones.reduce((sum, m) => sum + m.spentLocal, 0);
+  const allocatedTotalForeign = milestones.reduce(
+    (sum, m) => sum + m.allocatedForeign,
+    0,
+  );
+  // Spend is compared with the allocation of the phases it was spent on. A phase
+  // still in progress with money already spent on site counts, so its spend is
+  // not set against the completed phases' allocation alone.
+  const startedAllocatedForeign = milestones.reduce(
+    (sum, m) =>
+      sum + (m.completed || m.spentLocal > 0 ? m.allocatedForeign : 0),
+    0,
+  );
 
   // Convert spent local back to foreign using parallel market rate
   const equivalentSpentForeign =
@@ -116,14 +146,18 @@ export function calculateDiasporaBudgetTracker(
   const inflationAdjustedProjectedForeign =
     Math.round(sponsorBaseBudgetForeign * inflationMultiplier * 100) / 100;
 
-  // Material deviation: difference between local spend in foreign terms vs foreign allocated for completed work
-  const varianceForeign = equivalentSpentForeign - totalSentForeign;
+  // Material deviation: local spend in sponsor currency against the allocation
+  // of the phases that have started.
+  const varianceForeign = equivalentSpentForeign - startedAllocatedForeign;
   const materialDeviationPercent =
-    totalSentForeign > 0
-      ? Math.round((varianceForeign / totalSentForeign) * 1000) / 10
+    startedAllocatedForeign > 0
+      ? Math.round((varianceForeign / startedAllocatedForeign) * 1000) / 10
       : 0;
 
-  const isOverBudget = equivalentSpentForeign > sponsorBaseBudgetForeign;
+  const isOverBudget =
+    equivalentSpentForeign > sponsorBaseBudgetForeign ||
+    (startedAllocatedForeign > 0 &&
+      equivalentSpentForeign > startedAllocatedForeign);
 
   const summaryText = `Budget ${sponsorBaseBudgetForeign.toLocaleString()} ${sponsorCurrency} tracked against ${localCurrency} at parallel rate ${parallelExchangeRate.toLocaleString()}. Sent: ${totalSentForeign.toLocaleString()} ${sponsorCurrency}, Spent on-site: ${totalSpentLocal.toLocaleString()} ${localCurrency} (${equivalentSpentForeign.toLocaleString()} ${sponsorCurrency} equivalent). Material deviation: ${materialDeviationPercent >= 0 ? "+" : ""}${materialDeviationPercent}%.`;
 
@@ -134,6 +168,8 @@ export function calculateDiasporaBudgetTracker(
     exchangeRateGapPercent,
     totalSentForeign,
     remainingBudgetForeign,
+    allocatedTotalForeign,
+    startedAllocatedForeign,
     totalSpentLocal,
     equivalentSpentForeign,
     inflationMultiplier,

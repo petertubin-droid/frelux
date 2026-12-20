@@ -13,6 +13,7 @@ import {
   complementaryColor,
   colorDistanceHex,
   normalizeHex,
+  colourTemperature,
 } from "@/lib/colors";
 import type {
   DbPaintColor,
@@ -48,23 +49,38 @@ export default function CompareColors() {
   const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchColorFamilies().then(({ data }) => setFamilies(data));
-    fetchPaintColors({ pageSize: 500 }).then(({ data }) => setAllColors(data));
-    fetchColorCombinations().then(({ data }) => setPalettes(data));
+    fetchColorFamilies().then((r) => setFamilies(r?.data ?? []));
+    fetchPaintColors({ pageSize: 500 }).then((r) =>
+      setAllColors(r?.data ?? []),
+    );
+    fetchColorCombinations().then((r) => setPalettes(r?.data ?? []));
   }, []);
 
   useEffect(() => {
+    // A cleared box stops the spinner too, and an answer that arrives after
+    // the visitor typed something else is dropped instead of replacing the
+    // newer results.
     if (!search.trim()) {
       setResults([]);
+      setLoading(false);
       return;
     }
+    let current = true;
     setLoading(true);
     const timer = setTimeout(async () => {
-      const { data } = await fetchPaintColors({ query: search, pageSize: 12 });
-      setResults(data);
-      setLoading(false);
+      try {
+        const r = await fetchPaintColors({ query: search, pageSize: 12 });
+        if (current) setResults(r?.data ?? []);
+      } catch {
+        if (current) setResults([]);
+      } finally {
+        if (current) setLoading(false);
+      }
     }, 300);
-    return () => clearTimeout(timer);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   }, [search]);
 
   function addColor(c: DbPaintColor) {
@@ -80,12 +96,17 @@ export default function CompareColors() {
   }
 
   function copy(text: string) {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(text);
-      setCopied(text);
-      window.setTimeout(() => setCopied(null), 1500);
-    }
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(
+      () => {
+        setCopied(text);
+        window.setTimeout(() => setCopied(null), 1500);
+      },
+      () => setCopied(null),
+    );
   }
+
+  const full = selected.length >= MAX_COMPARE;
 
   // Compute similar colors for each selected color
   const similarMap = useMemo(() => {
@@ -153,12 +174,7 @@ export default function CompareColors() {
     // Warm vs Cool
     diffs.push({
       label: "Temperature",
-      values: selected.map((c) => {
-        const h = c.hsl_h;
-        if ((h >= 0 && h < 60) || h >= 300) return "Warm";
-        if (h >= 60 && h < 180) return "Warm";
-        return "Cool";
-      }),
+      values: selected.map((c) => colourTemperature(c.hsl_h, c.hsl_s)),
     });
     return diffs;
   }, [selected]);
@@ -199,29 +215,45 @@ export default function CompareColors() {
           </div>
         )}
 
+        {full && (
+          <p role="status" className="mt-3 text-sm text-muted-foreground">
+            You are comparing {MAX_COMPARE} colours, the most at once. Remove
+            one to add another.
+          </p>
+        )}
+
         {/* Search results */}
         {results.length > 0 && (
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {results.map((c) => (
-              <Button
-                variant="ghost"
-                key={c.id}
-                type="button"
-                onClick={() => addColor(c)}
-                className="group overflow-hidden rounded-lg border border-border bg-card text-left dark:border-white/5 dark:bg-card transition-all hover:border-brand-purple hover:shadow-md"
-              >
-                <div
-                  className="aspect-square"
-                  style={{ background: c.hex_code }}
-                />
-                <div className="p-2">
-                  <p className="truncate text-xs font-semibold text-foreground dark:text-primary-foreground">
-                    {c.name}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{c.hex_code}</p>
-                </div>
-              </Button>
-            ))}
+            {results.map((c) => {
+              const added = selected.some((x) => x.id === c.id);
+              return (
+                <Button
+                  variant="ghost"
+                  key={c.id}
+                  type="button"
+                  aria-label={
+                    added ? `${c.name} (already added)` : `Add ${c.name}`
+                  }
+                  disabled={added || full}
+                  onClick={() => addColor(c)}
+                  className="group overflow-hidden rounded-lg border border-border bg-card text-left dark:border-white/5 dark:bg-card transition-all hover:border-brand-purple hover:shadow-md"
+                >
+                  <div
+                    className="aspect-square"
+                    style={{ background: c.hex_code }}
+                  />
+                  <div className="p-2">
+                    <p className="truncate text-xs font-semibold text-foreground dark:text-primary-foreground">
+                      {c.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {c.hex_code}
+                    </p>
+                  </div>
+                </Button>
+              );
+            })}
           </div>
         )}
 
@@ -243,8 +275,13 @@ export default function CompareColors() {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <tbody>
-                  {/* Color preview row */}
+                  {/* Color preview row: an empty first cell lines each swatch
+                      up with its column under the row labels below. */}
                   <tr>
+                    <td
+                      aria-hidden="true"
+                      className="border-b border-border p-2"
+                    />
                     {selected.map((c) => (
                       <td
                         key={c.id}
@@ -266,6 +303,7 @@ export default function CompareColors() {
                           <Button
                             variant="ghost"
                             type="button"
+                            aria-label={`Remove ${c.name}`}
                             onClick={() => removeColor(c.id)}
                             className="absolute right-2 top-2 rounded-full bg-background/90 p-1 text-muted-foreground hover:text-red-500"
                           >
@@ -340,7 +378,9 @@ export default function CompareColors() {
                           ? "Interior / Exterior"
                           : c.is_interior
                             ? "Interior"
-                            : "Exterior"}
+                            : c.is_exterior
+                              ? "Exterior"
+                              : "Not stated"}
                       </td>
                     ))}
                   </CompareRow>
@@ -351,7 +391,7 @@ export default function CompareColors() {
                         key={c.id}
                         className="border-b border-border/50 p-2 text-sm text-card-foreground"
                       >
-                        {c.recommended_usage.join(", ") || "N/A"}
+                        {(c.recommended_usage ?? []).join(", ") || "N/A"}
                       </td>
                     ))}
                   </CompareRow>
@@ -362,7 +402,7 @@ export default function CompareColors() {
                         key={c.id}
                         className="border-b border-border/50 p-2 text-sm text-card-foreground"
                       >
-                        {c.finish_compatibility.join(", ") || "N/A"}
+                        {(c.finish_compatibility ?? []).join(", ") || "N/A"}
                       </td>
                     ))}
                   </CompareRow>
@@ -410,6 +450,7 @@ export default function CompareColors() {
                               className="h-6 w-6 rounded ring-1 ring-black/10 transition-transform hover:scale-110"
                               style={{ background: s.hex_code }}
                               title={s.name}
+                              aria-label={`Similar: ${s.name}`}
                             />
                           ))}
                         </div>
@@ -475,7 +516,9 @@ export default function CompareColors() {
                           src={p.image_url}
                           alt={p.title}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          loading="lazy" decoding="async" />
+                          loading="lazy"
+                          decoding="async"
+                        />
                         <div className="absolute bottom-0 left-0 right-0 flex gap-1 bg-background/90 p-2 backdrop-blur">
                           {[
                             p.main_color_code,
