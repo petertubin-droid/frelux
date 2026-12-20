@@ -31,6 +31,17 @@ const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024; // 5MB
 const PHONE_REGEX = /^\+?[0-9\s\-()]{7,25}$/;
 
+// Supabase returns database and storage errors as plain objects with a
+// message, not Error instances, so `instanceof Error` alone hid the reason.
+function errorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (err && typeof err === "object" && "message" in err) {
+    const m = (err as { message?: unknown }).message;
+    if (typeof m === "string" && m) return m;
+  }
+  return fallback;
+}
+
 export default function Profile() {
   const { t } = useLanguage();
   useSeo({
@@ -163,10 +174,10 @@ export default function Profile() {
         message: t("Your changes have been saved."),
       });
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : t("Could not save profile changes. Please try again.");
+      const message = errorMessage(
+        err,
+        t("Could not save profile changes. Please try again."),
+      );
       toast({
         type: "error",
         title: t("Failed to save"),
@@ -220,13 +231,23 @@ export default function Profile() {
         .update({ avatar_url: avatarUrl })
         .eq("id", user!.id);
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        // The profile still points at the old photo, so the file just
+        // uploaded would be orphaned in storage. Remove it, best effort.
+        await Promise.resolve(
+          supabase.storage.from("avatars").remove([path]),
+        ).catch(() => {});
+        throw updateError;
+      }
 
-      // Delete old avatar if it was in our bucket
+      // Delete old avatar if it was in our bucket. The new photo is already
+      // saved, so a failed clean-up must not be reported as a failed upload.
       if (profile?.avatar_url && profile.avatar_url.includes("/avatars/")) {
         const oldPath = profile.avatar_url.split("/avatars/")[1];
         if (oldPath && oldPath !== path) {
-          await supabase.storage.from("avatars").remove([oldPath]);
+          await Promise.resolve(
+            supabase.storage.from("avatars").remove([oldPath]),
+          ).catch(() => {});
         }
       }
 
@@ -237,10 +258,10 @@ export default function Profile() {
         message: t("Your profile picture has been updated."),
       });
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : t("Could not upload image. Please try again.");
+      const message = errorMessage(
+        err,
+        t("Could not upload image. Please try again."),
+      );
       toast({
         type: "error",
         title: t("Upload failed"),
