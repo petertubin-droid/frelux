@@ -36,7 +36,8 @@ const IMPERIAL: Record<string, { factor: number; unit: string }> = {
   L: { factor: 1 / 3.785411784, unit: "US gal" },
   "L/s": { factor: 60 / 3.785411784, unit: "US gpm" },
   "m³/h": { factor: 1000 / 60 / 3.785411784, unit: "US gpm" },
-  kPa: { factor: 1 / 47.88025898, unit: "psf" },
+  // 1 psf = 47.880 Pa = 0.04788 kPa, so 1 kPa = 20.885 psf (same as kN/m²).
+  kPa: { factor: 1 / 0.04788025898, unit: "psf" },
   kN: { factor: 1 / 4.4482216152605, unit: "kip" },
   "kN/m²": { factor: 1 / 0.04788025898, unit: "psf" },
   "m/s": { factor: 1 / 0.00508, unit: "fpm" },
