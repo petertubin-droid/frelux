@@ -187,18 +187,28 @@ describe("Onboarding: what a new user sees", () => {
     expect((await landed()).textContent).toBe("/");
   });
 
-  // KNOWN BUG: finish() ignores the error returned by the profile update and
-  // navigates anyway, so a failed save looks like success and the person is
-  // sent back to onboarding next time with no explanation. `it.fails` keeps
-  // the suite green; switch it to `it` once a failed save is reported.
-  it.fails("tells the person when their choices could not be saved", async () => {
-    eq.mockResolvedValue({ error: { message: "permission denied" } });
+  it("tells the person when their choices could not be saved, and lets them retry", async () => {
+    eq.mockResolvedValueOnce({ error: { message: "permission denied" } });
     start();
     click(/I'm a Client/);
     click(/Continue/);
     click(/Done/);
-    await waitFor(() => expect(eq).toHaveBeenCalled());
+    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't save your choices/);
     expect(screen.queryByTestId("where")).toBeNull();
-    expect(await screen.findByRole("alert", {}, { timeout: 300 })).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Done/ }) as HTMLButtonElement).disabled).toBe(false);
+    click(/Done/);
+    expect((await landed()).textContent).toBe("/");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("treats a save that throws as a failure too", async () => {
+    eq.mockRejectedValueOnce(new Error("offline"));
+    start();
+    click(/I'm a Pro Worker/);
+    click(/Continue/);
+    click(/Continue/);
+    click(/Continue to Profile Setup/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't save your choices/);
+    expect(screen.queryByTestId("where")).toBeNull();
   });
 });
