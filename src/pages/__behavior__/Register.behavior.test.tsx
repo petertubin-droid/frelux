@@ -1,0 +1,203 @@
+/**
+ * Behavioural tests for the /register sign-up form: what a visitor sees when
+ * they leave questions blank, type something invalid, or the account service
+ * refuses them. The happy paths live in src/pages/Register.test.tsx; these
+ * cover the guard rails around them.
+ */
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+
+const signUp = vi.fn();
+vi.mock("@/lib/auth", () => ({
+  useAuth: () => ({ signUp, configured: true }),
+}));
+vi.mock("@/components/security/TurnstileWidget", () => ({
+  TurnstileWidget: () => null,
+}));
+const gate = vi.fn();
+vi.mock("@/components/security/useTurnstileGate", () => ({
+  useTurnstileGate: () => ({
+    gate,
+    setToken: vi.fn(),
+    reset: vi.fn(),
+    token: null,
+    attempt: 0,
+    required: false,
+    errorMessage: () => "Security check failed. Please try again.",
+  }),
+}));
+
+import Register from "@/pages/Register";
+
+const field = (id: string) => document.getElementById(id) as HTMLInputElement;
+const set = (id: string, value: string) =>
+  fireEvent.change(field(id), { target: { value } });
+const submit = () =>
+  fireEvent.click(screen.getByRole("button", { name: /Submit Registration/i }));
+
+function fillValidNigerian() {
+  set("register-fullname", "Emeka Okafor");
+  set("register-email", "  Emeka@Example.com ");
+  set("register-location", "Ikeja, Lagos");
+  set("register-phone", "08023456789");
+  set("register-nin", "123 4567 8901");
+  set("register-password", "secret123");
+  set("register-confirm-password", "secret123");
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+  gate.mockResolvedValue({ ok: true });
+  signUp.mockResolvedValue({ error: null, needsConfirmation: false });
+  render(
+    <MemoryRouter>
+      <Register />
+    </MemoryRouter>,
+  );
+});
+
+describe("Register form: required questions", () => {
+  it("lists every missing answer and does not create an account", async () => {
+    submit();
+    expect(
+      await screen.findByText(/fix the highlighted required questions/),
+    ).toBeTruthy();
+    expect(screen.getByText("Full legal name is required.")).toBeTruthy();
+    expect(screen.getByText("Email address is required.")).toBeTruthy();
+    expect(screen.getByText(/Location \(City, State \/ Region\) is a mandatory/)).toBeTruthy();
+    expect(screen.getByText(/A valid mobile phone number is required/)).toBeTruthy();
+    expect(screen.getByText("Nigerian NIN is required.")).toBeTruthy();
+    expect(screen.getByText("Password is required.")).toBeTruthy();
+    expect(signUp).not.toHaveBeenCalled();
+    expect(gate).not.toHaveBeenCalled();
+  });
+
+  it("clears a field's error as soon as the visitor fixes it", async () => {
+    submit();
+    await screen.findByText("Full legal name is required.");
+    set("register-fullname", "Emeka Okafor");
+    expect(screen.queryByText("Full legal name is required.")).toBeNull();
+  });
+});
+
+describe("Register form: invalid answers", () => {
+  it("rejects a malformed email", async () => {
+    fillValidNigerian();
+    set("register-email", "emeka@example");
+    submit();
+    expect(await screen.findByText("Enter a valid email address.")).toBeTruthy();
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it("counts NIN digits and says how many were typed", async () => {
+    fillValidNigerian();
+    set("register-nin", "12345");
+    submit();
+    expect(
+      await screen.findByText(/exactly 11 digits \(currently 5 digits\)/),
+    ).toBeTruthy();
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it("rejects a password shorter than 6 characters", async () => {
+    fillValidNigerian();
+    set("register-password", "abc");
+    set("register-confirm-password", "abc");
+    submit();
+    expect(
+      await screen.findByText("Password must be at least 6 characters."),
+    ).toBeTruthy();
+  });
+
+  it("rejects passwords that do not match", async () => {
+    fillValidNigerian();
+    set("register-confirm-password", "secret124");
+    submit();
+    expect(await screen.findByText("Passwords do not match.")).toBeTruthy();
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it("asks for a government ID instead of a NIN outside Nigeria", async () => {
+    fillValidNigerian();
+    set("register-country", "US");
+    expect(field("register-nin")).toBeNull();
+    set("register-phone", "+1 415 555 2671");
+    submit();
+    expect(
+      await screen.findByText(/Government-issued ID number is required/),
+    ).toBeTruthy();
+    set("register-id-number", "P1");
+    submit();
+    expect(
+      await screen.findByText("Enter a valid government ID number."),
+    ).toBeTruthy();
+    expect(signUp).not.toHaveBeenCalled();
+  });
+});
+
+describe("Register form: submitting", () => {
+  it("normalises the email and strips spaces from the NIN", async () => {
+    fillValidNigerian();
+    submit();
+    await waitFor(() => expect(signUp).toHaveBeenCalled());
+    const [email, password, type, meta] = signUp.mock.calls[0];
+    expect(email).toBe("emeka@example.com");
+    expect(password).toBe("secret123");
+    expect(type).toBe("client");
+    expect(meta).toMatchObject({
+      phone: "+2348023456789",
+      nin_number: "12345678901",
+      location: "Ikeja, Lagos",
+    });
+    // A client is never sent pro-only fields.
+    expect(meta).not.toHaveProperty("trade_category");
+  });
+
+  it("stops when the bot check fails", async () => {
+    gate.mockResolvedValue({ ok: false, reason: "invalid" });
+    fillValidNigerian();
+    submit();
+    expect(
+      await screen.findByText("Security check failed. Please try again."),
+    ).toBeTruthy();
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it("shows the account service's error and keeps the answers", async () => {
+    signUp.mockResolvedValue({ error: "User already registered" });
+    fillValidNigerian();
+    submit();
+    expect(await screen.findByText("User already registered")).toBeTruthy();
+    expect(field("register-fullname").value).toBe("Emeka Okafor");
+    expect(screen.queryByText(/Response Recorded/i)).toBeNull();
+  });
+
+  it("shows an unexpected failure instead of hanging", async () => {
+    signUp.mockRejectedValue(new Error("Network down"));
+    fillValidNigerian();
+    submit();
+    expect(await screen.findByText("Network down")).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: /Submit Registration/i }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+});
+
+describe("Register form: clearing", () => {
+  it("erases the answers only after the visitor confirms", () => {
+    fillValidNigerian();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    fireEvent.click(screen.getByRole("button", { name: /Clear form/i }));
+    expect(field("register-fullname").value).toBe("Emeka Okafor");
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole("button", { name: /Clear form/i }));
+    expect(field("register-fullname").value).toBe("");
+    expect(field("register-email").value).toBe("");
+    expect(field("register-password").value).toBe("");
+    confirm.mockRestore();
+  });
+});
