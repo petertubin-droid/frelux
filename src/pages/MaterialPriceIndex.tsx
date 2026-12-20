@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -57,6 +62,16 @@ import type {
 
 const NATIONAL = "__national__";
 
+type EvidenceFilter = "all" | "three_source" | "verified" | "estimated";
+
+/** Read a typed price: "52,000" and " 52000 " are both 52000. */
+function parseSubmittedPrice(raw: string): number | null {
+  const cleaned = raw.trim().replace(/[,\s]/g, "");
+  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
+  const value = Number(cleaned);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
 type LoadState =
   | { kind: "loading" }
   | { kind: "ready"; listings: IndexListing[]; cities: MarketCity[] }
@@ -71,21 +86,40 @@ export default function MaterialPriceIndex() {
   const [city, setCity] = useState<string>(NATIONAL);
   const [category, setCategory] = useState<string>("all");
   const [search, setSearch] = useState("");
-  const [verificationFilter, setVerificationFilter] = useState<
-    "all" | "verified" | "estimated"
-  >("all");
+  const [verificationFilter, setVerificationFilter] =
+    useState<EvidenceFilter>("all");
   const [selectedMaterial, setSelectedMaterial] = useState<string>("");
   const [history, setHistory] = useState<
     { observed_at: string; price: number }[]
   >([]);
   const [historyNote, setHistoryNote] = useState<string | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const loadRequest = useRef(0);
 
   const load = useCallback(async () => {
+    // A market switch starts a new load; an answer for the old market that
+    // arrives late must not replace the new one.
+    const request = ++loadRequest.current;
     setState({ kind: "loading" });
-    const [listingResult, cityResult] = await Promise.all([
-      fetchListings({ marketCode, limit: 800 }),
-      fetchCities(marketCode),
-    ]);
+    let listingResult: Awaited<ReturnType<typeof fetchListings>>;
+    let cityResult: Awaited<ReturnType<typeof fetchCities>>;
+    try {
+      [listingResult, cityResult] = await Promise.all([
+        fetchListings({ marketCode, limit: 800 }),
+        fetchCities(marketCode),
+      ]);
+    } catch (error) {
+      if (request !== loadRequest.current) return;
+      setState({
+        kind: "error",
+        message:
+          error instanceof Error && error.message
+            ? error.message
+            : "The connection failed before the prices arrived.",
+      });
+      return;
+    }
+    if (request !== loadRequest.current) return;
     if (listingResult.error) {
       setState({ kind: "error", message: listingResult.error });
       return;
@@ -138,30 +172,45 @@ export default function MaterialPriceIndex() {
       supporting: number;
     }[] = [];
 
+    const needle = search.trim().toLowerCase();
     for (const [materialId, materialListings] of grouped) {
       const sample = materialListings[0];
       if (category !== "all" && sample.category !== category) continue;
-      if (search && !sample.name.toLowerCase().includes(search.toLowerCase()))
-        continue;
+      if (needle && !sample.name.toLowerCase().includes(needle)) continue;
 
       const cityScoped =
         city === NATIONAL
           ? materialListings
           : materialListings.filter((listing) => listing.city_slug === city);
-      const useCity =
-        city !== NATIONAL &&
-        computeStats(toSamples(cityScoped), { allowEstimatedRange: true })
-          .status === "ok";
-      const pool = useCity ? cityScoped : materialListings;
-
-      const stats = computeStats(toSamples(pool), {
+      const cityStats =
+        city === NATIONAL
+          ? null
+          : computeStats(toSamples(cityScoped), { allowEstimatedRange: true });
+      const nationalStats = computeStats(toSamples(materialListings), {
         allowEstimatedRange: true,
       });
+      // A city figure is preferred once it has three independent sources. A
+      // single city quote does not displace a national figure that has them;
+      // it is used only when the national figure is no firmer.
+      const useCity =
+        cityStats?.status === "ok" &&
+        (cityStats.badge !== "Estimated Range" ||
+          nationalStats.status !== "ok" ||
+          nationalStats.badge === "Estimated Range");
+      const pool = useCity ? cityScoped : materialListings;
+
+      const stats = useCity && cityStats ? cityStats : nationalStats;
       if (stats.status !== "ok") continue;
 
       if (
         verificationFilter === "verified" &&
         stats.badge !== "3-Source Verified"
+      ) {
+        continue;
+      }
+      if (
+        verificationFilter === "three_source" &&
+        stats.badge === "Estimated Range"
       ) {
         continue;
       }
@@ -197,12 +246,13 @@ export default function MaterialPriceIndex() {
         CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category);
       return byCategory !== 0 ? byCategory : a.name.localeCompare(b.name);
     });
-  }, [grouped, category, search, city]);
+  }, [grouped, category, search, city, verificationFilter, currencyCode]);
 
   // Pagination is a link, not a client-only "load more": a crawler follows
   // ?page=2 the same way a visitor does, and each page gets its own canonical.
   const [searchParams, setSearchParams] = useSearchParams();
   const { page: pageParam } = useParams<{ page?: string }>();
+  const navigate = useNavigate();
   const requestedPage = parsePriceIndexPage(
     pageParam ?? searchParams.get("page"),
   );
@@ -218,8 +268,12 @@ export default function MaterialPriceIndex() {
   useEffect(() => {
     if (lastFilterKey.current === filterKey) return;
     lastFilterKey.current = filterKey;
-    if (searchParams.has("page")) setSearchParams({}, { replace: true });
-  }, [filterKey, searchParams, setSearchParams]);
+    if (pageParam) {
+      navigate(priceIndexPath(1), { replace: true });
+    } else if (searchParams.has("page")) {
+      setSearchParams({}, { replace: true });
+    }
+  }, [filterKey, pageParam, navigate, searchParams, setSearchParams]);
 
   useSeo({
     title:
@@ -256,9 +310,17 @@ export default function MaterialPriceIndex() {
 
   const coverage = useMemo(() => {
     const byMaterial = groupByMaterial(listings);
+    // Count what the table can show (any usable price), and separately the
+    // materials whose figure rests on three independent sources.
     let priced = 0;
+    let threeSource = 0;
     for (const group of byMaterial.values()) {
-      if (computeStats(toSamples(group)).status === "ok") priced += 1;
+      const stats = computeStats(toSamples(group), {
+        allowEstimatedRange: true,
+      });
+      if (stats.status !== "ok") continue;
+      priced += 1;
+      if (stats.badge !== "Estimated Range") threeSource += 1;
     }
     const cityCount = new Set(
       listings.map((listing) => listing.city_slug).filter(Boolean),
@@ -269,6 +331,7 @@ export default function MaterialPriceIndex() {
       .sort();
     return {
       materials: priced,
+      threeSource,
       cities: cityCount,
       latest: dates[dates.length - 1] ?? null,
     };
@@ -281,11 +344,13 @@ export default function MaterialPriceIndex() {
       name: string;
       change: number;
       to: number;
+      national: boolean;
     }[] = [];
     for (const [materialId, group] of grouped) {
       const pool =
         city === NATIONAL ? group : group.filter((l) => l.city_slug === city);
-      const samples = toSamples(pool.length >= 3 ? pool : group);
+      const national = city === NATIONAL || pool.length < 3;
+      const samples = toSamples(national ? group : pool);
       const recent = computeMovement(withinDays(samples, 7), samples);
       if (recent.status === "ok") {
         out.push({
@@ -293,6 +358,7 @@ export default function MaterialPriceIndex() {
           name: group[0].name,
           change: recent.change,
           to: recent.to,
+          national,
         });
       }
     }
@@ -315,23 +381,35 @@ export default function MaterialPriceIndex() {
   }, [selectedMaterial, grouped, cities]);
 
   useEffect(() => {
+    // Clear the previous material's line at once, so it is never shown under
+    // the newly selected material's name while the new history loads.
+    setHistory([]);
+    setHistoryNote(null);
     if (!selectedMaterial) {
-      setHistory([]);
-      setHistoryNote(null);
+      setHistoryLoading(false);
       return;
     }
     let cancelled = false;
-    fetchMaterialHistory(selectedMaterial).then((result) => {
-      if (cancelled) return;
-      setHistory(result.points);
-      setHistoryNote(
-        result.error
-          ? result.error
-          : result.points.length < 2
-            ? "No recorded price changes yet for this material, so there is no history line to draw."
-            : null,
-      );
-    });
+    setHistoryLoading(true);
+    fetchMaterialHistory(selectedMaterial)
+      .then((result) => {
+        if (cancelled) return;
+        setHistory(result.points);
+        setHistoryNote(
+          result.error
+            ? result.error
+            : result.points.length < 2
+              ? "No recorded price changes yet for this material, so there is no history line to draw."
+              : null,
+        );
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setHistoryNote("The price history could not be loaded.");
+      })
+      .finally(() => {
+        if (!cancelled) setHistoryLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -399,7 +477,7 @@ export default function MaterialPriceIndex() {
               <Stat
                 label="Materials with a figure"
                 value={String(coverage.materials)}
-                note={`${listings.length} individual price record${listings.length === 1 ? "" : "s"} collected`}
+                note={`${coverage.threeSource} backed by three independent sources · ${listings.length} individual price record${listings.length === 1 ? "" : "s"} collected`}
               />
               <Stat
                 label="Latest observation"
@@ -474,6 +552,25 @@ export default function MaterialPriceIndex() {
                   />
                 </div>
               </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                  Evidence
+                </span>
+                <select
+                  value={verificationFilter}
+                  onChange={(event) =>
+                    setVerificationFilter(event.target.value as EvidenceFilter)
+                  }
+                  className={filterControlClass}
+                >
+                  <option value="all">Any evidence</option>
+                  <option value="three_source">
+                    Three independent sources
+                  </option>
+                  <option value="verified">Three verified sources</option>
+                  <option value="estimated">Estimated range only</option>
+                </select>
+              </label>
             </FilterRow>
 
             {rows.length === 0 ? (
@@ -486,9 +583,13 @@ export default function MaterialPriceIndex() {
                   No qualifying price for this selection
                 </p>
                 <p className="mx-auto mt-1 max-w-lg text-sm text-muted-foreground">
-                  {city !== NATIONAL
-                    ? "No city-level price clears the sample gate here yet, and the national sample is also too thin to publish. Nothing is estimated in its place."
-                    : "No material in this selection has reached three independent prices yet. Nothing is estimated in its place."}
+                  {listings.length === 0
+                    ? `No price has been collected for ${countryName} yet. Nothing is estimated in its place.`
+                    : search.trim() ||
+                        category !== "all" ||
+                        verificationFilter !== "all"
+                      ? "No priced material matches these filters. Clear the search or widen the category or evidence filter."
+                      : "No collected price for this market can be used yet. Nothing is estimated in its place."}
                 </p>
                 <Link
                   to="/material-prices"
@@ -512,8 +613,10 @@ export default function MaterialPriceIndex() {
                   {paged.items.map((row) => (
                     <li key={row.materialId}>
                       <button
+                        type="button"
+                        aria-pressed={selectedMaterial === row.materialId}
                         onClick={() => setSelectedMaterial(row.materialId)}
-                        className="grid w-full grid-cols-1 gap-2 px-4 py-3 text-left hover:bg-muted/40 sm:grid-cols-[2.2fr_1fr_1fr_1.2fr_1fr_1fr] sm:items-center sm:gap-3"
+                        className="grid w-full aria-pressed:bg-primary/5 grid-cols-1 gap-2 px-4 py-3 text-left hover:bg-muted/40 sm:grid-cols-[2.2fr_1fr_1fr_1.2fr_1fr_1fr] sm:items-center sm:gap-3"
                       >
                         <span>
                           <span className="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -523,7 +626,9 @@ export default function MaterialPriceIndex() {
                                 className={
                                   row.stats.badge === "3-Source Verified"
                                     ? "rounded px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                                    : "rounded px-1.5 py-0.5 text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                    : row.stats.badge === "3-Source"
+                                      ? "rounded px-1.5 py-0.5 text-[10px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300"
+                                      : "rounded px-1.5 py-0.5 text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300"
                                 }
                               >
                                 {row.stats.badge}
@@ -670,6 +775,10 @@ export default function MaterialPriceIndex() {
                   <p className="mt-2 text-sm text-muted-foreground">
                     Select a material above to see its recorded price history.
                   </p>
+                ) : historyLoading ? (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Loading the price history…
+                  </p>
                 ) : historyNote ? (
                   <p className="mt-2 text-sm text-muted-foreground">
                     {historyNote}
@@ -734,6 +843,11 @@ export default function MaterialPriceIndex() {
                     >
                       <span className="text-sm text-foreground">
                         {mover.name}
+                        {mover.national && city !== NATIONAL ? (
+                          <span className="ml-1 text-xs text-muted-foreground">
+                            (national)
+                          </span>
+                        ) : null}
                       </span>
                       <span
                         className={
@@ -771,6 +885,7 @@ export default function MaterialPriceIndex() {
                 by an administrator before it can change a calculator price.
               </p>
               <SubmissionForm
+                key={marketCode}
                 cities={cities}
                 marketCode={marketCode}
                 countryName={countryName}
@@ -908,7 +1023,9 @@ function SubmissionForm({
   currencyCode?: string;
   onSubmitted: () => void;
 }) {
-  const [city, setCity] = useState(cities[0]?.slug ?? "lagos");
+  // No city list means the market has no city-level pricing yet: the price is
+  // sent for the whole country rather than for a city it cannot belong to.
+  const [city, setCity] = useState(cities[0]?.slug ?? "");
   const [item, setItem] = useState("");
   const [price, setPrice] = useState("");
   const [unit, setUnit] = useState("");
@@ -920,18 +1037,25 @@ function SubmissionForm({
 
   const submit = async () => {
     setMessage(null);
-    const numeric = Number(price);
-    if (!item.trim() || !Number.isFinite(numeric) || numeric <= 0) {
+    const numeric = parseSubmittedPrice(price);
+    if (!item.trim() || numeric === null) {
       setMessage("Enter the material and a price above zero.");
       return;
     }
+    if (sourceUrl.trim() && !/^https?:\/\/\S+\.\S+/i.test(sourceUrl.trim())) {
+      setMessage(
+        "The source link must be a full web address starting with https://.",
+      );
+      return;
+    }
     setSending(true);
-    const { data, error } = await supabase.functions.invoke(
-      "price-index-submit",
-      {
+    let data: unknown = null;
+    let error: unknown = null;
+    try {
+      ({ data, error } = await supabase.functions.invoke("price-index-submit", {
         body: {
           market: marketCode ?? "NG",
-          city_slug: city,
+          city_slug: city || null,
           item_name: item.trim(),
           price: numeric,
           unit: unit.trim() || null,
@@ -939,8 +1063,10 @@ function SubmissionForm({
           vendor: vendor.trim() || null,
           source_url: sourceUrl.trim() || null,
         },
-      },
-    );
+      }));
+    } catch (thrown) {
+      error = thrown;
+    }
     setSending(false);
 
     if (error || (data as { ok?: boolean } | null)?.ok === false) {
@@ -971,6 +1097,11 @@ function SubmissionForm({
           onChange={(event) => setCity(event.target.value)}
           className="h-10 w-full rounded-lg border border-border/70 bg-card px-3 text-sm"
         >
+          {cities.length === 0 ? (
+            <option value="">
+              Whole country, {countryName ?? "this market"}
+            </option>
+          ) : null}
           {cities.map((entry) => (
             <option key={entry.slug} value={entry.slug}>
               {entry.name}
@@ -985,13 +1116,17 @@ function SubmissionForm({
         <input
           value={item}
           onChange={(event) => setItem(event.target.value)}
-          placeholder="Dangote 3X cement, 50 kg bag"
+          placeholder={
+            (marketCode ?? "NG") === "NG"
+              ? "Dangote 3X cement, 50 kg bag"
+              : "Portland cement, 50 kg bag"
+          }
           className="h-10 w-full rounded-lg border border-border/70 bg-card px-3 text-sm"
         />
       </label>
       <label className="block text-sm">
         <span className="mb-1 block text-xs text-muted-foreground">
-          Price (NGN)
+          Price ({currencyCode ?? "NGN"})
         </span>
         <input
           value={price}
@@ -1045,6 +1180,7 @@ function SubmissionForm({
         <input
           value={sourceUrl}
           onChange={(event) => setSourceUrl(event.target.value)}
+          type="url"
           placeholder="https://"
           className="h-10 w-full rounded-lg border border-border/70 bg-card px-3 text-sm"
         />
@@ -1059,7 +1195,9 @@ function SubmissionForm({
           {sending ? "Sending…" : "Submit price"}
         </button>
         {message ? (
-          <p className="mt-2 text-xs text-muted-foreground">{message}</p>
+          <p role="status" className="mt-2 text-xs text-muted-foreground">
+            {message}
+          </p>
         ) : null}
       </div>
     </div>
