@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, Save, Sparkles } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import Logo from "@/components/brand/Logo";
 import SeasonalParticles from "@/components/seasonal/SeasonalParticles";
+import BottomNavSeasonal from "@/components/seasonal/BottomNavSeasonal";
 import {
   ACCESSORIES,
   ACCESSORY_LABELS,
@@ -19,6 +20,7 @@ import {
   WORDMARK_LABELS,
   applySeasonalPreset,
   isSeasonActive,
+  isSnowySeason,
   isValidMonthDay,
   normalizeSeasonalDecor,
   particleCountFor,
@@ -478,6 +480,39 @@ export default function AdminSeasonalDecor() {
           </AdminCard>
 
           <AdminCard>
+            <h2 className={SECTION}>Bottom navigation bar</h2>
+            <div className="flex items-center gap-3">
+              <Toggle
+                srLabel="Decorate the bottom navigation bar"
+                checked={draft.bottomNavDecor}
+                onChange={(v) => update({ bottomNavDecor: v })}
+              />
+              <p className="text-sm">
+                Decorate the bottom navigation bar on phones
+              </p>
+            </div>
+            <p
+              className="mt-3 text-xs text-muted-foreground"
+              data-testid="nav-decor-summary"
+            >
+              {!draft.bottomNavDecor
+                ? "Off. The bottom bar stays plain."
+                : [
+                    draft.accessory !== "none"
+                      ? `${ACCESSORY_LABELS[draft.accessory]} on the corner`
+                      : null,
+                    isSnowySeason(draft)
+                      ? "a snow heap along the top edge"
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")
+                    .replace(/^./, (c) => c.toUpperCase()) ||
+                  "Nothing to show: choose a logo accessory, or Snowfall for a snow heap."}
+            </p>
+          </AdminCard>
+
+          <AdminCard>
             <h2 className={SECTION}>Visitor comfort</h2>
             <div className="flex items-center gap-3">
               <Toggle
@@ -532,6 +567,19 @@ export default function AdminSeasonalDecor() {
                   contained
                 />
                 <Logo seasonalPreview={previewConfig} size="lg" light />
+              </div>
+              <div
+                className="relative rounded-lg border border-border bg-slate-100 px-4 pb-4 pt-8"
+                data-testid="nav-preview"
+              >
+                <div className="nav-glass-card relative mx-auto flex h-12 max-w-[320px] items-center justify-around rounded-[26px] bg-white text-[10px] font-semibold text-muted-foreground">
+                  <BottomNavSeasonal preview={previewConfig} />
+                  <span>Home</span>
+                  <span>Tools</span>
+                  <span>Market</span>
+                  <span>Projects</span>
+                  <span>Rewards</span>
+                </div>
               </div>
               <p className="text-xs text-muted-foreground">
                 {dirty ? "Unsaved changes." : "Matches what is saved."} The

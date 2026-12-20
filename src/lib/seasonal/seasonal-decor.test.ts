@@ -5,6 +5,7 @@ import {
   SEASONAL_PRESETS,
   applySeasonalPreset,
   isSeasonActive,
+  isSnowySeason,
   isValidMonthDay,
   isWithinSeasonWindow,
   normalizeSeasonalDecor,
@@ -226,5 +227,81 @@ describe("resolveSeasonalDecor (visitor comfort)", () => {
         saveData: true,
       }),
     ).toBe(3);
+  });
+});
+
+describe("bottom navigation bar decoration", () => {
+  const xmasDay = new Date(2026, 11, 25, 12);
+
+  it("defaults on, and keeps an admin's explicit off", () => {
+    expect(normalizeSeasonalDecor(null).bottomNavDecor).toBe(true);
+    // Rows saved before the setting existed.
+    expect(normalizeSeasonalDecor({ enabled: true }).bottomNavDecor).toBe(true);
+    expect(
+      normalizeSeasonalDecor({ bottomNavDecor: false }).bottomNavDecor,
+    ).toBe(false);
+  });
+
+  it("a theme preset never switches the admin's bar setting", () => {
+    const off = { ...christmas, bottomNavDecor: false };
+    expect(applySeasonalPreset(off, "valentine").bottomNavDecor).toBe(false);
+  });
+
+  it("Christmas puts the Santa cap on the bar and a snow heap on top", () => {
+    const r = resolveSeasonalDecor(christmas, calm, xmasDay);
+    expect(r.navAccessory).toBe("santa-hat");
+    expect(r.navSnowHeap).toBe(true);
+    expect(r.motion).toBe(true);
+  });
+
+  it("only snowy looks get a heap", () => {
+    const v = resolveSeasonalDecor(
+      { ...christmas, ...SEASONAL_PRESETS.valentine, schedule: christmas.schedule },
+      calm,
+      xmasDay,
+    );
+    expect(v.navAccessory).toBe("heart");
+    expect(v.navSnowHeap).toBe(false);
+    const cap = resolveSeasonalDecor(
+      { ...christmas, particles: "none", accessory: "snowcap" },
+      calm,
+      xmasDay,
+    );
+    expect(cap.navSnowHeap).toBe(true);
+    expect(isSnowySeason({ particles: "confetti", accessory: "party-hat" })).toBe(
+      false,
+    );
+  });
+
+  it("reduced motion keeps the cap and heap but nothing moves", () => {
+    const r = resolveSeasonalDecor(
+      christmas,
+      { ...calm, reducedMotion: true },
+      xmasDay,
+    );
+    expect(r.navAccessory).toBe("santa-hat");
+    expect(r.navSnowHeap).toBe(true);
+    expect(r.motion).toBe(false);
+    expect(r.particles).toBe("none");
+  });
+
+  it("disappears when dismissed, switched off, or out of season", () => {
+    const dismissed = resolveSeasonalDecor(
+      christmas,
+      { ...calm, dismissed: true },
+      xmasDay,
+    );
+    expect(dismissed.navAccessory).toBe("none");
+    expect(dismissed.navSnowHeap).toBe(false);
+    const off = resolveSeasonalDecor(
+      { ...christmas, bottomNavDecor: false },
+      calm,
+      xmasDay,
+    );
+    expect(off.navAccessory).toBe("none");
+    expect(off.navSnowHeap).toBe(false);
+    const june = resolveSeasonalDecor(christmas, calm, new Date(2026, 5, 15));
+    expect(june.navAccessory).toBe("none");
+    expect(june.navSnowHeap).toBe(false);
   });
 });

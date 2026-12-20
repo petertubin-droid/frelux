@@ -144,12 +144,91 @@
   z-index: 20;
 }
 
+
+/* Phone bottom navigation bar: Santa cap on the corner, snow heap on top. */
+.nav-seasonal {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.nav-seasonal-cap {
+  position: absolute;
+  top: 5px;
+  inset-inline-start: 11px;
+  transform: rotate(-14deg);
+  filter: drop-shadow(0 1px 1.5px rgb(15 23 42 / 0.3));
+  z-index: 1;
+}
+[dir="rtl"] .nav-seasonal-cap {
+  transform: scaleX(-1) rotate(-14deg);
+}
+.nav-snow-heap {
+  position: absolute;
+  top: -13px;
+  left: 30px;
+  right: 18px;
+  height: 17px;
+  filter: drop-shadow(0 1px 1.5px rgb(15 23 42 / 0.22));
+}
+.nav-snow-heap-drift {
+  display: block;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}
+.nav-snow-landing {
+  position: absolute;
+  top: -22px;
+  opacity: 0;
+  filter: drop-shadow(0 0 1px rgb(71 85 105 / 0.6));
+}
+.nav-seasonal-animated .nav-snow-heap-drift {
+  animation: nav-snow-settle 1.4s ease-out both;
+}
+.nav-seasonal-animated .nav-snow-glint {
+  animation: seasonal-twinkle calc(var(--seasonal-speed, 4s) * 0.75)
+    ease-in-out infinite;
+}
+.nav-seasonal-animated .nav-snow-landing {
+  animation: nav-snow-land 6s ease-in infinite;
+}
+@keyframes nav-snow-settle {
+  from {
+    transform: scaleY(0.15);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+@keyframes nav-snow-land {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(16px) rotate(90deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(18px) rotate(100deg);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .seasonal-accessory,
-  .seasonal-wm-shimmer {
+  .seasonal-wm-shimmer,
+  .nav-snow-heap-drift,
+  .nav-snow-glint {
     animation: none !important;
   }
-  .seasonal-particles {
+  .seasonal-particles,
+  .nav-snow-landing {
     display: none !important;
   }
 }

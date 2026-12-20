@@ -85,6 +85,11 @@ export interface SeasonalDecorConfig {
   allowVisitorDismiss: boolean;
   /** Optional short greeting under the logo tagline, e.g. "Merry Christmas". */
   greeting: string;
+  /**
+   * Dress the phone bottom navigation bar too: the logo accessory sits on its
+   * corner, and a snow heap settles along its top edge in snowy seasons.
+   */
+  bottomNavDecor: boolean;
 }
 
 export const THEMES: readonly SeasonalTheme[] = [
@@ -203,12 +208,13 @@ export const DEFAULT_SEASONAL_DECOR: SeasonalDecorConfig = {
   scope: "header",
   allowVisitorDismiss: true,
   greeting: "",
+  bottomNavDecor: true,
 };
 
 /** One-click starting points. Applying a preset keeps `enabled` unchanged. */
 export const SEASONAL_PRESETS: Record<
   Exclude<SeasonalTheme, "custom">,
-  Omit<SeasonalDecorConfig, "enabled" | "allowVisitorDismiss">
+  Omit<SeasonalDecorConfig, "enabled" | "allowVisitorDismiss" | "bottomNavDecor">
 > = {
   christmas: {
     theme: "christmas",
@@ -374,6 +380,8 @@ export function normalizeSeasonalDecor(raw: unknown): SeasonalDecorConfig {
     scope: pick(r.scope, SCOPES, d.scope),
     allowVisitorDismiss: r.allowVisitorDismiss !== false,
     greeting: sanitizeGreeting(r.greeting),
+    // Rows saved before this setting existed get the decorated bar.
+    bottomNavDecor: r.bottomNavDecor !== false,
   };
 }
 
@@ -432,6 +440,23 @@ export interface ResolvedSeasonalDecor {
   particleCount: number;
   scope: EffectScope;
   canDismiss: boolean;
+  /** Anything may move (false under reduced motion or when dismissed). */
+  motion: boolean;
+  /** Accessory worn by the corner of the phone bottom navigation bar. */
+  navAccessory: LogoAccessory;
+  /** Show a snow heap along the top edge of the phone bottom bar. */
+  navSnowHeap: boolean;
+}
+
+/**
+ * Seasons that bring snow. The heap is shown for snowfall and for the snow
+ * cap accessory, never for confetti or hearts, so a Valentine's look stays
+ * snow-free.
+ */
+export function isSnowySeason(
+  config: Pick<SeasonalDecorConfig, "particles" | "accessory">,
+): boolean {
+  return config.particles === "snow" || config.accessory === "snowcap";
 }
 
 const BASE_COUNTS: Record<ParticleDensity, number> = {
@@ -466,6 +491,9 @@ export const INACTIVE_DECOR: ResolvedSeasonalDecor = {
   particleCount: 0,
   scope: "header",
   canDismiss: false,
+  motion: false,
+  navAccessory: "none",
+  navSnowHeap: false,
 };
 
 /** Combine the admin settings, the date and the visitor's preferences. */
@@ -493,6 +521,12 @@ export function resolveSeasonalDecor(
         : particleCountFor(config.density, config.scope, env),
     scope: config.scope,
     canDismiss: config.allowVisitorDismiss,
+    motion: moving,
+    // The bar is decoration too: a visitor who switched decorations off gets
+    // the plain bar back. Reduced motion keeps it, standing still.
+    navAccessory:
+      config.bottomNavDecor && !dismissed ? config.accessory : "none",
+    navSnowHeap: config.bottomNavDecor && !dismissed && isSnowySeason(config),
   };
 }
 

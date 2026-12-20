@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
 vi.mock("@/lib/branding", () => ({ useBranding: () => ({ branding: null }) }));
 vi.mock("@/lib/theme", () => ({ useTheme: () => ({ theme: "light" }) }));
@@ -7,7 +7,16 @@ vi.mock("@/lib/theme", () => ({ useTheme: () => ({ theme: "light" }) }));
 import Logo from "@/components/brand/Logo";
 import SeasonalEffects from "./SeasonalEffects";
 import SeasonalDecorToggle from "./SeasonalDecorToggle";
-import SeasonalParticles, { makeFlakes, stepFlakes } from "./SeasonalParticles";
+import SeasonalParticles, {
+  SNOW_MAX_R,
+  SNOW_MIN_R,
+  makeFlakes,
+  stepFlakes,
+  traceSnowflake,
+} from "./SeasonalParticles";
+import BottomNavSeasonal from "./BottomNavSeasonal";
+import MobileBottomNav from "@/components/ui/MobileBottomNav";
+import { MemoryRouter } from "react-router-dom";
 import {
   DISMISS_STORAGE_KEY,
   resetSeasonalStore,
@@ -19,6 +28,7 @@ const live = {
   ...SEASONAL_PRESETS.christmas,
   enabled: true,
   allowVisitorDismiss: true,
+  bottomNavDecor: true,
   schedule: { mode: "always" as const, start: "12-01", end: "01-06" },
 };
 
@@ -190,5 +200,183 @@ describe("snow layer and visitor switch", () => {
       expect(f.x).toBeGreaterThanOrEqual(-10);
       expect(f.x).toBeLessThanOrEqual(110);
     }
+  });
+});
+
+describe("snowflakes are real ❄ crystals, not round bubbles", () => {
+  it("traces six arms, each with two pairs of side branches", () => {
+    const moves: Array<[number, number]> = [];
+    const lines: Array<[number, number]> = [];
+    traceSnowflake(
+      {
+        moveTo: (x: number, y: number) => void moves.push([x, y]),
+        lineTo: (x: number, y: number) => void lines.push([x, y]),
+      },
+      10,
+    );
+    // 6 arms + 6 × 4 branches = 30 strokes.
+    expect(moves).toHaveLength(30);
+    expect(lines).toHaveLength(30);
+    // Arm tips sit on the crystal's radius, 60° apart.
+    const tips = lines.filter(([x, y]) => Math.abs(Math.hypot(x, y) - 10) < 1e-9);
+    expect(tips).toHaveLength(6);
+    // Nothing reaches past the radius.
+    for (const [x, y] of lines) expect(Math.hypot(x, y)).toBeLessThanOrEqual(10 + 1e-9);
+  });
+
+  it("draws crystals with strokes, never circles", () => {
+    const calls: string[] = [];
+    const ctx = new Proxy(
+      {},
+      {
+        get: (_t, key: string) =>
+          typeof key === "string"
+            ? (...args: unknown[]) => {
+                calls.push(key);
+                return args;
+              }
+            : undefined,
+        set: () => true,
+      },
+    );
+    const proto = HTMLCanvasElement.prototype;
+    const original = proto.getContext;
+    proto.getContext = vi.fn(() => ctx) as unknown as typeof proto.getContext;
+    const raf = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation(() => 1);
+    try {
+      render(<SeasonalParticles kind="snow" count={8} speed="slow" scope="page" />);
+      const tick = raf.mock.calls[0]?.[0];
+      expect(tick).toBeTypeOf("function");
+      act(() => tick?.(100));
+      expect(calls).toContain("drawImage");
+      expect(calls).toContain("stroke");
+      expect(calls).not.toContain("arc");
+    } finally {
+      proto.getContext = original;
+      raf.mockRestore();
+    }
+  });
+
+  it("snow crystals are sized to read as snowflakes, and bigger ones fall faster", () => {
+    const flakes = makeFlakes(MAX_PARTICLES, 400, 400, Math.random, "snow");
+    for (const f of flakes) {
+      expect(f.r).toBeGreaterThanOrEqual(SNOW_MIN_R);
+      expect(f.r).toBeLessThanOrEqual(SNOW_MAX_R);
+      expect(Math.abs(f.spin)).toBeLessThanOrEqual(0.015);
+    }
+    let i = 0;
+    const seq = (vals: number[]) => () => vals[i++ % vals.length];
+    const [small] = makeFlakes(1, 10, 10, seq([0, 0.5, 0.5, 0, 0, 0, 0, 0, 0]), "snow");
+    i = 0;
+    const [big] = makeFlakes(1, 10, 10, seq([1, 0.5, 0.5, 0, 0, 0, 0, 0, 0]), "snow");
+    expect(big.r).toBeGreaterThan(small.r);
+    expect(big.vy).toBeGreaterThan(small.vy);
+  });
+});
+
+function renderBar() {
+  return render(
+    <MemoryRouter>
+      <MobileBottomNav />
+    </MemoryRouter>,
+  );
+}
+
+describe("bottom navigation bar decoration", () => {
+  it("is plain when no season runs", () => {
+    renderBar();
+    expect(screen.queryByTestId("nav-seasonal")).toBeNull();
+  });
+
+  it("wears the Santa cap on its corner with an animated snow heap on top", () => {
+    act(() => setSeasonalDecorConfig(live));
+    renderBar();
+    const decor = screen.getByTestId("nav-seasonal");
+    expect(decor).toHaveAttribute("aria-hidden", "true");
+    expect(decor).toHaveAttribute("data-animated", "true");
+    expect(decor.className).toContain("nav-seasonal-animated");
+    expect(screen.getByTestId("nav-seasonal-accessory")).toHaveAttribute(
+      "data-accessory",
+      "santa-hat",
+    );
+    // The cap is the same artwork as the logo's.
+    expect(
+      within(decor).getByTestId("seasonal-accessory"),
+    ).toHaveAttribute("data-accessory", "santa-hat");
+    expect(screen.getByTestId("nav-snow-heap")).toBeInTheDocument();
+    // The decoration lives inside the bar and does not rename its links.
+    const nav = screen.getByRole("navigation", { name: "Bottom navigation" });
+    expect(nav).toContainElement(decor);
+    expect(within(nav).getAllByRole("link")).toHaveLength(5);
+    expect(within(nav).getByRole("link", { name: "Home" })).toBeInTheDocument();
+  });
+
+  it("stands still for reduced-motion visitors but keeps the look", () => {
+    setReducedMotion(true);
+    act(() => setSeasonalDecorConfig(live));
+    renderBar();
+    const decor = screen.getByTestId("nav-seasonal");
+    expect(decor).toHaveAttribute("data-animated", "false");
+    expect(decor.className).not.toContain("nav-seasonal-animated");
+    expect(screen.getByTestId("nav-snow-heap")).toBeInTheDocument();
+    expect(screen.getByTestId("seasonal-accessory")).toHaveAttribute(
+      "data-animation",
+      "none",
+    );
+  });
+
+  it("goes away with the visitor's switch, and comes back", () => {
+    act(() => setSeasonalDecorConfig(live));
+    render(
+      <MemoryRouter>
+        <MobileBottomNav />
+        <SeasonalDecorToggle />
+      </MemoryRouter>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Turn off seasonal decorations" }),
+    );
+    expect(screen.queryByTestId("nav-seasonal")).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show seasonal decorations" }),
+    );
+    expect(screen.getByTestId("nav-snow-heap")).toBeInTheDocument();
+  });
+
+  it("follows the season: hearts but no snow heap for Valentine's", () => {
+    act(() =>
+      setSeasonalDecorConfig({
+        ...live,
+        ...SEASONAL_PRESETS.valentine,
+        schedule: live.schedule,
+      }),
+    );
+    renderBar();
+    expect(screen.getByTestId("nav-seasonal-accessory")).toHaveAttribute(
+      "data-accessory",
+      "heart",
+    );
+    expect(screen.queryByTestId("nav-snow-heap")).toBeNull();
+  });
+
+  it("respects the admin turning the bar decoration off", () => {
+    act(() => setSeasonalDecorConfig({ ...live, bottomNavDecor: false }));
+    renderBar();
+    expect(screen.queryByTestId("nav-seasonal")).toBeNull();
+  });
+
+  it("an admin preview shows the draft look out of season", () => {
+    render(
+      <BottomNavSeasonal
+        preview={{
+          ...live,
+          bottomNavDecor: true,
+          schedule: { mode: "dates", start: "06-01", end: "06-02" },
+        }}
+      />,
+    );
+    expect(screen.getByTestId("nav-snow-heap")).toBeInTheDocument();
   });
 });

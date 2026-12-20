@@ -4,6 +4,7 @@ import { classNames } from "@/lib/utils";
 import { getAchievements } from "@/lib/achievements";
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
+import BottomNavSeasonal from "@/components/seasonal/BottomNavSeasonal";
 
 export default function MobileBottomNav() {
   const { pathname } = useLocation();
@@ -33,6 +34,7 @@ export default function MobileBottomNav() {
       aria-label="Bottom navigation"
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/25 to-transparent" />
+      <BottomNavSeasonal />
       <div
         className="flex items-stretch justify-around px-1 py-1"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 2px)" }}

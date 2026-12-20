@@ -148,14 +148,46 @@ describe("Admin > Seasonal Decorations", () => {
     fireEvent.change(select(/Logo accessory/), { target: { value: "holly" } });
     const preview = screen.getByTestId("seasonal-preview");
     const hats = within(preview).getAllByTestId("seasonal-accessory");
-    expect(hats).toHaveLength(2);
+    // Light logo, dark logo and the phone bottom bar.
+    expect(hats).toHaveLength(3);
     hats.forEach((h) => expect(h).toHaveAttribute("data-accessory", "holly"));
+    expect(
+      within(screen.getByTestId("nav-preview")).getByTestId("nav-snow-heap"),
+    ).toBeInTheDocument();
     expect(within(preview).getAllByTestId("seasonal-particles")).toHaveLength(
       2,
     );
     fireEvent.change(select(/^Effect/), { target: { value: "none" } });
     expect(within(preview).queryByTestId("seasonal-particles")).toBeNull();
+    // No snowfall, no snow heap; the corner accessory stays.
+    expect(within(preview).queryByTestId("nav-snow-heap")).toBeNull();
+    expect(screen.getByTestId("nav-decor-summary")).toHaveTextContent(
+      "Holly sprig on the corner",
+    );
     expect(select(/^Amount/)).toBeDisabled();
+  });
+
+  it("lets the admin switch the bottom bar decoration off and saves it", async () => {
+    renderPage();
+    await screen.findByText(/Off\./);
+    expect(screen.getByTestId("nav-decor-summary")).toHaveTextContent(
+      /Santa hat on the corner, a snow heap along the top edge/,
+    );
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Decorate the bottom navigation bar" }),
+    );
+    expect(screen.getByTestId("nav-decor-summary")).toHaveTextContent(
+      "Off. The bottom bar stays plain.",
+    );
+    expect(
+      within(screen.getByTestId("nav-preview")).queryByTestId("nav-seasonal"),
+    ).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Save changes/ }));
+    });
+    expect(updateMock.mock.calls[0][0].seasonal_decor).toMatchObject({
+      bottomNavDecor: false,
+    });
   });
 
   it("explains when the database column is missing instead of failing", async () => {
