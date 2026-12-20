@@ -38,17 +38,32 @@ vi.mock("@/lib/seo", () => ({ useSeo: vi.fn() }));
 vi.mock("@/components/documents/ScreenProtection", () => ({
   ScreenProtection: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
+type DialogProps = {
+  open?: boolean;
+  onPrintUnlocked?: () => void;
+  onOpenChange?: (o: boolean) => void;
+};
+function Paywall({ open, onPrintUnlocked }: DialogProps) {
+  return open ? (
+    <div role="dialog" aria-label="Unlock printing">
+      <button type="button" onClick={onPrintUnlocked}>Pay to print</button>
+    </div>
+  ) : null;
+}
+function Gate({ open, onOpenChange }: DialogProps) {
+  return open ? (
+    <div role="dialog" aria-label="Subscribe to export">
+      <button type="button" onClick={() => onOpenChange?.(false)}>Close</button>
+    </div>
+  ) : null;
+}
 vi.mock("@/components/documents/PrintPaywallModal", () => ({
-  PrintPaywallModal: ({ open }: { open: boolean }) =>
-    open ? <div role="dialog">Unlock printing</div> : null,
-  default: ({ open }: { open: boolean }) =>
-    open ? <div role="dialog">Unlock printing</div> : null,
+  PrintPaywallModal: (p: DialogProps) => Paywall(p),
+  default: (p: DialogProps) => Paywall(p),
 }));
 vi.mock("@/components/documents/DocumentSubscriptionGate", () => ({
-  DocumentSubscriptionGate: ({ open }: { open: boolean }) =>
-    open ? <div role="dialog">Subscribe to export</div> : null,
-  default: ({ open }: { open: boolean }) =>
-    open ? <div role="dialog">Subscribe to export</div> : null,
+  DocumentSubscriptionGate: (p: DialogProps) => Gate(p),
+  default: (p: DialogProps) => Gate(p),
 }));
 
 import QuoteShare from "@/pages/QuoteShare";
@@ -218,17 +233,25 @@ describe("Shared quotation: what a client sees", () => {
     expect(openBoqPrint).not.toHaveBeenCalled();
   });
 
-  // KNOWN BUG: QuoteShare sets printPaywallOpen / subGateOpen when a visitor
-  // without document rights clicks Print or Download PDF, but never renders
-  // PrintPaywallModal or DocumentSubscriptionGate. The click does nothing
-  // visible, so the client has no way to unlock the document. `it.fails`
-  // keeps the suite green; switch it to `it` once the modals are rendered.
-  it.fails("tells a visitor without rights how to unlock print and download", async () => {
-    access.exportOk = false;
+  it("offers a visitor without print rights a way to unlock printing", async () => {
     access.printOk = false;
     fetchQuoteShare.mockResolvedValue({ snapshot: snapshot(), error: null });
     openLink();
     fireEvent.click(await screen.findByRole("button", { name: "Print" }));
-    expect(await screen.findByRole("dialog", {}, { timeout: 300 })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Unlock printing" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Pay to print" }));
+    expect(openBoqPrint).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("offers a visitor without export rights the subscription option, and closes it", async () => {
+    access.exportOk = false;
+    fetchQuoteShare.mockResolvedValue({ snapshot: snapshot(), error: null });
+    openLink();
+    fireEvent.click(await screen.findByRole("button", { name: "Download PDF" }));
+    expect(screen.getByRole("dialog", { name: "Subscribe to export" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(buildBoqPdf).not.toHaveBeenCalled();
   });
 });
