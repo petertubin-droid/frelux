@@ -142,6 +142,9 @@ export default function QuoteShare() {
   }
 
   const doc = snapshot.document;
+  const printDocId = doc.reference || "quote-share";
+  const printQuote = () =>
+    void openBoqPrint(snapshot.standard, doc, { verify: true });
   const summary = snapshot.standard.summary;
   const summaryRows: Array<[string, number, boolean]> = isSurvey
     ? [
@@ -210,12 +213,11 @@ export default function QuoteShare() {
               <button
                 type="button"
                 onClick={() => {
-                  const docId = doc.reference || "quote-share";
-                  if (!canPrintDocument(auth, docId)) {
+                  if (!canPrintDocument(auth, printDocId)) {
                     setPrintPaywallOpen(true);
                     return;
                   }
-                  void openBoqPrint(snapshot.standard, doc, { verify: true });
+                  printQuote();
                 }}
                 className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
               >
@@ -416,6 +418,30 @@ export default function QuoteShare() {
           {doc.prepared_by || "FRELUX"}.
         </p>
       </div>
+
+      {/* A visitor without document rights was previously left with buttons
+          that did nothing: the gates were opened in state but never shown. */}
+      <PrintPaywallModal
+        open={printPaywallOpen}
+        onClose={() => setPrintPaywallOpen(false)}
+        documentId={printDocId}
+        documentTitle={doc.title || "Shared quotation"}
+        onPrintUnlocked={() => {
+          setPrintPaywallOpen(false);
+          printQuote();
+        }}
+      />
+      <DocumentSubscriptionGate
+        open={subGateOpen}
+        onOpenChange={setSubGateOpen}
+        featureName="PDF download"
+        documentId={printDocId}
+        documentTitle={doc.title || "Shared quotation"}
+        onPrintUnlocked={() => {
+          setSubGateOpen(false);
+          printQuote();
+        }}
+      />
     </Container>
   );
 }
