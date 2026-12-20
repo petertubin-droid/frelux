@@ -72,7 +72,9 @@ export default function AcceptInvitation() {
           message: `You have joined ${invitation?.workspace?.name || "the workspace"}.`,
           variant: "success",
         });
-        await refreshWorkspaces();
+        // The membership is already saved: a failed list refresh must not
+        // strand the user on the invitation page.
+        await refreshWorkspaces().catch(() => undefined);
         if (res.workspaceId) {
           switchWorkspace(res.workspaceId);
         }
@@ -113,7 +115,13 @@ export default function AcceptInvitation() {
     );
   }
 
-  const roleInfo = WORKSPACE_ROLES[invitation.role];
+  // A role this build does not know (added server-side later) must not
+  // blank the page: show it by name with no permissions summary.
+  const roleInfo = WORKSPACE_ROLES[invitation.role] ?? {
+    label: String(invitation.role),
+    badgeColor: "bg-muted text-muted-foreground border-border",
+    description: "",
+  };
 
   return (
     <div className="min-h-[70vh] flex flex-col items-center justify-center p-4">
