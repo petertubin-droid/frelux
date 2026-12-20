@@ -196,6 +196,53 @@ export const MASS_LABELS: Record<MassUnit, string> = {
 };
 
 /**
+ * Short symbols for printing a result. The record keys (gal_imp, ton_us,
+ * bag50) are identifiers, not something to show a builder next to a number.
+ */
+export const AREA_SHORT: Record<AreaUnit, string> = {
+  mm2: "mm²",
+  cm2: "cm²",
+  m2: "m²",
+  ft2: "ft²",
+  yd2: "yd²",
+  acre: "acres",
+  hectare: "ha",
+  km2: "km²",
+  in2: "in²",
+  mi2: "mi²",
+  cent: "cents",
+  guntha: "gunthas",
+  marla: "marlas",
+};
+
+export const VOLUME_SHORT: Record<VolumeUnit, string> = {
+  ml: "ml",
+  l: "L",
+  m3: "m³",
+  cm3: "cm³",
+  ft3: "ft³",
+  yd3: "yd³",
+  gal_us: "US gal",
+  gal_imp: "imp gal",
+  in3: "in³",
+  barrel_oil: "bbl",
+};
+
+export const MASS_SHORT: Record<MassUnit, string> = {
+  g: "g",
+  kg: "kg",
+  tonne: "t",
+  lb: "lb",
+  ton_us: "US tons",
+  ton_imp: "long tons",
+  mg: "mg",
+  oz: "oz",
+  stone: "st",
+  quintal: "quintals",
+  bag50: "bags (50 kg)",
+};
+
+/**
  * Plain decimal notation, optionally signed, with commas allowed only as
  * thousand separators in groups of three ("1,200.5"), and an optional
  * exponent. Hex ("0x1A") and binary ("0b11") are refused, and so is a decimal
@@ -747,7 +794,8 @@ export function formatNumber(value: number | null, maxDecimals = 4): string {
   // A real but small answer, such as 1 mm in km (0.000001), used to round to
   // a flat "0". Keep four significant figures instead; float noise below
   // 1e-9 still reads as 0.
-  if (rounded === 0 && abs >= 1e-9) return Number(value.toPrecision(4)).toString();
+  if (rounded === 0 && abs >= 1e-9)
+    return Number(value.toPrecision(4)).toString();
   const text = rounded.toString();
   return text;
 }
@@ -1134,8 +1182,18 @@ export const UNIVERSAL_UNITS: UniversalUnit[] = [
 // psi or bar, plus kgf/cm² which older site documents still use.
 const PRESSURE_UNITS: UniversalUnit[] = [
   { id: "press-pa", label: "Pascals (Pa)", dimension: "pressure", factor: 1 },
-  { id: "press-kpa", label: "Kilopascals (kPa)", dimension: "pressure", factor: 1000 },
-  { id: "press-mpa", label: "Megapascals (MPa)", dimension: "pressure", factor: 1_000_000 },
+  {
+    id: "press-kpa",
+    label: "Kilopascals (kPa)",
+    dimension: "pressure",
+    factor: 1000,
+  },
+  {
+    id: "press-mpa",
+    label: "Megapascals (MPa)",
+    dimension: "pressure",
+    factor: 1_000_000,
+  },
   { id: "press-bar", label: "Bar", dimension: "pressure", factor: 100_000 },
   {
     id: "press-psi",
@@ -1153,8 +1211,18 @@ const PRESSURE_UNITS: UniversalUnit[] = [
 
 const FORCE_UNITS: UniversalUnit[] = [
   { id: "force-n", label: "Newtons (N)", dimension: "force", factor: 1 },
-  { id: "force-kn", label: "Kilonewtons (kN)", dimension: "force", factor: 1000 },
-  { id: "force-kgf", label: "Kilograms-force (kgf)", dimension: "force", factor: 9.80665 },
+  {
+    id: "force-kn",
+    label: "Kilonewtons (kN)",
+    dimension: "force",
+    factor: 1000,
+  },
+  {
+    id: "force-kgf",
+    label: "Kilograms-force (kgf)",
+    dimension: "force",
+    factor: 9.80665,
+  },
   {
     id: "force-lbf",
     label: "Pounds-force (lbf)",
@@ -1171,17 +1239,47 @@ const FORCE_UNITS: UniversalUnit[] = [
 
 const ENERGY_UNITS: UniversalUnit[] = [
   { id: "energy-j", label: "Joules (J)", dimension: "energy", factor: 1 },
-  { id: "energy-kj", label: "Kilojoules (kJ)", dimension: "energy", factor: 1000 },
-  { id: "energy-mj", label: "Megajoules (MJ)", dimension: "energy", factor: 1_000_000 },
-  { id: "energy-kwh", label: "Kilowatt hours (kWh)", dimension: "energy", factor: 3_600_000 },
-  { id: "energy-btu", label: "British thermal units (BTU)", dimension: "energy", factor: 1055.05585262 },
-  { id: "energy-kcal", label: "Kilocalories (kcal)", dimension: "energy", factor: 4184 },
+  {
+    id: "energy-kj",
+    label: "Kilojoules (kJ)",
+    dimension: "energy",
+    factor: 1000,
+  },
+  {
+    id: "energy-mj",
+    label: "Megajoules (MJ)",
+    dimension: "energy",
+    factor: 1_000_000,
+  },
+  {
+    id: "energy-kwh",
+    label: "Kilowatt hours (kWh)",
+    dimension: "energy",
+    factor: 3_600_000,
+  },
+  {
+    id: "energy-btu",
+    label: "British thermal units (BTU)",
+    dimension: "energy",
+    factor: 1055.05585262,
+  },
+  {
+    id: "energy-kcal",
+    label: "Kilocalories (kcal)",
+    dimension: "energy",
+    factor: 4184,
+  },
 ];
 
 const POWER_UNITS: UniversalUnit[] = [
   { id: "power-w", label: "Watts (W)", dimension: "power", factor: 1 },
   { id: "power-kw", label: "Kilowatts (kW)", dimension: "power", factor: 1000 },
-  { id: "power-mw", label: "Megawatts (MW)", dimension: "power", factor: 1_000_000 },
+  {
+    id: "power-mw",
+    label: "Megawatts (MW)",
+    dimension: "power",
+    factor: 1_000_000,
+  },
   {
     id: "power-hp",
     label: "Horsepower (mechanical hp)",
@@ -1197,7 +1295,12 @@ const POWER_UNITS: UniversalUnit[] = [
 ];
 
 const SPEED_UNITS: UniversalUnit[] = [
-  { id: "speed-mps", label: "Metres per second (m/s)", dimension: "speed", factor: 1 },
+  {
+    id: "speed-mps",
+    label: "Metres per second (m/s)",
+    dimension: "speed",
+    factor: 1,
+  },
   {
     id: "speed-kmh",
     label: "Kilometres per hour (km/h)",
@@ -1225,8 +1328,18 @@ const SPEED_UNITS: UniversalUnit[] = [
 ];
 
 const DENSITY_UNITS: UniversalUnit[] = [
-  { id: "density-kgm3", label: "Kilograms per m³ (kg/m³)", dimension: "density", factor: 1 },
-  { id: "density-gcm3", label: "Grams per cm³ (g/cm³)", dimension: "density", factor: 1000 },
+  {
+    id: "density-kgm3",
+    label: "Kilograms per m³ (kg/m³)",
+    dimension: "density",
+    factor: 1,
+  },
+  {
+    id: "density-gcm3",
+    label: "Grams per cm³ (g/cm³)",
+    dimension: "density",
+    factor: 1000,
+  },
   {
     id: "density-lbft3",
     label: "Pounds per cubic foot (lb/ft³)",
@@ -1242,7 +1355,12 @@ const DENSITY_UNITS: UniversalUnit[] = [
 ];
 
 const FLOW_UNITS: UniversalUnit[] = [
-  { id: "flow-ls", label: "Litres per second (L/s)", dimension: "flow", factor: 1 },
+  {
+    id: "flow-ls",
+    label: "Litres per second (L/s)",
+    dimension: "flow",
+    factor: 1,
+  },
   {
     id: "flow-lmin",
     label: "Litres per minute (L/min)",
@@ -1277,7 +1395,12 @@ const ANGLE_UNITS: UniversalUnit[] = [
     dimension: "angle",
     factor: 57.29577951308232,
   },
-  { id: "angle-grad", label: "Gradians (grad)", dimension: "angle", factor: 0.9 },
+  {
+    id: "angle-grad",
+    label: "Gradians (grad)",
+    dimension: "angle",
+    factor: 0.9,
+  },
 ];
 
 const TIME_UNITS: UniversalUnit[] = [

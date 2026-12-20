@@ -61,6 +61,9 @@ import {
   type LengthUnit,
   type MassUnit,
   type VolumeUnit,
+  AREA_SHORT,
+  VOLUME_SHORT,
+  MASS_SHORT,
 } from "@/lib/convert/units";
 
 /**
@@ -1187,7 +1190,9 @@ function AreaQuick() {
         aria-live="polite"
         className="sm:col-span-3 text-sm font-medium text-foreground"
       >
-        {result === null ? entryHint(amount) : `${formatNumber(result)} ${to}`}
+        {result === null
+          ? entryHint(amount)
+          : `${formatNumber(result)} ${AREA_SHORT[to]}`}
       </p>
     </div>
   );
@@ -1236,7 +1241,7 @@ function VolumePanel() {
           >
             {result === null
               ? entryHint(amount)
-              : `${formatNumber(result)} ${to}`}
+              : `${formatNumber(result)} ${VOLUME_SHORT[to]}`}
           </div>
           <select
             aria-label="Volume to"
@@ -1307,7 +1312,7 @@ function WeightPanel() {
           >
             {result === null
               ? entryHint(amount)
-              : `${formatNumber(result)} ${to}`}
+              : `${formatNumber(result)} ${MASS_SHORT[to]}`}
           </div>
           <select
             aria-label="Weight to"
