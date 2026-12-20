@@ -14,9 +14,9 @@ export interface RateAnalysisInput {
   labour: number;
   /** Plant cost per unit. Defaults to zero. */
   plant?: number;
-  /** Overhead and profit, percent of the direct cost. */
+  /** Overheads, percent of the direct cost. Defaults to 10. */
   overhead_pct?: number;
-  /** Profit, percent of the direct cost plus overheads. */
+  /** Profit, percent of the direct cost plus overheads. Defaults to 10. */
   profit_pct?: number;
   /** Quantity to price. Defaults to one unit. */
   quantity?: number;
@@ -35,7 +35,12 @@ export interface RateAnalysisResult {
 export function rateAnalysis(input: RateAnalysisInput): RateAnalysisResult {
   const { material, labour } = input;
   const plant = input.plant ?? 0;
-  for (const [name, value] of Object.entries({ material, labour, plant })) {
+  for (const [name, value] of Object.entries({
+    Material: material,
+    Labour: labour,
+    Plant: plant,
+  })) {
+    if (!Number.isFinite(value)) throw new Error(`${name} must be a number.`);
     if (value < 0) throw new Error(`${name} cannot be negative.`);
   }
   const overheadPct = input.overhead_pct ?? 10;
@@ -51,19 +56,24 @@ export function rateAnalysis(input: RateAnalysisInput): RateAnalysisResult {
   const overhead = direct * (overheadPct / 100);
   const profit = (direct + overhead) * (profitPct / 100);
   const rate = direct + overhead + profit;
+  // A bill of quantities prices the quantity at the rate it prints, so the
+  // total is the rounded rate times the quantity. Multiplying the unrounded
+  // rate gave totals the printed rate could not reproduce (33.33 x 3 = 100.00).
+  const printedRate = round(rate, 2);
+  const total = round(printedRate * quantity, 2);
 
   return {
     direct: round(direct, 2),
     overhead: round(overhead, 2),
     profit: round(profit, 2),
-    rate: round(rate, 2),
+    rate: printedRate,
     quantity,
-    total: round(rate * quantity, 2),
+    total,
     derivation: [
       `Direct = material ${round(material, 2)} + labour ${round(labour, 2)} + plant ${round(plant, 2)} = ${round(direct, 2)}`,
       `Overheads = ${overheadPct} percent of ${round(direct, 2)} = ${round(overhead, 2)}`,
       `Profit = ${profitPct} percent of (${round(direct, 2)} + ${round(overhead, 2)}) = ${round(profit, 2)}`,
-      `Rate = ${round(rate, 2)} per unit, and ${quantity} units = ${round(rate * quantity, 2)}`,
+      `Rate = ${printedRate} per unit, and ${quantity} units = ${total}`,
     ],
   };
 }

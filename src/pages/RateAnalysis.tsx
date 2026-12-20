@@ -43,6 +43,24 @@ export default function RateAnalysis() {
   const [quantity, setQuantity] = useState("1");
 
   const computed = useMemo(() => {
+    // A blank box is not a zero. Reading "" as 0 priced a job with no labour
+    // when the visitor had only cleared the box to retype it, and a cleared
+    // overheads box quietly dropped the 10 percent the engine defaults to.
+    const fields: [string, string][] = [
+      ["material per unit", material],
+      ["labour per unit", labour],
+      ["plant per unit", plant],
+      ["overheads percentage", overhead],
+      ["profit percentage", profit],
+      ["quantity", quantity],
+    ];
+    const blank = fields.filter(([, value]) => value.trim() === "");
+    if (blank.length > 0) {
+      return {
+        result: null,
+        error: `Enter the ${blank.map(([name]) => name).join(", ")} (0 if there is none).`,
+      };
+    }
     try {
       const result = rateAnalysis({
         material: Number(material),
