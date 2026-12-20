@@ -25,27 +25,38 @@ export default function DiasporaInvite() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const token = params.get("token") ?? "";
+  const missing = "This link is missing its invitation token.";
+  // A link without a token never offers the Accept button, not even for the
+  // first render before an effect could swap it out.
   const [state, setState] = useState<"ready" | "busy" | "error" | "done">(
-    "ready",
+    token ? "ready" : "error",
   );
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(token ? null : missing);
   const [projectId, setProjectId] = useState<string | null>(null);
 
   async function accept() {
     setState("busy");
-    const { projectId: id, error: acceptError } = await acceptInvitation(token);
-    if (acceptError || !id) {
-      setError(acceptError ?? "That invitation could not be accepted.");
+    try {
+      const { projectId: id, error: acceptError } =
+        await acceptInvitation(token);
+      if (acceptError || !id) {
+        setError(acceptError ?? "That invitation could not be accepted.");
+        setState("error");
+        return;
+      }
+      setProjectId(id);
+      setState("done");
+    } catch {
+      // A dropped connection used to leave "Checking the invitation…" up
+      // for good.
+      setError("The invitation could not be checked. Try the link again.");
       setState("error");
-      return;
     }
-    setProjectId(id);
-    setState("done");
   }
 
   useEffect(() => {
     if (!token) {
-      setError("This link is missing its invitation token.");
+      setError(missing);
       setState("error");
     }
   }, [token]);
