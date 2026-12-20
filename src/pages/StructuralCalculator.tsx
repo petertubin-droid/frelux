@@ -1048,10 +1048,15 @@ function WindLoadCalculator() {
   const [errors, setErrors] = useState<string[]>([]);
   const [showFormulas, setShowFormulas] = useState(false);
 
+  // When the market settles or changes, the standard and wind speed follow it
+  // and the shown result is recalculated for them, instead of leaving figures
+  // worked under the previous market's standard on screen.
+  const [recalcPending, setRecalcPending] = useState(false);
   useEffect(() => {
     const zn = WIND_ZONE_DEFAULTS[market.marketCode];
     setCode(zn ? zn.code : "EN_1991_1_4");
     setVMs(zn ? zn.v_ms : 25);
+    setRecalcPending(true);
   }, [market.marketCode]);
 
   const calculate = useCallback(() => {
@@ -1125,7 +1130,19 @@ function WindLoadCalculator() {
     formulas: string[];
   } | null>(null);
 
-  if (!windResult) calculate();
+  // Work the opening figures once on first render. A failed calculation
+  // (for example a wind speed of 0) leaves the result empty, so this must not
+  // re-run on every render or React loops on the error state.
+  const [primed, setPrimed] = useState(false);
+  if (!primed) {
+    setPrimed(true);
+    calculate();
+  }
+  useEffect(() => {
+    if (!recalcPending) return;
+    setRecalcPending(false);
+    calculate();
+  }, [recalcPending, calculate]);
 
   return (
     <div className="space-y-6">
@@ -1144,13 +1161,13 @@ function WindLoadCalculator() {
             label="Basic wind speed V (m/s)"
             value={vMs}
             onChange={(n) => setVMs(n)}
-            step="{1}"
+            step="1"
           />
           <NumInput
             label="Reference height z (m)"
             value={z}
             onChange={(n) => setZ(n)}
-            step="{1}"
+            step="1"
           />
           {code === "ASCE_7_22" && (
             <>
@@ -1178,7 +1195,7 @@ function WindLoadCalculator() {
                 label="Panel tributary area (m²)"
                 value={areaM2}
                 onChange={(n) => setAreaM2(n)}
-                step="{0.5}"
+                step="0.5"
               />
             </>
           )}

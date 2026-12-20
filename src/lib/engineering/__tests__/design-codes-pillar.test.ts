@@ -298,26 +298,44 @@ describe("design-code-concrete: BS 8110-1:1997", () => {
 });
 
 describe("wind-load: ASCE 7-22", () => {
-  it("Kz follows the exposure C power law and the 9.14 m plateau", () => {
-    // Exposure C at 10 m: Kz = 2.01*(10/274.32)^(2/9.5) = 1.00
+  it("Kz follows the 7-22 power law with the 15 ft (4.572 m) floor", () => {
+    // 7-22 Table 26.11-1: C alpha 9.8, zg 2,460 ft = 749.81 m.
+    // Exposure C at 10 m: Kz = 2.41*(10/749.81)^(2/9.8) = 0.999
     expect(asceKz("C", 10)).toBeCloseTo(1.0, 2);
-    expect(asceKz("B", 5)).toBeCloseTo(0.7, 2);
+    // B at 5 m: 2.41*(5/999.74)^(2/7.5) = 0.587 (7-16's 30 ft plateau gave 0.70)
+    expect(asceKz("B", 5)).toBeCloseTo(0.587, 3);
     expect(asceKz("D", 30)).toBeGreaterThan(1.3);
+  });
+
+  it("holds Kz at its 15 ft value below 15 ft", () => {
+    // 2.41*(4.572/zg)^(2/alpha): B 0.573, C 0.851, D 1.035
+    expect(asceKz("B", 3)).toBeCloseTo(0.573, 3);
+    expect(asceKz("C", 3)).toBeCloseTo(0.851, 3);
+    expect(asceKz("D", 3)).toBeCloseTo(1.035, 3);
+    expect(asceKz("C", 3)).toBe(asceKz("C", 4.572));
+  });
+
+  it("lets Kz rise between 15 and 30 ft instead of holding the 15 ft value", () => {
+    // Regression: Kz was held at the 15 ft value up to 30 ft (9.14 m), so a
+    // 6 m eave in exposure C got 0.85 instead of 2.41*(6/749.81)^(2/9.8) = 0.90.
+    expect(asceKz("C", 6)).toBeCloseTo(0.9, 2);
   });
 
   it("computes qz = 0.613 Kz Kzt Kd Ke V² in SI", () => {
     const r = asceVelocityPressure({ v_ms: 40, exposure: "C", z: 10 });
-    // 0.613*1.001*1*0.85*1*1600 = 833 N/m²
+    // 0.613*0.999*1*0.85*1*1600 = 832.5 N/m²
     expect(r.qz_Nm2).toBeCloseTo(833, -1);
     expect(r.kd).toBe(0.85);
     expect(r.formula).toContain("26.10-1");
   });
 
-  it("uplift combines GCp with +GCpi = 0.18 and scales by area", () => {
+  it("uplift takes GCp − (+GCpi) = 0.18 and scales by area", () => {
     const r = roofUplift({ qh_Nm2: 833, zone: "corner", area_m2: 2 });
-    // p = 833*(-2.8+0.18) = -2182 N/m²; force = -4364 N
-    expect(r.netPressure_Nm2).toBeCloseTo(-2182, -1);
-    expect(r.force_N).toBeCloseTo(-4364, -1);
+    // Suction outside and +GCpi inside both lift the roof (Eq. 30.3-1):
+    // p = 833*(-2.8 - 0.18) = -2482 N/m²; force = -4965 N.
+    // Regression: the engine added +0.18, giving -2182 N/m² (12% low).
+    expect(r.netPressure_Nm2).toBeCloseTo(-2482, -1);
+    expect(r.force_N).toBeCloseTo(-4965, -1);
     expect(GCPI_ENCLOSED).toBe(0.18);
   });
 
@@ -328,21 +346,34 @@ describe("wind-load: ASCE 7-22", () => {
 });
 
 describe("wind-load: EN 1991-1-4", () => {
-  it("computes qp(z) = (1+7 Iv)·0.5 rho vb²", () => {
+  it("computes qp(z) = (1+7 Iv)·0.5 rho vm², vm = cr·vb", () => {
     const r = enPeakVelocityPressure({ vb_ms: 25, z: 10 });
     // qb = 0.5*1.25*625 = 390.6 N/m²; Iv = 1/ln(10/0.05) = 1/ln(200) = 0.1887
-    // ce = 1 + 7*0.1887 = 2.321; qp = 906.6 N/m²
+    // cr = 0.19*ln(200) = 1.0067, vm = 25.167 m/s, 0.5*1.25*vm² = 395.9
+    // qp = (1 + 7*0.1887)*395.9 = 2.3212*395.9 = 918.9 N/m²; ce = 2.352
+    // (EN 1991-1-4 Figure 4.2 reads ce ≈ 2.35 at 10 m, terrain II)
     expect(r.qb_Nm2).toBeCloseTo(390.6, 0);
     expect(r.iv).toBeCloseTo(0.189, 2);
-    expect(r.qp_Nm2).toBeCloseTo(907, -1);
+    expect(r.qp_Nm2).toBeCloseTo(918.9, 0);
+    expect(r.ce).toBeCloseTo(2.352, 2);
     expect(r.formula).toContain("EN 1991-1-4");
   });
 
   it("honours zmin for low reference heights", () => {
     const low = enPeakVelocityPressure({ vb_ms: 25, z: 1 });
-    // z < zmin=2 -> Iv at 2 m: 1/ln(2/0.05) = 1/3.689 = 0.271 -> ce = 2.897
-    // qp = 2.897*390.6 = 1131.5 N/m²
-    expect(low.qp_Nm2).toBeCloseTo(1132, -1);
+    // z < zmin=2 -> at 2 m: Iv = 1/ln(40) = 0.271, cr = 0.19*ln(40) = 0.7009
+    // qp = 2.8976*0.625*(0.7009*25)² = 2.8976*191.9 = 556.0 N/m²
+    expect(low.qp_Nm2).toBeCloseTo(556, 0);
+  });
+
+  it("raises qp with height through the roughness factor cr(z)", () => {
+    // Regression: qp was (1+7Iv)*qb without cr², so at 50 m it gave
+    // 2.0134*390.6 = 786 N/m², 42% below the standard's value.
+    // 50 m: Iv = 1/ln(1000) = 0.1448, cr = 0.19*ln(1000) = 1.3125
+    // qp = 2.0134*0.625*(1.3125*25)² = 2.0134*672.9 = 1354.8 N/m²; ce = 3.468
+    const r = enPeakVelocityPressure({ vb_ms: 25, z: 50 });
+    expect(r.qp_Nm2).toBeCloseTo(1354.8, 0);
+    expect(r.ce).toBeCloseTo(3.468, 2);
   });
 
   it("labels indicative market defaults as engineer-confirmable", () => {

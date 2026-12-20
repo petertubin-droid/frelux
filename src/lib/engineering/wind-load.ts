@@ -3,10 +3,13 @@
  *
  * ASCE 7-22 (Chapter 26): qz = 0.613·Kz·Kzt·Kd·V² (SI, N/m², V in m/s)
  *   = 0.00256·Kz·Kzt·Kd·V² (US customary, psf, V in mph)
- *   Kz from exposure category and height (Table 26.10-1 formulas),
+ *   Kz = 2.41·(z/zg)^(2/alpha) (Table 26.10-1 with the 7-22 Table 26.11-1
+ *   terrain constants), held at its 15 ft (4.572 m) value below 15 ft,
  *   Kd = 0.85 (Table 26.6-1, main wind force resisting systems),
  *   Ke per Table 26.9-1 (1.0 below ~300 m elevation).
- * EN 1991-1-4 §4.5: qb = 0.5·rho·vb²; qp(z) = ce(z)·qb = (1 + 7·Iv(z))·qb.
+ * EN 1991-1-4 §4.5 Eq. 4.8: qp(z) = [1 + 7·Iv(z)]·0.5·rho·vm(z)², with
+ *   vm(z) = cr(z)·co·vb and cr(z) = kr·ln(z/z0), kr = 0.19·(z0/0.05)^0.07
+ *   (Eq. 4.3-4.5, co = 1 flat terrain); ce(z) = qp(z)/qb.
  *
  * Roof uplift and wall pressures use components-and-cladding GCp values for
  * enclosed low-rise buildings (ASCE 7-22 Figs 30.3-2/-3 / 30.4-1) with the
@@ -29,25 +32,27 @@ const KD_MWFRS = 0.85;
 /** ASCE 7-22 Table 26.13-1: enclosed buildings GCpi = ±0.18. */
 export const GCPI_ENCLOSED = 0.18;
 
-const EXPOSURE_PARAMS: Record<
-  ExposureCategory,
-  { alpha: number; zg: number; zgM: number }
-> = {
-  // Table 26.10-1: B: alpha 7.0, zg 1200 ft (365.76 m); C: 9.5, 900 ft (274.32 m);
-  // D: 11.5, 700 ft (213.36 m).
-  B: { alpha: 7.0, zg: 365.76, zgM: 365.76 },
-  C: { alpha: 9.5, zg: 274.32, zgM: 274.32 },
-  D: { alpha: 11.5, zg: 213.36, zgM: 213.36 },
-};
+const EXPOSURE_PARAMS: Record<ExposureCategory, { alpha: number; zg: number }> =
+  {
+    // ASCE 7-22 Table 26.11-1 (recalibrated from 7-16's 7.0/1200 ft,
+    // 9.5/900 ft, 11.5/700 ft): B: alpha 7.5, zg 3,280 ft (999.74 m);
+    // C: 9.8, 2,460 ft (749.81 m); D: 11.5, 1,935 ft (589.79 m).
+    B: { alpha: 7.5, zg: 999.744 },
+    C: { alpha: 9.8, zg: 749.808 },
+    D: { alpha: 11.5, zg: 589.788 },
+  };
 
-/** ASCE 7-22 velocity-pressure exposure coefficient Kz at height z (m). */
+/** Table 26.10-1: below 15 ft Kz is held at its 15 ft value. */
+const KZ_MIN_HEIGHT_M = 4.572;
+
+/**
+ * ASCE 7-22 velocity-pressure exposure coefficient Kz at height z (m):
+ * Kz = 2.41·(z/zg)^(2/alpha) for 15 ft <= z <= zg (Table 26.10-1 note).
+ */
 export function asceKz(exposure: ExposureCategory, z: number): number {
   const { alpha, zg } = EXPOSURE_PARAMS[exposure];
-  const zz = Math.max(z, 0);
-  const floorKz = exposure === "B" ? 0.7 : exposure === "C" ? 0.85 : 1.03;
-  if (zz < 9.14) return floorKz; // Table 26.10-1 plateau below 30 ft
-  const kz = 2.01 * Math.pow(zz / zg, 2 / alpha);
-  return Math.max(kz, floorKz);
+  const zz = Math.min(Math.max(z, KZ_MIN_HEIGHT_M), zg);
+  return 2.41 * Math.pow(zz / zg, 2 / alpha);
 }
 
 export interface AsceWindInput {
@@ -121,12 +126,14 @@ export function roofUplift(input: RoofUpliftInput): RoofUpliftResult {
   if (!(input.area_m2 > 0))
     throw new Error("Tributary area must be positive (m²).");
   const gcp = ROOF_UPLIFT_GCP[input.zone];
-  const p = input.qh_Nm2 * (gcp + GCPI_ENCLOSED);
+  // Outward suction on the roof (negative GCp) adds to internal pressure
+  // pushing the roof up from inside (+GCpi): GCp − (+GCpi), e.g. −2.8 − 0.18.
+  const p = input.qh_Nm2 * (gcp - GCPI_ENCLOSED);
   return {
     netPressure_Nm2: p,
     force_N: p * input.area_m2,
     gcp,
-    formula: `p = qh·(GCp + GCpi) = ${input.qh_Nm2.toFixed(1)}×(${gcp} + ${GCPI_ENCLOSED}) = ${p.toFixed(1)} N/m²; uplift force = p×A = ${p.toFixed(1)}×${input.area_m2} = ${(p * input.area_m2).toFixed(0)} N (ASCE 7-22 Ch. 30, zone: ${input.zone})`,
+    formula: `p = qh·(GCp − GCpi) = ${input.qh_Nm2.toFixed(1)}×(${gcp} − ${GCPI_ENCLOSED}) = ${p.toFixed(1)} N/m²; uplift force = p×A = ${p.toFixed(1)}×${input.area_m2} = ${(p * input.area_m2).toFixed(0)} N (ASCE 7-22 Ch. 30, zone: ${input.zone})`,
   };
 }
 
@@ -177,17 +184,23 @@ export function enPeakVelocityPressure(input: EnWindInput): EnWindResult {
     throw new Error("Reference height z must be positive (m).");
   const zEff = Math.max(input.z, zmin);
   const z0Eff = Math.max(z0, 0.003);
-  // §4.2 Eq. 4.4 (terrain II): Iv(z) = 1/(c·ln(z/z0)) with c = 1 per Table 4.1
-  const iv = 1 / (1.0 * Math.log(zEff / z0Eff));
-  const ce = 1 + 7 * iv;
+  const lnZ = Math.log(zEff / z0Eff);
+  // §4.4 Eq. 4.7: Iv(z) = kl/(co·ln(z/z0)), kl = co = 1
+  const iv = 1 / (1.0 * lnZ);
+  // §4.3.2 Eq. 4.4/4.5: cr(z) = kr·ln(z/z0), kr = 0.19·(z0/z0,II)^0.07
+  const kr = 0.19 * Math.pow(z0Eff / 0.05, 0.07);
+  const cr = kr * lnZ;
+  const vm = cr * 1.0 * input.vb_ms;
   const qb = 0.5 * rho * input.vb_ms * input.vb_ms;
-  const qp = ce * qb;
+  // §4.5 Eq. 4.8: qp(z) = [1 + 7·Iv(z)]·0.5·rho·vm(z)²
+  const qp = (1 + 7 * iv) * 0.5 * rho * vm * vm;
+  const ce = qp / qb;
   return {
     qb_Nm2: qb,
     iv,
     ce,
     qp_Nm2: qp,
-    formula: `qb = 0.5·rho·vb² = 0.5×${rho}×${input.vb_ms}² = ${qb.toFixed(1)} N/m²; Iv(${zEff.toFixed(1)} m) = 1/ln(z/z0) = 1/ln(${zEff.toFixed(1)}/${z0Eff}) = ${iv.toFixed(3)}; qp = (1+7·Iv)·qb = ${ce.toFixed(2)}×${qb.toFixed(1)} = ${qp.toFixed(1)} N/m² (EN 1991-1-4 §4.5, Eq. 4.7/4.10)`,
+    formula: `qb = 0.5·rho·vb² = 0.5×${rho}×${input.vb_ms}² = ${qb.toFixed(1)} N/m²; Iv(${zEff.toFixed(1)} m) = 1/ln(z/z0) = 1/ln(${zEff.toFixed(1)}/${z0Eff}) = ${iv.toFixed(3)}; cr = ${kr.toFixed(3)}×ln(z/z0) = ${cr.toFixed(3)}, vm = cr·vb = ${vm.toFixed(2)} m/s; qp = (1+7·Iv)·0.5·rho·vm² = ${(1 + 7 * iv).toFixed(3)}×${(0.5 * rho * vm * vm).toFixed(1)} = ${qp.toFixed(1)} N/m², ce = qp/qb = ${ce.toFixed(3)} (EN 1991-1-4 §4.5 Eq. 4.8, terrain category II, co = 1)`,
   };
 }
 
