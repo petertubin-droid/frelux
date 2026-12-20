@@ -84,6 +84,11 @@ export function steelArea(input: SteelInput): {
     case "angle": {
       const leg = positive(w, "Leg");
       const thick = positive(t, "Thickness");
+      // A leg no thicker than itself is not an angle; the formula would still
+      // return a positive but meaningless area (50 leg, 60 thick = 2400 mm^2).
+      if (thick >= leg) {
+        throw new Error("Thickness must be less than the leg length.");
+      }
       // Equal angle: two legs less the corner counted twice.
       const area = leg * thick * 2 - thick * thick;
       return {
