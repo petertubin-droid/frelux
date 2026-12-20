@@ -25,7 +25,7 @@ import {
   concreteElementSequence,
 } from "@/lib/estimation/build-sequence";
 import { EnginePreviewLock } from "@/components/premium/EnginePreviewLock";
-import { useState, useCallback, useEffect, useMemo, useId } from "react";
+import { useState, useCallback, useEffect, useMemo, useId, useRef } from "react";
 import {} from "@/lib/seo";
 import {
   designBeam,
@@ -2489,18 +2489,37 @@ function BeamCalculator() {
 
 function ColumnCalculator() {
   const { t } = useLanguage();
-  const [axialLoad, setAxialLoad] = useState(200);
-  const [height, setHeight] = useState(3.0);
-  const [columnLengthUnit, setColumnLengthUnit] = useState<"m" | "ft">("m");
-
   const { market, preferredLengthUnit: columnLengthUnitPref } = useMarket();
-  useEffect(() => {
-    setColumnLengthUnit(columnLengthUnitPref === "meters" ? "m" : "ft");
-  }, [columnLengthUnitPref]);
+  // The opening column is the same in every market: 200 kN on a 3 m storey.
+  // A feet visitor used to get those numbers relabelled, 200 kip (890 kN) on
+  // a 3 ft (0.91 m) column, so the defaults are stated in each system.
+  const opensImperial = columnLengthUnitPref !== "meters";
+  const [axialLoad, setAxialLoad] = useState(opensImperial ? 45 : 200);
+  const [height, setHeight] = useState(opensImperial ? 10 : 3.0);
+  const [columnLengthUnit, setColumnLengthUnit] = useState<"m" | "ft">(
+    opensImperial ? "ft" : "m",
+  );
   // A column load is a force, so it follows the load system, not the length one.
   const [columnLoadSystem, setColumnLoadSystem] = useState<LoadUnitSystem>(
-    columnLengthUnitPref === "meters" ? "metric" : "imperial",
+    opensImperial ? "imperial" : "metric",
   );
+  // The market can settle after the first render. Converting here keeps the
+  // column the same size instead of reading 3 m as 3 ft.
+  const columnUnitRef = useRef<"m" | "ft">(opensImperial ? "ft" : "m");
+  useEffect(() => {
+    const nextUnit = columnLengthUnitPref === "meters" ? "m" : "ft";
+    if (columnUnitRef.current === nextUnit) return;
+    columnUnitRef.current = nextUnit;
+    const toImperial = nextUnit === "ft";
+    setColumnLengthUnit(nextUnit);
+    setHeight((h) =>
+      parseFloat((toImperial ? h / 0.3048 : h * 0.3048).toFixed(2)),
+    );
+    setColumnLoadSystem(toImperial ? "imperial" : "metric");
+    setAxialLoad((l) =>
+      parseFloat((toImperial ? l / KN_PER_KIP : l * KN_PER_KIP).toFixed(1)),
+    );
+  }, [columnLengthUnitPref]);
   const concreteStandard = useMemo(
     () => getConcreteStandardForMarket(market.marketCode),
     [market.marketCode],
@@ -2543,10 +2562,12 @@ function ColumnCalculator() {
     axialLoad,
     columnLoadSystem,
     height,
+    columnLengthUnit,
     concreteGrade,
     steelGrade,
     cover,
     isRect,
+    market.marketCode,
   ]);
 
   if (!result) calculate();
