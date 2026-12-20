@@ -206,7 +206,9 @@ export function calculateCircularReuse(
       "The configured reclaimed-material value is negative: it is ignored. The engine does not report a negative recovery value.",
     );
   } else {
-    reuseValue = r(reused * unit_value_naira);
+    // Priced on the reusable quantity as printed, so the value matches the
+    // figure the visitor sees (and the step below) to the last digit.
+    reuseValue = r(r(reused) * unit_value_naira);
     steps.push({
       label: "Reuse value",
       detail: `${r(reused)} × ${fmtAuto(unit_value_naira)} (configured reclaimed value per unit) = ${fmtAuto(reuseValue)}.`,

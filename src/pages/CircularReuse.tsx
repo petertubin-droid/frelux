@@ -158,11 +158,16 @@ export default function CircularReuse() {
                   id="reuse-quantity"
                   aria-label="Quantity"
                   type="number"
-                  min="1"
-                  step="1"
+                  min="0"
+                  step="any"
                   className="rounded-lg border border-border bg-background px-3 py-2 font-normal"
                   value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
+                  onChange={(e) => {
+                    // A plan worked out for the old quantity must not stay on
+                    // screen under the new one.
+                    setQuantity(e.target.value);
+                    setResult(null);
+                  }}
                 />
               </label>
             </div>

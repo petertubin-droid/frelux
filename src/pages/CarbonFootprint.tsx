@@ -105,10 +105,14 @@ export default function CarbonFootprint() {
         f.is_active !== false && f.category.toLowerCase() === cat.toLowerCase(),
     );
 
-  const setLine = (i: number, patch: Partial<LineForm>) =>
+  // Any change to the lines makes the shown total stale: drop it so a
+  // figure worked out for the old lines never sits under the new ones.
+  const setLine = (i: number, patch: Partial<LineForm>) => {
     setLines((prev) =>
       prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)),
     );
+    setResult(null);
+  };
 
   const calculate = () => {
     // A line is only usable once both halves are filled. The button used to be
@@ -232,9 +236,11 @@ export default function CarbonFootprint() {
                         type="button"
                         className="self-center rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-muted disabled:opacity-30"
                         disabled={lines.length === 1}
-                        onClick={() =>
-                          setLines((prev) => prev.filter((_, idx) => idx !== i))
-                        }
+                        aria-label={`Remove line ${i + 1}`}
+                        onClick={() => {
+                          setLines((prev) => prev.filter((_, idx) => idx !== i));
+                          setResult(null);
+                        }}
                       >
                         {t("Remove")}
                       </button>
@@ -246,9 +252,10 @@ export default function CarbonFootprint() {
                   <button
                     type="button"
                     className="rounded-lg border border-border px-4 py-2 text-sm font-medium"
-                    onClick={() =>
-                      setLines((prev) => [...prev, { ...emptyLine }])
-                    }
+                    onClick={() => {
+                      setLines((prev) => [...prev, { ...emptyLine }]);
+                      setResult(null);
+                    }}
                   >
                     + Add line
                   </button>
