@@ -31,12 +31,8 @@ export interface CladdingResult {
 }
 
 export function claddingSheets(input: CladdingInput): CladdingResult {
-  const {
-    wall_length_m,
-    wall_height_m,
-    cover_width_mm,
-    sheet_length_mm,
-  } = input;
+  const { wall_length_m, wall_height_m, cover_width_mm, sheet_length_mm } =
+    input;
   if (!(wall_length_m > 0) || !(wall_height_m > 0))
     throw new Error("Wall length and height must be greater than zero.");
   if (!(cover_width_mm > 0))
@@ -52,7 +48,11 @@ export function claddingSheets(input: CladdingInput): CladdingResult {
   if (waste < 0) throw new Error("Waste cannot be negative.");
 
   const effective = sheet_length_mm - endLap;
-  const sheetsAcross = Math.ceil((wall_length_m * 1000) / cover_width_mm);
+  // Tolerance for binary floating point: 16.1 m is 16100.000000000002 mm,
+  // which over a 1150 mm cover came out as 15 sheets instead of 14.
+  const sheetsAcross = Math.ceil(
+    (wall_length_m * 1000) / cover_width_mm - 1e-9,
+  );
   // The first sheet covers its full length; only each sheet added above it
   // loses the end lap. Dividing the whole height by the lapped length gave a
   // 3 m wall in 3 m sheets two rows, doubling the order for a wall that needs

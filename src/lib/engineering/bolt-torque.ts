@@ -61,8 +61,7 @@ export function stressAreaMm2(diameterMm: number, pitchMm: number): number {
   if (!(diameterMm > 0)) throw new Error("Diameter must be greater than zero.");
   if (!(pitchMm > 0)) throw new Error("Pitch must be greater than zero.");
   const effective = diameterMm - 0.9382 * pitchMm;
-  if (effective <= 0)
-    throw new Error("Pitch is too coarse for that diameter.");
+  if (effective <= 0) throw new Error("Pitch is too coarse for that diameter.");
   return (Math.PI / 4) * effective * effective;
 }
 
