@@ -85,7 +85,7 @@ describe("measurement converter page", () => {
     fireEvent.change(input, { target: { value: "" } });
     expect(screen.getByText(/enter a number/i)).toBeInTheDocument();
     fireEvent.change(input, { target: { value: "-4" } });
-    expect(screen.getByText(/enter a number/i)).toBeInTheDocument();
+    expect(screen.getByText(/cannot be negative/i)).toBeInTheDocument();
   });
 
   it("converts any length into any other length", () => {

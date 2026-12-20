@@ -139,6 +139,19 @@ function ResultRow({
   );
 }
 
+/**
+ * What to show in place of an answer when a box cannot be read. A blank box
+ * asks for a number, a negative length or weight is refused by name, and text
+ * that is not a number says so, instead of every case reading "Enter a number".
+ */
+function entryHint(raw: string): string {
+  const cleaned = raw.trim().replace(/,/g, "");
+  if (cleaned === "") return "Enter a number";
+  const value = Number(cleaned);
+  if (Number.isFinite(value) && value < 0) return "Cannot be negative";
+  return "Not a number";
+}
+
 function Assumption({ children }: { children: React.ReactNode }) {
   return (
     <p className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-300">
@@ -499,9 +512,11 @@ function UniversalPanel() {
               aria-live="polite"
               className="rounded-xl border border-primary/25 bg-primary/10 px-3 py-2.5 text-lg font-semibold tabular-nums text-foreground"
             >
-              {result?.value === null || result?.value === undefined
-                ? "n/a"
-                : `${formatNumber(result.value)}`}
+              {value === null
+                ? entryHint(amount)
+                : result?.value === null || result?.value === undefined
+                  ? "n/a"
+                  : `${formatNumber(result.value)}`}
             </div>
             <div className="mt-2">
               <UnitSelect id="all-to" label="To" value={to} onChange={setTo} />
@@ -634,7 +649,11 @@ function UniversalPanel() {
         <div className="mt-3">
           <ResultRow
             label="From"
-            value={`${amount || "0"} ${fromUnit?.label ?? ""}`}
+            value={
+              value === null
+                ? entryHint(amount)
+                : `${formatNumber(value)} ${fromUnit?.label ?? ""}`
+            }
           />
           <ResultRow
             label="To"
@@ -648,8 +667,10 @@ function UniversalPanel() {
           <ResultRow label="Target unit" value={toUnit?.label ?? "n/a"} />
         </div>
         <p className="mt-3 text-sm text-muted-foreground">
-          {result?.explanation ||
-            "Choose a unit on both sides to see how the answer is reached."}
+          {value === null
+            ? "Enter a measurement of 0 or more to see how the answer is reached."
+            : result?.explanation ||
+              "Choose a unit on both sides to see how the answer is reached."}
         </p>
         <Assumption>
           Same-kind units convert exactly. A square, a cube, a depth or a
@@ -794,7 +815,7 @@ function LengthPanel() {
               className="rounded-xl border border-primary/25 bg-primary/10 px-3 py-2.5 text-lg font-semibold tabular-nums text-foreground"
             >
               {result === null
-                ? "Enter a number"
+                ? entryHint(amount)
                 : `${formatNumber(result)} ${to}`}
             </div>
             <select
@@ -1164,7 +1185,7 @@ function AreaQuick() {
         aria-live="polite"
         className="sm:col-span-3 text-sm font-medium text-foreground"
       >
-        {result === null ? "Enter a number" : `${formatNumber(result)} ${to}`}
+        {result === null ? entryHint(amount) : `${formatNumber(result)} ${to}`}
       </p>
     </div>
   );
@@ -1212,7 +1233,7 @@ function VolumePanel() {
             className="rounded-xl border border-primary/25 bg-primary/10 px-3 py-2.5 text-lg font-semibold tabular-nums text-foreground"
           >
             {result === null
-              ? "Enter a number"
+              ? entryHint(amount)
               : `${formatNumber(result)} ${to}`}
           </div>
           <select
@@ -1283,7 +1304,7 @@ function WeightPanel() {
             className="rounded-xl border border-primary/25 bg-primary/10 px-3 py-2.5 text-lg font-semibold tabular-nums text-foreground"
           >
             {result === null
-              ? "Enter a number"
+              ? entryHint(amount)
               : `${formatNumber(result)} ${to}`}
           </div>
           <select
@@ -1470,8 +1491,19 @@ function TemperaturePanel() {
               {TEMPERATURE_SHORT[to]}
             </span>
           </p>
-          {converted === null && raw !== "" && (
-            <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
+          {value === null && raw !== "" && (
+            <p
+              role="alert"
+              className="mt-2 text-xs text-amber-700 dark:text-amber-300"
+            >
+              That is not a number. Type a reading such as 20 or -5.
+            </p>
+          )}
+          {value !== null && converted === null && (
+            <p
+              role="alert"
+              className="mt-2 text-xs text-amber-700 dark:text-amber-300"
+            >
               That reading is not possible: nothing is colder than absolute
               zero.
             </p>
@@ -1546,6 +1578,16 @@ function MaterialsPanel() {
   const material = findMaterial(materialId);
   const densityValue = parseMeasurement(density) ?? 0;
   const bagValue = parseMeasurement(bagKg) ?? 0;
+  // Each box that blocks an answer is named, so an "n/a" never stands alone.
+  const materialProblems = [
+    parseMeasurement(mass) === null
+      ? `Quantity: ${entryHint(mass).toLowerCase()}.`
+      : null,
+    densityValue <= 0
+      ? "Density: enter a value above 0 kg per m³ to get a volume."
+      : null,
+    bagValue <= 0 ? "Bag weight: enter a value above 0 kg to count bags." : null,
+  ].filter((m): m is string => m !== null);
   const massKg = (() => {
     const raw = parseMeasurement(mass);
     if (raw === null) return null;
@@ -1653,6 +1695,16 @@ function MaterialsPanel() {
           </div>
         </div>
 
+        {materialProblems.length > 0 && (
+          <ul
+            role="alert"
+            className="mt-4 space-y-1 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-300"
+          >
+            {materialProblems.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        )}
         <Assumption>
           These densities are typical loose delivery values. Wet sand, compacted
           laterite and graded granite all move the figure, so treat the result
@@ -1720,15 +1772,34 @@ function PaintPanel() {
   const [coverage, setCoverage] = useState("10");
   const [coats, setCoats] = useState("2");
 
-  const coverageValue = parseMeasurement(coverage) ?? 0;
-  const coatsValue = parseMeasurement(coats) ?? 0;
+  const coverageValue = parseMeasurement(coverage);
+  const coatsValue = parseMeasurement(coats);
   const areaValue = parseMeasurement(area);
   const litresValue = parseMeasurement(litres);
+  const usingArea = area.trim() !== "";
+
+  // Once an area is typed the litres come from it, so a blank or zero coverage
+  // or coat count must stop the sum. Falling back to the old litres box would
+  // quietly price a different job from the one on screen.
+  const paintProblem = usingArea
+    ? areaValue === null
+      ? `Wall and ceiling area: ${entryHint(area).toLowerCase()}.`
+      : coverageValue === null || coverageValue <= 0
+        ? "Enter a coverage above 0 m² per litre to work out the litres from the area."
+        : coatsValue === null || coatsValue <= 0
+          ? "Enter at least 1 coat to work out the litres from the area."
+          : null
+    : litresValue === null
+      ? `Litres needed: ${entryHint(litres).toLowerCase()}.`
+      : null;
 
   const needed =
-    areaValue !== null && coverageValue > 0 && coatsValue > 0
-      ? (areaValue * coatsValue) / coverageValue
-      : litresValue;
+    paintProblem !== null
+      ? null
+      : usingArea
+        ? ((areaValue as number) * (coatsValue as number)) /
+          (coverageValue as number)
+        : litresValue;
 
   const plan = needed === null ? null : paintBuckets(needed);
 
@@ -1796,6 +1867,14 @@ function PaintPanel() {
             />
           </div>
         </div>
+        {paintProblem && (
+          <p
+            role="alert"
+            className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-300"
+          >
+            {paintProblem}
+          </p>
+        )}
         <Assumption>
           Coverage of about 10 m² per litre is a rough figure for emulsion on a
           sealed surface. New plaster, textured walls and strong colour changes
@@ -1879,8 +1958,22 @@ function RoofingPanel() {
     if (raw === null) return null;
     return convertArea(raw, planUnit, "m2");
   })();
-  const pitchValue = parseMeasurement(pitch) ?? 0;
-  const roofM2 = planM2 === null ? null : roofAreaFromPlan(planM2, pitchValue);
+  const pitchValue = parseMeasurement(pitch);
+  // A blank pitch used to read as 0 degrees, which reported the flat plan
+  // area as the roof area. The pitch is required, and 90 degrees or more is
+  // a wall, not a roof.
+  const roofProblem =
+    planM2 === null
+      ? `Plan area: ${entryHint(planArea).toLowerCase()}.`
+      : pitchValue === null
+        ? `Pitch: ${entryHint(pitch).toLowerCase()}.`
+        : pitchValue >= 90
+          ? "Pitch must be below 90 degrees."
+          : null;
+  const roofM2 =
+    roofProblem !== null || planM2 === null || pitchValue === null
+      ? null
+      : roofAreaFromPlan(planM2, pitchValue);
   const fromRiseRun = roofPitchDegrees(
     parseMeasurement(rise) ?? NaN,
     parseMeasurement(run) ?? NaN,
@@ -1936,6 +2029,15 @@ function RoofingPanel() {
             />
           </div>
         </div>
+
+        {roofProblem && (
+          <p
+            role="alert"
+            className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-300"
+          >
+            {roofProblem}
+          </p>
+        )}
 
         <div className="mt-5 rounded-xl border border-white/15 bg-white/50 p-3 dark:border-white/10 dark:bg-white/5">
           <label className={LABEL} htmlFor="roof-rise">
