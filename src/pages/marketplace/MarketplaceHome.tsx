@@ -198,8 +198,11 @@ export default function MarketplaceHome() {
         setListings(reset ? data : [...listingsRef.current, ...data]);
         setJobsTotal(count);
         setJobsHasMore(off + data.length < count);
-        if (reset) setJobsOffset(0);
-        else setJobsOffset(off + data.length);
+        // The offset is where the next page starts: after the jobs now shown.
+        // A reset used to leave it at 0, so Load More fetched page one again.
+        const next = off + data.length;
+        jobsOffsetRef.current = next;
+        setJobsOffset(next);
       } catch {
         if (reset) setListings([]);
         setLoadError(
@@ -381,10 +384,7 @@ export default function MarketplaceHome() {
             setState={setJobState}
             showFilters={showFilters}
             setShowFilters={setShowFilters}
-            onLoadMore={() => {
-              setJobsOffset(jobsOffset + 12);
-              loadJobs(false);
-            }}
+            onLoadMore={() => loadJobs(false)}
             nearbyListings={nearbyListings}
             radius={radius}
             userLocation={userLocation}
