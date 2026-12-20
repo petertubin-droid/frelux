@@ -16,7 +16,10 @@ import { Plus, Trash2, AlertTriangle, MessageSquare } from "lucide-react";
 import Container from "@/components/ui/Container";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
 import { useMarket } from "@/lib/international/market-context";
-import { formatCurrency } from "@/lib/utils";
+import {
+  currencySymbolOrCode,
+  formatWithSymbol,
+} from "@/lib/international/currency-format";
 import { getSafeError } from "@/lib/safeError";
 import {
   fetchMarketRoleMappings,
@@ -43,8 +46,6 @@ interface QuoteRow {
   unit: string;
   quotedRate: string;
 }
-
-const money = (value: number) => formatCurrency(value);
 
 const newRow = (): QuoteRow => ({
   key: `row-${Math.random().toString(36).slice(2, 9)}`,
@@ -79,6 +80,13 @@ const statusLabels: Record<string, string> = {
 
 export default function QuoteCheck() {
   const { marketCode, market } = useMarket();
+  // Quotes and the price book are both in this market's currency, and the
+  // page promises not to convert them. formatCurrency() printed every amount
+  // with the naira sign, and with a display FX rate set it converted the
+  // figures a second time, so a $9,000 US quote read as ₦9,000.
+  const currencySymbol = currencySymbolOrCode(market.currencyCode) || "";
+  const money = (value: number) =>
+    formatWithSymbol(value, currencySymbol, { decimals: "auto" });
 
   const [mappings, setMappings] = useState<MarketRoleMapping[]>([]);
   const [resolved, setResolved] = useState<
@@ -244,6 +252,11 @@ export default function QuoteCheck() {
 
             {rows.map((row, index) => {
               const line = resultFor(row.key);
+              // A picked item whose price book rate has not come back yet is
+              // still being looked up. It used to show "No reference" and
+              // "No price book rate" until the answer arrived.
+              const pending = Boolean(row.role) && !(row.role in resolved);
+              const touched = row.quantity !== "" || row.quotedRate !== "";
               const reference = row.role ? resolved[row.role] : null;
               const evidence = row.role ? toReference(row.role) : null;
               const mapping = mappings.find((item) => item.role === row.role);
@@ -257,7 +270,14 @@ export default function QuoteCheck() {
                       Line {index + 1}
                     </p>
                     <div className="flex items-center gap-2">
-                      {line && line.status !== "invalid" && (
+                      {pending && touched && (
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusStyles.no_reference}`}
+                        >
+                          Checking price book
+                        </span>
+                      )}
+                      {!pending && line && line.status !== "invalid" && (
                         <span
                           className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusStyles[line.status]}`}
                         >
@@ -351,6 +371,7 @@ export default function QuoteCheck() {
 
                     <label className="block text-xs font-medium text-muted-foreground">
                       Quoted rate per unit
+                      {currencySymbol ? ` (${currencySymbol})` : ""}
                       <input
                         type="number"
                         inputMode="decimal"
@@ -365,7 +386,26 @@ export default function QuoteCheck() {
                     </label>
                   </div>
 
-                  {line && line.status !== "invalid" && (
+                  {pending && touched && (
+                    <p
+                      role="status"
+                      className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground"
+                    >
+                      Looking up the {market.countryName} price book rate for
+                      this item.
+                    </p>
+                  )}
+                  {/* A half-filled line is not counted; say so instead of
+                      leaving the row silent. */}
+                  {line && line.status === "invalid" && touched && (
+                    <p
+                      role="status"
+                      className="mt-3 border-t border-border pt-3 text-xs text-amber-700 dark:text-amber-300"
+                    >
+                      {line.note}
+                    </p>
+                  )}
+                  {!pending && line && line.status !== "invalid" && (
                     <div className="mt-3 space-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
                       <p>{line.note}</p>
                       {line.referenceRate !== null && (
