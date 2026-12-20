@@ -35,6 +35,21 @@ function humaniseLabel(key: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/**
+ * A saved project keeps its figures (total, area, materials, colours) inside
+ * `project_data`; the share page used to read them from the top of the row,
+ * where they never are, so recipients saw a title and nothing else. Top-level
+ * values are kept as a fallback for older or hand-built rows.
+ */
+function sharedData(project: unknown): Record<string, unknown> {
+  const row = (project ?? {}) as Record<string, unknown>;
+  const nested =
+    row.project_data && typeof row.project_data === "object"
+      ? (row.project_data as Record<string, unknown>)
+      : {};
+  return { ...row, ...nested };
+}
+
 function isPrimitive(value: unknown): boolean {
   return (
     typeof value === "string" ||
@@ -156,44 +171,72 @@ export default function SharedProject() {
 
   useEffect(() => {
     if (!id) return;
+    let active = true;
+    // Following another share link reuses this page, so start clean: an error
+    // or project from the previous link must not linger.
+    setLoading(true);
+    setError(null);
+    setLink(null);
+    setProject(null);
+    setColors([]);
     (async () => {
-      setLoading(true);
-      const { data: linkData, error: linkError } =
-        await fetchSharedResource(id);
-      if (linkError || !linkData) {
-        setError("This share link is invalid or has expired.");
-        setLoading(false);
-        return;
-      }
-      setLink(linkData);
+      try {
+        const { data: linkData, error: linkError } =
+          await fetchSharedResource(id);
+        if (!active) return;
+        if (linkError || !linkData) {
+          setError("This share link is invalid or has expired.");
+          return;
+        }
+        setLink(linkData);
 
-      if (linkData.resource_type === "project") {
-        const { data: proj, error: projError } = await fetchSharedProject(
-          linkData.id,
-          linkData.resource_id,
-        );
-        if (proj) {
-          setProject(proj as DbUserProject);
-          const savedColors = (proj as unknown as Record<string, unknown>)
-            .saved_colors as { color_id?: string }[] | undefined;
-          if (savedColors && savedColors.length > 0) {
-            const colorIds = savedColors
-              .map((c) => c.color_id)
-              .filter(Boolean) as string[];
-            const { data: colData } = await supabase
-              .from("paint_colors")
-              .select("*")
-              .in("id", colorIds);
-            setColors((colData ?? []) as DbPaintColor[]);
+        if (linkData.resource_type === "project") {
+          const { data: proj } = await fetchSharedProject(
+            linkData.id,
+            linkData.resource_id,
+          );
+          if (!active) return;
+          // A deleted or hidden project comes back as no data and no error;
+          // both cases used to leave an empty page with only a title.
+          if (!proj) {
+            setError(
+              "Unable to load project data. The project may be private or deleted.",
+            );
+            return;
           }
-        } else if (projError) {
+          setProject(proj as DbUserProject);
+          const savedColors = sharedData(proj).saved_colors as
+            | { color_id?: string }[]
+            | undefined;
+          const colorIds = Array.isArray(savedColors)
+            ? (savedColors.map((c) => c?.color_id).filter(Boolean) as string[])
+            : [];
+          if (colorIds.length > 0) {
+            // Colours are extra; failing to load them keeps the project visible.
+            try {
+              const { data: colData } = await supabase
+                .from("paint_colors")
+                .select("*")
+                .in("id", colorIds);
+              if (active) setColors((colData ?? []) as DbPaintColor[]);
+            } catch {
+              /* show the project without its colours */
+            }
+          }
+        }
+      } catch {
+        if (active) {
           setError(
-            "Unable to load project data. The project may be private or deleted.",
+            "We could not open this share link. Check your connection and try again.",
           );
         }
+      } finally {
+        if (active) setLoading(false);
       }
-      setLoading(false);
     })();
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   if (loading)
@@ -224,9 +267,7 @@ export default function SharedProject() {
     );
   }
 
-  const projectData = project
-    ? (project as unknown as Record<string, unknown>)
-    : null;
+  const projectData = project ? sharedData(project) : null;
 
   const currencyCode = marketCurrencyCode(
     (projectData?.market_code as string | undefined) ?? null,
