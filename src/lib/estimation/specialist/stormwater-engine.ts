@@ -53,6 +53,12 @@ export interface StormwaterInput {
     effectiveDepthM: number;
     /** Void ratio of the fill: about 0.95 for plastic crates, 0.3 for rubble. */
     porosity: number;
+    /**
+     * Further storms of the same return period, each with its local rainfall
+     * depth. BRE 365 sizes the pit for the critical one: the storm that needs
+     * the most storage once outflow over its duration is taken off.
+     */
+    otherStorms?: { durationMin: number; rainfallMm: number }[];
   };
 }
 
@@ -107,7 +113,10 @@ export function calculateStormwater(input: StormwaterInput): StormwaterResult {
       "Enter the design rainfall intensity from your local rainfall data. There is no safe global default.",
     );
   const intensity = input.rainfallIntensityMmHr;
-  const gradientOneIn = requirePositive(input.gradientOneIn, "Pipe gradient, 1 in");
+  const gradientOneIn = requirePositive(
+    input.gradientOneIn,
+    "Pipe gradient, 1 in",
+  );
   const n = requireInRange(input.manningN, "Manning n", 0.008, 0.03);
   const run = requirePositive(input.pipeRunM, "Pipe run length");
   const bores = parseList(
@@ -274,14 +283,35 @@ export function calculateStormwater(input: StormwaterInput): StormwaterResult {
       warnings.push(
         "An infiltration rate below 1 × 10⁻⁶ m/s is usually too slow for a soakaway. Plan an attenuation tank with a controlled outfall instead.",
       );
-    const inflow = effective * (rainMm / 1000);
-    const durS = durMin * 60;
-    let side = 0.5;
-    const storageNeeded = (L: number) => inflow - 2 * L * depth * f * durS;
-    while (side < 50 && side * side * depth * porosity < storageNeeded(side))
-      side = round(side + 0.1, 1);
+    const storms = [{ durationMin: durMin, rainfallMm: rainMm }];
+    (s.otherStorms ?? []).forEach((storm, i) => {
+      const name = `Storm ${i + 1}`;
+      storms.push({
+        durationMin: requirePositive(storm.durationMin, `${name}: Duration`),
+        rainfallMm: requirePositive(
+          storm.rainfallMm,
+          `${name}: Rainfall depth`,
+        ),
+      });
+    });
+    // Smallest square side, in 0.1 m steps, that stores one storm.
+    const sizeFor = (storm: { durationMin: number; rainfallMm: number }) => {
+      const inflow = effective * (storm.rainfallMm / 1000);
+      const durS = storm.durationMin * 60;
+      const need = (L: number) => inflow - 2 * L * depth * f * durS;
+      let L = 0.5;
+      while (L < 50 && L * L * depth * porosity < need(L))
+        L = round(L + 0.1, 1);
+      return { storm, side: L, stored: Math.max(0, need(L)) };
+    };
+    const sized = storms.map(sizeFor);
+    // The critical storm needs the largest pit; on a tie, the most storage.
+    const critical = sized.reduce((a, b) =>
+      b.side > a.side || (b.side === a.side && b.stored > a.stored) ? b : a,
+    );
+    const side = critical.side;
     soakawaySideM = side;
-    const stored = Math.max(0, storageNeeded(side));
+    const stored = critical.stored;
     const halfTimeH =
       stored > 0 ? (0.5 * stored) / (2 * side * depth * f) / 3600 : 0;
     const pitVolume = side * side * depth;
@@ -289,7 +319,7 @@ export function calculateStormwater(input: StormwaterInput): StormwaterResult {
       {
         label: "Soakaway stores the design storm",
         pass: side < 50,
-        detail: `${side} m × ${side} m × ${depth} m pit holds ${round(pitVolume * porosity)} m³ against ${round(stored)} m³ to store.`,
+        detail: `${side} m × ${side} m × ${depth} m pit holds ${round(pitVolume * porosity)} m³ against ${round(stored)} m³ to store${storms.length > 1 ? ` in the critical ${critical.storm.durationMin} min, ${critical.storm.rainfallMm} mm storm` : ""}.`,
       },
       {
         label: "Soakaway half empties within 24 h",
@@ -327,6 +357,12 @@ export function calculateStormwater(input: StormwaterInput): StormwaterResult {
       },
     );
     summary.push({ label: "Soakaway size (square)", value: side, unit: "m" });
+    if (storms.length > 1)
+      summary.push({
+        label: "Critical storm duration",
+        value: critical.storm.durationMin,
+        unit: "min",
+      });
   }
 
   return {
@@ -340,6 +376,9 @@ export function calculateStormwater(input: StormwaterInput): StormwaterResult {
       ...(input.soakaway
         ? [
             "Soakaway per the BRE 365 storage balance with outflow through the sides at half depth; the base is ignored as it silts up.",
+            input.soakaway.otherStorms?.length
+              ? `Pit sized for the critical storm of the ${input.soakaway.otherStorms.length + 1} you entered.`
+              : "Pit sized for the one storm you entered. BRE 365 checks several durations of the same return period; add them under Other storms to find the critical one.",
           ]
         : []),
     ],

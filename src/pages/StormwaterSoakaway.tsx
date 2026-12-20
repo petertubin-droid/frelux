@@ -41,6 +41,7 @@ export const STORMWATER_CONFIG: SpecialistToolConfig<StormwaterResult> = {
         { label: "Roof", areaM2: "200", runoffCoefficient: "0.95" },
         { label: "Paved yard", areaM2: "100", runoffCoefficient: "0.8" },
       ],
+      storms: [],
     },
   },
   groups: [
@@ -145,6 +146,28 @@ export const STORMWATER_CONFIG: SpecialistToolConfig<StormwaterResult> = {
         },
       ],
     },
+    {
+      key: "storms",
+      title: "Other storms (BRE 365 critical duration)",
+      description:
+        "BRE 365 sizes the pit for the worst of several storms of the same return period. Add each duration with its rainfall depth from your local data; the page keeps the largest pit.",
+      when: soak,
+      repeat: {
+        itemLabel: "Storm",
+        min: 0,
+        defaults: { durationMin: "120", rainfallMm: "" },
+      },
+      fields: [
+        { key: "durationMin", label: "Duration", unit: "min" },
+        {
+          key: "rainfallMm",
+          label: "Rainfall depth",
+          unit: "mm",
+          placeholder: "From local rainfall data",
+          siteData: true,
+        },
+      ],
+    },
   ],
   compute: (v) => {
     const s = v.scalars;
@@ -173,6 +196,10 @@ export const STORMWATER_CONFIG: SpecialistToolConfig<StormwaterResult> = {
             stormRainfallMm: req(s.stormRainfallMm),
             effectiveDepthM: req(s.effectiveDepthM),
             porosity: req(s.porosity),
+            otherStorms: (v.rows.storms ?? []).map((r) => ({
+              durationMin: req(r.durationMin),
+              rainfallMm: req(r.rainfallMm),
+            })),
           }
         : undefined,
     });

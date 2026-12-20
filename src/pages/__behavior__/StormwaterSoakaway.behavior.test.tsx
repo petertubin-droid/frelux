@@ -204,6 +204,67 @@ describe("Stormwater & Soakaway, worked by hand", () => {
     },
   );
 
+  it("sizes the pit for the critical storm of those entered (BRE 365)", () => {
+    renderPage();
+    fillSite();
+    // One storm only: the page says the duration was not searched.
+    expect(
+      screen.getByText(/Pit sized for the one storm you entered/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Add storm/ }));
+    // A new storm asks for its own local depth before anything is sized.
+    expect(screen.getByTestId("awaiting-site-data")).toHaveTextContent(
+      "Storm 1: Rainfall depth",
+    );
+    const durations = () => screen.getAllByLabelText(/^Duration/);
+    const depths = () => screen.getAllByLabelText(/^Rainfall depth(?! for)/);
+
+    // 15 min, 25 mm: 6.75 m³ in, L = 2.2 m stores it, so 60 min stays critical.
+    fireEvent.change(durations()[0], { target: { value: "15" } });
+    fireEvent.change(depths()[0], { target: { value: "25" } });
+    expect(summary(5)).toHaveTextContent("2.8");
+    expect(summary(6)).toHaveTextContent("60");
+
+    // 240 min, 60 mm: 16.2 m³ in, less 2·L·1.5·1e-5·14,400 out; L = 3.3 m
+    // holds 15.52 m³ against 14.77 m³ and half empties in 20.7 h.
+    fireEvent.click(screen.getByRole("button", { name: /Add storm/ }));
+    fireEvent.change(durations()[1], { target: { value: "240" } });
+    fireEvent.change(depths()[1], { target: { value: "60" } });
+    expect(summary(5)).toHaveTextContent("3.3");
+    expect(summary(6)).toHaveTextContent("240");
+    expect(qty("Soakaway excavation")).toHaveTextContent("16.33");
+    expect(
+      screen.getByText(
+        "against 14.77 m³ to store in the critical 240 min, 60 mm storm.",
+        { exact: false },
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Half the stored water drains in about 20.7 h", {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Pit sized for the critical storm of the 3 you entered/),
+    ).toBeInTheDocument();
+
+    // A storm with no duration is refused by name.
+    fireEvent.change(durations()[1], { target: { value: "0" } });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Storm 2: Duration must be a number greater than zero.",
+    );
+
+    // Removing both extra storms returns to the one-storm pit.
+    screen
+      .getAllByRole("button", { name: /Remove/ })
+      .slice(-2)
+      .reverse()
+      .forEach((b) => fireEvent.click(b));
+    expect(summary(5)).toHaveTextContent("2.8");
+    expect(screen.queryByTestId("summary-6")).toBeNull();
+  });
+
   it("Reset clears the typed site figures and asks for them again", () => {
     renderPage();
     fillSite();

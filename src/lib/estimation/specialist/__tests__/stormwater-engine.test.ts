@@ -91,4 +91,53 @@ describe("stormwater engine", () => {
     });
     expect(slow.warnings.join(" ")).toMatch(/attenuation/);
   });
+  it("sizes the soakaway for the critical storm (BRE 365)", () => {
+    const sk = {
+      infiltrationRateMs: 1e-5,
+      stormDurationMin: 60,
+      stormRainfallMm: 40,
+      effectiveDepthM: 1.5,
+      porosity: 0.95,
+    };
+    const one = calculateStormwater({ ...base, soakaway: sk });
+    expect(one.soakawaySideM).toBe(2.8);
+    // A long storm needs more storage than the 60 min one: 3.3 m governs,
+    // whichever order the storms are entered in.
+    const storms = [
+      { durationMin: 15, rainfallMm: 25 },
+      { durationMin: 240, rainfallMm: 60 },
+    ];
+    const many = calculateStormwater({
+      ...base,
+      soakaway: { ...sk, otherStorms: storms },
+    });
+    expect(many.soakawaySideM).toBe(3.3);
+    expect(
+      calculateStormwater({
+        ...base,
+        soakaway: { ...sk, otherStorms: [...storms].reverse() },
+      }).soakawaySideM,
+    ).toBe(3.3);
+    expect(many.summary[many.summary.length - 1]).toEqual({
+      label: "Critical storm duration",
+      value: 240,
+      unit: "min",
+    });
+    // A short storm never shrinks the pit below the one the 60 min storm needs.
+    expect(
+      calculateStormwater({
+        ...base,
+        soakaway: { ...sk, otherStorms: [storms[0]] },
+      }).soakawaySideM,
+    ).toBe(2.8);
+    expect(() =>
+      calculateStormwater({
+        ...base,
+        soakaway: {
+          ...sk,
+          otherStorms: [{ durationMin: 30, rainfallMm: Number.NaN }],
+        },
+      }),
+    ).toThrow("Storm 1: Rainfall depth must be a number greater than zero.");
+  });
 });
