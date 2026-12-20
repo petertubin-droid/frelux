@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 const GuideMount = lazy(() => import("@/components/calculators/GuideMount"));
-import HowManyAnswer from "@/components/seo/HowManyAnswer";
+// The answer registry is ~34 KB of copy for every tool route. Imported
+// statically it rode in the entry chunk and pushed it over the bundle budget;
+// it sits below the page content, so it can arrive after the shell.
+const HowManyAnswer = lazy(() => import("@/components/seo/HowManyAnswer"));
 import { BuildingSizeProvider } from "@/lib/measurement/building-size-context";
 import { PriceBookProvider } from "@/lib/pricing/price-book-context";
 import { isToolRoute } from "@/config/tool-index";
@@ -866,7 +869,9 @@ export default function Layout() {
             <Suspense fallback={null}>
               <GuideMount />
             </Suspense>
-            <HowManyAnswer />
+            <Suspense fallback={null}>
+              <HowManyAnswer />
+            </Suspense>
             {shouldShowLayoutAd(location.pathname) && (
               <Suspense fallback={null}>
                 <AdSlot
