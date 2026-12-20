@@ -73,6 +73,7 @@ import {
   surfaceRunArea,
   fenceBreakdownM2,
   fenceRunProblems,
+  convertPaintInputUnit,
 } from "@/lib/estimation/multi-unit";
 import {
   getBuildingPresets,
@@ -132,6 +133,7 @@ import type {
   OpeningDimensions,
   SurfaceCondition,
   ColorCondition,
+  Unit,
 } from "@/types";
 import type { DbPaintType } from "@/types/database";
 import type {
@@ -221,13 +223,19 @@ export default function PaintCalculator({
       windows: 0,
       windowDims: defaultWindowDims,
       coats: 2,
-      paintType: "",
+      // Keep the paint: blanking it left the next Calculate with nothing to
+      // quote (the paint list only loads once, on mount).
+      paintType: input.paintType || paintTypes[0]?.id || "",
       unit: roomUnit,
       includeCeiling: false,
       wasteMargin: sharedWaste.value,
       surfaceCondition: "screeded",
       colorCondition: "same_or_light",
       includePrimer: false,
+      roomCount: 1,
+      buildingPresetId: "",
+      houseRooms: [],
+      surfaceRuns: undefined,
     });
     setStep(1);
     setResult(null);
@@ -659,6 +667,13 @@ export default function PaintCalculator({
         }
         return next;
       });
+      setErrors((e) => ({ ...e, [key]: "" }));
+      return;
+    }
+    if (key === "unit") {
+      // Convert what the visitor typed; switching used to relabel it, so a
+      // 4 m room became a 4 ft room and was quoted about a tenth of the paint.
+      setInput((prev) => convertPaintInputUnit(prev, value as Unit));
       setErrors((e) => ({ ...e, [key]: "" }));
       return;
     }
@@ -1761,6 +1776,7 @@ function Step2({
             <Toggle
               checked={input.includeCeiling}
               onChange={(v) => update("includeCeiling", v)}
+              label="Include ceiling"
             />
             <div>
               <p className="text-sm font-semibold text-card-foreground">
@@ -1850,6 +1866,7 @@ function Step2({
             <Toggle
               checked={input.includeCeiling}
               onChange={(v) => update("includeCeiling", v)}
+              label="Include ceilings"
             />
             <div>
               <p className="text-sm font-semibold text-card-foreground">
@@ -2689,6 +2706,7 @@ function Step3({
         <Toggle
           checked={input.includePrimer ?? false}
           onChange={(v) => update("includePrimer", v)}
+          label="Include primer / sealer"
         />
         <div>
           <p className="text-sm font-semibold text-card-foreground">
@@ -3211,9 +3229,12 @@ function Stat({
 function Toggle({
   checked,
   onChange,
+  label,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
+  /** Accessible name: the switch had none, so it read as an unnamed switch. */
+  label: string;
 }) {
   return (
     // Plain <button>, not shadcn's <Button variant="ghost">, whose hover
@@ -3228,6 +3249,7 @@ function Toggle({
         (checked ? "bg-accent-green" : "bg-muted")
       }
       aria-checked={checked}
+      aria-label={label}
     >
       <span
         className={

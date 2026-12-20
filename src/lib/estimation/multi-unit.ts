@@ -599,6 +599,10 @@ export function expandLegacyInputs(input: CalculatorInput): CalculatorInput[] {
           projectType: "house",
           length: row.length,
           width: row.width,
+          // A room's own height wins over the house height, as it does on
+          // the engine path; it used to be ignored here.
+          wallHeight:
+            row.height && row.height > 0 ? row.height : input.wallHeight,
           doors: row.doors,
           windows: row.windows,
         });
@@ -1014,4 +1018,50 @@ function metersToUnitInverse(value: number, unit: Unit): number {
     default:
       return value;
   }
+}
+
+/**
+ * Switch a paint project to another length unit. Every length the visitor
+ * typed (room, house rows, wall runs, fence gates, openings and pillars) is
+ * converted, not relabelled: a 4 m room becomes 13.123 ft, never 4 ft. Door
+ * and window sizes in `doorDims`/`windowDims` are always metres and stay put.
+ */
+export function convertPaintInputUnit(
+  input: CalculatorInput,
+  unit: Unit,
+): CalculatorInput {
+  if (input.unit === unit) return input;
+  const from = input.unit;
+  const conv = (v: number | undefined): number | undefined => {
+    if (v === undefined || v === null || !Number.isFinite(v)) return v;
+    const m = metersToUnitInverse(v, from);
+    const out = m / metersToUnitInverse(1, unit);
+    return Math.round(out * 1000) / 1000;
+  };
+  const num = (v: number) => conv(v) as number;
+  return {
+    ...input,
+    unit,
+    length: num(input.length),
+    width: num(input.width),
+    wallHeight: num(input.wallHeight),
+    houseRooms: input.houseRooms?.map((r) => ({
+      ...r,
+      length: num(r.length),
+      width: num(r.width),
+      height: conv(r.height),
+    })),
+    surfaceRuns: input.surfaceRuns?.map((r) => ({
+      ...r,
+      length: num(r.length),
+      height: num(r.height),
+      gateWidth: conv(r.gateWidth),
+      gateHeight: conv(r.gateHeight),
+      openingWidth: conv(r.openingWidth),
+      openingHeight: conv(r.openingHeight),
+      pillarSize: conv(r.pillarSize),
+      pillarHeight: conv(r.pillarHeight),
+      wallThickness: conv(r.wallThickness),
+    })),
+  };
 }
