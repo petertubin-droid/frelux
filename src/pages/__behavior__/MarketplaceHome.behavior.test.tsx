@@ -128,12 +128,9 @@ describe("Marketplace: jobs", () => {
     expect(screen.getByText(/Post a Job/)).toBeTruthy();
   });
 
-  // KNOWN BUG: Load More asks for offset 0 again. onLoadMore sets the offset
-  // state and calls loadJobs in the same tick, so loadJobs still reads the old
-  // offset from its ref and refetches the first page; on a live market the
-  // visitor sees the first 12 jobs twice. `it.fails` keeps the suite green and
-  // turns red once the bug is fixed: then change it back to `it`.
-  it.fails("loads the next jobs after the ones already shown", async () => {
+  // Load More used to refetch the first page (offset 0), so visitors saw the
+  // same jobs twice. It must ask for the jobs after the ones already shown.
+  it("loads the next jobs after the ones already shown", async () => {
     fetchListings
       .mockResolvedValueOnce({ listings: [job("j1", "Paint a duplex")], total: 2 })
       .mockResolvedValue({ listings: [job("j2", "Tile a kitchen")], total: 2 });
