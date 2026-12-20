@@ -196,6 +196,31 @@ export const MASS_LABELS: Record<MassUnit, string> = {
 };
 
 /**
+ * Plain decimal notation, optionally signed, with commas allowed only as
+ * thousand separators in groups of three ("1,200.5"), and an optional
+ * exponent. Hex ("0x1A") and binary ("0b11") are refused, and so is a decimal
+ * comma ("2,5"), which a bare comma strip used to read as 25: ten times out.
+ */
+const DECIMAL_TEXT =
+  /^[+-]?(?:\d{1,3}(?:,\d{3})+|\d*)(?:\.\d*)?(?:e[+-]?\d+)?$/i;
+
+/**
+ * Reads typed text as a signed decimal number, or null when it is not one.
+ * Spaces around the number are ignored.
+ */
+export function parseDecimal(input: string): number | null {
+  const text = input.trim();
+  if (!/\d/.test(text) || !DECIMAL_TEXT.test(text)) return null;
+  const value = Number(text.replace(/,/g, ""));
+  return Number.isFinite(value) ? value : null;
+}
+
+/** True when a comma in the text can only be a decimal comma, as in "2,5". */
+export function looksLikeDecimalComma(input: string): boolean {
+  return /^[+-]?\d+,\d{1,2}$|^[+-]?\d+,\d{4,}$/.test(input.trim());
+}
+
+/**
  * Reads a number the way a site measurement arrives: possibly empty, possibly
  * with a thousand separator or a stray space. Returns null rather than
  * guessing when the value is not a usable non-negative number.
@@ -207,10 +232,8 @@ export function parseMeasurement(
   if (typeof input === "number") {
     return Number.isFinite(input) && input >= 0 ? input : null;
   }
-  const cleaned = input.trim().replace(/,/g, "");
-  if (cleaned === "") return null;
-  const value = Number(cleaned);
-  if (!Number.isFinite(value) || value < 0) return null;
+  const value = parseDecimal(input);
+  if (value === null || value < 0) return null;
   return value;
 }
 
@@ -721,6 +744,10 @@ export function formatNumber(value: number | null, maxDecimals = 4): string {
   const abs = Math.abs(value);
   if (abs >= 1e12) return value.toExponential(4);
   const rounded = Number(value.toFixed(maxDecimals));
+  // A real but small answer, such as 1 mm in km (0.000001), used to round to
+  // a flat "0". Keep four significant figures instead; float noise below
+  // 1e-9 still reads as 0.
+  if (rounded === 0 && abs >= 1e-9) return Number(value.toPrecision(4)).toString();
   const text = rounded.toString();
   return text;
 }

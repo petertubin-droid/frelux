@@ -47,6 +47,8 @@ import {
   metresToFeetInches,
   paintBuckets,
   parseMeasurement,
+  parseDecimal,
+  looksLikeDecimalComma,
   plotAreaFromPreset,
   plotAreaM2,
   plotsPerAcre,
@@ -145,10 +147,10 @@ function ResultRow({
  * that is not a number says so, instead of every case reading "Enter a number".
  */
 function entryHint(raw: string): string {
-  const cleaned = raw.trim().replace(/,/g, "");
-  if (cleaned === "") return "Enter a number";
-  const value = Number(cleaned);
-  if (Number.isFinite(value) && value < 0) return "Cannot be negative";
+  if (raw.trim() === "") return "Enter a number";
+  if (looksLikeDecimalComma(raw)) return "Use a point for decimals, e.g. 2.5";
+  const value = parseDecimal(raw);
+  if (value !== null && value < 0) return "Cannot be negative";
   return "Not a number";
 }
 
@@ -1372,8 +1374,7 @@ function TemperaturePanel() {
   const { copied, copy } = useCopy();
 
   const raw = amount.trim();
-  const parsed = raw === "" ? NaN : Number(raw.replace(/[\s,]/g, ""));
-  const value = Number.isFinite(parsed) ? parsed : null;
+  const value = raw === "" ? null : parseDecimal(raw);
   const converted = value === null ? null : convertTemperature(value, from, to);
 
   const swap = () => {
