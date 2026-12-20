@@ -128,15 +128,21 @@ export function calculateRoofCovering(
   let sheets: number;
   let purchaseSheets: number;
   let slopeLength = 0;
-  const acrossSlope = input.roofType === "mono_pitch" ? We : We / 2;
+  // A hip roof's ridge runs along the longer eave (decomposeRoofPlanes), so
+  // its long slopes run along max(Le, We) and rise across min(Le, We) / 2.
+  // Gable and mono-pitch keep the ridge / high edge along the length.
+  const isHip = input.roofType === "hip";
+  const alongRidge = isHip ? Math.max(Le, We) : Le;
+  const acrossRidge = isHip ? Math.min(Le, We) : We;
+  const acrossSlope =
+    input.roofType === "mono_pitch" ? acrossRidge : acrossRidge / 2;
   if (!flat) slopeLength = acrossSlope / Math.cos(pitchRad);
 
   if (isLongSpan && !flat) {
-    const perSlope = Math.ceil(Le / LONG_SPAN_COVER_WIDTH_M);
-    const hipEnds =
-      input.roofType === "hip"
-        ? 2 * Math.ceil(We / 2 / LONG_SPAN_COVER_WIDTH_M)
-        : 0;
+    const perSlope = Math.ceil(alongRidge / LONG_SPAN_COVER_WIDTH_M);
+    const hipEnds = isHip
+      ? 2 * Math.ceil(acrossRidge / 2 / LONG_SPAN_COVER_WIDTH_M)
+      : 0;
     const slopes = input.roofType === "mono_pitch" ? 1 : 2;
     sheets = slopes * perSlope + hipEnds;
     coverage = LONG_SPAN_COVER_WIDTH_M * slopeLength;
@@ -147,7 +153,7 @@ export function calculateRoofCovering(
       quantity: purchaseSheets,
       unit: "pcs",
       category: "Roof covering",
-      basis: `${slopes} slope(s) × ceil(${round(Le)} m ÷ ${LONG_SPAN_COVER_WIDTH_M} m cover)${hipEnds ? ` + ${hipEnds} hip-end sheets` : ""} = ${sheets}, + ${waste}% waste, rounded up`,
+      basis: `${slopes} slope(s) × ceil(${round(alongRidge)} m ÷ ${LONG_SPAN_COVER_WIDTH_M} m cover)${hipEnds ? ` + ${hipEnds} hip-end sheets` : ""} = ${sheets}, + ${waste}% waste, rounded up`,
     });
     lines.push({
       key: "sheet-metres",

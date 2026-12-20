@@ -194,6 +194,40 @@ describe("roof covering engine matches Build-to-Roof", () => {
     });
   }
 
+  it("hip long-span follows the ridge on a building wider than it is long, in both engines", () => {
+    // Eaves 11 × 13 m, 30°: ridge along 13 m. 2 × ceil(13 / 0.9) + 2 × ceil(5.5 / 0.9)
+    // = 30 + 14 = 44, × 1.05 → 47 sheets, each 5.5 / cos 30° = 6.35 m.
+    const swapped = { lengthM: 10, widthM: 12, overhangM: 0.5, pitchDeg: 30 };
+    const r = calculateRoofCovering({
+      ...swapped,
+      roofType: "hip",
+      material: "long_span_aluminium",
+    });
+    const turned = calculateRoofCovering({
+      ...swapped,
+      lengthM: 12,
+      widthM: 10,
+      roofType: "hip",
+      material: "long_span_aluminium",
+    });
+    expect(r.sheets).toBe(44);
+    expect(r.purchaseSheets).toBe(47);
+    expect(r.slopeLengthM).toBeCloseTo(6.35, 2);
+    expect(turned.purchaseSheets).toBe(r.purchaseSheets);
+    expect(turned.slopeLengthM).toBe(r.slopeLengthM);
+    const b = calculateBuildToRoof(
+      b2rInput({
+        building_length: 10,
+        building_width: 12,
+        roof_overhang: 0.5,
+        roof_pitch_degrees: 30,
+        roof_type: "hip",
+        roofing_material: "long_span_aluminium" as never,
+      }),
+    );
+    expect(b2rMaterial(b, "Roofing sheets")?.final_quantity).toBe(47);
+  });
+
   it("counts long-span by 0.9 m cover widths cut to the slope", () => {
     const r = calculateRoofCovering({
       lengthM: 12,

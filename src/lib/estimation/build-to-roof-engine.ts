@@ -3035,14 +3035,19 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
   let sheetCount: number;
   let sheetCoverage: number;
   if (isLongSpan && input.roof_type !== "flat") {
+    // A hip roof's ridge runs along the longer eave (decomposeRoofPlanes):
+    // on a building wider than it is long the long slopes run along the
+    // width. Counting along the length there cut every sheet too long.
+    const isHip = input.roof_type === "hip";
+    const alongRidge = isHip ? Math.max(eaveLength, eaveWidth) : eaveLength;
+    const acrossRidge = isHip ? Math.min(eaveLength, eaveWidth) : eaveWidth;
     const acrossSlope =
-      input.roof_type === "mono_pitch" ? eaveWidth : eaveWidth / 2;
+      input.roof_type === "mono_pitch" ? acrossRidge : acrossRidge / 2;
     slopeLengthForSheets = acrossSlope / Math.cos(pitchRad);
-    const sheetsPerSlope = Math.ceil(eaveLength / LONG_SPAN_COVER_WIDTH_M);
-    const hipEndSheets =
-      input.roof_type === "hip"
-        ? 2 * Math.ceil(eaveWidth / 2 / LONG_SPAN_COVER_WIDTH_M)
-        : 0;
+    const sheetsPerSlope = Math.ceil(alongRidge / LONG_SPAN_COVER_WIDTH_M);
+    const hipEndSheets = isHip
+      ? 2 * Math.ceil(acrossRidge / 2 / LONG_SPAN_COVER_WIDTH_M)
+      : 0;
     const slopeCount = input.roof_type === "mono_pitch" ? 1 : 2;
     sheetCount = slopeCount * sheetsPerSlope + hipEndSheets;
     sheetCoverage = LONG_SPAN_COVER_WIDTH_M * slopeLengthForSheets;
