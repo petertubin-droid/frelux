@@ -7,6 +7,7 @@ import {
   calculateLiftTraffic,
   type LiftResult,
 } from "@/lib/estimation/specialist/lift-traffic-engine";
+import { SpecialistInputError } from "@/lib/estimation/specialist/types";
 import LiftGroupChart from "@/components/tools/specialist/visuals/LiftGroupChart";
 
 export const LIFT_TRAFFIC_CONFIG: SpecialistToolConfig<LiftResult> = {
@@ -95,6 +96,13 @@ export const LIFT_TRAFFIC_CONFIG: SpecialistToolConfig<LiftResult> = {
   compute: (v) => {
     const s = v.scalars;
     const loading = num(s.carLoadingPercent);
+    // The field is a percentage; the engine works in a fraction. Checking it
+    // here keeps the message in the visitor's unit: 120% used to read "Car
+    // loading must be between 0.3 and 1."
+    if (loading !== undefined && (loading < 30 || loading > 100))
+      throw new SpecialistInputError(
+        "Car loading at peak must be between 30 and 100%.",
+      );
     return calculateLiftTraffic({
       floorsAboveEntrance: req(s.floorsAboveEntrance),
       floorHeightM: req(s.floorHeightM),

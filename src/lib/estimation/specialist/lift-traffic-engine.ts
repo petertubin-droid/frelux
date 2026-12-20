@@ -76,14 +76,29 @@ export function flightTime(distanceM: number, v: number, a: number): number {
   return 2 * Math.sqrt(distanceM / a);
 }
 
+/**
+ * A count that has to be whole. Rounding it silently would analyse a
+ * different building from the one entered: 4.5 lifts became 5, so the page
+ * passed a group the visitor had not asked about.
+ */
+function requireWhole(
+  value: number | null | undefined,
+  label: string,
+  min: number,
+  max: number,
+): number {
+  const n = requireInRange(value, label, min, max);
+  if (!Number.isInteger(n))
+    throw new SpecialistInputError(`${label} must be a whole number.`);
+  return n;
+}
+
 export function calculateLiftTraffic(input: LiftInput): LiftResult {
-  const N = Math.round(
-    requireInRange(
-      input.floorsAboveEntrance,
-      "Floors above the entrance",
-      2,
-      120,
-    ),
+  const N = requireWhole(
+    input.floorsAboveEntrance,
+    "Floors above the entrance",
+    2,
+    120,
   );
   const df = requireInRange(
     input.floorHeightM,
@@ -102,10 +117,8 @@ export function calculateLiftTraffic(input: LiftInput): LiftResult {
     50,
   );
   const targetInt = requirePositive(input.targetIntervalS, "Target interval");
-  const L = Math.round(requireInRange(input.lifts, "Number of lifts", 1, 24));
-  const CC = Math.round(
-    requireInRange(input.carCapacityPersons, "Car capacity", 4, 40),
-  );
+  const L = requireWhole(input.lifts, "Number of lifts", 1, 24);
+  const CC = requireWhole(input.carCapacityPersons, "Car capacity", 4, 40);
   const v = requireInRange(input.ratedSpeedMs, "Rated speed", 0.4, 10);
   const a = requireInRange(
     input.accelerationMs2 ?? 0.8,
@@ -257,9 +270,12 @@ export function calculateLiftTraffic(input: LiftInput): LiftResult {
       liftsNeeded !== null
         ? { label: "Lifts needed", value: liftsNeeded, unit: "nr" }
         : {
-            label: `No group up to ${maxLifts} meets the targets`,
+            // Read as "0 nr" under "No group meets the targets", the card
+            // looked like an answer of zero lifts. It now states the count of
+            // group sizes tried that pass, out of how many.
+            label: "Group sizes that meet both targets",
             value: 0,
-            unit: "nr",
+            unit: `of ${maxLifts}`,
           },
     ],
   };
