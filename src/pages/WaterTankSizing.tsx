@@ -91,24 +91,28 @@ export default function WaterTankSizing() {
                   <option value="cylindrical">Cylindrical</option>
                 </select>
               </label>
-              <label className="block">
-                <span className={labelClass}>Internal length (m)</span>
-                <input
-                  type="number"
-                  className={inputClass}
-                  value={length}
-                  onChange={(e) => setLength(e.target.value)}
-                />
-              </label>
-              <label className="block">
-                <span className={labelClass}>Internal width (m)</span>
-                <input
-                  type="number"
-                  className={inputClass}
-                  value={width}
-                  onChange={(e) => setWidth(e.target.value)}
-                />
-              </label>
+              {shape === "rectangular" && (
+                <>
+                  <label className="block">
+                    <span className={labelClass}>Internal length (m)</span>
+                    <input
+                      type="number"
+                      className={inputClass}
+                      value={length}
+                      onChange={(e) => setLength(e.target.value)}
+                    />
+                  </label>
+                  <label className="block">
+                    <span className={labelClass}>Internal width (m)</span>
+                    <input
+                      type="number"
+                      className={inputClass}
+                      value={width}
+                      onChange={(e) => setWidth(e.target.value)}
+                    />
+                  </label>
+                </>
+              )}
               <label className="block">
                 <span className={labelClass}>Internal height (m)</span>
                 <input
@@ -118,15 +122,17 @@ export default function WaterTankSizing() {
                   onChange={(e) => setHeight(e.target.value)}
                 />
               </label>
-              <label className="block">
-                <span className={labelClass}>Internal diameter (m)</span>
-                <input
-                  type="number"
-                  className={inputClass}
-                  value={diameter}
-                  onChange={(e) => setDiameter(e.target.value)}
-                />
-              </label>
+              {shape === "cylindrical" && (
+                <label className="block">
+                  <span className={labelClass}>Internal diameter (m)</span>
+                  <input
+                    type="number"
+                    className={inputClass}
+                    value={diameter}
+                    onChange={(e) => setDiameter(e.target.value)}
+                  />
+                </label>
+              )}
               <label className="block">
                 <span className={labelClass}>Occupants</span>
                 <input

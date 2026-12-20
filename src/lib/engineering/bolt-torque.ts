@@ -68,6 +68,8 @@ export function stressAreaMm2(diameterMm: number, pitchMm: number): number {
 
 export function boltTorque(input: BoltTorqueInput): BoltTorqueResult {
   const { diameter_mm } = input;
+  if (!(diameter_mm > 0))
+    throw new Error("Diameter must be greater than zero.");
   const pitch_mm = input.pitch_mm ?? METRIC_COARSE_PITCH[diameter_mm];
   if (!pitch_mm)
     throw new Error(
