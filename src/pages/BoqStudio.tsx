@@ -112,6 +112,15 @@ const LABEL =
   "block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1";
 const CARD = "rounded-2xl border border-slate-200 bg-white p-5";
 
+/** Accessible name for a line's controls: its number and description. */
+function rowName(item: BoqStudioItem): string {
+  const label = [item.item_number, item.description]
+    .map((part) => (part ?? "").trim())
+    .filter(Boolean)
+    .join(" ");
+  return label || "new item";
+}
+
 export default function BoqStudio() {
   const auth = useAuth();
   const { user, loading } = auth;
@@ -1409,7 +1418,7 @@ export default function BoqStudio() {
                       </p>
                     ) : (
                       <div className="overflow-x-auto">
-                        <table className="mt-2 w-full min-w-[860px] text-sm">
+                        <table className="mt-2 w-full min-w-[960px] text-sm">
                           <thead>
                             <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
                               <th className="py-1 pr-2">Item</th>
@@ -1419,6 +1428,7 @@ export default function BoqStudio() {
                               <th className="py-1 pr-2 text-right">Qty</th>
                               <th className="py-1 pr-2 text-right">Material</th>
                               <th className="py-1 pr-2 text-right">Labour</th>
+                              <th className="py-1 pr-2 text-right">Plant</th>
                               <th className="py-1 pr-2 text-right">Amount</th>
                               <th className="py-1" />
                             </tr>
@@ -1432,6 +1442,7 @@ export default function BoqStudio() {
                                 <td className="py-1 pr-2">
                                   <input
                                     className="w-16 rounded border border-slate-200 px-1.5 py-1 text-xs"
+                                    aria-label={`Item number: ${rowName(item)}`}
                                     value={item.item_number}
                                     placeholder={t("auto")}
                                     onChange={(e) =>
@@ -1444,6 +1455,7 @@ export default function BoqStudio() {
                                 <td className="py-1 pr-2">
                                   <input
                                     className="w-full min-w-[200px] rounded border border-slate-200 px-1.5 py-1 text-sm"
+                                    aria-label={`Description: ${rowName(item)}`}
                                     value={item.description}
                                     onChange={(e) =>
                                       patchItem(section.id, item.id, {
@@ -1461,6 +1473,7 @@ export default function BoqStudio() {
                                 <td className="py-1 pr-2">
                                   <input
                                     className="w-28 rounded border border-slate-200 px-1.5 py-1 text-xs"
+                                    aria-label={`Specification: ${rowName(item)}`}
                                     value={item.specification}
                                     onChange={(e) =>
                                       patchItem(section.id, item.id, {
@@ -1472,6 +1485,7 @@ export default function BoqStudio() {
                                 <td className="py-1 pr-2">
                                   <input
                                     className="w-16 rounded border border-slate-200 px-1.5 py-1 text-xs"
+                                    aria-label={`Unit: ${rowName(item)}`}
                                     value={item.unit}
                                     onChange={(e) =>
                                       patchItem(section.id, item.id, {
@@ -1485,6 +1499,7 @@ export default function BoqStudio() {
                                     type="number"
                                     step="0.01"
                                     className="w-20 rounded border border-slate-200 px-1.5 py-1 text-right text-sm"
+                                    aria-label={`Quantity: ${rowName(item)}`}
                                     value={item.quantity}
                                     onChange={(e) =>
                                       patchItem(section.id, item.id, {
@@ -1498,6 +1513,7 @@ export default function BoqStudio() {
                                     type="number"
                                     step="0.01"
                                     className="w-24 rounded border border-slate-200 px-1.5 py-1 text-right text-sm"
+                                    aria-label={`Material rate: ${rowName(item)}`}
                                     value={item.material_rate}
                                     onChange={(e) =>
                                       patchItem(section.id, item.id, {
@@ -1511,10 +1527,25 @@ export default function BoqStudio() {
                                     type="number"
                                     step="0.01"
                                     className="w-24 rounded border border-slate-200 px-1.5 py-1 text-right text-sm"
+                                    aria-label={`Labour rate: ${rowName(item)}`}
                                     value={item.labour_rate}
                                     onChange={(e) =>
                                       patchItem(section.id, item.id, {
                                         labour_rate: Number(e.target.value),
+                                      })
+                                    }
+                                  />
+                                </td>
+                                <td className="py-1 pr-2">
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    className="w-24 rounded border border-slate-200 px-1.5 py-1 text-right text-sm"
+                                    aria-label={`Plant rate: ${rowName(item)}`}
+                                    value={item.plant_rate ?? 0}
+                                    onChange={(e) =>
+                                      patchItem(section.id, item.id, {
+                                        plant_rate: Number(e.target.value),
                                       })
                                     }
                                   />
@@ -1540,6 +1571,7 @@ export default function BoqStudio() {
                                       })
                                     }
                                     className="text-xs text-rose-600 hover:underline"
+                                    aria-label={`Remove ${rowName(item)}`}
                                   >
                                     Remove
                                   </button>

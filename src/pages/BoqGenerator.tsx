@@ -24,7 +24,11 @@ import { stageStudioImport } from "@/lib/document-studio";
 import ScreenProtection from "@/components/documents/ScreenProtection";
 import PrintPaywallModal from "@/components/documents/PrintPaywallModal";
 import { canPrintDocument } from "@/lib/documents/document-access";
-import { getActiveDisplayCurrency } from "@/lib/international/fx-display";
+import {
+  convertFromNGN,
+  getActiveDisplayCurrency,
+  isConverting,
+} from "@/lib/international/fx-display";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import {} from "@/lib/seo";
@@ -57,6 +61,7 @@ import {
   mapItemToStandardDivision,
 } from "@/lib/finance/boq-standard";
 import { boqTaxLabel } from "@/lib/estimation/boq-tax-label";
+import { standardCommercialsFromQuote } from "@/lib/estimation/boq-standard-commercials";
 import { ALL_20_MARKETS } from "@/lib/international/engine-inventory-types";
 import type {
   BoqRevision,
@@ -162,6 +167,11 @@ export default function BoqGenerator() {
   const [savedRef, setSavedRef] = useState<string | null>(null);
   /** Row id (uuid) of the saved quote, revisions reference this, not the ref string. */
   const [savedId, setSavedId] = useState<string | null>(null);
+  /** Fingerprint of the bill as last saved. Editing a saved quote keeps
+   *  its identity (reference, row id, revision trail); the next save
+   *  becomes the next revision instead of an unrelated new quote. */
+  const [savedSignature, setSavedSignature] = useState<string | null>(null);
+  const [importMsg, setImportMsg] = useState<string | null>(null);
 
   /** Start over returns the page to an empty bill. The generated document,
    *  revision trail and saved reference go with it, because a half-cleared
@@ -177,6 +187,8 @@ export default function BoqGenerator() {
     setQuoteRef(null);
     setSavedRef(null);
     setSavedId(null);
+    setSavedSignature(null);
+    setImportMsg(null);
     setSaveMsg(null);
     setRevision(1);
     setRevisions([]);
@@ -207,8 +219,16 @@ export default function BoqGenerator() {
           value:
             t.contingency_amount === null ? "" : money(t.contingency_amount),
         },
+        ...(t.volatility_amount
+          ? [
+              {
+                label: `Market volatility buffer (${t.volatility_buffer_pct}%)`,
+                value: money(t.volatility_amount),
+              },
+            ]
+          : []),
         {
-          label: "VAT",
+          label: tax.short,
           value: t.vat_amount === null ? "" : money(t.vat_amount),
         },
         { label: "Grand total", value: money(t.grand_total), strong: true },
@@ -272,19 +292,40 @@ export default function BoqGenerator() {
   const addItem = (it: BoqLineItem) => {
     setItems((prev) => [...prev, it]);
     setResult(null);
-    setSavedRef(null);
-    setSavedId(null);
-    setRestoredFrom(null);
   };
 
+  /** An estimate's total is stored in the currency it was priced in.
+   *  The quote is written in the active display currency, so a Naira
+   *  estimate is converted at the owner-configured rate; an estimate in
+   *  any other currency is refused rather than relabelled (100,000 NGN
+   *  must never become 100,000 USD). */
   const importEstimate = (est: EstimationEstimate) => {
+    const quoteCurrency = getActiveDisplayCurrency();
+    const estCurrency = (est.currency || "NGN").toUpperCase();
+    const raw = Number(est.total_material_cost) || 0;
+    let unitCost = raw;
+    if (estCurrency !== quoteCurrency) {
+      if (estCurrency === "NGN" && isConverting()) {
+        unitCost = Math.round(convertFromNGN(raw) * 100) / 100;
+        setImportMsg(
+          `${est.estimate_ref} was priced in NGN; converted to ${quoteCurrency} at your configured exchange rate.`,
+        );
+      } else {
+        setImportMsg(
+          `${est.estimate_ref} is priced in ${estCurrency} but this quote is in ${quoteCurrency}. Switch the display currency to ${estCurrency} (or set an exchange rate) before importing it.`,
+        );
+        return;
+      }
+    } else {
+      setImportMsg(null);
+    }
     addItem({
       description:
         est.project_description ||
         `${est.calculator_type} estimate ${est.estimate_ref}`,
       quantity: 1,
       unit: "job",
-      unit_cost: Number(est.total_material_cost) || 0,
+      unit_cost: unitCost,
       source_estimate_ref: est.estimate_ref,
       source_calculator_type: est.calculator_type,
     });
@@ -316,10 +357,9 @@ export default function BoqGenerator() {
       price_date: priceDate,
     });
     setResult(r);
-    setQuoteRef(`BOQ-${Date.now().toString(36).toUpperCase()}`);
-    setSavedRef(null);
-    setSavedId(null);
-    setRestoredFrom(null);
+    // A saved quote keeps its reference across edits; only an unsaved
+    // draft gets a fresh one each time it is generated.
+    if (!savedRef) setQuoteRef(`BOQ-${Date.now().toString(36).toUpperCase()}`);
     if (r.ok) track("boq_generated");
   };
 
@@ -349,6 +389,8 @@ export default function BoqGenerator() {
 
   const save = async () => {
     if (!result?.ok || !quoteRef) return;
+    if (isSavedCurrent) return;
+    const signature = billSignature;
     setSaving(true);
     const payload = {
       quote_ref: quoteRef,
@@ -363,9 +405,13 @@ export default function BoqGenerator() {
       totals: result.totals as unknown as Record<string, unknown>,
       rates_snapshot: (result.rates_snapshot ?? {}) as Record<string, unknown>,
     };
-    if (savedRef && savedId) {
+    if (savedRef) {
       const nextRev = revision + 1;
       const { error } = await updateBoqQuote(savedRef, {
+        title,
+        client_name: clientName,
+        client_contact: clientContact || null,
+        project_location: projectLocation || null,
         revision: nextRev,
         items: items as unknown as Record<string, unknown>[],
         totals: result.totals as unknown as Record<string, unknown>,
@@ -380,8 +426,12 @@ export default function BoqGenerator() {
         return;
       }
       setRevision(nextRev);
-      await snapshotRevision(savedId, nextRev);
-      await refreshRevisions(savedId);
+      setSavedSignature(signature);
+      setRestoredFrom(null);
+      if (savedId) {
+        await snapshotRevision(savedId, nextRev);
+        await refreshRevisions(savedId);
+      }
       setSaveMsg(
         `Quote updated: revision v${nextRev} saved to your BOQ history.`,
       );
@@ -393,6 +443,8 @@ export default function BoqGenerator() {
     else {
       setSavedRef(quoteRef);
       setSavedId(record?.id ?? null);
+      setSavedSignature(signature);
+      setRestoredFrom(null);
       setSaveMsg(`Quote saved to your BOQ history as revision v${revision}.`);
       if (record?.id) {
         await snapshotRevision(record.id, revision);
@@ -404,8 +456,6 @@ export default function BoqGenerator() {
   const restoreRevision = (rev: BoqRevision) => {
     setItems(rev.items as unknown as BoqLineItem[]);
     setResult(null);
-    setSavedRef(null);
-    setSavedId(null);
     setRestoredFrom(rev.version);
     setSaveMsg(
       `Restored revision v${rev.version}. Regenerate the quote, then save to create a new revision.`,
@@ -537,12 +587,7 @@ export default function BoqGenerator() {
         revision: `Rev ${revision}`,
         standard: selectedStandard,
       },
-      commercials: {
-        preliminariesPercent: 5,
-        overheadProfitPercent: 10,
-        contingencyPercent: ruleRate("contingency_rate") || 5,
-        retentionPercent: 5,
-      },
+      commercials: standardCommercialsFromQuote(result.totals!, marketCode),
       sections,
     });
 
@@ -611,16 +656,24 @@ export default function BoqGenerator() {
       prev.map((it, idx) => (idx === i ? { ...it, ...patch } : it)),
     );
     setResult(null);
-    setSavedRef(null);
   };
 
   const removeItem = (i: number) => {
     setItems((prev) => prev.filter((it, idx) => idx !== i));
     setResult(null);
-    setSavedRef(null);
   };
 
   const canGenerate = title.trim() && clientName.trim() && items.length > 0;
+  const billSignature = JSON.stringify({
+    title,
+    clientName,
+    clientContact,
+    projectLocation,
+    items,
+    totals: result?.totals ?? null,
+  });
+  const isSavedCurrent =
+    !!savedRef && !!result?.ok && savedSignature === billSignature;
 
   const ruleRate = (key: string): number | null => {
     const r = rules.find((x) => x.rule_key === key && x.is_active !== false);
@@ -776,6 +829,15 @@ export default function BoqGenerator() {
                   ))}
               </div>
             </div>
+          )}
+
+          {importMsg && (
+            <p
+              role="status"
+              className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
+            >
+              {importMsg}
+            </p>
           )}
 
           {/* ── Line items ── */}
@@ -964,14 +1026,16 @@ export default function BoqGenerator() {
                   <button
                     type="button"
                     onClick={save}
-                    disabled={saving}
+                    disabled={saving || isSavedCurrent}
                     className="rounded-lg border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted/50 disabled:opacity-50"
                   >
                     {saving
                       ? "Saving..."
-                      : savedRef
+                      : isSavedCurrent
                         ? `Saved (${savedRef}) · v${revision}`
-                        : "Save Quote"}
+                        : savedRef
+                          ? `Save as revision v${revision + 1}`
+                          : "Save Quote"}
                   </button>
                 </>
               )}
@@ -1393,6 +1457,21 @@ export default function BoqGenerator() {
           <CalculatorResetButton onReset={resetInputs} />
           <HowCalculatedSection methodologyText={methodologyText("boq")} />
         </div>
+        {printPaywall && (
+          <PrintPaywallModal
+            isOpen={printPaywall}
+            onClose={() => setPrintPaywall(false)}
+            documentId={printDocumentId}
+            documentTitle={title || "Bill of Quantities"}
+            userCurrency={getActiveDisplayCurrency()}
+            onPrintUnlocked={() => {
+              setPrintPaywall(false);
+              if (pendingPrintKind === "standard") exportStandardBoq();
+              else if (pendingPrintKind === "bank") exportBankBoq();
+              else exportPdf();
+            }}
+          />
+        )}
         <AdSlot slotKey="calculator_mid" className="mt-8" />
         <AdSlot slotKey="calculator_native" className="mt-8" />
       </Container>
