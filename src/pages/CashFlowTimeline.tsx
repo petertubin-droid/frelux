@@ -30,14 +30,19 @@ import {
 } from "@/lib/estimation/cash-flow-engine";
 import type { CashFlowTemplate, EstimationCalcRule } from "@/types/estimation";
 import AdSlot from "@/components/ui/AdSlot";
-import { formatCurrency } from "@/lib/utils";
+import { useDisplayCurrency } from "@/lib/international/currency-context";
+import { formatWithSymbol } from "@/lib/international/currency-format";
 import { useLanguage } from "@/lib/i18n";
 
-// Market-currency aware via the site-wide FX layer.
-const money = (v: number) => formatCurrency(v);
 
 export default function CashFlowTimeline() {
   const { t } = useLanguage();
+  // The total is typed in the visitor's display currency. formatCurrency()
+  // treated it as naira: it printed ₦ for every market, and with a display FX
+  // rate set it converted the typed dollars again ($1,000,000 -> about $650).
+  const { symbol: currencySymbol } = useDisplayCurrency();
+  const money = (v: number) =>
+    formatWithSymbol(v, currencySymbol, { decimals: "auto" });
 
   const { fieldsRef, resultsRef, missing, handleCalculate, reportMissing } =
     useCalculatorFeedback<HTMLDivElement>();
@@ -90,6 +95,7 @@ export default function CashFlowTimeline() {
       start_date: startDate,
       milestones: selected.milestones,
       rules,
+      formatAmount: money,
     });
     setResult(r);
     if (r.ok) track("cash_flow_scheduled");
@@ -137,7 +143,7 @@ export default function CashFlowTimeline() {
                   </select>
                 </label>
                 <label className="grid gap-1 text-sm font-medium">
-                  {t("Estimate total (your market currency)")}
+                  {t("Estimate total (your market currency)")} ({currencySymbol})
                   <input
                     id="cash-total"
                     aria-label={t("Estimate total (your market currency)")}
@@ -145,7 +151,12 @@ export default function CashFlowTimeline() {
                     min="1"
                     className="rounded-lg border border-border bg-background px-3 py-2 font-normal"
                     value={total}
-                    onChange={(e) => setTotal(e.target.value)}
+                    onChange={(e) => {
+                      // A schedule worked from the old total must not stay
+                      // on screen (or be shared) beside the new one.
+                      setTotal(e.target.value);
+                      setResult(null);
+                    }}
                     placeholder="e.g. 2500000"
                   />
                 </label>
@@ -157,7 +168,10 @@ export default function CashFlowTimeline() {
                     type="date"
                     className="rounded-lg border border-border bg-background px-3 py-2 font-normal"
                     value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
+                    onChange={(e) => {
+                      setStartDate(e.target.value);
+                      setResult(null);
+                    }}
                   />
                 </label>
                 <div className="sm:col-span-3">

@@ -58,6 +58,12 @@ export interface CashFlowInput {
    * final milestone date when omitted (the engine states the inference).
    */
   practicalCompletionDate?: string | null;
+  /**
+   * Formats an amount for the step sentences. The page passes the visitor's
+   * display currency so the breakdown matches the schedule above it; the
+   * default keeps the naira display layer for existing callers.
+   */
+  formatAmount?: (amount: number) => string;
 }
 
 export interface CashFlowPayment {
@@ -119,6 +125,7 @@ function ruleValue(
 // ─────────────────────────────────────────────
 
 export function calculateCashFlow(input: CashFlowInput): CashFlowResult {
+  const fmt = input.formatAmount ?? fmtAuto;
   const result: CashFlowResult = {
     ok: false,
     total_amount: null,
@@ -226,14 +233,14 @@ export function calculateCashFlow(input: CashFlowInput): CashFlowResult {
     });
     result.steps.push({
       label: m.label,
-      detail: `${m.percent}% × ${fmtAuto(total)} = ${fmtAuto(amount)}, due ${date} (${m.offset_months} month${m.offset_months === 1 ? "" : "s"} after start).`,
+      detail: `${m.percent}% × ${fmt(total)} = ${fmt(amount)}, due ${date} (${m.offset_months} month${m.offset_months === 1 ? "" : "s"} after start).`,
     });
   }
 
   result.scheduled_total = cumulative;
   result.steps.push({
     label: "Total",
-    detail: `${fmtAuto(cumulative)} scheduled across ${result.payments.length} milestones, matching the ${fmtAuto(total)} estimate.`,
+    detail: `${fmt(cumulative)} scheduled across ${result.payments.length} milestones, matching the ${fmt(total)} estimate.`,
   });
 
   // ── 4. Retention / DLP escalation (Commercial Pillar 4) ──
@@ -314,21 +321,21 @@ export function calculateCashFlow(input: CashFlowInput): CashFlowResult {
           if (p.retained > 0) {
             result.steps.push({
               label: `${p.label} — retention`,
-              detail: `${fmtAuto(p.retained)} withheld at ${escalated.schedule.retentionPercent}% from the ${fmtAuto(p.gross)} milestone (${p.date}); ${fmtAuto(p.net)} disbursed.`,
+              detail: `${fmt(p.retained)} withheld at ${escalated.schedule.retentionPercent}% from the ${fmt(p.gross)} milestone (${p.date}); ${fmt(p.net)} disbursed.`,
             });
           }
         }
         result.steps.push({
           label: "Retention release (PC)",
-          detail: `${fmtAuto(escalated.releases.atPc)} released at Practical Completion${escalated.releases.pcDate ? ` (${escalated.releases.pcDate})` : ""} — ${escalated.schedule.releaseAtPcPercent}% of the ${fmtAuto(escalated.withheldTotal)} withheld.`,
+          detail: `${fmt(escalated.releases.atPc)} released at Practical Completion${escalated.releases.pcDate ? ` (${escalated.releases.pcDate})` : ""} — ${escalated.schedule.releaseAtPcPercent}% of the ${fmt(escalated.withheldTotal)} withheld.`,
         });
         result.steps.push({
           label: "Retention release (DLP)",
-          detail: `${fmtAuto(escalated.releases.atDlp)} released after the ${escalated.schedule.dlpMonths}-month Defects Liability Period${escalated.releases.dlpEndDate ? ` (ends ${escalated.releases.dlpEndDate})` : ""}.`,
+          detail: `${fmt(escalated.releases.atDlp)} released after the ${escalated.schedule.dlpMonths}-month Defects Liability Period${escalated.releases.dlpEndDate ? ` (ends ${escalated.releases.dlpEndDate})` : ""}.`,
         });
         result.steps.push({
           label: "Retention ledger",
-          detail: `Net disbursements ${fmtAuto(escalated.netTotal)} + releases ${fmtAuto(escalated.releasedTotal)} = ${fmtAuto(roundTo(escalated.netTotal + escalated.releasedTotal, decimals))}: the curve reconciles to the estimate to the kobo.`,
+          detail: `Net disbursements ${fmt(escalated.netTotal)} + releases ${fmt(escalated.releasedTotal)} = ${fmt(roundTo(escalated.netTotal + escalated.releasedTotal, decimals))}: the curve reconciles to the estimate to the kobo.`,
         });
       }
       result.net_total = roundTo(escalated.netTotal, decimals);
