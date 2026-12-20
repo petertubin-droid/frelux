@@ -99,6 +99,7 @@ import { hideAdContainers, purgeInjectedAdTags } from "@/lib/ad-entitlement";
 import { useLanguage } from "@/lib/i18n";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { lazyWithRetry } from "@/lib/lazy-retry";
+import { installRoutePrefetch } from "@/lib/perf/route-preload";
 
 // Lazy-loaded below-the-fold components, not visible on first paint
 const SupportChatWidget = lazyWithRetry(
@@ -158,6 +159,14 @@ export default function Layout() {
   const location = useLocation();
   const { open: cmdOpen, setOpen: setCmdOpen } = useCommandPalette();
   const { bottomNavEnabled, liveChatEnabled } = useWidgetSettings();
+
+  // Start a page's download when the visitor aims at its link, so selecting a
+  // screen does not wait on the network. Every route is a lazy chunk, so this
+  // is the part of the wait that can be removed before the click.
+  useEffect(() => {
+    if (import.meta.env.MODE === "test") return;
+    return installRoutePrefetch();
+  }, []);
 
   // One shared behavior for forward-step controls across calculators and tools.
   // Capture clicks from the main content only, then scroll after React has
