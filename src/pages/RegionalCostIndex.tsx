@@ -31,16 +31,19 @@ import {
 import type { RegionalCostIndex, EstimationCalcRule } from "@/types/estimation";
 import AdSlot from "@/components/ui/AdSlot";
 import { useDisplayCurrency } from "@/lib/international/currency-context";
-import { formatCurrency } from "@/lib/utils";
+import { formatWithSymbol } from "@/lib/international/currency-format";
 import { useLanguage } from "@/lib/i18n";
-
-const money = (v: number) => formatCurrency(v);
 
 const CATEGORIES = ["general", "labour", "materials"];
 
 export default function RegionalCostIndex() {
   const { t } = useLanguage();
   const { symbol: currencySymbol } = useDisplayCurrency();
+  // The visitor types the base cost in their display currency, so the result
+  // is printed in that currency as typed: formatCurrency() would read it as
+  // naira and either print ₦ or convert the visitor's own figure again.
+  const money = (v: number) =>
+    formatWithSymbol(v, currencySymbol, { decimals: "auto" });
 
   const [indices, setIndices] = useState<RegionalCostIndex[]>([]);
   const [rules, setRules] = useState<EstimationCalcRule[]>([]);
@@ -51,6 +54,10 @@ export default function RegionalCostIndex() {
   const [state, setState] = useState("");
   const [category, setCategory] = useState("general");
   const [result, setResult] = useState<RegionalCostResult | null>(null);
+  // The base cost the shown result was worked out from: the result is
+  // cleared whenever an input changes, so the figures on screen always
+  // belong to the inputs on screen.
+  const [appliedBase, setAppliedBase] = useState(0);
 
   useEffect(() => {
     fetchRegionalCostIndices().then(({ data, error }) => {
@@ -63,6 +70,16 @@ export default function RegionalCostIndex() {
   const countries = countriesWithIndices(indices);
   const showCountrySelect =
     countries.length > 1 || (countries[0] && countries[0] !== "NG");
+  // When the configured markets do not include the default (NG), the select
+  // would show the first market while the page still filtered on NG, leaving
+  // an empty state list. Follow the first configured market instead.
+  useEffect(() => {
+    if (countries.length > 0 && !countries.includes(country)) {
+      setCountry(countries[0]);
+      setState("");
+      setResult(null);
+    }
+  }, [countries, country]);
   const states = statesWithIndices(
     indices.filter((i) => (i.country ?? "NG").toUpperCase() === country),
   );
@@ -77,6 +94,7 @@ export default function RegionalCostIndex() {
       rules,
     });
     setResult(r);
+    setAppliedBase(Number(baseCost));
     if (r.ok) track("regional_cost_adjusted");
   };
 
@@ -105,6 +123,7 @@ export default function RegionalCostIndex() {
                     onChange={(e) => {
                       setCountry(e.target.value);
                       setState("");
+                      setResult(null);
                     }}
                   >
                     {countries.map((c) => (
@@ -123,7 +142,10 @@ export default function RegionalCostIndex() {
                   step="any"
                   className="rounded-lg border border-border bg-background px-3 py-2 font-normal"
                   value={baseCost}
-                  onChange={(e) => setBaseCost(e.target.value)}
+                  onChange={(e) => {
+                    setBaseCost(e.target.value);
+                    setResult(null);
+                  }}
                   placeholder="e.g. from an estimate result"
                 />
               </label>
@@ -132,7 +154,10 @@ export default function RegionalCostIndex() {
                 <select
                   className="rounded-lg border border-border bg-background px-3 py-2 font-normal"
                   value={state}
-                  onChange={(e) => setState(e.target.value)}
+                  onChange={(e) => {
+                    setState(e.target.value);
+                    setResult(null);
+                  }}
                 >
                   <option value="">{t("Select state / region")}</option>
                   {states.map((sv) => (
@@ -147,7 +172,10 @@ export default function RegionalCostIndex() {
                 <select
                   className="rounded-lg border border-border bg-background px-3 py-2 font-normal"
                   value={category}
-                  onChange={(e) => setCategory(e.target.value)}
+                  onChange={(e) => {
+                    setCategory(e.target.value);
+                    setResult(null);
+                  }}
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -190,7 +218,7 @@ export default function RegionalCostIndex() {
                 ))}
                 <div className="rounded-lg border border-border p-4 dark:border-white/5">
                   <p className="text-sm text-muted-foreground">
-                    {money(Number(baseCost))} × factor{" "}
+                    {money(appliedBase)} × factor{" "}
                     {result.applied_factor!.toFixed(2)} (
                     {result.applied_source === "state_category"
                       ? "state + category index"
@@ -238,6 +266,9 @@ export default function RegionalCostIndex() {
                 <table className="w-full text-sm">
                   <thead className="bg-muted/50 text-left">
                     <tr>
+                      {showCountrySelect && (
+                        <th className="p-3">{t("Country")}</th>
+                      )}
                       <th className="p-3">{t("State")}</th>
                       <th className="p-3">{t("Category")}</th>
                       <th className="p-3">{t("Factor")}</th>
@@ -253,6 +284,11 @@ export default function RegionalCostIndex() {
                           key={i.id}
                           className="border-t border-border dark:border-white/5"
                         >
+                          {showCountrySelect && (
+                            <td className="p-3">
+                              {(i.country ?? "NG").toUpperCase()}
+                            </td>
+                          )}
                           <td className="p-3 font-medium">{i.state}</td>
                           <td className="p-3">{i.category}</td>
                           <td className="p-3 font-mono">
@@ -278,7 +314,7 @@ export default function RegionalCostIndex() {
               estimate={{
                 kind: "Regional Cost Adjustment",
                 summaryLines: [
-                  { label: "Base cost", value: money(Number(baseCost) || 0) },
+                  { label: "Base cost", value: money(appliedBase) },
                   {
                     label: "Location",
                     value: state ? state + ", " + country : country,
