@@ -3,6 +3,7 @@ import {
   optionalNumber,
   parseList,
   requireInRange,
+  requireNonNegative,
   requirePositive,
   round,
   type DesignCheck,
@@ -106,7 +107,7 @@ export function calculateStormwater(input: StormwaterInput): StormwaterResult {
       "Enter the design rainfall intensity from your local rainfall data. There is no safe global default.",
     );
   const intensity = input.rainfallIntensityMmHr;
-  const gradientOneIn = requirePositive(input.gradientOneIn, "Pipe gradient");
+  const gradientOneIn = requirePositive(input.gradientOneIn, "Pipe gradient, 1 in");
   const n = requireInRange(input.manningN, "Manning n", 0.008, 0.03);
   const run = requirePositive(input.pipeRunM, "Pipe run length");
   const bores = parseList(
@@ -127,9 +128,12 @@ export function calculateStormwater(input: StormwaterInput): StormwaterResult {
   );
   const trenchD = requirePositive(
     optionalNumber(input.trenchDepthM, 0.9),
-    "Trench depth",
+    "Average trench depth",
   );
-  const bedMm = optionalNumber(input.beddingDepthMm, 100);
+  const bedMm = requireNonNegative(
+    optionalNumber(input.beddingDepthMm, 100),
+    "Bed and surround",
+  );
   const stock = requirePositive(
     optionalNumber(input.pipeStockLengthM, 6),
     "Pipe stock length",
@@ -257,10 +261,13 @@ export function calculateStormwater(input: StormwaterInput): StormwaterResult {
     const s = input.soakaway;
     const f = requirePositive(s.infiltrationRateMs, "Infiltration rate");
     const durMin = requirePositive(s.stormDurationMin, "Storm duration");
-    const rainMm = requirePositive(s.stormRainfallMm, "Storm rainfall depth");
+    const rainMm = requirePositive(
+      s.stormRainfallMm,
+      "Rainfall depth for that storm",
+    );
     const depth = requirePositive(
       s.effectiveDepthM,
-      "Soakaway effective depth",
+      "Effective depth below inlet",
     );
     const porosity = requireInRange(s.porosity, "Fill porosity", 0.05, 1);
     if (f < 1e-6)
