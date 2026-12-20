@@ -200,6 +200,56 @@ const ENGINES: { id: Engine; label: string; subtitle: string }[] = [
 const INPUT_CLASS =
   "mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 
+/** The figures the page opens on, and the ones Start over returns to. */
+const OPENING_VALUES: Record<string, string> = {
+  length: "10",
+  height: "3",
+  count: "1",
+  waste: "5",
+  leaves: "",
+  area: "100",
+  thickness: "12",
+  // Insulation keeps its own thickness and layer count: "thickness" is the
+  // 12 mm plaster coat, and sharing it opened insulation at 12 mm.
+  insulationThickness: "100",
+  layers: "1",
+  paverLength: "200",
+  paverWidth: "100",
+  beddingDepth: "30",
+  // Drainage keeps its own bedding fields: "beddingDepth" and "waste" are the
+  // paving page's 30 mm sand bed and 5% cutting allowance, and sharing them
+  // let the drainage page hold 30 mm while its engine used 100 mm.
+  pipeBeddingDepth: "100",
+  pipeBeddingWaste: "10",
+  subbaseDepth: "150",
+  spacing: "600",
+  runLength: "20",
+  diameter: "110",
+  fall: "10",
+  trenchWidth: "0.45",
+  trenchDepth: "0.75",
+  elementLength: "10",
+  elementWidth: "8",
+  elementDepth: "0.2",
+  scaffoldLength: "12",
+  scaffoldHeight: "6",
+  // Formwork keeps its own allowance: "waste" is the masonry and paving
+  // cutting allowance, and the admin formwork default used to land there
+  // while the formwork takeoff ignored it and always used 10 %.
+  formworkWaste: "10",
+  formworkReuseCycles: "1",
+  occupants: "4",
+  dailyFlow: "120",
+  retentionDays: "2",
+  storageDays: "0",
+  freeboard: "20",
+  soilLoading: "",
+  soakawayDepth: "2",
+  packCoverage: "5",
+  bulking: "1.35",
+  skipCapacity: "6",
+};
+
 export default function StandaloneTakeoffPage({
   initialEngine = "masonry",
 }: {
@@ -212,6 +262,17 @@ export default function StandaloneTakeoffPage({
     setBuildingNotes([]);
     setPlasterFaces(2);
     setBridgeProvenance("");
+    // Start over is a new job: the typed figures, openings and board/surface
+    // choices go back to the opening values (admin defaults re-apply below),
+    // instead of silently carrying into the next takeoff.
+    editedTakeoffFields.current.clear();
+    setValues({ ...OPENING_VALUES });
+    setManualOpenings([]);
+    setBoardSides(2);
+    setBoardLayers(1);
+    setInsulationSurface("wall");
+    setUnitId("");
+    setResetCount((count) => count + 1);
   };
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -259,50 +320,9 @@ export default function StandaloneTakeoffPage({
     "wall" | "roof" | "floor"
   >("wall");
   const [buildingNotes, setBuildingNotes] = useState<string[]>([]);
-  const [values, setValues] = useState<Record<string, string>>({
-    length: "10",
-    height: "3",
-    count: "1",
-    waste: "5",
-    leaves: "",
-    area: "100",
-    thickness: "12",
-    paverLength: "200",
-    paverWidth: "100",
-    beddingDepth: "30",
-    // Drainage keeps its own bedding fields: "beddingDepth" and "waste" are the
-    // paving page's 30 mm sand bed and 5% cutting allowance, and sharing them
-    // let the drainage page hold 30 mm while its engine used 100 mm.
-    pipeBeddingDepth: "100",
-    pipeBeddingWaste: "10",
-    subbaseDepth: "150",
-    spacing: "600",
-    runLength: "20",
-    diameter: "110",
-    fall: "10",
-    trenchWidth: "0.45",
-    trenchDepth: "0.75",
-    elementLength: "10",
-    elementWidth: "8",
-    elementDepth: "0.2",
-    scaffoldLength: "12",
-    scaffoldHeight: "6",
-    // Formwork keeps its own allowance: "waste" is the masonry and paving
-    // cutting allowance, and the admin formwork default used to land there
-    // while the formwork takeoff ignored it and always used 10 %.
-    formworkWaste: "10",
-    formworkReuseCycles: "1",
-    occupants: "4",
-    dailyFlow: "120",
-    retentionDays: "2",
-    storageDays: "0",
-    freeboard: "20",
-    soilLoading: "",
-    soakawayDepth: "2",
-    packCoverage: "5",
-    bulking: "1.35",
-    skipCapacity: "6",
-  });
+  const [values, setValues] = useState<Record<string, string>>(
+    () => ({ ...OPENING_VALUES }),
+  );
   // The shared takeoff page reads the same admin rules configured in
   // Admin → Estimation Config. Rules only seed untouched form defaults; they
   // never overwrite values the user has edited.
@@ -314,6 +334,7 @@ export default function StandaloneTakeoffPage({
     loadedCalculatorType,
   } = useCalcRules(calcRuleType);
   const editedTakeoffFields = useRef(new Set<string>());
+  const [resetCount, setResetCount] = useState(0);
   useEffect(() => {
     if (takeoffRulesLoading || loadedCalculatorType !== calcRuleType) return;
     const mappings =
@@ -536,11 +557,19 @@ export default function StandaloneTakeoffPage({
                   ? [
                       {
                         rules: takeoffRules,
-                        field: "thickness",
+                        field: "insulationThickness",
                         key: "default_thickness_mm",
                         fallback: 100,
                         min: 10,
                         max: 500,
+                      },
+                      {
+                        rules: takeoffRules,
+                        field: "layers",
+                        key: "default_layers",
+                        fallback: 1,
+                        min: 1,
+                        max: 10,
                       },
                       {
                         rules: takeoffRules,
@@ -602,6 +631,7 @@ export default function StandaloneTakeoffPage({
     takeoffRules,
     takeoffRulesLoading,
     loadedCalculatorType,
+    resetCount,
   ]);
   const activeDefaultRules =
     takeoffRulesLoading || loadedCalculatorType !== calcRuleType
@@ -761,7 +791,13 @@ export default function StandaloneTakeoffPage({
     editedTakeoffFields.current.add(key);
     setValues((old) => ({ ...old, [key]: value }));
   };
-  const field = (key: string, label: string, unit = "m", min = 0) => (
+  const field = (
+    key: string,
+    label: string,
+    unit = "m",
+    min = 0,
+    optional = false,
+  ) => (
     <label className="block text-sm font-medium text-foreground" key={key}>
       {label}
       <span className="ml-1 text-muted-foreground">({unit})</span>
@@ -772,7 +808,7 @@ export default function StandaloneTakeoffPage({
         step="any"
         value={values[key] ?? ""}
         onChange={(event) => update(key, event.target.value)}
-        required
+        required={!optional}
       />
     </label>
   );
@@ -963,7 +999,7 @@ export default function StandaloneTakeoffPage({
         next = calculateInsulationTakeoff({
           marketCode,
           areaM2: Math.max(0, entered - deducted),
-          thicknessMm: number("thickness", 100),
+          thicknessMm: number("insulationThickness", 100),
           layers: number("layers", 1),
           packCoverageM2: number("packCoverage", 0),
           wastePercent: number("waste", 5),
@@ -1049,7 +1085,13 @@ export default function StandaloneTakeoffPage({
           "formworkWaste",
           "formworkReuseCycles",
         ],
-        insulation: ["area", "thickness", "layers", "packCoverage", "waste"],
+        insulation: [
+          "area",
+          "insulationThickness",
+          "layers",
+          "packCoverage",
+          "waste",
+        ],
         demolition: [
           "elementLength",
           "elementWidth",
@@ -1077,7 +1119,7 @@ export default function StandaloneTakeoffPage({
         ],
         drainage: ["runLength", "diameter", "trenchWidth", "trenchDepth"],
         septic: ["occupants", "dailyFlow", "retentionDays"],
-        insulation: ["area", "thickness", "layers"],
+        insulation: ["area", "insulationThickness", "layers"],
         demolition: ["elementLength", "elementWidth", "elementDepth"],
         "temporary-works": ["elementLength", "elementWidth", "elementDepth"],
       };
@@ -1423,8 +1465,8 @@ export default function StandaloneTakeoffPage({
                 )}
                 {engine === "drywall" && (
                   <>
-                    {field("length", "Partition run length")}{" "}
-                    {field("height", "Partition height")}{" "}
+                    {field("length", "Partition run length", wallLengthUnit)}{" "}
+                    {field("height", "Partition height", wallLengthUnit)}{" "}
                     {field("count", "Number of similar runs", "walls", 1)}{" "}
                     {field("spacing", "Stud spacing", "mm", 100)}{" "}
                     {field("waste", "Board allowance", "%")}
@@ -1512,12 +1554,14 @@ export default function StandaloneTakeoffPage({
                       "Accepted soil loading rate (optional)",
                       "L/m²/day",
                       0,
+                      true,
                     )}{" "}
                     {field(
                       "soakawayDepth",
                       "Soakaway effective depth (optional)",
                       "m",
                       0,
+                      true,
                     )}
                   </>
                 )}
@@ -1556,7 +1600,7 @@ export default function StandaloneTakeoffPage({
                       </select>
                     </label>
                     {field("area", "Insulated area", areaUnit.label)}{" "}
-                    {field("thickness", "Insulation thickness", "mm")}{" "}
+                    {field("insulationThickness", "Insulation thickness", "mm")}{" "}
                     {field("layers", "Number of layers", "layers", 1)}{" "}
                     {field(
                       "packCoverage",
