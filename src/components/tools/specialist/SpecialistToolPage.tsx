@@ -479,6 +479,10 @@ export default function SpecialistToolPage<R extends SpecialistResult>({
                           <button
                             type="button"
                             onClick={() => removeRow(group.key, index)}
+                            aria-label={`${t("Remove")} ${
+                              row.label ||
+                              `${t(group.repeat!.itemLabel)} ${index + 1}`
+                            }`}
                             className="mt-2 inline-flex items-center gap-1 text-xs text-destructive"
                           >
                             <Trash2 className="h-3 w-3" /> {t("Remove")}
