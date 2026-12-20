@@ -59,6 +59,7 @@ export default function Onboarding() {
   const [states, setStates] = useState<string[]>([]);
   const [selectedState, setSelectedState] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -87,6 +88,7 @@ export default function Onboarding() {
 
   async function finish() {
     setSaving(true);
+    setSaveError("");
     if (user) {
       const updates: Record<string, unknown> = {
         onboarding_completed: true,
@@ -99,7 +101,25 @@ export default function Onboarding() {
         updates.account_type = "pro_worker";
       }
 
-      await supabase.from("profiles").update(updates).eq("id", user.id);
+      // A failed save used to be ignored and the person was routed on as if
+      // onboarding had finished. Keep them here and say what happened.
+      let failed = false;
+      try {
+        const { error } = await supabase
+          .from("profiles")
+          .update(updates)
+          .eq("id", user.id);
+        failed = Boolean(error);
+      } catch {
+        failed = true;
+      }
+      if (failed) {
+        setSaving(false);
+        setSaveError(
+          "We couldn't save your choices. Check your connection and try again.",
+        );
+        return;
+      }
     }
     setSaving(false);
 
@@ -129,6 +149,15 @@ export default function Onboarding() {
           />
         ))}
       </div>
+
+      {saveError && (
+        <div
+          role="alert"
+          className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400"
+        >
+          {saveError}
+        </div>
+      )}
 
       {/* Step 1: Account Type Selection */}
       {step === 1 && (
