@@ -410,6 +410,28 @@ describe("seismic-detailing: ACI 318-19 Ch 18", () => {
     expect(sdcFromInputs({ sds: 0.2, riskCategory: 4 })).toBe("C");
     expect(sdcFromInputs({ sds: 0.4 })).toBe("C");
     expect(sdcFromInputs({ sds: 0.55 })).toBe("D");
+    // ASCE 7-22 Table 11.6-1: Risk Category III shares the I/II column.
+    expect(sdcFromInputs({ sds: 0.2, riskCategory: 3 })).toBe("B");
+    expect(sdcFromInputs({ sds: 0.4, riskCategory: 3 })).toBe("C");
+    expect(sdcFromInputs({ sds: 0.4, riskCategory: 4 })).toBe("D");
+  });
+
+  it("special beam confines 2h even on a short span, and the intermediate column lo includes lu/6", () => {
+    const shortSpan = seismicDetailingAci(
+      "D",
+      { dbLong: 20, dbHoop: 10, h: 500, clearSpan: 3000 },
+      null,
+    );
+    // 2h = 1000 mm; the old span/4 cap gave 750 mm, short of §18.6.4.1.
+    expect(shortSpan.beamCriticalLengthMm).toBe(1000);
+    const tall = seismicDetailingAci("C", null, {
+      dbLong: 25,
+      dbHoop: 10,
+      hc: 400,
+      clearHeight: 4200,
+    });
+    // lo = max(4200/6 = 700, 400, 450) = 700 mm
+    expect(tall.columnCriticalLengthMm).toBe(700);
   });
 
   it("prescribes special moment frame detailing for SDC D", () => {
@@ -458,19 +480,27 @@ describe("seismic-detailing: ACI 318-19 Ch 18", () => {
 });
 
 describe("seismic-detailing: EN 1998-1", () => {
-  it("sizes DCM and DCH critical regions", () => {
-    const dcm = ec8CriticalRegions("DCM", 500, 400, 6000);
-    // beam: max(1500, 1.5*500=750) = 1500; column: max(1500, 400, 450) = 1500
-    expect(dcm.beamCriticalRegionLengthMm).toBe(1500);
-    expect(dcm.columnCriticalRegionLengthMm).toBe(1500);
-    const dch = ec8CriticalRegions("DCH", 500, 400, 4000);
-    // beam: max(1000, 1000) = 1000; column: max(1000, 400, 450) = 1000
-    expect(dch.beamCriticalRegionLengthMm).toBe(1000);
-    expect(dch.clause).toContain("5.5.3.2.1");
+  it("sizes DCM and DCH critical regions from the member depths and the column's clear height", () => {
+    const dcm = ec8CriticalRegions("DCM", 500, 400, 3000);
+    // beam: lcr = hw = 500; column: max(400, 3000/6 = 500, 450) = 500
+    expect(dcm.beamCriticalRegionLengthMm).toBe(500);
+    expect(dcm.columnCriticalRegionLengthMm).toBe(500);
+    expect(dcm.clause).toContain("5.4.3.1.2(1)");
+    const dch = ec8CriticalRegions("DCH", 500, 400, 3000);
+    // beam: 1.5hw = 750; column: max(600, 500, 600) = 600
+    expect(dch.beamCriticalRegionLengthMm).toBe(750);
+    expect(dch.columnCriticalRegionLengthMm).toBe(600);
+    expect(dch.clause).toContain("5.5.3.2.2(4)");
+  });
+
+  it("treats a squat column (lcl/hc < 3) as critical over its whole height", () => {
+    const r = ec8CriticalRegions("DCM", 500, 600, 1500);
+    expect(r.columnCriticalRegionLengthMm).toBe(1500);
+    expect(r.notes.join(" ")).toContain("5.4.3.2.2(5)P");
   });
 
   it("reports DCL honestly as strength-only territory", () => {
-    const dcl = ec8CriticalRegions("DCL", 500, 400, 6000);
+    const dcl = ec8CriticalRegions("DCL", 500, 400, 3000);
     expect(dcl.beamCriticalRegionLengthMm).toBeNull();
     expect(dcl.notes.join(" ")).toContain("DCL");
   });

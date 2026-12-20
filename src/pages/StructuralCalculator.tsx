@@ -1259,14 +1259,15 @@ function WindLoadCalculator() {
 function SeismicDetailingCalculator() {
   const { t } = useLanguage();
   const { market } = useMarket();
-  const [standard, setStandard] = useState<"ACI" | "EC8">(() =>
-    market.marketCode === "US" ||
-    market.marketCode === "CA" ||
-    market.marketCode === "MX" ||
-    market.marketCode === "SA"
-      ? "ACI"
-      : "EC8",
+  const aciMarket = ["US", "CA", "MX", "SA"].includes(market.marketCode);
+  const [standard, setStandard] = useState<"ACI" | "EC8">(
+    aciMarket ? "ACI" : "EC8",
   );
+  // Market detection can settle after first paint: the standard follows the
+  // market so a US visitor is not left on Eurocode 8.
+  useEffect(() => {
+    setStandard(aciMarket ? "ACI" : "EC8");
+  }, [aciMarket]);
   const [sds, setSds] = useState(0.4);
   const [riskCategory, setRiskCategory] = useState(2);
   const [beamDbLong, setBeamDbLong] = useState(20);
@@ -1280,7 +1281,7 @@ function SeismicDetailingCalculator() {
   const [dcClass, setDcClass] = useState<Ec8DuctilityClass>("DCM");
   const [ec8BeamH, setEc8BeamH] = useState(500);
   const [ec8ColH, setEc8ColH] = useState(400);
-  const [ec8Span, setEc8Span] = useState(6000);
+  const [ec8ColClear, setEc8ColClear] = useState(3000);
   const [result, setResult] = useState<{
     title: string;
     rows: Array<{ label: string; value: string }>;
@@ -1355,7 +1356,7 @@ function SeismicDetailingCalculator() {
           formulas: [],
         });
       } else {
-        const r = ec8CriticalRegions(dcClass, ec8BeamH, ec8ColH, ec8Span);
+        const r = ec8CriticalRegions(dcClass, ec8BeamH, ec8ColH, ec8ColClear);
         setResult({
           title: `EN 1998-1 · ${dcClass}`,
           rows: [
@@ -1397,10 +1398,18 @@ function SeismicDetailingCalculator() {
     dcClass,
     ec8BeamH,
     ec8ColH,
-    ec8Span,
+    ec8ColClear,
   ]);
 
-  if (!result) calculate();
+  // Show the opening example once, and again after the market changes the
+  // standard. Calling this during render looped forever when the inputs
+  // were invalid, because the error path cleared the result it checked.
+  const shownOnce = useRef<string | null>(null);
+  useEffect(() => {
+    if (shownOnce.current === standard) return;
+    shownOnce.current = standard;
+    calculate();
+  }, [standard, calculate]);
 
   return (
     <div className="space-y-6">
@@ -1421,7 +1430,7 @@ function SeismicDetailingCalculator() {
                 label="Mapped S_DS (g)"
                 value={sds}
                 onChange={(n) => setSds(n)}
-                step="{0.05}"
+                step="0.05"
               />
               <SelectInput
                 label="Risk category"
@@ -1438,49 +1447,49 @@ function SeismicDetailingCalculator() {
                 label="Beam long. bar dia (mm)"
                 value={beamDbLong}
                 onChange={(n) => setBeamDbLong(n)}
-                step="{2}"
+                step="2"
               />
               <NumInput
                 label="Beam hoop dia (mm)"
                 value={beamDbHoop}
                 onChange={(n) => setBeamDbHoop(n)}
-                step="{2}"
+                step="2"
               />
               <NumInput
                 label="Beam depth h (mm)"
                 value={beamH}
                 onChange={(n) => setBeamH(n)}
-                step="{50}"
+                step="50"
               />
               <NumInput
                 label="Beam clear span (mm)"
                 value={beamSpan}
                 onChange={(n) => setBeamSpan(n)}
-                step="{100}"
+                step="100"
               />
               <NumInput
                 label="Column long. bar dia (mm)"
                 value={colDbLong}
                 onChange={(n) => setColDbLong(n)}
-                step="{2}"
+                step="2"
               />
               <NumInput
                 label="Column hoop dia (mm)"
                 value={colDbHoop}
                 onChange={(n) => setColDbHoop(n)}
-                step="{2}"
+                step="2"
               />
               <NumInput
                 label="Column depth hc (mm)"
                 value={colHc}
                 onChange={(n) => setColHc(n)}
-                step="{50}"
+                step="50"
               />
               <NumInput
                 label="Column clear height (mm)"
                 value={colHeight}
                 onChange={(n) => setColHeight(n)}
-                step="{100}"
+                step="100"
               />
             </>
           ) : (
@@ -1499,19 +1508,19 @@ function SeismicDetailingCalculator() {
                 label="Beam depth hb (mm)"
                 value={ec8BeamH}
                 onChange={(n) => setEc8BeamH(n)}
-                step="{50}"
+                step="50"
               />
               <NumInput
                 label="Column depth hc (mm)"
                 value={ec8ColH}
                 onChange={(n) => setEc8ColH(n)}
-                step="{50}"
+                step="50"
               />
               <NumInput
-                label="Clear span lcl (mm)"
-                value={ec8Span}
-                onChange={(n) => setEc8Span(n)}
-                step="{100}"
+                label="Column clear height lcl (mm)"
+                value={ec8ColClear}
+                onChange={(n) => setEc8ColClear(n)}
+                step="100"
               />
             </>
           )}

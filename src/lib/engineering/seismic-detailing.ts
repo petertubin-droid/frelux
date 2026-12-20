@@ -72,10 +72,11 @@ export function sdcFromInputs(params: {
 }): SeismicDesignCategory {
   const sds = params.sds ?? 0;
   const rc = params.riskCategory ?? 2;
-  // ASCE 7-22 §11.6 Table: SDC by S_DS and risk category
+  // ASCE 7-22 Table 11.6-1: Risk Categories I, II and III share a column;
+  // only Risk Category IV moves up a category.
   if (sds < 0.167) return "A";
-  if (sds < 0.33) return rc <= 2 ? "B" : "C";
-  if (sds < 0.5) return rc <= 2 ? "C" : "D";
+  if (sds < 0.33) return rc <= 3 ? "B" : "C";
+  if (sds < 0.5) return rc <= 3 ? "C" : "D";
   return "D"; // 0.50+ -> D (E/F additionally require S1 checks beyond scope)
 }
 
@@ -120,7 +121,11 @@ export function seismicDetailingAci(
         // §18.6.4.3: hoops within lc = 2h from each face, spacing <= the
         // smallest of ho/4, 6db, 152 mm (ho taken as the beam depth h).
         beamSpacing = Math.min(beam.h / 4, 6 * beam.dbLong, 152);
-        beamLength = Math.min(2 * beam.h, beam.clearSpan / 4);
+        // lc = 2h from each column face. Capping it at clearSpan / 4 cut
+        // the confined length short of the code on spans under 8h; on
+        // spans under 4h the two zones meet and the whole beam is confined.
+        beamLength =
+          beam.clearSpan > 0 ? Math.min(2 * beam.h, beam.clearSpan / 2) : 2 * beam.h;
         beamClause =
           "ACI 318-19 §18.6.4.3 (special moment frame beam, critical region 2h)";
         break;
@@ -154,7 +159,13 @@ export function seismicDetailingAci(
           column.hc / 2,
           300,
         );
-        colLength = Math.max(column.hc, 450);
+        // §18.4.3.3: lo is the largest of the clear height / 6, the largest
+        // cross-section dimension and 450 mm.
+        colLength = Math.max(
+          column.hc,
+          450,
+          Math.floor(column.clearHeight / 6),
+        );
         colClause = "ACI 318-19 §18.4.3.3 (intermediate moment frame column)";
         break;
       case "special":
@@ -222,19 +233,19 @@ export interface Ec8DetailingResult {
 }
 
 /**
- * EC8 critical-region lengths.
- * §5.4.3.2.1(4) DCM beam: lcr = max(lcl/4, 1.5hb)? EN 1998-1:2004 5.4.3.2.1(4):
- * critical regions length lcr = max(lcl/4, 1.5hb) for DCM? The DCM value is
- * max(lcl/4, hb); DCH §5.5.3.2.1(3): max(lcl/4, 2hb). Columns §5.4.3.2.2(11):
- * max(lcl/4, hc, 450mm) DCM/DCH.
+ * EC8 critical-region lengths (EN 1998-1:2004).
+ * Beams: lcr = hw (DCM, §5.4.3.1.2(1)); lcr = 1.5·hw (DCH, §5.5.3.1.3(1)).
+ * Columns: lcr = max(hc, lcl/6, 450 mm) (DCM, §5.4.3.2.2(4), eq. 5.14);
+ * lcr = max(1.5·hc, lcl/6, 600 mm) (DCH, §5.5.3.2.2(4), eq. 5.30), where lcl
+ * is the column's own clear length. If lcl/hc < 3 the whole column is a
+ * critical region (§5.4.3.2.2(5)P).
  */
 export function ec8CriticalRegions(
   ductilityClass: Ec8DuctilityClass,
   beamDepthMm: number | null,
   columnDepthMm: number | null,
-  clearSpanMm: number,
+  columnClearHeightMm: number | null,
 ): Ec8DetailingResult {
-  if (!(clearSpanMm > 0)) throw new Error("Clear span must be positive (mm).");
   const notes: string[] = [];
   let beamLcr: number | null = null;
   let colLcr: number | null = null;
@@ -244,16 +255,26 @@ export function ec8CriticalRegions(
       "DCL (low ductility): EN 1998-1 permits design for strength only; no specific detailing rules in §5 (only EC2 detailing applies). Recommended only for low-seismicity sites.",
     );
   } else {
+    const dch = ductilityClass === "DCH";
     if (beamDepthMm && beamDepthMm > 0) {
-      beamLcr =
-        ductilityClass === "DCM"
-          ? Math.max(clearSpanMm / 4, 1.5 * beamDepthMm)
-          : Math.max(clearSpanMm / 4, 2 * beamDepthMm);
+      beamLcr = dch ? 1.5 * beamDepthMm : beamDepthMm;
     } else {
       notes.push("No beam depth supplied: beam critical region not evaluated.");
     }
     if (columnDepthMm && columnDepthMm > 0) {
-      colLcr = Math.max(clearSpanMm / 4, columnDepthMm, 450);
+      if (!(columnClearHeightMm && columnClearHeightMm > 0)) {
+        throw new Error("Column clear height must be positive (mm).");
+      }
+      if (columnClearHeightMm / columnDepthMm < 3) {
+        colLcr = columnClearHeightMm;
+        notes.push(
+          "Column clear height is under 3 × its depth: the whole column is a critical region (EN 1998-1 §5.4.3.2.2(5)P).",
+        );
+      } else {
+        colLcr = dch
+          ? Math.max(1.5 * columnDepthMm, columnClearHeightMm / 6, 600)
+          : Math.max(columnDepthMm, columnClearHeightMm / 6, 450);
+      }
     } else {
       notes.push(
         "No column depth supplied: column critical region not evaluated.",
@@ -267,9 +288,9 @@ export function ec8CriticalRegions(
     columnCriticalRegionLengthMm: colLcr,
     clause:
       ductilityClass === "DCM"
-        ? "EN 1998-1:2004 §5.4.3.2.1(4) (DCM beams), §5.4.3.2.2(11) (DCM columns)"
+        ? "EN 1998-1:2004 §5.4.3.1.2(1) (DCM beams), §5.4.3.2.2(4) (DCM columns)"
         : ductilityClass === "DCH"
-          ? "EN 1998-1:2004 §5.5.3.2.1(3) (DCH beams), §5.4.3.2.2(11) (DCH columns)"
+          ? "EN 1998-1:2004 §5.5.3.1.3(1) (DCH beams), §5.5.3.2.2(4) (DCH columns)"
           : "EN 1998-1:2004 §5.3 (DCL)",
     notes,
   };
