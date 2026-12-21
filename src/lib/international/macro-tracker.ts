@@ -419,15 +419,18 @@ export async function fetchMarketMacroIndicators(
  */
 export async function fetchMarketElasticityRules(
   marketCode: string,
+  options: { includeInactive?: boolean } = {},
 ): Promise<MacroElasticityRule[]> {
   try {
-    const { data, error } = await (
-      await db()
-    )
+    const query = (await db())
       .from("macro_elasticity_rules")
       .select("*")
-      .or(`market_code.eq.${marketCode.toUpperCase()},market_code.eq.*`)
-      .eq("is_active", true);
+      .or(`market_code.eq.${marketCode.toUpperCase()},market_code.eq.*`);
+    // Pricing applies active rules only. The admin screen needs disabled ones
+    // too, or a rule switched off vanishes and can never be switched back on.
+    const { data, error } = options.includeInactive
+      ? await query
+      : await query.eq("is_active", true);
 
     if (error || !data || data.length === 0) {
       return DEFAULT_ELASTICITY_RULES;
@@ -466,6 +469,8 @@ export function simulateMacroImpact(params: {
   commodity: CommodityCategory;
   simulatedSpikePct: number;
   sampleItems: { category: string; basePrice: number; name: string }[];
+  /** The market's rules; defaults to the built-in baseline rules. */
+  rules?: MacroElasticityRule[];
 }): {
   name: string;
   category: string;
@@ -497,7 +502,7 @@ export function simulateMacroImpact(params: {
       materialCategory: item.category,
       basePrice: item.basePrice,
       indicators: [mockIndicator],
-      rules: DEFAULT_ELASTICITY_RULES,
+      rules: params.rules ?? DEFAULT_ELASTICITY_RULES,
     });
     return {
       name: item.name,
