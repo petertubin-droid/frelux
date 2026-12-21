@@ -7,7 +7,7 @@
  * banner says so, because the owner asked to enable these themselves.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Check, Save } from "lucide-react";
 
 import {
@@ -70,7 +70,9 @@ export default function AdminFeatureGates() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ title: string; message: string } | null>(
+    null,
+  );
   const [unavailable, setUnavailable] = useState(false);
 
   /** The country list, flattened: the market code and the currency it quotes in. */
@@ -91,18 +93,31 @@ export default function AdminFeatureGates() {
     [],
   );
 
+  // Rows as last rendered, so a market switch can keep switches not yet saved.
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  // Only the latest market's load may land: switching NG then GH quickly must
+  // not leave Nigeria's prices showing (and saving) under "Ghana".
+  const loadSeq = useRef(0);
+
   const load = useCallback(
     async (code: string) => {
+      const seq = ++loadSeq.current;
       setLoading(true);
       setError(null);
       try {
         const result = await fetchFeatureGates();
+        if (seq !== loadSeq.current) return;
         setUnavailable(result.unavailable);
         const next: Record<string, Row> = {};
         for (const feature of GATED_FEATURES) {
           next[feature.key] = {
+            // The gate is the same in every market; only the price is per
+            // market, so a switch the admin has not saved yet survives.
             gate:
-              result.gates[feature.key] ?? DEFAULT_FEATURE_GATES[feature.key],
+              rowsRef.current[feature.key]?.gate ??
+              result.gates[feature.key] ??
+              DEFAULT_FEATURE_GATES[feature.key],
             price: priceFor(
               feature.key,
               code,
@@ -113,15 +128,21 @@ export default function AdminFeatureGates() {
         }
         setRows(next);
         if (result.unavailable) {
-          setError(
-            result.error ??
+          setError({
+            title: "Could not load",
+            message:
+              result.error ??
               "The feature gate tables are not available on this deployment yet.",
-          );
+          });
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Could not load the gates");
+        if (seq !== loadSeq.current) return;
+        setError({
+          title: "Could not load",
+          message: e instanceof Error ? e.message : "Could not load the gates",
+        });
       } finally {
-        setLoading(false);
+        if (seq === loadSeq.current) setLoading(false);
       }
     },
     [currencyFor],
@@ -153,10 +174,24 @@ export default function AdminFeatureGates() {
     try {
       const gate = await saveFeatureGate(row.gate);
       const price = await saveFeatureGatePrice(row.price);
-      setRows((current) => ({ ...current, [key]: { gate, price } }));
+      // A save that returns after the admin switched market keeps that
+      // market's price on screen; only the gate (market-free) is taken.
+      setRows((current) => ({
+        ...current,
+        [key]: {
+          gate,
+          price:
+            current[key] && current[key].price.market !== price.market
+              ? current[key].price
+              : price,
+        },
+      }));
       setSaved(key);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save the gate");
+      setError({
+        title: "Could not save",
+        message: e instanceof Error ? e.message : "Could not save the gate",
+      });
     } finally {
       setSaving(null);
     }
@@ -202,7 +237,11 @@ export default function AdminFeatureGates() {
           />
         ) : null}
         {error ? (
-          <StateMessage type="error" title="Could not load" message={error} />
+          <StateMessage
+            type="error"
+            title={error.title}
+            message={error.message}
+          />
         ) : null}
         {unavailable ? (
           <AdminCard>

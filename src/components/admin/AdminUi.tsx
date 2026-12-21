@@ -364,6 +364,10 @@ export function AdminInput({
         required={props.required}
         name={props.name}
         autoFocus={props.autoFocus}
+        // Without these a number field lost its accessible name: screen
+        // readers heard only "spin button" for every price on a card.
+        aria-label={props["aria-label"]}
+        aria-describedby={props["aria-describedby"]}
         className={classNames("h-11", className)}
         onValueChange={(next) =>
           onChange?.({
