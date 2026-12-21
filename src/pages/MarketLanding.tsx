@@ -12,10 +12,13 @@
  * dropdown) so every calculator the visitor opens next already uses the
  * right units, block sizes and standards.
  */
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useBreadcrumbJsonLd } from "@/lib/seo";
-import { getMarketBundle } from "@/lib/international/markets";
+import { useBreadcrumbJsonLd, useSeo } from "@/lib/seo";
+import { getMarketBundle, MARKET_BUNDLES } from "@/lib/international/markets";
+// Same sentence the prerendered HTML carries, so the description a crawler
+// reads and the one the hydrated page keeps cannot drift apart.
+import { marketLandingDescription } from "../../scripts/lib/market-description.mjs";
 import { useMarket } from "@/lib/international/market-context";
 import AdSlot from "@/components/ui/AdSlot";
 import Container from "@/components/ui/Container";
@@ -46,17 +49,46 @@ export default function MarketLanding() {
   const bundle = getMarketBundle(upper);
   const { marketCode, setMarket } = useMarket();
 
-  const ready = bundle !== null;
-  useBreadcrumbJsonLd([
-    { name: "Markets", path: "/global-markets" },
-    { name: bundle?.masonry.countryName ?? upper, path: `/market/${code}` },
-  ]);
+  // One URL per market: /market/NG and /market/ng are the same page, and the
+  // prerendered canonical is the lower-case form.
+  const path = `/market/${upper.toLowerCase()}`;
+  useSeo(
+    bundle
+      ? {
+          title: `Construction Calculator for ${bundle.masonry.countryName} | FRELUX SMART CALC`,
+          description: marketLandingDescription({
+            countryName: bundle.masonry.countryName,
+            blockName: bundle.masonry.defaultUnit.name,
+            cementBagKg: bundle.cementBagWeightKg,
+            currency: bundle.wallFinishing.currency,
+          }),
+          canonicalPath: path,
+        }
+      : {
+          // An unknown code is a soft 404; keep it out of the index.
+          title: "Market not available | FRELUX SMART CALC",
+          description: "FRELUX has no market profile for this code.",
+          noIndex: true,
+        },
+  );
+  useBreadcrumbJsonLd(
+    bundle
+      ? [
+          { name: "Markets", path: "/global-markets" },
+          { name: bundle.masonry.countryName, path },
+        ]
+      : [],
+  );
 
+  // Select the market once per visit to this page. It used to re-run whenever
+  // the active market changed, so picking another market in the header while
+  // reading this page was undone immediately.
+  const selectedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (ready && marketCode !== bundle!.code) {
-      void setMarket(bundle!.code);
-    }
-  }, [ready, marketCode, setMarket, bundle]);
+    if (!bundle || selectedFor.current === bundle.code) return;
+    selectedFor.current = bundle.code;
+    if (marketCode !== bundle.code) void setMarket(bundle.code);
+  }, [bundle, marketCode, setMarket]);
 
   if (!bundle) {
     return (
@@ -67,14 +99,23 @@ export default function MarketLanding() {
           <span className="font-semibold text-foreground">
             {upper || "this code"}
           </span>
-          . All 32 supported markets are listed in the tool library.
+          . All {Object.keys(MARKET_BUNDLES).length} supported markets
+          are listed on the markets page.
         </p>
-        <Link
-          to="/construction-tools"
-          className="mt-6 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-        >
-          {t("Browse all construction tools")}
-        </Link>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link
+            to="/global-markets"
+            className="inline-block rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          >
+            {t("See all markets")}
+          </Link>
+          <Link
+            to="/construction-tools"
+            className="inline-block rounded-lg border border-border px-4 py-2 text-sm font-semibold"
+          >
+            {t("Browse all construction tools")}
+          </Link>
+        </div>
       </div>
     );
   }
