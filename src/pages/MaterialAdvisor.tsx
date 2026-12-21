@@ -25,6 +25,7 @@ import { useLocation as useGeoLocation } from "@/lib/location";
 import { searchPlaces, type PlaceResult } from "@/lib/map/geocode";
 import type { MapPoint } from "@/lib/map/geo";
 import ToolShell from "@/components/tools/ToolShell";
+import { useMarket } from "@/lib/international/market-context";
 import {
   fetchEnvironmentalData,
   clearEnvironmentalCache,
@@ -41,12 +42,60 @@ import type {
 
 const SITE_ID = "climate-site";
 
+/**
+ * Markets that read weather in °F, inches and feet. Everywhere else
+ * (UK included) reads °C, millimetres and metres.
+ */
+const US_CUSTOMARY_CLIMATE_MARKETS = new Set(["US", "LR", "MM"]);
+
+const cToF = (c: number) => (c * 9) / 5 + 32;
+
+function coordinateProblem(
+  name: "Latitude" | "Longitude",
+  value: string,
+  bound: number,
+): string | null {
+  const trimmed = value.trim();
+  const range = `${-bound} to ${bound}`.replace("-", "−");
+  if (!trimmed) return `${name}: enter a valid ${name.toLowerCase()} (${range}).`;
+  if (/^-?\d+,\d+$/.test(trimmed))
+    return `${name}: use a point for decimals (${trimmed.replace(",", ".")}), not a comma.`;
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed))
+    return `${name}: "${trimmed}" is not a number. Enter a valid ${name.toLowerCase()} (${range}).`;
+  if (Math.abs(parsed) > bound)
+    return `${name}: ${trimmed} is outside ${range}. Enter a valid ${name.toLowerCase()}.`;
+  return null;
+}
+
 function parseCoordinate(value: string, bound: number): number | null {
   const trimmed = value.trim();
   if (!trimmed) return null;
   const parsed = Number(trimmed);
   if (!Number.isFinite(parsed) || Math.abs(parsed) > bound) return null;
   return parsed;
+}
+
+function frostDaysText(days: number): string {
+  // A "rare" site averages under 10 days; whole-number rounding turned
+  // 0.6 days into "1 days/yr".
+  const shown = days < 10 ? days.toFixed(1) : days.toFixed(0);
+  return `${shown} ${shown === "1.0" || shown === "1" ? "day" : "days"}/yr`;
+}
+
+/** Never leaves the page waiting: a thrown read becomes "unavailable". */
+function readEnvironment(
+  point: GeoPoint,
+  label: string,
+): Promise<EnvironmentalDataResult> {
+  return Promise.resolve()
+    .then(() => fetchEnvironmentalData(point, { label }))
+    .catch(() => ({
+      status: "unavailable" as const,
+      reason: "The climate data source did not answer.",
+      missing: ["climate_normals"],
+      sources: [],
+    }));
 }
 
 function FactorTile({
@@ -221,6 +270,9 @@ export default function MaterialAdvisor() {
   const [results, setResults] = useState<PlaceResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchTouched, setSearchTouched] = useState(false);
+  const [searchOutcome, setSearchOutcome] = useState<
+    "idle" | "none" | "error"
+  >("idle");
   const [latInput, setLatInput] = useState("");
   const [lonInput, setLonInput] = useState("");
   const [coordError, setCoordError] = useState<string | null>(null);
@@ -240,6 +292,10 @@ export default function MaterialAdvisor() {
   const fetchSeq = useRef(0);
 
   const geo = useGeoLocation();
+  const { marketCode } = useMarket();
+  const usCustomary = US_CUSTOMARY_CLIMATE_MARKETS.has(
+    String(marketCode ?? "").toUpperCase(),
+  );
 
   const choosePoint = useCallback((next: GeoPoint, nextLabel: string) => {
     setPoint(next);
@@ -248,6 +304,7 @@ export default function MaterialAdvisor() {
     setLonInput(next.lon.toFixed(4));
     setCoordError(null);
     setResults([]);
+    setSearchOutcome("idle");
     setFocus({
       lat: next.lat,
       lon: next.lon,
@@ -263,6 +320,7 @@ export default function MaterialAdvisor() {
     if (trimmed.length < 2) {
       setResults([]);
       setSearching(false);
+      setSearchOutcome("idle");
       return;
     }
     const seq = ++searchSeq.current;
@@ -270,9 +328,15 @@ export default function MaterialAdvisor() {
     const timer = window.setTimeout(async () => {
       try {
         const found = await searchPlaces(trimmed, { limit: 6 });
-        if (seq === searchSeq.current) setResults(found);
+        if (seq === searchSeq.current) {
+          setResults(found);
+          setSearchOutcome(found.length ? "idle" : "none");
+        }
       } catch {
-        if (seq === searchSeq.current) setResults([]);
+        if (seq === searchSeq.current) {
+          setResults([]);
+          setSearchOutcome("error");
+        }
       } finally {
         if (seq === searchSeq.current) setSearching(false);
       }
@@ -285,7 +349,7 @@ export default function MaterialAdvisor() {
     if (!point) return;
     const seq = ++fetchSeq.current;
     setEnvState((prev) => ({ status: "loading", result: prev.result }));
-    fetchEnvironmentalData(point, { label }).then((result) => {
+    readEnvironment(point, label).then((result) => {
       if (seq !== fetchSeq.current) return;
       setEnvState({ status: "done", result });
     });
@@ -297,7 +361,13 @@ export default function MaterialAdvisor() {
 
   // The geolocation hook reports through state; consume it once resolved.
   useEffect(() => {
-    if (geo.location?.latitude && geo.location.longitude) {
+    // 0 is a real latitude (the equator) and longitude (Greenwich), so test
+    // for numbers, not truthiness.
+    if (
+      geo.location &&
+      Number.isFinite(geo.location.latitude) &&
+      Number.isFinite(geo.location.longitude)
+    ) {
       choosePoint(
         { lat: geo.location.latitude, lon: geo.location.longitude },
         geo.location.label ??
@@ -308,12 +378,14 @@ export default function MaterialAdvisor() {
   }, [geo.location]);
 
   const applyManualCoords = () => {
+    const problems = [
+      coordinateProblem("Latitude", latInput, 90),
+      coordinateProblem("Longitude", lonInput, 180),
+    ].filter(Boolean);
     const lat = parseCoordinate(latInput, 90);
     const lon = parseCoordinate(lonInput, 180);
-    if (lat === null || lon === null) {
-      setCoordError(
-        "Enter a valid latitude (−90 to 90) and longitude (−180 to 180).",
-      );
+    if (problems.length || lat === null || lon === null) {
+      setCoordError(problems.join(" "));
       return;
     }
     choosePoint(
@@ -327,7 +399,7 @@ export default function MaterialAdvisor() {
     clearEnvironmentalCache();
     const seq = ++fetchSeq.current;
     setEnvState((prev) => ({ status: "loading", result: prev.result }));
-    fetchEnvironmentalData(point, { label }).then((result) => {
+    readEnvironment(point, label).then((result) => {
       if (seq !== fetchSeq.current) return;
       setEnvState({ status: "done", result });
     });
@@ -358,13 +430,19 @@ export default function MaterialAdvisor() {
         {
           icon: ThermometerSun,
           label: "Temperature",
-          value: `${factors.tempMeanC.toFixed(1)} °C`,
-          hint: `Mean min ${factors.tempMinC.toFixed(1)} °C · mean max ${factors.tempMaxC.toFixed(1)} °C`,
+          value: usCustomary
+            ? `${cToF(factors.tempMeanC).toFixed(1)} °F`
+            : `${factors.tempMeanC.toFixed(1)} °C`,
+          hint: usCustomary
+            ? `Mean min ${cToF(factors.tempMinC).toFixed(1)} °F · mean max ${cToF(factors.tempMaxC).toFixed(1)} °F (${factors.tempMeanC.toFixed(1)} °C mean)`
+            : `Mean min ${factors.tempMinC.toFixed(1)} °C · mean max ${factors.tempMaxC.toFixed(1)} °C`,
         },
         {
           icon: Droplets,
           label: "Rainfall",
-          value: `${factors.annualRainfallMm.toLocaleString()} mm/yr`,
+          value: usCustomary
+            ? `${(factors.annualRainfallMm / 25.4).toFixed(1)} in/yr`
+            : `${factors.annualRainfallMm.toLocaleString("en-US")} mm/yr`,
           hint: factors.highRainfall
             ? "High-rainfall site"
             : "Moderate rainfall",
@@ -389,14 +467,16 @@ export default function MaterialAdvisor() {
           value:
             factors.frostRisk === "none"
               ? "None indicated"
-              : `${factors.frostDaysPerYear.toFixed(0)} days/yr`,
+              : frostDaysText(factors.frostDaysPerYear),
           hint: `Snow exposure: ${factors.snowExposure.replace(/_/g, " ")}`,
         },
         {
           icon: MapPin,
           label: "Coastal exposure",
           value: factors.coastal.band.replace(/_/g, " "),
-          hint: `≈${factors.coastal.distanceKm} km to generalized coastline`,
+          hint: usCustomary
+            ? `≈${Math.round(factors.coastal.distanceKm / 1.609344)} mi to generalized coastline`
+            : `≈${factors.coastal.distanceKm} km to generalized coastline`,
         },
         {
           icon: ShieldCheck,
@@ -409,7 +489,9 @@ export default function MaterialAdvisor() {
           label: "Ground / drainage",
           value:
             factors.elevationM !== null
-              ? `${factors.elevationM.toFixed(0)} m`
+              ? usCustomary
+                ? `${(factors.elevationM / 0.3048).toFixed(0)} ft`
+                : `${factors.elevationM.toFixed(0)} m`
               : "Not available",
           hint:
             factors.floodProxy === "not_assessed"
@@ -489,6 +571,18 @@ export default function MaterialAdvisor() {
                     ))}
                   </ul>
                 )}
+                {!searching && searchOutcome === "none" && (
+                  <p role="status" className="mt-1 text-xs text-muted-foreground">
+                    No places match “{query.trim()}”. Try a town or city name,
+                    tap the map, or enter coordinates below.
+                  </p>
+                )}
+                {!searching && searchOutcome === "error" && (
+                  <p role="status" className="mt-1 text-xs text-destructive">
+                    Address search is not available right now. Tap the map or
+                    enter coordinates below.
+                  </p>
+                )}
               </div>
 
               <Button
@@ -531,6 +625,9 @@ export default function MaterialAdvisor() {
                   placeholder="6.4550"
                   value={latInput}
                   onChange={(event) => setLatInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") applyManualCoords();
+                  }}
                 />
               </div>
               <div>
@@ -547,6 +644,9 @@ export default function MaterialAdvisor() {
                   placeholder="3.3947"
                   value={lonInput}
                   onChange={(event) => setLonInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") applyManualCoords();
+                  }}
                 />
               </div>
               <div className="col-span-2 flex items-end sm:col-span-1">

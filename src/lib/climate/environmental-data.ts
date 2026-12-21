@@ -239,7 +239,9 @@ export async function fetchEnvironmentalData(
     (() => {
       const all = readSessionCache();
       const hit = all[key];
-      if (hit && Date.now() - hit.fetchedAt < CACHE_TTL_MS) return hit;
+      // Failures written by older builds are ignored, never replayed.
+      if (hit && hit.normals && Date.now() - hit.fetchedAt < CACHE_TTL_MS)
+        return hit;
       return undefined;
     })();
 
@@ -285,8 +287,13 @@ export async function fetchEnvironmentalData(
       period,
       missing,
     };
-    memoryCache.set(key, envelope);
-    writeSessionCache(key, envelope);
+    // Only a successful read is kept. A failed or partial climate read
+    // (outage, timeout, rate limit) used to be cached for 7 days, so the
+    // visitor kept seeing "unavailable" for that site on every visit.
+    if (normals) {
+      memoryCache.set(key, envelope);
+      writeSessionCache(key, envelope);
+    }
   }
 
   const sources: DataSourceRef[] = [];
