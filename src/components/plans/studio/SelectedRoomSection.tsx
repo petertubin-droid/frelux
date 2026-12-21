@@ -37,7 +37,8 @@ import {
   type PresetOpening,
   PRESET_WALLS,
   PRESET_WALL_LABELS,
-  addOpening,
+  placeOpening,
+  type NewOpening,
   type PresetDocument,
   type PresetRoom,
 } from "@/lib/plans/preset-document";
@@ -127,6 +128,35 @@ export function SelectedRoomSection({
   setSelectedOpeningId,
   setStatus,
 }: SelectedRoomSectionProps) {
+  /**
+   * Place a door or window on the selected room and say where it went when
+   * that is not where it was asked for. A full wall used to take it at 0 mm,
+   * on top of what was there, so the count rose and nothing new showed.
+   */
+  const placeAndReport = (opening: NewOpening, label?: string) => {
+    if (!selected) return;
+    const result = placeOpening(document, selected.id, opening, marketCode);
+    const kind = opening.category === "window" ? "window" : "door";
+    if (!result.placed) {
+      const widthMm =
+        opening.widthMm ??
+        openingDefaultsForMarket(marketCode)[opening.category].widthMm;
+      setStatus(
+        `No wall of ${selected.name} has a ${widthMm} mm gap left for another ${kind}. Remove or narrow an opening, or make the room bigger.`,
+      );
+      return;
+    }
+    commit(() => result.document, undefined, label);
+    if (result.movedWall) {
+      setStatus(
+        `The ${opening.wall} wall of ${selected.name} is full, so the ${kind} went on the ${result.placed.wall} wall.`,
+      );
+    } else if (result.slid) {
+      setStatus(
+        `That spot on the ${result.placed.wall} wall is taken, so the ${kind} went in the first gap, at ${result.placed.offsetMm} mm.`,
+      );
+    }
+  };
   return (
     <section
       data-tutorial="selected-room"
@@ -869,19 +899,12 @@ export function SelectedRoomSection({
                     key={entry.key}
                     type="button"
                     onClick={() =>
-                      commit((current) =>
-                        addOpening(
-                          current,
-                          selected.id,
-                          {
-                            category: entry.category,
-                            wall: openingWall,
-                            widthMm: entry.widthMm,
-                            heightMm: entry.heightMm,
-                          },
-                          marketCode,
-                        ),
-                      )
+                      placeAndReport({
+                        category: entry.category,
+                        wall: openingWall,
+                        widthMm: entry.widthMm,
+                        heightMm: entry.heightMm,
+                      })
                     }
                     className="rounded-full border border-border bg-background px-2 py-0.5 text-[11px] text-foreground transition hover:border-primary/60 hover:bg-primary/10"
                   >
@@ -911,43 +934,28 @@ export function SelectedRoomSection({
                     key={wall}
                     type="button"
                     onClick={() => {
-                      commit(
-                        (current) => {
-                          const room = current.rooms.find(
-                            (entry) => entry.id === selected.id,
-                          );
-                          if (!room) return current;
-                          // The width the market's own opening model
-                          // gives this type, said explicitly so the
-                          // centred offset is computed from the same
-                          // number the opening is placed at. Reading
-                          // the width back afterwards centred the
-                          // wrong opening: placing the first opening
-                          // on a room also carries its counted doors
-                          // and windows onto walls, and the counted
-                          // door was the first new one in the list.
-                          const widthMm =
-                            openingDefaultsForMarket(marketCode)[
-                              openingCategory
-                            ].widthMm;
-                          return addOpening(
-                            current,
-                            selected.id,
-                            {
-                              category: openingCategory,
-                              wall,
-                              widthMm,
-                              offsetMm: openingOffsetFor(
-                                room,
-                                wall,
-                                widthMm,
-                                "centre",
-                              ),
-                            },
-                            marketCode,
-                          );
+                      // The width the market's own opening model gives this
+                      // type, said explicitly so the centred offset is
+                      // computed from the same number the opening is placed
+                      // at. Reading the width back afterwards centred the
+                      // wrong opening: placing the first opening on a room
+                      // also carries its counted doors and windows onto
+                      // walls, and the counted door was the first new one.
+                      const widthMm =
+                        openingDefaultsForMarket(marketCode)[openingCategory]
+                          .widthMm;
+                      placeAndReport(
+                        {
+                          category: openingCategory,
+                          wall,
+                          widthMm,
+                          offsetMm: openingOffsetFor(
+                            selected,
+                            wall,
+                            widthMm,
+                            "centre",
+                          ),
                         },
-                        undefined,
                         `place a ${OPENING_CATEGORY_LABELS[openingCategory].toLowerCase()} centred on the ${wall} wall`,
                       );
                       setOpeningWall(wall);
@@ -1004,16 +1012,9 @@ export function SelectedRoomSection({
             </div>
             <button
               type="button"
-              onClick={() => {
-                commit((current) =>
-                  addOpening(
-                    current,
-                    selected.id,
-                    { category: openingCategory, wall: openingWall },
-                    marketCode,
-                  ),
-                );
-              }}
+              onClick={() =>
+                placeAndReport({ category: openingCategory, wall: openingWall })
+              }
               className="w-full rounded border border-border px-2 py-1 text-xs hover:bg-accent"
             >
               Place opening

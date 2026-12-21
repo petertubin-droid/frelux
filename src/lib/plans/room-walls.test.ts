@@ -223,7 +223,17 @@ describe("dividing a room", () => {
   });
 
   it("sends each door with the part it sits in", () => {
+    // A lounge with nothing counted, so the two windows are the only ones on
+    // the north wall: its counted window would otherwise be carried onto the
+    // north wall at 0-1200 mm, and the window asked for at 500 mm now goes
+    // in the first gap instead of on top of it.
     let doc = plan();
+    doc = {
+      ...doc,
+      rooms: doc.rooms.map((r) =>
+        r.id === "lounge" ? { ...r, doors: 0, windows: 0 } : r,
+      ),
+    };
     doc = addOpening(doc, "lounge", {
       category: "window",
       wall: "north",

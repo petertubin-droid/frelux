@@ -37,6 +37,7 @@ import {
   roomCentre,
   roomRotationDeg,
   roomOpenings,
+  countedOpenings,
   snapSigned,
   type OutlineSegment,
   type PresetDocument,
@@ -1724,6 +1725,56 @@ export function PresetCanvas({
                   </g>
                 );
               })}
+              {/* Counted but not yet placed: the doors and windows the room is
+                priced on, drawn dashed where placing the first opening will
+                put them, so typing "3 windows" shows three windows. */}
+              {countedOpenings(room, marketCode ?? preset.marketCode).map(
+                (opening) => {
+                  const line = openingLine(room, opening);
+                  const isWindow = opening.category === "window";
+                  return (
+                    <g
+                      key={opening.id}
+                      data-counted-opening={opening.id}
+                      data-category={opening.category}
+                      pointerEvents="none"
+                    >
+                      <title>{`Counted ${isWindow ? "window" : "door"} on the ${opening.wall} wall of ${room.name}, not placed yet`}</title>
+                      <line
+                        {...line}
+                        stroke="white"
+                        strokeWidth={0.14}
+                        className="dark:stroke-slate-950"
+                      />
+                      {openingMarks(room, opening).map((mark, index) =>
+                        mark.type === "line" ? (
+                          <line
+                            key={index}
+                            x1={mark.x1}
+                            y1={mark.y1}
+                            x2={mark.x2}
+                            y2={mark.y2}
+                            stroke={isWindow ? "#0284c7" : "#7c3aed"}
+                            strokeOpacity={0.75}
+                            strokeWidth={MARK_WEIGHT[mark.role] ?? 0.02}
+                            strokeDasharray="0.12 0.08"
+                          />
+                        ) : (
+                          <path
+                            key={index}
+                            d={mark.d}
+                            fill="none"
+                            stroke={isWindow ? "#0284c7" : "#7c3aed"}
+                            strokeOpacity={0.75}
+                            strokeWidth={MARK_WEIGHT[mark.role] ?? 0.02}
+                            strokeDasharray="0.12 0.08"
+                          />
+                        ),
+                      )}
+                    </g>
+                  );
+                },
+              )}
               {selected && (
                 <>
                   {RESIZE_HANDLES.map((handle) => {

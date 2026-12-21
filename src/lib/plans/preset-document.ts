@@ -2775,6 +2775,7 @@ function firstGap(
 function seedFromCounts(
   room: PresetRoom,
   defaults: ReturnType<typeof openingDefaultsForMarket>,
+  idFor: (index: number) => string = () => nextRoomId("opening"),
 ): PresetOpening[] {
   const seeded: PresetOpening[] = [];
   const walls: OpeningWall[] = ["north", "east", "south", "west"];
@@ -2836,7 +2837,7 @@ function seedFromCounts(
     // the count is not drawn rather than drawn on top of something else.
     if (offset === null) return;
     seeded.push({
-      id: nextRoomId("opening"),
+      id: idFor(seeded.length),
       category,
       label: OPENING_CATEGORY_LABELS[category],
       widthMm,
@@ -2876,9 +2877,61 @@ export function addOpening(
   opening: NewOpening,
   marketCode?: string | null,
 ): PresetDocument {
+  return placeOpening(document, roomId, opening, marketCode).document;
+}
+
+/** What placing an opening did, so the page can say so. */
+export interface OpeningPlacement {
+  document: PresetDocument;
+  /** The opening as placed, or null when no wall of the room had room for it. */
+  placed: PresetOpening | null;
+  /** True when the chosen wall was full and it went on another wall. */
+  movedWall: boolean;
+  /** True when it was slid along its wall off something already there. */
+  slid: boolean;
+}
+
+/** Whether a span overlaps any opening already on that wall. */
+function overlapsOnWall(
+  openings: PresetOpening[],
+  wall: OpeningWall,
+  offsetMm: number,
+  widthMm: number,
+): boolean {
+  return openings.some(
+    (entry) =>
+      entry.wall === wall &&
+      offsetMm < entry.offsetMm + entry.widthMm &&
+      entry.offsetMm < offsetMm + widthMm,
+  );
+}
+
+/**
+ * Place an opening and report where it went.
+ *
+ * A wall that is already full used to take the new opening at 0 mm, on top of
+ * whatever was there: the count went up but nothing new could be seen on the
+ * drawing, so a window looked as if it had not been added. Now an opening with
+ * no position goes in the first gap on its wall, then on the next wall round
+ * the room with space; one asked for at a position that is taken slides to the
+ * first gap on the same wall. When no wall can hold it the plan is unchanged
+ * and `placed` is null.
+ */
+export function placeOpening(
+  document: PresetDocument,
+  roomId: string,
+  opening: NewOpening,
+  marketCode?: string | null,
+): OpeningPlacement {
+  const unchanged: OpeningPlacement = {
+    document,
+    placed: null,
+    movedWall: false,
+    slid: false,
+  };
   const defaults = openingDefaultsForMarket(marketCode);
   const room = document.rooms.find((entry) => entry.id === roomId);
-  if (!room) return document;
+  if (!room) return unchanged;
   const size = defaults[opening.category];
   const widthMm = Math.max(300, Math.round(opening.widthMm ?? size.widthMm));
   const heightMm = Math.max(300, Math.round(opening.heightMm ?? size.heightMm));
@@ -2886,19 +2939,50 @@ export function addOpening(
     0,
     Math.round(opening.sillMm ?? DEFAULT_SILL_MM[opening.category]),
   );
-  const wallMm = wallLengthM(room, opening.wall) * 1000;
   const base =
     roomOpenings(room).length > 0
       ? roomOpenings(room)
       : seedFromCounts(room, defaults);
 
-  let offsetMm = opening.offsetMm ?? null;
-  if (offsetMm === null) {
-    offsetMm = firstGap(base, opening.wall, widthMm, wallMm) ?? 0;
+  let wall = opening.wall;
+  let movedWall = false;
+  let slid = false;
+  let offsetMm: number | null = null;
+  const lengthOf = (side: OpeningWall) => wallLengthM(room, side) * 1000;
+  if (opening.offsetMm !== undefined && opening.offsetMm !== null) {
+    const wanted = Math.round(
+      Math.min(
+        Math.max(0, opening.offsetMm),
+        Math.max(0, lengthOf(wall) - widthMm),
+      ),
+    );
+    if (
+      widthMm <= lengthOf(wall) &&
+      !overlapsOnWall(base, wall, wanted, widthMm)
+    ) {
+      offsetMm = wanted;
+    } else {
+      offsetMm = firstGap(base, wall, widthMm, lengthOf(wall));
+      slid = offsetMm !== null;
+    }
+  } else {
+    offsetMm = firstGap(base, wall, widthMm, lengthOf(wall));
+    if (offsetMm === null) {
+      const order: OpeningWall[] = ["north", "east", "south", "west"];
+      const start = order.indexOf(opening.wall);
+      for (let step = 1; step < order.length; step += 1) {
+        const candidate = order[(start + step) % order.length];
+        const gap = firstGap(base, candidate, widthMm, lengthOf(candidate));
+        if (gap !== null) {
+          wall = candidate;
+          offsetMm = gap;
+          movedWall = true;
+          break;
+        }
+      }
+    }
   }
-  offsetMm = Math.round(
-    Math.min(Math.max(0, offsetMm), Math.max(0, wallMm - widthMm)),
-  );
+  if (offsetMm === null) return unchanged;
 
   const placed: PresetOpening = {
     id: nextRoomId("opening"),
@@ -2908,7 +2992,7 @@ export function addOpening(
     heightMm,
     sillMm,
     count: 1,
-    wall: opening.wall,
+    wall,
     offsetMm,
     room: room.name,
     ...(opening.style && styleFitsCategory(opening.style, opening.category)
@@ -2919,16 +3003,56 @@ export function addOpening(
       : {}),
   };
   return {
-    ...document,
-    rooms: document.rooms.map((entry) =>
-      entry.id === roomId
-        ? withDerivedCounts({
-            ...entry,
-            openings: [...base, placed],
-          })
-        : entry,
-    ),
+    document: {
+      ...document,
+      rooms: document.rooms.map((entry) =>
+        entry.id === roomId
+          ? withDerivedCounts({
+              ...entry,
+              openings: [...base, placed],
+            })
+          : entry,
+      ),
+    },
+    placed,
+    movedWall,
+    slid,
   };
+}
+
+/**
+ * The doors and windows a room is priced on but that have not been placed:
+ * where they will land when the first opening is placed (the same layout
+ * `addOpening` carries them onto), with ids that stay the same from one
+ * drawing to the next. Empty once anything is placed.
+ *
+ * The board used to draw only placed openings, so a new room said "1 door,
+ * 1 window" and typing "Windows 3" changed the price but nothing on the
+ * drawing: the windows looked as if they had not been added.
+ */
+export function countedOpenings(
+  room: PresetRoom,
+  marketCode?: string | null,
+): PresetOpening[] {
+  if (roomOpenings(room).length > 0) return [];
+  const counted =
+    Math.max(0, Math.round(room.doors ?? 0)) +
+    Math.max(0, Math.round(room.windows ?? 0));
+  if (counted === 0) return [];
+  return seedFromCounts(
+    room,
+    openingDefaultsForMarket(marketCode),
+    (index) => `counted-${room.id}-${index}`,
+  );
+}
+
+/** What a drawing shows on a room's walls: placed openings, else the counted ones. */
+export function drawnOpenings(
+  room: PresetRoom,
+  marketCode?: string | null,
+): PresetOpening[] {
+  const placed = roomOpenings(room);
+  return placed.length > 0 ? placed : countedOpenings(room, marketCode);
 }
 
 /** Move, resize or retype a placed opening. */

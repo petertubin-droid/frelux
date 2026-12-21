@@ -310,9 +310,17 @@ describe("openings: placed on a chosen wall", () => {
       wall: "north",
     });
     const first = roomOpenings(placed.rooms.find((r) => r.id === "living")!)[0];
-    const second = addOpening(placed, "living", {
+    // Placing never stacks one opening on another any more (it goes in the
+    // first gap), so the overlap a drag or an imported file can still make is
+    // made the way a drag makes it: moving the second onto the first.
+    const added = addOpening(placed, "living", {
       category: "window",
       wall: "north",
+    });
+    const secondId = roomOpenings(
+      added.rooms.find((r) => r.id === "living")!,
+    ).slice(-1)[0].id;
+    const second = updateOpening(added, "living", secondId, {
       offsetMm: first.offsetMm,
     });
     const issues = validatePreset(second);

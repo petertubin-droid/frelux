@@ -21,7 +21,8 @@ import {
   partitionOwnSpans,
   partitionSharedSpans,
   roomCorners,
-  roomOpenings,
+  drawnOpenings,
+  openingCounts,
   roomRotationDeg,
   roomsOnFloor,
   type PresetDocument,
@@ -423,7 +424,10 @@ export function planSheet(
     const angle = roomRotationDeg(room);
     const centre = roomCentre(room);
     const group: string[] = [];
-    for (const opening of roomOpenings(room)) {
+    for (const opening of drawnOpenings(
+      room,
+      options.marketCode ?? document.marketCode,
+    )) {
       const line = openingLine(room, opening);
       group.push(
         `<line x1="${n(tx(line.x1))}" y1="${n(ty(line.y1))}" x2="${n(tx(line.x2))}" y2="${n(ty(line.y2))}" stroke="#ffffff" stroke-width="0.9"/>`,
@@ -477,14 +481,15 @@ export function planSheet(
   const floors = floorCount(document);
   const floorName =
     floors > 1 ? `Floor ${floor + 1} of ${floors}` : "Ground floor";
+  // Counted the way the engines price them: placed openings, else the
+  // room's counts. Counting only placed ones printed "0 windows" under a
+  // room priced with two.
   const doors = rooms.reduce(
-    (sum, room) =>
-      sum + roomOpenings(room).filter((o) => o.category !== "window").length,
+    (sum, room) => sum + Math.max(0, Math.round(openingCounts(room).doors)),
     0,
   );
   const windows = rooms.reduce(
-    (sum, room) =>
-      sum + roomOpenings(room).filter((o) => o.category === "window").length,
+    (sum, room) => sum + Math.max(0, Math.round(openingCounts(room).windows)),
     0,
   );
   parts.push(
