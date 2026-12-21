@@ -59,6 +59,15 @@ interface ExpenseRow {
   receipt_path: string | null;
 }
 
+/** The admin's calendar day, not UTC's: in Lagos (UTC+1) the UTC date is still
+ * yesterday between midnight and 01:00, which held a just-overdue invoice back. */
+function localToday(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 function money(amount: number, currency: string): string {
   const code = currency || "NGN";
   // Accounting figures keep their currency's minor units: rounding to whole
@@ -105,7 +114,7 @@ export default function AdminBusinessLedger() {
       const invoices = (invoiceResult.data ?? []) as InvoiceRow[];
       const payments = (paymentResult.data ?? []) as PaymentRow[];
       const expenses = (expenseResult.data ?? []) as ExpenseRow[];
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localToday();
 
       const built: PortfolioProject[] = projects.map((project) => {
         const projectInvoices: LedgerInvoice[] = invoices
@@ -154,6 +163,9 @@ export default function AdminBusinessLedger() {
 
       setRows(built);
     } catch (caught) {
+      // The error promises nothing partial is shown; a failed Refresh used to
+      // leave the previous book on screen under that message.
+      setRows([]);
       setError(
         caught instanceof Error
           ? caught.message
@@ -169,6 +181,10 @@ export default function AdminBusinessLedger() {
   }, [load]);
 
   const rollup = rollupPortfolio(rows);
+  // Rows in a currency other than their project's are left out of that
+  // project's totals. The project screen says so; this page used to drop them
+  // silently, so a USD invoice on an NGN job vanished from the book.
+  const leftOut = rows.filter((row) => row.summary.currencyMismatch);
 
   return (
     <div className="space-y-6">
@@ -226,6 +242,39 @@ export default function AdminBusinessLedger() {
             These projects are billed in more than one currency. Each one is
             totalled on its own below; nothing has been converted.
           </p>
+        </div>
+      ) : null}
+
+      {leftOut.length > 0 ? (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-amber-300/60 bg-amber-50 p-4 text-sm text-amber-900"
+        >
+          <AlertTriangle
+            className="mt-0.5 h-4 w-4 shrink-0"
+            aria-hidden="true"
+          />
+          <div>
+            <p>
+              Some records use a currency other than their project's and are
+              left out of the totals below:
+            </p>
+            <ul className="mt-1 list-disc pl-5">
+              {leftOut.map((row) => {
+                const mismatch = row.summary.currencyMismatch!;
+                const foreign = mismatch.currencies.filter(
+                  (code) => code !== (row.currency ?? "").toUpperCase(),
+                );
+                return (
+                  <li key={row.projectId}>
+                    {row.projectName}: {mismatch.ignoredRows} record
+                    {mismatch.ignoredRows === 1 ? "" : "s"} in{" "}
+                    {foreign.join(", ")}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </div>
       ) : null}
 
