@@ -30,7 +30,8 @@ export function displayScaleFactor(content: string | null | undefined): number {
 }
 
 function readViewport(): Viewport {
-  if (typeof window === "undefined") return { width: 1280, height: 800, touch: false };
+  if (typeof window === "undefined")
+    return { width: 1280, height: 800, touch: false };
   const meta =
     typeof document === "undefined"
       ? null
@@ -64,6 +65,12 @@ export interface BoardView {
   /** This screen is a phone, so the landscape control is offered. */
   canLandscape: boolean;
   landscapeForced: boolean;
+  /**
+   * The landscape workspace: the whole studio (tools, board and drawer) takes
+   * the screen side by side, so every drawer section is in view with the board.
+   */
+  workspace: boolean;
+  toggleWorkspace: () => void;
   /** The element the Fullscreen API is asked for. */
   frameRef: React.MutableRefObject<HTMLDivElement | null>;
 }
@@ -73,6 +80,7 @@ export function useBoardView(): BoardView {
   const [fullscreen, setFullscreen] = useState(false);
   const [cssFullscreen, setCssFullscreen] = useState(false);
   const [landscapeForced, setLandscapeForced] = useState(false);
+  const [workspace, setWorkspace] = useState(false);
   // A rotated phone takes the screen on its own; the reader can give it back
   // to reach the drawer, until the phone is turned upright again.
   const [rotatedDismissed, setRotatedDismissed] = useState(false);
@@ -80,7 +88,9 @@ export function useBoardView(): BoardView {
   useEffect(() => {
     if (!rotated) setRotatedDismissed(false);
   }, [rotated]);
-  const frameRef = useRef<HTMLDivElement | null>(null) as React.MutableRefObject<HTMLDivElement | null>;
+  const frameRef = useRef<HTMLDivElement | null>(
+    null,
+  ) as React.MutableRefObject<HTMLDivElement | null>;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -108,7 +118,9 @@ export function useBoardView(): BoardView {
   const toggleFullscreen = useCallback(async () => {
     const element = frameRef.current;
     const doc = typeof document === "undefined" ? null : document;
-    const canUseApi = Boolean(doc?.fullscreenEnabled && element && element.requestFullscreen);
+    const canUseApi = Boolean(
+      doc?.fullscreenEnabled && element && element.requestFullscreen,
+    );
 
     if (canUseApi && doc && element) {
       try {
@@ -131,6 +143,40 @@ export function useBoardView(): BoardView {
     });
   }, []);
 
+  const toggleWorkspace = useCallback(() => {
+    setWorkspace((current) => !current);
+  }, []);
+
+  // The workspace is a layer over the page: Escape leaves it, and the page
+  // under it must not scroll while a finger drags across the board.
+  useEffect(() => {
+    if (!workspace || typeof document === "undefined") return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      const target = event.target as HTMLElement | null;
+      // Escape inside a text box or a dialog belongs to that control.
+      // The workspace is itself a dialog, so only another dialog counts.
+      if (
+        target?.closest?.(
+          "input, textarea, select, [role='dialog']:not([data-studio-window])",
+        )
+      )
+        return;
+      setWorkspace(false);
+    };
+    const root = document.documentElement;
+    const previous = document.body.style.overflow;
+    const previousRoot = root.style.overflow;
+    document.body.style.overflow = "hidden";
+    root.style.overflow = "hidden";
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      root.style.overflow = previousRoot;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [workspace]);
+
   const toggleLandscape = useCallback(() => {
     if (rotated) {
       const showing = landscapeForced || !rotatedDismissed;
@@ -144,7 +190,12 @@ export function useBoardView(): BoardView {
 
   return {
     viewport,
-    landscape: landscapeForced || (rotated && !rotatedDismissed),
+    // The workspace already gives the board the screen beside the drawer; the
+    // board-only landscape layer would cover the drawer the visitor opened it for.
+    landscape:
+      !workspace && (landscapeForced || (rotated && !rotatedDismissed)),
+    workspace,
+    toggleWorkspace,
     canLandscape: canUseLandscape(viewport),
     fullscreen: fullscreen || cssFullscreen,
     cssFullscreen,

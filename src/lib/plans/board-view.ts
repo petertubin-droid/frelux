@@ -62,10 +62,18 @@ export interface BoardFrameInput {
    * the control existed before this and set a flag the frame ignored.
    */
   landscape?: boolean;
+  /**
+   * The landscape workspace holds the board in a column beside the drawer:
+   * the board fills that column's height instead of a fixed size.
+   */
+  workspace?: boolean;
 }
 
 /** The height the board takes when it is not fullscreen, by size and screen. */
-export function boardHeightClass(boardSize: BoardSize, viewport: Viewport): string {
+export function boardHeightClass(
+  boardSize: BoardSize,
+  viewport: Viewport,
+): string {
   if (isRotatedPhone(viewport)) return "h-[100svh] min-h-0";
   if (isPhone(viewport)) {
     return boardSize === "compact"
@@ -94,7 +102,9 @@ export function boardFrameClass({
   boardSize,
   fullscreen,
   landscape,
+  workspace,
 }: BoardFrameInput): string {
+  if (workspace && !fullscreen) return WORKSPACE_FRAME_CLASS;
   if (fullscreen) {
     return "fixed inset-0 z-50 h-[100dvh] overflow-hidden bg-white dark:bg-slate-950 p-1 sm:p-2";
   }
@@ -111,6 +121,14 @@ export function boardFrameClass({
       : boardHeightClass(boardSize, viewport);
   return `${height} ${border} ${rounded} overflow-hidden bg-white dark:bg-slate-950`;
 }
+
+/**
+ * The board inside the landscape workspace: as tall as the screen less the
+ * title bar (the window sets `--studio-board-h` for its layout), with a usable
+ * minimum on a short rotated phone.
+ */
+export const WORKSPACE_FRAME_CLASS =
+  "relative h-[var(--studio-board-h,calc(100dvh-5rem))] min-h-[240px] overflow-hidden overscroll-contain rounded-lg border border-border bg-white dark:bg-slate-950";
 
 /**
  * The landscape board's frame: above the site chrome (z-40) like the full
@@ -132,7 +150,7 @@ export function canUseLandscape(viewport: Viewport): boolean {
 export function drawerSectionClass(viewport: Viewport): string {
   return isPhone(viewport)
     ? "rounded-none border-0 bg-card p-4"
-    : "rounded-2xl border border-border bg-card p-4 shadow-sm";
+    : "rounded-xl border border-border bg-card p-4";
 }
 
 /** The tiny note a phone shows, pointing at the desktop board. */

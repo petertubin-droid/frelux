@@ -12,6 +12,7 @@ import {
   boardFrameClass,
   boardHeightClass,
   drawerSectionClass,
+  WORKSPACE_FRAME_CLASS,
   isDesktop,
   isPhone,
   isRotatedPhone,
@@ -37,26 +38,40 @@ describe("viewport classification", () => {
   });
 
   it("does not mistake a short desktop window for a rotated phone", () => {
-    expect(isRotatedPhone({ width: 1200, height: 500, touch: false })).toBe(false);
+    expect(isRotatedPhone({ width: 1200, height: 500, touch: false })).toBe(
+      false,
+    );
   });
 });
 
 describe("the board frame", () => {
   it("gives a phone no border and no rounded corner", () => {
-    const className = boardFrameClass({ viewport: phone, boardSize: "standard", fullscreen: false });
+    const className = boardFrameClass({
+      viewport: phone,
+      boardSize: "standard",
+      fullscreen: false,
+    });
     expect(className).toContain("border-0");
     expect(className).not.toContain("border-border");
     expect(className).toContain("rounded-none");
   });
 
   it("gives a desktop its drawing sheet border", () => {
-    const className = boardFrameClass({ viewport: desktop, boardSize: "standard", fullscreen: false });
+    const className = boardFrameClass({
+      viewport: desktop,
+      boardSize: "standard",
+      fullscreen: false,
+    });
     expect(className).toContain("border border-border");
     expect(className).toContain("rounded-lg");
   });
 
   it("gives a rotated phone the whole viewport height", () => {
-    const className = boardFrameClass({ viewport: rotated, boardSize: "compact", fullscreen: false });
+    const className = boardFrameClass({
+      viewport: rotated,
+      boardSize: "compact",
+      fullscreen: false,
+    });
     expect(className).toContain("h-[100svh]");
     // The cap is what made the board a strip, so it must not survive rotation.
     expect(className).not.toMatch(/h-\[4\dsvh\]/);
@@ -111,7 +126,11 @@ describe("the board frame", () => {
   });
 
   it("takes the screen when fullscreen, with no border and no cap", () => {
-    const className = boardFrameClass({ viewport: desktop, boardSize: "standard", fullscreen: true });
+    const className = boardFrameClass({
+      viewport: desktop,
+      boardSize: "standard",
+      fullscreen: true,
+    });
     expect(className).toContain("fixed inset-0");
     expect(className).toContain("h-[100dvh]");
     expect(className).not.toContain("border-border");
@@ -137,5 +156,29 @@ describe("the desktop note", () => {
     expect(DESKTOP_NOTE).toMatch(/desktop/i);
     expect(DESKTOP_NOTE).toMatch(/landscape/i);
     expect(DESKTOP_NOTE.length).toBeLessThan(180);
+  });
+});
+
+describe("board frame in the landscape workspace", () => {
+  const base = {
+    viewport: { width: 1440, height: 900 },
+    boardSize: "standard" as const,
+    fullscreen: false,
+  };
+  it("fills the workspace column at the window's board height", () => {
+    const cls = boardFrameClass({ ...base, workspace: true });
+    expect(cls).toBe(WORKSPACE_FRAME_CLASS);
+    expect(cls).toContain("h-[var(--studio-board-h");
+    expect(cls).toContain("min-h-[240px]");
+  });
+  it("still lets the board take the whole screen from inside the workspace", () => {
+    expect(
+      boardFrameClass({ ...base, workspace: true, fullscreen: true }),
+    ).not.toBe(WORKSPACE_FRAME_CLASS);
+  });
+  it("leaves the page frame unchanged outside the workspace", () => {
+    expect(boardFrameClass({ ...base, workspace: false })).toBe(
+      boardFrameClass(base),
+    );
   });
 });

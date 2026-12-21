@@ -48,6 +48,10 @@ import {
   Trash2,
   Undo2,
   Upload,
+  LayoutGrid,
+  Minimize2,
+  MonitorSmartphone,
+  TreePine,
 } from "lucide-react";
 
 import PageHeader from "@/components/ui/PageHeader";
@@ -109,9 +113,30 @@ import {
   DESKTOP_NOTE,
   boardFrameClass,
   isDesktop,
+  isPhone,
   showDesktopNote,
 } from "@/lib/plans/board-view";
 import { useBoardView } from "@/lib/plans/use-board-view";
+import {
+  defaultInspectorState,
+  effectiveInspectorState,
+  openForSelection,
+  railShowsLabels,
+  setAllInspectorGroups,
+  studioGridStyle,
+  toggleInspectorGroup,
+  toolTileClass,
+  workspaceLayout,
+  type InspectorGroupId,
+  type InspectorOpenState,
+} from "@/lib/plans/studio-layout";
+import {
+  BoardRuler,
+  InspectorGroup,
+  ToolGroup,
+  ToolLabel,
+  WindowLights,
+} from "@/components/plans/studio/StudioChrome";
 import { lazy, Suspense as LazySuspense } from "react";
 import { planCost } from "@/lib/plans/plan-costing";
 import { DraftNumberField } from "@/components/plans/DraftNumberField";
@@ -1289,6 +1314,30 @@ export default function PlanStudio() {
     return () => window.removeEventListener("keydown", onKey);
   }, [undo, redo]);
 
+  /**
+   * The drawer's groups. Choosing a room or a wall on the board opens the group
+   * that edits it, and the tutorial opens every group so each step finds its
+   * control.
+   */
+  const [inspector, setInspector] = useState<InspectorOpenState>(
+    defaultInspectorState,
+  );
+  useEffect(() => {
+    setInspector((current) =>
+      openForSelection(current, {
+        room: Boolean(selectedId),
+        wall: Boolean(selectedWallId || selectedRoomWallKey),
+      }),
+    );
+  }, [selectedId, selectedWallId, selectedRoomWallKey]);
+  const inspectorOpen = effectiveInspectorState(
+    inspector,
+    tutorialStart !== null,
+  );
+  const toggleGroup = (id: InspectorGroupId) =>
+    setInspector((current) => toggleInspectorGroup(current, id));
+  const railLabels = railShowsLabels(boardView.viewport, boardView.workspace);
+
   return (
     <div className="min-h-screen bg-background pb-16">
       <PageHeader
@@ -1366,521 +1415,1362 @@ export default function PlanStudio() {
             gate is inert and the studio renders exactly as it does today. */}
         <FeatureGate feature="plan_editor">
           <div
-            id="studio-board"
-            data-tutorial="toolbar"
-            role="toolbar"
-            aria-label="Plan Studio actions"
-            className="flex scroll-mt-24 flex-wrap items-center gap-2 rounded-2xl border border-border bg-card/80 p-2 shadow-sm backdrop-blur"
+            data-studio-window
+            data-workspace={boardView.workspace ? "true" : undefined}
+            data-workspace-layout={
+              boardView.workspace
+                ? workspaceLayout(boardView.viewport)
+                : undefined
+            }
+            role={boardView.workspace ? "dialog" : undefined}
+            aria-modal={boardView.workspace ? true : undefined}
+            aria-label={
+              boardView.workspace
+                ? "Plan Studio landscape workspace"
+                : undefined
+            }
+            className={
+              boardView.workspace
+                ? "plan-studio-window fixed inset-0 z-[60] !m-0 flex h-[100dvh] flex-col overflow-hidden text-foreground"
+                : "plan-studio-window overflow-hidden rounded-2xl border border-border text-foreground shadow-2xl"
+            }
           >
-            <button
-              type="button"
-              onClick={addRoomAndSelect}
-              data-tutorial="add-room"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
-            >
-              <Plus className="h-4 w-4" aria-hidden /> Add room
-            </button>
-            <button
-              type="button"
-              onClick={addStaircaseAndSelect}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent"
-            >
-              <Footprints className="h-4 w-4" aria-hidden /> Add staircase
-            </button>
-            {/* The spaces outside the walls, one press each: a sit-out or a
-                balcony is what most plans need next, and finding the use in a
-                list after adding a room is two steps for one thought. */}
-            <div
-              role="group"
-              aria-label="Add an outdoor space"
-              className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-background/60 p-1"
-            >
-              {OUTDOOR_SPACE_TYPES.map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => addOutdoorSpaceAndSelect(type)}
-                  aria-label={`Add a ${SPACE_TYPE_LABELS[type].toLowerCase()}`}
-                  className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+            {/* Title bar: the window lights, the plan's name, the drawing's
+                floor and grid, the file actions and the workspace switch. */}
+            <div className="studio-titlebar flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-3 py-2">
+              <WindowLights />
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <input
+                  value={document.name}
+                  onChange={(event) =>
+                    commit(
+                      (current) => ({
+                        ...current,
+                        name: event.target.value,
+                      }),
+                      "plan-name",
+                      "rename plan",
+                    )
+                  }
+                  className="min-w-0 max-w-[16rem] flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-foreground hover:border-border focus:border-primary focus:outline-none"
+                  aria-label="Plan name"
+                />
+                <span
+                  data-testid="studio-title-meta"
+                  className="hidden truncate text-xs text-muted-foreground md:inline"
                 >
-                  + {SPACE_TYPE_LABELS[type]}
+                  Floor {floor + 1} of {floors} ·{" "}
+                  {unitSystem === "imperial"
+                    ? "1 in grid"
+                    : `${PRESET_GRID_LABEL} grid`}
+                </span>
+              </div>
+              <div
+                id="studio-board"
+                data-tutorial="toolbar"
+                role="toolbar"
+                aria-label="Plan Studio actions"
+                className="flex scroll-mt-24 flex-wrap items-center gap-0.5"
+              >
+                <button
+                  type="button"
+                  onClick={undo}
+                  disabled={!canUndo}
+                  title={
+                    nextUndo
+                      ? `Undo ${nextUndo} (${MOD_KEY}+Z)`
+                      : "Nothing to undo"
+                  }
+                  aria-keyshortcuts={IS_MAC ? "Meta+Z" : "Control+Z"}
+                  className={toolTileClass()}
+                >
+                  <Undo2 className="h-4 w-4" aria-hidden />
+                  <span className="sr-only">Undo</span>
                 </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                commit(
-                  emptyPreset("Untitled plan", marketCode),
-                  undefined,
-                  "new blank plan",
-                );
-                setSelectedId(null);
-                setSelectedOpeningId(null);
-                setFloor(0);
-                setStatus(
-                  "Started a blank plan. Undo brings the last one back.",
-                );
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent"
-            >
-              <Grid2x2 className="h-4 w-4" aria-hidden /> New blank preset
-            </button>
-            <button
-              type="button"
-              onClick={undo}
-              disabled={!canUndo}
-              title={
-                nextUndo ? `Undo ${nextUndo} (${MOD_KEY}+Z)` : "Nothing to undo"
-              }
-              aria-keyshortcuts={IS_MAC ? "Meta+Z" : "Control+Z"}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-40"
-            >
-              <Undo2 className="h-4 w-4" aria-hidden /> Undo
-            </button>
-            <button
-              type="button"
-              onClick={redo}
-              disabled={!canRedo}
-              title={
-                nextRedo
-                  ? `Redo ${nextRedo} (${MOD_KEY}+Shift+Z)`
-                  : "Nothing to redo"
-              }
-              aria-keyshortcuts={
-                IS_MAC ? "Meta+Shift+Z" : "Control+Shift+Z Control+Y"
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-40"
-            >
-              <Redo2 className="h-4 w-4" aria-hidden /> Redo
-            </button>
-            <button
-              type="button"
-              onClick={useInCalculators}
-              data-tutorial="handoff"
-              disabled={document.rooms.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10 disabled:opacity-40"
-            >
-              <Ruler className="h-4 w-4" aria-hidden /> Use in the calculators
-            </button>
-            <button
-              type="button"
-              onClick={save}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent"
-            >
-              <Save className="h-4 w-4" aria-hidden /> Save
-            </button>
-            <button
-              type="button"
-              onClick={exportJson}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent"
-            >
-              <Download className="h-4 w-4" aria-hidden /> Export JSON
-            </button>
-            <button
-              type="button"
-              onClick={() => void exportSheet("png")}
-              disabled={exporting !== null}
-              aria-busy={exporting === "png"}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-40"
-            >
-              <FileImage className="h-4 w-4" aria-hidden />{" "}
-              {exporting === "png" ? "Exporting…" : "Export PNG"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void exportSheet("pdf")}
-              disabled={exporting !== null}
-              aria-busy={exporting === "pdf"}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-40"
-            >
-              <FileText className="h-4 w-4" aria-hidden />{" "}
-              {exporting === "pdf" ? "Exporting…" : "Export PDF"}
-            </button>
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent"
-            >
-              <Upload className="h-4 w-4" aria-hidden /> Import JSON
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="application/json,.json"
-              className="hidden"
-              aria-label="Import a preset JSON file"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void importJson(file);
-                event.target.value = "";
-              }}
-            />
-            <div className="ml-auto flex flex-wrap items-center gap-3 px-1">
+                <button
+                  type="button"
+                  onClick={redo}
+                  disabled={!canRedo}
+                  title={
+                    nextRedo
+                      ? `Redo ${nextRedo} (${MOD_KEY}+Shift+Z)`
+                      : "Nothing to redo"
+                  }
+                  aria-keyshortcuts={
+                    IS_MAC ? "Meta+Shift+Z" : "Control+Shift+Z Control+Y"
+                  }
+                  className={toolTileClass()}
+                >
+                  <Redo2 className="h-4 w-4" aria-hidden />
+                  <span className="sr-only">Redo</span>
+                </button>
+                <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+                <button
+                  type="button"
+                  onClick={save}
+                  title="Save in this browser"
+                  className={toolTileClass()}
+                >
+                  <Save className="h-4 w-4" aria-hidden />
+                  <span className="sr-only">Save</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={exportJson}
+                  title="Export JSON"
+                  className={toolTileClass()}
+                >
+                  <Download className="h-4 w-4" aria-hidden />
+                  <span className="sr-only">Export JSON</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void exportSheet("png")}
+                  disabled={exporting !== null}
+                  aria-busy={exporting === "png"}
+                  title="Export PNG"
+                  className={toolTileClass()}
+                >
+                  <FileImage className="h-4 w-4" aria-hidden />
+                  <span className="sr-only">
+                    {exporting === "png" ? "Exporting…" : "Export PNG"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void exportSheet("pdf")}
+                  disabled={exporting !== null}
+                  aria-busy={exporting === "pdf"}
+                  title="Export PDF"
+                  className={toolTileClass()}
+                >
+                  <FileText className="h-4 w-4" aria-hidden />
+                  <span className="sr-only">
+                    {exporting === "pdf" ? "Exporting…" : "Export PDF"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  title="Import JSON"
+                  className={toolTileClass()}
+                >
+                  <Upload className="h-4 w-4" aria-hidden />
+                  <span className="sr-only">Import JSON</span>
+                </button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="hidden"
+                  aria-label="Import a preset JSON file"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void importJson(file);
+                    event.target.value = "";
+                  }}
+                />
+                <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+                <button
+                  type="button"
+                  onClick={useInCalculators}
+                  data-tutorial="handoff"
+                  disabled={document.rooms.length === 0}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-40"
+                >
+                  <Ruler className="h-4 w-4" aria-hidden />{" "}
+                  <span
+                    className={isPhone(boardView.viewport) ? "sr-only" : ""}
+                  >
+                    Use in the calculators
+                  </span>
+                </button>
+              </div>
               <button
                 type="button"
-                onClick={() => openTutorial(0)}
-                aria-haspopup="dialog"
-                aria-label="Tutorial: open the step-by-step guide"
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-primary hover:bg-primary/10"
+                onClick={boardView.toggleWorkspace}
+                aria-pressed={boardView.workspace}
+                title={
+                  boardView.workspace
+                    ? "Leave the landscape workspace (Esc)"
+                    : "Board and drawer side by side, full screen"
+                }
+                className={toolTileClass(boardView.workspace)}
               >
-                <GraduationCap className="h-4 w-4" aria-hidden /> Tutorial
+                {boardView.workspace ? (
+                  <Minimize2 className="h-4 w-4" aria-hidden />
+                ) : (
+                  <MonitorSmartphone className="h-4 w-4" aria-hidden />
+                )}
+                <span className={railLabels ? "" : "sr-only"}>
+                  {boardView.workspace
+                    ? "Leave workspace"
+                    : "Landscape workspace"}
+                </span>
               </button>
-              <Link
-                to={FLOOR_PLAN_OCR_PATH}
-                className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-              >
-                <Camera className="h-4 w-4" aria-hidden /> Read a plan photo
-              </Link>
-              <Link
-                to="/design-plans"
-                className="text-sm font-medium text-primary hover:underline"
-              >
-                Browse the published plans
-              </Link>
             </div>
-          </div>
 
-          {status && (
-            <p
-              role="status"
-              className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm"
+            {status && (
+              <p
+                role="status"
+                className="border-b border-border bg-primary/10 px-4 py-2 text-sm"
+              >
+                {status}
+              </p>
+            )}
+
+            <div
+              data-studio-body
+              className={
+                boardView.workspace
+                  ? "grid min-h-0 flex-1 overflow-hidden"
+                  : "grid gap-0 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_340px]"
+              }
+              style={studioGridStyle(boardView.viewport, boardView.workspace)}
             >
-              {status}
-            </p>
-          )}
-
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-            {/* The board */}
-            <section aria-label="Drafting board" className="space-y-3">
-              <div className="rounded-xl border border-border bg-card p-3">
-                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Plan name
-                    <input
-                      value={document.name}
-                      onChange={(event) =>
-                        commit(
-                          (current) => ({
-                            ...current,
-                            name: event.target.value,
-                          }),
-                          "plan-name",
-                          "rename plan",
-                        )
-                      }
-                      className="ml-2 rounded border border-border bg-background px-2 py-1 text-sm font-medium normal-case tracking-normal text-foreground"
-                      aria-label="Plan name"
-                    />
-                  </label>
-                  <p className="text-xs text-muted-foreground">
-                    Drag a room to move it, a corner or edge grip to resize it,
-                    a green handle to move an outer wall. Everything snaps to{" "}
-                    {unitSystem === "imperial" ? "1 inch" : PRESET_GRID_LABEL};
-                    zoom with the buttons or {MOD_KEY} + wheel.
-                  </p>
-                </div>
-                {/* One floor per drawing. The tabs are the storeys, so a duplex
-                  is edited as two plans rather than one plan with a number. */}
-                <div
-                  className="flex flex-wrap items-center gap-2"
-                  data-tutorial="floors"
-                >
-                  {/* Only the storeys are tabs. The add and remove buttons sat
-                    inside the tab list, so a screen reader counted them as
-                    floors. */}
-                  <div
-                    className="flex flex-wrap items-center gap-2"
-                    role="tablist"
-                    aria-label="Floors"
-                  >
-                    {Array.from({ length: floors }, (_, index) => {
-                      const active = index === floor;
-                      const count = document.rooms.filter(
-                        (room) => floorOf(room) === index,
-                      ).length;
-                      return (
-                        <button
-                          key={index}
-                          type="button"
-                          role="tab"
-                          aria-selected={active}
-                          onClick={() => {
-                            setFloor(index);
-                            setSelectedId(null);
-                            setSelectedOpeningId(null);
-                          }}
-                          className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${
-                            active
-                              ? "border-primary bg-primary/10 font-semibold text-foreground"
-                              : "border-border text-muted-foreground hover:bg-accent"
-                          }`}
-                        >
-                          Floor {index + 1}
-                          <span className="ml-2 text-xs tabular-nums opacity-70">
-                            {count} {count === 1 ? "room" : "rooms"}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      commit(
-                        (current) => addFloor(current),
-                        undefined,
-                        "add floor",
-                      );
-                      setFloor(floors);
-                    }}
-                    className="rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent"
-                  >
-                    Add floor
-                  </button>
-                  {floors > 1 && (
+              {/* Tool palette */}
+              <nav
+                aria-label="Drafting tools"
+                data-studio-rail
+                className={
+                  boardView.workspace &&
+                  workspaceLayout(boardView.viewport) === "columns"
+                    ? "studio-rail min-h-0 space-y-5 overflow-y-auto border-r border-border p-2"
+                    : boardView.workspace
+                      ? "studio-rail flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-border px-2 py-1.5 [&>[role=group]>div]:flex-nowrap [&>[role=group]]:shrink-0 [&>[role=group]]:space-y-0"
+                      : "studio-rail flex flex-wrap gap-4 border-b border-border p-3 lg:block lg:space-y-5 lg:border-b-0 lg:border-r"
+                }
+              >
+                <ToolGroup title="Drafting tools" showTitle={railLabels}>
+                  <div className="flex flex-wrap gap-1 lg:flex-col">
+                    <button
+                      type="button"
+                      onClick={addRoomAndSelect}
+                      data-tutorial="add-room"
+                      title="Add room"
+                      className={toolTileClass(true)}
+                    >
+                      <Plus className="h-4 w-4 shrink-0" aria-hidden />
+                      <ToolLabel show={railLabels}>Add room</ToolLabel>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={addStaircaseAndSelect}
+                      title="Add staircase"
+                      className={toolTileClass()}
+                    >
+                      <Footprints className="h-4 w-4 shrink-0" aria-hidden />
+                      <ToolLabel show={railLabels}>Add staircase</ToolLabel>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
                         commit(
-                          (current) => removeFloor(current, floor),
+                          emptyPreset("Untitled plan", marketCode),
                           undefined,
-                          `remove floor ${floor + 1}`,
+                          "new blank plan",
                         );
                         setSelectedId(null);
                         setSelectedOpeningId(null);
-                        setFloor(Math.max(0, floor - 1));
+                        setFloor(0);
+                        setStatus(
+                          "Started a blank plan. Undo brings the last one back.",
+                        );
                       }}
-                      className="rounded-md border border-border px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
+                      title="New blank preset"
+                      className={toolTileClass()}
                     >
-                      Remove floor {floor + 1}
+                      <Grid2x2 className="h-4 w-4 shrink-0" aria-hidden />
+                      <ToolLabel show={railLabels}>New blank preset</ToolLabel>
                     </button>
-                  )}
-                </div>
+                  </div>
+                </ToolGroup>
+                {/* The spaces outside the walls, one press each: a sit-out or a
+                  balcony is what most plans need next. */}
+                <ToolGroup title="Outdoor spaces" showTitle={railLabels}>
+                  <div
+                    role="group"
+                    aria-label="Add an outdoor space"
+                    className="flex flex-wrap gap-1 lg:flex-col"
+                  >
+                    {OUTDOOR_SPACE_TYPES.map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => addOutdoorSpaceAndSelect(type)}
+                        aria-label={`Add a ${SPACE_TYPE_LABELS[type].toLowerCase()}`}
+                        title={`Add a ${SPACE_TYPE_LABELS[type].toLowerCase()}`}
+                        className={toolTileClass()}
+                      >
+                        <TreePine className="h-4 w-4 shrink-0" aria-hidden />
+                        <ToolLabel show={railLabels}>
+                          + {SPACE_TYPE_LABELS[type]}
+                        </ToolLabel>
+                      </button>
+                    ))}
+                  </div>
+                </ToolGroup>
+                <ToolGroup title="Guides" showTitle={railLabels}>
+                  <div className="flex flex-wrap gap-1 lg:flex-col">
+                    <button
+                      type="button"
+                      onClick={() => openTutorial(0)}
+                      aria-haspopup="dialog"
+                      aria-label="Tutorial: open the step-by-step guide"
+                      title="Tutorial"
+                      className={toolTileClass()}
+                    >
+                      <GraduationCap className="h-4 w-4 shrink-0" aria-hidden />
+                      <ToolLabel show={railLabels}>Tutorial</ToolLabel>
+                    </button>
+                    <Link
+                      to={FLOOR_PLAN_OCR_PATH}
+                      title="Read a plan photo"
+                      className={toolTileClass()}
+                    >
+                      <Camera className="h-4 w-4 shrink-0" aria-hidden />
+                      <ToolLabel show={railLabels}>Read a plan photo</ToolLabel>
+                    </Link>
+                    <Link
+                      to="/design-plans"
+                      title="Browse the published plans"
+                      className={toolTileClass()}
+                    >
+                      <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden />
+                      <ToolLabel show={railLabels}>
+                        Browse the published plans
+                      </ToolLabel>
+                    </Link>
+                  </div>
+                </ToolGroup>
+              </nav>
 
-                {/* The board is the window onto the plan and the plan itself
+              {/* The board */}
+              <section
+                aria-label="Drafting board"
+                className={
+                  boardView.workspace
+                    ? "studio-canvas min-h-0 space-y-3 overflow-y-auto p-2"
+                    : "studio-canvas min-w-0 space-y-3 p-0 sm:p-3"
+                }
+              >
+                <div className="rounded-none border-0 bg-card/60 px-1 py-2 sm:rounded-xl sm:border sm:border-border sm:p-3">
+                  <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="text-xs text-muted-foreground">
+                      Drag a room to move it, a corner or edge grip to resize
+                      it, a green handle to move an outer wall. Everything snaps
+                      to{" "}
+                      {unitSystem === "imperial" ? "1 inch" : PRESET_GRID_LABEL}
+                      ; zoom with the buttons or {MOD_KEY} + wheel.
+                    </p>
+                  </div>
+                  {/* One floor per drawing. The tabs are the storeys, so a duplex
+                  is edited as two plans rather than one plan with a number. */}
+                  <div
+                    className="flex flex-wrap items-center gap-2"
+                    data-tutorial="floors"
+                  >
+                    {/* Only the storeys are tabs. The add and remove buttons sat
+                    inside the tab list, so a screen reader counted them as
+                    floors. */}
+                    <div
+                      className="flex flex-wrap items-center gap-2"
+                      role="tablist"
+                      aria-label="Floors"
+                    >
+                      {Array.from({ length: floors }, (_, index) => {
+                        const active = index === floor;
+                        const count = document.rooms.filter(
+                          (room) => floorOf(room) === index,
+                        ).length;
+                        return (
+                          <button
+                            key={index}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => {
+                              setFloor(index);
+                              setSelectedId(null);
+                              setSelectedOpeningId(null);
+                            }}
+                            className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${
+                              active
+                                ? "border-primary bg-primary/10 font-semibold text-foreground"
+                                : "border-border text-muted-foreground hover:bg-accent"
+                            }`}
+                          >
+                            Floor {index + 1}
+                            <span className="ml-2 text-xs tabular-nums opacity-70">
+                              {count} {count === 1 ? "room" : "rooms"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        commit(
+                          (current) => addFloor(current),
+                          undefined,
+                          "add floor",
+                        );
+                        setFloor(floors);
+                      }}
+                      className="rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent"
+                    >
+                      Add floor
+                    </button>
+                    {floors > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          commit(
+                            (current) => removeFloor(current, floor),
+                            undefined,
+                            `remove floor ${floor + 1}`,
+                          );
+                          setSelectedId(null);
+                          setSelectedOpeningId(null);
+                          setFloor(Math.max(0, floor - 1));
+                        }}
+                        className="rounded-md border border-border px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
+                      >
+                        Remove floor {floor + 1}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* The board is the window onto the plan and the plan itself
                     has a size, so both are adjustable here: the whole floor can
                     be scaled when the plot or the brief changes, and the board
                     can be made taller while a large footprint is drawn. */}
-                <div
-                  data-tutorial="board-view"
-                  className="flex flex-wrap items-center gap-2"
-                >
                   <div
-                    role="group"
-                    aria-label="Size of the plan on this floor"
-                    className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-background/60 px-2 py-1"
+                    data-tutorial="board-view"
+                    className="flex flex-wrap items-center gap-2"
                   >
-                    <span className="text-xs text-muted-foreground">Plan</span>
-                    <span
-                      data-testid="plan-size"
-                      className="text-xs font-semibold tabular-nums text-foreground"
+                    <div
+                      role="group"
+                      aria-label="Size of the plan on this floor"
+                      className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-background/60 px-2 py-1"
                     >
-                      {roomsOnBoard.length
-                        ? `${lengthReadout(planWidth)} × ${lengthReadout(planDepth)}`
-                        : "empty"}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => scalePlan(0.9)}
-                      disabled={roomsOnBoard.length === 0}
-                      aria-label="Make the plan 10% smaller"
-                      title="Scale this floor to 90%"
-                      className="rounded-md border border-border px-1.5 py-0.5 text-xs font-medium hover:bg-accent disabled:opacity-40"
-                    >
-                      −10%
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => scalePlan(1.1)}
-                      disabled={roomsOnBoard.length === 0}
-                      aria-label="Make the plan 10% larger"
-                      title="Scale this floor to 110%"
-                      className="rounded-md border border-border px-1.5 py-0.5 text-xs font-medium hover:bg-accent disabled:opacity-40"
-                    >
-                      +10%
-                    </button>
-                  </div>
-                  <div
-                    role="group"
-                    aria-label="Size of the drawing board"
-                    className="flex items-center gap-1 rounded-lg border border-border bg-background/60 px-2 py-1"
-                  >
-                    <span className="text-xs text-muted-foreground">Board</span>
-                    {BOARD_SIZES.map((size) => (
-                      <button
-                        key={size}
-                        type="button"
-                        aria-pressed={boardSize === size}
-                        aria-label={`${BOARD_SIZE_LABELS[size]} board`}
-                        onClick={() => chooseBoardSize(size)}
-                        className={`rounded-md px-1.5 py-0.5 text-xs font-medium ${
-                          boardSize === size
-                            ? "bg-primary/10 text-foreground"
-                            : "text-muted-foreground hover:bg-accent"
-                        }`}
+                      <span className="text-xs text-muted-foreground">
+                        Plan
+                      </span>
+                      <span
+                        data-testid="plan-size"
+                        className="text-xs font-semibold tabular-nums text-foreground"
                       >
-                        {BOARD_SIZE_LABELS[size]}
-                      </button>
-                    ))}
-                  </div>
-                  {/* A desktop board can take the screen; a phone can be asked
-                      for landscape without turning the phone. */}
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => void boardView.toggleFullscreen()}
-                      aria-pressed={boardView.fullscreen}
-                      aria-label={
-                        boardView.fullscreen
-                          ? "Leave full screen"
-                          : "Full screen board"
-                      }
-                      className="rounded-md border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent"
-                    >
-                      {boardView.fullscreen
-                        ? "Exit full screen"
-                        : "Full screen"}
-                    </button>
-                    {/* Offered on any phone, upright or on its side, and
-                        not while the board has the screen: the board then
-                        carries its own way back. */}
-                    {boardView.canLandscape && !boardView.landscape ? (
+                        {roomsOnBoard.length
+                          ? `${lengthReadout(planWidth)} × ${lengthReadout(planDepth)}`
+                          : "empty"}
+                      </span>
                       <button
                         type="button"
-                        onClick={boardView.toggleLandscape}
-                        aria-pressed={false}
-                        aria-label="Landscape board"
+                        onClick={() => scalePlan(0.9)}
+                        disabled={roomsOnBoard.length === 0}
+                        aria-label="Make the plan 10% smaller"
+                        title="Scale this floor to 90%"
+                        className="rounded-md border border-border px-1.5 py-0.5 text-xs font-medium hover:bg-accent disabled:opacity-40"
+                      >
+                        −10%
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => scalePlan(1.1)}
+                        disabled={roomsOnBoard.length === 0}
+                        aria-label="Make the plan 10% larger"
+                        title="Scale this floor to 110%"
+                        className="rounded-md border border-border px-1.5 py-0.5 text-xs font-medium hover:bg-accent disabled:opacity-40"
+                      >
+                        +10%
+                      </button>
+                    </div>
+                    <div
+                      role="group"
+                      aria-label="Size of the drawing board"
+                      className="flex items-center gap-1 rounded-lg border border-border bg-background/60 px-2 py-1"
+                    >
+                      <span className="text-xs text-muted-foreground">
+                        Board
+                      </span>
+                      {BOARD_SIZES.map((size) => (
+                        <button
+                          key={size}
+                          type="button"
+                          aria-pressed={boardSize === size}
+                          aria-label={`${BOARD_SIZE_LABELS[size]} board`}
+                          onClick={() => chooseBoardSize(size)}
+                          className={`rounded-md px-1.5 py-0.5 text-xs font-medium ${
+                            boardSize === size
+                              ? "bg-primary/10 text-foreground"
+                              : "text-muted-foreground hover:bg-accent"
+                          }`}
+                        >
+                          {BOARD_SIZE_LABELS[size]}
+                        </button>
+                      ))}
+                    </div>
+                    {/* A desktop board can take the screen; a phone can be asked
+                      for landscape without turning the phone. */}
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => void boardView.toggleFullscreen()}
+                        aria-pressed={boardView.fullscreen}
+                        aria-label={
+                          boardView.fullscreen
+                            ? "Leave full screen"
+                            : "Full screen board"
+                        }
                         className="rounded-md border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent"
                       >
-                        Landscape
+                        {boardView.fullscreen
+                          ? "Exit full screen"
+                          : "Full screen"}
                       </button>
-                    ) : null}
+                      {/* Offered on any phone, upright or on its side, and
+                        not while the board has the screen: the board then
+                        carries its own way back. */}
+                      {boardView.canLandscape && !boardView.landscape ? (
+                        <button
+                          type="button"
+                          onClick={boardView.toggleLandscape}
+                          aria-pressed={false}
+                          aria-label="Landscape board"
+                          className="rounded-md border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-accent"
+                        >
+                          Landscape
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
 
-                {/* Rooms as chips. On a phone the board is small and a room can
+                  {/* Rooms as chips. On a phone the board is small and a room can
                     be a few millimetres of glass, so choosing one by name is the
                     reliable way in, and the shortest route to that room's
                     openings, which live in the panel for the chosen room. */}
-                {roomsOnBoard.length > 0 && (
+                  {roomsOnBoard.length > 0 && (
+                    <div
+                      role="group"
+                      aria-label="Rooms on this floor"
+                      data-tutorial="room-chips"
+                      className="mb-2 flex flex-wrap gap-1.5"
+                    >
+                      {roomsOnBoard.map((room) => (
+                        <button
+                          key={room.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedId(room.id);
+                            setSelectedOpeningId(null);
+                          }}
+                          aria-pressed={room.id === selectedId}
+                          className={
+                            "rounded-full border px-2.5 py-1 text-xs transition " +
+                            (room.id === selectedId
+                              ? "border-primary bg-primary/10 text-foreground"
+                              : "border-border bg-background text-muted-foreground hover:border-primary/50")
+                          }
+                        >
+                          {roomLabel(room)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {showDesktopNote(boardView.viewport) &&
+                  !boardView.workspace ? (
+                    <p className="mb-2 text-[11px] leading-snug text-muted-foreground">
+                      {DESKTOP_NOTE}
+                    </p>
+                  ) : null}
+
+                  {/* Rulers along the board, as on a drafting sheet. */}
                   <div
-                    role="group"
-                    aria-label="Rooms on this floor"
-                    data-tutorial="room-chips"
-                    className="mb-2 flex flex-wrap gap-1.5"
+                    data-board-rulers
+                    className="relative hidden pl-4 sm:block"
+                    aria-hidden
                   >
-                    {roomsOnBoard.map((room) => (
-                      <button
-                        key={room.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedId(room.id);
-                          setSelectedOpeningId(null);
-                        }}
-                        aria-pressed={room.id === selectedId}
-                        className={
-                          "rounded-full border px-2.5 py-1 text-xs transition " +
-                          (room.id === selectedId
-                            ? "border-primary bg-primary/10 text-foreground"
-                            : "border-border bg-background text-muted-foreground hover:border-primary/50")
-                        }
-                      >
-                        {roomLabel(room)}
-                      </button>
-                    ))}
+                    <div className="flex h-4 items-end overflow-hidden rounded-t-md bg-card/80">
+                      <BoardRuler orientation="horizontal" length={1200} />
+                    </div>
                   </div>
-                )}
-
-                {showDesktopNote(boardView.viewport) ? (
-                  <p className="mb-2 text-[11px] leading-snug text-muted-foreground">
-                    {DESKTOP_NOTE}
-                  </p>
-                ) : null}
-
-                <div
-                  ref={setBoardNode}
-                  data-tutorial="board"
-                  onKeyDown={onBoardKeyDown}
-                  data-board-size={boardSize}
-                  data-board-fullscreen={
-                    boardView.fullscreen ? "true" : undefined
-                  }
-                  data-board-landscape={
-                    boardView.landscape ? "true" : undefined
-                  }
-                  className={boardFrameClass({
-                    viewport: boardView.viewport,
-                    boardSize,
-                    fullscreen: boardView.fullscreen,
-                    landscape: boardView.landscape,
-                  })}
-                >
-                  {/* Top left: the board's own toolbar (magnet, undo, zoom)
+                  <div className="relative sm:pl-4">
+                    <div
+                      aria-hidden
+                      className="absolute bottom-0 left-0 top-0 hidden w-4 overflow-hidden rounded-bl-md bg-card/80 sm:block"
+                    >
+                      <BoardRuler orientation="vertical" length={1200} />
+                    </div>
+                    <div
+                      ref={setBoardNode}
+                      data-tutorial="board"
+                      onKeyDown={onBoardKeyDown}
+                      data-board-size={boardSize}
+                      data-board-fullscreen={
+                        boardView.fullscreen ? "true" : undefined
+                      }
+                      data-board-landscape={
+                        boardView.landscape ? "true" : undefined
+                      }
+                      className={`${boardFrameClass({
+                        viewport: boardView.viewport,
+                        boardSize,
+                        fullscreen: boardView.fullscreen,
+                        landscape: boardView.landscape,
+                        workspace: boardView.workspace,
+                      })} plan-studio-sheet`}
+                    >
+                      {/* Top left: the board's own toolbar (magnet, undo, zoom)
                       sits top right, and this button used to cover its zoom
                       level and zoom-in on a phone. */}
-                  {boardView.fullscreen ? (
+                      {boardView.fullscreen ? (
+                        <button
+                          type="button"
+                          onClick={() => void boardView.toggleFullscreen()}
+                          aria-label="Exit full screen board"
+                          className="absolute left-2 top-2 z-20 rounded-md border border-border bg-card/95 px-2 py-1 text-xs font-semibold shadow-sm"
+                        >
+                          Exit full screen
+                        </button>
+                      ) : boardView.landscape ? (
+                        <button
+                          type="button"
+                          onClick={boardView.toggleLandscape}
+                          aria-label="Leave landscape board"
+                          className="absolute left-2 top-2 z-20 rounded-md border border-border bg-card/95 px-2 py-1 text-xs font-semibold shadow-sm"
+                        >
+                          Back to page
+                        </button>
+                      ) : null}
+                      {boardView.landscape && !boardView.fullscreen ? (
+                        <button
+                          type="button"
+                          onClick={boardView.toggleWorkspace}
+                          aria-label="Show the board with the drawer"
+                          className="absolute left-28 top-2 z-20 rounded-md border border-border bg-card/95 px-2 py-1 text-xs font-semibold shadow-sm"
+                        >
+                          Board + drawer
+                        </button>
+                      ) : null}
+                      <PresetCanvas
+                        magnet={magnet}
+                        floor={floor}
+                        marketCode={marketCode}
+                        selectedFurnitureId={selectedFurnitureId}
+                        onSelectFurniture={(id) => {
+                          setSelectedFurnitureId(id);
+                          if (id) {
+                            setSelectedId(null);
+                            setSelectedOpeningId(null);
+                          }
+                        }}
+                        onMoveFurniture={(id, x, y) =>
+                          liveEdit(
+                            (current) =>
+                              moveFurniture(current, id, x, y, 0.001),
+                            "move furniture",
+                          )
+                        }
+                        onNudgeFurniture={(id, dx, dy) =>
+                          commit(
+                            (current) => nudgeFurniture(current, id, dx, dy),
+                            `furniture:${id}:nudge`,
+                            "move furniture",
+                          )
+                        }
+                        onRotateFurniture={(id) =>
+                          commit(
+                            (current) => rotateFurniture(current, id),
+                            undefined,
+                            "turn furniture",
+                          )
+                        }
+                        onRemoveFurniture={(id) => {
+                          commit(
+                            (current) => removeFurniture(current, id),
+                            undefined,
+                            "remove furniture",
+                          );
+                          setSelectedFurnitureId(null);
+                        }}
+                        roomWalls={roomWalls}
+                        selectedRoomWallKey={selectedRoomWallKey}
+                        onSelectRoomWall={(key) => {
+                          setSelectedRoomWallKey(key);
+                          if (key) {
+                            setSelectedId(null);
+                            setSelectedWallId(null);
+                            setSelectedOpeningId(null);
+                            setSelectedFurnitureId(null);
+                          }
+                        }}
+                        onMoveRoomWallTo={(key, at) =>
+                          liveEdit(
+                            (current) => moveRoomWall(current, key, at),
+                            "move room wall",
+                          )
+                        }
+                        walls={wallsOnFloor(document, floor)}
+                        selectedWallId={selectedWallId}
+                        onSelectWall={(wallId) => {
+                          setSelectedWallId(wallId);
+                          if (wallId) {
+                            setSelectedRoomWallKey(null);
+                            setSelectedId(null);
+                            setSelectedOpeningId(null);
+                            setSelectedFurnitureId(null);
+                          }
+                        }}
+                        drawingWall={drawingWall}
+                        onDrawWall={(start, end) => {
+                          const next = addWall(document, start, end, { floor });
+                          const created = (next.partitions ?? []).find(
+                            (wall) =>
+                              !(document.partitions ?? []).some(
+                                (old) => old.id === wall.id,
+                              ),
+                          );
+                          if (!created) return;
+                          commit(() => next, undefined, "draw wall");
+                          setDrawingWall(false);
+                          setSelectedWallId(created.id);
+                          setSelectedId(null);
+                          setSelectedOpeningId(null);
+                          setSelectedFurnitureId(null);
+                        }}
+                        onMoveWallTo={(wallId, centre) =>
+                          liveEdit(
+                            (current) =>
+                              placeWallCentre(current, wallId, centre),
+                            "move wall",
+                          )
+                        }
+                        onMoveWallEndTo={(wallId, end, point) =>
+                          liveEdit(
+                            (current) =>
+                              moveWallEnd(current, wallId, end, point),
+                            "move wall end",
+                          )
+                        }
+                        selectedOpeningId={selectedOpeningId}
+                        onSelectOpening={(roomId, openingId) => {
+                          setSelectedId(roomId);
+                          setSelectedOpeningId(openingId);
+                        }}
+                        onMoveOpening={(roomId, openingId, offsetMm) =>
+                          liveEdit(
+                            (current) =>
+                              updateOpening(current, roomId, openingId, {
+                                offsetMm,
+                              }),
+                            "slide opening",
+                          )
+                        }
+                        document={document}
+                        selectedId={selectedId}
+                        onSelect={(roomId) => {
+                          setSelectedId(roomId);
+                          setSelectedOpeningId(null);
+                          setSelectedFurnitureId(null);
+                          setSelectedWallId(null);
+                        }}
+                        onDragStart={startLiveEdit}
+                        onDragEnd={endLiveEdit}
+                        onDragCancel={cancelLiveEdit}
+                        onMoveRoom={(roomId, x, y) =>
+                          liveEdit(
+                            (current) =>
+                              carryFurnitureWithRoom(
+                                current,
+                                setRoomRect(
+                                  current,
+                                  roomId,
+                                  { x, y },
+                                  MOVE_SNAP_M,
+                                  true,
+                                ),
+                                roomId,
+                              ),
+                            `move ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
+                          )
+                        }
+                        onResizeRoom={(roomId, rect) =>
+                          liveEdit(
+                            (current) =>
+                              setRoomRect(
+                                current,
+                                roomId,
+                                rect,
+                                undefined,
+                                true,
+                              ),
+                            `resize ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
+                          )
+                        }
+                        onRotateRoom={(roomId, degrees) =>
+                          liveEdit(
+                            (current) =>
+                              setRoomRotation(current, roomId, degrees),
+                            `rotate ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
+                          )
+                        }
+                        onMoveSegment={(segment, delta) =>
+                          liveEdit(
+                            (current) =>
+                              moveOutlineSegment(
+                                current,
+                                segment,
+                                delta,
+                                floor,
+                              ),
+                            "move outer wall",
+                          )
+                        }
+                        errorRoomIds={errorRoomIds}
+                        formatLength={
+                          unitSystem === "imperial" ? lengthReadout : undefined
+                        }
+                        formatArea={
+                          unitSystem === "imperial" ? areaReadout : undefined
+                        }
+                        overlay={
+                          <div
+                            role="group"
+                            aria-label="History"
+                            data-tutorial="history"
+                            className="flex items-center gap-0.5 rounded-lg border border-border bg-card/95 p-0.5 shadow-sm"
+                          >
+                            <button
+                              type="button"
+                              aria-pressed={magnet}
+                              aria-label={
+                                magnet
+                                  ? "Magnet on: rooms and openings snap to the lines beside them"
+                                  : "Magnet off: rooms and openings move freehand"
+                              }
+                              title={
+                                magnet
+                                  ? "Magnet on: hold an edge or centre near a neighbour's"
+                                  : "Magnet off"
+                              }
+                              onClick={() => setMagnet((on) => !on)}
+                              className={`rounded-md p-1.5 hover:bg-accent ${
+                                magnet
+                                  ? "text-primary"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
+                              <Magnet className="h-4 w-4" aria-hidden />
+                            </button>
+                            <span
+                              aria-hidden
+                              className="mx-0.5 h-4 w-px bg-border"
+                            />
+                            <button
+                              type="button"
+                              onClick={undo}
+                              disabled={!canUndo}
+                              aria-label={
+                                nextUndo
+                                  ? `Undo ${nextUndo}`
+                                  : "Nothing to undo"
+                              }
+                              title={
+                                nextUndo
+                                  ? `Undo ${nextUndo} (${MOD_KEY}+Z)`
+                                  : "Nothing to undo"
+                              }
+                              className="rounded-md p-1.5 hover:bg-accent disabled:opacity-40"
+                            >
+                              <Undo2 className="h-4 w-4" aria-hidden />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={redo}
+                              disabled={!canRedo}
+                              aria-label={
+                                nextRedo
+                                  ? `Redo ${nextRedo}`
+                                  : "Nothing to redo"
+                              }
+                              title={
+                                nextRedo
+                                  ? `Redo ${nextRedo} (${MOD_KEY}+Shift+Z)`
+                                  : "Nothing to redo"
+                              }
+                              className="rounded-md p-1.5 hover:bg-accent disabled:opacity-40"
+                            >
+                              <Redo2 className="h-4 w-4" aria-hidden />
+                            </button>
+                          </div>
+                        }
+                      />
+                    </div>
+                  </div>
+                  {/* Furniture: layout only, never priced. Placed in the chosen
+                  room, or in the middle of the floor when none is chosen. */}
+                  <div
+                    data-tutorial="furniture"
+                    className="rounded-xl border border-border bg-card p-3"
+                    role="group"
+                    aria-label="Furniture"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          <Sofa className="h-3.5 w-3.5" aria-hidden /> Furniture
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Check the layout fits. Furniture is never priced and
+                          does not change any measure.{" "}
+                          {selected
+                            ? `Adds to ${roomLabel(selected)}.`
+                            : "Choose a room first to place it there."}
+                        </p>
+                      </div>
+                      <label className="text-xs">
+                        <span className="sr-only">Furniture group</span>
+                        <select
+                          value={furnitureGroup}
+                          aria-label="Furniture group"
+                          onChange={(event) =>
+                            setFurnitureGroup(
+                              event.target.value as FurnitureGroup,
+                            )
+                          }
+                          className="rounded border border-border bg-background px-2 py-1 text-xs"
+                        >
+                          {(
+                            Object.keys(
+                              FURNITURE_GROUP_LABELS,
+                            ) as FurnitureGroup[]
+                          ).map((group) => (
+                            <option key={group} value={group}>
+                              {FURNITURE_GROUP_LABELS[group]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {FURNITURE_CATALOGUE.filter(
+                        (spec) => spec.group === furnitureGroup,
+                      ).map((spec) => {
+                        const label = furnitureLabelFor(spec.kind, marketCode);
+                        return (
+                          <button
+                            key={spec.kind}
+                            type="button"
+                            aria-label={`Add ${label.toLowerCase()}`}
+                            onClick={() => {
+                              const result = addFurniture(
+                                document,
+                                spec.kind as FurnitureKind,
+                                {
+                                  roomId: selected?.id ?? null,
+                                  floor,
+                                  marketCode,
+                                },
+                              );
+                              commit(
+                                result.document,
+                                undefined,
+                                `add ${label.toLowerCase()}`,
+                              );
+                              setSelectedFurnitureId(result.id);
+                              setStatus(
+                                `Added a ${label.toLowerCase()}${selected ? ` to ${roomLabel(selected)}` : ""}. Drag it, or use the arrow keys and R to turn it.`,
+                              );
+                            }}
+                            className="rounded-full border border-border bg-background px-2 py-0.5 text-[11px] text-foreground transition hover:border-primary/60 hover:bg-primary/10"
+                          >
+                            + {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {selectedFurniture ? (
+                      <div
+                        role="group"
+                        aria-label={`Edit ${furnitureName(selectedFurniture, marketCode)}`}
+                        className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-primary/30 bg-primary/5 p-2 text-xs"
+                      >
+                        <span className="self-center font-semibold text-foreground">
+                          {furnitureName(selectedFurniture, marketCode)}
+                          {furnitureRotation(selectedFurniture)
+                            ? ` · turned ${furnitureRotation(selectedFurniture)}°`
+                            : ""}
+                        </span>
+                        {(
+                          [
+                            ["w", "Width"],
+                            ["h", "Depth"],
+                          ] as const
+                        ).map(([key, label]) => (
+                          <label key={key} className="block w-20">
+                            <span className="text-[10px] uppercase text-muted-foreground">
+                              {label} ({unitLabel})
+                            </span>
+                            <DraftNumberField
+                              min={unitSystem === "imperial" ? 0.7 : 0.2}
+                              max={unitSystem === "imperial" ? 19.6 : 6}
+                              decimals={2}
+                              value={metresToInput(
+                                selectedFurniture[key],
+                                unitSystem,
+                              )}
+                              aria-label={`${label} of ${furnitureName(selectedFurniture, marketCode)}`}
+                              onCommit={(next) =>
+                                commit(
+                                  (current) =>
+                                    updateFurniture(
+                                      current,
+                                      selectedFurniture.id,
+                                      {
+                                        [key]: typedToMetres(next, unitSystem),
+                                      },
+                                    ),
+                                  `furniture:${selectedFurniture.id}:${key}`,
+                                  "resize furniture",
+                                )
+                              }
+                              className="w-full rounded border border-border bg-background px-1 py-0.5 text-xs tabular-nums"
+                            />
+                          </label>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            commit(
+                              (current) =>
+                                rotateFurniture(current, selectedFurniture.id),
+                              undefined,
+                              "turn furniture",
+                            )
+                          }
+                          className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 hover:bg-accent"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" aria-hidden /> Turn
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const result = duplicateFurniture(
+                              document,
+                              selectedFurniture.id,
+                            );
+                            if (!result.id) return;
+                            commit(
+                              result.document,
+                              undefined,
+                              "copy furniture",
+                            );
+                            setSelectedFurnitureId(result.id);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 hover:bg-accent"
+                        >
+                          <Copy className="h-3.5 w-3.5" aria-hidden /> Copy
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            commit(
+                              (current) =>
+                                removeFurniture(current, selectedFurniture.id),
+                              undefined,
+                              "remove furniture",
+                            );
+                            setSelectedFurnitureId(null);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-md border border-red-300 bg-background px-2 py-1 text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden /> Remove
+                        </button>
+                      </div>
+                    ) : null}
+                    {furnitureWarnings.length > 0 ? (
+                      <ul
+                        aria-label="Furniture checks"
+                        className="mt-2 space-y-1 text-xs text-amber-700 dark:text-amber-400"
+                      >
+                        {furnitureWarnings.map((issue, index) => (
+                          <li key={`${issue.code}-${index}`}>
+                            {issue.message}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                  {/* The drawing as a solid: the same rooms and openings, seen
+                  from above and turned by hand. Off until asked for. */}
+                  <div
+                    data-tutorial="shell"
+                    className="rounded-xl border border-border bg-card p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          3D shell
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Rooms, walls and openings as a solid, at your market's
+                          wall thicknesses.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        aria-pressed={showShell}
+                        aria-controls="preset-shell-3d"
+                        onClick={() => setShowShell((open) => !open)}
+                        className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
+                      >
+                        {showShell ? "Hide 3D shell" : "Show 3D shell"}
+                      </button>
+                    </div>
+                    <div id="preset-shell-3d" hidden={!showShell}>
+                      {showShell && (
+                        <LazySuspense
+                          fallback={
+                            <p className="mt-3 text-xs text-muted-foreground">
+                              Building the shell…
+                            </p>
+                          }
+                        >
+                          <PresetShell3D
+                            document={document}
+                            marketCode={marketCode}
+                            className="mt-3"
+                          />
+                        </LazySuspense>
+                      )}
+                    </div>
+                  </div>
+                  {/* The chosen room, edited where the eye already is: step it
+                  about, step its size, copy it or delete it without scrolling
+                  to the inspector. */}
+                  {selected ? (
+                    <div
+                      role="group"
+                      aria-label={`Quick edit ${roomLabel(selected)}`}
+                      className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-2 text-xs"
+                    >
+                      <span className="min-w-0 max-w-[12rem] truncate font-semibold text-foreground">
+                        {roomLabel(selected)}
+                      </span>
+                      <span className="tabular-nums text-muted-foreground">
+                        {lengthReadout(selected.w)} ×{" "}
+                        {lengthReadout(selected.h)} ·{" "}
+                        {areaReadout(selected.w * selected.h)}
+                      </span>
+                      <div
+                        className="flex items-center gap-0.5"
+                        role="group"
+                        aria-label="Move the room"
+                      >
+                        {(
+                          [
+                            ["Move left", ArrowLeft, -1, 0],
+                            ["Move up", ArrowUp, 0, -1],
+                            ["Move down", ArrowDown, 0, 1],
+                            ["Move right", ArrowRight, 1, 0],
+                          ] as const
+                        ).map(([label, Icon, dx, dy]) => (
+                          <button
+                            key={label}
+                            type="button"
+                            aria-label={label}
+                            title={`${label} one grid step (arrow keys; Shift for ten)`}
+                            onClick={() => {
+                              const grid = presetGridFor(getStoredUnitSystem());
+                              nudgeSelected(dx * grid, dy * grid);
+                            }}
+                            className="rounded-md border border-border bg-background p-1.5 hover:bg-accent"
+                          >
+                            <Icon className="h-3.5 w-3.5" aria-hidden />
+                          </button>
+                        ))}
+                      </div>
+                      <div
+                        className="flex items-center gap-0.5"
+                        role="group"
+                        aria-label="Resize the room"
+                      >
+                        {(
+                          [
+                            ["Narrower", -1, 0, "W−"],
+                            ["Wider", 1, 0, "W+"],
+                            ["Shallower", 0, -1, "D−"],
+                            ["Deeper", 0, 1, "D+"],
+                          ] as const
+                        ).map(([label, dw, dh, short]) => (
+                          <button
+                            key={label}
+                            type="button"
+                            aria-label={label}
+                            title={`${label} by ${presetGridFor(getStoredUnitSystem()) === PRESET_GRID_M ? "50 mm" : "1 inch"} (Alt + arrow keys)`}
+                            onClick={() => {
+                              const grid = presetGridFor(getStoredUnitSystem());
+                              resizeSelected(dw * grid * 2, dh * grid * 2);
+                            }}
+                            className="rounded-md border border-border bg-background px-1.5 py-1 font-semibold tabular-nums hover:bg-accent"
+                          >
+                            {short}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={duplicateSelected}
+                        title={`Duplicate (${MOD_KEY}+D)`}
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 hover:bg-accent"
+                      >
+                        <Copy className="h-3.5 w-3.5" aria-hidden /> Copy
+                      </button>
+                      <button
+                        type="button"
+                        onClick={deleteSelected}
+                        title="Delete (Delete key)"
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-[11px] text-muted-foreground">
+                      Click a room to edit it. Arrow keys move the chosen room
+                      (Shift for ten steps), Alt + arrows resize it, [ and ]
+                      turn it a degree (Shift for 15°), Delete removes it,{" "}
+                      {MOD_KEY}+D copies it, {MOD_KEY}+Z undoes and {MOD_KEY}
+                      +Shift+Z redoes.
+                    </p>
+                  )}
+                </div>
+
+                {/* Live measures, from the drawing */}
+                <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4 text-sm sm:grid-cols-4">
+                  {[
+                    [
+                      floors > 1 ? `Floor ${floor + 1} area` : "Floor area",
+                      areaReadout(floorMeasures.floorAreaM2),
+                    ],
+                    ...(floors > 1
+                      ? ([
+                          [
+                            "Whole building",
+                            `${areaReadout(measures.floorAreaM2)} over ${floors} floors`,
+                          ],
+                        ] as [string, string][])
+                      : []),
+                    [
+                      "External wall",
+                      lengthReadout(floorMeasures.externalWallM),
+                    ],
+                    ["Partitions", lengthReadout(floorMeasures.internalWallM)],
+                    [
+                      "Circulation",
+                      areaReadout(floorMeasures.circulationAreaM2),
+                    ],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+                        {label}
+                      </dt>
+                      <dd className="font-semibold tabular-nums text-foreground">
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+
+                {/* What the drawing costs, from the engine that prices a building */}
+                <LiveCostSection
+                  cost={cost}
+                  document={document}
+                  market={market}
+                  marketCode={marketCode}
+                />
+
+                {engineTotals && (
+                  <p className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">
+                    The takeoff engines measure the same drawing at{" "}
+                    <strong className="tabular-nums">
+                      {areaReadout(engineTotals.floorAreaM2)}
+                    </strong>{" "}
+                    of floor and{" "}
+                    <strong className="tabular-nums">
+                      {areaReadout(engineTotals.netWallAreaM2)}
+                    </strong>{" "}
+                    of net wall, so the plan and its quantities agree.
+                  </p>
+                )}
+              </section>
+
+              {/* Inspector: the drawer, in collapsible groups */}
+              <aside
+                aria-label="Inspector"
+                data-studio-inspector
+                className={
+                  boardView.workspace
+                    ? "studio-inspector min-h-0 overflow-y-auto border-l border-border"
+                    : "studio-inspector border-t border-border lg:col-span-2 xl:col-span-1 xl:border-l xl:border-t-0"
+                }
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+                  <p className="text-xs font-semibold text-foreground">
+                    Inspector
+                  </p>
+                  <div className="flex items-center gap-1 text-[11px]">
                     <button
                       type="button"
-                      onClick={() => void boardView.toggleFullscreen()}
-                      aria-label="Exit full screen board"
-                      className="absolute left-2 top-2 z-20 rounded-md border border-border bg-card/95 px-2 py-1 text-xs font-semibold shadow-sm"
+                      onClick={() => setInspector(setAllInspectorGroups(true))}
+                      className="rounded px-1.5 py-0.5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
                     >
-                      Exit full screen
+                      Expand all
                     </button>
-                  ) : boardView.landscape ? (
                     <button
                       type="button"
-                      onClick={boardView.toggleLandscape}
-                      aria-label="Leave landscape board"
-                      className="absolute left-2 top-2 z-20 rounded-md border border-border bg-card/95 px-2 py-1 text-xs font-semibold shadow-sm"
+                      onClick={() => setInspector(setAllInspectorGroups(false))}
+                      className="rounded px-1.5 py-0.5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
                     >
-                      Back to page
+                      Collapse all
                     </button>
-                  ) : null}
-                  <PresetCanvas
-                    magnet={magnet}
+                  </div>
+                </div>
+                <InspectorGroup
+                  id="walls"
+                  title="Walls & partitions"
+                  open={inspectorOpen.walls}
+                  onToggle={() => toggleGroup("walls")}
+                >
+                  {/* Plot and walls: the land the plan must fit, and what it is built from */}
+                  <WallInspector
+                    document={document}
                     floor={floor}
-                    marketCode={marketCode}
-                    selectedFurnitureId={selectedFurnitureId}
-                    onSelectFurniture={(id) => {
-                      setSelectedFurnitureId(id);
-                      if (id) {
+                    selectedWallId={selectedWallId}
+                    unitSystem={unitSystem}
+                    drawingWall={drawingWall}
+                    onToggleDrawWall={() => setDrawingWall((on) => !on)}
+                    onSelectWall={(wallId) => {
+                      setSelectedWallId(wallId);
+                      if (wallId) {
                         setSelectedId(null);
                         setSelectedOpeningId(null);
+                        setSelectedFurnitureId(null);
                       }
                     }}
-                    onMoveFurniture={(id, x, y) =>
-                      liveEdit(
-                        (current) => moveFurniture(current, id, x, y, 0.001),
-                        "move furniture",
-                      )
+                    commit={(next, label) =>
+                      commit(next, undefined, label ?? "wall edit")
                     }
-                    onNudgeFurniture={(id, dx, dy) =>
-                      commit(
-                        (current) => nudgeFurniture(current, id, dx, dy),
-                        `furniture:${id}:nudge`,
-                        "move furniture",
-                      )
-                    }
-                    onRotateFurniture={(id) =>
-                      commit(
-                        (current) => rotateFurniture(current, id),
-                        undefined,
-                        "turn furniture",
-                      )
-                    }
-                    onRemoveFurniture={(id) => {
-                      commit(
-                        (current) => removeFurniture(current, id),
-                        undefined,
-                        "remove furniture",
-                      );
-                      setSelectedFurnitureId(null);
-                    }}
-                    roomWalls={roomWalls}
-                    selectedRoomWallKey={selectedRoomWallKey}
-                    onSelectRoomWall={(key) => {
+                  />
+
+                  <RoomWallPanel
+                    document={document}
+                    floor={floor}
+                    selectedKey={selectedRoomWallKey}
+                    onSelectKey={(key) => {
                       setSelectedRoomWallKey(key);
                       if (key) {
                         setSelectedId(null);
@@ -1889,732 +2779,159 @@ export default function PlanStudio() {
                         setSelectedFurnitureId(null);
                       }
                     }}
-                    onMoveRoomWallTo={(key, at) =>
-                      liveEdit(
-                        (current) => moveRoomWall(current, key, at),
-                        "move room wall",
-                      )
-                    }
-                    walls={wallsOnFloor(document, floor)}
-                    selectedWallId={selectedWallId}
-                    onSelectWall={(wallId) => {
-                      setSelectedWallId(wallId);
-                      if (wallId) {
-                        setSelectedRoomWallKey(null);
-                        setSelectedId(null);
-                        setSelectedOpeningId(null);
-                        setSelectedFurnitureId(null);
-                      }
+                    selectedRoomId={selectedId}
+                    onSelectRoom={(roomId) => {
+                      setSelectedRoomWallKey(null);
+                      setSelectedId(roomId);
                     }}
-                    drawingWall={drawingWall}
-                    onDrawWall={(start, end) => {
-                      const next = addWall(document, start, end, { floor });
-                      const created = (next.partitions ?? []).find(
-                        (wall) =>
-                          !(document.partitions ?? []).some(
-                            (old) => old.id === wall.id,
-                          ),
+                    unitSystem={unitSystem}
+                    marketCode={marketCode}
+                    commit={(next, label) => commit(next, undefined, label)}
+                  />
+                </InspectorGroup>
+                <InspectorGroup
+                  id="plot"
+                  title="Plot & setbacks"
+                  open={inspectorOpen.plot}
+                  onToggle={() => toggleGroup("plot")}
+                >
+                  <PlotSection
+                    boardView={boardView}
+                    buildable={buildable}
+                    choosePlot={choosePlot}
+                    document={document}
+                    fit={fit}
+                    plot={plot}
+                    plotPresets={plotPresets}
+                    setPlotField={setPlotField}
+                    setWallThickness={setWallThickness}
+                    unitLabel={unitLabel}
+                    unitSystem={unitSystem}
+                    walls={walls}
+                  />
+                </InspectorGroup>
+                <InspectorGroup
+                  id="rooms"
+                  title="Rooms & openings"
+                  open={inspectorOpen.rooms}
+                  onToggle={() => toggleGroup("rooms")}
+                >
+                  <RoomListSection
+                    addRoomAndSelect={addRoomAndSelect}
+                    boardView={boardView}
+                    floor={floor}
+                    floors={floors}
+                    roomsOnBoard={roomsOnBoard}
+                    selectedId={selectedId}
+                    setSelectedId={setSelectedId}
+                    setSelectedOpeningId={setSelectedOpeningId}
+                  />
+
+                  <SelectedRoomSection
+                    addRoomAndSelect={addRoomAndSelect}
+                    boardView={boardView}
+                    commit={commit}
+                    deleteSelected={deleteSelected}
+                    document={document}
+                    duplicateSelected={duplicateSelected}
+                    floors={floors}
+                    marketCode={marketCode}
+                    openingCategory={openingCategory}
+                    openingPalette={openingPalette}
+                    openingWall={openingWall}
+                    patchSelected={patchSelected}
+                    roomsOnBoard={roomsOnBoard}
+                    selected={selected}
+                    selectedOpeningId={selectedOpeningId}
+                    selectedOpenings={selectedOpenings}
+                    setOpeningCategory={setOpeningCategory}
+                    setOpeningWall={setOpeningWall}
+                    setSelectedOpeningId={setSelectedOpeningId}
+                    setStatus={setStatus}
+                  />
+                </InspectorGroup>
+                <InspectorGroup
+                  id="checks"
+                  title="Checks"
+                  open={inspectorOpen.checks}
+                  onToggle={() => toggleGroup("checks")}
+                >
+                  <ChecksSection
+                    boardView={boardView}
+                    errors={errors}
+                    issues={issues}
+                  />
+                </InspectorGroup>
+                <InspectorGroup
+                  id="library"
+                  title="Start, read & library"
+                  open={inspectorOpen.library}
+                  onToggle={() => toggleGroup("library")}
+                >
+                  <StartFromSection
+                    boardView={boardView}
+                    startFromType={startFromType}
+                  />
+
+                  {/* Reading a drawing the visitor already has: the plan comes in as
+                rooms and sizes, and the studio draws the rest. */}
+                  <OcrReaderSection
+                    boardView={boardView}
+                    commit={commit}
+                    marketCode={marketCode}
+                    setSelectedId={setSelectedId}
+                    setStatus={setStatus}
+                  />
+
+                  {/* The account library. The browser save above is the guest path;
+                this one follows the account to any device. */}
+                  <AccountLibrarySection
+                    accountBusy={accountBusy}
+                    accountCursor={accountCursor}
+                    accountLoadingMore={accountLoadingMore}
+                    accountPresetId={accountPresetId}
+                    accountPresets={accountPresets}
+                    boardView={boardView}
+                    document={document}
+                    drawingGeneration={drawingGeneration}
+                    loadDrawing={loadDrawing}
+                    loadMoreAccountPresets={loadMoreAccountPresets}
+                    setAccountBusy={setAccountBusy}
+                    setAccountPresetId={setAccountPresetId}
+                    setAccountPresets={setAccountPresets}
+                    setStatus={setStatus}
+                    user={user}
+                  />
+
+                  <BrowserLibrarySection
+                    boardView={boardView}
+                    library={library}
+                    loadDrawing={loadDrawing}
+                    setLibrary={setLibrary}
+                    setStatus={setStatus}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      commit(
+                        emptyPreset("Untitled plan", marketCode),
+                        undefined,
+                        "clear the board",
                       );
-                      if (!created) return;
-                      commit(() => next, undefined, "draw wall");
-                      setDrawingWall(false);
-                      setSelectedWallId(created.id);
                       setSelectedId(null);
                       setSelectedOpeningId(null);
-                      setSelectedFurnitureId(null);
+                      setFloor(0);
+                      setStatus("Board cleared. Undo brings the plan back.");
                     }}
-                    onMoveWallTo={(wallId, centre) =>
-                      liveEdit(
-                        (current) => placeWallCentre(current, wallId, centre),
-                        "move wall",
-                      )
-                    }
-                    onMoveWallEndTo={(wallId, end, point) =>
-                      liveEdit(
-                        (current) => moveWallEnd(current, wallId, end, point),
-                        "move wall end",
-                      )
-                    }
-                    selectedOpeningId={selectedOpeningId}
-                    onSelectOpening={(roomId, openingId) => {
-                      setSelectedId(roomId);
-                      setSelectedOpeningId(openingId);
-                    }}
-                    onMoveOpening={(roomId, openingId, offsetMm) =>
-                      liveEdit(
-                        (current) =>
-                          updateOpening(current, roomId, openingId, {
-                            offsetMm,
-                          }),
-                        "slide opening",
-                      )
-                    }
-                    document={document}
-                    selectedId={selectedId}
-                    onSelect={(roomId) => {
-                      setSelectedId(roomId);
-                      setSelectedOpeningId(null);
-                      setSelectedFurnitureId(null);
-                      setSelectedWallId(null);
-                    }}
-                    onDragStart={startLiveEdit}
-                    onDragEnd={endLiveEdit}
-                    onDragCancel={cancelLiveEdit}
-                    onMoveRoom={(roomId, x, y) =>
-                      liveEdit(
-                        (current) =>
-                          carryFurnitureWithRoom(
-                            current,
-                            setRoomRect(
-                              current,
-                              roomId,
-                              { x, y },
-                              MOVE_SNAP_M,
-                              true,
-                            ),
-                            roomId,
-                          ),
-                        `move ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
-                      )
-                    }
-                    onResizeRoom={(roomId, rect) =>
-                      liveEdit(
-                        (current) =>
-                          setRoomRect(current, roomId, rect, undefined, true),
-                        `resize ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
-                      )
-                    }
-                    onRotateRoom={(roomId, degrees) =>
-                      liveEdit(
-                        (current) => setRoomRotation(current, roomId, degrees),
-                        `rotate ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
-                      )
-                    }
-                    onMoveSegment={(segment, delta) =>
-                      liveEdit(
-                        (current) =>
-                          moveOutlineSegment(current, segment, delta, floor),
-                        "move outer wall",
-                      )
-                    }
-                    errorRoomIds={errorRoomIds}
-                    formatLength={
-                      unitSystem === "imperial" ? lengthReadout : undefined
-                    }
-                    formatArea={
-                      unitSystem === "imperial" ? areaReadout : undefined
-                    }
-                    overlay={
-                      <div
-                        role="group"
-                        aria-label="History"
-                        data-tutorial="history"
-                        className="flex items-center gap-0.5 rounded-lg border border-border bg-card/95 p-0.5 shadow-sm"
-                      >
-                        <button
-                          type="button"
-                          aria-pressed={magnet}
-                          aria-label={
-                            magnet
-                              ? "Magnet on: rooms and openings snap to the lines beside them"
-                              : "Magnet off: rooms and openings move freehand"
-                          }
-                          title={
-                            magnet
-                              ? "Magnet on: hold an edge or centre near a neighbour's"
-                              : "Magnet off"
-                          }
-                          onClick={() => setMagnet((on) => !on)}
-                          className={`rounded-md p-1.5 hover:bg-accent ${
-                            magnet ? "text-primary" : "text-muted-foreground"
-                          }`}
-                        >
-                          <Magnet className="h-4 w-4" aria-hidden />
-                        </button>
-                        <span
-                          aria-hidden
-                          className="mx-0.5 h-4 w-px bg-border"
-                        />
-                        <button
-                          type="button"
-                          onClick={undo}
-                          disabled={!canUndo}
-                          aria-label={
-                            nextUndo ? `Undo ${nextUndo}` : "Nothing to undo"
-                          }
-                          title={
-                            nextUndo
-                              ? `Undo ${nextUndo} (${MOD_KEY}+Z)`
-                              : "Nothing to undo"
-                          }
-                          className="rounded-md p-1.5 hover:bg-accent disabled:opacity-40"
-                        >
-                          <Undo2 className="h-4 w-4" aria-hidden />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={redo}
-                          disabled={!canRedo}
-                          aria-label={
-                            nextRedo ? `Redo ${nextRedo}` : "Nothing to redo"
-                          }
-                          title={
-                            nextRedo
-                              ? `Redo ${nextRedo} (${MOD_KEY}+Shift+Z)`
-                              : "Nothing to redo"
-                          }
-                          className="rounded-md p-1.5 hover:bg-accent disabled:opacity-40"
-                        >
-                          <Redo2 className="h-4 w-4" aria-hidden />
-                        </button>
-                      </div>
-                    }
-                  />
-                </div>
-                {/* Furniture: layout only, never priced. Placed in the chosen
-                  room, or in the middle of the floor when none is chosen. */}
-                <div
-                  data-tutorial="furniture"
-                  className="rounded-xl border border-border bg-card p-3"
-                  role="group"
-                  aria-label="Furniture"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        <Sofa className="h-3.5 w-3.5" aria-hidden /> Furniture
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Check the layout fits. Furniture is never priced and
-                        does not change any measure.{" "}
-                        {selected
-                          ? `Adds to ${roomLabel(selected)}.`
-                          : "Choose a room first to place it there."}
-                      </p>
-                    </div>
-                    <label className="text-xs">
-                      <span className="sr-only">Furniture group</span>
-                      <select
-                        value={furnitureGroup}
-                        aria-label="Furniture group"
-                        onChange={(event) =>
-                          setFurnitureGroup(
-                            event.target.value as FurnitureGroup,
-                          )
-                        }
-                        className="rounded border border-border bg-background px-2 py-1 text-xs"
-                      >
-                        {(
-                          Object.keys(
-                            FURNITURE_GROUP_LABELS,
-                          ) as FurnitureGroup[]
-                        ).map((group) => (
-                          <option key={group} value={group}>
-                            {FURNITURE_GROUP_LABELS[group]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {FURNITURE_CATALOGUE.filter(
-                      (spec) => spec.group === furnitureGroup,
-                    ).map((spec) => {
-                      const label = furnitureLabelFor(spec.kind, marketCode);
-                      return (
-                        <button
-                          key={spec.kind}
-                          type="button"
-                          aria-label={`Add ${label.toLowerCase()}`}
-                          onClick={() => {
-                            const result = addFurniture(
-                              document,
-                              spec.kind as FurnitureKind,
-                              {
-                                roomId: selected?.id ?? null,
-                                floor,
-                                marketCode,
-                              },
-                            );
-                            commit(
-                              result.document,
-                              undefined,
-                              `add ${label.toLowerCase()}`,
-                            );
-                            setSelectedFurnitureId(result.id);
-                            setStatus(
-                              `Added a ${label.toLowerCase()}${selected ? ` to ${roomLabel(selected)}` : ""}. Drag it, or use the arrow keys and R to turn it.`,
-                            );
-                          }}
-                          className="rounded-full border border-border bg-background px-2 py-0.5 text-[11px] text-foreground transition hover:border-primary/60 hover:bg-primary/10"
-                        >
-                          + {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {selectedFurniture ? (
-                    <div
-                      role="group"
-                      aria-label={`Edit ${furnitureName(selectedFurniture, marketCode)}`}
-                      className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-primary/30 bg-primary/5 p-2 text-xs"
-                    >
-                      <span className="self-center font-semibold text-foreground">
-                        {furnitureName(selectedFurniture, marketCode)}
-                        {furnitureRotation(selectedFurniture)
-                          ? ` · turned ${furnitureRotation(selectedFurniture)}°`
-                          : ""}
-                      </span>
-                      {(
-                        [
-                          ["w", "Width"],
-                          ["h", "Depth"],
-                        ] as const
-                      ).map(([key, label]) => (
-                        <label key={key} className="block w-20">
-                          <span className="text-[10px] uppercase text-muted-foreground">
-                            {label} ({unitLabel})
-                          </span>
-                          <DraftNumberField
-                            min={unitSystem === "imperial" ? 0.7 : 0.2}
-                            max={unitSystem === "imperial" ? 19.6 : 6}
-                            decimals={2}
-                            value={metresToInput(
-                              selectedFurniture[key],
-                              unitSystem,
-                            )}
-                            aria-label={`${label} of ${furnitureName(selectedFurniture, marketCode)}`}
-                            onCommit={(next) =>
-                              commit(
-                                (current) =>
-                                  updateFurniture(
-                                    current,
-                                    selectedFurniture.id,
-                                    { [key]: typedToMetres(next, unitSystem) },
-                                  ),
-                                `furniture:${selectedFurniture.id}:${key}`,
-                                "resize furniture",
-                              )
-                            }
-                            className="w-full rounded border border-border bg-background px-1 py-0.5 text-xs tabular-nums"
-                          />
-                        </label>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          commit(
-                            (current) =>
-                              rotateFurniture(current, selectedFurniture.id),
-                            undefined,
-                            "turn furniture",
-                          )
-                        }
-                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 hover:bg-accent"
-                      >
-                        <RotateCw className="h-3.5 w-3.5" aria-hidden /> Turn
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const result = duplicateFurniture(
-                            document,
-                            selectedFurniture.id,
-                          );
-                          if (!result.id) return;
-                          commit(result.document, undefined, "copy furniture");
-                          setSelectedFurnitureId(result.id);
-                        }}
-                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 hover:bg-accent"
-                      >
-                        <Copy className="h-3.5 w-3.5" aria-hidden /> Copy
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          commit(
-                            (current) =>
-                              removeFurniture(current, selectedFurniture.id),
-                            undefined,
-                            "remove furniture",
-                          );
-                          setSelectedFurnitureId(null);
-                        }}
-                        className="inline-flex items-center gap-1 rounded-md border border-red-300 bg-background px-2 py-1 text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden /> Remove
-                      </button>
-                    </div>
-                  ) : null}
-                  {furnitureWarnings.length > 0 ? (
-                    <ul
-                      aria-label="Furniture checks"
-                      className="mt-2 space-y-1 text-xs text-amber-700 dark:text-amber-400"
-                    >
-                      {furnitureWarnings.map((issue, index) => (
-                        <li key={`${issue.code}-${index}`}>{issue.message}</li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-                {/* The drawing as a solid: the same rooms and openings, seen
-                  from above and turned by hand. Off until asked for. */}
-                <div
-                  data-tutorial="shell"
-                  className="rounded-xl border border-border bg-card p-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        3D shell
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Rooms, walls and openings as a solid, at your market's
-                        wall thicknesses.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      aria-pressed={showShell}
-                      aria-controls="preset-shell-3d"
-                      onClick={() => setShowShell((open) => !open)}
-                      className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
-                    >
-                      {showShell ? "Hide 3D shell" : "Show 3D shell"}
-                    </button>
-                  </div>
-                  <div id="preset-shell-3d" hidden={!showShell}>
-                    {showShell && (
-                      <LazySuspense
-                        fallback={
-                          <p className="mt-3 text-xs text-muted-foreground">
-                            Building the shell…
-                          </p>
-                        }
-                      >
-                        <PresetShell3D
-                          document={document}
-                          marketCode={marketCode}
-                          className="mt-3"
-                        />
-                      </LazySuspense>
-                    )}
-                  </div>
-                </div>
-                {/* The chosen room, edited where the eye already is: step it
-                  about, step its size, copy it or delete it without scrolling
-                  to the inspector. */}
-                {selected ? (
-                  <div
-                    role="group"
-                    aria-label={`Quick edit ${roomLabel(selected)}`}
-                    className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-2 text-xs"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent"
                   >
-                    <span className="min-w-0 max-w-[12rem] truncate font-semibold text-foreground">
-                      {roomLabel(selected)}
-                    </span>
-                    <span className="tabular-nums text-muted-foreground">
-                      {lengthReadout(selected.w)} × {lengthReadout(selected.h)}{" "}
-                      · {areaReadout(selected.w * selected.h)}
-                    </span>
-                    <div
-                      className="flex items-center gap-0.5"
-                      role="group"
-                      aria-label="Move the room"
-                    >
-                      {(
-                        [
-                          ["Move left", ArrowLeft, -1, 0],
-                          ["Move up", ArrowUp, 0, -1],
-                          ["Move down", ArrowDown, 0, 1],
-                          ["Move right", ArrowRight, 1, 0],
-                        ] as const
-                      ).map(([label, Icon, dx, dy]) => (
-                        <button
-                          key={label}
-                          type="button"
-                          aria-label={label}
-                          title={`${label} one grid step (arrow keys; Shift for ten)`}
-                          onClick={() => {
-                            const grid = presetGridFor(getStoredUnitSystem());
-                            nudgeSelected(dx * grid, dy * grid);
-                          }}
-                          className="rounded-md border border-border bg-background p-1.5 hover:bg-accent"
-                        >
-                          <Icon className="h-3.5 w-3.5" aria-hidden />
-                        </button>
-                      ))}
-                    </div>
-                    <div
-                      className="flex items-center gap-0.5"
-                      role="group"
-                      aria-label="Resize the room"
-                    >
-                      {(
-                        [
-                          ["Narrower", -1, 0, "W−"],
-                          ["Wider", 1, 0, "W+"],
-                          ["Shallower", 0, -1, "D−"],
-                          ["Deeper", 0, 1, "D+"],
-                        ] as const
-                      ).map(([label, dw, dh, short]) => (
-                        <button
-                          key={label}
-                          type="button"
-                          aria-label={label}
-                          title={`${label} by ${presetGridFor(getStoredUnitSystem()) === PRESET_GRID_M ? "50 mm" : "1 inch"} (Alt + arrow keys)`}
-                          onClick={() => {
-                            const grid = presetGridFor(getStoredUnitSystem());
-                            resizeSelected(dw * grid * 2, dh * grid * 2);
-                          }}
-                          className="rounded-md border border-border bg-background px-1.5 py-1 font-semibold tabular-nums hover:bg-accent"
-                        >
-                          {short}
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={duplicateSelected}
-                      title={`Duplicate (${MOD_KEY}+D)`}
-                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 hover:bg-accent"
-                    >
-                      <Copy className="h-3.5 w-3.5" aria-hidden /> Copy
-                    </button>
-                    <button
-                      type="button"
-                      onClick={deleteSelected}
-                      title="Delete (Delete key)"
-                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete
-                    </button>
-                  </div>
-                ) : (
-                  <p className="mt-2 text-[11px] text-muted-foreground">
-                    Click a room to edit it. Arrow keys move the chosen room
-                    (Shift for ten steps), Alt + arrows resize it, [ and ] turn
-                    it a degree (Shift for 15°), Delete removes it, {MOD_KEY}+D
-                    copies it, {MOD_KEY}+Z undoes and {MOD_KEY}+Shift+Z redoes.
-                  </p>
-                )}
-              </div>
-
-              {/* Live measures, from the drawing */}
-              <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4 text-sm sm:grid-cols-4">
-                {[
-                  [
-                    floors > 1 ? `Floor ${floor + 1} area` : "Floor area",
-                    areaReadout(floorMeasures.floorAreaM2),
-                  ],
-                  ...(floors > 1
-                    ? ([
-                        [
-                          "Whole building",
-                          `${areaReadout(measures.floorAreaM2)} over ${floors} floors`,
-                        ],
-                      ] as [string, string][])
-                    : []),
-                  ["External wall", lengthReadout(floorMeasures.externalWallM)],
-                  ["Partitions", lengthReadout(floorMeasures.internalWallM)],
-                  ["Circulation", areaReadout(floorMeasures.circulationAreaM2)],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-xs uppercase tracking-wide text-muted-foreground">
-                      {label}
-                    </dt>
-                    <dd className="font-semibold tabular-nums text-foreground">
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-
-              {/* What the drawing costs, from the engine that prices a building */}
-              <LiveCostSection
-                cost={cost}
-                document={document}
-                market={market}
-                marketCode={marketCode}
-              />
-
-              {engineTotals && (
-                <p className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">
-                  The takeoff engines measure the same drawing at{" "}
-                  <strong className="tabular-nums">
-                    {areaReadout(engineTotals.floorAreaM2)}
-                  </strong>{" "}
-                  of floor and{" "}
-                  <strong className="tabular-nums">
-                    {areaReadout(engineTotals.netWallAreaM2)}
-                  </strong>{" "}
-                  of net wall, so the plan and its quantities agree.
-                </p>
-              )}
-            </section>
-
-            {/* Inspector */}
-            <aside className="space-y-4">
-              {/* Plot and walls: the land the plan must fit, and what it is built from */}
-              <WallInspector
-                document={document}
-                floor={floor}
-                selectedWallId={selectedWallId}
-                unitSystem={unitSystem}
-                drawingWall={drawingWall}
-                onToggleDrawWall={() => setDrawingWall((on) => !on)}
-                onSelectWall={(wallId) => {
-                  setSelectedWallId(wallId);
-                  if (wallId) {
-                    setSelectedId(null);
-                    setSelectedOpeningId(null);
-                    setSelectedFurnitureId(null);
-                  }
-                }}
-                commit={(next, label) =>
-                  commit(next, undefined, label ?? "wall edit")
-                }
-              />
-
-              <RoomWallPanel
-                document={document}
-                floor={floor}
-                selectedKey={selectedRoomWallKey}
-                onSelectKey={(key) => {
-                  setSelectedRoomWallKey(key);
-                  if (key) {
-                    setSelectedId(null);
-                    setSelectedWallId(null);
-                    setSelectedOpeningId(null);
-                    setSelectedFurnitureId(null);
-                  }
-                }}
-                selectedRoomId={selectedId}
-                onSelectRoom={(roomId) => {
-                  setSelectedRoomWallKey(null);
-                  setSelectedId(roomId);
-                }}
-                unitSystem={unitSystem}
-                marketCode={marketCode}
-                commit={(next, label) => commit(next, undefined, label)}
-              />
-
-              <PlotSection
-                boardView={boardView}
-                buildable={buildable}
-                choosePlot={choosePlot}
-                document={document}
-                fit={fit}
-                plot={plot}
-                plotPresets={plotPresets}
-                setPlotField={setPlotField}
-                setWallThickness={setWallThickness}
-                unitLabel={unitLabel}
-                unitSystem={unitSystem}
-                walls={walls}
-              />
-
-              <RoomListSection
-                addRoomAndSelect={addRoomAndSelect}
-                boardView={boardView}
-                floor={floor}
-                floors={floors}
-                roomsOnBoard={roomsOnBoard}
-                selectedId={selectedId}
-                setSelectedId={setSelectedId}
-                setSelectedOpeningId={setSelectedOpeningId}
-              />
-
-              <SelectedRoomSection
-                addRoomAndSelect={addRoomAndSelect}
-                boardView={boardView}
-                commit={commit}
-                deleteSelected={deleteSelected}
-                document={document}
-                duplicateSelected={duplicateSelected}
-                floors={floors}
-                marketCode={marketCode}
-                openingCategory={openingCategory}
-                openingPalette={openingPalette}
-                openingWall={openingWall}
-                patchSelected={patchSelected}
-                roomsOnBoard={roomsOnBoard}
-                selected={selected}
-                selectedOpeningId={selectedOpeningId}
-                selectedOpenings={selectedOpenings}
-                setOpeningCategory={setOpeningCategory}
-                setOpeningWall={setOpeningWall}
-                setSelectedOpeningId={setSelectedOpeningId}
-                setStatus={setStatus}
-              />
-
-              <ChecksSection
-                boardView={boardView}
-                errors={errors}
-                issues={issues}
-              />
-
-              <StartFromSection
-                boardView={boardView}
-                startFromType={startFromType}
-              />
-
-              {/* Reading a drawing the visitor already has: the plan comes in as
-                rooms and sizes, and the studio draws the rest. */}
-              <OcrReaderSection
-                boardView={boardView}
-                commit={commit}
-                marketCode={marketCode}
-                setSelectedId={setSelectedId}
-                setStatus={setStatus}
-              />
-
-              {/* The account library. The browser save above is the guest path;
-                this one follows the account to any device. */}
-              <AccountLibrarySection
-                accountBusy={accountBusy}
-                accountCursor={accountCursor}
-                accountLoadingMore={accountLoadingMore}
-                accountPresetId={accountPresetId}
-                accountPresets={accountPresets}
-                boardView={boardView}
-                document={document}
-                drawingGeneration={drawingGeneration}
-                loadDrawing={loadDrawing}
-                loadMoreAccountPresets={loadMoreAccountPresets}
-                setAccountBusy={setAccountBusy}
-                setAccountPresetId={setAccountPresetId}
-                setAccountPresets={setAccountPresets}
-                setStatus={setStatus}
-                user={user}
-              />
-
-              <BrowserLibrarySection
-                boardView={boardView}
-                library={library}
-                loadDrawing={loadDrawing}
-                setLibrary={setLibrary}
-                setStatus={setStatus}
-              />
-
-              <button
-                type="button"
-                onClick={() => {
-                  commit(
-                    emptyPreset("Untitled plan", marketCode),
-                    undefined,
-                    "clear the board",
-                  );
-                  setSelectedId(null);
-                  setSelectedOpeningId(null);
-                  setFloor(0);
-                  setStatus("Board cleared. Undo brings the plan back.");
-                }}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent"
-              >
-                <RotateCcw className="h-4 w-4" aria-hidden /> Clear the board
-              </button>
-            </aside>
+                    <RotateCcw className="h-4 w-4" aria-hidden /> Clear the
+                    board
+                  </button>
+                </InspectorGroup>
+              </aside>
+            </div>
           </div>
         </FeatureGate>
 

@@ -157,3 +157,98 @@ describe("the page's display scale is taken back out of the viewport", () => {
     }
   });
 });
+
+function WorkspaceProbe() {
+  const view = useBoardView();
+  return (
+    <div>
+      <div
+        ref={view.frameRef}
+        data-testid="ws-frame"
+        data-landscape={view.landscape ? "true" : "false"}
+        data-workspace={view.workspace ? "true" : "false"}
+      />
+      <input aria-label="field" />
+      <button type="button" onClick={view.toggleWorkspace}>
+        workspace
+      </button>
+      <button type="button" onClick={view.toggleLandscape}>
+        board landscape
+      </button>
+    </div>
+  );
+}
+
+describe("useBoardView landscape workspace", () => {
+  beforeEach(() => {
+    setViewport(1440, 900);
+    document.body.style.overflow = "";
+    document.documentElement.style.overflow = "";
+  });
+
+  const frame = () => screen.getByTestId("ws-frame");
+
+  it("opens and closes from its button", () => {
+    render(<WorkspaceProbe />);
+    expect(frame().dataset.workspace).toBe("false");
+    act(() => screen.getByText("workspace").click());
+    expect(frame().dataset.workspace).toBe("true");
+    act(() => screen.getByText("workspace").click());
+    expect(frame().dataset.workspace).toBe("false");
+  });
+
+  it("locks the page scroll while open and gives it back after", () => {
+    document.body.style.overflow = "auto";
+    render(<WorkspaceProbe />);
+    act(() => screen.getByText("workspace").click());
+    expect(document.body.style.overflow).toBe("hidden");
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    act(() => screen.getByText("workspace").click());
+    expect(document.body.style.overflow).toBe("auto");
+    expect(document.documentElement.style.overflow).toBe("");
+  });
+
+  it("closes on Escape, but not when Escape belongs to a text field", () => {
+    render(<WorkspaceProbe />);
+    act(() => screen.getByText("workspace").click());
+    act(() => {
+      screen
+        .getByLabelText("field")
+        .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(frame().dataset.workspace).toBe("true");
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(frame().dataset.workspace).toBe("false");
+  });
+
+  // Regression: the workspace window is a dialog itself, and Escape pressed on
+  // a button inside it was taken for Escape inside some other dialog.
+  it("closes on Escape pressed inside the workspace window", () => {
+    render(
+      <div role="dialog" data-studio-window>
+        <WorkspaceProbe />
+      </div>,
+    );
+    act(() => screen.getByText("workspace").click());
+    act(() => {
+      screen
+        .getByText("workspace")
+        .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(frame().dataset.workspace).toBe("false");
+  });
+
+  // Regression guard: the board-only landscape layer is fixed over the page;
+  // left on inside the workspace it would cover the drawer.
+  it("turns the board-only landscape off while the workspace is open", () => {
+    setViewport(844, 390);
+    render(<WorkspaceProbe />);
+    expect(frame().dataset.landscape).toBe("true");
+    act(() => screen.getByText("workspace").click());
+    expect(frame().dataset.landscape).toBe("false");
+    act(() => screen.getByText("workspace").click());
+    expect(frame().dataset.landscape).toBe("true");
+  });
+});

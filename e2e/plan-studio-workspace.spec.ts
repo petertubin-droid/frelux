@@ -1,0 +1,120 @@
+/**
+ * The Plan Studio landscape workspace in a real browser (2026-12-21).
+ *
+ * jsdom has no layout, so whether the tool palette, the board and the drawer
+ * really sit side by side and fill the screen can only be measured here.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { dismissCookieBanner } from "./helpers";
+
+async function openStudio(page: Page, size: { width: number; height: number }) {
+  await page.setViewportSize(size);
+  await dismissCookieBanner(page);
+  await page.goto("/plan-studio");
+  await expect(page.locator("[data-board-size]")).toBeVisible({
+    timeout: 60_000,
+  });
+  const notNow = page.getByRole("button", { name: "Not now" });
+  // On a rotated phone the board-only layer covers the offer; it can stay.
+  await notNow.click({ timeout: 2_000 }).catch(() => {});
+}
+
+async function enterWorkspace(page: Page) {
+  // A rotated phone opens on the board-only landscape layer, which offers the
+  // workspace itself; everywhere else the title bar's button does.
+  const fromBoard = page.getByRole("button", {
+    name: "Show the board with the drawer",
+  });
+  if (await fromBoard.isVisible().catch(() => false)) await fromBoard.click();
+  else await page.getByRole("button", { name: /Landscape workspace/ }).click();
+  await expect(
+    page.locator("[data-studio-window][data-workspace]"),
+  ).toBeVisible();
+}
+
+const box = async (page: Page, selector: string) => {
+  const rect = await page.locator(selector).first().boundingBox();
+  if (!rect) throw new Error(`${selector} has no box`);
+  return rect;
+};
+
+for (const size of [
+  { name: "desktop", width: 1440, height: 900 },
+  { name: "rotated phone", width: 844, height: 390 },
+]) {
+  test(`workspace fills the ${size.name} screen with tools, board and drawer side by side`, async ({
+    page,
+  }) => {
+    await openStudio(page, size);
+    await enterWorkspace(page);
+    // The page's own CSS pixels: a phone renders at a display scale, so the
+    // layout viewport is larger than the device size.
+    const screenSize = await page.evaluate(() => ({
+      width: window.innerWidth,
+      height: window.innerHeight,
+    }));
+    const win = await box(page, "[data-studio-window]");
+    expect(Math.round(win.x)).toBe(0);
+    expect(Math.round(win.y)).toBe(0);
+    expect(Math.abs(win.height - screenSize.height)).toBeLessThanOrEqual(1);
+    expect(win.width).toBeGreaterThanOrEqual(screenSize.width - 20);
+
+    const rail = await box(page, "[data-studio-rail]");
+    const board = await box(page, '[data-tutorial="board"]');
+    const drawer = await box(page, "[data-studio-inspector]");
+    expect(rail.x + rail.width).toBeLessThanOrEqual(board.x + 1);
+    expect(board.x + board.width).toBeLessThanOrEqual(drawer.x + 1);
+    expect(drawer.x + drawer.width).toBeLessThanOrEqual(screenSize.width + 1);
+    // Everything is on screen at once, and the board is the larger pane.
+    expect(drawer.y).toBeLessThan(screenSize.height);
+    expect(board.width).toBeGreaterThan(drawer.width);
+    expect(board.height).toBeGreaterThanOrEqual(240);
+
+    await page.keyboard.press("Escape");
+    await expect(
+      page.locator("[data-studio-window][data-workspace]"),
+    ).toHaveCount(0);
+  });
+}
+
+test("workspace stacks the board over the drawer on an upright phone", async ({
+  page,
+}) => {
+  await openStudio(page, { width: 390, height: 844 });
+  await enterWorkspace(page);
+  const board = await box(page, '[data-tutorial="board"]');
+  const drawer = await box(page, "[data-studio-inspector]");
+  expect(drawer.y).toBeGreaterThanOrEqual(board.y);
+  expect(drawer.y).toBeLessThan(await page.evaluate(() => window.innerHeight));
+  // The page under the workspace does not scroll.
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe(
+    "hidden",
+  );
+});
+
+test("drawer groups collapse and the inspector keeps working in the workspace", async ({
+  page,
+}) => {
+  await openStudio(page, { width: 1440, height: 900 });
+  await enterWorkspace(page);
+  await page.getByRole("button", { name: "Collapse all" }).click();
+  await expect(page.locator("#inspector-plot")).toBeHidden();
+  await page.getByRole("button", { name: /^Add room$/ }).click();
+  await expect(page.locator("#inspector-rooms")).toBeVisible();
+  await expect(page.locator("[data-room-id]")).toHaveCount(1);
+});
+
+test("the drawing sheet stays white inside the dark studio window", async ({
+  page,
+}) => {
+  await openStudio(page, { width: 1440, height: 900 });
+  const sheet = await page
+    .locator('[data-tutorial="board"]')
+    .evaluate((node) => getComputedStyle(node).backgroundColor);
+  const [r, g, b] = (sheet.match(/\d+/g) ?? []).map(Number);
+  expect(Math.min(r, g, b)).toBeGreaterThanOrEqual(240);
+  const field = await page
+    .getByRole("textbox", { name: "Plan name" })
+    .evaluate((node) => getComputedStyle(node).color);
+  expect(field).not.toBe("rgb(0, 0, 0)");
+});
