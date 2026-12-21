@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Banknote, CheckCircle2, ExternalLink, RefreshCw } from "lucide-react";
+import { Banknote, CheckCircle2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import NewEscrowContractForm from "@/components/escrow/NewEscrowContractForm";
 import {
@@ -291,17 +291,6 @@ export default function LiveEscrowPanel({
                 >
                   Refund held funds
                 </Button>
-              )}
-              {contract.status !== "pending_payment" && (
-                <a
-                  href="https://dashboard.paystack.com/#/transactions"
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  Provider ledger
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
               )}
             </div>
           </article>
