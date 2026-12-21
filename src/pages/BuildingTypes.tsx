@@ -17,7 +17,11 @@ import {
 import AdSlot from "@/components/ui/AdSlot";
 import { jsonLdScript } from "@/lib/structured-data";
 import { formatNumber } from "@/lib/utils";
-import { useAreaUnit, useMarketAreaUnit } from "@/lib/use-length-unit";
+import {
+  areaUnitLabel,
+  squareMetresToArea,
+  useMarketAreaUnit,
+} from "@/lib/use-length-unit";
 
 const CATEGORY_ORDER: BuildingCategory[] = [
   "residential",
@@ -56,10 +60,13 @@ const FAQS = [
 ];
 
 export default function BuildingTypes() {
-  // Areas read in the market's unit; the engine stays in square metres.
-  const areaUnit = useAreaUnit(useMarketAreaUnit());
+  // Areas read in the market's unit; the engine stays in square metres. The
+  // page has no unit switch, so it follows the market directly: a visitor who
+  // changes market here (or whose market resolves after first paint) must not
+  // keep reading the previous market's unit.
+  const marketAreaUnit = useMarketAreaUnit();
   const formatArea = (m2: number) =>
-    `${formatNumber(areaUnit.fromSqm(m2))} ${areaUnit.label}`;
+    `${formatNumber(squareMetresToArea(m2, marketAreaUnit))} ${areaUnitLabel(marketAreaUnit)}`;
 
   useSeo({
     title: "Building Types: Room Schedules, Floor and Wall Areas | FRELUX",
@@ -153,7 +160,9 @@ export default function BuildingTypes() {
                     <p className="mt-2 text-xs text-muted-foreground">
                       {type.rooms.length} room types ·{" "}
                       {formatArea(buildingTypeFloorAreaM2(type))} floor
-                      {type.bedrooms > 0 ? ` · ${type.bedrooms} bedrooms` : ""}
+                      {type.bedrooms > 0
+                        ? ` · ${type.bedrooms} bedroom${type.bedrooms === 1 ? "" : "s"}`
+                        : ""}
                     </p>
                   </Link>
                 </li>
