@@ -149,6 +149,25 @@ describe("Shared project: what the recipient reads", () => {
     expect(screen.getByText("Cement")).toBeInTheDocument();
   });
 
+  it("shows a calculator's saved estimate, including its final cost, with readable labels", async () => {
+    fetchSharedProject.mockResolvedValue({
+      data: project({
+        result: { surfaceArea: 42.5, tilesNeeded: 310, grandTotal: 845000 },
+        labourConfig: { dayRate: 15000 },
+      }),
+      error: null,
+    });
+    open();
+    expect(await screen.findByText("Estimate")).toBeInTheDocument();
+    expect(screen.getByText("Surface area")).toBeInTheDocument();
+    expect(screen.getByText("Tiles needed")).toBeInTheDocument();
+    expect(screen.getByText("Grand total")).toBeInTheDocument();
+    expect(screen.getByText("845,000")).toBeInTheDocument();
+    expect(screen.queryByText(/^Result$/)).not.toBeInTheDocument();
+    // Other saved inputs stay private.
+    expect(screen.queryByText(/Day rate/i)).not.toBeInTheDocument();
+  });
+
   it("never shows fields outside the share list", async () => {
     fetchSharedProject.mockResolvedValue({
       data: project({ area: 20, client_phone: "+234 800 000 0000", internal_notes: "markup 30%" }),
