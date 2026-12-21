@@ -37,12 +37,14 @@ export interface EmbodiedCarbonInput {
   /** Active carbon factors loaded from the database */
   factors: CarbonFactor[];
   /**
-   * Plant-specific verified EPD factors from the EC3 lookup
-   * (Sustainability Pillar 5). When supplied, an EPD declaration WINS
+   * EPD factors from the EC3 lookup (Sustainability Pillar 5). A
+   * third-party verified, in-date declaration in the line's unit WINS
    * over FRELUX factor for its category and the line result is
    * labeled factor_source: "epd". Admin factors cover the rest.
    */
   epdFactors?: readonly EpdFactor[];
+  /** Assessment date used to refuse expired EPDs (defaults to today). */
+  asOf?: Date | string;
   /** Active calc rules (calculator_type = 'embodied_carbon') */
   rules: EstimationCalcRule[];
 }
@@ -117,7 +119,9 @@ export function calculateEmbodiedCarbon(
   // can always say which number came from a declaration vs an estimate.
   let active: (CarbonFactor & { factor_source: "epd" | "admin" })[];
   if (input.epdFactors && input.epdFactors.length > 0) {
-    const merged = mergeEpdWithAdminFactors(input.epdFactors, activeAdmin);
+    const merged = mergeEpdWithAdminFactors(input.epdFactors, activeAdmin, {
+      asOf: input.asOf,
+    });
     result.warnings.push(...merged.warnings);
     active = merged.factors.map((f) => ({
       id: f.source === "epd" ? `epd:${f.epd_id}` : `admin:${f.category}`,

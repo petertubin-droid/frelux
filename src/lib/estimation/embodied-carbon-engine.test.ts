@@ -254,6 +254,7 @@ describe("calculateEmbodiedCarbon — EPD integration (Sustainability Pillar 5)"
       ],
       factors: adminFactors,
       epdFactors: [epdFactor],
+      asOf: "2026-12-21",
       rules,
     });
     expect(r.ok).toBe(true);
@@ -265,7 +266,7 @@ describe("calculateEmbodiedCarbon — EPD integration (Sustainability Pillar 5)"
     expect(paint.factor_source).toBe("admin");
     expect(paint.kg_co2e).toBe(10); // 4 × 2.5, admin fallback
     expect(r.total_kg_co2e).toBe(3215);
-    expect(r.warnings.join(" ")).toContain("replaced the static planning factor");
+    expect(r.warnings.join(" ")).toContain("Third-party verified EPDs replaced the planning factor for: concrete");
     expect(r.steps.map((st) => st.detail).join(" ")).toContain("verified EPD");
   });
 
@@ -288,6 +289,7 @@ describe("calculateEmbodiedCarbon — EPD integration (Sustainability Pillar 5)"
       ],
       factors: adminFactors,
       epdFactors: [epdFactor],
+      asOf: "2026-12-21",
       rules,
     });
     expect(r.whole_life).toBeDefined();

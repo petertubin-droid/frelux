@@ -87,7 +87,7 @@ export default function CarbonFootprint() {
       if (outcome.ok) {
         setEpdFactors(outcome.factors);
         setEpdNotice(
-          `Plant-specific verified EPDs loaded from Building Transparency EC3: ${outcome.factors.length} declaration(s) adopted.`,
+          `Building Transparency EC3 returned ${outcome.factors.length} declaration(s). Each replaces a planning factor only when it is third-party verified, in date and declared in the line's unit; the warnings name any that were not used.`,
         );
       } else if (outcome.reason) {
         setEpdNotice(outcome.reason);

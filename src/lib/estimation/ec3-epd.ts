@@ -47,9 +47,9 @@ export interface EpdFactor {
   label: string;
   /** EC3/OpenEPD declaration id. */
   epd_id: string;
-  /** Declared unit as the EPD states it, e.g. "m3", "kg", "tonne". */
+  /** Declared unit, canonicalised ("m3", "kg", "t", "m2", "m", "nr"). */
   unit: string;
-  /** GWP in kgCO2e per declared unit, product stage (A1–A3). */
+  /** GWP in kgCO2e per one `unit`, product stage (A1–A3). */
   kg_co2e_per_unit: number;
   /** Manufacturing plant, when the EPD is plant-specific. */
   plant: string | null;
@@ -72,7 +72,7 @@ export interface Ec3LookupOutcome {
   reason: string | null;
   /** Raw count of declarations the API returned before normalization. */
   rawCount: number;
-  /** Declarations that carried no usable GWP value and were dropped. */
+  /** Declarations that carried no usable GWP value or declared unit and were dropped. */
   dropped: number;
 }
 
@@ -80,19 +80,75 @@ export interface Ec3LookupOutcome {
 // Normalization — EC3 and OpenEPD shapes
 // ─────────────────────────────────────────────
 
-/** Coerce an EPD-unit field to a single canonical string. */
+/** Coerce an EPD-unit field to a single string, keeping any declared quantity ("1000 kg"). */
 function epdUnit(raw: unknown): string {
   if (typeof raw === "string" && raw.trim()) return raw.trim();
   if (Array.isArray(raw) && typeof raw[0] === "string") return raw[0].trim();
   if (raw && typeof raw === "object") {
     const o = raw as Record<string, unknown>;
-    for (const k of ["name", "unit", "value", "id"]) {
+    const qty =
+      typeof o.qty === "number" || typeof o.qty === "string"
+        ? String(o.qty).trim()
+        : typeof o.amount === "number" || typeof o.amount === "string"
+          ? String(o.amount).trim()
+          : "";
+    for (const k of ["unit", "name", "value", "id"]) {
       if (typeof o[k] === "string" && (o[k] as string).trim()) {
-        return (o[k] as string).trim();
+        const u = (o[k] as string).trim();
+        return qty && !/^\d/.test(u) ? `${qty} ${u}` : u;
       }
     }
   }
   return "";
+}
+
+/** Canonical declared units FRELUX can set against an estimate line. */
+export type CanonicalEpdUnit = "kg" | "t" | "m3" | "m2" | "m" | "nr";
+
+const UNIT_ALIASES: Record<string, CanonicalEpdUnit> = {
+  kg: "kg", kgs: "kg", kilogram: "kg", kilograms: "kg", kilogramme: "kg",
+  t: "t", tonne: "t", tonnes: "t", ton: "t", tons: "t", "metric ton": "t", "metric tons": "t", mt: "t",
+  m3: "m3", "m^3": "m3", "m³": "m3", "cubic meter": "m3", "cubic meters": "m3", "cubic metre": "m3", "cubic metres": "m3", cum: "m3",
+  m2: "m2", "m^2": "m2", "m²": "m2", "sq m": "m2", sqm: "m2", "square meter": "m2", "square meters": "m2", "square metre": "m2", "square metres": "m2",
+  m: "m", meter: "m", meters: "m", metre: "m", metres: "m", lm: "m", "linear meter": "m", "linear metre": "m",
+  nr: "nr", no: "nr", each: "nr", ea: "nr", item: "nr", items: "nr", unit: "nr", units: "nr", piece: "nr", pieces: "nr", pcs: "nr",
+};
+
+/**
+ * Read a declared unit such as "m3", "1 m³", "1000 kg" or "tonne" into a
+ * canonical unit and the quantity the GWP is declared for. Returns null when
+ * the unit is missing or not one FRELUX can match to a line: such a
+ * declaration is dropped, never assumed to be per kg.
+ */
+export function parseDeclaredUnit(
+  raw: string | null | undefined,
+): { unit: CanonicalEpdUnit; quantity: number } | null {
+  if (!raw) return null;
+  const text = raw.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!text) return null;
+  const m = /^(\d+(?:\.\d+)?)\s*(.*)$/.exec(text);
+  let quantity = 1;
+  let unitText = text;
+  if (m) {
+    quantity = Number(m[1]);
+    unitText = m[2].trim();
+    if (!Number.isFinite(quantity) || quantity <= 0) return null;
+  }
+  const unit = UNIT_ALIASES[unitText];
+  if (!unit) return null;
+  return { unit, quantity };
+}
+
+/** Factor that converts "per `from`" into "per `to`", or null when they are not the same kind of quantity. */
+export function perUnitConversion(
+  from: CanonicalEpdUnit,
+  to: CanonicalEpdUnit,
+): number | null {
+  if (from === to) return 1;
+  // GWP per tonne → per kg is ÷ 1000, per kg → per tonne is × 1000.
+  if (from === "t" && to === "kg") return 1 / 1000;
+  if (from === "kg" && to === "t") return 1000;
+  return null;
 }
 
 /** Coerce a GWP field (kgCO2e per declared unit) to a finite number. */
@@ -136,7 +192,11 @@ export function normalizeEpd(
   if (!id) return null;
 
   const declared = raw.declared_unit ?? raw.declaredUnit ?? raw.unit;
-  const unit = epdUnit(declared);
+  const declaredText = epdUnit(declared);
+  const parsedUnit = parseDeclaredUnit(declaredText);
+  // A declaration whose unit is missing or unreadable cannot be set against
+  // any quantity: drop it instead of assuming it is per kg.
+  if (!parsedUnit) return null;
   const gwpRaw =
     raw.embodied_carbon ?? raw.embodiedCarbon ?? raw.gwp ?? raw.co2e ?? null;
   const gwp = epdGwp(gwpRaw);
@@ -173,8 +233,9 @@ export function normalizeEpd(
     category: category.toLowerCase(),
     label: name,
     epd_id: id,
-    unit: unit || "kg",
-    kg_co2e_per_unit: gwp,
+    unit: parsedUnit.unit,
+    // GWP restated per one canonical unit (a "1000 kg" declaration ÷ 1000).
+    kg_co2e_per_unit: gwp / parsedUnit.quantity,
     plant,
     publisher,
     valid_until: validUntil,
@@ -242,7 +303,7 @@ export function ec3ResponseToOutcome(
     }
   }
   if (out.factors.length === 0) {
-    out.reason = `The EC3 lookup returned ${out.rawCount} declaration(s) for '${materialQuery}' but none carried a usable GWP value: no EPD factor was adopted.`;
+    out.reason = `The EC3 lookup returned ${out.rawCount} declaration(s) for '${materialQuery}' but none carried a usable GWP value and declared unit: no EPD factor was adopted.`;
     return out;
   }
   out.ok = true;
@@ -288,45 +349,101 @@ export interface MergedCarbonFactor extends AdminCarbonFactorLike {
   verified?: boolean;
 }
 
+export interface EpdMergeOptions {
+  /**
+   * Date the assessment is made (ISO date or Date). A declaration whose
+   * valid_until is before it is expired and not used. Defaults to today.
+   */
+  asOf?: Date | string;
+}
+
+function isoDay(d: Date | string | undefined): string {
+  if (typeof d === "string" && /^\d{4}-\d{2}-\d{2}/.test(d)) return d.slice(0, 10);
+  const date = d instanceof Date ? d : new Date();
+  return date.toISOString().slice(0, 10);
+}
+
 /**
- * Merge EPD factors with FRELUX-configured table. EPDs win per category
- * (plant-specific verified declarations replace static estimates); admin
- * factors cover every category the lookup did not. The result is a complete
- * factor set with an explicit source on each entry — never a silent mixup.
+ * Merge EPD factors with FRELUX-configured table. A declaration replaces the
+ * planning factor for its category only when it is third-party verified, in
+ * date, and declared in a unit the line quantity can be set against (the
+ * planning factor's unit, with kg ↔ tonne converted). Anything else is named
+ * in a warning and the planning factor stays. Every entry carries its source.
  */
 export function mergeEpdWithAdminFactors(
   epdFactors: readonly EpdFactor[],
   adminFactors: readonly AdminCarbonFactorLike[],
+  options: EpdMergeOptions = {},
 ): { factors: MergedCarbonFactor[]; replaced: string[]; warnings: string[] } {
   const warnings: string[] = [];
   const factors: MergedCarbonFactor[] = [];
   const replaced: string[] = [];
+  const today = isoDay(options.asOf);
 
-  const epdByCategory = new Map<string, EpdFactor>();
-  for (const f of epdFactors) {
-    // First declaration per category wins; later duplicates are ignored.
-    if (!epdByCategory.has(f.category)) epdByCategory.set(f.category, f);
+  const adminByCategory = new Map<string, AdminCarbonFactorLike>();
+  for (const a of adminFactors) {
+    const cat = a.category.trim().toLowerCase();
+    if (!adminByCategory.has(cat)) adminByCategory.set(cat, a);
   }
 
+  const notVerified: string[] = [];
+  const expired: string[] = [];
+  const wrongUnit: string[] = [];
+  const epdByCategory = new Map<string, MergedCarbonFactor>();
+
   for (const f of epdFactors) {
-    if (epdByCategory.get(f.category) !== f) continue;
-    factors.push({
-      category: f.category,
-      unit: f.unit,
-      kg_co2e_per_unit: f.kg_co2e_per_unit,
+    const cat = f.category.trim().toLowerCase();
+    // First usable declaration per category wins; later ones are ignored.
+    if (epdByCategory.has(cat)) continue;
+    if (!f.verified) {
+      notVerified.push(`${f.epd_id} (${cat})`);
+      continue;
+    }
+    if (f.valid_until && isoDay(f.valid_until) < today) {
+      expired.push(`${f.epd_id} (${cat}, expired ${isoDay(f.valid_until)})`);
+      continue;
+    }
+    const epdUnitParsed = parseDeclaredUnit(f.unit);
+    if (!epdUnitParsed) {
+      wrongUnit.push(`${f.epd_id} (${cat}, unit '${f.unit}')`);
+      continue;
+    }
+    let unit: string = epdUnitParsed.unit;
+    let perUnit = f.kg_co2e_per_unit / epdUnitParsed.quantity;
+    const admin = adminByCategory.get(cat);
+    if (admin) {
+      const adminUnit = parseDeclaredUnit(admin.unit);
+      const k = adminUnit ? perUnitConversion(epdUnitParsed.unit, adminUnit.unit) : null;
+      if (k === null || !adminUnit) {
+        wrongUnit.push(
+          `${f.epd_id} (${cat}: declared per ${epdUnitParsed.unit}, the line is measured in ${admin.unit})`,
+        );
+        continue;
+      }
+      // Restate per the line's unit (e.g. per tonne → per kg). An admin unit
+      // stated for a quantity ("1000 kg") is per that many canonical units.
+      perUnit = perUnit * k * adminUnit.quantity;
+      unit = admin.unit;
+    }
+    epdByCategory.set(cat, {
+      category: cat,
+      unit,
+      kg_co2e_per_unit: perUnit,
       source_reference: f.source_reference,
       module_stage: (f.modules.find((m) => m === "A1") ? "A1" : f.modules[0]) || "A1",
       source: "epd",
       epd_id: f.epd_id,
       plant: f.plant,
-      verified: f.verified,
+      verified: true,
     });
   }
+
+  factors.push(...epdByCategory.values());
 
   for (const a of adminFactors) {
     const cat = a.category.trim().toLowerCase();
     if (epdByCategory.has(cat)) {
-      replaced.push(cat);
+      if (!replaced.includes(cat)) replaced.push(cat);
       continue;
     }
     factors.push({
@@ -341,12 +458,31 @@ export function mergeEpdWithAdminFactors(
 
   if (replaced.length > 0) {
     warnings.push(
-      `Plant-specific verified EPDs replaced the static planning factor for: ${replaced.join(", ")}.`,
+      `Third-party verified EPDs replaced the planning factor for: ${replaced.join(", ")}.`,
     );
   }
-  if (epdFactors.length > 0 && replaced.length === 0) {
+  if (notVerified.length > 0) {
     warnings.push(
-      "EPD declarations were returned but none matched a category in this estimate: every line still uses verified factors.",
+      `Not used, the declaration is not third-party verified: ${notVerified.join("; ")}. The planning factor stays.`,
+    );
+  }
+  if (expired.length > 0) {
+    warnings.push(
+      `Not used, the declaration has expired: ${expired.join("; ")}. The planning factor stays.`,
+    );
+  }
+  if (wrongUnit.length > 0) {
+    warnings.push(
+      `Not used, the declared unit does not match the line: ${wrongUnit.join("; ")}. The planning factor stays.`,
+    );
+  }
+  if (epdFactors.length > 0 && epdByCategory.size === 0) {
+    warnings.push(
+      "No EPD declaration could be used for this estimate: every line uses FRELUX planning factors, which are estimates, not declarations.",
+    );
+  } else if (epdByCategory.size > 0 && replaced.length === 0) {
+    warnings.push(
+      "The usable EPD declarations did not match a category in this estimate: every line uses FRELUX planning factors, which are estimates, not declarations.",
     );
   }
 
