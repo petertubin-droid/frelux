@@ -1,11 +1,13 @@
 /**
  * Wind load takeoff: ASCE 7-22 and EN 1991-1-4 velocity-pressure engines.
  *
- * ASCE 7-22 (Chapter 26): qz = 0.613·Kz·Kzt·Kd·V² (SI, N/m², V in m/s)
- *   = 0.00256·Kz·Kzt·Kd·V² (US customary, psf, V in mph)
+ * ASCE 7-22 (Chapter 26): qz = 0.613·Kz·Kzt·Ke·V² (SI, N/m², V in m/s)
+ *   = 0.00256·Kz·Kzt·Ke·V² (US customary, psf, V in mph). 7-22 moved the
+ *   directionality factor Kd out of qz (§26.10.2) and into each pressure
+ *   equation, so Kd is applied in roofUplift / windwardWallPressure.
  *   Kz = 2.41·(z/zg)^(2/alpha) (Table 26.10-1 with the 7-22 Table 26.11-1
  *   terrain constants), held at its 15 ft (4.572 m) value below 15 ft,
- *   Kd = 0.85 (Table 26.6-1, main wind force resisting systems),
+ *   Kd = 0.85 (Table 26.6-1, buildings: MWFRS and C&C),
  *   Ke per Table 26.9-1 (1.0 below ~300 m elevation).
  * EN 1991-1-4 §4.5 Eq. 4.8: qp(z) = [1 + 7·Iv(z)]·0.5·rho·vm(z)², with
  *   vm(z) = cr(z)·co·vb and cr(z) = kr·ln(z/z0), kr = 0.19·(z0/0.05)^0.07
@@ -75,21 +77,23 @@ export interface AsceWindResult {
   formula: string;
 }
 
-/** ASCE 7-22 Eq. 26.10-1 (SI form): qz = 0.613·Kz·Kzt·Kd·Ke·V². */
+/** ASCE 7-22 Eq. 26.10-1 (SI form): qz = 0.613·Kz·Kzt·Ke·V² (no Kd in 7-22). */
 export function asceVelocityPressure(input: AsceWindInput): AsceWindResult {
   if (!(input.v_ms > 0))
     throw new Error("Basic wind speed V must be positive (m/s).");
   if (!(input.z > 0)) throw new Error("Height z must be positive (m).");
   const kzt = input.kzt ?? 1.0;
   const kz = asceKz(input.exposure, input.z);
-  const qz = 0.613 * kz * kzt * KD_MWFRS * KE_DEFAULT * input.v_ms * input.v_ms;
+  // ASCE 7-22 §26.10.2 dropped Kd from qz; it multiplies the pressures.
+  // Keeping it here reported qz 15% low (it is 7-16's equation).
+  const qz = 0.613 * kz * kzt * KE_DEFAULT * input.v_ms * input.v_ms;
   return {
     qz_Nm2: qz,
     kz,
     kzt,
     kd: KD_MWFRS,
     ke: KE_DEFAULT,
-    formula: `qz = 0.613·Kz·Kzt·Kd·Ke·V² = 0.613×${kz.toFixed(3)}×${kzt.toFixed(2)}×${KD_MWFRS}×${KE_DEFAULT}×${input.v_ms}² = ${qz.toFixed(1)} N/m² (ASCE 7-22 Eq. 26.10-1, exposure ${input.exposure})`,
+    formula: `qz = 0.613·Kz·Kzt·Ke·V² = 0.613×${kz.toFixed(3)}×${kzt.toFixed(2)}×${KE_DEFAULT}×${input.v_ms}² = ${qz.toFixed(1)} N/m² (ASCE 7-22 Eq. 26.10-1, exposure ${input.exposure}; Kd = ${KD_MWFRS} is applied in the pressure equations, §26.10.2)`,
   };
 }
 
@@ -119,7 +123,7 @@ export interface RoofUpliftResult {
   formula: string;
 }
 
-/** ASCE 7-22 §30.4: p = qh·(GCp − GCpi) using the suction-critical +GCpi. */
+/** ASCE 7-22 §30.4: p = qh·Kd·(GCp − GCpi) using the suction-critical +GCpi. */
 export function roofUplift(input: RoofUpliftInput): RoofUpliftResult {
   if (!(input.qh_Nm2 > 0))
     throw new Error("Velocity pressure qh must be positive (N/m²).");
@@ -128,12 +132,13 @@ export function roofUplift(input: RoofUpliftInput): RoofUpliftResult {
   const gcp = ROOF_UPLIFT_GCP[input.zone];
   // Outward suction on the roof (negative GCp) adds to internal pressure
   // pushing the roof up from inside (+GCpi): GCp − (+GCpi), e.g. −2.8 − 0.18.
-  const p = input.qh_Nm2 * (gcp - GCPI_ENCLOSED);
+  // ASCE 7-22 Eq. 30.3-1: p = qh·Kd·[(GCp) − (GCpi)].
+  const p = input.qh_Nm2 * KD_MWFRS * (gcp - GCPI_ENCLOSED);
   return {
     netPressure_Nm2: p,
     force_N: p * input.area_m2,
     gcp,
-    formula: `p = qh·(GCp − GCpi) = ${input.qh_Nm2.toFixed(1)}×(${gcp} − ${GCPI_ENCLOSED}) = ${p.toFixed(1)} N/m²; uplift force = p×A = ${p.toFixed(1)}×${input.area_m2} = ${(p * input.area_m2).toFixed(0)} N (ASCE 7-22 Ch. 30, zone: ${input.zone})`,
+    formula: `p = qh·Kd·(GCp − GCpi) = ${input.qh_Nm2.toFixed(1)}×${KD_MWFRS}×(${gcp} − ${GCPI_ENCLOSED}) = ${p.toFixed(1)} N/m²; uplift force = p×A = ${p.toFixed(1)}×${input.area_m2} = ${(p * input.area_m2).toFixed(0)} N (ASCE 7-22 Ch. 30, zone: ${input.zone})`,
   };
 }
 
@@ -144,7 +149,7 @@ export function roofUplift(input: RoofUpliftInput): RoofUpliftResult {
 export function windwardWallPressure(qz_Nm2: number): number {
   if (!(qz_Nm2 > 0))
     throw new Error("Velocity pressure qz must be positive (N/m²).");
-  return qz_Nm2 * (0.8 + GCPI_ENCLOSED);
+  return qz_Nm2 * KD_MWFRS * (0.8 + GCPI_ENCLOSED);
 }
 
 // ── EN 1991-1-4 ──

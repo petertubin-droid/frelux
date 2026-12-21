@@ -115,11 +115,13 @@ describe("Structural Calculator: Wind tab", () => {
     expect(screen.getByLabelText("Standard")).toHaveValue("ASCE_7_22");
     expect(screen.getByLabelText("Basic wind speed V (m/s)")).toHaveValue(47);
     // Kz = 2.41 × (10/749.81)^(2/9.8) = 0.999 (7-22 Table 26.11-1, C)
-    // qz = 0.613 × 0.999 × 0.85 × 47² = 1,149 N/m² → 1.15 kPa
-    // corner uplift p = qz × (−2.8 − 0.18) = −3,425 N/m² → −3.43 kPa
-    // on 2 m² → −6.85 kN; windward wall 0.98 × qz = 1.13 kPa
+    // qz = 0.613 × 0.999 × 47² = 1,352 N/m² → 1.35 kPa. ASCE 7-22 §26.10.2
+    // has no Kd in qz (the 7-16 form with Kd = 0.85 read 1.15 kPa).
+    // Kd = 0.85 goes into the pressures, so they are unchanged:
+    // corner uplift p = 1,352 × 0.85 × (−2.8 − 0.18) = −3,425 N/m² → −3.4x kPa
+    // on 2 m² → −6.85 kN; windward wall 0.85 × 0.98 × qz = 1.13 kPa
     expect(detail("Exposure coefficient Kz")).toContain("0.999");
-    expect(detail("Velocity pressure qz")).toContain("1.15 kPa");
+    expect(detail("Velocity pressure qz")).toContain("1.35 kPa");
     expect(detail("Roof uplift (corner)")).toContain("-3.43 kPa");
     expect(detail("Uplift force on panel")).toContain("-6.85 kN");
     expect(detail("Windward wall pressure")).toContain("1.13 kPa");
@@ -130,10 +132,10 @@ describe("Structural Calculator: Wind tab", () => {
     await openWindTab();
     setNumber("Reference height z (m)", "6");
     calculate();
-    // Kz = 2.41 × (6/749.81)^(2/9.8) = 0.900; qz = 0.613 × 0.900 × 0.85 × 47²
-    //    = 1,036 N/m² → 1.04 kPa
+    // Kz = 2.41 × (6/749.81)^(2/9.8) = 0.900; qz = 0.613 × 0.900 × 47²
+    //    = 1,219 N/m² → 1.22 kPa
     expect(detail("Exposure coefficient Kz")).toContain("0.900");
-    expect(detail("Velocity pressure qz")).toContain("1.04 kPa");
+    expect(detail("Velocity pressure qz")).toContain("1.22 kPa");
   });
 
   it("a wind speed of 0 shows the warning instead of freezing the page, and 25 recovers", async () => {
@@ -153,13 +155,15 @@ describe("Structural Calculator: Wind tab", () => {
 
   it("when the market settles on US after opening, the result follows ASCE 7-22", async () => {
     const view = await openWindTab();
-    expect(screen.getByText("Peak velocity pressure qp(z)")).toBeInTheDocument();
+    expect(
+      screen.getByText("Peak velocity pressure qp(z)"),
+    ).toBeInTheDocument();
     market.code = "US";
     view.rerender(page());
     expect(await screen.findByText("Velocity pressure qz")).toBeInTheDocument();
     expect(screen.getByLabelText("Standard")).toHaveValue("ASCE_7_22");
     expect(screen.queryByText("Peak velocity pressure qp(z)")).toBeNull();
-    expect(detail("Velocity pressure qz")).toContain("1.15 kPa");
+    expect(detail("Velocity pressure qz")).toContain("1.35 kPa");
   });
 
   it("the tributary area accepts half square metres (step 0.5)", async () => {

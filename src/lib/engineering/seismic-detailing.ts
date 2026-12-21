@@ -65,7 +65,7 @@ export function aciLevelForSdc(sdc: SeismicDesignCategory): AciDetailingLevel {
 }
 
 export function sdcFromInputs(params: {
-  /** Mapped MCE_R spectral acceleration S_DS, g. */
+  /** Design spectral response acceleration S_DS = 2/3·S_MS, g (ASCE 7-22 §11.4.5). */
   sds?: number;
   /** Risk category I-IV as 1-4. */
   riskCategory?: number;
@@ -103,31 +103,44 @@ export function seismicDetailingAci(
       throw new Error("Beam detailing needs positive dbLong, dbHoop and h.");
     switch (level) {
       case "ordinary":
-        // Non-seismic ties: ACI 318-19 §9.7.5.1
-        beamSpacing = Math.min(16 * beam.dbLong, 48 * beam.dbHoop, beam.h);
+        // Non-seismic stirrups: ACI 318-19 Table 9.7.6.2.2, lesser of d/2 and
+        // 24 in (600 mm) where Vs <= 4√f'c·bw·d. This used the column tie rule
+        // (16db, 48 dbHoop, h) under a §9.7.5.1 torsion clause and allowed
+        // 320 mm in a 500 mm beam, above the 250 mm d/2 limit. d is taken as
+        // h, as elsewhere in this module; verify with the actual d.
+        beamSpacing = Math.min(beam.h / 2, 600);
         beamLength = 0;
-        beamClause = "ACI 318-19 §9.7.5.1 (ordinary, non-seismic tie rules)";
+        beamClause =
+          "ACI 318-19 Table 9.7.6.2.2 (ordinary beam stirrups: d/2 ≤ 600 mm, d taken as h; halve where Vs > 4√f'c·bw·d)";
         break;
       case "intermediate":
-        // §18.4.2.3: hoops over 2h from the face each end, spacing <= the
-        // smallest of d/4, 6db, 152 mm. Effective depth d is not supplied
-        // to this module, so h/4 stands in; verify with the actual d.
-        beamSpacing = Math.min(beam.h / 4, 6 * beam.dbLong, 152);
+        // §18.4.2.4: hoops over 2h from the face each end, spacing <= the
+        // smallest of d/4, 8db, 24 dbHoop and 12 in (300 mm). The special
+        // frame limits (6db, 6 in) were applied here before. Effective depth
+        // d is not supplied to this module, so h/4 stands in; verify with d.
+        beamSpacing = Math.min(
+          beam.h / 4,
+          8 * beam.dbLong,
+          24 * beam.dbHoop,
+          300,
+        );
         beamLength = 2 * beam.h;
         beamClause =
-          "ACI 318-19 §18.4.2.3 (intermediate moment frame beam; d/4 taken as h/4)";
+          "ACI 318-19 §18.4.2.4 (intermediate moment frame beam; d/4 taken as h/4)";
         break;
       case "special":
-        // §18.6.4.3: hoops within lc = 2h from each face, spacing <= the
-        // smallest of ho/4, 6db, 152 mm (ho taken as the beam depth h).
+        // §18.6.4.1 / §18.6.4.4: hoops within 2h from each face, spacing <=
+        // the least of d/4, 6 in (152 mm) and 6db (Grade 60); d taken as h.
         beamSpacing = Math.min(beam.h / 4, 6 * beam.dbLong, 152);
         // lc = 2h from each column face. Capping it at clearSpan / 4 cut
         // the confined length short of the code on spans under 8h; on
         // spans under 4h the two zones meet and the whole beam is confined.
         beamLength =
-          beam.clearSpan > 0 ? Math.min(2 * beam.h, beam.clearSpan / 2) : 2 * beam.h;
+          beam.clearSpan > 0
+            ? Math.min(2 * beam.h, beam.clearSpan / 2)
+            : 2 * beam.h;
         beamClause =
-          "ACI 318-19 §18.6.4.3 (special moment frame beam, critical region 2h)";
+          "ACI 318-19 §18.6.4.1/§18.6.4.4 (special moment frame beam, critical region 2h)";
         break;
     }
   } else {
@@ -145,20 +158,14 @@ export function seismicDetailingAci(
           column.hc,
         );
         colLength = 0;
-        colClause = "ACI 318-19 §9.7.5.1 (ordinary, non-seismic tie rules)";
+        colClause = "ACI 318-19 §25.7.2.1(b) (ordinary column ties)";
         break;
       case "intermediate":
-        // §18.4.3.3? ACI intermediate columns: hoops over lo from joint face
-        // at spacing <= min(8db, 24dbhoop, hc/2? ACI 318-19 18.4.3.3(b):
-        // spacing <= smallest of 8db, 24db(hoop), half least dim? Published:
-        // min(8db, 24dht, b/2, 300mm)? Documented: <= smallest of 8db,
-        // 24·dbHoop, b/2, 300 mm.
-        colSpacing = Math.min(
-          8 * column.dbLong,
-          24 * column.dbHoop,
-          column.hc / 2,
-          300,
-        );
+        // §18.4.3.3 (Grade 60 / 420 bars): so <= the least of 8db of the
+        // smallest longitudinal bar, 8 in (200 mm) and half the smallest
+        // column dimension. The 318-14 limits (24 dbHoop, 12 in / 300 mm) were
+        // used before, allowing 256 mm with 32 mm bars against 200 mm.
+        colSpacing = Math.min(8 * column.dbLong, 200, column.hc / 2);
         // §18.4.3.3: lo is the largest of the clear height / 6, the largest
         // cross-section dimension and 450 mm.
         colLength = Math.max(

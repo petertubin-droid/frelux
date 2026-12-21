@@ -110,9 +110,17 @@ describe("Structural Calculator: Earthquake tab", () => {
     ).toBeInTheDocument();
     // column lo = max(400, 450, 3000/6 = 500) = 500 mm
     expect(detail("Column critical region")).toContain("500 mm");
+    // ACI 318-19 §18.4.2.4 beam: min(500/4 = 125, 8 × 20 = 160, 24 × 10 = 240,
+    // 300) = 125 mm over 2h = 1000 mm (the special-frame 6db gave 120 mm).
+    expect(detail("Beam hoop spacing (max)")).toContain("125 mm");
+    expect(detail("Beam critical region")).toContain("1000 mm");
+    // §18.4.3.3 column: min(8 × 25 = 200, 200, 400/2 = 200) = 200 mm.
+    expect(detail("Column hoop spacing (max)")).toContain("200 mm");
     choose("Risk category", "3");
     calculate();
-    expect(screen.getByText("SDC C · intermediate detailing")).toBeInTheDocument();
+    expect(
+      screen.getByText("SDC C · intermediate detailing"),
+    ).toBeInTheDocument();
     choose("Risk category", "4");
     calculate();
     expect(screen.getByText("SDC D · special detailing")).toBeInTheDocument();
@@ -146,10 +154,31 @@ describe("Structural Calculator: Earthquake tab", () => {
     ).toBeInTheDocument();
   });
 
+  it("SDC A uses beam stirrup limits (d/2), and 32 mm column bars stay at 200 mm in SDC C", async () => {
+    market.code = "US";
+    await openSeismicTab();
+    setNumber("Column long. bar dia (mm)", "32");
+    setNumber("Column depth hc (mm)", "500");
+    calculate();
+    // §18.4.3.3: min(8 × 32 = 256, 200, 500/2 = 250) = 200 mm. The 318-14
+    // limits (24 × 10 = 240, 300 mm) let 240 mm through.
+    expect(detail("Column hoop spacing (max)")).toContain("200 mm");
+    setNumber("Design S_DS (g)", "0.1");
+    calculate();
+    expect(
+      await screen.findByText("SDC A · ordinary detailing"),
+    ).toBeInTheDocument();
+    // Table 9.7.6.2.2: min(500/2 = 250, 600) = 250 mm. The column tie rule
+    // (16 × 20 = 320) was used before, above d/2.
+    expect(detail("Beam hoop spacing (max)")).toContain("250 mm");
+    // Column ties §25.7.2.1(b): min(16 × 32 = 512, 48 × 10 = 480, 500) = 480.
+    expect(detail("Column hoop spacing (max)")).toContain("480 mm");
+  });
+
   it("S_DS accepts 0.05 g steps", async () => {
     market.code = "US";
     await openSeismicTab();
-    expect(screen.getByLabelText("Mapped S_DS (g)")).toHaveAttribute(
+    expect(screen.getByLabelText("Design S_DS (g)")).toHaveAttribute(
       "step",
       "0.05",
     );

@@ -1427,7 +1427,7 @@ function SeismicDetailingCalculator() {
           {standard === "ACI" ? (
             <>
               <NumInput
-                label="Mapped S_DS (g)"
+                label="Design S_DS (g)"
                 value={sds}
                 onChange={(n) => setSds(n)}
                 step="0.05"

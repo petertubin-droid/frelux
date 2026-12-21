@@ -321,27 +321,29 @@ describe("wind-load: ASCE 7-22", () => {
     expect(asceKz("C", 6)).toBeCloseTo(0.9, 2);
   });
 
-  it("computes qz = 0.613 Kz Kzt Kd Ke V² in SI", () => {
+  it("computes qz = 0.613 Kz Kzt Ke V² in SI, without Kd (ASCE 7-22 §26.10.2)", () => {
     const r = asceVelocityPressure({ v_ms: 40, exposure: "C", z: 10 });
-    // 0.613*0.999*1*0.85*1*1600 = 832.5 N/m²
-    expect(r.qz_Nm2).toBeCloseTo(833, -1);
+    // 0.613*0.9985*1*1*1600 = 979.3 N/m². Regression: the 7-16 form kept
+    // Kd = 0.85 inside qz and reported 832.5 N/m².
+    expect(r.qz_Nm2).toBeCloseTo(979, 0);
     expect(r.kd).toBe(0.85);
     expect(r.formula).toContain("26.10-1");
   });
 
-  it("uplift takes GCp − (+GCpi) = 0.18 and scales by area", () => {
-    const r = roofUplift({ qh_Nm2: 833, zone: "corner", area_m2: 2 });
+  it("uplift takes Kd·(GCp − (+GCpi)) and scales by area", () => {
+    const r = roofUplift({ qh_Nm2: 980, zone: "corner", area_m2: 2 });
     // Suction outside and +GCpi inside both lift the roof (Eq. 30.3-1):
-    // p = 833*(-2.8 - 0.18) = -2482 N/m²; force = -4965 N.
+    // p = 980*0.85*(-2.8 - 0.18) = -2482 N/m²; force = -4965 N. The design
+    // pressure is unchanged by moving Kd out of qz.
     // Regression: the engine added +0.18, giving -2182 N/m² (12% low).
     expect(r.netPressure_Nm2).toBeCloseTo(-2482, -1);
     expect(r.force_N).toBeCloseTo(-4965, -1);
     expect(GCPI_ENCLOSED).toBe(0.18);
   });
 
-  it("windward wall pressure uses Cp=0.8 with +GCpi", () => {
-    // p = qz*(0.8+0.18) = 0.98*qz
-    expect(windwardWallPressure(833)).toBeCloseTo(816, -1);
+  it("windward wall pressure uses Kd·(Cp=0.8 + GCpi)", () => {
+    // p = qz*0.85*(0.8+0.18) = 0.833*qz
+    expect(windwardWallPressure(980)).toBeCloseTo(816, -1);
   });
 });
 
@@ -456,11 +458,21 @@ describe("seismic-detailing: ACI 318-19 Ch 18", () => {
       { dbLong: 20, dbHoop: 10, h: 500, clearSpan: 5000 },
       { dbLong: 25, dbHoop: 10, hc: 400, clearHeight: 3000 },
     );
-    // beam: min(125, 120, 152) = 120 mm over 2h = 1000
+    // beam §18.4.2.4: min(500/4=125, 8*20=160, 24*10=240, 300) = 125 mm
+    // over 2h = 1000. Regression: the special-frame 6db gave 120 mm.
     expect(r.aciLevel).toBe("intermediate");
-    expect(r.beamCriticalRegionMm).toBe(120);
-    // column: min(8*25=200, 24*10=240, 200, 300) = 200 mm
+    expect(r.beamCriticalRegionMm).toBe(125);
+    expect(r.beamCriticalLengthMm).toBe(1000);
+    // column §18.4.3.3: min(8*25=200, 200, 400/2=200) = 200 mm
     expect(r.columnCriticalRegionMm).toBe(200);
+    // 32 mm bars: min(256, 200, 250) = 200; the 318-14 limits gave 250.
+    const big = seismicDetailingAci("C", null, {
+      dbLong: 32,
+      dbHoop: 10,
+      hc: 500,
+      clearHeight: 3000,
+    });
+    expect(big.columnCriticalRegionMm).toBe(200);
     expect(r.foundationTies.required).toBe(true);
     expect(r.foundationTies.clause).toContain("12.13.8.4");
   });
@@ -471,9 +483,10 @@ describe("seismic-detailing: ACI 318-19 Ch 18", () => {
       { dbLong: 20, dbHoop: 10, h: 500, clearSpan: 5000 },
       { dbLong: 25, dbHoop: 10, hc: 400, clearHeight: 3000 },
     );
-    // ordinary: min(16*20=320, 48*10=480, 500) = 320
-    expect(r.beamCriticalRegionMm).toBe(320);
-    // column: min(16*25=400, 480, 400) = 400
+    // ordinary beam stirrups (Table 9.7.6.2.2): min(d/2 = 500/2, 600) =
+    // 250 mm. Regression: the column tie rule gave 320 mm.
+    expect(r.beamCriticalRegionMm).toBe(250);
+    // column ties §25.7.2.1(b): min(16*25=400, 480, 400) = 400
     expect(r.columnCriticalRegionMm).toBe(400);
     expect(r.foundationTies.required).toBe(false);
   });
