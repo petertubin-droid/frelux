@@ -24,7 +24,6 @@ import {
   type FaqCategoryId,
 } from "@/config/tool-faqs";
 import { useSeo, useBreadcrumbJsonLd, useFaqJsonLd } from "@/lib/seo";
-import ToolFaqs from "@/components/seo/ToolFaqs";
 import {
   ArrowRight,
   BookOpen,
@@ -49,7 +48,9 @@ function ToolPanel({
   route: string;
   questions: { q: string; a: string }[];
 }) {
-  const [open, setOpen] = useState<number | null>(0);
+  // Track the open answer by its question, not its position: a search that
+  // removes earlier rows used to leave a different question open.
+  const [openQ, setOpenQ] = useState<string | null>(questions[0]?.q ?? null);
   return (
     <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-colors hover:border-primary/30 dark:border-white/8">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-muted/30 px-5 py-4 dark:bg-white/2">
@@ -80,13 +81,13 @@ function ToolPanel({
 
       <ul className="divide-y divide-border/60">
         {questions.map((item, index) => {
-          const isOpen = open === index;
+          const isOpen = openQ === item.q;
           return (
             <li key={item.q}>
               <button
                 type="button"
                 aria-expanded={isOpen}
-                onClick={() => setOpen(isOpen ? null : index)}
+                onClick={() => setOpenQ(isOpen ? null : item.q)}
                 className="flex w-full items-start gap-3 px-4 py-4 text-left transition-colors hover:bg-muted/40 sm:px-5"
               >
                 <span
@@ -156,11 +157,15 @@ export default function Faq() {
               group.name.toLowerCase().includes(needle) ||
               group.questions.some(matches),
           )
+          // Searching a tool's name ("gutter") shows all of that tool's
+          // questions; it used to keep the tool and then drop every question
+          // whose text did not repeat the word, hiding the tool entirely.
           .map((group) => ({
             ...group,
-            questions: searching
-              ? group.questions.filter(matches)
-              : group.questions,
+            questions:
+              searching && !group.name.toLowerCase().includes(needle)
+                ? group.questions.filter(matches)
+                : group.questions,
           }))
           .filter((group) => group.questions.length > 0);
         return { category, groups };
@@ -390,9 +395,6 @@ export default function Faq() {
             </Link>
           </div>
         </section>
-        <div className="mt-8">
-          <ToolFaqs slug="doors-windows" />
-        </div>
       </Container>
     </>
   );
