@@ -414,16 +414,15 @@ function UniversalPanel() {
   const dimensions = [fromUnit?.dimension, toUnit?.dimension];
   const crossesAreaVolume =
     dimensions.includes("area") && dimensions.includes("volume");
+  // Only volume and weight are linked by a density. Area or length to weight
+  // is refused, so asking for a material and density there would mislead.
   const crossesMass =
-    dimensions.includes("mass") &&
-    (dimensions.includes("volume") ||
-      dimensions.includes("area") ||
-      dimensions.includes("length"));
+    dimensions.includes("mass") && dimensions.includes("volume");
+  // Weight against area or length: say a volume and density are needed.
+  // Weight against pressure, time etc. is simply a different kind.
   const incompatible =
     dimensions.includes("mass") &&
-    !dimensions.includes("volume") &&
-    !dimensions.includes("area") &&
-    !dimensions.includes("length");
+    (dimensions.includes("area") || dimensions.includes("length"));
 
   const value = parseMeasurement(amount);
   const result =
@@ -1592,7 +1591,9 @@ function MaterialsPanel() {
     densityValue <= 0
       ? "Density: enter a value above 0 kg per m³ to get a volume."
       : null,
-    bagValue <= 0 ? "Bag weight: enter a value above 0 kg to count bags." : null,
+    bagValue <= 0
+      ? "Bag weight: enter a value above 0 kg to count bags."
+      : null,
   ].filter((m): m is string => m !== null);
   const massKg = (() => {
     const raw = parseMeasurement(mass);
