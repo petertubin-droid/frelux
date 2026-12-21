@@ -17,7 +17,7 @@ import {
   fetchPublishedCaseStudies,
   type CaseStudyView,
 } from "@/lib/case-studies";
-import { CATEGORY_LABELS } from "@/lib/case-study-labels";
+import { CATEGORY_LABELS, formatCompletionDate } from "@/lib/case-study-labels";
 import { useLanguage } from "@/lib/i18n";
 
 export default function CaseStudies() {
@@ -44,8 +44,13 @@ export default function CaseStudies() {
   const [error, setError] = useState("");
   const [cachedAt, setCachedAt] = useState<string | null>(null);
 
+  // Bumped by "Try again" to re-run the load.
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setError("");
     (async () => {
       try {
         const result = await fetchWithOfflineCache(
@@ -67,7 +72,7 @@ export default function CaseStudies() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -98,8 +103,15 @@ export default function CaseStudies() {
       )}
 
       {error && (
-        <div className="mt-4 rounded-lg bg-destructive/10 p-4">
+        <div role="alert" className="mt-4 rounded-lg bg-destructive/10 p-4">
           <p className="text-sm text-destructive">{error}</p>
+          <button
+            type="button"
+            onClick={() => setAttempt((n) => n + 1)}
+            className="mt-3 rounded-lg border border-destructive/40 px-3 py-1.5 text-sm font-medium text-destructive hover:bg-destructive/10"
+          >
+            {t("Try again")}
+          </button>
         </div>
       )}
 
@@ -194,7 +206,7 @@ export function CaseStudyCard({ view }: { view: CaseStudyView }) {
           {entry.completion_date && (
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <Calendar aria-hidden="true" className="h-3.5 w-3.5" />{" "}
-              {new Date(entry.completion_date).toLocaleDateString()}
+              {formatCompletionDate(entry.completion_date)}
             </span>
           )}
         </div>
