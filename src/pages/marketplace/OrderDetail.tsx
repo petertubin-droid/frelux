@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   Loader2,
@@ -8,7 +8,6 @@ import {
   Plus,
   ShieldCheck,
   MessageSquare,
-  AlertTriangle,
   Send,
 } from "lucide-react";
 import {
@@ -99,10 +98,20 @@ export default function OrderDetail() {
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [dispute, setDispute] = useState<OrderDispute | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [milestoneError, setMilestoneError] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  // Money moves on these taps. React state only disables the button after a
+  // re-render, so a fast second tap used to send a second release or start a
+  // second checkout; a ref stops it at once.
+  const moneyInFlight = useRef(false);
 
+  const userId = user?.id;
   const load = useCallback(async () => {
-    if (!id) return;
+    // Nothing to read for a signed-out visitor; the page asks them to sign in.
+    if (!id || !userId) return;
     setLoading(true);
+    setLoadFailed(false);
     try {
       const [o, m] = await Promise.all([fetchOrder(id), fetchMilestones(id)]);
       setOrder(o);
@@ -124,17 +133,32 @@ export default function OrderDetail() {
         setDispute(null);
       }
     } catch {
-      navigate("/marketplace");
+      // Sending the member to /marketplace without a word looked like the
+      // order had vanished. Say it could not be opened and offer a retry.
+      setOrder(null);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
-  }, [id, navigate]);
+  }, [id, userId]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  if (!user) return null;
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-md py-20 text-center text-sm text-muted-foreground">
+        <p>{t("Sign in to see this order.")}</p>
+        <Link
+          to={`/login?redirect=/marketplace/orders/${id ?? ""}`}
+          className="mt-3 inline-block font-semibold text-brand-purple underline"
+        >
+          {t("Sign in")}
+        </Link>
+      </div>
+    );
+  }
 
   const paymentSummary = summariseOrderPayments(payments);
   const isClient = order?.client_id === user.id;
@@ -179,6 +203,7 @@ export default function OrderDetail() {
     if (!order) return;
     const milestone = milestones.find((item) => item.id === milestoneId);
     if (!milestone) return;
+    if (moneyInFlight.current) return;
 
     setEscrowError(null);
 
@@ -186,6 +211,7 @@ export default function OrderDetail() {
     // work is what pays the professional. An unfunded order just records
     // approval and says so, rather than implying a payment happened.
     if (order.escrow_contract_id) {
+      moneyInFlight.current = true;
       setEscrowBusy(true);
       try {
         await approveAndReleaseMilestone(order, milestone);
@@ -196,21 +222,33 @@ export default function OrderDetail() {
             : "The escrow release could not be completed.",
         );
       } finally {
+        moneyInFlight.current = false;
         setEscrowBusy(false);
       }
       load();
       return;
     }
 
-    await approveMilestone(milestoneId);
-    setEscrowError(
-      "Approved. This order is not funded through escrow, so no payment was released.",
-    );
-    load();
+    moneyInFlight.current = true;
+    setEscrowBusy(true);
+    try {
+      await approveMilestone(milestoneId);
+      setEscrowError(
+        "Approved. This order is not funded through escrow, so no payment was released.",
+      );
+      load();
+    } catch {
+      // This used to be an unhandled rejection: the button did nothing.
+      setEscrowError("The approval was not saved. Please try again.");
+    } finally {
+      moneyInFlight.current = false;
+      setEscrowBusy(false);
+    }
   }
 
   async function handleFundOrder() {
-    if (!order) return;
+    if (!order || moneyInFlight.current) return;
+    moneyInFlight.current = true;
     setEscrowBusy(true);
     setEscrowError(null);
     try {
@@ -227,33 +265,52 @@ export default function OrderDetail() {
           : "The escrow checkout could not be started.",
       );
     } finally {
+      moneyInFlight.current = false;
       setEscrowBusy(false);
     }
   }
 
   async function handleUpdateMilestone(milestoneId: string, status: string) {
-    await updateMilestone(milestoneId, {
-      status: status as DbMarketplaceMilestone["status"],
-    });
-    load();
+    setMilestoneError(null);
+    try {
+      await updateMilestone(milestoneId, {
+        status: status as DbMarketplaceMilestone["status"],
+      });
+      load();
+    } catch {
+      setMilestoneError(
+        t("That milestone could not be updated. Please try again."),
+      );
+    }
   }
 
   async function handleAddMilestone() {
     if (!order || !newMilestoneTitle.trim()) return;
+    setMilestoneError(null);
+    // Blank means "no amount yet". Anything typed has to be a real positive
+    // amount: Number("abc") used to be saved as NaN.
+    const typed = newMilestoneAmount.replace(/,/g, "").trim();
+    const amount = typed === "" ? null : Number(typed);
+    if (amount !== null && (!Number.isFinite(amount) || amount <= 0)) {
+      setMilestoneError(
+        t("Enter the milestone amount as a number above 0, or leave it blank."),
+      );
+      return;
+    }
     setSubmitting(true);
     try {
       await createMilestone({
         order_id: order.id,
         title: newMilestoneTitle.trim(),
         sort_order: milestones.length + 1,
-        amount: newMilestoneAmount ? Number(newMilestoneAmount) : null,
+        amount,
       });
       setNewMilestoneTitle("");
       setNewMilestoneAmount("");
       setShowMilestoneForm(false);
       load();
     } catch {
-      /* ignore */
+      setMilestoneError(t("The milestone was not added. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -262,6 +319,7 @@ export default function OrderDetail() {
   async function handleSubmitReview() {
     if (!order) return;
     setSubmitting(true);
+    setReviewError(null);
     try {
       await submitOrderReview(
         order.id,
@@ -272,10 +330,36 @@ export default function OrderDetail() {
       setShowReviewForm(false);
       load();
     } catch {
-      /* ignore */
+      setReviewError(t("Your review was not saved. Please try again."));
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (!loading && !order) {
+    return (
+      <div className="mx-auto max-w-md py-20 text-center text-sm text-muted-foreground">
+        <p role="alert">
+          {t(
+            "This order could not be opened. It may not exist, or you may not have access to it.",
+          )}
+        </p>
+        <div className="mt-4 flex justify-center gap-3">
+          {loadFailed && (
+            <Button variant="outline" type="button" onClick={() => void load()}>
+              {t("Try again")}
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            type="button"
+            onClick={() => navigate("/marketplace")}
+          >
+            {t("Back to marketplace")}
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   if (loading || !order) {
@@ -493,7 +577,8 @@ export default function OrderDetail() {
                 onClick={() => setShowMilestoneForm(!showMilestoneForm)}
                 className="inline-flex items-center gap-1 text-xs font-medium text-brand-purple"
               >
-                <Plus aria-hidden="true" className="h-3.5 w-3.5" /> {t("Add")}
+                <Plus aria-hidden="true" className="h-3.5 w-3.5" />{" "}
+                {t("Add milestone")}
               </Button>
             )}
           </div>
@@ -529,6 +614,14 @@ export default function OrderDetail() {
             </div>
           )}
 
+          {milestoneError && (
+            <p
+              role="alert"
+              className="mb-3 text-sm text-red-600 dark:text-red-400"
+            >
+              {milestoneError}
+            </p>
+          )}
           {paymentSummary.rows.length > 0 && (
             <div className="mb-4 rounded-lg border border-border bg-card p-3 dark:border-white/5 dark:bg-card">
               <div className="flex items-center justify-between">
@@ -628,6 +721,7 @@ export default function OrderDetail() {
                           <Button
                             variant="ghost"
                             onClick={() => handleApproveMilestone(m.id)}
+                            disabled={escrowBusy}
                             className="inline-flex items-center gap-0.5 rounded-md bg-emerald-600 px-2 py-1 text-xs font-semibold text-primary-foreground hover:bg-emerald-700"
                           >
                             <Check aria-hidden="true" className="h-3 w-3" />{" "}
@@ -707,6 +801,14 @@ export default function OrderDetail() {
               ) : null}
 
               {/* Pro review */}
+              {!order.pro_rating && isPro && !showReviewForm && (
+                // The professional's half of the review was unreachable: the
+                // form handled "Review the Client" but only the client had a
+                // button to open it.
+                <Button variant="ghost" onClick={() => setShowReviewForm(true)}>
+                  {t("Leave a review for the client")}
+                </Button>
+              )}
               {order.pro_rating && (
                 <div className="rounded-lg border border-border bg-card p-4 dark:border-white/5 dark:bg-card">
                   <div className="flex items-center gap-1">
@@ -748,6 +850,14 @@ export default function OrderDetail() {
                     </Button>
                   ))}
                 </div>
+                {reviewError && (
+                  <p
+                    role="alert"
+                    className="mb-2 text-sm text-red-600 dark:text-red-400"
+                  >
+                    {reviewError}
+                  </p>
+                )}
                 <textarea
                   aria-label="Review comment"
                   value={reviewText}
@@ -783,19 +893,6 @@ export default function OrderDetail() {
                 </div>
               </div>
             )}
-          </div>
-        )}
-
-        {/* Dispute button */}
-        {(order.status === "in_progress" ||
-          order.status === "client_review") && (
-          <div className="mt-6">
-            <Button
-              variant="ghost"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-500 hover:bg-red-50 dark:border-red-500/20 dark:hover:bg-red-500/10"
-            >
-              <AlertTriangle className="h-4 w-4" /> {t("Report a Problem")}
-            </Button>
           </div>
         )}
       </div>
