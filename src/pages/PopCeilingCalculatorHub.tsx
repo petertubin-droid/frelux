@@ -1,6 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from "react";
 import AdSlot from "@/components/ui/AdSlot";
 import { useSearchParams } from "react-router-dom";
+import { resolveTabMode } from "@/lib/calculator-tab-mode";
 import CalculatorTabs from "@/components/ui/CalculatorTabs";
 import { WorkWeatherBanner } from "@/components/ui/WorkWeatherBanner";
 
@@ -22,12 +23,12 @@ const TABS = [
 export default function PopCeilingCalculatorHub() {
   const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialMode = searchParams.get("mode") || "quantity";
+  const initialMode = resolveTabMode(searchParams.get("mode"), TABS, "quantity");
   const [activeTab, setActiveTab] = useState(initialMode);
 
   // Sync URL ?mode= changes to active tab (fixes calculator-to-calculator navigation)
   useEffect(() => {
-    const mode = searchParams.get("mode") || "quantity";
+    const mode = resolveTabMode(searchParams.get("mode"), TABS, "quantity");
     if (mode !== activeTab) setActiveTab(mode);
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 

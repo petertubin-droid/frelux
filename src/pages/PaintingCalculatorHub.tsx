@@ -1,6 +1,7 @@
 import AdSlot from "@/components/ui/AdSlot";
 import { useState, useEffect, lazy, Suspense } from "react";
 import { useSearchParams } from "react-router-dom";
+import { resolveTabMode } from "@/lib/calculator-tab-mode";
 import CalculatorTabs from "@/components/ui/CalculatorTabs";
 import { WorkWeatherBanner } from "@/components/ui/WorkWeatherBanner";
 import { useMarket } from "@/lib/international/market-context";
@@ -42,12 +43,12 @@ export default function PaintingCalculatorHub() {
   const containerNoun = packs[0].noun === "tin" ? "tins" : "containers";
   const shelfVerified = hasVerifiedPaintShelf(marketCode);
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialMode = searchParams.get("mode") || "quantity";
+  const initialMode = resolveTabMode(searchParams.get("mode"), TABS, "quantity");
   const [activeTab, setActiveTab] = useState(initialMode);
 
   // Sync URL ?mode= changes to active tab (fixes calculator-to-calculator navigation)
   useEffect(() => {
-    const mode = searchParams.get("mode") || "quantity";
+    const mode = resolveTabMode(searchParams.get("mode"), TABS, "quantity");
     if (mode !== activeTab) setActiveTab(mode);
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 

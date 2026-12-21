@@ -1,6 +1,7 @@
 import AdSlot from "@/components/ui/AdSlot";
 import { useState, useEffect, lazy, Suspense } from "react";
 import { useSearchParams } from "react-router-dom";
+import { resolveTabMode } from "@/lib/calculator-tab-mode";
 import CalculatorTabs from "@/components/ui/CalculatorTabs";
 
 import { track } from "@/lib/analytics";
@@ -58,12 +59,12 @@ const FAQS = [
 export default function FinishingCalculatorHub() {
   const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialMode = searchParams.get("mode") || "compare";
+  const initialMode = resolveTabMode(searchParams.get("mode"), TABS, "compare");
   const [activeTab, setActiveTab] = useState(initialMode);
 
   // Sync URL ?mode= changes to active tab (fixes calculator-to-calculator navigation)
   useEffect(() => {
-    const mode = searchParams.get("mode") || "compare";
+    const mode = resolveTabMode(searchParams.get("mode"), TABS, "compare");
     if (mode !== activeTab) setActiveTab(mode);
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
