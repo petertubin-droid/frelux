@@ -94,8 +94,16 @@ export default function AdminPartnershipInquiries() {
       setError(error.message);
       return;
     }
-    setItems((prev) => prev.filter((m) => m.id !== id));
     setViewing(null);
+    // The page used to drop the card locally and keep the old total, so
+    // "Showing 1–25 of 26" stayed after a delete, and deleting the last card on
+    // a later page showed "No inquiries" while earlier pages still held some.
+    // Step back when this page is now past the end; otherwise re-read it so the
+    // next inquiry moves up into the gap.
+    const remaining = Math.max(0, total - 1);
+    const lastPage = Math.max(0, Math.ceil(remaining / pageSize) - 1);
+    if (page > lastPage) setPage(lastPage);
+    else await load();
   }
 
   return (
@@ -105,7 +113,10 @@ export default function AdminPartnershipInquiries() {
         subtitle="Submissions from the public Partners page: investors, strategic partners and collaborators."
       />
       {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div
+          role="alert"
+          className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
           {error}
         </div>
       )}
@@ -115,7 +126,7 @@ export default function AdminPartnershipInquiries() {
           title={t("Loading…")}
           message="Fetching partnership inquiries."
         />
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && error ? null : items.length === 0 ? (
         <StateMessage
           type="empty"
           title={t("No inquiries")}
