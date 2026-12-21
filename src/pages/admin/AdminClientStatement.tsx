@@ -66,7 +66,9 @@ export default function AdminClientStatement() {
       setProjectClients(
         rows.map((row) => ({
           projectId: row.id,
-          clientName: row.client_name ?? "",
+          // Trimmed as clientsFromProjects trims it, or "Adaeze " lists under
+          // Adaeze while its invoices and payments drop out of her balance.
+          clientName: (row.client_name ?? "").trim(),
         })),
       );
       const discovered = clientsFromProjects(
@@ -172,7 +174,9 @@ export default function AdminClientStatement() {
         />
       ) : null}
 
-      {clients.length > 0 ? (
+      {/* The error promises no partial statement: a failed (re)load must not
+          leave the last or half-read figures on screen. */}
+      {clients.length > 0 && !error ? (
         <AdminCard>
           <div className="flex flex-wrap items-end gap-4">
             <label className="flex flex-col gap-1 text-xs font-medium">
