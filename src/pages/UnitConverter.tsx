@@ -990,6 +990,19 @@ function AreaPanel() {
         unit,
       )
     : plotAreaFromPreset(preset);
+  // A blank or zero side used to leave every row at "n/a" with no reason.
+  const sizeProblem = (() => {
+    if (!custom || area !== null) return null;
+    for (const [name, raw] of [
+      ["Width", width],
+      ["Depth", depth],
+    ] as const) {
+      const v = parseMeasurement(raw);
+      if (v === null) return `${name}: ${entryHint(raw).toLowerCase()}.`;
+      if (v === 0) return `${name}: enter a size above 0.`;
+    }
+    return null;
+  })();
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
@@ -1081,6 +1094,15 @@ function AreaPanel() {
             </select>
           </div>
         </div>
+
+        {sizeProblem && (
+          <p
+            role="alert"
+            className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-300"
+          >
+            {sizeProblem}
+          </p>
+        )}
 
         <Assumption>
           Measured to the boundary, not to the building. Setbacks, access roads

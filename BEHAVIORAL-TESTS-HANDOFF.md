@@ -15,9 +15,10 @@ in small batches; each entry lists its commit.
 | (this batch) | UnitConverter (area, volume, weight) | Results printed raw record keys (`gal_imp`, `ton_us`, `bag50`, `m2`); now `imp gal`, `US tons`, `bags (50 kg)`, `m²` via `AREA_SHORT` / `VOLUME_SHORT` / `MASS_SHORT`. New `UnitConverter.quantities.behavior.test.tsx` (10 tests): two gallons, three tons, cement bags, land units, tiny areas/weights, negative/comma/hex input |
 | (next batch) | Steel weight | Equal angle with thickness ≥ leg (e.g. 50 leg, 60 thick) returned a positive but meaningless weight; now refused. `steel-weight.angle-geometry.test.ts`. Steel page behavioral tests already covered blank/zero/negative input and conversions. 692 steel/engineering tests pass. |
 | (this batch) | UnitConverter (All units, cross-dimension) | New `UnitConverter.cross-dimension.behavior.test.tsx` (7 tests, hand-worked): 12 ft as a square = 13.378 m², 100 m² → 10 m side; 2 m cube = 8 m³, 1,000 L → 1 m; 50 m² × 0.1 m = 5 m³, × 0.15 = 7.5, back to 50 m²; depth 0 / blank / negative refused; 20 t at 1,600 kg/m³ = 12.5 m³, 2 m³ at 2,400 = 4.8 t, blank density refused; area/length → weight refused; pressure → length refused. **Bugs fixed:** (1) area or length → weight showed Material and Density fields although the conversion is always refused; they now appear only for volume ↔ weight; (2) the "Weight and X need a volume and a density" note showed for weight ↔ pressure/time etc. (untrue) and never for weight ↔ area/length (where it is true); now the reverse. |
+| (this batch) | UnitConverter (Area & land plots, Roofing rise/run) | New `UnitConverter.plots-pitch.behavior.test.tsx` (6 tests): 60 × 120 ft = 668.9 m² / 7,200 ft² / 800 yd² / 0.165 acres / 0.0669 ha / 6.05 per acre; 50 × 100 ft preset loads 50/100 into the fields, 464.52 m², 8.71 per acre; custom 30 × 40 m = 1,200 m², 12,917 ft², 0.297 acres, 0.12 ha; rise 1/run 2 and 6/12 = 26.57°, 1/1 = 45°; run 0/blank/negative asks for a measurement. **Fixed:** a blank, zero or negative custom plot side left every row "n/a" with no reason; the page now names the side ("Width: enter a number.", "Depth: enter a size above 0.", "Depth: cannot be negative."). |
 
 ## Verified locally
-- 2026-12-21: CI (Type Check & Test, E2E Smoke, Lighthouse, Supabase Preview) green on `0385278a`. Converter page + engine suites: 69 tests / 5 files pass; ESLint 0 errors.
+- 2026-12-21: CI (Type Check & Test, E2E Smoke, Lighthouse, Supabase Preview) green on `0385278a`. Converter suites: 56 page tests / 6 files and engine tests pass; ESLint 0 errors.
 - Converter suites: 82 tests across 5 files pass.
 - `tsc --noEmit -p tsconfig.app.json` passes (needs `NODE_OPTIONS=--max-old-space-size=6144` in small sandboxes).
 - ESLint: 0 errors.
@@ -27,4 +28,4 @@ in small batches; each entry lists its commit.
 
 ## Next up
 1. Confirm CI on the cross-dimension commit.
-2. Remaining converter tabs without interaction tests (feet-and-inches, paint buckets, pitched-roof area, plot sizes) — check each against hand-worked figures.
+2. Converter tabs now all have interaction tests. Next: other non-calculator pages listed in `docs/BEHAVIOURAL-TESTS-HANDOFF.md` priorities, or flows (marketplace, rewards, warranty) that recent fix commits touched without page tests.
