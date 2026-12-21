@@ -1600,8 +1600,13 @@ async function handleKeys(
       daily_quota: Math.max(1, planCfg.dailyQuota ?? 100),
       monthly_quota: Math.max(1, planCfg.monthlyQuota ?? 2500),
       expires_at: null,
+      created_by: userId,
     };
-    const { data, error: insertError } = await userClient
+    // Subscribers have no INSERT policy on frelux_api_keys (phase 8
+    // governance fix), so the insert runs as the service role with the
+    // owner set from the verified session. Every value above comes from
+    // the server, never from the request body.
+    const { data, error: insertError } = await svc
       .from("frelux_api_keys")
       .insert(insert)
       .select(
@@ -1662,9 +1667,39 @@ async function handleKeys(
   const keyId = keyMatch[1];
 
   if (keyMatch[2] === "/rotate" && req.method === "POST") {
+    // Writes run as the service role (no subscriber UPDATE policy), so
+    // ownership is enforced here. A revoked key stays revoked and a key an
+    // admin disabled stays disabled: rotating used to set status "active"
+    // unconditionally, which let an owner undo either.
+    const { data: current } = await svc
+      .from("frelux_api_keys")
+      .select("id,status")
+      .eq("id", keyId)
+      .eq("created_by", userId)
+      .maybeSingle();
+    if (!current) {
+      return json(
+        404,
+        apiError("not_found", "Key not found (or not yours).", requestId),
+        requestId,
+      );
+    }
+    if (current.status === "revoked" || current.status === "disabled") {
+      return json(
+        409,
+        apiError(
+          "key_not_rotatable",
+          current.status === "revoked"
+            ? "This key is revoked and cannot be rotated. Create a new key."
+            : "This key was disabled by FRELUX and cannot be rotated. Contact support.",
+          requestId,
+        ),
+        requestId,
+      );
+    }
     const rawKey = generateFreluxApiKey();
     const keyHash = await hashApiKey(rawKey);
-    const { data, error: updateError } = await userClient
+    const { data, error: updateError } = await svc
       .from("frelux_api_keys")
       .update({
         key_hash: keyHash,
@@ -1673,6 +1708,8 @@ async function handleKeys(
         updated_at: new Date().toISOString(),
       })
       .eq("id", keyId)
+      .eq("created_by", userId)
+      .in("status", ["active", "expired"])
       .select("id,name,key_prefix,status")
       .single();
     if (updateError || !data) {
@@ -1710,10 +1747,11 @@ async function handleKeys(
     // this route. Those are Owner/Admin-configured only (the
     // Admin API Keys console; RLS blocks client writes too).
     // This route accepts ONLY name and status changes.
-    const { data, error: updateError } = await userClient
+    const { data, error: updateError } = await svc
       .from("frelux_api_keys")
       .update(update)
       .eq("id", keyId)
+      .eq("created_by", userId)
       .select(
         "id,name,key_prefix,status,permissions,plan_key,rate_limit_per_minute,daily_quota,monthly_quota,expires_at,updated_at",
       )
@@ -1729,10 +1767,11 @@ async function handleKeys(
   }
 
   if (req.method === "DELETE") {
-    const { data, error: updateError } = await userClient
+    const { data, error: updateError } = await svc
       .from("frelux_api_keys")
       .update({ status: "revoked", updated_at: new Date().toISOString() })
       .eq("id", keyId)
+      .eq("created_by", userId)
       .select("id,name,status")
       .single();
     if (updateError || !data) {

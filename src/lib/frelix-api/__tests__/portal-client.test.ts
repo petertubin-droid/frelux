@@ -31,11 +31,6 @@ import {
   getPlans,
   initializeApiPlanCheckout,
 } from "@/lib/frelix-api/portal-client";
-import {
-  validateApiKeyFormat,
-  API_KEY_PREFIX,
-  apiKeyDisplayPrefix,
-} from "@/lib/frelix-api/key-format";
 
 const from = supabase.from as ReturnType<typeof vi.fn>;
 
@@ -99,10 +94,24 @@ function chain(
   return Object.assign(q, { __captured: captured });
 }
 
+const invoke = supabase.functions.invoke as ReturnType<typeof vi.fn>;
+
 beforeEach(() => {
   from.mockReset();
+  invoke.mockReset();
   vi.mocked(supabase.auth.getSession).mockReset();
 });
+
+// supabase-js hands a non-2xx function reply back as an error whose
+// `context` is the Response; frelix-api answers { error: { code, message } }.
+function httpError(status: number, body: unknown) {
+  return Object.assign(
+    new Error("Edge Function returned a non-2xx status code"),
+    {
+      context: new Response(JSON.stringify(body), { status }),
+    },
+  );
+}
 
 const ROW = {
   id: "k1",
@@ -140,46 +149,69 @@ describe("listApiKeys", () => {
   });
 });
 
+// Subscribers have no INSERT/UPDATE policy on frelux_api_keys, so the
+// client must never write the table directly: every key change goes
+// through the frelix-api /v1/keys routes, which set plan and quotas.
 describe("createApiKey", () => {
-  it("returns a valid raw key exactly once; only hash + prefix are stored", async () => {
-    from.mockReturnValue(chain({ data: ROW }));
-    const created = await createApiKey("  Prod key  ", "starter", [
-      "read:estimates",
-    ]);
-    expect(created.rawKey.startsWith(API_KEY_PREFIX)).toBe(true);
-    expect(validateApiKeyFormat(created.rawKey).valid).toBe(true);
-    const q = from.mock.results[0].value as {
-      __captured: { insert: Record<string, unknown> };
-    };
-    expect(q.__captured.insert.name).toBe("Prod key"); // trimmed
-    expect(q.__captured.insert.key_prefix).toBe(
-      apiKeyDisplayPrefix(created.rawKey),
-    ); // derived from THIS key
-    expect(String(q.__captured.insert.key_hash)).not.toContain(created.rawKey); // hash only
+  it("asks /v1/keys to issue the key with the trimmed name only, and returns the raw key once", async () => {
+    invoke.mockResolvedValue({
+      data: { ...ROW, key: "FLX-" + "a".repeat(28), warning: "Store it" },
+      error: null,
+    });
+    const created = await createApiKey("  Prod key  ", "enterprise", ["*"]);
+    expect(from).not.toHaveBeenCalled(); // no direct table write
+    expect(invoke).toHaveBeenCalledWith("frelix-api/v1/keys", {
+      method: "POST",
+      body: { name: "Prod key" }, // plan and scopes are the server's call
+    });
+    expect(created.rawKey).toBe("FLX-" + "a".repeat(28));
     expect(created.row.id).toBe("k1");
+    expect(created.row.plan_key).toBe("free");
   });
 
   it.each([
     ["", "empty"],
     [" ".repeat(101), "over-long"],
-  ])("rejects a %s name before any write", async (name) => {
+  ])("rejects a %s name before any request", async (name) => {
     await expect(createApiKey(name)).rejects.toThrow("1–100");
-    expect(from).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's own message when issuing fails", async () => {
+    invoke.mockResolvedValue({
+      data: null,
+      error: httpError(503, {
+        error: {
+          code: "key_creation_failed",
+          message: "No active plan is configured. Contact the FRELUX owner.",
+        },
+      }),
+    });
+    await expect(createApiKey("Prod")).rejects.toThrow(
+      "No active plan is configured. Contact the FRELUX owner.",
+    );
+  });
+
+  it("refuses a reply that carries no key rather than reporting success", async () => {
+    invoke.mockResolvedValue({ data: { id: "k1" }, error: null });
+    await expect(createApiKey("Prod")).rejects.toThrow("Key creation failed.");
   });
 });
 
 describe("revoke / restore / updateLimits", () => {
-  it("revoke writes status revoked keyed by id", async () => {
-    const q = chain();
-    from.mockReturnValue(q);
+  it("revoke sends DELETE /v1/keys/:id and writes nothing itself", async () => {
+    invoke.mockResolvedValue({
+      data: { id: "k1", status: "revoked" },
+      error: null,
+    });
     await revokeApiKey("k1");
-    expect(
-      (q as { __captured: { update: Record<string, unknown> } }).__captured
-        .update,
-    ).toEqual({ status: "revoked" });
+    expect(invoke).toHaveBeenCalledWith("frelix-api/v1/keys/k1", {
+      method: "DELETE",
+    });
+    expect(from).not.toHaveBeenCalled();
   });
 
-  it("restore writes status active keyed by id", async () => {
+  it("restore (admin console) writes status active keyed by id", async () => {
     const q = chain();
     from.mockReturnValue(q);
     await restoreApiKey("k1");
@@ -199,27 +231,61 @@ describe("revoke / restore / updateLimits", () => {
     ).toEqual({ daily_quota: 500 });
   });
 
-  it("failures throw honestly", async () => {
-    from.mockReturnValue(chain({ error: { message: "nope" } }));
-    await expect(revokeApiKey("k1")).rejects.toThrow("nope");
+  it("revoke failures throw the server's message", async () => {
+    invoke.mockResolvedValue({
+      data: null,
+      error: httpError(404, {
+        error: { code: "not_found", message: "Key not found (or not yours)." },
+      }),
+    });
+    await expect(revokeApiKey("k1")).rejects.toThrow(
+      "Key not found (or not yours).",
+    );
   });
 });
 
 describe("rotateApiKey", () => {
-  it("issues a NEW raw key, reactivates, and returns it exactly once", async () => {
-    const q = chain({ data: ROW });
-    from.mockReturnValue(q);
+  it("asks /v1/keys/:id/rotate for a NEW raw key and returns it once", async () => {
+    invoke.mockResolvedValue({
+      data: {
+        id: "k1",
+        name: "prod",
+        key_prefix: "FLX-BBBB",
+        status: "active",
+        key: "FLX-" + "b".repeat(28),
+      },
+      error: null,
+    });
     const res = await rotateApiKey("k1");
-    expect(validateApiKeyFormat(res.rawKey).valid).toBe(true);
-    const upd = (q as { __captured: { update: Record<string, unknown> } })
-      .__captured.update;
-    expect(upd.status).toBe("active");
-    expect(String(upd.key_hash)).not.toContain(res.rawKey);
+    expect(invoke).toHaveBeenCalledWith("frelix-api/v1/keys/k1/rotate", {
+      method: "POST",
+    });
+    expect(res.rawKey).toBe("FLX-" + "b".repeat(28));
+    expect(from).not.toHaveBeenCalled();
   });
 
-  it("rotation failures are honest errors", async () => {
-    from.mockReturnValue(chain({ error: { message: "gone" } }));
-    await expect(rotateApiKey("k1")).rejects.toThrow("gone"); // server message propagates verbatim
+  it("a revoked key's refusal reaches the caller in plain words", async () => {
+    invoke.mockResolvedValue({
+      data: null,
+      error: httpError(409, {
+        error: {
+          code: "key_not_rotatable",
+          message:
+            "This key is revoked and cannot be rotated. Create a new key.",
+        },
+      }),
+    });
+    await expect(rotateApiKey("k1")).rejects.toThrow(
+      "This key is revoked and cannot be rotated. Create a new key.",
+    );
+  });
+
+  it("a transport failure without a body still throws", async () => {
+    invoke.mockResolvedValue({
+      data: null,
+      error: new Error("Failed to fetch"),
+    });
+    await expect(rotateApiKey("k1")).rejects.toThrow("Failed to fetch");
   });
 });
 

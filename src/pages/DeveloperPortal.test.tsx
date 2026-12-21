@@ -203,10 +203,8 @@ describe("DeveloperPortal (key manager)", () => {
     expect(
       screen.getByText("FLX-Zzz1234AbCdEfGhIjKlMnOpQrStUv"),
     ).toBeInTheDocument();
-    expect(portalClient.createApiKey).toHaveBeenCalledWith(
-      "CI integration",
-      "free",
-    );
+    // The plan is the subscription's, decided by the server, not the page.
+    expect(portalClient.createApiKey).toHaveBeenCalledWith("CI integration");
   });
 
   it("rotate replaces the shown key; revoke disables the key row", async () => {
@@ -239,7 +237,10 @@ describe("DeveloperPortal (key manager)", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: /Revoke/i })).toBeEnabled(),
     );
+    // Revoking is irreversible: the first click only asks for confirmation.
     fireEvent.click(screen.getByRole("button", { name: /Revoke/i }));
+    expect(portalClient.revokeApiKey).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Confirm revoke/i }));
     await waitFor(() =>
       expect(portalClient.revokeApiKey).toHaveBeenCalledWith("key-1"),
     );

@@ -6,9 +6,9 @@
 // crypto-random 32-char FLX- keys, SHA-256 hash stored, raw key
 // returned to the caller exactly once.
 //
-// All queries go through the user-scoped Supabase client and
-// are protected by RLS:
-//   frelux_api_keys  , owner_all + admin policies
+// Reads go through the user-scoped Supabase client under RLS;
+// key create / rotate / revoke go through frelix-api /v1/keys:
+//   frelux_api_keys  , owner_read + admin policies (no subscriber writes)
 //   frelux_api_usage , owner_read + admin_read
 //   frelux_api_plans , authenticated read + admin manage
 //
@@ -16,11 +16,7 @@
 // =========================================================
 
 import { supabase } from "@/lib/supabase";
-import {
-  generateFreluxApiKey,
-  hashApiKey,
-  apiKeyDisplayPrefix,
-} from "@/lib/frelix-api/key-format";
+import { apiKeyDisplayPrefix } from "@/lib/frelix-api/key-format";
 
 export interface ApiKeyRow {
   id: string;
@@ -74,88 +70,112 @@ export async function listApiKeys(): Promise<ApiKeyRow[]> {
   }));
 }
 
+// Key issuance, rotation and revocation go through the frelix-api
+// /v1/keys routes. Subscribers have no INSERT or UPDATE policy on
+// frelux_api_keys (phase 8 governance fix), so the direct table writes
+// this client used to make were refused for everyone but admins. The
+// route picks the plan, quotas and capabilities from the caller's paid
+// entitlement; nothing the browser sends can raise them.
+async function keysRequest<T>(
+  path: string,
+  method: "POST" | "DELETE" | "PATCH",
+  body?: Record<string, unknown>,
+): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(`frelix-api${path}`, {
+    method,
+    ...(body ? { body } : {}),
+  });
+  if (error) throw new Error(await keysErrorMessage(error));
+  return data as T;
+}
+
+async function keysErrorMessage(error: unknown): Promise<string> {
+  const ctx = (error as { context?: unknown })?.context;
+  if (ctx && typeof (ctx as Response).json === "function") {
+    try {
+      const body = await (ctx as Response).clone().json();
+      const msg =
+        typeof body?.error === "string"
+          ? body.error
+          : typeof body?.error?.message === "string"
+            ? body.error.message
+            : typeof body?.message === "string"
+              ? body.message
+              : "";
+      if (msg.trim()) return msg.trim();
+    } catch {
+      // Not JSON: fall through.
+    }
+  }
+  return error instanceof Error && error.message
+    ? error.message
+    : "The key service did not respond. Please retry.";
+}
+
+interface IssuedKeyResponse {
+  key?: string;
+  id?: string;
+  name?: string;
+  key_prefix?: string;
+  status?: string;
+  plan_key?: string;
+  rate_limit_per_minute?: number;
+  daily_quota?: number;
+  monthly_quota?: number;
+  expires_at?: string | null;
+  created_at?: string;
+  permissions?: unknown;
+}
+
+function issuedToCreated(res: IssuedKeyResponse, fallback: string): CreatedKey {
+  if (!res || typeof res.key !== "string" || !res.id) {
+    throw new Error(fallback);
+  }
+  const now = new Date().toISOString();
+  return {
+    rawKey: res.key,
+    row: {
+      id: res.id,
+      name: res.name ?? "",
+      key_prefix: res.key_prefix ?? apiKeyDisplayPrefix(res.key),
+      status: res.status ?? "active",
+      permissions: Array.isArray(res.permissions)
+        ? (res.permissions as string[])
+        : [],
+      plan_key: res.plan_key ?? "free",
+      rate_limit_per_minute: res.rate_limit_per_minute ?? 0,
+      daily_quota: res.daily_quota ?? 0,
+      monthly_quota: res.monthly_quota ?? 0,
+      expires_at: res.expires_at ?? null,
+      last_used_at: null,
+      created_at: res.created_at ?? now,
+      updated_at: now,
+    },
+  };
+}
+
+/**
+ * Issue a key. The plan comes from the caller's active entitlement on the
+ * server; `_planKey` and `_permissions` are kept for call-site compatibility
+ * and are not sent, because the server ignores them.
+ */
 export async function createApiKey(
   name: string,
-  plan_key = "free",
-  permissions: string[] = ["*"],
+  _planKey = "free",
+  _permissions: string[] = [],
 ): Promise<CreatedKey> {
   const trimmed = name.trim();
   if (trimmed.length < 1 || trimmed.length > 100) {
     throw new Error("Key name must be 1–100 characters.");
   }
-
-  // Determine effective plan from user entitlement if default free requested
-  let effectivePlanKey = plan_key;
-  try {
-    const ent = await getUserEntitlement();
-    if (
-      ent &&
-      ent.status === "ACTIVE" &&
-      ent.plan_key &&
-      ent.plan_key !== "free"
-    ) {
-      if (plan_key === "free") {
-        effectivePlanKey = ent.plan_key;
-      }
-    }
-  } catch {
-    // fallback
-  }
-
-  // Resolve quotas from frelux_api_plans configuration
-  let rateLimit = 30;
-  let dailyQuota = 100;
-  let monthlyQuota = 2500;
-  try {
-    const { data: planData } = await supabase
-      .from("frelux_api_plans")
-      .select("config")
-      .eq("key", effectivePlanKey)
-      .maybeSingle();
-
-    if (planData?.config) {
-      const cfg = planData.config as Record<string, unknown>;
-      if (typeof cfg.rateLimitPerMinute === "number")
-        rateLimit = cfg.rateLimitPerMinute;
-      if (typeof cfg.dailyQuota === "number") dailyQuota = cfg.dailyQuota;
-      if (typeof cfg.monthlyQuota === "number") monthlyQuota = cfg.monthlyQuota;
-    }
-  } catch {
-    // fallback
-  }
-
-  const rawKey = generateFreluxApiKey(); // §3 contract, same as the gateway
-  const keyHash = await hashApiKey(rawKey); // WebCrypto, raw key never stored
-  const { data, error } = await supabase
-    .from("frelux_api_keys")
-    .insert({
-      name: trimmed,
-      key_prefix: apiKeyDisplayPrefix(rawKey),
-      key_hash: keyHash,
-      permissions,
-      plan_key: effectivePlanKey,
-      rate_limit_per_minute: rateLimit,
-      daily_quota: dailyQuota,
-      monthly_quota: monthlyQuota,
-    })
-    .select(KEY_COLUMNS)
-    .single();
-  if (error || !data) throw new Error(error?.message ?? "Key creation failed.");
-  return {
-    row: {
-      ...data,
-      permissions: Array.isArray(data.permissions) ? data.permissions : [],
-    },
-    rawKey,
-  };
+  const res = await keysRequest<IssuedKeyResponse>("/v1/keys", "POST", {
+    name: trimmed,
+  });
+  return issuedToCreated(res, "Key creation failed.");
 }
 
 export async function revokeApiKey(id: string): Promise<void> {
-  const { error } = await supabase
-    .from("frelux_api_keys")
-    .update({ status: "revoked" })
-    .eq("id", id);
-  if (error) throw new Error(error.message);
+  await keysRequest(`/v1/keys/${encodeURIComponent(id)}`, "DELETE");
 }
 
 export async function restoreApiKey(id: string): Promise<void> {
@@ -167,26 +187,11 @@ export async function restoreApiKey(id: string): Promise<void> {
 }
 
 export async function rotateApiKey(id: string): Promise<CreatedKey> {
-  const rawKey = generateFreluxApiKey();
-  const keyHash = await hashApiKey(rawKey);
-  const { data, error } = await supabase
-    .from("frelux_api_keys")
-    .update({
-      key_hash: keyHash,
-      key_prefix: apiKeyDisplayPrefix(rawKey),
-      status: "active",
-    })
-    .eq("id", id)
-    .select(KEY_COLUMNS)
-    .single();
-  if (error || !data) throw new Error(error?.message ?? "Rotation failed.");
-  return {
-    row: {
-      ...data,
-      permissions: Array.isArray(data.permissions) ? data.permissions : [],
-    },
-    rawKey,
-  };
+  const res = await keysRequest<IssuedKeyResponse>(
+    `/v1/keys/${encodeURIComponent(id)}/rotate`,
+    "POST",
+  );
+  return issuedToCreated(res, "Rotation failed.");
 }
 
 export async function updateApiKeyLimits(

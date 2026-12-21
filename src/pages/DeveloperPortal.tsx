@@ -16,7 +16,13 @@
 
 "use client";
 
-import React, { useCallback, useEffect, useState, useMemo } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useMemo,
+} from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   KeyRound,
@@ -171,6 +177,24 @@ const ERROR_CODES: Array<{ code: string; meaning: string }> = [
   },
 ];
 
+// Plan prices carry their own currency in frelux_api_plans.config; the
+// card used to print "$" whatever the plan was priced in.
+function formatPlanPrice(amount: number, currency?: string): string {
+  const code =
+    typeof currency === "string" && /^[A-Z]{3}$/.test(currency)
+      ? currency
+      : "USD";
+  try {
+    return new Intl.NumberFormat("en", {
+      style: "currency",
+      currency: code,
+      maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    }).format(amount);
+  } catch {
+    return `${code} ${amount}`;
+  }
+}
+
 function CodeBlock({ children }: { children: string }) {
   return (
     <pre className="overflow-x-auto rounded-lg border bg-muted/50 p-3 text-xs leading-relaxed font-mono">
@@ -196,7 +220,11 @@ export default function DeveloperPortal() {
 
   const [busy, setBusy] = useState<string | null>(null);
   const [newKeyName, setNewKeyName] = useState("");
-  const [newKeyPlan, setNewKeyPlan] = useState("free");
+  const [loadError, setLoadError] = useState(false);
+  // Revoking cannot be undone, so it takes a second, explicit click.
+  const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
+  // A payment reference is verified once, however often the effect re-runs.
+  const verifiedRefs = useRef(new Set<string>());
   const [freshKey, setFreshKey] = useState<string | null>(null);
   const [upgradeBusy, setUpgradeBusy] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -227,20 +255,20 @@ export default function DeveloperPortal() {
 
   const load = useCallback(async () => {
     setBusy("load");
+    setLoadError(false);
     try {
       const [k, p, u, ent] = await Promise.all([
         listApiKeys(),
         getPlans(),
         getUsageSummary(),
-        typeof getUserEntitlement === "function"
-          ? getUserEntitlement().catch(() => null)
-          : Promise.resolve(null),
+        getUserEntitlement().catch(() => null),
       ]);
       setKeys(k);
       setPlans(p);
       setUsage(u);
       setEntitlement(ent);
     } catch {
+      setLoadError(true);
       error("Could not load your API data. Please retry.");
     } finally {
       setBusy(null);
@@ -258,13 +286,16 @@ export default function DeveloperPortal() {
     const reference =
       searchParams.get("reference") || searchParams.get("trxref");
 
-    if (planPurchase === "verify" && plan && reference) {
+    if (
+      planPurchase === "verify" &&
+      plan &&
+      reference &&
+      !verifiedRefs.current.has(reference)
+    ) {
+      verifiedRefs.current.add(reference);
       void (async () => {
         try {
-          const res =
-            typeof verifyApiPlanPayment === "function"
-              ? await verifyApiPlanPayment(reference, plan)
-              : { success: true, message: "Plan activated" };
+          const res = await verifyApiPlanPayment(reference, plan);
           if (res.success) {
             success(res.message);
             await load();
@@ -286,7 +317,11 @@ export default function DeveloperPortal() {
 
     const walletTopup = searchParams.get("status");
     if (walletTopup === "wallet_topup") {
-      success("Prepaid API wallet top-up confirmed! Balance updated.");
+      // The redirect itself proves nothing was paid; the wallet balance is
+      // re-read from the server, which only the provider's webhook credits.
+      success(
+        "Top-up submitted. Your balance below updates once the payment is confirmed.",
+      );
       const newParams = new URLSearchParams(searchParams);
       newParams.delete("status");
       newParams.delete("gw");
@@ -299,7 +334,7 @@ export default function DeveloperPortal() {
     setBusy("create");
     setFreshKey(null);
     try {
-      const created = await createApiKey(newKeyName, newKeyPlan);
+      const created = await createApiKey(newKeyName);
       setFreshKey(created.rawKey);
       setNewKeyName("");
       success("API key created. Copy it now, it cannot be shown again.");
@@ -328,6 +363,11 @@ export default function DeveloperPortal() {
   };
 
   const handleRevoke = async (id: string) => {
+    if (confirmRevokeId !== id) {
+      setConfirmRevokeId(id);
+      return;
+    }
+    setConfirmRevokeId(null);
     setBusy(`revoke-${id}`);
     try {
       await revokeApiKey(id);
@@ -351,7 +391,12 @@ export default function DeveloperPortal() {
     }
   };
 
-  const userActivePlanKey = entitlement?.plan_key || "free";
+  // An entitlement whose paid window has passed comes back as EXPIRED; it
+  // must not be shown (or counted) as the plan in force.
+  const userActivePlanKey =
+    entitlement?.status === "ACTIVE" && entitlement.plan_key
+      ? entitlement.plan_key
+      : "free";
   const userActivePlan = useMemo(
     () => plans.find((p) => p.key === userActivePlanKey),
     [plans, userActivePlanKey],
@@ -362,14 +407,28 @@ export default function DeveloperPortal() {
     dailyQuota?: number;
     monthlyQuota?: number;
     priceMonthly?: number;
+    gracePercent?: number;
   };
 
-  const monthlyQuotaNumber = activePlanConfig.monthlyQuota ?? 1000;
+  // No invented limits: when the plan has not loaded (or does not set a
+  // figure) the HUD shows a dash instead of a made-up default.
+  const monthlyQuotaNumber =
+    typeof activePlanConfig.monthlyQuota === "number" &&
+    activePlanConfig.monthlyQuota > 0
+      ? activePlanConfig.monthlyQuota
+      : null;
   const requestsUsedThisMonth = usage?.thisMonth ?? 0;
-  const usagePercentage = Math.min(
-    100,
-    Math.round((requestsUsedThisMonth / (monthlyQuotaNumber || 1)) * 100),
-  );
+  const usagePercentage =
+    monthlyQuotaNumber === null
+      ? null
+      : Math.min(
+          100,
+          Math.round((requestsUsedThisMonth / monthlyQuotaNumber) * 100),
+        );
+  const gracePercent =
+    typeof activePlanConfig.gracePercent === "number"
+      ? activePlanConfig.gracePercent
+      : 5;
 
   return (
     <>
@@ -457,26 +516,28 @@ export default function DeveloperPortal() {
                     Monthly Request Quota
                   </span>
                   <span className="text-xs font-bold font-mono">
-                    {usagePercentage}%
+                    {usagePercentage === null ? "-" : `${usagePercentage}%`}
                   </span>
                 </div>
                 <div className="text-lg font-bold font-mono mt-1">
                   {requestsUsedThisMonth.toLocaleString()}{" "}
                   <span className="text-xs font-normal text-muted-foreground font-sans">
-                    / {monthlyQuotaNumber.toLocaleString()}
+                    / {monthlyQuotaNumber?.toLocaleString() ?? "-"}
                   </span>
                 </div>
                 <div className="w-full bg-muted rounded-full h-1.5 mt-2 overflow-hidden">
                   <div
                     className={`h-full transition-all duration-500 ${
-                      usagePercentage > 90 ? "bg-amber-500" : "bg-primary"
+                      (usagePercentage ?? 0) > 90
+                        ? "bg-amber-500"
+                        : "bg-primary"
                     }`}
-                    style={{ width: `${usagePercentage}%` }}
+                    style={{ width: `${usagePercentage ?? 0}%` }}
                   />
                 </div>
               </div>
               <p className="mt-2 text-[11px] text-muted-foreground pt-1 border-t border-border">
-                Includes 5% zero-debt grace band.
+                Includes {gracePercent}% zero-debt grace band.
               </p>
             </div>
 
@@ -488,14 +549,14 @@ export default function DeveloperPortal() {
                 </span>
                 <div className="flex items-baseline gap-2 mt-1 font-mono">
                   <span className="text-lg font-bold">
-                    {activePlanConfig.rateLimitPerMinute ?? 10}
+                    {activePlanConfig.rateLimitPerMinute ?? "-"}
                   </span>
                   <span className="text-xs text-muted-foreground font-sans">
                     req/min
                   </span>
                   <span className="text-muted-foreground font-sans">·</span>
                   <span className="text-base font-bold">
-                    {activePlanConfig.dailyQuota ?? 250}
+                    {activePlanConfig.dailyQuota ?? "-"}
                   </span>
                   <span className="text-xs text-muted-foreground font-sans">
                     /day
@@ -666,7 +727,8 @@ export default function DeveloperPortal() {
                       Quick Key Creation
                     </span>
                     <span className="text-[11px] text-muted-foreground">
-                      Inherits your {userActivePlan?.name || "Free"} plan limits
+                      Uses your {userActivePlan?.name || "Free"} plan limits
+                      (set by your subscription, not chosen per key)
                     </span>
                   </div>
                   <div className="flex flex-col gap-2 sm:flex-row">
@@ -678,18 +740,6 @@ export default function DeveloperPortal() {
                       maxLength={100}
                       aria-label={t("New API key name")}
                     />
-                    <select
-                      value={newKeyPlan}
-                      onChange={(e) => setNewKeyPlan(e.target.value)}
-                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium"
-                      aria-label={t("API plan")}
-                    >
-                      {plans.map((p) => (
-                        <option key={p.key} value={p.key}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
                     <button
                       type="button"
                       onClick={handleCreate}
@@ -756,6 +806,24 @@ export default function DeveloperPortal() {
                 {busy === "load" && keys.length === 0 ? (
                   <div className="flex justify-center py-8">
                     <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                  </div>
+                ) : loadError && keys.length === 0 ? (
+                  <div
+                    role="alert"
+                    className="py-8 text-center text-sm text-muted-foreground"
+                  >
+                    <p>
+                      Your API keys could not be loaded. They have not been
+                      deleted.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void load()}
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Retry
+                    </button>
                   </div>
                 ) : keys.length === 0 ? (
                   <div className="py-8 text-center text-sm text-muted-foreground">
@@ -824,7 +892,11 @@ export default function DeveloperPortal() {
                           <button
                             type="button"
                             onClick={() => handleRotate(k.id)}
-                            disabled={busy !== null || k.status === "revoked"}
+                            disabled={
+                              busy !== null ||
+                              k.status === "revoked" ||
+                              k.status === "disabled"
+                            }
                             className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 transition-colors"
                           >
                             {busy === `rotate-${k.id}` ? (
@@ -838,6 +910,11 @@ export default function DeveloperPortal() {
                           <button
                             type="button"
                             onClick={() => handleRevoke(k.id)}
+                            onBlur={() =>
+                              setConfirmRevokeId((cur) =>
+                                cur === k.id ? null : cur,
+                              )
+                            }
                             disabled={busy !== null || k.status === "revoked"}
                             className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50 transition-colors"
                           >
@@ -846,7 +923,11 @@ export default function DeveloperPortal() {
                             ) : (
                               <Ban className="h-3.5 w-3.5" />
                             )}
-                            <span>Revoke</span>
+                            <span>
+                              {confirmRevokeId === k.id
+                                ? "Confirm revoke"
+                                : "Revoke"}
+                            </span>
                           </button>
 
                           <button
@@ -907,6 +988,7 @@ export default function DeveloperPortal() {
               {plans.map((p) => {
                 const cfg = (p.config ?? {}) as {
                   priceMonthly?: number | null;
+                  currency?: string;
                   rateLimitPerMinute?: number;
                   dailyQuota?: number;
                   monthlyQuota?: number;
@@ -948,7 +1030,7 @@ export default function DeveloperPortal() {
                       <div className="flex items-baseline justify-between mb-3">
                         <p className="text-lg font-extrabold text-foreground">
                           {purchasable
-                            ? `$${priceMonthly}/mo`
+                            ? `${formatPlanPrice(priceMonthly, cfg.currency)}/mo`
                             : priceMonthly === 0
                               ? "Free"
                               : "Contact sales"}
