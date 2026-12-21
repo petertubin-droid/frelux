@@ -190,20 +190,31 @@ export async function fetchRequest(id: string) {
 
 /** Open requests a supplier can quote, limited to its own market. */
 export async function fetchOpenRequestsForSupplier(marketCode: string) {
-  const [{ data: requests, error }, { data: items }] = await Promise.all([
-    supabase
-      .from("material_requests")
-      .select("*")
-      .eq("market_code", marketCode)
-      .in("status", ["open", "quoted"])
-      .order("created_at", { ascending: false })
-      .limit(100),
-    supabase.from("material_request_items").select("*").limit(1000),
-  ]);
+  const { data: requests, error } = await supabase
+    .from("material_requests")
+    .select("*")
+    .eq("market_code", marketCode)
+    .in("status", ["open", "quoted"])
+    .order("created_at", { ascending: false })
+    .limit(100);
+  const rows = (requests ?? []) as MaterialRequest[];
+  if (error || rows.length === 0) {
+    return { requests: rows, items: [] as MaterialRequestItem[], error: error?.message ?? null };
+  }
+  // The lines of exactly these requests. Reading "the first 1,000 lines" of
+  // every market left a supplier quoting a request with lines missing.
+  const { data: items, error: itemsError } = await supabase
+    .from("material_request_items")
+    .select("*")
+    .in(
+      "request_id",
+      rows.map((request) => request.id),
+    )
+    .order("created_at");
   return {
-    requests: (requests ?? []) as MaterialRequest[],
+    requests: rows,
     items: (items ?? []) as MaterialRequestItem[],
-    error: error?.message ?? null,
+    error: itemsError?.message ?? null,
   };
 }
 
