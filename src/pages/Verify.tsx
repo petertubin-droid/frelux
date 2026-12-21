@@ -124,7 +124,9 @@ export default function Verify() {
       const lookup = await verifyDocumentOnBlockchain({ documentHash: hash });
       setResult(lookup);
 
-      if (lookup.verified) {
+      if (lookup.service_error) {
+        toast.error("Could not reach the verification service. Try again.");
+      } else if (lookup.verified) {
         toast.success("Document fingerprint matched original record!");
       } else {
         toast.error("Document fingerprint not found or tampered.");
@@ -147,8 +149,11 @@ export default function Verify() {
     setResult(null);
 
     try {
-      const cleanInput = searchId.trim();
-      const isHex = /^[a-f0-9]{64}$/i.test(cleanInput);
+      const trimmed = searchId.trim();
+      // A fingerprint pasted from a hex tool can carry a 0x prefix.
+      const unprefixed = trimmed.replace(/^0x/i, "");
+      const isHex = /^[a-f0-9]{64}$/i.test(unprefixed);
+      const cleanInput = isHex ? unprefixed.toLowerCase() : trimmed;
 
       const lookup = await verifyDocumentOnBlockchain({
         verificationId: isHex ? undefined : cleanInput,
@@ -156,7 +161,9 @@ export default function Verify() {
       });
 
       setResult(lookup);
-      if (lookup.verified) {
+      if (lookup.service_error) {
+        toast.error("Could not reach the verification service. Try again.");
+      } else if (lookup.record_found) {
         toast.success("Verification record found!");
       } else {
         toast.error("No record found matching this identifier.");
@@ -378,6 +385,7 @@ export default function Verify() {
                     type="text"
                     value={searchId}
                     onChange={(e) => setSearchId(e.target.value)}
+                    aria-label="Verification ID or SHA-256 fingerprint"
                     placeholder="e.g. FRX-VER-2026-X8K2M9 or 64-char hash"
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
@@ -404,7 +412,9 @@ export default function Verify() {
           <Card className="border border-border shadow-lg overflow-hidden animate-in fade-in-50 duration-300">
             <div
               className={`p-4 border-b flex items-center justify-between ${
-                result.fingerprint_matches === true
+                result.service_error
+                  ? "bg-amber-500/10 border-amber-500/20 text-amber-800 dark:text-amber-300"
+                  : result.fingerprint_matches === true
                   ? result.result === "verified_confirmed"
                     ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400"
                     : "bg-blue-500/10 border-blue-500/20 text-blue-700 dark:text-blue-400"
@@ -414,7 +424,9 @@ export default function Verify() {
               }`}
             >
               <div className="flex items-center gap-3">
-                {result.fingerprint_matches === true ? (
+                {result.service_error ? (
+                  <AlertTriangle className="h-6 w-6 text-amber-500" />
+                ) : result.fingerprint_matches === true ? (
                   result.result === "verified_confirmed" ? (
                     <CheckCircle2 className="h-6 w-6 text-emerald-500" />
                   ) : (
@@ -428,7 +440,9 @@ export default function Verify() {
                 )}
                 <div>
                   <div className="font-semibold text-base">
-                    {result.fingerprint_matches === true
+                    {result.service_error
+                      ? "Verification Service Unavailable"
+                      : result.fingerprint_matches === true
                       ? result.result === "verified_confirmed"
                         ? "Fingerprint Matched & Bitcoin Anchored"
                         : result.result === "hash_match_proof_pending"
@@ -442,7 +456,9 @@ export default function Verify() {
                           : "Verification Failed / Unregistered Document"}
                   </div>
                   <div className="text-xs opacity-90">
-                    {result.fingerprint_matches === true
+                    {result.service_error
+                      ? "The check could not be completed, so this says nothing about the document. Try again in a moment."
+                      : result.fingerprint_matches === true
                       ? "The SHA-256 fingerprint matches the registered record. Bitcoin anchoring is confirmed only when the proof status below says it is confirmed."
                       : result.record_found &&
                           result.fingerprint_matches === null
@@ -457,7 +473,9 @@ export default function Verify() {
 
               <Badge
                 variant={
-                  result.fingerprint_matches === true
+                  result.service_error
+                    ? "outline"
+                    : result.fingerprint_matches === true
                     ? result.result === "verified_confirmed"
                       ? "default"
                       : "secondary"
@@ -467,8 +485,14 @@ export default function Verify() {
                 }
                 className="text-xs font-mono uppercase"
               >
-                {result.document?.status ||
-                  (result.verified ? "Verified" : "Tampered")}
+                {result.service_error
+                  ? "Not checked"
+                  : result.document?.status ||
+                    (result.verified
+                      ? "Verified"
+                      : result.record_found
+                        ? "Mismatch"
+                        : "Not found")}
               </Badge>
             </div>
 
@@ -640,7 +664,8 @@ export default function Verify() {
               </CardContent>
             )}
 
-            {(!result.record_found || result.fingerprint_matches === false) && (
+            {!result.service_error &&
+              (!result.record_found || result.fingerprint_matches === false) && (
               <CardContent className="p-6 space-y-4">
                 <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-4 text-destructive flex items-start gap-3">
                   <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />

@@ -3,6 +3,7 @@
 // Integrates OpenTimestamps Bitcoin Blockchain Attestation
 // =========================================================
 
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase, getFunctionErrorMessage } from "@/lib/supabase";
 
 export interface DocumentVerificationRecord {
@@ -37,6 +38,9 @@ export interface VerificationLookupResult {
     | "tampered_mismatch"
     | "not_found";
   message?: string;
+  /** True when the lookup itself failed (network, outage, rate limit). The
+   * document was not checked, so it must not be reported as unregistered. */
+  service_error?: boolean;
   record_found?: boolean;
   fingerprint_matches?: boolean | null;
   document?: {
@@ -221,10 +225,23 @@ export async function verifyDocumentOnBlockchain(params: {
   );
 
   if (error) {
+    // The verifier answers an unregistered fingerprint with HTTP 404 and a
+    // not_found body. That is an answer, not a failure: pass it through.
+    if (error instanceof FunctionsHttpError) {
+      try {
+        const body = await (error.context as Response).clone().json();
+        if (body && typeof body === "object" && body.result === "not_found") {
+          return body as VerificationLookupResult;
+        }
+      } catch {
+        // Not JSON: treat as a service failure below.
+      }
+    }
     const msg = await getFunctionErrorMessage(error);
     return {
       success: false,
       verified: false,
+      service_error: true,
       result: "not_found",
       message: msg || "Verification query failed",
     };

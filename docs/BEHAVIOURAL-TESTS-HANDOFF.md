@@ -137,7 +137,7 @@ Work order: A → B → C → D → E → F → G → H (money and trust flows f
 
 ### A. Money, credits and trust (9)
 
-DeveloperPortal (1201), Rewards (1085), Verify (679), WarrantyCertificate (431), MerchantMarketplaceApi (257), ContractorCredit (230), Achievements (174), ConfirmSummary (95), Credits (53)
+DeveloperPortal (1201), Rewards (1085), Verify (679, batch S1), WarrantyCertificate (431), MerchantMarketplaceApi (257), ContractorCredit (230), Achievements (174), ConfirmSummary (95), Credits (53)
 
 ### B. Marketplace, suppliers, procurement (23)
 
@@ -173,6 +173,7 @@ Line counts in brackets. Some pages are partly covered elsewhere (PlanStudio by 
 
 | Batch | Page / area | Commit |
 | --- | --- | --- |
+| S1 | Verify (8 tests, `src/pages/__behavior__/Verify.behavior.test.tsx`, real Web Crypto hashing: file "hello" → SHA-256 2cf24dba…9824 is the only thing sent; `0x` + uppercase hash sent as plain lowercase; ID lookup → "Record Found; File Not Compared"; mismatch; HTTP 404 → "Not found" (was "Tampered"); HTTP 503 → "Verification Service Unavailable" (was "Untrusted or Modified File"); empty box disabled; expired QR copy). Bugs fixed: a verifier outage or rate limit told the client their document was untrusted/modified; unregistered documents were badged "Tampered"; the search box had no accessible name; a `0x` fingerprint was sent as a verification ID. | this batch |
 
 ## Running the browser specs in the sandbox
 
