@@ -85,6 +85,11 @@ export interface ConfigurableFinishCalculatorProps {
   guide?: CalculatorGuide;
 }
 
+/** Finishing-hub tab and plain name for each category, so a stucco estimate
+ * is never saved or listed as mineral stone. */
+const FINISH_MODE = { mineral_stone: "mineral-stone", stucco: "stucco" } as const;
+const FINISH_NAME = { mineral_stone: "Mineral Stone", stucco: "Stucco" } as const;
+
 function fmt(n: number, digits = 2): string {
   return formatNumber(n, digits);
 }
@@ -318,15 +323,15 @@ export default function ConfigurableFinishCalculator({
       if (engineResult.calculable) {
         trackCalculation(calculatorType as never);
         trackRecentTool(
-          "/finishing-calculator?mode=mineral-stone",
-          "Mineral Stone Calculator",
+          `/finishing-calculator?mode=${FINISH_MODE[category]}`,
+          title,
           "Calculator",
         );
       }
     } finally {
       setCalculating(false);
     }
-  }, [selectedProduct, selectedProfile, area, areaUnit, coats]);
+  }, [selectedProduct, selectedProfile, area, areaUnit, coats, category, title]);
 
   // ── Save estimate (authoritative result, price snapshot included) ──
   const handleSave = useCallback(async () => {
@@ -342,7 +347,7 @@ export default function ConfigurableFinishCalculator({
         user_id: null,
         client_hash: null,
         calculator_type: calculatorType,
-        project_description: `Mineral Stone: ${selectedProduct.name} / ${selectedProfile.name}`,
+        project_description: `${FINISH_NAME[category]}: ${selectedProduct.name} / ${selectedProfile.name}`,
         inputs: {
           product_id: selectedProduct.id,
           product_name: selectedProduct.name,
@@ -407,7 +412,8 @@ export default function ConfigurableFinishCalculator({
           price_type: "product",
           ref_id: selectedProduct.id,
           price: result.price_per_pack ?? 0,
-          currency: "NGN",
+          // The currency the product was priced in, not always naira.
+          currency: selectedProduct.price_currency ?? "NGN",
           captured_at: new Date().toISOString(),
         },
         calculation_source: "calculated",
@@ -421,7 +427,7 @@ export default function ConfigurableFinishCalculator({
       setSaveState("error");
       setSaveMessage(getSafeError(err, "Save failed."));
     }
-  }, [result, selectedProduct, selectedProfile, area, areaUnit, calcVersionId]);
+  }, [result, selectedProduct, selectedProfile, area, areaUnit, calcVersionId, category]);
 
   // ── PDF export: printable document built from the SAME result ──
   const handleExportPdf = useCallback(() => {

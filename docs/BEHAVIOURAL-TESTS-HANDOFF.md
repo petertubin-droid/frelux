@@ -157,7 +157,7 @@ PlanStudio (2647), intelligence/IntelligenceDashboard (1451), studio/StudioManag
 
 ### F. Calculator hubs and thin wrappers (14)
 
-ConfigurableFinishCalculator (1115), Preliminaries (286), Excavation (258), Scaffolding (243), SiteClearance (219), Mobilisation (207), FinishingCalculatorHub (165), PaintingCalculatorHub (157), ScreedingCalculatorHub (122), PopCeilingCalculatorHub (116), TileCalculatorHub (114), ConcreteTakeoffPage (48), StuccoCalculator (33), MineralStoneCalculator (32)
+ConfigurableFinishCalculator (1115), Preliminaries (286), Excavation (258), Scaffolding (243), SiteClearance (219), Mobilisation (207), FinishingCalculatorHub (165), PaintingCalculatorHub (157), ScreedingCalculatorHub (122), PopCeilingCalculatorHub (116), TileCalculatorHub (114), ConcreteTakeoffPage (48), StuccoCalculator (33, batch F1), MineralStoneCalculator (32; shared ConfigurableFinishCalculator already has `ConfigurableFinishCalculator.behaviour.test.tsx` and page tests that click/type, so the audit list over-counts it)
 
 ### G. Admin console (62)
 
@@ -175,6 +175,7 @@ Line counts in brackets. Some pages are partly covered elsewhere (PlanStudio by 
 | --- | --- | --- |
 | S2 | Contractor Credit (6 tests, `src/pages/__behavior__/ContractorCredit.behavior.test.tsx`, real `calculateCreditScore`: 10 jobs/9 on time/1 dispute/8% error → 73.6 Strong; 30/30/0/2% → 99.4 Excellent; 0 jobs refused as insufficient history; 10 disputes capped → 0 Building; rules-load failure shown; empty-directory message) + `src/lib/estimation/queries.cache-keys.test.ts`. Bugs fixed: **15 offline cache keys in `queries.ts` were Python syntax inside JS templates, so every calculator type (and active/all variants) shared one key — offline, a calculator could be served another calculator's rules**; a contractor picked before rules loaded was refused as "no valid rule" and never rescored; a rules-load failure was silent; no empty state. | this commit |
 | S1 | Verify (8 tests, `src/pages/__behavior__/Verify.behavior.test.tsx`, real Web Crypto hashing: file "hello" → SHA-256 2cf24dba…9824 is the only thing sent; `0x` + uppercase hash sent as plain lowercase; ID lookup → "Record Found; File Not Compared"; mismatch; HTTP 404 → "Not found" (was "Tampered"); HTTP 503 → "Verification Service Unavailable" (was "Untrusted or Modified File"); empty box disabled; expired QR copy). Bugs fixed: a verifier outage or rate limit told the client their document was untrusted/modified; unregistered documents were badged "Tampered"; the search box had no accessible name; a `0x` fingerprint was sent as a verification ID. | b296a357 |
+| F1 | Stucco (5 tests, `src/pages/__behavior__/StuccoCalculator.behavior.test.tsx`: 50 m² base coat 1.2–1.8 kg/m² + 5% waste → 63–94.5 kg, 4–5 × 20 kg packs, ₦36,000–₦45,000; saved estimate sends `stucco`, `STC-` ref, 4 packs, ₦36,000; save failure shown and no item written; GHS-priced product snapshots GHS). Bugs fixed in the shared `ConfigurableFinishCalculator`: stucco estimates were saved as "Mineral Stone: …" and recorded in recent tools as the Mineral Stone calculator; the saved price snapshot always said NGN whatever currency the product was priced in. Numbered F* (group F, calculator hubs) so it cannot clash with the parallel S* series working from group A. | this batch |
 
 ## Running the browser specs in the sandbox
 
