@@ -31,15 +31,29 @@ const CHRISTMAS = {
   bottomNavDecor: true,
 };
 
-async function serveSeason(page: Page, decor: Record<string, unknown>) {
+async function serveSeason(
+  page: Page,
+  decor: Record<string, unknown>,
+  // The bottom bar is an admin-controlled, site-wide widget (off by default),
+  // served from site_settings.widget_settings like the seasonal look.
+  widgets: Record<string, unknown> | null = {
+    bottomNavEnabled: true,
+    liveChatEnabled: false,
+  },
+) {
   await page.route(/\/rest\/v1\//, async (route) => {
     const req = route.request();
     const url = decodeURIComponent(req.url());
+    const wantsObject = (req.headers()["accept"] ?? "").includes(
+      "vnd.pgrst.object",
+    );
     if (url.includes("/site_settings") && url.includes("seasonal_decor")) {
       const row = { seasonal_decor: decor };
-      const wantsObject = (req.headers()["accept"] ?? "").includes(
-        "vnd.pgrst.object",
-      );
+      await route.fulfill({ status: 200, json: wantsObject ? row : [row] });
+      return;
+    }
+    if (url.includes("/site_settings") && url.includes("widget_settings")) {
+      const row = { widget_settings: widgets };
       await route.fulfill({ status: 200, json: wantsObject ? row : [row] });
       return;
     }
@@ -50,11 +64,6 @@ async function serveSeason(page: Page, decor: Record<string, unknown>) {
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem("frelux_market", "NG");
-    // The bottom bar is an admin-controlled widget, off by default.
-    window.localStorage.setItem(
-      "frelux_widget_settings_v1",
-      JSON.stringify({ bottomNavEnabled: true, liveChatEnabled: false }),
-    );
   });
   await dismissCookieBanner(page);
 });
@@ -165,5 +174,31 @@ test.describe("seasonal decorations on phones", () => {
       "snow",
     );
     await expect(nav.getByTestId("nav-seasonal")).toHaveCount(0);
+  });
+});
+
+test.describe("bottom bar switch is site-wide", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("a phone that never visited admin shows the bar when the site has it on", async ({
+    page,
+  }) => {
+    await serveSeason(page, CHRISTMAS, { bottomNavEnabled: true, liveChatEnabled: false });
+    await page.goto("/");
+    await expect(page.getByRole("navigation", { name: "Bottom navigation" })).toBeVisible();
+  });
+
+  test("a phone that cached the bar on loses it once the site has it off", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        "frelux_widget_settings_v1",
+        JSON.stringify({ bottomNavEnabled: true, liveChatEnabled: false }),
+      );
+    });
+    await serveSeason(page, CHRISTMAS, null);
+    await page.goto("/");
+    await expect(page.getByRole("navigation", { name: "Bottom navigation" })).toHaveCount(0);
   });
 });

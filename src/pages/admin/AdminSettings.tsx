@@ -47,8 +47,30 @@ import {
 
 export default function AdminSettings() {
   const { t } = useLanguage();
-  const { bottomNavEnabled, liveChatEnabled, updateWidgetSettings } =
-    useWidgetSettings();
+  const {
+    bottomNavEnabled,
+    liveChatEnabled,
+    updateWidgetSettings,
+    saving: widgetSaving,
+    saveError: widgetSaveError,
+    columnMissing: widgetColumnMissing,
+  } = useWidgetSettings();
+  const [widgetSavedMessage, setWidgetSavedMessage] = useState<string | null>(
+    null,
+  );
+  async function saveWidget(
+    patch: { bottomNavEnabled?: boolean; liveChatEnabled?: boolean },
+    label: string,
+  ) {
+    setWidgetSavedMessage(null);
+    const result = await updateWidgetSettings(patch);
+    if (result.ok) {
+      const on = Object.values(patch)[0];
+      setWidgetSavedMessage(
+        `${label} is now ${on ? "on" : "off"} for every visitor.`,
+      );
+    }
+  }
   const [settings, setSettings] = useState<DbSiteSettings | null>(null);
   const [bannerSaving, setBannerSaving] = useState(false);
   const [bannerSupported, setBannerSupported] = useState(true);
@@ -1113,9 +1135,34 @@ export default function AdminSettings() {
             <p className="mt-1 text-xs text-muted-foreground">
               Control the visibility of the mobile bottom navigation bar and
               floating live chat assistant widget across the public site. Both
-              default to toggled off.
+              default to toggled off. Each switch is saved for every visitor
+              as soon as you flip it.
             </p>
           </div>
+
+          {widgetColumnMissing && (
+            <p
+              role="status"
+              className="mb-3 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-foreground"
+            >
+              The database has not been updated for site-wide widget switches
+              yet. Apply the latest migrations; until then visitors keep the
+              bar and chat off.
+            </p>
+          )}
+          {widgetSaveError && (
+            <p
+              role="alert"
+              className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive"
+            >
+              {widgetSaveError}
+            </p>
+          )}
+          {widgetSavedMessage && !widgetSaveError && (
+            <p role="status" className="mb-3 text-xs text-muted-foreground">
+              {widgetSavedMessage}
+            </p>
+          )}
 
           <div className="space-y-4 divide-y divide-border/40">
             <div className="flex items-center justify-between pt-2">
@@ -1132,8 +1179,12 @@ export default function AdminSettings() {
               <Toggle
                 srLabel="Mobile bottom navigation bar"
                 checked={bottomNavEnabled}
+                disabled={widgetSaving}
                 onChange={(checked) =>
-                  updateWidgetSettings({ bottomNavEnabled: checked })
+                  void saveWidget(
+                    { bottomNavEnabled: checked },
+                    "The mobile bottom navigation bar",
+                  )
                 }
               />
             </div>
@@ -1151,8 +1202,12 @@ export default function AdminSettings() {
               <Toggle
                 srLabel="Live chat widget"
                 checked={liveChatEnabled}
+                disabled={widgetSaving}
                 onChange={(checked) =>
-                  updateWidgetSettings({ liveChatEnabled: checked })
+                  void saveWidget(
+                    { liveChatEnabled: checked },
+                    "The live chat widget",
+                  )
                 }
               />
             </div>

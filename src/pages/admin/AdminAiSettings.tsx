@@ -167,7 +167,12 @@ const RESET_PERIODS = [
 
 export default function AdminAiSettings() {
   const { t } = useLanguage();
-  const { liveChatEnabled, updateWidgetSettings } = useWidgetSettings();
+  const {
+    liveChatEnabled,
+    updateWidgetSettings,
+    saving: widgetSaving,
+    saveError: widgetSaveError,
+  } = useWidgetSettings();
   const [settings, setSettings] = useState<DbSiteSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -670,13 +675,19 @@ export default function AdminAiSettings() {
                           <Toggle
                             label={liveChatEnabled ? t("Widget Active") : t("Widget Disabled")}
                             checked={liveChatEnabled}
+                            disabled={widgetSaving}
                             onChange={(checked) =>
-                              updateWidgetSettings({ liveChatEnabled: checked })
+                              void updateWidgetSettings({ liveChatEnabled: checked })
                             }
                           />
                         </div>
+                        {widgetSaveError && (
+                          <p role="alert" className="mb-2 text-xs text-destructive">
+                            {widgetSaveError}
+                          </p>
+                        )}
                         <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-                          Powered by Google Gemini (gemini-3.6-flash). When disabled, the floating chat widget is hidden across all public pages.
+                          Powered by Google Gemini (gemini-3.6-flash). The switch is saved for every visitor. When disabled, the floating chat widget is hidden across all public pages.
                         </p>
                       </div>
                     )}
