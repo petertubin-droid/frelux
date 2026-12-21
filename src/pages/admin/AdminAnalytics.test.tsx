@@ -69,10 +69,13 @@ vi.mock("@/lib/supabase", () => ({
       if (table === "analytics_events") {
         return {
           select: vi.fn().mockReturnValue({
-            order: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue({
-                data: mockEvents,
-                error: null,
+            gte: vi.fn().mockReturnValue({
+              order: vi.fn().mockReturnValue({
+                limit: vi.fn().mockResolvedValue({
+                  data: mockEvents,
+                  count: mockEvents.length,
+                  error: null,
+                }),
               }),
             }),
           }),
