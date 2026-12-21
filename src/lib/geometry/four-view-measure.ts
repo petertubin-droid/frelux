@@ -25,6 +25,19 @@ import {
  * ratios, so the numbers do not depend on how large the photo is displayed. */
 export const SPACE = 1000;
 
+/**
+ * Width ÷ height of the editor before a photograph is loaded (720 × 480).
+ *
+ * Handles are stored as fractions of the photograph's width and height, and
+ * those two fractions are not the same length unless the photo is square. A
+ * handle 0.1 across a 3:2 photo covers 1.5 times the pixels of a handle 0.1
+ * down it, so x is multiplied by the photo's aspect before anything is
+ * measured. Without that, a 3:2 photo stretched every height 1.5 times when
+ * the known length was the width (and shrank every width when it was the
+ * eave height).
+ */
+export const DEFAULT_ASPECT = 720 / 480;
+
 export interface OpeningRect {
   id: string;
   kind: "window" | "door";
@@ -41,6 +54,11 @@ export interface FaceState {
   openings: OpeningRect[];
   referenceMode: "width" | "height";
   referenceMm: string;
+  /**
+   * Photograph width ÷ height, read when the photo loads. Null while the
+   * photo is still being read; the face is not measured until it is known.
+   */
+  aspect: number | null;
 }
 
 const DEFAULT_QUAD: Point[] = [
@@ -58,6 +76,7 @@ export function emptyFace(): FaceState {
     openings: [],
     referenceMode: "width",
     referenceMm: "",
+    aspect: DEFAULT_ASPECT,
   };
 }
 
@@ -70,8 +89,8 @@ export function initialFaces(): Record<ViewId, FaceState> {
   };
 }
 
-function toSpace(p: Point): Point {
-  return { x: p.x * SPACE, y: p.y * SPACE };
+function spaceMapper(aspect: number): (p: Point) => Point {
+  return (p) => ({ x: p.x * SPACE * aspect, y: p.y * SPACE });
 }
 
 export interface FaceGeometry {
@@ -95,6 +114,11 @@ export interface FaceGeometry {
 
 /** Everything measurable on one photograph, in millimetres. */
 export function measureFace(face: FaceState): FaceGeometry {
+  const aspectKnown =
+    typeof face.aspect === "number" &&
+    Number.isFinite(face.aspect) &&
+    face.aspect > 0;
+  const toSpace = spaceMapper(aspectKnown ? (face.aspect as number) : 1);
   const quad = face.quad.map(toSpace);
   const widthPx = (distance(quad[0], quad[1]) + distance(quad[3], quad[2])) / 2;
   const heightPx =
@@ -103,20 +127,27 @@ export function measureFace(face: FaceState): FaceGeometry {
 
   const problems: string[] = [];
   if (!face.image) problems.push("No photograph loaded.");
+  else if (!aspectKnown)
+    problems.push("Reading the photograph's size: one moment.");
   if (!matrix)
     problems.push("The four corners do not form a wall: move them apart.");
 
-  const reference = Number(face.referenceMm);
+  const referenceText = face.referenceMm.trim().replace(/,/g, "");
+  const reference = referenceText === "" ? Number.NaN : Number(referenceText);
   const referenceSpan = face.referenceMode === "width" ? widthPx : heightPx;
   const millimetresPerPixel =
     matrix && referenceSpan > 0
       ? calibrateMillimetresPerPixel(reference, referenceSpan)
       : null;
   if (matrix && millimetresPerPixel === null) {
-    problems.push("State the known length in millimetres.");
+    problems.push(
+      referenceText === ""
+        ? "State the known length in millimetres."
+        : `"${face.referenceMm.trim()}" is not a length: state the known length in millimetres, above 0.`,
+    );
   }
 
-  const scale = millimetresPerPixel;
+  const scale = aspectKnown ? millimetresPerPixel : null;
   const widthMm = scale === null ? null : widthPx * scale;
   const eaveHeightMm = scale === null ? null : heightPx * scale;
 
@@ -164,7 +195,11 @@ export function measureFace(face: FaceState): FaceGeometry {
     roofRiseMm,
     openings,
     ready:
-      !!face.image && !!matrix && widthMm !== null && eaveHeightMm !== null,
+      !!face.image &&
+      aspectKnown &&
+      !!matrix &&
+      widthMm !== null &&
+      eaveHeightMm !== null,
     problems,
   };
 }

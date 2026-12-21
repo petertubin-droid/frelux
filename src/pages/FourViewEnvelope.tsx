@@ -15,6 +15,7 @@ import { classNames } from "@/lib/utils";
 import { formatNumber } from "@/lib/convert/units";
 import type { Point } from "@/lib/geometry/homography";
 import {
+  DEFAULT_ASPECT,
   initialFaces,
   measureFace,
   type FaceGeometry,
@@ -73,6 +74,9 @@ export default function FourViewEnvelope() {
   const [active, setActive] = useState<ViewId>("front");
   const [tolerancePct, setTolerancePct] = useState("2");
   const [detecting, setDetecting] = useState<ViewId | null>(null);
+  const [photoErrors, setPhotoErrors] = useState<
+    Partial<Record<ViewId, string>>
+  >({});
   const [detections, setDetections] = useState<
     Partial<Record<ViewId, CornerDetection>>
   >({});
@@ -84,6 +88,15 @@ export default function FourViewEnvelope() {
   }, [faces]);
 
   const allReady = VIEW_ORDER.every((view) => geometry[view].ready);
+
+  // A blank, zero or non-number tolerance used to fall back to 2% without a
+  // word, so the green "apart" figures could be judged against a tolerance
+  // the visitor never typed. The fallback stays, but it is now stated.
+  const toleranceText = tolerancePct.trim();
+  const toleranceNumber =
+    toleranceText === "" ? Number.NaN : Number(toleranceText);
+  const toleranceValid =
+    Number.isFinite(toleranceNumber) && toleranceNumber > 0;
 
   const outcome = useMemo(() => {
     if (!allReady) return null;
@@ -99,9 +112,9 @@ export default function FourViewEnvelope() {
       })),
     }));
     return buildEnvelope(elevations, {
-      tolerancePct: Number(tolerancePct) || 2,
+      tolerancePct: toleranceValid ? toleranceNumber : 2,
     });
-  }, [allReady, geometry, tolerancePct]);
+  }, [allReady, geometry, toleranceValid, toleranceNumber]);
 
   const envelope = outcome?.ok ? outcome.envelope : null;
 
@@ -144,12 +157,55 @@ export default function FourViewEnvelope() {
     }));
   }
 
+  /**
+   * Load a photograph and read its width ÷ height. Handles are fractions of
+   * the photo, so nothing is measured until the aspect is known (see
+   * DEFAULT_ASPECT in four-view-measure).
+   */
   function loadImage(view: ViewId, file: File) {
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === "string") {
-        updateFace(view, { image: reader.result });
-      }
+      if (typeof reader.result !== "string") return;
+      const dataUrl = reader.result;
+      setPhotoErrors((current) => ({ ...current, [view]: undefined }));
+      updateFace(view, { image: dataUrl, aspect: null });
+      const fail = () => {
+        setFaces((current) =>
+          current[view].image === dataUrl
+            ? {
+                ...current,
+                [view]: {
+                  ...current[view],
+                  image: null,
+                  aspect: DEFAULT_ASPECT,
+                },
+              }
+            : current,
+        );
+        setPhotoErrors((current) => ({
+          ...current,
+          [view]: `${file.name || "That file"} could not be read as a photograph. Try a JPEG or PNG.`,
+        }));
+      };
+      const probe = new Image();
+      probe.onload = () => {
+        const width = probe.naturalWidth || probe.width;
+        const height = probe.naturalHeight || probe.height;
+        if (!(width > 0 && height > 0)) {
+          fail();
+          return;
+        }
+        setFaces((current) =>
+          current[view].image === dataUrl
+            ? {
+                ...current,
+                [view]: { ...current[view], aspect: width / height },
+              }
+            : current,
+        );
+      };
+      probe.onerror = fail;
+      probe.src = dataUrl;
     };
     reader.readAsDataURL(file);
   }
@@ -265,6 +321,7 @@ export default function FourViewEnvelope() {
                 <label className="min-w-[12rem] flex-1 text-sm font-medium">
                   {VIEW_LABELS[active]} photograph
                   <input
+                    key={active}
                     className="mt-2 block w-full text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-semibold file:text-primary-foreground"
                     type="file"
                     accept="image/*"
@@ -311,23 +368,33 @@ export default function FourViewEnvelope() {
                 >
                   <Plus className="mr-2 h-4 w-4" /> Door
                 </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    updateFace(active, {
-                      ridge: faces[active].ridge ?? {
-                        x:
-                          (faces[active].quad[0].x + faces[active].quad[1].x) /
-                          2,
-                        y: faces[active].quad[0].y - 0.12,
-                      },
-                    })
-                  }
-                  disabled={!!faces[active].ridge}
-                >
-                  <Plus className="mr-2 h-4 w-4" /> Ridge
-                </Button>
+                {faces[active].ridge ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => updateFace(active, { ridge: null })}
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" /> Remove ridge
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      updateFace(active, {
+                        ridge: {
+                          x:
+                            (faces[active].quad[0].x +
+                              faces[active].quad[1].x) /
+                            2,
+                          y: Math.max(faces[active].quad[0].y - 0.12, 0),
+                        },
+                      })
+                    }
+                  >
+                    <Plus className="mr-2 h-4 w-4" /> Ridge
+                  </Button>
+                )}
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -335,7 +402,11 @@ export default function FourViewEnvelope() {
                   type="button"
                   variant="secondary"
                   onClick={() => detectActiveCorners(active)}
-                  disabled={!faces[active].image || detecting !== null}
+                  disabled={
+                    !faces[active].image ||
+                    faces[active].aspect === null ||
+                    detecting !== null
+                  }
                 >
                   <Cpu className="mr-2 h-4 w-4" />
                   {detecting === active
@@ -348,6 +419,24 @@ export default function FourViewEnvelope() {
                   measured until you state the known length.
                 </span>
               </div>
+
+              {photoErrors[active] && (
+                <p
+                  role="alert"
+                  className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] text-amber-700 dark:text-amber-300"
+                >
+                  {photoErrors[active]}
+                </p>
+              )}
+
+              {faces[active].ridge &&
+                (active === "front" || active === "back") && (
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    The roof rise is read from the gable ends (Left and Right).
+                    A ridge marked on the {VIEW_LABELS[active]} elevation is
+                    drawn but not used for the pitch.
+                  </p>
+                )}
 
               {detections[active] && (
                 <p
@@ -438,8 +527,22 @@ export default function FourViewEnvelope() {
                       value={tolerancePct}
                       onChange={(event) => setTolerancePct(event.target.value)}
                       aria-label="Photo tolerance percent"
+                      aria-invalid={!toleranceValid}
+                      aria-describedby={
+                        toleranceValid ? undefined : "four-view-tolerance-note"
+                      }
                     />
                   </label>
+                  {!toleranceValid && (
+                    <p
+                      id="four-view-tolerance-note"
+                      role="status"
+                      className="mt-1 text-xs text-amber-700 dark:text-amber-300"
+                    >
+                      Enter a tolerance above 0 %. The checks below use the 2 %
+                      default until you do.
+                    </p>
+                  )}
                   <ul className="mt-3 space-y-2 text-sm">
                     {envelope.checks.map((check) => (
                       <li
@@ -827,6 +930,9 @@ function FaceCanvas({
   const imageRef = useRef<HTMLImageElement | null>(null);
   const dragRef = useRef<HandleKind | null>(null);
   const [loaded, setLoaded] = useState(0);
+  const aspect = face.aspect ?? DEFAULT_ASPECT;
+  const canvasWidth = 720;
+  const canvasHeight = Math.max(1, Math.round(canvasWidth / aspect));
 
   useEffect(() => {
     if (!face.image) {
@@ -852,16 +958,10 @@ function FaceCanvas({
     const height = canvas.height;
     context.clearRect(0, 0, width, height);
     if (image) {
-      const ratio = Math.min(width / image.width, height / image.height);
-      const drawW = image.width * ratio;
-      const drawH = image.height * ratio;
-      context.drawImage(
-        image,
-        (width - drawW) / 2,
-        (height - drawH) / 2,
-        drawW,
-        drawH,
-      );
+      // The canvas takes the photo's own proportions, so the photo fills it
+      // and a handle's fractions are fractions of the photograph (which is
+      // also how the corner detector reports them).
+      context.drawImage(image, 0, 0, width, height);
     } else {
       context.fillStyle = "#0f172a";
       context.fillRect(0, 0, width, height);
@@ -926,7 +1026,7 @@ function FaceCanvas({
       context.fill();
       context.stroke();
     }
-  }, [face, loaded]);
+  }, [face, loaded, canvasWidth, canvasHeight]);
 
   function pointFrom(event: React.PointerEvent<HTMLCanvasElement>): Point {
     const canvas = canvasRef.current!;
@@ -994,8 +1094,8 @@ function FaceCanvas({
     <div className="mt-4 space-y-2">
       <canvas
         ref={canvasRef}
-        width={720}
-        height={480}
+        width={canvasWidth}
+        height={canvasHeight}
         className="w-full cursor-crosshair touch-none rounded-xl border border-border bg-muted"
         aria-label={`${VIEW_LABELS[view]} corner editor`}
         onPointerDown={(event) => {
@@ -1022,10 +1122,11 @@ function FaceCanvas({
       </p>
       {face.openings.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {face.openings.map((opening) => (
+          {face.openings.map((opening, index) => (
             <button
               key={opening.id}
               type="button"
+              aria-label={`Remove ${opening.kind} ${index + 1} from the ${VIEW_LABELS[view]} elevation`}
               className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs"
               onClick={() =>
                 onOpenings(face.openings.filter((o) => o.id !== opening.id))
