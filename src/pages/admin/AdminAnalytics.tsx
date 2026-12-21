@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import type { DbAnalyticsEvent } from "@/types/database";
@@ -89,6 +89,9 @@ const PERIODS = [
 ];
 
 const number = new Intl.NumberFormat();
+
+/** Platform events read for the breakdown; the true total is counted apart. */
+const EVENT_SAMPLE = 500;
 
 function StatTile({
   label,
@@ -243,10 +246,17 @@ export default function AdminAnalytics() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [eventTotal, setEventTotal] = useState<number | null>(null);
 
+  // Only the newest traffic request may land. A slow 7-day read (or a 30-second
+  // refresh started before the admin picked 28 days) used to finish last and
+  // put 7-day numbers under the 28-day button.
+  const trafficSeq = useRef(0);
   const loadTraffic = useCallback(async (period: number) => {
+    const seq = ++trafficSeq.current;
     const { report: nextReport, error: nextError } =
       await fetchTrafficReport(period);
+    if (seq !== trafficSeq.current) return;
     setReport(nextReport);
     setTrafficError(nextError);
     setUpdatedAt(new Date());
@@ -258,15 +268,37 @@ export default function AdminAnalytics() {
     setError(null);
 
     async function load() {
-      const { data, error: eventsError } = await supabase
-        .from("analytics_events")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(500);
-
-      if (!active) return;
-      if (eventsError) setError(eventsError.message);
-      setEvents(data ?? []);
+      // Platform events follow the selected period, like the traffic above.
+      // They used to be the latest 500 of all time whichever period was
+      // picked, and "Total events" could never exceed 500.
+      const since = new Date(Date.now() - days * 86_400_000).toISOString();
+      try {
+        const {
+          data,
+          count,
+          error: eventsError,
+        } = await supabase
+          .from("analytics_events")
+          .select("*", { count: "exact" })
+          .gte("created_at", since)
+          .order("created_at", { ascending: false })
+          .limit(EVENT_SAMPLE);
+        if (!active) return;
+        if (eventsError) setError(eventsError.message);
+        setEvents(eventsError ? [] : (data ?? []));
+        setEventTotal(eventsError ? null : (count ?? null));
+      } catch (err) {
+        // A dropped connection used to reject here and leave the page on
+        // "Loading analytics" for good.
+        if (!active) return;
+        setError(
+          err instanceof Error && err.message
+            ? err.message
+            : "Platform events could not be read.",
+        );
+        setEvents([]);
+        setEventTotal(null);
+      }
 
       await loadTraffic(days);
       if (!active) return;
@@ -311,7 +343,8 @@ export default function AdminAnalytics() {
   const aiSuccess = counts["ai_recommendation_generated"] ?? 0;
   const aiFailed = counts["ai_request_failed"] ?? 0;
   const aiLimitReached = counts["ai_usage_limit_reached"] ?? 0;
-  const totalEvents = events.length;
+  const totalEvents = Math.max(eventTotal ?? 0, events.length);
+  const sampled = totalEvents > events.length;
 
   const pages = (report?.pages ?? []).map((page) => ({
     label: page.path,
@@ -365,73 +398,83 @@ export default function AdminAnalytics() {
           title="Loading analytics"
           message="Fetching traffic for this period."
         />
-      ) : trafficError ? (
-        <StateMessage
-          type="error"
-          title="Traffic report unavailable"
-          message="The traffic summary could not be read. Page views are still being recorded; reload once the database function is available."
-        />
       ) : (
         <>
-          <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatTile
-              label={t("Active now")}
-              value={report?.active_now ?? 0}
-              hint={t("Sessions in the last 5 minutes")}
-              icon={Radio}
-              live
-            />
-            <StatTile
-              label={t("Visitors")}
-              value={report?.totals?.visitors ?? 0}
-              hint={t("Unique browsers in this period")}
-              icon={Users}
-            />
-            <StatTile
-              label={t("Page views")}
-              value={report?.totals?.page_views ?? 0}
-              hint={t("Pages loaded in this period")}
-              icon={Eye}
-            />
-            <StatTile
-              label={t("Sessions")}
-              value={report?.totals?.sessions ?? 0}
-              hint={t("Visits with 30 minute activity windows")}
-              icon={Activity}
-            />
-          </div>
-
-          <div className="mb-6">
-            <AdminCard>
-              <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
-                    {t("Traffic")}
-                  </h2>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {t("Daily page views and visitors for the selected period")}
-                  </p>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {t("Updated")}{" "}
-                  {updatedAt
-                    ? updatedAt.toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        second: "2-digit",
-                      })
-                    : "N/A"}
-                </p>
+          {/* A failed traffic read hides only the traffic figures; GA4 and the
+              platform events below were read separately and still show. */}
+          {trafficError ? (
+            <div className="mb-6">
+              <StateMessage
+                type="error"
+                title="Traffic report unavailable"
+                message="The traffic summary could not be read. Page views are still being recorded; reload once the database function is available."
+              />
+            </div>
+          ) : (
+            <>
+              <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <StatTile
+                  label={t("Active now")}
+                  value={report?.active_now ?? 0}
+                  hint={t("Sessions in the last 5 minutes")}
+                  icon={Radio}
+                  live
+                />
+                <StatTile
+                  label={t("Visitors")}
+                  value={report?.totals?.visitors ?? 0}
+                  hint={t("Unique browsers in this period")}
+                  icon={Users}
+                />
+                <StatTile
+                  label={t("Page views")}
+                  value={report?.totals?.page_views ?? 0}
+                  hint={t("Pages loaded in this period")}
+                  icon={Eye}
+                />
+                <StatTile
+                  label={t("Sessions")}
+                  value={report?.totals?.sessions ?? 0}
+                  hint={t("Visits with 30 minute activity windows")}
+                  icon={Activity}
+                />
               </div>
-              {report ? <TrafficTrend report={report} /> : null}
-            </AdminCard>
-          </div>
 
-          <div className="mb-6 grid gap-4 lg:grid-cols-3">
-            <BreakdownList title={t("Top pages")} rows={pages} />
-            <BreakdownList title={t("Sources")} rows={sources} />
-            <BreakdownList title={t("Devices")} rows={devices} />
-          </div>
+              <div className="mb-6">
+                <AdminCard>
+                  <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">
+                        {t("Traffic")}
+                      </h2>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {t(
+                          "Daily page views and visitors for the selected period",
+                        )}
+                      </p>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {t("Updated")}{" "}
+                      {updatedAt
+                        ? updatedAt.toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            second: "2-digit",
+                          })
+                        : "N/A"}
+                    </p>
+                  </div>
+                  {report ? <TrafficTrend report={report} /> : null}
+                </AdminCard>
+              </div>
+
+              <div className="mb-6 grid gap-4 lg:grid-cols-3">
+                <BreakdownList title={t("Top pages")} rows={pages} />
+                <BreakdownList title={t("Sources")} rows={sources} />
+                <BreakdownList title={t("Devices")} rows={devices} />
+              </div>
+            </>
+          )}
 
           <div className="mb-8">
             <AdminCard>
@@ -548,10 +591,10 @@ export default function AdminAnalytics() {
                     </p>
                   </div>
                   <p className="mt-1 text-2xl font-bold text-foreground">
-                    {totalEvents}
+                    {number.format(totalEvents)}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {t("Event count, not unique visitors")}
+                    {t("Event count in this period, not unique visitors")}
                   </p>
                 </AdminCard>
                 <AdminCard>
@@ -604,6 +647,13 @@ export default function AdminAnalytics() {
                 </AdminCard>
               </div>
 
+              {sampled && (
+                <p className="mb-3 text-xs text-muted-foreground">
+                  The counts below cover the latest{" "}
+                  {number.format(events.length)} of {number.format(totalEvents)}{" "}
+                  events in this period.
+                </p>
+              )}
               <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {CATEGORIES.map((cat) => {
                   const Icon = cat.icon;
@@ -695,8 +745,8 @@ export default function AdminAnalytics() {
                   </table>
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Showing the 50 most recent events. Total events logged:{" "}
-                  {totalEvents}.
+                  Showing the {Math.min(50, events.length)} most recent events.
+                  Events in this period: {number.format(totalEvents)}.
                 </p>
               </AdminCard>
             </>
