@@ -199,13 +199,46 @@ describe.skipIf(!built)("built site structured data", () => {
     expect(bad).toEqual([]);
   });
 
+  it("hreflang only joins indexable, self-canonical pages that link back", () => {
+    const SITE = "https://freluxtools.com";
+    const byUrl = new Map(
+      parsed.map((p) => [`${SITE}${p.file.replace(/index\.html$/, "")}`, p]),
+    );
+    const indexable = (p: (typeof parsed)[number]) => {
+      if (/<meta name="robots" content="noindex/.test(p.html)) return false;
+      const c = /<link rel="canonical" href="([^"]+)"/.exec(p.html)?.[1];
+      return !c || c === `${SITE}${p.file.replace(/index\.html$/, "")}`;
+    };
+    const alts = (p: (typeof parsed)[number]) =>
+      [
+        ...p.html.matchAll(
+          /<link rel="alternate" hreflang="[^"]+" href="([^"]+)"/g,
+        ),
+      ].map((m) => m[1]);
+    const bad: string[] = [];
+    for (const p of parsed) {
+      const self = `${SITE}${p.file.replace(/index\.html$/, "")}`;
+      for (const href of alts(p)) {
+        if (href === self) continue;
+        const t = byUrl.get(href);
+        if (!t) bad.push(`${p.file} -> ${href}: not built`);
+        else if (!indexable(t)) bad.push(`${p.file} -> ${href}: not indexable`);
+        else if (!alts(t).includes(self))
+          bad.push(`${p.file} -> ${href}: no return link`);
+      }
+    }
+    expect(bad.slice(0, 20)).toEqual([]);
+  });
+
   it("the sitemap lists only indexable, self-canonical pages that were built", () => {
     const sitemap = join(dist, "sitemap.xml");
     if (!existsSync(sitemap)) return;
     const locs = [
       ...readFileSync(sitemap, "utf-8").matchAll(/<loc>([^<]+)<\/loc>/g),
     ].map((m) => m[1]);
+    const dupes = locs.filter((l, i) => locs.indexOf(l) !== i);
     const bad: string[] = [];
+    for (const d of new Set(dupes)) bad.push(`${d}: listed more than once`);
     for (const loc of locs) {
       const path = new URL(loc).pathname;
       const file = join(dist, path, "index.html");

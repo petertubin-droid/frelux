@@ -54,7 +54,12 @@ function toolRegistryRoutes() {
   for (const match of source.matchAll(/to:\s*"(\/[a-z0-9\-/]*)"/g)) {
     const path = match[1].replace(/\/+$/, "") || "/";
     // Public, in-app routes only: no admin surface, no external URLs.
-    if (path.startsWith("/") && !path.startsWith("/admin") && !EXCLUDED_SITEMAP_ROUTES.has(path)) paths.add(path);
+    if (
+      path.startsWith("/") &&
+      !path.startsWith("/admin") &&
+      !EXCLUDED_SITEMAP_ROUTES.has(path)
+    )
+      paths.add(path);
   }
   return [...paths].sort();
 }
@@ -78,7 +83,12 @@ function appToolSubtreeRoutes() {
   const paths = new Set();
   for (const match of source.matchAll(/path="(\/tools[^"]*)"/g)) {
     const path = match[1].replace(/\/+$/, "") || "/tools";
-    if (!path.includes(":") && !path.startsWith("/admin") && !EXCLUDED_SITEMAP_ROUTES.has(path)) paths.add(path);
+    if (
+      !path.includes(":") &&
+      !path.startsWith("/admin") &&
+      !EXCLUDED_SITEMAP_ROUTES.has(path)
+    )
+      paths.add(path);
   }
   return [...paths].sort();
 }
@@ -147,7 +157,10 @@ function contentFingerprint(routePath) {
   // without changing a word of it, and lastmod must not claim that as a change.
   const normalized = html
     .replace(/(?:src|href)="[^"]*\/assets\/[^"]*"/g, 'src=""')
-    .replace(/-[A-Za-z0-9_]{8}\.(?:js|mjs|css|woff2?|ttf|otf|png|jpe?g|webp|avif|svg)/g, "-HASH")
+    .replace(
+      /-[A-Za-z0-9_]{8}\.(?:js|mjs|css|woff2?|ttf|otf|png|jpe?g|webp|avif|svg)/g,
+      "-HASH",
+    )
     .replace(/\s+/g, " ")
     .trim();
   return createHash("sha1").update(normalized).digest("hex").slice(0, 16);
@@ -453,7 +466,11 @@ const routes = [
   },
   { path: "/about", priority: "0.5", changefreq: "monthly" },
   { path: "/contact", priority: "0.5", changefreq: "monthly" },
-  { path: "/mathematical-plan-elevation", priority: "0.7", changefreq: "monthly" },
+  {
+    path: "/mathematical-plan-elevation",
+    priority: "0.7",
+    changefreq: "monthly",
+  },
   { path: "/tall-building-structure", priority: "0.8", changefreq: "monthly" },
   { path: "/tv-console-calculator", priority: "0.7", changefreq: "monthly" },
   { path: "/steel-framing-calculator", priority: "0.8", changefreq: "monthly" },
@@ -675,7 +692,11 @@ const routes = [
 for (const hub of publicHubRoutes) {
   if (String(hub.robots ?? "").startsWith("noindex")) continue;
   if (!routes.some((route) => route.path === hub.path)) {
-    routes.push({ path: hub.path, priority: hub.priority, changefreq: hub.changefreq });
+    routes.push({
+      path: hub.path,
+      priority: hub.priority,
+      changefreq: hub.changefreq,
+    });
   }
 }
 // The tool hub and every tool page the registry declares.
@@ -713,7 +734,6 @@ for (const catSlug of MARKETPLACE_CATEGORY_SLUGS) {
   }
 }
 
-
 function fallbackLearnRoutesFromSitemap() {
   const sitemapUrl = new URL("../public/sitemap.xml", import.meta.url);
   if (!existsSync(sitemapUrl)) return [];
@@ -726,16 +746,24 @@ function fallbackLearnRoutesFromSitemap() {
       const locMatch = /<loc>https:\/\/freluxtools\.com([^<]+)<\/loc>/.exec(u);
       if (!locMatch) continue;
       const path = locMatch[1].replace(/\/$/, "");
-      if (!path.startsWith("/learn/") && !path.startsWith("/suppliers/") && !path.startsWith("/marketplace/")) continue;
+      if (
+        !path.startsWith("/learn/") &&
+        !path.startsWith("/suppliers/") &&
+        !path.startsWith("/marketplace/")
+      )
+        continue;
       if (isLocalePrefixed(path)) continue;
       if (seen.has(path)) continue;
       seen.add(path);
       const prio = /<priority>([^<]+)<\/priority>/.exec(u)?.[1] || "0.6";
-      const freq = /<changefreq>([^<]+)<\/changefreq>/.exec(u)?.[1] || "monthly";
+      const freq =
+        /<changefreq>([^<]+)<\/changefreq>/.exec(u)?.[1] || "monthly";
       const last = /<lastmod>([^<]+)<\/lastmod>/.exec(u)?.[1];
       routes.push({ path, priority: prio, changefreq: freq, lastmod: last });
     }
-    console.log(`  ℹ️  retained ${routes.length} existing learn/supplier route(s) from public/sitemap.xml fallback`);
+    console.log(
+      `  ℹ️  retained ${routes.length} existing learn/supplier route(s) from public/sitemap.xml fallback`,
+    );
     return routes;
   } catch {
     return [];
@@ -744,7 +772,11 @@ function fallbackLearnRoutesFromSitemap() {
 
 // ── Learn section: dynamic category + article URLs from Supabase ─────
 async function fetchLearnRoutes() {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || SUPABASE_URL.includes("placeholder")) {
+  if (
+    !SUPABASE_URL ||
+    !SUPABASE_ANON_KEY ||
+    SUPABASE_URL.includes("placeholder")
+  ) {
     failBuildIfNetlify(
       "Supabase env vars missing — dynamic Learn URLs skipped",
     );
@@ -858,7 +890,9 @@ async function fetchLearnRoutes() {
       failBuildIfNetlify(
         `Learn fetch failed (categories ${catRes.status}, articles ${artRes.status})`,
       );
-      return learnRoutes.length ? learnRoutes : fallbackLearnRoutesFromSitemap();
+      return learnRoutes.length
+        ? learnRoutes
+        : fallbackLearnRoutesFromSitemap();
     }
   } catch (err) {
     failBuildIfNetlify(`Learn fetch failed (${err.message})`);
@@ -1105,7 +1139,8 @@ for (const r of allRoutes) {
   const retained = retainedMarketPaths.has(clean);
   if (
     EXCLUDED_SITEMAP_ROUTES.has(clean) ||
-    (!retained && (manifestNoindex.has(clean) || manifestNoindex.has(`${clean}/`)))
+    (!retained &&
+      (manifestNoindex.has(clean) || manifestNoindex.has(`${clean}/`)))
   ) {
     droppedNoindexCount++;
     continue;
@@ -1206,7 +1241,9 @@ ${(opts.alternates ?? [])
     (a) =>
       `    <xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${a.href}"/>`,
   )
-  .join("\n")}${(opts.alternates ?? []).length ? "\n" : ""}    <lastmod>${opts.lastmod ?? today}</lastmod>
+  .join(
+    "\n",
+  )}${(opts.alternates ?? []).length ? "\n" : ""}    <lastmod>${opts.lastmod ?? today}</lastmod>
     <changefreq>${opts.changefreq ?? "monthly"}</changefreq>
     <priority>${opts.priority ?? "0.6"}</priority>
   </url>`;
@@ -1224,6 +1261,8 @@ try {
     .filter((n) => Number.isFinite(n) && n > 1)
     .sort((a, b) => a - b);
   for (const n of pageDirs) {
+    // The prerender manifest can list these pages too; list each URL once.
+    if (seenPaths.has(`/material-price-index/page/${n}`)) continue;
     localizedEntries.push(
       urlEntry(`/material-price-index/page/${n}`, {
         priority: "0.4",

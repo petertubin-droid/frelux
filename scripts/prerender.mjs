@@ -43,6 +43,7 @@ import {
 import { marketLandingDescription } from "./lib/market-description.mjs";
 import { publicHubRoutes } from "./lib/public-hub-routes.mjs";
 import { marketHreflang } from "./lib/market-hreflang.mjs";
+import { pruneHreflang } from "./lib/hreflang-cluster.mjs";
 import {
   fetchAll,
   hasCategoryPrices,
@@ -2231,7 +2232,7 @@ const routes = [
       "<h2>What it will not do</h2>" +
       "<p>It does not guess a room's size, name a room it cannot read, or replace the drawing: a name with no size is listed, a size with no name becomes an unnamed space, and the board is laid out room by room for measuring, so check it against the original plan.</p>" +
       "<h2>Where it fits</h2>" +
-      "<p>Open the result in <a href=\"/plan-studio\">Plan Studio</a>, or start from the <a href=\"/design-plans\">published plan library</a> and the <a href=\"/building-types\">building type schedules</a>. A plan read from a photograph is measured by the same engines, in the same market, as one drawn by hand.</p>" +
+      '<p>Open the result in <a href="/plan-studio">Plan Studio</a>, or start from the <a href="/design-plans">published plan library</a> and the <a href="/building-types">building type schedules</a>. A plan read from a photograph is measured by the same engines, in the same market, as one drawn by hand.</p>' +
       "<h2>Questions</h2>" +
       "<h3>Can I get a floor plan from a photograph of a drawing?</h3><p>Yes. Photograph or scan a printed or hand-drawn plan, and the reader returns the rooms it can see with their sizes, then opens them on the Plan Studio board so you can finish the drawing, check the doors and windows, and price the building.</p>" +
       "<h3>Which dimensions can it read?</h3><p>Millimetres as plans write them (3600), metres (3.6 m or 3,6 m), centimetres (360 cm), feet and inches (12'6\"), bare feet on an imperial drawing, and floor areas in m², square feet or Japanese jō (帖, 畳). A number with no unit is read as millimetres on a metric drawing and feet on an imperial one, and the review screen says which reading it used for each room.</p>" +
@@ -2245,153 +2246,154 @@ const routes = [
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        "name": "FRELUX Floor Plan OCR",
-        "url": "https://freluxtools.com/floor-plan-ocr/",
-        "description": "Turn a photo of a floor plan into an editable plan in seconds. Reads room names and sizes in mm, m or feet, in 11 languages. Free, private, in your browser.",
-        "applicationCategory": "DesignApplication",
-        "operatingSystem": "Web",
-        "isAccessibleForFree": true,
-        "offers": {
+        name: "FRELUX Floor Plan OCR",
+        url: "https://freluxtools.com/floor-plan-ocr/",
+        description:
+          "Turn a photo of a floor plan into an editable plan in seconds. Reads room names and sizes in mm, m or feet, in 11 languages. Free, private, in your browser.",
+        applicationCategory: "DesignApplication",
+        operatingSystem: "Web",
+        isAccessibleForFree: true,
+        offers: {
           "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
+          price: "0",
+          priceCurrency: "USD",
         },
-        "featureList": [
+        featureList: [
           "Reads room names and dimensions from a photo or scan of a floor plan",
           "Millimetres, metres, centimetres, feet and inches, decimal comma",
           "Room areas in m², square feet and jō",
           "Door and window marks with stated sizes",
           "11 drawing languages read with English",
           "Runs in the browser, no upload to a server",
-          "Opens the result in an editable plan editor"
-        ]
+          "Opens the result in an editable plan editor",
+        ],
       },
       {
         "@context": "https://schema.org",
         "@type": "HowTo",
-        "name": "How to turn a photo of a floor plan into an editable plan",
-        "totalTime": "PT2M",
-        "step": [
+        name: "How to turn a photo of a floor plan into an editable plan",
+        totalTime: "PT2M",
+        step: [
           {
             "@type": "HowToStep",
-            "position": 1,
-            "name": "Photograph the plan",
-            "text": "Take a straight, evenly lit photo or scan of the drawing, square to the camera, with the room names and dimension text legible."
+            position: 1,
+            name: "Photograph the plan",
+            text: "Take a straight, evenly lit photo or scan of the drawing, square to the camera, with the room names and dimension text legible.",
           },
           {
             "@type": "HowToStep",
-            "position": 2,
-            "name": "Read the drawing",
-            "text": "Choose the drawing's units and language, then read it. Every room comes back with its size, the confidence behind it and how any figure without a unit was read."
+            position: 2,
+            name: "Read the drawing",
+            text: "Choose the drawing's units and language, then read it. Every room comes back with its size, the confidence behind it and how any figure without a unit was read.",
           },
           {
             "@type": "HowToStep",
-            "position": 3,
-            "name": "Check and open it in Plan Studio",
-            "text": "Review what was read and what could not be paired, then open the rooms on the Plan Studio board, where every side snaps to the drafting grid."
+            position: 3,
+            name: "Check and open it in Plan Studio",
+            text: "Review what was read and what could not be paired, then open the rooms on the Plan Studio board, where every side snaps to the drafting grid.",
           },
           {
             "@type": "HowToStep",
-            "position": 4,
-            "name": "Price the same building",
-            "text": "The board hands the plan to the estimators, which measure the walls, roof, finishes and services from the rooms on it, at your market's rates."
-          }
-        ]
+            position: 4,
+            name: "Price the same building",
+            text: "The board hands the plan to the estimators, which measure the walls, roof, finishes and services from the rooms on it, at your market's rates.",
+          },
+        ],
       },
       {
         "@context": "https://schema.org",
         "@type": "FAQPage",
-        "mainEntity": [
+        mainEntity: [
           {
             "@type": "Question",
-            "name": "Can I get a floor plan from a photograph of a drawing?",
-            "acceptedAnswer": {
+            name: "Can I get a floor plan from a photograph of a drawing?",
+            acceptedAnswer: {
               "@type": "Answer",
-              "text": "Yes. Photograph or scan a printed or hand-drawn plan, and the reader returns the rooms it can see with their sizes, then opens them on the Plan Studio board so you can finish the drawing, check the doors and windows, and price the building."
-            }
+              text: "Yes. Photograph or scan a printed or hand-drawn plan, and the reader returns the rooms it can see with their sizes, then opens them on the Plan Studio board so you can finish the drawing, check the doors and windows, and price the building.",
+            },
           },
           {
             "@type": "Question",
-            "name": "Which dimensions can it read?",
-            "acceptedAnswer": {
+            name: "Which dimensions can it read?",
+            acceptedAnswer: {
               "@type": "Answer",
-              "text": "Millimetres as plans write them (3600), metres (3.6 m or 3,6 m), centimetres (360 cm), feet and inches (12'6\"), bare feet on an imperial drawing, and floor areas in m², square feet or Japanese jō (帖, 畳). A number with no unit is read as millimetres on a metric drawing and feet on an imperial one, and the review screen says which reading it used for each room."
-            }
+              text: "Millimetres as plans write them (3600), metres (3.6 m or 3,6 m), centimetres (360 cm), feet and inches (12'6\"), bare feet on an imperial drawing, and floor areas in m², square feet or Japanese jō (帖, 畳). A number with no unit is read as millimetres on a metric drawing and feet on an imperial one, and the review screen says which reading it used for each room.",
+            },
           },
           {
             "@type": "Question",
-            "name": "Which languages can it read on a drawing?",
-            "acceptedAnswer": {
+            name: "Which languages can it read on a drawing?",
+            acceptedAnswer: {
               "@type": "Answer",
-              "text": "English, Spanish, French, German, Dutch, Portuguese, Italian, Arabic, Simplified and Traditional Chinese, and Japanese, each read together with English. The language follows your market and can be changed before reading; the first read in a language downloads its text model once."
-            }
+              text: "English, Spanish, French, German, Dutch, Portuguese, Italian, Arabic, Simplified and Traditional Chinese, and Japanese, each read together with English. The language follows your market and can be changed before reading; the first read in a language downloads its text model once.",
+            },
           },
           {
             "@type": "Question",
-            "name": "Does it invent rooms or sizes it cannot read?",
-            "acceptedAnswer": {
+            name: "Does it invent rooms or sizes it cannot read?",
+            acceptedAnswer: {
               "@type": "Answer",
-              "text": "No. A label with no dimension near it is listed as named but not sized, and a dimension with no label becomes an unnamed space rather than a guessed room. A room the drawing sizes only by area is drawn square and flagged for you to reshape. Nothing is averaged, filled in or copied from a template."
-            }
+              text: "No. A label with no dimension near it is listed as named but not sized, and a dimension with no label becomes an unnamed space rather than a guessed room. A room the drawing sizes only by area is drawn square and flagged for you to reshape. Nothing is averaged, filled in or copied from a template.",
+            },
           },
           {
             "@type": "Question",
-            "name": "Are doors and windows read from the drawing?",
-            "acceptedAnswer": {
+            name: "Are doors and windows read from the drawing?",
+            acceptedAnswer: {
               "@type": "Answer",
-              "text": "Yes, when the drawing marks them: D, D1, W2, DW, door, window and entrance marks, with the size beside the code when the drawing states one. A mark with no size takes the market standard and the review screen names it, and a room with no marks starts with none rather than a guessed door."
-            }
+              text: "Yes, when the drawing marks them: D, D1, W2, DW, door, window and entrance marks, with the size beside the code when the drawing states one. A mark with no size takes the market standard and the review screen names it, and a room with no marks starts with none rather than a guessed door.",
+            },
           },
           {
             "@type": "Question",
-            "name": "Can I upload a PDF or an iPhone HEIC photo?",
-            "acceptedAnswer": {
+            name: "Can I upload a PDF or an iPhone HEIC photo?",
+            acceptedAnswer: {
               "@type": "Answer",
-              "text": "Not directly. The reader opens PNG, JPG, WebP and BMP images up to 20 MB. Export the plan page of a PDF as an image, or save the HEIC photo as JPG or take a screenshot of it, and read that."
-            }
+              text: "Not directly. The reader opens PNG, JPG, WebP and BMP images up to 20 MB. Export the plan page of a PDF as an image, or save the HEIC photo as JPG or take a screenshot of it, and read that.",
+            },
           },
           {
             "@type": "Question",
-            "name": "What happens after the rooms are read?",
-            "acceptedAnswer": {
+            name: "What happens after the rooms are read?",
+            acceptedAnswer: {
               "@type": "Answer",
-              "text": "The rooms become a plan in the Plan Studio, where every side is on the drafting grid. From there the plan feeds the estimators, so the wall, roof, plastering, tiling, painting, electrical and plumbing quantities are measured from the rooms you can see on the board."
-            }
+              text: "The rooms become a plan in the Plan Studio, where every side is on the drafting grid. From there the plan feeds the estimators, so the wall, roof, plastering, tiling, painting, electrical and plumbing quantities are measured from the rooms you can see on the board.",
+            },
           },
           {
             "@type": "Question",
-            "name": "Is my drawing uploaded anywhere?",
-            "acceptedAnswer": {
+            name: "Is my drawing uploaded anywhere?",
+            acceptedAnswer: {
               "@type": "Answer",
-              "text": "No. The text recognition runs in your browser, and the image is not sent to a FRELUX server. Only the language model is downloaded to your browser. Only the plan you accept is saved, and only where you choose to save it."
-            }
-          }
-        ]
+              text: "No. The text recognition runs in your browser, and the image is not sent to a FRELUX server. Only the language model is downloaded to your browser. Only the plan you accept is saved, and only where you choose to save it.",
+            },
+          },
+        ],
       },
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
-        "itemListElement": [
+        itemListElement: [
           {
             "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://freluxtools.com/"
+            position: 1,
+            name: "Home",
+            item: "https://freluxtools.com/",
           },
           {
             "@type": "ListItem",
-            "position": 2,
-            "name": "Design plans",
-            "item": "https://freluxtools.com/design-plans/"
+            position: 2,
+            name: "Design plans",
+            item: "https://freluxtools.com/design-plans/",
           },
           {
             "@type": "ListItem",
-            "position": 3,
-            "name": "Floor plan OCR",
-            "item": "https://freluxtools.com/floor-plan-ocr/"
-          }
-        ]
-      }
+            position: 3,
+            name: "Floor plan OCR",
+            item: "https://freluxtools.com/floor-plan-ocr/",
+          },
+        ],
+      },
     ],
   },
   {
@@ -2406,7 +2408,7 @@ const routes = [
     keywords:
       "free floor plan drawing tool, draw building plan online, 2D floor plan editor, floor plan cost calculator, plot setback checker, building plan drawing software, room schedule from a drawing, house plan maker, plan studio",
     content:
-      "<h1>Plan Studio: draw a building plan and measure it as you draw</h1><p>A free drafting board for building plans. Start from a published plan, a photo of a drawing or a blank board, draw rooms on a 50 mm grid, add floors, place doors and windows on the walls, and check the building against your plot and setbacks. The floor area, wall area and block count are measured from the drawing as it changes, and the cost is shown where your market has reference prices.</p><h2>How it works</h2><ol><li>Start a plan: open a published plan, read one from a photo, or start with a blank board.</li><li>Draw and place openings: size and move each room, draw the other floors, and hang doors and windows on the walls.</li><li>Check the plot: choose your plot and setbacks; a building that runs past a setback is flagged and cannot be handed on.</li><li>Measure and price: read the live quantities, then use the plan in the calculators so every trade measures the same rooms.</li></ol><h2>Tutorial: using Plan Studio step by step</h2><ol><li><strong>Welcome to Plan Studio.</strong> This tour walks through drawing a plan from an empty board to a measured, priced building in about two minutes. You can keep working while it is open: every step points at the real control.</li><li><strong>Start a plan.</strong> Begin from a published plan, read one from a photo of a drawing, or press New blank preset for an empty board. Starting from a published plan is the fastest way to learn the board.</li><li><strong>Add rooms and spaces.</strong> Press Add room for a new room, Add staircase for a flight, or one of the outdoor buttons for a sit-out, balcony or other space outside the walls. Each new room is selected so you can size it straight away.</li><li><strong>Select, move and resize on the board.</strong> Click a room to select it, then drag it to move. A selected room has eight grips: drag a corner or an edge to resize, and the opposite edge stays put. Drag the round grip above the room to turn it. Zoom with the buttons or Ctrl + wheel (a trackpad pinch works too) and, once zoomed, drag the empty grid to pan.</li><li><strong>Choose a room by name.</strong> The chips above the board list every room on this floor. Click one to select a room that is hard to reach with the mouse, such as a store tucked behind a corridor.</li><li><strong>Type exact sizes.</strong> The Selected room panel holds the name, the use, the drawn size and the rotation. Type a width or depth and the board redraws when you leave the field; the room keeps its place.</li><li><strong>Place doors and windows.</strong> With a room selected, open Doors and windows, choose the type and the wall, and place it. Use the middle-of-wall buttons for a centred opening, or drag the opening along its wall on the board; the magnet holds the corners and the middle. Choose a placed opening to set its style: a single, double, sliding, pocket or bifold door or an archway, and a casement, sliding, fixed or louvre window with its panes.</li><li><strong>Draw and edit walls.</strong> In Walls, press Draw wall, then press and drag on the board. Walls run square to the grid; hold Shift to free the angle. A wall between two rooms can be chosen and slid, or removed to join the rooms into one.</li><li><strong>Try the furniture.</strong> Choose a room, then pick a piece under Furniture: it is placed in that room at a standard size for your market. Drag it on the board, or use the arrows to move it, R to turn it and Delete to remove it. Furniture checks warn when a piece leaves its room, overlaps another or blocks a door. Furniture is never priced and never changes a measure.</li><li><strong>Add floors.</strong> The floor tabs above the board are the storeys. Add floor starts a new storey as a copy of the one below, so a duplex is edited floor by floor. Each tab shows how many rooms it holds.</li><li><strong>Give the board more room.</strong> Choose a compact, standard or tall board while you draw a large footprint, or press Full screen to give the whole screen to the drawing. Exit full screen gives it back.</li><li><strong>Undo, redo and the magnet.</strong> Every change can be undone: Ctrl + Z to undo, Ctrl + Shift + Z or Ctrl + Y to redo, or the buttons on the board. The magnet button switches snapping to neighbouring edges and centres on and off.</li><li><strong>Fit the plan to the plot.</strong> In Plot and walls, choose a common plot size or enter your own, set the front, side and rear setbacks, and pick the external and internal wall thicknesses. The site plan shows the buildable area and flags a building that runs past a setback.</li><li><strong>Read the live quantities and checks.</strong> Live cost measures floor area, wall area, openings and block count from the drawing as it changes, and prices them where your market has reference prices. Checks lists what would stop the plan being built or measured: rooms too small or overlapping, openings that do not fit their wall, a floor with no staircase up, or a building past a setback.</li><li><strong>See it in 3D.</strong> Show 3D shell draws the rooms, walls and openings as a solid at your market's wall thicknesses. Drag to turn it. It is a second view of the same drawing, so nothing you do there changes the plan.</li><li><strong>Save, export and price every trade.</strong> Save keeps the plan in this browser, Export JSON downloads it, and Export PNG or Export PDF prints a drawing sheet. Use in the calculators makes this plan the shared building, so blockwork, roofing, plastering, tiling, painting, electrical and plumbing all measure the same rooms.</li><li><strong>Keyboard shortcuts.</strong> Click a room on the board, then: arrows move it one grid step (Shift + arrows, ten), Alt + arrows resize it, [ and ] turn it a degree (Shift for 15°), Ctrl + D copies it, Delete removes it and Escape lets it go. A chosen piece of furniture moves with the arrows, turns with R and goes with Delete. On a Mac use ⌘ for Ctrl.</li></ol><h3>On a phone or tablet</h3><ul><li>Tap: Select a room, opening, wall or piece of furniture</li><li>Tap a room chip: Select a room by name, however small it is</li><li>One-finger drag: Move a room or a piece of furniture, or drag a grip to resize or turn a room</li><li>Two-finger pinch: Zoom the board without moving anything</li><li>Turn the phone: Board takes the full height in landscape</li><li>Landscape / Full screen: The same, without turning the phone</li></ul><p><strong>When to switch to a computer.</strong> A phone is fine for sketching, checking and small changes. For a full set of rooms or precise wall work, open the same page on a computer: Save or Export JSON here, then Import JSON there.</p><h2>Questions</h2><h3>What is Plan Studio?</h3><p>Plan Studio is a free drafting board for building plans. Start from a published plan, a photo of a drawing or a blank board, then add, size, move and rename rooms, reshape the outer wall, draw each floor, and place doors and windows on a chosen wall. The floor area, wall runs and schedules are measured from the drawing as it changes.</p><h3>Can I draw more than one floor?</h3><p>Yes. Each floor is its own drawing with its own rooms and openings, and the building total is the sum of the floors. A new floor starts as a copy of the one below, so a duplex or storey building can be edited floor by floor.</p><h3>Does the plan have to fit a plot?</h3><p>You can check it. Choose a common plot size in feet or metres, or enter your own, then set the front, side and rear setbacks your planning authority requires. The site plan shows the buildable area and whether the building fits, and a plan that runs past a setback is refused, so it cannot be priced as if it were buildable.</p><h3>Does the drawing show what the building costs?</h3><p>Where your market has its own price book, yes: the live cost panel prices the drawing with the Build-to-Roof engine as it changes, in your market's currency. Everywhere else the panel still measures the floor area, wall area, openings and block count, and says plainly that no local prices are available rather than showing another country's prices in your currency.</p><h3>Which units and wall thicknesses does it use?</h3><p>Rooms are drawn in metres on a 50 mm grid, and plot sizes can be chosen in feet or metres with both shown. External walls default to 225 mm and partitions to 150 mm, with 125 mm partitions available, and the block count follows the thickness you choose. The count assumes a masonry building.</p><h3>Do the plans feed the calculators?</h3><p>Yes. Use in the calculators makes the drafted plan the shared building, so blockwork, roofing, plastering, tiling, painting, electrical and plumbing all measure the same rooms and openings.</p><h3>Is my drawing saved?</h3><p>Only where you choose. Save keeps it in this browser, Export JSON downloads a file you can import later or share, and a signed-in account can keep presets in its own library. Nothing is published unless you publish it.</p><h2>Related tools</h2><ul><li><a href=\"/floor-plan-ocr/\">Floor plan OCR</a>: read rooms and sizes off a photo of a drawing</li><li><a href=\"/build-to-roof-estimator/\">Build-to-Roof Estimator</a>: foundation to roof materials and cost</li><li><a href=\"/design-plans/\">Design plans</a>: published plans with room and opening schedules</li><li><a href=\"/building-types/\">Building types</a>: room schedules for every building type</li></ul><p><small>Plan Studio measures the rooms you draw and prices them with reference rates where your market has them. It is not an architectural or structural design: have a qualified professional check the plan, the setbacks and the quantities before you build, order or quote.</small></p>",
+      '<h1>Plan Studio: draw a building plan and measure it as you draw</h1><p>A free drafting board for building plans. Start from a published plan, a photo of a drawing or a blank board, draw rooms on a 50 mm grid, add floors, place doors and windows on the walls, and check the building against your plot and setbacks. The floor area, wall area and block count are measured from the drawing as it changes, and the cost is shown where your market has reference prices.</p><h2>How it works</h2><ol><li>Start a plan: open a published plan, read one from a photo, or start with a blank board.</li><li>Draw and place openings: size and move each room, draw the other floors, and hang doors and windows on the walls.</li><li>Check the plot: choose your plot and setbacks; a building that runs past a setback is flagged and cannot be handed on.</li><li>Measure and price: read the live quantities, then use the plan in the calculators so every trade measures the same rooms.</li></ol><h2>Tutorial: using Plan Studio step by step</h2><ol><li><strong>Welcome to Plan Studio.</strong> This tour walks through drawing a plan from an empty board to a measured, priced building in about two minutes. You can keep working while it is open: every step points at the real control.</li><li><strong>Start a plan.</strong> Begin from a published plan, read one from a photo of a drawing, or press New blank preset for an empty board. Starting from a published plan is the fastest way to learn the board.</li><li><strong>Add rooms and spaces.</strong> Press Add room for a new room, Add staircase for a flight, or one of the outdoor buttons for a sit-out, balcony or other space outside the walls. Each new room is selected so you can size it straight away.</li><li><strong>Select, move and resize on the board.</strong> Click a room to select it, then drag it to move. A selected room has eight grips: drag a corner or an edge to resize, and the opposite edge stays put. Drag the round grip above the room to turn it. Zoom with the buttons or Ctrl + wheel (a trackpad pinch works too) and, once zoomed, drag the empty grid to pan.</li><li><strong>Choose a room by name.</strong> The chips above the board list every room on this floor. Click one to select a room that is hard to reach with the mouse, such as a store tucked behind a corridor.</li><li><strong>Type exact sizes.</strong> The Selected room panel holds the name, the use, the drawn size and the rotation. Type a width or depth and the board redraws when you leave the field; the room keeps its place.</li><li><strong>Place doors and windows.</strong> With a room selected, open Doors and windows, choose the type and the wall, and place it. Use the middle-of-wall buttons for a centred opening, or drag the opening along its wall on the board; the magnet holds the corners and the middle. Choose a placed opening to set its style: a single, double, sliding, pocket or bifold door or an archway, and a casement, sliding, fixed or louvre window with its panes.</li><li><strong>Draw and edit walls.</strong> In Walls, press Draw wall, then press and drag on the board. Walls run square to the grid; hold Shift to free the angle. A wall between two rooms can be chosen and slid, or removed to join the rooms into one.</li><li><strong>Try the furniture.</strong> Choose a room, then pick a piece under Furniture: it is placed in that room at a standard size for your market. Drag it on the board, or use the arrows to move it, R to turn it and Delete to remove it. Furniture checks warn when a piece leaves its room, overlaps another or blocks a door. Furniture is never priced and never changes a measure.</li><li><strong>Add floors.</strong> The floor tabs above the board are the storeys. Add floor starts a new storey as a copy of the one below, so a duplex is edited floor by floor. Each tab shows how many rooms it holds.</li><li><strong>Give the board more room.</strong> Choose a compact, standard or tall board while you draw a large footprint, or press Full screen to give the whole screen to the drawing. Exit full screen gives it back.</li><li><strong>Undo, redo and the magnet.</strong> Every change can be undone: Ctrl + Z to undo, Ctrl + Shift + Z or Ctrl + Y to redo, or the buttons on the board. The magnet button switches snapping to neighbouring edges and centres on and off.</li><li><strong>Fit the plan to the plot.</strong> In Plot and walls, choose a common plot size or enter your own, set the front, side and rear setbacks, and pick the external and internal wall thicknesses. The site plan shows the buildable area and flags a building that runs past a setback.</li><li><strong>Read the live quantities and checks.</strong> Live cost measures floor area, wall area, openings and block count from the drawing as it changes, and prices them where your market has reference prices. Checks lists what would stop the plan being built or measured: rooms too small or overlapping, openings that do not fit their wall, a floor with no staircase up, or a building past a setback.</li><li><strong>See it in 3D.</strong> Show 3D shell draws the rooms, walls and openings as a solid at your market\'s wall thicknesses. Drag to turn it. It is a second view of the same drawing, so nothing you do there changes the plan.</li><li><strong>Save, export and price every trade.</strong> Save keeps the plan in this browser, Export JSON downloads it, and Export PNG or Export PDF prints a drawing sheet. Use in the calculators makes this plan the shared building, so blockwork, roofing, plastering, tiling, painting, electrical and plumbing all measure the same rooms.</li><li><strong>Keyboard shortcuts.</strong> Click a room on the board, then: arrows move it one grid step (Shift + arrows, ten), Alt + arrows resize it, [ and ] turn it a degree (Shift for 15°), Ctrl + D copies it, Delete removes it and Escape lets it go. A chosen piece of furniture moves with the arrows, turns with R and goes with Delete. On a Mac use ⌘ for Ctrl.</li></ol><h3>On a phone or tablet</h3><ul><li>Tap: Select a room, opening, wall or piece of furniture</li><li>Tap a room chip: Select a room by name, however small it is</li><li>One-finger drag: Move a room or a piece of furniture, or drag a grip to resize or turn a room</li><li>Two-finger pinch: Zoom the board without moving anything</li><li>Turn the phone: Board takes the full height in landscape</li><li>Landscape / Full screen: The same, without turning the phone</li></ul><p><strong>When to switch to a computer.</strong> A phone is fine for sketching, checking and small changes. For a full set of rooms or precise wall work, open the same page on a computer: Save or Export JSON here, then Import JSON there.</p><h2>Questions</h2><h3>What is Plan Studio?</h3><p>Plan Studio is a free drafting board for building plans. Start from a published plan, a photo of a drawing or a blank board, then add, size, move and rename rooms, reshape the outer wall, draw each floor, and place doors and windows on a chosen wall. The floor area, wall runs and schedules are measured from the drawing as it changes.</p><h3>Can I draw more than one floor?</h3><p>Yes. Each floor is its own drawing with its own rooms and openings, and the building total is the sum of the floors. A new floor starts as a copy of the one below, so a duplex or storey building can be edited floor by floor.</p><h3>Does the plan have to fit a plot?</h3><p>You can check it. Choose a common plot size in feet or metres, or enter your own, then set the front, side and rear setbacks your planning authority requires. The site plan shows the buildable area and whether the building fits, and a plan that runs past a setback is refused, so it cannot be priced as if it were buildable.</p><h3>Does the drawing show what the building costs?</h3><p>Where your market has its own price book, yes: the live cost panel prices the drawing with the Build-to-Roof engine as it changes, in your market\'s currency. Everywhere else the panel still measures the floor area, wall area, openings and block count, and says plainly that no local prices are available rather than showing another country\'s prices in your currency.</p><h3>Which units and wall thicknesses does it use?</h3><p>Rooms are drawn in metres on a 50 mm grid, and plot sizes can be chosen in feet or metres with both shown. External walls default to 225 mm and partitions to 150 mm, with 125 mm partitions available, and the block count follows the thickness you choose. The count assumes a masonry building.</p><h3>Do the plans feed the calculators?</h3><p>Yes. Use in the calculators makes the drafted plan the shared building, so blockwork, roofing, plastering, tiling, painting, electrical and plumbing all measure the same rooms and openings.</p><h3>Is my drawing saved?</h3><p>Only where you choose. Save keeps it in this browser, Export JSON downloads a file you can import later or share, and a signed-in account can keep presets in its own library. Nothing is published unless you publish it.</p><h2>Related tools</h2><ul><li><a href="/floor-plan-ocr/">Floor plan OCR</a>: read rooms and sizes off a photo of a drawing</li><li><a href="/build-to-roof-estimator/">Build-to-Roof Estimator</a>: foundation to roof materials and cost</li><li><a href="/design-plans/">Design plans</a>: published plans with room and opening schedules</li><li><a href="/building-types/">Building types</a>: room schedules for every building type</li></ul><p><small>Plan Studio measures the rooms you draw and prices them with reference rates where your market has them. It is not an architectural or structural design: have a qualified professional check the plan, the setbacks and the quantities before you build, order or quote.</small></p>',
     structuredData: [
       {
         "@context": "https://schema.org",
@@ -2420,7 +2422,12 @@ const routes = [
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}` },
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: `${SITE_URL}`,
+          },
           {
             "@type": "ListItem",
             position: 2,
@@ -4667,7 +4674,12 @@ async function fetchLearnPages() {
         const catArts = arts.filter((a) => a.category_slug === c.slug);
         learnRoutes.push({
           path: `/learn/category/${c.slug}`,
-          title: `${c.name} Guides | FRELUX Learn`,
+          // An active category with no published article is an empty list;
+          // it stays reachable but is not offered to search engines.
+          ...(catArts.length === 0 ? { robots: "noindex, follow" } : {}),
+          // Category names already end in "Guides" ("Tile Guides"); adding it
+          // again produced "Tile Guides Guides".
+          title: `${/\bguides?$/i.test(c.name.trim()) ? c.name.trim() : `${c.name.trim()} Guides`} | FRELUX Learn`,
           description: (
             c.description ||
             `Guides and articles about ${c.name.toLowerCase()} from the FRELUX Learn hub.`
@@ -6627,13 +6639,16 @@ for (const route of routes) {
 // Reciprocal hreflang: the global template page declares its 32 market
 // variants so the family is discoverable from either direction.
 for (const route of routes) {
-  const m = /^\/templates\/([^/]+)$/.exec(route.path);
+  // The hub (/templates) takes part too: market hubs name it as x-default,
+  // so without its own list the return link was missing.
+  const m = /^\/templates(?:\/([^/]+))?$/.exec(route.path);
   if (!m || route.alternates) continue;
+  const tail = m[1] ? `${m[1]}/` : "";
   route.alternates = [
     { hreflang: "x-default", href: `${SITE_URL}${route.path}/` },
     ...marketLandingRoutes.map((mm) => ({
       hreflang: marketHreflang(mm.code),
-      href: `${SITE_URL}/market/${mm.code.toLowerCase()}/templates/${m[1]}/`,
+      href: `${SITE_URL}/market/${mm.code.toLowerCase()}/templates/${tail}`,
     })),
   ];
 }
@@ -7060,7 +7075,7 @@ for (const route of routes) {
     path,
     title: "Drywall and Ceiling Calculator: Boards, Studs, Channels | FRELUX",
     description:
-      "One drywall, framing and ceiling calculator: boards, metal studs, track, furring channel, screws, tape and joint compound in your market's own packs, with rate pending shown instead of a zero when a price is missing.",
+      "Drywall and ceiling calculator: boards, metal studs, track, furring channel, screws, tape and joint compound in your market's own packs.",
     priority: "0.9",
     changefreq: "monthly",
     keywords:
@@ -7107,7 +7122,7 @@ for (const route of routes) {
           : `Material Price Index: Nigeria, page ${page} of ${paged.pageCount} | FRELUX SMART CALC`,
       description:
         page === 1
-          ? "Construction material prices recorded in Nigeria: the median, the unit it is sold in, the number of independent sources behind it and the date it was last observed. A figure is published only when three independent prices agree."
+          ? "Construction material prices recorded in Nigeria: median, sale unit, source count and last observed date. Published only when three independent prices agree."
           : `Page ${page} of ${paged.pageCount} of recorded Nigerian construction material prices, each with its median, sale unit, independent source count and last observed date.`,
       priority: page === 1 ? "0.7" : "0.4",
       changefreq: "daily",
@@ -7120,7 +7135,19 @@ for (const route of routes) {
   );
 }
 
-const schemaReport = { repairedOffers: 0, unpricedOffers: 0, dropped: 0, webPages: 0 };
+{
+  const removed = pruneHreflang(routes, SITE_URL);
+  console.log(
+    `  ✅ hreflang: ${removed} alternate link(s) to noindex, non-canonical or unbuilt pages removed`,
+  );
+}
+
+const schemaReport = {
+  repairedOffers: 0,
+  unpricedOffers: 0,
+  dropped: 0,
+  webPages: 0,
+};
 for (const route of routes) {
   let html = templateHtml;
 
