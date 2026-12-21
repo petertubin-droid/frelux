@@ -163,7 +163,7 @@ function QuoteRow({ quote }: { quote: DbClientEstimate }) {
 }
 
 export default function QuotePipeline() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [quotes, setQuotes] = useState<DbClientEstimate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -184,7 +184,13 @@ export default function QuotePipeline() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      // Signed out (or signed out while here): nothing to load, and no
+      // previous account's quotes left on screen.
+      setQuotes([]);
+      setLoading(false);
+      return;
+    }
     void load();
   }, [user, load]);
 
@@ -212,7 +218,29 @@ export default function QuotePipeline() {
         subtitle="What you have sent, what came back, and what needs chasing."
       />
 
-      {loading ? (
+      {authLoading ? (
+        <div className="flex items-center gap-2 py-16 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          Loading your quotes
+        </div>
+      ) : !user ? (
+        <div className="rounded-xl border border-dashed border-border p-10 text-center">
+          <h2 className="text-base font-semibold text-foreground">
+            Sign in to see your quotes
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+            Quotes belong to your account. Sign in to track what you have sent
+            and what clients have answered.
+          </p>
+          <Link
+            to="/login?redirect=/quotes"
+            className="mt-5 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          >
+            Sign in
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      ) : loading ? (
         <div className="flex items-center gap-2 py-16 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           Loading your quotes

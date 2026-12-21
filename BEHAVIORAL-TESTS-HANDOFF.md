@@ -1,6 +1,6 @@
 # Behavioral tests & bug-fix handoff
 
-Last updated: 2026-12-21 (Lovable chat agent). Branch: `main`. Work is pushed
+Last updated: 2026-12-21 (Lovable chat agent, quotes batch). Branch: `main`. Work is pushed
 in small batches; each entry lists its commit.
 
 ## Done
@@ -16,6 +16,7 @@ in small batches; each entry lists its commit.
 | (next batch) | Steel weight | Equal angle with thickness ≥ leg (e.g. 50 leg, 60 thick) returned a positive but meaningless weight; now refused. `steel-weight.angle-geometry.test.ts`. Steel page behavioral tests already covered blank/zero/negative input and conversions. 692 steel/engineering tests pass. |
 | (this batch) | UnitConverter (All units, cross-dimension) | New `UnitConverter.cross-dimension.behavior.test.tsx` (7 tests, hand-worked): 12 ft as a square = 13.378 m², 100 m² → 10 m side; 2 m cube = 8 m³, 1,000 L → 1 m; 50 m² × 0.1 m = 5 m³, × 0.15 = 7.5, back to 50 m²; depth 0 / blank / negative refused; 20 t at 1,600 kg/m³ = 12.5 m³, 2 m³ at 2,400 = 4.8 t, blank density refused; area/length → weight refused; pressure → length refused. **Bugs fixed:** (1) area or length → weight showed Material and Density fields although the conversion is always refused; they now appear only for volume ↔ weight; (2) the "Weight and X need a volume and a density" note showed for weight ↔ pressure/time etc. (untrue) and never for weight ↔ area/length (where it is true); now the reverse. |
 | (this batch) | UnitConverter (Area & land plots, Roofing rise/run) | New `UnitConverter.plots-pitch.behavior.test.tsx` (6 tests): 60 × 120 ft = 668.9 m² / 7,200 ft² / 800 yd² / 0.165 acres / 0.0669 ha / 6.05 per acre; 50 × 100 ft preset loads 50/100 into the fields, 464.52 m², 8.71 per acre; custom 30 × 40 m = 1,200 m², 12,917 ft², 0.297 acres, 0.12 ha; rise 1/run 2 and 6/12 = 26.57°, 1/1 = 45°; run 0/blank/negative asks for a measurement. **Fixed:** a blank, zero or negative custom plot side left every row "n/a" with no reason; the page now names the side ("Width: enter a number.", "Depth: enter a size above 0.", "Depth: cannot be negative."). |
+| (this batch) | Quotes pipeline (`/quotes`) | Route is not auth-guarded and the page never cleared its loading state for a signed-out visitor: endless "Loading your quotes". Now a Sign in prompt (`/login?redirect=/quotes`), loading only while auth resolves, and quotes cleared on sign-out. New `QuotePipeline.behavior.test.tsx` (8 tests, hand-worked): NGN 1,250,000.50 and USD 2,000 open kept apart, 50% acceptance (1 of 2 answered), 2 worth a call (5 and 4 days quiet; viewed yesterday not chased), Edit hidden on approved, stage filter/search, Try again recovers, empty state. |
 
 ## Verified locally
 - 2026-12-21: CI (Type Check & Test, E2E Smoke, Lighthouse, Supabase Preview) green on `0385278a`. Converter suites: 56 page tests / 6 files and engine tests pass; ESLint 0 errors.
@@ -27,5 +28,5 @@ in small batches; each entry lists its commit.
 - `formatNumber` treats |x| < 1e-9 as float noise, so 1 mg in tonnes prints `0 t`. Deliberate cutoff; left alone.
 
 ## Next up
-1. Confirm CI on the cross-dimension commit.
-2. Converter tabs now all have interaction tests. Next: other non-calculator pages listed in `docs/BEHAVIOURAL-TESTS-HANDOFF.md` priorities, or flows (marketplace, rewards, warranty) that recent fix commits touched without page tests.
+1. Confirm CI on `fe728ee1`, `98a8651e` and the quotes batch (Type Check & Test was still running on the converter commits at 05:30 UTC).
+2. Pages still without any test: BuildExpenseTracker, DesignPlans, MarketLanding, BuildingTypes, CaseStudies, CaseStudyDetail, MarketTemplates, BuildingTypeDetail, Faq, DiasporaProject, DocumentStudio. Then: other non-calculator pages listed in `docs/BEHAVIOURAL-TESTS-HANDOFF.md` priorities, or flows (marketplace, rewards, warranty) that recent fix commits touched without page tests.
