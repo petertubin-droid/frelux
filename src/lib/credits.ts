@@ -182,22 +182,42 @@ export type RewardEventKey = keyof typeof REWARD_EVENTS;
 export async function getCreditWallet(
   userId: string,
 ): Promise<CreditWallet | null> {
-  if (!isSupabaseConfigured) return null;
-  const supabase = await getSupabase();
-  const { data, error } = await supabase
-    .from("credit_wallets")
-    .select("*")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (error) return null;
-  return data as CreditWallet | null;
+  return (await loadCreditWallet(userId)).wallet;
+}
+
+/**
+ * Same lookup as getCreditWallet, but tells "no wallet yet" (wallet null,
+ * failed false) apart from "the lookup failed" (failed true), so a page never
+ * shows a balance of 0 to someone whose balance simply did not load.
+ */
+export async function loadCreditWallet(
+  userId: string,
+): Promise<{ wallet: CreditWallet | null; failed: boolean }> {
+  if (!isSupabaseConfigured) return { wallet: null, failed: false };
+  try {
+    const supabase = await getSupabase();
+    const { data, error } = await supabase
+      .from("credit_wallets")
+      .select("*")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) return { wallet: null, failed: true };
+    return { wallet: data as CreditWallet | null, failed: false };
+  } catch {
+    return { wallet: null, failed: true };
+  }
 }
 
 /** Get transaction history (paginated) */
 export async function getCreditTransactions(
   userId: string,
   options: { limit?: number; offset?: number } = {},
-): Promise<{ transactions: CreditTransaction[]; hasMore: boolean }> {
+): Promise<{
+  transactions: CreditTransaction[];
+  hasMore: boolean;
+  /** True when the lookup failed (the list is empty because it did not load). */
+  failed?: boolean;
+}> {
   const limit = options.limit ?? 50;
   const offset = options.offset ?? 0;
 
@@ -211,7 +231,7 @@ export async function getCreditTransactions(
     .order("created_at", { ascending: false })
     .range(offset, offset + limit - 1);
 
-  if (error) return { transactions: [], hasMore: false };
+  if (error) return { transactions: [], hasMore: false, failed: true };
   return {
     transactions: (data ?? []) as CreditTransaction[],
     hasMore: data?.length === limit,

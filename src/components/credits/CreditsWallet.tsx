@@ -19,6 +19,7 @@ import { Link } from "react-router-dom";
 import { getSupabase } from "@/lib/supabase-lazy";
 import {
   getCreditWallet,
+  loadCreditWallet,
   getCreditTransactions,
   getRewardedAdConfig,
   getRewardedAdHistory,
@@ -54,6 +55,8 @@ export function CreditsWallet({ userId }: { userId: string }) {
   const [transactions, setTransactions] = useState<CreditTransaction[]>([]);
   const [adHistory, setAdHistory] = useState<RewardedAdCreditEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [walletFailed, setWalletFailed] = useState(false);
+  const [transactionsFailed, setTransactionsFailed] = useState(false);
   const [tab, setTab] = useState<"overview" | "history" | "ads">("overview");
   const [showEarnModal, setShowEarnModal] = useState(false);
   const [adProviderReady, setAdProviderReady] = useState(false);
@@ -72,14 +75,25 @@ export function CreditsWallet({ userId }: { userId: string }) {
   const load = useCallback(async () => {
     if (!userId) return;
     setLoading(true);
-    const [w, tx, cfg, adHist] = await Promise.all([
-      getCreditWallet(userId),
-      getCreditTransactions(userId, { limit: 20 }),
-      getRewardedAdConfig(),
-      getRewardedAdHistory(20),
-    ]);
-    setWallet(w);
+    let results;
+    try {
+      results = await Promise.all([
+        loadCreditWallet(userId),
+        getCreditTransactions(userId, { limit: 20 }),
+        getRewardedAdConfig(),
+        getRewardedAdHistory(20),
+      ]);
+    } catch {
+      // A rejected lookup used to leave the spinner up for good.
+      setWalletFailed(true);
+      setLoading(false);
+      return;
+    }
+    const [w, tx, cfg, adHist] = results;
+    setWallet(w.wallet);
+    setWalletFailed(w.failed);
     setTransactions(tx.transactions);
+    setTransactionsFailed(Boolean(tx.failed));
     setConfig(cfg);
     setAdHistory(adHist);
 
@@ -121,22 +135,42 @@ export function CreditsWallet({ userId }: { userId: string }) {
             <p className="text-sm font-medium text-primary-foreground/70">
               {t("FRELUX Credits")}
             </p>
-            <p className="mt-1 text-4xl font-bold">{wallet?.balance ?? 0}</p>
+            {walletFailed ? (
+              <div role="alert" className="mt-1">
+                <p className="text-4xl font-bold" aria-hidden="true">
+                  —
+                </p>
+                <p className="mt-1 text-sm">
+                  {t("We could not load your balance.")}{" "}
+                  <button
+                    type="button"
+                    onClick={() => void load()}
+                    className="font-semibold underline"
+                  >
+                    {t("Try again")}
+                  </button>
+                </p>
+              </div>
+            ) : (
+              <p className="mt-1 text-4xl font-bold">{wallet?.balance ?? 0}</p>
+            )}
           </div>
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10">
             <Coins className="h-7 w-7 text-accent-green" />
           </div>
         </div>
-        <div className="mt-4 flex gap-4 text-xs text-primary-foreground/60">
-          <span className="flex items-center gap-1">
-            <TrendingUp className="h-3.5 w-3.5" /> Earned:{" "}
-            {wallet?.total_earned ?? 0}
-          </span>
-          <span className="flex items-center gap-1">
-            <TrendingDown className="h-3.5 w-3.5" /> Spent:{" "}
-            {wallet?.total_spent ?? 0}
-          </span>
-        </div>
+        {!walletFailed && (
+          <div className="mt-4 flex gap-4 text-xs text-primary-foreground/60">
+            <span className="flex items-center gap-1">
+              <TrendingUp className="h-3.5 w-3.5" /> Earned:{" "}
+              {wallet?.total_earned ?? 0}
+            </span>
+            <span className="flex items-center gap-1">
+              <TrendingDown className="h-3.5 w-3.5" /> Spent:{" "}
+              {wallet?.total_spent ?? 0}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Earn Credits Button */}
@@ -234,7 +268,14 @@ export function CreditsWallet({ userId }: { userId: string }) {
 
       {tab === "history" && (
         <div className="space-y-2">
-          {transactions.length === 0 ? (
+          {transactionsFailed ? (
+            <p
+              role="alert"
+              className="py-8 text-center text-sm text-muted-foreground"
+            >
+              {t("We could not load your transactions. Try again shortly.")}
+            </p>
+          ) : transactions.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               {t("No transactions yet")}
             </p>

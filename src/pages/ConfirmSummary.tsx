@@ -9,6 +9,33 @@ import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
 import { confirmSummaryEmail } from "@/lib/documents/document-lead";
 
+// One request per token per page load. Opening the link sends the email, so a
+// second request (React StrictMode re-running the effect, or a re-render that
+// hands back a new params object) would find the row already sent and tell the
+// visitor "Already sent" for the email we just sent.
+const confirmations = new Map<string, ReturnType<typeof confirmSummaryEmail>>();
+
+function confirmOnce(token: string) {
+  let pending = confirmations.get(token);
+  if (!pending) {
+    pending = confirmSummaryEmail(token).then((result) => {
+      // A failure on our side may be retried ("Try the link again").
+      if (!result.ok && !FINAL_REASONS.has(result.reason ?? ""))
+        confirmations.delete(token);
+      return result;
+    });
+    confirmations.set(token, pending);
+  }
+  return pending;
+}
+
+const FINAL_REASONS = new Set([
+  "already_sent",
+  "expired",
+  "not_found",
+  "invalid",
+]);
+
 type State = "checking" | "sent" | "already" | "expired" | "invalid" | "failed";
 
 const COPY: Record<State, { title: string; body: string }> = {
@@ -41,12 +68,12 @@ const COPY: Record<State, { title: string; body: string }> = {
 export default function ConfirmSummary() {
   const [params] = useSearchParams();
   const [state, setState] = useState<State>("checking");
+  const token = params.get("token") ?? "";
 
   useEffect(() => {
-    const token = params.get("token") ?? "";
     let cancelled = false;
     void (async () => {
-      const result = await confirmSummaryEmail(token);
+      const result = await confirmOnce(token);
       if (cancelled) return;
       if (result.ok) return setState("sent");
       if (result.reason === "already_sent") return setState("already");
@@ -58,7 +85,7 @@ export default function ConfirmSummary() {
     return () => {
       cancelled = true;
     };
-  }, [params]);
+  }, [token]);
 
   const copy = COPY[state];
 

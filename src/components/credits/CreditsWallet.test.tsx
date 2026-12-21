@@ -19,6 +19,15 @@ vi.mock("@/lib/credits", () => ({
     total_earned: 150,
     total_spent: 0,
   }),
+  loadCreditWallet: vi.fn().mockResolvedValue({
+    wallet: {
+      user_id: "test-user",
+      balance: 150,
+      total_earned: 150,
+      total_spent: 0,
+    },
+    failed: false,
+  }),
   getCreditTransactions: vi.fn().mockResolvedValue([]),
   getRewardedAdConfig: vi.fn().mockResolvedValue(null),
   getRewardedAdHistory: vi.fn().mockResolvedValue([]),

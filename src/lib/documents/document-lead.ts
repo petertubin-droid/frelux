@@ -117,12 +117,20 @@ export async function confirmSummaryEmail(
   token: string,
 ): Promise<{ ok: boolean; reason?: string }> {
   if (!isSupabaseConfigured) return { ok: false, reason: "unavailable" };
-  if (!token || token.length < 20) return { ok: false, reason: "invalid" };
+  // Same bounds the server enforces (send-email rejects < 20 or > 200).
+  if (!token || token.length < 20 || token.length > 200)
+    return { ok: false, reason: "invalid" };
   const supabase = await getSupabase();
   const { data, error } = await supabase.functions.invoke("send-email", {
     body: { type: "document_lead_confirm", token },
   });
-  if (error) return { ok: false, reason: await getFunctionErrorMessage(error) };
+  if (error) {
+    const message = await getFunctionErrorMessage(error);
+    // The server answers a malformed token with HTTP 400 "Invalid link";
+    // that is the visitor's link, not a fault on our side.
+    if (/invalid link/i.test(message)) return { ok: false, reason: "invalid" };
+    return { ok: false, reason: message };
+  }
   const payload = (data ?? {}) as { sent?: boolean; reason?: string };
   return { ok: Boolean(payload.sent), reason: payload.reason };
 }
