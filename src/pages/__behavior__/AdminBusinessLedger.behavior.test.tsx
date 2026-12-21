@@ -50,13 +50,32 @@ const invoice = (over: Row) => ({
 });
 // ₦100,000 overdue + ₦50,000 not yet due = ₦150,000 billed. The draft is not a bill.
 const BASE_INVOICES = [
-  invoice({ id: "i1", project_id: "p1", number: "INV-1", total: 100000, due_at: "2020-01-01" }),
+  invoice({
+    id: "i1",
+    project_id: "p1",
+    number: "INV-1",
+    total: 100000,
+    due_at: "2020-01-01",
+  }),
   invoice({ id: "i2", project_id: "p1", number: "INV-2", total: 50000 }),
-  invoice({ id: "i3", project_id: "p1", number: "INV-3", total: 999999, status: "draft" }),
+  invoice({
+    id: "i3",
+    project_id: "p1",
+    number: "INV-3",
+    total: 999999,
+    status: "draft",
+  }),
 ];
 // ₦30,000 against INV-1 leaves ₦70,000 overdue and ₦120,000 outstanding.
 const BASE_PAYMENTS = [
-  { id: "y1", project_id: "p1", invoice_id: "i1", amount: 30000, currency: "NGN", paid_at: "2020-02-01" },
+  {
+    id: "y1",
+    project_id: "p1",
+    invoice_id: "i1",
+    amount: 30000,
+    currency: "NGN",
+    paid_at: "2020-02-01",
+  },
 ];
 // Margin = 150,000 − 20,000 spend = 130,000.
 const BASE_EXPENSES = [
@@ -93,7 +112,13 @@ describe("AdminBusinessLedger behaviour", () => {
   it("says which records were left out when one is in another currency", async () => {
     state.invoices = [
       ...BASE_INVOICES,
-      invoice({ id: "i4", project_id: "p1", number: "INV-4", total: 2000, currency: "USD" }),
+      invoice({
+        id: "i4",
+        project_id: "p1",
+        number: "INV-4",
+        total: 2000,
+        currency: "USD",
+      }),
     ];
     render(<AdminBusinessLedger />);
     await screen.findByText(/NGN across 1 project/);
@@ -106,7 +131,9 @@ describe("AdminBusinessLedger behaviour", () => {
   it("raises no left-out notice when every record matches its project", async () => {
     render(<AdminBusinessLedger />);
     await screen.findByText(/NGN across 1 project/);
-    expect(screen.queryByText(/left out of the totals/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/left out of the totals/i),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps each currency on its own card and converts nothing", async () => {
@@ -116,20 +143,30 @@ describe("AdminBusinessLedger behaviour", () => {
     ];
     state.invoices = [
       ...BASE_INVOICES,
-      invoice({ id: "i5", project_id: "p2", number: "D-1", total: 8000, currency: "AED" }),
+      invoice({
+        id: "i5",
+        project_id: "p2",
+        number: "D-1",
+        total: 8000,
+        currency: "AED",
+      }),
     ];
     render(<AdminBusinessLedger />);
     expect(await screen.findByText(/AED across 1 project/)).toBeInTheDocument();
     expect(screen.getByText(/NGN across 1 project/)).toBeInTheDocument();
     expect(screen.getByText(/nothing has been converted/i)).toBeInTheDocument();
     expect(screen.getByText("Not named")).toBeInTheDocument();
-    expect(screen.queryByText(/left out of the totals/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/left out of the totals/i),
+    ).not.toBeInTheDocument();
   });
 
   it("shows no figures when invoices cannot be read", async () => {
     state.invoiceError = { message: "permission denied" };
     render(<AdminBusinessLedger />);
-    expect(await screen.findByText("The ledger could not be read")).toBeInTheDocument();
+    expect(
+      await screen.findByText("The ledger could not be read"),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/across 1 project/)).not.toBeInTheDocument();
     expect(screen.queryByText("By project")).not.toBeInTheDocument();
     expect(screen.queryByText("No projects yet")).not.toBeInTheDocument();
@@ -140,9 +177,13 @@ describe("AdminBusinessLedger behaviour", () => {
     await screen.findByText(/NGN across 1 project/);
     state.invoiceError = { message: "network down" };
     fireEvent.click(screen.getByRole("button", { name: /refresh/i }));
-    expect(await screen.findByText("The ledger could not be read")).toBeInTheDocument();
+    expect(
+      await screen.findByText("The ledger could not be read"),
+    ).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.queryByText(/NGN across 1 project/)).not.toBeInTheDocument(),
+      expect(
+        screen.queryByText(/NGN across 1 project/),
+      ).not.toBeInTheDocument(),
     );
     expect(screen.queryByText("NGN 150,000.00")).not.toBeInTheDocument();
   });

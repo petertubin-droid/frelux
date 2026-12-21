@@ -108,6 +108,41 @@ export default function AdminOverview() {
     let cancelled = false;
     async function load() {
       const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      // A thrown request (network drop, client crash) used to reject this whole
+      // batch and leave the page on "Loading summary…" for good. It now settles
+      // as an honest failure on every tile instead.
+      let results;
+      try {
+        results = await Promise.all([
+          supabase.from("estimation_prices").select("id").limit(1),
+          supabase.from("profiles").select("*", { count: "exact", head: true }),
+          supabase
+            .from("estimation_estimates")
+            .select("*", { count: "exact", head: true }),
+          supabase
+            .from("estimation_materials")
+            .select("*", { count: "exact", head: true }),
+          supabase
+            .from("estimation_prices")
+            .select("*", { count: "exact", head: true }),
+          supabase
+            .from("application_errors")
+            .select("*", { count: "exact", head: true })
+            .eq("resolved", false)
+            .gte("last_seen", since24h),
+          supabase
+            .from("analytics_events")
+            .select("*", { count: "exact", head: true })
+            .gte("created_at", since24h),
+          fetchAiAccessConfig(),
+        ]);
+      } catch {
+        if (cancelled) return;
+        setDbHealth("down");
+        setAiEnabled(null);
+        setLoading(false);
+        return;
+      }
       const [
         dbProbe,
         profilesRes,
@@ -117,29 +152,7 @@ export default function AdminOverview() {
         errorsRes,
         analyticsRes,
         aiCfg,
-      ] = await Promise.all([
-        supabase.from("estimation_prices").select("id").limit(1),
-        supabase.from("profiles").select("*", { count: "exact", head: true }),
-        supabase
-          .from("estimation_estimates")
-          .select("*", { count: "exact", head: true }),
-        supabase
-          .from("estimation_materials")
-          .select("*", { count: "exact", head: true }),
-        supabase
-          .from("estimation_prices")
-          .select("*", { count: "exact", head: true }),
-        supabase
-          .from("application_errors")
-          .select("*", { count: "exact", head: true })
-          .eq("resolved", false)
-          .gte("last_seen", since24h),
-        supabase
-          .from("analytics_events")
-          .select("*", { count: "exact", head: true })
-          .gte("created_at", since24h),
-        fetchAiAccessConfig(),
-      ]);
+      ] = results;
       if (cancelled) return;
       setDbHealth(dbProbe.error ? "down" : "ok");
       setAiEnabled(aiCfg ? aiCfg.aiEnabled : null);
@@ -311,7 +324,12 @@ export default function AdminOverview() {
             <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-brand-purple">
               <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             </span>
-            {(counts.errors24h ?? 0) > 0 ? (
+            {/* A failed count is not a clean bill of health. */}
+            {counts.errors24h === null ? (
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                unknown
+              </span>
+            ) : counts.errors24h > 0 ? (
               <StatusBadge status="Error" />
             ) : (
               <StatusBadge status="Active" />
@@ -362,7 +380,7 @@ export default function AdminOverview() {
           failed={counts.prices === null}
         />
         <StatTile
-          label={`Public tools${CONSTRUCTION_TOOLS.length}`}
+          label="Public tools"
           value={CONSTRUCTION_TOOLS.length}
           to="/construction-tools"
           icon={LayoutDashboard}
