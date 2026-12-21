@@ -56,6 +56,11 @@ export default function SiteClearance() {
 
   const computed = useMemo(() => {
     try {
+      // Number("") is 0, which is a valid "clear without stripping" depth, so
+      // a cleared box would silently drop all the topsoil and its loads.
+      if (strip.trim() === "") {
+        throw new Error("Enter the topsoil strip depth (0 to clear without stripping).");
+      }
       return {
         result: clearSite({
           area_m2: Number(area),
@@ -193,7 +198,9 @@ export default function SiteClearance() {
                   />
                   <Stat
                     label="Clearing time"
-                    value={r.machine_days.toFixed(1)}
+                    value={
+                      r.machine_days > 0 ? r.machine_days.toFixed(1) : "under 0.1"
+                    }
                     unit="machine days"
                   />
                 </div>
