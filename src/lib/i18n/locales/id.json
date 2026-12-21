@@ -3667,5 +3667,11 @@
   "Your account is active again": "Akun Anda aktif kembali",
   "Some features on your account are restricted": "Beberapa fitur di akun Anda dibatasi",
   "Unlocked": "Terbuka",
-  "Achievements unlocked": "Pencapaian terbuka"
+  "Achievements unlocked": "Pencapaian terbuka",
+  "Preview with sample data. No retailer shown here is connected to FRELUX yet: stock, prices and checkout are illustrative, and the webhook endpoint is not live.": "Pratinjau dengan data contoh. Belum ada peritel yang ditampilkan di sini yang terhubung ke FRELUX: stok, harga, dan checkout hanya ilustrasi, dan endpoint webhook belum aktif.",
+  "Inventory matcher (sample data)": "Pencocok inventaris (data contoh)",
+  "Visit retailer website": "Kunjungi situs peritel",
+  "Planned endpoint (not live yet):": "Endpoint yang direncanakan (belum aktif):",
+  "Simulated webhook log": "Log webhook simulasi",
+  "Simulated in your browser: nothing was sent and no inventory changed.": "Disimulasikan di browser Anda: tidak ada yang dikirim dan tidak ada inventaris yang berubah."
 }

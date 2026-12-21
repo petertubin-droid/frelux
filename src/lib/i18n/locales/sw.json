@@ -3667,5 +3667,11 @@
   "Your account is active again": "Akaunti yako inatumika tena",
   "Some features on your account are restricted": "Baadhi ya vipengele vya akaunti yako vimezuiwa",
   "Unlocked": "Imefunguliwa",
-  "Achievements unlocked": "Mafanikio yaliyofunguliwa"
+  "Achievements unlocked": "Mafanikio yaliyofunguliwa",
+  "Preview with sample data. No retailer shown here is connected to FRELUX yet: stock, prices and checkout are illustrative, and the webhook endpoint is not live.": "Onyesho la awali lenye data ya mfano. Hakuna muuzaji aliyeonyeshwa hapa aliyeunganishwa na FRELUX bado: hisa, bei na malipo ni mifano tu, na anwani ya webhook haifanyi kazi bado.",
+  "Inventory matcher (sample data)": "Kilinganishi cha hisa (data ya mfano)",
+  "Visit retailer website": "Tembelea tovuti ya muuzaji",
+  "Planned endpoint (not live yet):": "Anwani iliyopangwa (haifanyi kazi bado):",
+  "Simulated webhook log": "Kumbukumbu ya webhook iliyoigwa",
+  "Simulated in your browser: nothing was sent and no inventory changed.": "Imeigwa kwenye kivinjari chako: hakuna kilichotumwa na hakuna hisa iliyobadilika."
 }

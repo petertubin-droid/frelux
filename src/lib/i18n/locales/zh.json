@@ -3667,5 +3667,11 @@
   "Your account is active again": "您的账户已恢复正常",
   "Some features on your account are restricted": "您账户的部分功能受到限制",
   "Unlocked": "已解锁",
-  "Achievements unlocked": "已解锁的成就"
+  "Achievements unlocked": "已解锁的成就",
+  "Preview with sample data. No retailer shown here is connected to FRELUX yet: stock, prices and checkout are illustrative, and the webhook endpoint is not live.": "使用示例数据的预览。此处显示的零售商均尚未接入 FRELUX：库存、价格和结账仅为示意，Webhook 端点尚未上线。",
+  "Inventory matcher (sample data)": "库存匹配（示例数据）",
+  "Visit retailer website": "访问零售商网站",
+  "Planned endpoint (not live yet):": "计划中的端点（尚未上线）：",
+  "Simulated webhook log": "模拟 Webhook 日志",
+  "Simulated in your browser: nothing was sent and no inventory changed.": "在您的浏览器中模拟：未发送任何内容，库存未发生变化。"
 }

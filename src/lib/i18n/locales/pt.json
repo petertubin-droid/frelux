@@ -3667,5 +3667,11 @@
   "Your account is active again": "Sua conta está ativa novamente",
   "Some features on your account are restricted": "Alguns recursos da sua conta estão restritos",
   "Unlocked": "Desbloqueado",
-  "Achievements unlocked": "Conquistas desbloqueadas"
+  "Achievements unlocked": "Conquistas desbloqueadas",
+  "Preview with sample data. No retailer shown here is connected to FRELUX yet: stock, prices and checkout are illustrative, and the webhook endpoint is not live.": "Prévia com dados de exemplo. Nenhum varejista mostrado aqui está conectado à FRELUX ainda: estoque, preços e checkout são ilustrativos e o endpoint do webhook não está ativo.",
+  "Inventory matcher (sample data)": "Correspondência de estoque (dados de exemplo)",
+  "Visit retailer website": "Visitar o site do varejista",
+  "Planned endpoint (not live yet):": "Endpoint planejado (ainda não ativo):",
+  "Simulated webhook log": "Registro de webhook simulado",
+  "Simulated in your browser: nothing was sent and no inventory changed.": "Simulado no seu navegador: nada foi enviado e nenhum estoque mudou."
 }

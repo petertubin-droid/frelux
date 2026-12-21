@@ -3667,5 +3667,11 @@
   "Your account is active again": "आपका खाता फिर से सक्रिय है",
   "Some features on your account are restricted": "आपके खाते की कुछ सुविधाएँ प्रतिबंधित हैं",
   "Unlocked": "अनलॉक",
-  "Achievements unlocked": "अनलॉक की गई उपलब्धियाँ"
+  "Achievements unlocked": "अनलॉक की गई उपलब्धियाँ",
+  "Preview with sample data. No retailer shown here is connected to FRELUX yet: stock, prices and checkout are illustrative, and the webhook endpoint is not live.": "नमूना डेटा के साथ पूर्वावलोकन। यहाँ दिखाया गया कोई भी विक्रेता अभी FRELUX से जुड़ा नहीं है: स्टॉक, कीमतें और चेकआउट केवल उदाहरण हैं, और वेबहुक एंडपॉइंट अभी चालू नहीं है।",
+  "Inventory matcher (sample data)": "इन्वेंटरी मिलान (नमूना डेटा)",
+  "Visit retailer website": "विक्रेता की वेबसाइट देखें",
+  "Planned endpoint (not live yet):": "नियोजित एंडपॉइंट (अभी चालू नहीं):",
+  "Simulated webhook log": "सिम्युलेटेड वेबहुक लॉग",
+  "Simulated in your browser: nothing was sent and no inventory changed.": "आपके ब्राउज़र में सिम्युलेट किया गया: कुछ भी भेजा नहीं गया और कोई स्टॉक नहीं बदला।"
 }

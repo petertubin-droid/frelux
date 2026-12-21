@@ -3667,5 +3667,11 @@
   "Your account is active again": "アカウントが再び有効になりました",
   "Some features on your account are restricted": "アカウントの一部の機能が制限されています",
   "Unlocked": "解除済み",
-  "Achievements unlocked": "解除済みの実績"
+  "Achievements unlocked": "解除済みの実績",
+  "Preview with sample data. No retailer shown here is connected to FRELUX yet: stock, prices and checkout are illustrative, and the webhook endpoint is not live.": "サンプルデータによるプレビューです。ここに表示されている販売店はまだ FRELUX に接続されていません。在庫・価格・購入は例示であり、Webhook エンドポイントは稼働していません。",
+  "Inventory matcher (sample data)": "在庫マッチング（サンプルデータ）",
+  "Visit retailer website": "販売店のサイトへ",
+  "Planned endpoint (not live yet):": "予定エンドポイント（未稼働）：",
+  "Simulated webhook log": "シミュレーションした Webhook ログ",
+  "Simulated in your browser: nothing was sent and no inventory changed.": "ブラウザ内のシミュレーションです。何も送信されず、在庫も変更されていません。"
 }

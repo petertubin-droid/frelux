@@ -32,7 +32,7 @@ export default function MerchantMarketplaceApi() {
     canonicalPath: "/developers/merchant-webhooks",
     title: "Global Merchant API & Live Inventory Webhooks | FRELUX",
     description:
-      "Connect hardware store inventories (Hornbach, Wickes, Home Depot, Leroy Merlin, Buildzone) directly to FRELUX calculation outputs via live webhooks.",
+      "Preview of the planned FRELUX merchant inventory webhook API, shown with sample retailer data. No retailer is connected yet.",
   });
 
   const [selectedCategory, setSelectedCategory] =
@@ -56,10 +56,12 @@ export default function MerchantMarketplaceApi() {
   const handleSimulateWebhook = () => {
     setWebhookSimulated(true);
     setSimulatedLogs([
-      `[${new Date().toISOString()}] POST /v1/webhooks/merchant-inventory HTTP/1.1`,
-      "Signature: sha256=9f82d8c304... verified via Frelux Developer Portal",
-      `Merchant ID: merch_homedepot_global -> Updated 14 items across 4 categories`,
-      "Inventory sync completed. Live pricing and stock cache renewed in 12ms.",
+      t(
+        "Simulated in your browser: nothing was sent and no inventory changed.",
+      ),
+      `[${new Date().toISOString()}] POST /v1/webhooks/merchant-inventory HTTP/1.1 (example)`,
+      "Signature: sha256=9f82d8c304... (example value)",
+      `Merchant ID: merch_homedepot_global -> example payload with ${SAMPLE_PARTNER_MERCHANTS.length} sample items`,
     ]);
   };
 
@@ -89,6 +91,14 @@ export default function MerchantMarketplaceApi() {
       </div>
 
       <Container className="py-10 space-y-10">
+        <div
+          role="note"
+          className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-foreground"
+        >
+          {t(
+            "Preview with sample data. No retailer shown here is connected to FRELUX yet: stock, prices and checkout are illustrative, and the webhook endpoint is not live.",
+          )}
+        </div>
         {/* Architecture Showcase Header */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="rounded-2xl border border-border bg-card p-6 space-y-3">
@@ -136,7 +146,7 @@ export default function MerchantMarketplaceApi() {
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/50 pb-4">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-primary">
-                {t("Live Inventory Matcher")}
+                {t("Inventory matcher (sample data)")}
               </span>
               <h3 className="text-lg font-bold text-foreground mt-1">
                 {t("Nearby Partner Stock Feeds")}
@@ -148,6 +158,8 @@ export default function MerchantMarketplaceApi() {
               {(["cement", "rebar", "paint"] as const).map((cat) => (
                 <button
                   key={cat}
+                  type="button"
+                  aria-pressed={selectedCategory === cat}
                   onClick={() => setSelectedCategory(cat)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-all ${
                     selectedCategory === cat
@@ -178,8 +190,8 @@ export default function MerchantMarketplaceApi() {
                     </h4>
                   </div>
                   <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-500">
-                    {item.inStockQuantity.toLocaleString()} {item.unit}s in
-                    stock
+                    {item.inStockQuantity.toLocaleString()} {item.unit}s
+                    (sample)
                   </span>
                 </div>
 
@@ -188,27 +200,36 @@ export default function MerchantMarketplaceApi() {
                     <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
                     {item.storeLocation.address} (
                     {item.storeLocation.distanceKm
-                      ? `${item.storeLocation.distanceKm} km`
+                      ? `${item.storeLocation.distanceKm.toLocaleString()} km from Lagos`
                       : "Local"}
                     )
                   </span>
                   <span className="text-sm font-bold text-foreground">
-                    {formatByCode(item.unitPrice, item.currency)} / {item.unit}
+                    {formatByCode(item.unitPrice, item.currency, {
+                      decimals: 2,
+                    })}{" "}
+                    / {item.unit}
                   </span>
                 </div>
 
-                <div className="pt-2">
-                  <a
-                    href={item.directCheckoutUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary py-2 text-xs font-semibold transition-colors"
-                  >
-                    <ShoppingCart className="h-3.5 w-3.5" />
-                    {t("Live Checkout with Merchant")}
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
+                {item.directCheckoutUrl && (
+                  <div className="pt-2">
+                    <a
+                      href={item.directCheckoutUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary py-2 text-xs font-semibold transition-colors"
+                    >
+                      <ShoppingCart
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5"
+                      />
+                      {t("Visit retailer website")}
+                      <span className="sr-only"> ({item.merchantName})</span>
+                      <ExternalLink aria-hidden="true" className="h-3 w-3" />
+                    </a>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -235,16 +256,19 @@ export default function MerchantMarketplaceApi() {
           </div>
 
           <p className="text-xs text-muted-foreground">
-            {t("Merchants configure outbound webhooks pointing to")}{" "}
+            {t("Planned endpoint (not live yet):")}{" "}
             <code className="break-all rounded bg-muted px-1.5 py-0.5 font-mono text-foreground">
               https://api.frelux.com/v1/webhooks/merchant-inventory
             </code>
-            . Every payload updates live unit pricing and regional supply stock
-            across all 20 international markets.
+            .
           </p>
 
           {webhookSimulated && (
-            <div className="rounded-xl border border-border bg-zinc-950 p-4 font-mono text-xs text-emerald-400 space-y-1">
+            <div
+              role="log"
+              aria-label={t("Simulated webhook log")}
+              className="rounded-xl border border-border bg-zinc-950 p-4 font-mono text-xs text-emerald-400 space-y-1"
+            >
               {simulatedLogs.map((log, i) => (
                 <div key={i}>{log}</div>
               ))}

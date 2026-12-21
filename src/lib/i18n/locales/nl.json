@@ -3667,5 +3667,11 @@
   "Your account is active again": "Uw account is weer actief",
   "Some features on your account are restricted": "Sommige functies van uw account zijn beperkt",
   "Unlocked": "Ontgrendeld",
-  "Achievements unlocked": "Ontgrendelde prestaties"
+  "Achievements unlocked": "Ontgrendelde prestaties",
+  "Preview with sample data. No retailer shown here is connected to FRELUX yet: stock, prices and checkout are illustrative, and the webhook endpoint is not live.": "Voorbeeld met voorbeeldgegevens. Geen van de getoonde winkels is al met FRELUX verbonden: voorraad, prijzen en afrekenen zijn illustratief en het webhook-endpoint is niet live.",
+  "Inventory matcher (sample data)": "Voorraadkoppeling (voorbeeldgegevens)",
+  "Visit retailer website": "Website van de winkel bezoeken",
+  "Planned endpoint (not live yet):": "Gepland endpoint (nog niet live):",
+  "Simulated webhook log": "Gesimuleerd webhooklogboek",
+  "Simulated in your browser: nothing was sent and no inventory changed.": "Gesimuleerd in je browser: er is niets verzonden en geen voorraad gewijzigd."
 }

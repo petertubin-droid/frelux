@@ -3667,5 +3667,11 @@
   "Your account is active again": "حسابك نشط مرة أخرى",
   "Some features on your account are restricted": "بعض الميزات في حسابك مقيّدة",
   "Unlocked": "مفتوح",
-  "Achievements unlocked": "الإنجازات المفتوحة"
+  "Achievements unlocked": "الإنجازات المفتوحة",
+  "Preview with sample data. No retailer shown here is connected to FRELUX yet: stock, prices and checkout are illustrative, and the webhook endpoint is not live.": "معاينة ببيانات تجريبية. لا يوجد أي متجر معروض هنا متصل بـ FRELUX بعد: المخزون والأسعار والدفع للتوضيح فقط، ونقطة استقبال الويب هوك غير مفعّلة.",
+  "Inventory matcher (sample data)": "مطابقة المخزون (بيانات تجريبية)",
+  "Visit retailer website": "زيارة موقع المتجر",
+  "Planned endpoint (not live yet):": "نقطة الاستقبال المخطط لها (غير مفعّلة بعد):",
+  "Simulated webhook log": "سجل الويب هوك المحاكى",
+  "Simulated in your browser: nothing was sent and no inventory changed.": "محاكاة في متصفحك: لم يُرسل شيء ولم يتغير أي مخزون."
 }

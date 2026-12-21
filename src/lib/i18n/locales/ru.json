@@ -3667,5 +3667,11 @@
   "Your account is active again": "Ваш аккаунт снова активен",
   "Some features on your account are restricted": "Некоторые функции вашего аккаунта ограничены",
   "Unlocked": "Открыто",
-  "Achievements unlocked": "Открытые достижения"
+  "Achievements unlocked": "Открытые достижения",
+  "Preview with sample data. No retailer shown here is connected to FRELUX yet: stock, prices and checkout are illustrative, and the webhook endpoint is not live.": "Предпросмотр с примерными данными. Ни один из показанных продавцов пока не подключён к FRELUX: остатки, цены и оформление заказа приведены для примера, а конечная точка вебхука не работает.",
+  "Inventory matcher (sample data)": "Подбор остатков (примерные данные)",
+  "Visit retailer website": "Перейти на сайт продавца",
+  "Planned endpoint (not live yet):": "Планируемая конечная точка (пока не работает):",
+  "Simulated webhook log": "Журнал смоделированного вебхука",
+  "Simulated in your browser: nothing was sent and no inventory changed.": "Смоделировано в вашем браузере: ничего не отправлено, остатки не изменены."
 }
