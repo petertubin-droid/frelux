@@ -126,6 +126,54 @@ PaintCalculator: `src/pages/PaintCalculator.20l-only.test.tsx` (wizard fill → 
 | 64 | StormwaterSoakaway: hand-worked pipe, trench and BRE 365 soakaway (12 tests, `src/pages/__behavior__/StormwaterSoakaway.behavior.test.tsx`). Default 200 m² roof C 0.95 + 100 m² yard C 0.8 = 270 m² effective; 75 mm/h → 5.625 L/s; 100 mm uPVC at 1 in 100 carries 6.72 L/s at 0.85 m/s; 7 pipe lengths, 6 gullies, 2 chambers, trench 21.6 m³, bed 6.89 m³, backfill 14.4 m³; soakaway 10.8 m³ inflow, 1 × 10⁻⁵ m/s, 2.8 m square (11.17 m³ held against 10.5 m³), 32.48 m² geotextile, half empty 17.4 h. Also 200 mm/h → 150 mm (19.8 L/s), only-100 mm list warns, 5 × 10⁻⁷ m/s fails the 24 h half-empty check (356.6 h) with the attenuation warning, a third surface, six validation cases and Reset. **Bugs fixed:** errors named boxes the page does not show ("Pipe gradient", "Trench depth", "Storm rainfall depth", "Soakaway effective depth"); they now read "Pipe gradient, 1 in", "Average trench depth", "Rainfall depth for that storm", "Effective depth below inlet"; a negative "Bed and surround" was accepted and silently produced a zero bed; it is now refused. 5 of the 12 tests fail on the previous source. 151 tests across 11 related files pass; ESLint clean on changed files. BRE 365 critical duration closed in batch 65. | batch 64 |
 | 65 | StormwaterSoakaway: BRE 365 critical storm duration. New "Other storms (BRE 365 critical duration)" rows (shown only with the soakaway on) take each duration with its local rainfall depth (site data, no default; a blank depth is asked for, a zero duration refused as "Storm N: Duration"). The engine sizes a pit for every storm and keeps the largest (ties go to the larger storage), reports "Critical storm duration" and names the storm in the storage check; with one storm the assumptions say the duration was not searched. Hand-worked: 270 m² effective, 1 × 10⁻⁵ m/s, 1.5 m deep crates: 60 min/40 mm → 2.8 m; 15 min/25 mm → 2.2 m (60 min stays critical); 240 min/60 mm → 3.3 m, 14.77 m³ to store, 16.33 m³ pit, half empty 20.7 h. 1 page test and 1 engine test added (order-independent); 186 tests across 13 related files pass; `tsc -p tsconfig.app.json` 0 errors; ESLint 0 errors. | this batch |
 
+
+## Site-wide coverage audit (A–Z, 2026-12-21)
+
+Owner directive: every part of FRELUX, not only calculators, gets behavioural and automated tests. Audit method: every `src/pages/**/*.tsx` (384 files incl. sub-components) was checked for (a) a `__behavior__` file and (b) any test that imports it and clicks, types or changes something. **203 pages have neither** (listed below); 82 more have interacting tests but no `__behavior__` file (lower priority). 74 of 100 Edge Functions have no co-located test (check `src/test` and `supabase/tests` before adding one).
+
+Behaviour test for a non-calculator page: render the real page with only network/auth mocked, do what a visitor does (open, fill, submit, filter, navigate), assert what they see and what is sent (payload to Supabase/Edge Function), plus an empty, an error and a signed-out/forbidden case. Mark a page done by appending "(batch N)" and add a row to "Site-wide batches".
+
+Work order: A → B → C → D → E → F → G → H (money and trust flows first; content pages last, where render + links + metadata is enough).
+
+### A. Money, credits and trust (9)
+
+DeveloperPortal (1201), Rewards (1085), Verify (679), WarrantyCertificate (431), MerchantMarketplaceApi (257), ContractorCredit (230), Achievements (174), ConfirmSummary (95), Credits (53)
+
+### B. Marketplace, suppliers, procurement (23)
+
+suppliers/SupplierWorkspace (1137), marketplace/ProductDetail (890), marketplace/OrderDetail (804), marketplace/PostProduct (769), marketplace/SellerDashboard (760), marketplace/ListingDetail (653), marketplace/SupplierPortal (652), suppliers/SupplierDirectory (628), suppliers/SupplierProfilePage (546), marketplace/MarketplaceCategoryPage (539), marketplace/MarketplaceSeedingHub (507), procurement/ProcurementRequestDetail (443), marketplace/PostListing (410), suppliers/SupplierRegister (396), marketplace/MyProducts (394), marketplace/EditShop (334), marketplace/MarketplaceLocationPage (327), procurement/ProcurementNew (322), marketplace/MarketplaceCategoryLocationPage (287), suppliers/SupplierCompare (287), marketplace/PromoteProduct (257), marketplace/MyListings (255), procurement/ProcurementHome (243)
+
+### C. Pro Connect, contractor, workers (12)
+
+pro-connect/ProConnectDashboard (1221), contractor/WorkflowTab (1158), worker-channels/WorkerChannels (1104), ClientManagement (723), contractor/OperationsTab (696), contractor/IotTelemetry (684), contractor/SiteTab (548), contractor/PredictiveAnalytics (536), PlanningApprovals (458), QuotePipeline (385), contractor/ComplianceStandards (369), pro-connect/ProCategoryLocationPage (240)
+
+### D. Projects, estimates, account (15)
+
+ProjectDetail (1510), PropertiesDashboard (1159), DiasporaProject (1153), WorkspaceSettings (820), ClientEstimateEditor (791), EstimateAnalytics (640), ProjectSettings (608), FieldSync (550), ProjectWorkspace (533), StartBuilding (527), compliance/DataResidencyCenter (469), offline/OfflineSyncHub (466), EstimateRefresh (411), ClientEstimateView (405), BuildExpenseTracker (26)
+
+### E. Design, AI and analysis tools (34)
+
+PlanStudio (2647), intelligence/IntelligenceDashboard (1451), studio/StudioManagement (1442), DocumentStudio (1390), AiColorAssistant (1322), SiteIntelligence (1202), FourViewEnvelope (1041), studio/ErrorAnalysis (773), MaterialAdvisor (763), Colors (742), BimIfcImport (708), PaintColorDetail (613), TemplateDetail (599), ColorPreview (525), CodeReference (517), FloorPlanOcr (473), studio/StudioTool (438), map/ExploreMap (382), GalleryUpload (381), CountVision (377), MyTemplates (343), HeatComfort (324), Gallery (317), BuildingTypeDetail (309), PaintComparison (299), SurfaceAssessment (280), ColorDetail (279), Templates (275), MarketTemplates (261), DefectDiagnosis (259), BuildingTypes (213), studio/StudioOverview (193), BrandStudio (189), DesignPlans (177)
+
+### F. Calculator hubs and thin wrappers (14)
+
+ConfigurableFinishCalculator (1115), Preliminaries (286), Excavation (258), Scaffolding (243), SiteClearance (219), Mobilisation (207), FinishingCalculatorHub (165), PaintingCalculatorHub (157), ScreedingCalculatorHub (122), PopCeilingCalculatorHub (116), TileCalculatorHub (114), ConcreteTakeoffPage (48), StuccoCalculator (33), MineralStoneCalculator (32)
+
+### G. Admin console (62)
+
+admin/AdminProConnect (2750), admin/AdminColors (2052), admin/AdminEstimationConfig (1709), admin/AdminLearn (1624), admin/AdminMarketIntelligence (1531), admin/AdminMarketplace (1355), admin/AdminEstimationProducts (1293), admin/AdminMacroTracker (1150), admin/AdminSeoLocation (1000), admin/AdminSubscriptionPricing (916), admin/AdminPdfBranding (869), admin/AdminTyroleneConfig (853), admin/AdminEstimationPricing (841), admin/AdminRewardedAccess (830), admin/AdminTaxRules (822), admin/AdminPricing (756), admin/AdminTileMaterials (742), admin/AdminRewards (731), admin/AdminAnalytics (708), admin/AdminSeo (701), admin/AdminRoofView (700), admin/AdminDefects (693), admin/AdminLabourSettings (675), admin/AdminPaintEngineTest (674), admin/AdminPriceScan (674), admin/AdminPricePipeline (616), admin/AdminPriceUpdater (606), admin/AdminSeasonalDecor (594), admin/AdminPlanPresetEditor (579), admin/AdminTemplates (576), admin/AdminEstimationMaterials (574), admin/AdminMaterialCatalog (569), admin/AdminImageEstimation (554), admin/AdminTypography (548), admin/AdminAiMonetization (528), admin/AdminBranding (516), admin/AdminOverview (461), admin/AdminApiKeys (450), admin/AdminTimelineTemplates (424), admin/AdminEstimationProduction (423), admin/AdminFeatureGates (404), admin/AdminBusinessLedger (386), admin/AdminCarbonFactors (382), admin/AdminLabourRates (360), admin/AdminErrors (358), admin/AdminPaintComparison (340), admin/AdminCodeRegistry (337), admin/AdminEstimationAudit (333), admin/AdminQuotationSettings (331), admin/AdminPaintTypes (327), admin/AdminClientStatement (310), admin/AdminCountVision (305), admin/AdminMedia (302), admin/AdminFieldSync (271), admin/AdminTestimonials (251), admin/AdminMaterialPrices (250), admin/AdminPartnershipInquiries (245), admin/AdminGallery (243), admin/AdminLegal (238), admin/AdminProjectStages (236), admin/AdminContactMessages (229), admin/AdminPlanPresets (151)
+
+### H. Content, SEO, legal and market pages (34)
+
+learn/WallFinishingArticle (865), learn/LearnArticle (815), learn/LearnCategory (421), legal/PrivacyPolicy (408), Faq (399), market-intelligence/StockMarket (396), Contact (337), legal/About (333), market-intelligence/MaterialsMarket (320), market-intelligence/IndustryTrends (317), Partners (305), learn/BuildInNigeriaFromAbroad (300), Home (294), learn/WallFinishingLibrary (290), market-intelligence/InvestmentInsights (280), market-intelligence/StockDetail (274), FaqArticle (269), market-intelligence/InvestorCentre (265), CaseStudyDetail (258), UserGuide (241), market-intelligence/CompanyProfile (239), CaseStudies (233), GlobalMarkets (229), legal/CookiePolicy (197), MarketLanding (194), legal/Terms (181), market-intelligence/MarketOverview (181), Editorial (179), legal/Disclaimer (169), market-intelligence/MarketNews (155), Metrics (129), market-intelligence/Companies (129), NotFound (92), legal/AiDisclaimer (89)
+
+Line counts in brackets. Some pages are partly covered elsewhere (PlanStudio by `src/components/plan-studio` tests and `e2e/plan-studio-*.spec.ts`); they still need a page-level behaviour file. Regenerate the list: for each page, grep `src/**/*.test.ts*` for an import of `pages/<path>` and count `fireEvent.` / `userEvent` / `user.click|type`.
+
+### Site-wide batches
+
+| Batch | Page / area | Commit |
+| --- | --- | --- |
+
 ## Running the browser specs in the sandbox
 
 Playwright needs a build, and a build needs a Supabase target or every page
