@@ -1,6 +1,6 @@
 import Container from "@/components/ui/Container";
 import PageHeader from "@/components/ui/PageHeader";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useDisplayCurrency } from "@/lib/international/currency-context";
 import {
@@ -39,7 +39,8 @@ import {
   type TokenPriceRow,
 } from "@/lib/token-purchase";
 import {
-  getRewardCatalogue,
+  loadRewardCatalogue,
+  loadCreditWallet,
   getCreditTransactions,
   getCurrentWeeklyMission,
   getMissionProgress,
@@ -107,6 +108,18 @@ export default function Rewards() {
   const [redeeming, setRedeeming] = useState<string | null>(null);
   const [unusedAiTokens, setUnusedAiTokens] = useState(0);
   const [rewardsLoading, setRewardsLoading] = useState(true);
+  // What failed to load. An empty list and a failed read are different
+  // answers: "No rewards available" or a balance of 0 after a failed read
+  // told members something untrue about their account.
+  const [catalogueFailed, setCatalogueFailed] = useState(false);
+  const [historyFailed, setHistoryFailed] = useState(false);
+  const [walletFailed, setWalletFailed] = useState(false);
+  // A second tap arrives before React re-renders with `redeeming` set, so
+  // state alone let one fast double tap send two redemptions with two
+  // different idempotency keys and spend the credits twice.
+  const redeemInFlight = useRef(false);
+  // A member with no wallet row yet really has 0; a failed read does not.
+  const balanceKnown = !loading && !walletFailed;
   const [adConfig, setAdConfig] = useState<RewardedAdCreditConfig | null>(null);
   const [adHistory, setAdHistory] = useState<RewardedAdCreditEvent[]>([]);
   const [watchingAd, setWatchingAd] = useState(false);
@@ -122,19 +135,34 @@ export default function Rewards() {
     if (!user) return;
     setRewardsLoading(true);
     try {
-      const [rwd, txs, mis, tokens, adCfg, adHist, tokenCfg, tokenPrices] =
-        await Promise.all([
-          getRewardCatalogue(),
-          getCreditTransactions(user.id, { limit: 20 }),
-          getCurrentWeeklyMission(),
-          getUnusedRewardGrantCount(user.id, "ai_token"),
-          getRewardedAdConfig(),
-          getRewardedAdHistory(10),
-          getTokenPurchaseConfig(),
-          getTokenPurchasePrices(),
-        ]);
-      setRewards(rwd);
+      const [
+        rwd,
+        txs,
+        mis,
+        tokens,
+        adCfg,
+        adHist,
+        tokenCfg,
+        tokenPrices,
+        walletRead,
+      ] = await Promise.all([
+        loadRewardCatalogue(),
+        getCreditTransactions(user.id, { limit: 20 }),
+        getCurrentWeeklyMission(),
+        getUnusedRewardGrantCount(user.id, "ai_token"),
+        getRewardedAdConfig(),
+        // Enough of today's events to count against any daily limit: with
+        // only the last 10, a limit of 15 could never read as reached.
+        getRewardedAdHistory(100),
+        getTokenPurchaseConfig(),
+        getTokenPurchasePrices(),
+        loadCreditWallet(user.id),
+      ]);
+      setRewards(rwd.items);
+      setCatalogueFailed(rwd.failed);
       setTransactions(txs.transactions);
+      setHistoryFailed(Boolean(txs.failed));
+      setWalletFailed(walletRead.failed);
       setMission(mis);
       setUnusedAiTokens(tokens);
       setAdConfig(adCfg);
@@ -150,6 +178,8 @@ export default function Rewards() {
     } catch (err) {
       if (import.meta.env.DEV)
         console.error("[Rewards] Failed to load data:", err);
+      setCatalogueFailed(true);
+      setHistoryFailed(true);
     } finally {
       setRewardsLoading(false);
     }
@@ -158,6 +188,10 @@ export default function Rewards() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const retryAll = useCallback(async () => {
+    await Promise.all([refresh(), loadData()]);
+  }, [refresh, loadData]);
 
   // Verify a token purchase after returning from Paystack checkout.
   // Runs once on mount; the URL is cleaned immediately so a refresh
@@ -205,11 +239,16 @@ export default function Rewards() {
     const charge = tokenConfig
       ? resolveTokenCharge(tokenConfig.price_kobo, displayCurrency, tokenPrices)
       : undefined;
-    const result = await initializeTokenPurchase(
-      session.user.email ?? `${user.id}@frelux.app`,
-      user.id,
-      charge,
-    );
+    let result: Awaited<ReturnType<typeof initializeTokenPurchase>>;
+    try {
+      result = await initializeTokenPurchase(
+        session.user.email ?? `${user.id}@frelux.app`,
+        user.id,
+        charge,
+      );
+    } catch {
+      result = { success: false, error: "Please try again." };
+    }
     if (result.success && result.authorizationUrl) {
       window.location.assign(result.authorizationUrl);
       return; // leaving the page, keep spinner state
@@ -224,7 +263,15 @@ export default function Rewards() {
 
   async function handleRedeem(reward: RewardItem) {
     if (!user || !session) return;
-    if (redeeming) return; // prevent double-click
+    if (redeeming || redeemInFlight.current) return; // prevent double-click
+    if (walletFailed || !balanceKnown) {
+      toast({
+        type: "warning",
+        title: "Balance not loaded",
+        message: "We could not load your balance. Try again before redeeming.",
+      });
+      return;
+    }
 
     if ((wallet?.balance ?? 0) < reward.credit_cost) {
       toast({
@@ -235,14 +282,20 @@ export default function Rewards() {
       return;
     }
 
+    redeemInFlight.current = true;
     setRedeeming(reward.reward_key);
     const idempotencyKey = `redeem_${reward.reward_key}_${Date.now()}`;
-    const result = await redeemReward(
-      session.access_token,
-      reward.reward_key,
-      idempotencyKey,
-      getClientHash(),
-    );
+    let result: Awaited<ReturnType<typeof redeemReward>>;
+    try {
+      result = await redeemReward(
+        session.access_token,
+        reward.reward_key,
+        idempotencyKey,
+        getClientHash(),
+      );
+    } catch (err) {
+      result = { success: false, error: (err as Error)?.message };
+    }
 
     if (result.success) {
       const effectMessage =
@@ -279,6 +332,7 @@ export default function Rewards() {
         });
       }
     }
+    redeemInFlight.current = false;
     setRedeeming(null);
   }
 
@@ -504,16 +558,34 @@ export default function Rewards() {
                       aria-hidden="true"
                       className="h-6 w-6 animate-spin"
                     />
+                  ) : walletFailed ? (
+                    "-"
                   ) : (
                     balance
                   )}
                 </p>
               </div>
             </div>
-            <div className="mt-3 flex gap-4 text-xs text-muted-foreground">
-              <span>Earned: {wallet?.total_earned ?? 0}</span>
-              <span>Spent: {wallet?.total_spent ?? 0}</span>
-            </div>
+            {walletFailed ? (
+              <div
+                role="alert"
+                className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground"
+              >
+                <span>{t("We could not load your balance.")}</span>
+                <button
+                  type="button"
+                  onClick={() => void retryAll()}
+                  className="font-semibold text-brand-purple underline"
+                >
+                  {t("Try again")}
+                </button>
+              </div>
+            ) : (
+              <div className="mt-3 flex gap-4 text-xs text-muted-foreground">
+                <span>Earned: {wallet?.total_earned ?? 0}</span>
+                <span>Spent: {wallet?.total_spent ?? 0}</span>
+              </div>
+            )}
           </div>
 
           {/* Streak */}
@@ -796,14 +868,29 @@ export default function Rewards() {
                 ))}
               </>
             )}
-            {!rewardsLoading && rewards.length === 0 && (
+            {!rewardsLoading && catalogueFailed && (
+              <div
+                role="alert"
+                className="col-span-full flex flex-col items-center gap-3 py-8 text-center text-sm text-muted-foreground"
+              >
+                <p>{t("Rewards could not be loaded.")}</p>
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => void retryAll()}
+                >
+                  {t("Try again")}
+                </Button>
+              </div>
+            )}
+            {!rewardsLoading && !catalogueFailed && rewards.length === 0 && (
               <p className="col-span-full text-center text-sm text-muted-foreground py-8">
                 {t("No rewards available.")}
               </p>
             )}
             {!rewardsLoading &&
               rewards.map((reward) => {
-                const canAfford = balance >= reward.credit_cost;
+                const canAfford = balanceKnown && balance >= reward.credit_cost;
                 const isRedeeming = redeeming === reward.reward_key;
                 const Icon = rewardIcon[reward.reward_type] ?? Gift;
                 return (
@@ -872,6 +959,12 @@ export default function Rewards() {
                           <Gift aria-hidden="true" className="h-4 w-4" />{" "}
                           {t("Redeem")}
                         </>
+                      ) : !balanceKnown ? (
+                        <>
+                          {loading
+                            ? t("Loading balance...")
+                            : t("Balance not loaded")}
+                        </>
                       ) : (
                         <>
                           <Lock aria-hidden="true" className="h-4 w-4" /> Need{" "}
@@ -909,7 +1002,11 @@ export default function Rewards() {
         {activeTab === "achievements" && <AchievementBadges />}
 
         {activeTab === "history" && (
-          <TransactionHistory transactions={transactions} />
+          <TransactionHistory
+            transactions={transactions}
+            failed={historyFailed}
+            onRetry={() => void retryAll()}
+          />
         )}
       </Container>
     </>
@@ -1019,9 +1116,33 @@ function WeeklyMissionCard({
 // =========================================================
 function TransactionHistory({
   transactions,
+  failed,
+  onRetry,
 }: {
   transactions: CreditTransaction[];
+  failed: boolean;
+  onRetry: () => void;
 }) {
+  if (failed) {
+    return (
+      <div
+        role="alert"
+        className="rounded-2xl border border-border bg-card p-8 text-center dark:border-white/5 dark:bg-card"
+      >
+        <p className="text-sm text-muted-foreground">
+          Your credit history could not be loaded.
+        </p>
+        <Button
+          variant="outline"
+          type="button"
+          className="mt-3"
+          onClick={onRetry}
+        >
+          Try again
+        </Button>
+      </div>
+    );
+  }
   if (transactions.length === 0) {
     return (
       <div className="rounded-2xl border border-border bg-card p-8 text-center dark:border-white/5 dark:bg-card">

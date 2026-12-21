@@ -239,6 +239,30 @@ export async function getCreditTransactions(
 }
 
 /** Get reward catalogue */
+/**
+ * Same read as getRewardCatalogue, but tells "no rewards on offer" apart from
+ * "the read failed", so the Rewards page does not say "No rewards available"
+ * when the catalogue simply did not load.
+ */
+export async function loadRewardCatalogue(): Promise<{
+  items: RewardItem[];
+  failed: boolean;
+}> {
+  if (!isSupabaseConfigured) return { items: [], failed: false };
+  try {
+    const supabase = await getSupabase();
+    const { data, error } = await supabase
+      .from("reward_catalogue")
+      .select("*")
+      .eq("is_enabled", true)
+      .order("sort_order", { ascending: true });
+    if (error) return { items: [], failed: true };
+    return { items: (data ?? []) as RewardItem[], failed: false };
+  } catch {
+    return { items: [], failed: true };
+  }
+}
+
 export async function getRewardCatalogue(): Promise<RewardItem[]> {
   if (!isSupabaseConfigured) return [];
   const supabase = await getSupabase();
