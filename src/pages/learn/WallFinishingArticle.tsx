@@ -125,10 +125,16 @@ export default function WallFinishingArticle() {
         description: article.excerpt ?? "",
         author: article.author
           ? { "@type": "Person", name: article.author }
-          : { "@type": "Organization", "@id": `${SITE_URL_}/#organization`, name: "FRELUX" },
+          : {
+              "@type": "Organization",
+              "@id": `${SITE_URL_}/#organization`,
+              name: "FRELUX",
+            },
         publisher: { "@id": `${SITE_URL_}/#organization` },
         datePublished: article.published_at ?? undefined,
-        image: article.cover_image_url ? [article.cover_image_url] : undefined,
+        // Article rich results need an image; without a cover the page's own
+        // social image (the og:image it already shares) stands in.
+        image: [article.cover_image_url || `${SITE_URL_}/social-cover.png`],
         articleBody: article.content.slice(0, 5000),
         wordCount: article.content.split(/\s+/).length,
         mainEntityOfPage: {
@@ -824,7 +830,9 @@ export default function WallFinishingArticle() {
                             src={a.cover_image_url}
                             alt={a.title}
                             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                            loading="lazy" decoding="async" />
+                            loading="lazy"
+                            decoding="async"
+                          />
                         </div>
                       ) : (
                         <div className="flex aspect-[16/10] items-center justify-center bg-gradient-to-br from-muted/50 to-primary/5 dark:from-white/5 dark:to-primary/10">

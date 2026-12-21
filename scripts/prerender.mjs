@@ -102,6 +102,11 @@ import { toolPathsForArticle } from "./lib/article-tool-match.mjs";
 import { toolAnchorText } from "./lib/tool-seo.mjs";
 import { SITE_URL } from "./lib/site-url.mjs";
 import {
+  normalizeSchemaList,
+  hasPageNode,
+  webPageNode,
+} from "./lib/site-schema.mjs";
+import {
   clampDescription,
   loadRouteAliases,
   normalizePath,
@@ -135,7 +140,13 @@ const normalizeSdUrls = (json) => {
     if (/\.(png|jpe?g|svg|webp|ico|xml|json|txt|css|js)$/i.test(p)) return m; // assets keep extension URLs
     if (LEGACY_REDIRECT_TARGETS[p])
       return `"${SITE_URL}${LEGACY_REDIRECT_TARGETS[p]}"`;
-    return `"${SITE_URL}${p.endsWith("/") ? p : `${p}/`}"`;
+    // Only the path takes the trailing slash. A fragment or query stays as
+    // written: "/#organization" is an @id, and "/#organization/" would be a
+    // different node that nothing on the hydrated page refers to.
+    const cut = p.search(/[#?]/);
+    const path = cut === -1 ? p : p.slice(0, cut);
+    const rest = cut === -1 ? "" : p.slice(cut);
+    return `"${SITE_URL}${path.endsWith("/") ? path : `${path}/`}${rest}"`;
   });
 };
 const ogImage = `${SITE_URL}/social-cover.png`;
@@ -7109,6 +7120,7 @@ for (const route of routes) {
   );
 }
 
+const schemaReport = { repairedOffers: 0, unpricedOffers: 0, dropped: 0, webPages: 0 };
 for (const route of routes) {
   let html = templateHtml;
 
@@ -7256,22 +7268,6 @@ for (const route of routes) {
     // the page's FAQ rather than sitting at the bottom of it.
     routeQuestions.unshift({ q: howMany.name, a: howMany.acceptedAnswer.text });
   }
-  if (routeQuestions.length) {
-    const faqSchema = {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: routeQuestions.map((item) => ({
-        "@type": "Question",
-        name: item.q,
-        acceptedAnswer: { "@type": "Answer", text: item.a },
-      })),
-    };
-    html = html.replace(
-      "</head>",
-      `  <script type="application/ld+json" id="faq-structured-data">${normalizeSdUrls(JSON.stringify(faqSchema))}</script>\n</head>`,
-    );
-  }
-
   // The build template carried a paint-calculator BreadcrumbList, so every
   // prerendered page inherited a breadcrumb that pointed at another route.
   // It is removed here unconditionally: a page keeps only breadcrumbs that
@@ -7281,15 +7277,51 @@ for (const route of routes) {
     "",
   );
 
-  // Structured data
-  if (route.structuredData) {
-    const sdScripts = route.structuredData
-      .map(
-        (sd, i) =>
-          `  <script type="application/ld+json" id="prerender-sd-${i}">${normalizeSdUrls(JSON.stringify(sd))}</script>`,
-      )
+  // Structured data. The FAQ and the route's own blocks pass through one
+  // normaliser (scripts/lib/site-schema.mjs, shared with useSeo) so the static
+  // HTML never carries a second site Organization or app, a retired HowTo or
+  // SpecialAnnouncement, two FAQPages, or a zero-price Offer with no currency.
+  // The site graph itself stays in the template, once per page.
+  {
+    const blocks = [];
+    if (routeQuestions.length) {
+      blocks.push({
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: routeQuestions.map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: item.a },
+        })),
+      });
+    }
+    blocks.push(...(route.structuredData ?? []));
+    const { list, report } = normalizeSchemaList(blocks);
+    schemaReport.repairedOffers += report.repairedOffers;
+    schemaReport.unpricedOffers += report.unpricedOffers;
+    schemaReport.dropped += report.dropped.length;
+    const indexable = !String(route.robots ?? "").startsWith("noindex");
+    if (indexable && !hasPageNode(list)) {
+      list.push(
+        webPageNode({
+          url: canonicalUrl,
+          name: String(route.title ?? "").replace(/&amp;/g, "&"),
+          description: String(route.description ?? "").replace(/&amp;/g, "&"),
+        }),
+      );
+      schemaReport.webPages += 1;
+    }
+    let sdIndex = 0;
+    const sdScripts = list
+      .map((sd) => {
+        const id =
+          sd["@type"] === "FAQPage"
+            ? "faq-structured-data"
+            : `prerender-sd-${sdIndex++}`;
+        return `  <script type="application/ld+json" id="${id}">${normalizeSdUrls(JSON.stringify(sd))}</script>`;
+      })
       .join("\n");
-    html = html.replace("</head>", `${sdScripts}\n</head>`);
+    if (sdScripts) html = html.replace("</head>", `${sdScripts}\n</head>`);
   }
 
   // Put useful route content directly in the initial DOM so crawlers and users
@@ -7384,6 +7416,9 @@ const manifestPaths = collectPrerenderedPaths(distDir).sort();
 // reviewed translation, for example). The sitemap generator and the inventory
 // guards both need this list: a noindex page must never be advertised, and it
 // must not be counted as a page the sitemap forgot.
+console.log(
+  `  ✅ structured data: ${schemaReport.webPages} WebPage nodes added, ${schemaReport.dropped} blocks dropped or merged, ${schemaReport.repairedOffers} zero-price offers given a currency, ${schemaReport.unpricedOffers} priced offers without a currency`,
+);
 const noindexPaths = routes
   .filter((route) => String(route.robots ?? "").startsWith("noindex"))
   .map((route) => route.path)
@@ -7395,6 +7430,18 @@ writeFileSync(
       generated_at: new Date().toISOString(),
       paths: manifestPaths,
       noindex: noindexPaths,
+      // Pages whose canonical names another URL (route aliases, market
+      // variants that point at the global page). They are not the indexed
+      // version, so the sitemap leaves them out.
+      canonicalElsewhere: routes
+        .filter(
+          (route) =>
+            route.canonical &&
+            String(route.canonical).replace(/\/+$/, "") !==
+              `${SITE_URL}${route.path}`.replace(/\/+$/, ""),
+        )
+        .map((route) => route.path)
+        .sort(),
       // What the build had data for. A build with no reachable database emits
       // only the static routes, so the guards can tell an empty data source
       // apart from a family that was advertised but never written.

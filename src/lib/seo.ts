@@ -33,6 +33,7 @@ export function isStagingHostname(hostname?: string): boolean {
 
 import { isLocalePathIndexable } from "@/lib/translation-index";
 import { SITE_URL } from "@/lib/site-config";
+import { normalizeSchemaList } from "../../scripts/lib/site-schema.mjs";
 import { useEffect } from "react";
 import { localeFromPathname } from "@/lib/i18n";
 
@@ -92,6 +93,20 @@ function setStructuredData(id: string, data: object) {
   el.textContent = JSON.stringify(data);
 }
 
+// The path whose static HTML the visitor received, captured once at load.
+const PRERENDERED_PATH =
+  typeof window === "undefined"
+    ? ""
+    : window.location.pathname.replace(/(.)\/$/, "$1");
+
+function removePrerenderedStructuredData() {
+  document
+    .querySelectorAll(
+      'script[type="application/ld+json"][id^="prerender-sd-"], script[type="application/ld+json"]#faq-structured-data',
+    )
+    .forEach((el) => el.remove());
+}
+
 function removeStructuredData(id: string) {
   const el = document.getElementById(id);
   if (el) el.remove();
@@ -136,7 +151,7 @@ export function useSeo(meta: SeoMeta | null) {
     // Primary meta
     document.title = fullTitle;
     setMeta("name", "description", description);
-    setMeta("name", "author", "FRELUX SMART CALC");
+    setMeta("name", "author", "FRELUX");
 
     // Keywords (if provided)
     if (meta.keywords) {
@@ -148,11 +163,11 @@ export function useSeo(meta: SeoMeta | null) {
     setMeta("property", "og:description", description);
     setMeta("property", "og:type", meta.ogType ?? "website");
     setMeta("property", "og:url", canonicalUrl);
-    setMeta("property", "og:site_name", "FRELUX SMART CALC");
+    setMeta("property", "og:site_name", "FRELUX");
     setMeta("property", "og:image", ogImage);
     setMeta("property", "og:image:width", "1200");
     setMeta("property", "og:image:height", "630");
-    setMeta("property", "og:image:alt", `${fullTitle}: FRELUX SMART CALC`);
+    setMeta("property", "og:image:alt", `${fullTitle}: FRELUX`);
     setMeta(
       "property",
       "og:locale",
@@ -179,7 +194,7 @@ export function useSeo(meta: SeoMeta | null) {
     setMeta("name", "twitter:title", fullTitle);
     setMeta("name", "twitter:description", description);
     setMeta("name", "twitter:image", ogImage);
-    setMeta("name", "twitter:image:alt", `${fullTitle}: FRELUX SMART CALC`);
+    setMeta("name", "twitter:image:alt", `${fullTitle}: FRELUX`);
     if (meta.twitterSite) {
       setMeta("name", "twitter:site", meta.twitterSite);
       setMeta("name", "twitter:creator", meta.twitterSite);
@@ -239,28 +254,55 @@ export function useSeo(meta: SeoMeta | null) {
     // Structured data, single or array
     const sdIds: string[] = [];
 
-    if (meta.structuredData) {
-      setStructuredData("page-structured-data", meta.structuredData);
+    // Every block passes through the same normaliser the prerenderer uses
+    // (scripts/lib/site-schema.mjs): the site graph in index.html is the one
+    // Organization, WebSite and app, retired types are dropped and a page
+    // carries one FAQPage. The prerendered FAQ (id="faq-structured-data")
+    // already merges the page's guide questions, so when it is present a
+    // hydrated FAQPage would only be a second copy and is not added.
+    // The prerendered blocks describe the page the visitor landed on. After a
+    // client-side navigation they would describe the wrong page, so they go.
+    if (pathname !== PRERENDERED_PATH) removePrerenderedStructuredData();
+    const staticFaq = !!document.getElementById("faq-structured-data");
+    const isFaq = (d: unknown) =>
+      !!d && (d as Record<string, unknown>)["@type"] === "FAQPage";
+
+    const single = meta.structuredData
+      ? normalizeSchemaList([meta.structuredData]).list.filter(
+          (d: unknown) => !(staticFaq && isFaq(d)),
+        )
+      : [];
+    const singleHasFaq = single.some(isFaq);
+    const arrayBlocks = normalizeSchemaList(
+      meta.structuredDataArray ?? [],
+    ).list.filter((d: unknown) => !((staticFaq || singleHasFaq) && isFaq(d)));
+
+    if (single.length === 1) {
+      setStructuredData("page-structured-data", single[0]);
+      sdIds.push("page-structured-data");
+    } else if (single.length > 1) {
+      setStructuredData("page-structured-data", {
+        "@context": "https://schema.org",
+        "@graph": single.map((n: Record<string, unknown>) => {
+          const { ["@context"]: _ctx, ...rest } = n;
+          return rest;
+        }),
+      });
       sdIds.push("page-structured-data");
     } else {
       removeStructuredData("page-structured-data");
     }
 
-    if (meta.structuredDataArray && meta.structuredDataArray.length > 0) {
-      meta.structuredDataArray.forEach((data, index) => {
-        const id = `page-structured-data-${index}`;
-        setStructuredData(id, data);
-        sdIds.push(id);
-      });
-    }
+    arrayBlocks.forEach((data: object, index: number) => {
+      const id = `page-structured-data-${index}`;
+      setStructuredData(id, data);
+      sdIds.push(id);
+    });
 
     // Clean up old array-based structured data
-    const maxArrayId = (meta.structuredDataArray?.length ?? 0) + 5;
-    for (
-      let i = meta.structuredDataArray?.length ?? 0;
-      i < maxArrayId + 5;
-      i++
-    ) {
+    const maxArrayId =
+      Math.max(meta.structuredDataArray?.length ?? 0, arrayBlocks.length) + 5;
+    for (let i = arrayBlocks.length; i < maxArrayId + 5; i++) {
       removeStructuredData(`page-structured-data-${i}`);
     }
 

@@ -6,11 +6,13 @@ import {
 
 describe("market hreflang", () => {
   it("declares the language the page is actually written in", () => {
-    // Translated markets keep their own language.
-    expect(marketHreflang("DE")).toBe("de-DE");
-    expect(marketHreflang("BR")).toBe("pt-BR");
-    // Markets with no interface translation are served in English, and the
-    // hreflang has to match the page, not the country's wish.
+    // Market pages render in English for a crawler (the interface language
+    // comes from a /{lang}/ prefix or a saved choice, never the market), so
+    // the hreflang names English and the market's region.
+    expect(marketHreflang("DE")).toBe("en-DE");
+    expect(marketHreflang("BR")).toBe("en-BR");
+    expect(marketHreflang("AE")).toBe("en-AE");
+    expect(marketHreflang("JP")).toBe("en-JP");
     expect(marketHreflang("TH")).toBe("en-TH");
     expect(marketHreflang("IT")).toBe("en-IT");
     expect(marketHreflang("KR")).toBe("en-KR");

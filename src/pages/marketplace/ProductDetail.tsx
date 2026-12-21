@@ -38,6 +38,7 @@ import {
 import { getCategoryFallbackIllustration } from "@/lib/marketplace-images";
 import { PRODUCT_CONDITION_LABELS } from "@/types/marketplace-products";
 import { useSeo } from "@/lib/seo";
+import { marketplaceProductSchema } from "@/lib/marketplace-product-schema";
 import { classNames } from "@/lib/utils";
 import AdSlot from "@/components/ui/AdSlot";
 import { Button } from "@/components/ui/shadcn/button";
@@ -139,54 +140,12 @@ export default function ProductDetail() {
       product?.description?.slice(0, 160) ||
       "Building materials and interior design products on FRELUX Marketplace.",
     canonicalPath: `/marketplace/products/${id}`,
-    noIndex: false,
-    structuredData: product
-      ? {
-          "@context": "https://schema.org",
-          "@type": "Product",
-          name: product.title,
-          description: product.description || product.title,
-          offers: {
-            "@type": "Offer",
-            price: product.price,
-            priceCurrency: product.currency,
-            availability:
-              product.status === "active" && product.quantity > 0
-                ? "https://schema.org/InStock"
-                : "https://schema.org/OutOfStock",
-            seller: {
-              "@type": "Organization",
-              name:
-                extractSupplierSpecs(product.specs).supplier_name ||
-                product.seller?.full_name ||
-                "FRELUX Marketplace seller",
-              ...(extractSupplierSpecs(product.specs).contact_phone
-                ? {
-                    telephone: extractSupplierSpecs(product.specs)
-                      .contact_phone,
-                  }
-                : {}),
-              ...(extractSupplierSpecs(product.specs).supplier_address
-                ? {
-                    address: extractSupplierSpecs(product.specs)
-                      .supplier_address,
-                  }
-                : {}),
-            },
-          },
-          ...(product.brand ? { brand: product.brand } : {}),
-          ...(product.images.length > 0
-            ? { image: product.images }
-            : {
-                image: [
-                  getCategoryFallbackIllustration(
-                    product.category?.slug,
-                    product.brand || undefined,
-                  ),
-                ],
-              }),
-        }
-      : undefined,
+    // A removed listing is no longer for sale; it stays reachable for anyone
+    // holding the link but leaves the index.
+    noIndex: product?.status === "removed",
+    // Product markup only for a priced material listing; see
+    // src/lib/marketplace-product-schema.ts for what it will and will not say.
+    structuredData: marketplaceProductSchema(product),
   });
 
   const turnstile = useTurnstileGate("inquiry");

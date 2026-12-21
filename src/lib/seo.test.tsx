@@ -88,7 +88,7 @@ describe("useSeo", () => {
 
     it("sets the author meta tag", () => {
       renderSeo({ title: "T", description: "d" });
-      expect(getMetaContent("name", "author")).toBe("FRELUX SMART CALC");
+      expect(getMetaContent("name", "author")).toBe("FRELUX");
     });
   });
 
@@ -171,9 +171,7 @@ describe("useSeo", () => {
       expect(getMetaContent("property", "og:description")).toBe("desc");
       expect(getMetaContent("property", "og:type")).toBe("article");
       expect(getMetaContent("property", "og:url")).toBe(`${SITE_URL}/page/`);
-      expect(getMetaContent("property", "og:site_name")).toBe(
-        "FRELUX SMART CALC",
-      );
+      expect(getMetaContent("property", "og:site_name")).toBe("FRELUX");
       expect(getMetaContent("property", "og:image")).toBe(
         "https://example.com/img.png",
       );

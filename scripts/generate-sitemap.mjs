@@ -1005,13 +1005,16 @@ const manifestData = (() => {
     return {
       paths: parsed.paths ?? [],
       noindex: new Set(parsed.noindex ?? []),
+      canonicalElsewhere: new Set(parsed.canonicalElsewhere ?? []),
     };
   } catch {
-    return { paths: [], noindex: new Set() };
+    return { paths: [], noindex: new Set(), canonicalElsewhere: new Set() };
   }
 })();
 const manifest = manifestData.paths;
 const manifestNoindex = manifestData.noindex;
+// A page that canonicalises to another URL is not the indexed version.
+const manifestCanonicalElsewhere = manifestData.canonicalElsewhere;
 
 /**
  * Reviewed translations, and only those.
@@ -1092,6 +1095,7 @@ const seenPaths = new Set();
 const indexableRoutes = [];
 let droppedNoindexCount = 0;
 let droppedDupCount = 0;
+let droppedCanonicalCount = 0;
 
 for (const r of allRoutes) {
   const clean = r.path.replace(/\/$/, "") || "/";
@@ -1106,6 +1110,13 @@ for (const r of allRoutes) {
     droppedNoindexCount++;
     continue;
   }
+  if (
+    manifestCanonicalElsewhere.has(clean) ||
+    manifestCanonicalElsewhere.has(`${clean}/`)
+  ) {
+    droppedCanonicalCount++;
+    continue;
+  }
   if (seenPaths.has(clean)) {
     droppedDupCount++;
     continue;
@@ -1116,6 +1127,11 @@ for (const r of allRoutes) {
 
 if (droppedNoindexCount > 0) {
   console.log(`  ℹ️  sitemap dropped ${droppedNoindexCount} noindex URL(s)`);
+}
+if (droppedCanonicalCount > 0) {
+  console.log(
+    `  ℹ️  sitemap dropped ${droppedCanonicalCount} URL(s) that canonicalise elsewhere`,
+  );
 }
 if (droppedDupCount > 0) {
   console.log(`  ℹ️  sitemap deduplicated ${droppedDupCount} duplicate URL(s)`);

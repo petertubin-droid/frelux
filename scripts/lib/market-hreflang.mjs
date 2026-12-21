@@ -50,10 +50,19 @@ export const RENDERED_LANGUAGES = Object.freeze(
   new Set(["ar", "de", "en", "es", "fr", "hi", "id", "ja", "nl", "pt", "ru", "sw", "zh"]),
 );
 
-/** Valid language-REGION hreflang for a market, e.g. "en-US". */
+/**
+ * Valid language-REGION hreflang for a market page, e.g. "en-DE".
+ *
+ * The language half is the language the page is written in, not the country's
+ * language. Market pages live at /market/{cc}/..., and the interface picks its
+ * language from a /{lang}/ URL prefix or the visitor's saved choice, never from
+ * the market (detectInitialLanguage in src/lib/i18n.tsx). So Googlebot, with no
+ * saved choice, reads every market page in English, and declaring "de-DE" for an
+ * English page is a mismatch Google ignores or penalises. A translated market
+ * page would need its own URL; until one exists, every market page is en-{CC}.
+ * MARKET_LANGUAGE stays as the country's language for that future use.
+ */
 export function marketHreflang(countryCode) {
   const upper = String(countryCode || "").toUpperCase();
-  const declared = MARKET_LANGUAGE[upper] ?? "en";
-  const rendered = RENDERED_LANGUAGES.has(declared) ? declared : "en";
-  return `${rendered}-${upper}`;
+  return `en-${upper}`;
 }

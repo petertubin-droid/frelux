@@ -80,11 +80,17 @@ export default function LearnArticle() {
         description: article.meta_description ?? article.excerpt ?? "",
         author: article.author
           ? { "@type": "Person", name: article.author }
-          : { "@type": "Organization", "@id": `${SITE_URL_}/#organization`, name: "FRELUX" },
+          : {
+              "@type": "Organization",
+              "@id": `${SITE_URL_}/#organization`,
+              name: "FRELUX",
+            },
         publisher: { "@id": `${SITE_URL_}/#organization` },
         datePublished: article.published_at ?? article.created_at,
         dateModified: article.updated_at,
-        image: article.cover_image_url ? [article.cover_image_url] : undefined,
+        // Article rich results need an image; without a cover the page's own
+        // social image (the og:image it already shares) stands in.
+        image: [article.cover_image_url || `${SITE_URL_}/social-cover.png`],
         articleBody: displayContent.slice(0, 5000),
         wordCount: displayContent.split(/\s+/).length,
         keywords: article.meta_keywords ?? undefined,
