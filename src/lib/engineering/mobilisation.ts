@@ -31,6 +31,12 @@ export interface MobilisationInput {
   establishment_pct?: number;
   /** Floor on the establishment allowance. */
   minimum_fee?: number;
+  /**
+   * Unit the distance and the haulage rate are given in. Miles for markets
+   * that quote haulage per mile; the arithmetic is the same either way, only
+   * the stated working changes. Default km.
+   */
+  distance_unit?: "km" | "mi";
 }
 
 export interface MobilisationResult {
@@ -65,6 +71,7 @@ export function mobilise(input: MobilisationInput): MobilisationResult {
   }
   const floor = nonNegative(input.minimum_fee, "Minimum fee");
 
+  const unit = input.distance_unit === "mi" ? "mi" : "km";
   const transport = distance * 2 * trips * rate;
   const establishment = Math.max(floor, input.contract_sum * pct);
   const total = transport + establishment;
@@ -75,7 +82,7 @@ export function mobilise(input: MobilisationInput): MobilisationResult {
     total_cost: total,
     percent_of_contract: total / input.contract_sum,
     expression:
-      `${distance} km x 2 x ${trips} trip(s) x ${rate} per km = ${transport.toFixed(2)} transport; ` +
+      `${distance} ${unit} x 2 x ${trips} trip(s) x ${rate} per ${unit} = ${transport.toFixed(2)} transport; ` +
       `max(${floor.toFixed(2)}, ${input.contract_sum.toFixed(2)} x ${(pct * 100).toFixed(2)}%) = ` +
       `${establishment.toFixed(2)} establishment; total ${total.toFixed(2)} ` +
       `(${((total / input.contract_sum) * 100).toFixed(2)}% of contract)`,

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import Container from "@/components/ui/Container";
 import ToolShell from "@/components/tools/ToolShell";
 import { useDisplayCurrency } from "@/lib/international/currency-context";
+import { useMarket } from "@/lib/international/market-context";
 import {
   DEFAULT_ESTABLISHMENT_PCT,
   mobilise,
@@ -41,12 +42,35 @@ function Stat({
   );
 }
 
+/**
+ * The worked example (a 25,000,000 contract, 2,500 per km haulage) is sized in
+ * naira. Shown in any other currency those figures are meaningless, so outside
+ * naira the money boxes start empty and ask for the visitor's own figures.
+ */
+const KM_PER_MILE = 1.609344;
+
+const NAIRA_EXAMPLE = { contractSum: "25000000", costPerKm: "2500" };
+
+/** Markets that work in feet quote haulage by the mile. */
+function defaultDistanceUnit(lengthUnit: string): "km" | "mi" {
+  return lengthUnit === "feet" || lengthUnit === "inches" ? "mi" : "km";
+}
+
 export default function Mobilisation() {
-  const { symbol } = useDisplayCurrency();
-  const [contractSum, setContractSum] = useState("25000000");
-  const [distance, setDistance] = useState("45");
+  const { symbol, code } = useDisplayCurrency();
+  const { preferredLengthUnit } = useMarket();
+  const naira = code === "NGN";
+  const [contractSum, setContractSum] = useState(
+    naira ? NAIRA_EXAMPLE.contractSum : "",
+  );
+  const [distanceUnit, setDistanceUnit] = useState<"km" | "mi">(() =>
+    defaultDistanceUnit(preferredLengthUnit),
+  );
+  const [distance, setDistance] = useState(
+    distanceUnit === "mi" ? "28" : "45",
+  );
   const [trips, setTrips] = useState("6");
-  const [costPerKm, setCostPerKm] = useState("2500");
+  const [costPerKm, setCostPerKm] = useState(naira ? NAIRA_EXAMPLE.costPerKm : "");
   const [pct, setPct] = useState(String(DEFAULT_ESTABLISHMENT_PCT * 100));
   const [minimum, setMinimum] = useState("0");
 
@@ -54,6 +78,9 @@ export default function Mobilisation() {
     try {
       // A cleared box reads as 0 through Number(""), which would silently drop
       // the whole establishment allowance from the total.
+      if (contractSum.trim() === "" || costPerKm.trim() === "") {
+        return { result: null, error: null as string | null, missing: true };
+      }
       if (pct.trim() === "") {
         throw new Error("Enter the establishment percentage (0 if none).");
       }
@@ -65,16 +92,19 @@ export default function Mobilisation() {
           cost_per_km: Number(costPerKm),
           establishment_pct: Number(pct) / 100,
           minimum_fee: Number(minimum),
+          distance_unit: distanceUnit,
         }),
         error: null as string | null,
+        missing: false,
       };
     } catch (error) {
       return {
         result: null,
         error: error instanceof Error ? error.message : "Enter valid figures.",
+        missing: false,
       };
     }
-  }, [contractSum, distance, trips, costPerKm, pct, minimum]);
+  }, [contractSum, distance, trips, costPerKm, pct, minimum, distanceUnit]);
 
   const r = computed.result;
   const money = (value: number) =>
@@ -103,7 +133,9 @@ export default function Mobilisation() {
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <span className={labelClass}>Distance one way (km)</span>
+                  <span className={labelClass}>
+                    Distance one way ({distanceUnit})
+                  </span>
                   <input
                     type="number"
                     className={inputClass}
@@ -121,7 +153,9 @@ export default function Mobilisation() {
                   />
                 </label>
                 <label className="block">
-                  <span className={labelClass}>Cost per km ({symbol})</span>
+                  <span className={labelClass}>
+                    Cost per {distanceUnit === "mi" ? "mile" : "km"} ({symbol})
+                  </span>
                   <input
                     type="number"
                     className={inputClass}
@@ -141,6 +175,30 @@ export default function Mobilisation() {
                 </label>
               </div>
               <label className="block">
+                <span className={labelClass}>Distance unit</span>
+                <select
+                  className={inputClass}
+                  value={distanceUnit}
+                  onChange={(e) => {
+                    const next = e.target.value === "mi" ? "mi" : "km";
+                    if (next === distanceUnit) return;
+                    // Keep the same journey and the same haulage bill: the
+                    // distance converts and the rate converts inversely.
+                    const factor = next === "mi" ? 1 / KM_PER_MILE : KM_PER_MILE;
+                    const convert = (v: string, f: number) =>
+                      v.trim() === "" || !Number.isFinite(Number(v))
+                        ? v
+                        : String(Math.round(Number(v) * f * 100) / 100);
+                    setDistance((v) => convert(v, factor));
+                    setCostPerKm((v) => convert(v, 1 / factor));
+                    setDistanceUnit(next);
+                  }}
+                >
+                  <option value="km">Kilometres</option>
+                  <option value="mi">Miles</option>
+                </select>
+              </label>
+              <label className="block">
                 <span className={labelClass}>
                   Minimum establishment fee ({symbol})
                 </span>
@@ -158,6 +216,14 @@ export default function Mobilisation() {
             <h2 id="results" className="text-lg font-bold text-foreground">
               Mobilisation cost
             </h2>
+            {computed.missing && (
+              <p className="rounded-xl border border-border/60 bg-muted/30 p-4 text-sm text-muted-foreground">
+                Enter your contract sum and your haulier's rate per{" "}
+                {distanceUnit === "mi" ? "mile" : "km"} in {code}. There is no
+                default for them outside naira; use the figures from your own
+                contract and quote.
+              </p>
+            )}
             {computed.error && (
               <p className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
                 {computed.error}
