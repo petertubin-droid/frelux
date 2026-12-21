@@ -50,6 +50,22 @@ function fmtDate(iso: string | null): string {
   });
 }
 
+/** The stored status is frozen at issue; an active one past its expiry has
+ *  since run out. */
+function listStatus(c: {
+  status: string;
+  expires_at: string;
+  warranty_months?: number | null;
+}): string {
+  if (
+    c.status === "active" &&
+    Number(c.warranty_months) > 0 &&
+    new Date(c.expires_at).getTime() < Date.now()
+  )
+    return "expired";
+  return c.status;
+}
+
 export default function WarrantyCertificate() {
   const { t } = useLanguage();
 
@@ -62,11 +78,17 @@ export default function WarrantyCertificate() {
       issued_at: string;
       expires_at: string;
       status: string;
+      warranty_months?: number | null;
     }[]
   >([]);
   const [selectedId, setSelectedId] = useState("");
   const [rules, setRules] = useState<EstimationCalcRule[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // A rules read that failed is not "no warranty rule configured": issuing
+  // then would freeze a certificate with no expiry, so issuing waits.
+  const [rulesFailed, setRulesFailed] = useState(false);
+  const [issueError, setIssueError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<WarrantyResult | null>(null);
 
@@ -79,7 +101,13 @@ export default function WarrantyCertificate() {
     const wr = await fetchWarrantyRecords(user.id);
     if (!wr.error) setCertificates(wr.data);
     const rl = await fetchCalcRules("warranty");
-    setRules(rl.data);
+    if (rl.error) {
+      setRulesFailed(true);
+      setRules([]);
+    } else {
+      setRulesFailed(false);
+      setRules(rl.data);
+    }
   }, [user]);
 
   useEffect(() => {
@@ -89,13 +117,15 @@ export default function WarrantyCertificate() {
   const selected = estimates.find((e) => e.id === selectedId) ?? null;
 
   const issue = async () => {
-    if (!selected) return;
+    if (!selected || rulesFailed) return;
     setBusy(true);
     setResult(null);
+    setIssueError(null);
+    setNotice(null);
     try {
       const items = await fetchEstimateItems(selected.id);
       if (items.error) {
-        setLoadError(
+        setIssueError(
           getSafeError(items.error, "Failed to load the estimate's items."),
         );
         return;
@@ -126,6 +156,18 @@ export default function WarrantyCertificate() {
       });
 
       setResult(r);
+      // The reference is a hash of the stored estimate and is unique in the
+      // database, so the same unchanged estimate cannot be certified twice.
+      // Say so instead of surfacing a duplicate-key error.
+      const existing = certificates.find(
+        (c) => c.certificate_ref === r.certificate_ref,
+      );
+      if (r.ok && existing) {
+        setNotice(
+          `This estimate already has certificate ${existing.certificate_ref}, issued ${fmtDate(existing.issued_at)}. The estimate is unchanged, so no second certificate was issued.`,
+        );
+        return;
+      }
       if (r.ok && r.certificate_ref) {
         const saved = await createWarrantyRecord({
           user_id: user?.id ?? null,
@@ -141,11 +183,13 @@ export default function WarrantyCertificate() {
           dispute_flags: r.dispute_flags,
         });
         if (saved.error) {
-          setLoadError(
-            getSafeError(
-              saved.error,
-              "The certificate was computed but not saved.",
-            ),
+          setIssueError(
+            (saved.error as { code?: string }).code === "23505"
+              ? "This estimate already has a certificate, so no second one was issued."
+              : getSafeError(
+                  saved.error,
+                  "The certificate was computed but not saved.",
+                ),
           );
         } else {
           track("warranty_certificate_issued");
@@ -162,9 +206,29 @@ export default function WarrantyCertificate() {
     <ToolShell route="/warranty-certificate" hideDisclaimer>
       <Container>
         <div className="space-y-6">
-          {loadError && (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-              {loadError}
+          {[
+            loadError,
+            rulesFailed
+              ? "The warranty rules could not be loaded, so no certificate can be issued right now. Reload the page to try again."
+              : null,
+            issueError,
+          ]
+            .filter(Boolean)
+            .map((msg) => (
+              <div
+                key={msg as string}
+                role="alert"
+                className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
+              >
+                {msg}
+              </div>
+            ))}
+          {notice && (
+            <div
+              role="status"
+              className="rounded-lg border border-border bg-muted/40 p-4 text-sm"
+            >
+              {notice}
             </div>
           )}
 
@@ -190,6 +254,8 @@ export default function WarrantyCertificate() {
                   onChange={(e) => {
                     setSelectedId(e.target.value);
                     setResult(null);
+                    setIssueError(null);
+                    setNotice(null);
                   }}
                 >
                   <option value="">{t("Select an estimate")}</option>
@@ -204,7 +270,7 @@ export default function WarrantyCertificate() {
               <button
                 type="button"
                 onClick={issue}
-                disabled={!selected || busy}
+                disabled={!selected || busy || rulesFailed}
                 className={`mt-3 ${ACTION_BTN_PRIMARY}`}
               >
                 {busy ? "Issuing…" : "Issue warranty certificate"}
@@ -411,9 +477,16 @@ export default function WarrantyCertificate() {
                           {c.certificate_ref}
                         </td>
                         <td className="p-3">{fmtDate(c.issued_at)}</td>
-                        <td className="p-3">{fmtDate(c.expires_at)}</td>
+                        <td className="p-3">
+                          {/* No warranty rule: the database needs an expiry,
+                              so the issue date is stored there. It is not a
+                              warranty that ended on the day it began. */}
+                          {Number(c.warranty_months) > 0
+                            ? fmtDate(c.expires_at)
+                            : "No expiry"}
+                        </td>
                         <td className="p-3 text-xs text-muted-foreground">
-                          {c.status}
+                          {listStatus(c)}
                         </td>
                       </tr>
                     ))}
