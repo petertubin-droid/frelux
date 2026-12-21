@@ -52,6 +52,11 @@ export default function Mobilisation() {
 
   const computed = useMemo(() => {
     try {
+      // A cleared box reads as 0 through Number(""), which would silently drop
+      // the whole establishment allowance from the total.
+      if (pct.trim() === "") {
+        throw new Error("Enter the establishment percentage (0 if none).");
+      }
       return {
         result: mobilise({
           contract_sum: Number(contractSum),
