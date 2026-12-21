@@ -14,7 +14,11 @@ import { join } from "node:path";
  * seller), where Product + Offer is the correct type; its rating/review
  * fields are optional and are only ever emitted from genuine data.
  */
-const ALLOWED = ["marketplace/ProductDetail.tsx"];
+const ALLOWED = [
+  "marketplace/ProductDetail.tsx",
+  // Builds ProductDetail's listing JSON-LD from real price, stock and seller.
+  "lib/marketplace-product-schema.ts",
+];
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);

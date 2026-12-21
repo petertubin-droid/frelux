@@ -14,10 +14,14 @@ import {
 
 const ROOT = join(__dirname, "../../..");
 const prerender = readFileSync(join(ROOT, "scripts/prerender.mjs"), "utf8");
-const entry = prerender.slice(
-  prerender.indexOf(`path: "${PLAN_STUDIO_PATH}"`),
-  prerender.indexOf('path: "/build-to-roof-estimator"'),
-);
+// The entry is JavaScript source: a single-quoted string writes an apostrophe
+// as \', which is not part of the HTML a crawler reads, so unescape it.
+const entry = prerender
+  .slice(
+    prerender.indexOf(`path: "${PLAN_STUDIO_PATH}"`),
+    prerender.indexOf('path: "/build-to-roof-estimator"'),
+  )
+  .replace(/\\'/g, "'");
 
 describe("Plan Studio search copy", () => {
   it("fits the result snippet", () => {

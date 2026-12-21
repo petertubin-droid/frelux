@@ -119,7 +119,9 @@ describe("ProviderKeyCards", () => {
     saveMock.mockResolvedValue(secretMeta("resend", "9911"));
     render(<ProviderKeyCards />);
     await waitFor(() => expect(listMock).toHaveBeenCalled());
-    const input = screen.getByLabelText("Resend API key");
+    // The list call starting is not the cards rendering: wait for the field,
+    // which appears only once loading has settled (flaked on CI).
+    const input = await screen.findByLabelText("Resend API key");
     fireEvent.change(input, { target: { value: "re_secret9911" } });
     // Registry order: resend is the first card's save button.
     fireEvent.click(
