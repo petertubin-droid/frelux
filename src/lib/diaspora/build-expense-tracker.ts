@@ -259,7 +259,9 @@ export function calculateBuildExpenseSummary(
     totalPendingReceiptsLocal,
     unreceiptedCount,
     varianceLocal,
-    effectiveAverageFxRate: Math.round(effectiveAverageFxRate * 100) / 100,
+    // Six significant figures, not two decimals: NGN funding a Ghana site
+    // runs near GHS/NGN 0.0095, which two decimals would print as 0.01.
+    effectiveAverageFxRate: Number(effectiveAverageFxRate.toPrecision(6)),
     categoryBreakdown,
   };
 }
@@ -284,20 +286,27 @@ export function exportExpensesToCsv(
     "Notes",
   ];
 
+  // Free text is quoted, and a leading = + - @ is neutralised so a title such
+  // as "=HYPERLINK(...)" opens in a spreadsheet as text, not as a formula.
+  const text = (value: string) => {
+    const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
   const rows = expenses.map((e) => [
     `"${e.date}"`,
-    `"${e.title.replace(/"/g, '""')}"`,
+    text(e.title),
     `"${e.boqCategory}"`,
-    `"${e.vendorName.replace(/"/g, '""')}"`,
+    text(e.vendorName),
     e.sponsorAmount.toFixed(2),
     e.sponsorCurrency,
     e.localAmount.toFixed(2),
     e.localCurrency,
-    e.fxRate.toFixed(2),
+    // Unrounded: a rate such as GHS/NGN 0.0095 would otherwise export as 0.01.
+    String(e.fxRate),
     `"${e.paymentRail}"`,
     `"${e.status}"`,
     e.receiptPhotos.length,
-    `"${(e.notes ?? "").replace(/"/g, '""')}"`,
+    text(e.notes ?? ""),
   ]);
 
   const summaryRows = [
