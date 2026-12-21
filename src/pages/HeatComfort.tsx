@@ -73,7 +73,13 @@ export default function HeatComfort() {
   const run = () => {
     // The button used to sit disabled until both finishes were picked, so an
     // empty form gave no reason at all. It now runs and names what it needs.
+    const areaValue = Number(area);
     const gaps = [
+      // A blank box used to reach the engine as 0 and come back as a bare
+      // warning, with nothing pointing at the field to fix.
+      ...(area.trim() !== "" && Number.isFinite(areaValue) && areaValue > 0
+        ? []
+        : [missingField("heat-area", "Surface area (more than zero)")]),
       ...(currentCat ? [] : [missingField("heat-current", "Current finish")]),
       ...(proposedCat
         ? []
@@ -138,20 +144,29 @@ export default function HeatComfort() {
                 Surface area ({areaUnit.label})
                 <span className="flex gap-2">
                   <input
+                    id="heat-area"
                     type="number"
-                    min="1"
-                    step="1"
+                    min="0"
+                    step="any"
                     className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 font-normal"
                     value={area}
-                    onChange={(e) => setArea(e.target.value)}
+                    onChange={(e) => {
+                      // A comparison worked for the old area must not stay
+                      // on screen beside the new figure.
+                      setArea(e.target.value);
+                      setResult(null);
+                    }}
                   />
                   <select
                     aria-label="Area unit"
                     className="rounded-lg border border-border bg-background px-2 py-2 font-normal"
                     value={areaUnit.unit}
-                    onChange={(e) =>
-                      areaUnit.setUnit(e.target.value as "sqft" | "sqm")
-                    }
+                    onChange={(e) => {
+                      // The typed number now means a different area, so the
+                      // old result no longer describes it.
+                      areaUnit.setUnit(e.target.value as "sqft" | "sqm");
+                      setResult(null);
+                    }}
                   >
                     <option value="sqft">sq ft</option>
                     <option value="sqm">m²</option>
@@ -256,7 +271,9 @@ export default function HeatComfort() {
                     {result.daily_energy_delta_kwh} kWh/day
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    solar energy no longer absorbed
+                    {result.daily_energy_delta_kwh! < 0
+                      ? "extra solar energy absorbed"
+                      : "solar energy no longer absorbed"}
                   </p>
                 </div>
                 <div className="rounded-lg border border-border bg-card p-4 dark:border-white/5">
@@ -273,9 +290,12 @@ export default function HeatComfort() {
                         : "No change"}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {result.reduction_percent !== null
-                      ? `${result.reduction_percent}% absorbed-energy reduction`
-                      : "percentage not computable"}
+                    {result.reduction_percent === null
+                      ? "percentage not computable"
+                      : result.reduction_percent < 0
+                        ? // "-56.25% reduction" read as a double negative.
+                          `${Math.abs(result.reduction_percent)}% more energy absorbed`
+                        : `${result.reduction_percent}% absorbed-energy reduction`}
                   </p>
                 </div>
               </div>
@@ -290,14 +310,22 @@ export default function HeatComfort() {
                 </div>
               )}
 
-              {result.meaningful_benefit !== null && (
-                <p
-                  className={`text-sm font-medium ${result.meaningful_benefit ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}
-                >
-                  {result.meaningful_benefit
-                    ? "Above the configured threshold: a meaningful cooling benefit."
-                    : "Below the verified threshold for a meaningful cooling benefit."}
+              {result.direction === "warmer" ? (
+                // "Below the threshold for a meaningful cooling benefit" made
+                // a warmer finish sound like a small gain.
+                <p className="text-sm font-medium text-destructive">
+                  No cooling benefit: the proposed finish absorbs more heat.
                 </p>
+              ) : (
+                result.meaningful_benefit !== null && (
+                  <p
+                    className={`text-sm font-medium ${result.meaningful_benefit ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}
+                  >
+                    {result.meaningful_benefit
+                      ? "Above the configured threshold: a meaningful cooling benefit."
+                      : "Below the configured threshold for a meaningful cooling benefit."}
+                  </p>
+                )
               )}
 
               <details className="rounded-lg border border-border bg-card p-4 text-sm dark:border-white/5">

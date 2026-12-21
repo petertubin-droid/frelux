@@ -277,11 +277,16 @@ export function calculateHeatComfort(
     result.meaningful_benefit = frac >= threshold;
     result.steps.push({
       label: "Meaningful benefit",
-      detail: `Absorbed-energy reduction ${result.reduction_percent}% vs FRELUX threshold of ${threshold * 100}%: ${
-        result.meaningful_benefit
-          ? "a meaningful cooling benefit."
-          : "below the configured threshold for a meaningful benefit."
-      } The threshold is the reporting call, not the engine's.`,
+      // A negative "reduction" read as a double negative, so a darker finish
+      // is stated as the increase it is.
+      detail:
+        result.reduction_percent < 0
+          ? `Absorbed energy rises ${Math.abs(result.reduction_percent)}%, so there is no reduction to compare with the FRELUX threshold of ${threshold * 100}%: no cooling benefit. The threshold is the reporting call, not the engine's.`
+          : `Absorbed-energy reduction ${result.reduction_percent}% vs FRELUX threshold of ${threshold * 100}%: ${
+              result.meaningful_benefit
+                ? "a meaningful cooling benefit."
+                : "below the configured threshold for a meaningful benefit."
+            } The threshold is the reporting call, not the engine's.`,
     });
   }
 
