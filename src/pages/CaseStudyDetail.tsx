@@ -12,7 +12,7 @@ import {
 import PageHeader from "@/components/ui/PageHeader";
 import { useSeo } from "@/lib/seo";
 import { fetchCaseStudyById, type CaseStudyView } from "@/lib/case-studies";
-import { CATEGORY_LABELS } from "@/lib/case-study-labels";
+import { CATEGORY_LABELS, formatCompletionDate } from "@/lib/case-study-labels";
 import { getCurrencySymbol } from "@/lib/international/currency-format";
 import { useLanguage } from "@/lib/i18n";
 
@@ -22,6 +22,9 @@ export default function CaseStudyDetail() {
   const [view, setView] = useState<CaseStudyView | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  // A failed request is not a missing study: it used to say "not found".
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const headline = view?.caseStudy.headline;
   useSeo({
@@ -31,10 +34,18 @@ export default function CaseStudyDetail() {
       "A real before and after project documented end to end with FRELUX.",
     canonicalPath: `/case-studies/${id ?? ""}`,
     ogType: "article",
+    // A missing or unpublished study must not be indexed as a page.
+    noIndex: notFound,
   });
 
   useEffect(() => {
     let cancelled = false;
+    // Moving to another study (a related link, back/forward) must not keep the
+    // previous study on screen or a stale "not found".
+    setLoading(true);
+    setNotFound(false);
+    setLoadError(false);
+    setView(null);
     (async () => {
       try {
         const result = id ? await fetchCaseStudyById(id) : null;
@@ -42,7 +53,7 @@ export default function CaseStudyDetail() {
         if (!result) setNotFound(true);
         else setView(result);
       } catch {
-        if (!cancelled) setNotFound(true);
+        if (!cancelled) setLoadError(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -50,7 +61,7 @@ export default function CaseStudyDetail() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, attempt]);
 
   if (loading) {
     return (
@@ -59,6 +70,33 @@ export default function CaseStudyDetail() {
           aria-hidden="true"
           className="h-8 w-8 animate-spin text-brand-purple"
         />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16">
+        <PageHeader
+          title={t("Could not load this case study")}
+          subtitle={t("Check your connection and try again.")}
+        />
+        <div role="alert" className="mt-4 flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setAttempt((n) => n + 1)}
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          >
+            {t("Try again")}
+          </button>
+          <Link
+            to="/case-studies"
+            className="inline-flex items-center gap-2 text-sm font-medium text-brand-purple hover:underline"
+          >
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />{" "}
+            {t("All case studies")}
+          </Link>
+        </div>
       </div>
     );
   }
@@ -84,6 +122,12 @@ export default function CaseStudyDetail() {
   const { caseStudy, entry, beforeImage, afterImage, images } = view;
   const currency = caseStudy.currency ?? "NGN";
   const currencySymbol = getCurrencySymbol(currency) ?? `${currency} `;
+  // Photos beyond the before/after pair. Images come in gallery sort order, so
+  // the pair is not always the first two: slicing off two used to repeat a
+  // hero photo here and drop a real extra one.
+  const morePhotos = images.filter(
+    (img) => img.id !== beforeImage?.id && img.id !== afterImage?.id,
+  );
 
   return (
     <article className="mx-auto max-w-4xl px-4 py-8">
@@ -111,7 +155,7 @@ export default function CaseStudyDetail() {
         {entry.completion_date && (
           <span className="inline-flex items-center gap-1">
             <Calendar aria-hidden="true" className="h-4 w-4" /> Completed{" "}
-            {new Date(entry.completion_date).toLocaleDateString()}
+            {formatCompletionDate(entry.completion_date)}
           </span>
         )}
         {caseStudy.project_duration && (
@@ -203,13 +247,13 @@ export default function CaseStudyDetail() {
       </div>
 
       {/* Additional photos */}
-      {images.length > 2 && (
+      {morePhotos.length > 0 && (
         <div className="mt-8">
           <h2 className="text-lg font-semibold text-foreground">
             {t("More Photos")}
           </h2>
           <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {images.slice(2).map((img) => (
+            {morePhotos.map((img) => (
               <figure
                 key={img.id}
                 className="overflow-hidden rounded-lg border bg-muted"
