@@ -206,6 +206,13 @@ describe("Escrow: live contracts", () => {
     await waitFor(() => expect(api.fetchMyEscrowContracts).toHaveBeenCalledTimes(2));
   });
 
+  it("does not send buyers to the payment provider's merchant dashboard", async () => {
+    open();
+    const card = await live();
+    expect(within(card).queryByRole("link", { name: /provider ledger/i })).not.toBeInTheDocument();
+    expect(card.querySelector('a[href*="dashboard.paystack.com"]')).toBeNull();
+  });
+
   it("offers no releases or refunds on a disputed contract", async () => {
     api.fetchMyEscrowContracts.mockResolvedValue([contract({ status: "disputed" })]);
     open();
