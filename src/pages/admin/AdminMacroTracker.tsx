@@ -6,7 +6,7 @@
  * Full CRUD over indicators and elasticity rules with live Supabase persistence.
  */
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Activity,
   Sliders,
@@ -44,6 +44,7 @@ import {
   deleteElasticityRule,
   simulateMacroImpact,
   DEFAULT_MACRO_INDICATORS,
+  DEFAULT_ELASTICITY_RULES,
 } from "@/lib/international/macro-tracker";
 import { COUNTRY_OPTIONS } from "@/lib/international/countries";
 import type {
@@ -81,6 +82,34 @@ const COMMODITY_TYPES: { value: CommodityCategory; label: string }[] = [
   { value: "sand_gravel", label: "Aggregates & Sand" },
   { value: "roofing_sheet", label: "Roofing Sheets" },
 ];
+
+/** Built-in baseline rules are not database rows (their ids are not UUIDs). */
+const isBaselineRule = (rule: MacroElasticityRule) =>
+  DEFAULT_ELASTICITY_RULES.some((d) => d.id === rule.id);
+
+/**
+ * Reads a number field. Blank or non-numeric input is refused rather than
+ * swapped for a default, and a typed 0 stays 0: `Number(x) || 1.0` used to turn
+ * a 0x multiplier or 0% gate into 1.0x and 3% without saying so.
+ */
+function readNumber(
+  raw: string,
+  label: string,
+  { min, above }: { min?: number; above?: number } = {},
+): { value: number } | { error: string } {
+  const text = raw.trim();
+  const value = Number(text);
+  if (text === "" || !Number.isFinite(value)) {
+    return { error: `${label}: enter a number.` };
+  }
+  if (above !== undefined && value <= above) {
+    return { error: `${label}: enter a value above ${above}.` };
+  }
+  if (min !== undefined && value < min) {
+    return { error: `${label}: cannot be below ${min}.` };
+  }
+  return { value };
+}
 
 export default function AdminMacroTracker() {
   const { t } = useLanguage();
@@ -154,13 +183,19 @@ export default function AdminMacroTracker() {
     return { code: selectedMarket, name: selectedMarket, currency: "USD" };
   }, [allCountries, selectedMarket]);
 
+  // Only the newest market load may land: a slow Kenya read used to finish
+  // after a quick switch to Nigeria and show Kenya's feeds under Nigeria.
+  const loadSeq = useRef(0);
   const loadMarketData = async (mkt: string) => {
+    const seq = ++loadSeq.current;
+    const current = () => seq === loadSeq.current;
     setLoading(true);
     try {
       const [fetchedInd, fetchedRules] = await Promise.all([
         fetchMarketMacroIndicators(mkt),
-        fetchMarketElasticityRules(mkt),
+        fetchMarketElasticityRules(mkt, { includeInactive: true }),
       ]);
+      if (!current()) return;
       // Fall back to verified defaults if DB returned no rows for primary markets
       if (fetchedInd.length === 0 && DEFAULT_MACRO_INDICATORS[mkt]) {
         setIndicators(DEFAULT_MACRO_INDICATORS[mkt]);
@@ -189,6 +224,7 @@ export default function AdminMacroTracker() {
             .select("id, name, category")
             .in("id", refIds);
 
+          if (!current()) return;
           const matMap = new Map((matRows || []).map((m) => [m.id, m]));
           const mapped = priceRows
             .map((p) => {
@@ -206,19 +242,20 @@ export default function AdminMacroTracker() {
             );
 
           setLiveMaterials(mapped);
-        } else {
+        } else if (current()) {
           setLiveMaterials([]);
         }
       } catch {
-        setLiveMaterials([]);
+        if (current()) setLiveMaterials([]);
       }
     } catch {
+      if (!current()) return;
       setIndicators(DEFAULT_MACRO_INDICATORS[mkt] || []);
       setIsFixtureFallback(true);
       setRules([]);
       setLiveMaterials([]);
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
   };
 
@@ -228,7 +265,7 @@ export default function AdminMacroTracker() {
 
   useEffect(() => {
     runSimulation();
-  }, [selectedMarket, simCommodity, simSpikePct, liveMaterials]);
+  }, [selectedMarket, simCommodity, simSpikePct, liveMaterials, rules]);
 
   const runSimulation = () => {
     const itemsToSimulate = liveMaterials;
@@ -237,6 +274,9 @@ export default function AdminMacroTracker() {
       commodity: simCommodity,
       simulatedSpikePct: simSpikePct,
       sampleItems: itemsToSimulate,
+      // The sandbox used the built-in rules whatever this market had set, so
+      // an edited multiplier or gate never showed in the simulation.
+      rules: rules.filter((r) => r.is_active),
     });
     setSimResults(sim);
   };
@@ -286,6 +326,31 @@ export default function AdminMacroTracker() {
       return;
     }
 
+    const fields = {
+      current: readNumber(indicatorForm.current_index_value, "Current Value", {
+        above: 0,
+      }),
+      baseline: readNumber(
+        indicatorForm.baseline_index_value,
+        "Baseline Value",
+        { above: 0 },
+      ),
+      d30: readNumber(indicatorForm.pct_change_30d, "30d Shift %"),
+      d90: readNumber(indicatorForm.pct_change_90d, "90d Shift %"),
+      yoy: readNumber(indicatorForm.pct_change_yoy, "YoY Shift %"),
+    };
+    const bad = Object.values(fields).find((f) => "error" in f);
+    if (bad && "error" in bad) {
+      toast({ type: "error", title: bad.error });
+      return;
+    }
+    const num = (f: (typeof fields)[keyof typeof fields]) =>
+      "value" in f ? f.value : 0;
+
+    // A baseline fixture is not a database row: "editing" one saves the
+    // admin's sourced figures as a new indicator for this market.
+    const updating = editingIndicator && !isFixtureFallback;
+
     setSaving(true);
     try {
       const payload = {
@@ -294,18 +359,18 @@ export default function AdminMacroTracker() {
         currency: currentMarketMeta.currency,
         indicator_type: indicatorForm.indicator_type,
         headline_name: indicatorForm.headline_name.trim(),
-        current_index_value: Number(indicatorForm.current_index_value) || 100,
-        baseline_index_value: Number(indicatorForm.baseline_index_value) || 100,
-        pct_change_30d: Number(indicatorForm.pct_change_30d) || 0,
-        pct_change_90d: Number(indicatorForm.pct_change_90d) || 0,
-        pct_change_yoy: Number(indicatorForm.pct_change_yoy) || 0,
+        current_index_value: num(fields.current),
+        baseline_index_value: num(fields.baseline),
+        pct_change_30d: num(fields.d30),
+        pct_change_90d: num(fields.d90),
+        pct_change_yoy: num(fields.yoy),
         source_name: indicatorForm.source_name.trim(),
         source_url: indicatorForm.source_url.trim() || undefined,
         published_at: new Date().toISOString(),
         last_synced_at: new Date().toISOString(),
       };
 
-      if (editingIndicator) {
+      if (updating && editingIndicator) {
         const { error } = await updateMacroIndicator(
           editingIndicator.id,
           payload,
@@ -395,17 +460,44 @@ export default function AdminMacroTracker() {
       return;
     }
 
+    const multiplier = readNumber(
+      ruleForm.elasticity_multiplier,
+      "Elasticity Multiplier",
+      { min: 0 },
+    );
+    const threshold = readNumber(
+      ruleForm.activation_threshold_pct,
+      "Activation Threshold %",
+      { min: 0 },
+    );
+    const ceiling = readNumber(
+      ruleForm.ceiling_adjustment_pct,
+      "Ceiling Cap %",
+      { min: 0 },
+    );
+    for (const f of [multiplier, threshold, ceiling]) {
+      if ("error" in f) {
+        toast({ type: "error", title: f.error });
+        return;
+      }
+    }
+    const val = (f: typeof multiplier) => ("value" in f ? f.value : 0);
+
     setSaving(true);
     try {
       const payload: Partial<MacroElasticityRule> = {
-        ...(editingRule ? { id: editingRule.id } : {}),
-        market_code: selectedMarket,
+        // Baseline rules have no database id; they are saved as new rows.
+        ...(editingRule && !isBaselineRule(editingRule)
+          ? { id: editingRule.id }
+          : {}),
+        // An edited rule keeps its own scope: editing an all-markets rule from
+        // Kenya used to re-key it to Kenya and collide with the original row.
+        market_code: editingRule?.market_code ?? selectedMarket,
         material_category: ruleForm.material_category.trim().toLowerCase(),
         commodity_trigger: ruleForm.commodity_trigger as CommodityCategory,
-        elasticity_multiplier: Number(ruleForm.elasticity_multiplier) || 1.0,
-        activation_threshold_pct:
-          Number(ruleForm.activation_threshold_pct) || 3.0,
-        ceiling_adjustment_pct: Number(ruleForm.ceiling_adjustment_pct) || 25.0,
+        elasticity_multiplier: val(multiplier),
+        activation_threshold_pct: val(threshold),
+        ceiling_adjustment_pct: val(ceiling),
         is_active: ruleForm.is_active,
         notes: ruleForm.notes.trim() || undefined,
       };
@@ -431,14 +523,19 @@ export default function AdminMacroTracker() {
   // Toggle rule active
   const handleToggleRule = async (rule: MacroElasticityRule) => {
     try {
-      const { error } = await upsertElasticityRule({
-        ...rule,
+      const { id, ...rest } = rule;
+      const { data, error } = await upsertElasticityRule({
+        ...(isBaselineRule(rule) ? rest : { id, ...rest }),
         is_active: !rule.is_active,
       });
       if (error) throw error;
+      // A baseline rule becomes a real row; keep its new id so the next
+      // change updates that row.
       setRules((prev) =>
         prev.map((r) =>
-          r.id === rule.id ? { ...r, is_active: !r.is_active } : r,
+          r.id === rule.id
+            ? { ...r, ...(data ?? {}), is_active: !rule.is_active }
+            : r,
         ),
       );
       toast({
@@ -641,13 +738,17 @@ export default function AdminMacroTracker() {
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
-                          <button
-                            onClick={() => handleDeleteIndicator(ind.id)}
-                            className="p-1 text-slate-400 hover:text-red-600 rounded"
-                            title="Delete Indicator"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {/* Baseline fixtures live in code; "deleting" one
+                              said "Indicator removed" and it came back. */}
+                          {!isFixtureFallback && (
+                            <button
+                              onClick={() => handleDeleteIndicator(ind.id)}
+                              className="p-1 text-slate-400 hover:text-red-600 rounded"
+                              title="Delete Indicator"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -736,13 +837,15 @@ export default function AdminMacroTracker() {
                           >
                             <Edit2 className="w-3.5 h-3.5 inline" />
                           </button>
-                          <button
-                            onClick={() => handleDeleteRule(rule.id)}
-                            className="p-1 text-slate-400 hover:text-red-600 rounded"
-                            title="Delete Rule"
-                          >
-                            <Trash2 className="w-3.5 h-3.5 inline" />
-                          </button>
+                          {!isBaselineRule(rule) && (
+                            <button
+                              onClick={() => handleDeleteRule(rule.id)}
+                              className="p-1 text-slate-400 hover:text-red-600 rounded"
+                              title="Delete Rule"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 inline" />
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
