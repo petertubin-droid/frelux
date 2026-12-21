@@ -3665,5 +3665,7 @@
   "You have used all your credits": "Vous avez utilisé tous vos crédits",
   "Your account is temporarily paused": "Votre compte est temporairement suspendu",
   "Your account is active again": "Votre compte est de nouveau actif",
-  "Some features on your account are restricted": "Certaines fonctionnalités de votre compte sont restreintes"
+  "Some features on your account are restricted": "Certaines fonctionnalités de votre compte sont restreintes",
+  "Unlocked": "Débloqué",
+  "Achievements unlocked": "Succès débloqués"
 }

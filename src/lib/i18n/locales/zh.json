@@ -3665,5 +3665,7 @@
   "You have used all your credits": "您的积分已全部用完",
   "Your account is temporarily paused": "您的账户已被暂时暂停",
   "Your account is active again": "您的账户已恢复正常",
-  "Some features on your account are restricted": "您账户的部分功能受到限制"
+  "Some features on your account are restricted": "您账户的部分功能受到限制",
+  "Unlocked": "已解锁",
+  "Achievements unlocked": "已解锁的成就"
 }

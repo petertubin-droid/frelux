@@ -3665,5 +3665,7 @@
   "You have used all your credits": "クレジットをすべて使い切りました",
   "Your account is temporarily paused": "アカウントは一時停止中です",
   "Your account is active again": "アカウントが再び有効になりました",
-  "Some features on your account are restricted": "アカウントの一部の機能が制限されています"
+  "Some features on your account are restricted": "アカウントの一部の機能が制限されています",
+  "Unlocked": "解除済み",
+  "Achievements unlocked": "解除済みの実績"
 }

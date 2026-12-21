@@ -3665,5 +3665,7 @@
   "You have used all your credits": "لقد استخدمت كل رصيدك",
   "Your account is temporarily paused": "حسابك موقوف مؤقتًا",
   "Your account is active again": "حسابك نشط مرة أخرى",
-  "Some features on your account are restricted": "بعض الميزات في حسابك مقيّدة"
+  "Some features on your account are restricted": "بعض الميزات في حسابك مقيّدة",
+  "Unlocked": "مفتوح",
+  "Achievements unlocked": "الإنجازات المفتوحة"
 }

@@ -6,6 +6,34 @@
 
 const STORAGE_KEY = "frelux_achievements";
 const USAGE_KEY = "frelux_usage_stats";
+/** Fired on window whenever stats or unlocked badges are written. */
+export const ACHIEVEMENTS_CHANGED_EVENT = "frelux:achievements-changed";
+
+function notifyChanged(): void {
+  try {
+    window.dispatchEvent(new Event(ACHIEVEMENTS_CHANGED_EVENT));
+  } catch {
+    /* no window (SSR/tests without DOM) */
+  }
+}
+
+/**
+ * Call `onChange` whenever achievements data changes in this tab (e.g. the
+ * layout recording today's visit after the page has already read it) or in
+ * another tab. Returns an unsubscribe function.
+ */
+export function subscribeAchievements(onChange: () => void): () => void {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === null || e.key === STORAGE_KEY || e.key === USAGE_KEY)
+      onChange();
+  };
+  window.addEventListener(ACHIEVEMENTS_CHANGED_EVENT, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(ACHIEVEMENTS_CHANGED_EVENT, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
 
 export interface Achievement {
   id: string;
@@ -118,12 +146,22 @@ function saveStats(stats: UsageStats): void {
   } catch {
     /* ignore */
   }
+  notifyChanged();
 }
 
 function getUnlocked(): UnlockedAchievement[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    // A damaged or hand-edited entry must not break every page load
+    // (trackVisit runs in the layout and maps over this list).
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (a): a is UnlockedAchievement =>
+        !!a &&
+        typeof a === "object" &&
+        typeof (a as { id?: unknown }).id === "string",
+    );
   } catch {
     return [];
   }
@@ -135,6 +173,7 @@ function saveUnlocked(list: UnlockedAchievement[]): void {
   } catch {
     /* ignore */
   }
+  notifyChanged();
 }
 
 /** Track a calculator usage */

@@ -6,6 +6,7 @@ import { Gem } from "lucide-react";
 import {
   ACHIEVEMENTS,
   getAchievements,
+  subscribeAchievements,
   type UnlockedAchievement,
   type UsageStats,
 } from "@/lib/achievements";
@@ -28,13 +29,24 @@ export default function Achievements() {
   });
 
   useEffect(() => {
-    const data = getAchievements();
-    setUnlocked(data.unlocked);
-    setStats(data.stats);
+    const load = () => {
+      const data = getAchievements();
+      setUnlocked(data.unlocked);
+      setStats(data.stats);
+    };
+    load();
+    // The layout records today's visit (and may unlock a streak badge) in an
+    // effect that can run after this one; re-read when that write happens.
+    return subscribeAchievements(load);
   }, []);
 
-  const unlockedIds = new Set(unlocked.map((a) => a.id));
-  const totalUnlocked = unlocked.length;
+  // Only count badges that still exist: a badge retired from ACHIEVEMENTS
+  // may remain in a long-time visitor's saved list.
+  const knownIds = new Set(ACHIEVEMENTS.map((a) => a.id));
+  const unlockedIds = new Set(
+    unlocked.map((a) => a.id).filter((id) => knownIds.has(id)),
+  );
+  const totalUnlocked = unlockedIds.size;
   const totalAchievements = ACHIEVEMENTS.length;
   const progress = Math.round((totalUnlocked / totalAchievements) * 100);
 
@@ -83,7 +95,15 @@ export default function Achievements() {
               {progress}%
             </div>
           </div>
-          <div className="h-3 overflow-hidden rounded-full bg-muted dark:bg-white/5">
+          <div
+            role="progressbar"
+            aria-label={t("Achievements unlocked")}
+            aria-valuemin={0}
+            aria-valuemax={totalAchievements}
+            aria-valuenow={totalUnlocked}
+            aria-valuetext={`${totalUnlocked} / ${totalAchievements}`}
+            className="h-3 overflow-hidden rounded-full bg-muted dark:bg-white/5"
+          >
             <div
               className="h-full w-full origin-left rounded-full bg-gradient-to-r from-primary to-primary-light transition-transform duration-500"
               style={{ transform: `scaleX(${progress / 100})` }}
@@ -125,8 +145,11 @@ export default function Achievements() {
                           : "border-border bg-muted/50 opacity-60 dark:border-white/5 dark:bg-background",
                       )}
                     >
-                      <span className="text-2xl">
+                      <span aria-hidden="true" className="text-2xl">
                         {isUnlocked ? ach.icon : "🔒"}
+                      </span>
+                      <span className="sr-only">
+                        {isUnlocked ? t("Unlocked") : t("Locked")}
                       </span>
                       <div className="min-w-0 flex-1">
                         <p
