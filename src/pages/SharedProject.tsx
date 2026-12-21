@@ -25,13 +25,26 @@ const SHARED_FIELDS = [
   "unit_system",
   "summary",
   "materials",
+  // Most calculators save their figures (including the final cost) here.
+  "result",
 ] as const;
 
 type SharedField = (typeof SHARED_FIELDS)[number];
 
-/** "total cost" becomes "Total cost", so a raw key never reaches the client. */
+/** Friendlier headings for keys whose raw name reads badly to a client. */
+const FIELD_LABELS: Partial<Record<string, string>> = { result: "Estimate" };
+
+/**
+ * "total_cost" and "totalCost" both become "Total cost", so a raw key never
+ * reaches the client.
+ */
 function humaniseLabel(key: string): string {
-  const words = key.replace(/_/g, " ").trim();
+  if (FIELD_LABELS[key]) return FIELD_LABELS[key] as string;
+  const words = key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/_/g, " ")
+    .trim()
+    .toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
