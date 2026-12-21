@@ -36,7 +36,9 @@ export default function AdminPlanPresets() {
     listAllPresets()
       .then(setRows)
       .catch((err: unknown) => {
-        setRows([]);
+        // Keep the table already on screen: a failed refresh after publish or
+        // delete must not claim the library is empty ("No presets yet").
+        setRows((current) => current ?? []);
         setError(err instanceof Error ? err.message : "Could not load presets.");
       });
   }, []);
