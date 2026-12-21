@@ -6,7 +6,7 @@
  * total comes from the stored quotation, not from the page.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Loader2, CheckCircle2, AlertTriangle, Truck } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
@@ -41,7 +41,7 @@ type QuoteRow = MaterialRequestQuote & {
 
 export default function ProcurementRequestDetail() {
   const { id } = useParams<{ id: string }>();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [request, setRequest] = useState<MaterialRequest | null>(null);
   const [items, setItems] = useState<MaterialRequestItem[]>([]);
   const [quotes, setQuotes] = useState<QuoteRow[]>([]);
@@ -52,6 +52,10 @@ export default function ProcurementRequestDetail() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [disputeText, setDisputeText] = useState("");
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // One server action at a time: a second tap before the page re-renders,
+  // or a tap on another quotation while one is being accepted, is ignored.
+  const acting = useRef(false);
 
   useSeo(
     request
@@ -66,12 +70,17 @@ export default function ProcurementRequestDetail() {
   );
 
   const load = useCallback(async () => {
-    if (!id || !user) return;
+    if (!id || !user) {
+      // Signed out (or no id): nothing to read, so stop the spinner.
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const [detail, orderResult] = await Promise.all([
       fetchRequest(id),
       fetchOrders(user.id, "buyer"),
     ]);
+    setLoadError(detail.error ?? orderResult.error ?? null);
     setRequest(detail.request);
     setItems(detail.items);
     setQuotes(detail.quotes as QuoteRow[]);
@@ -82,56 +91,100 @@ export default function ProcurementRequestDetail() {
     if (related[0]) {
       const { events: orderEvents } = await fetchOrderEvents(related[0].id);
       setEvents(orderEvents);
+    } else {
+      setEvents([]);
     }
     setLoading(false);
   }, [id, user]);
 
   useEffect(() => {
+    if (authLoading) return;
     load();
-  }, [load]);
+  }, [load, authLoading]);
 
-  const award = async (quoteId: string) => {
-    if (!id) return;
-    setBusy(quoteId);
+  const run = async (
+    key: string,
+    action: () => Promise<{ error: string | null }>,
+    success: string,
+    after?: () => void,
+  ) => {
+    if (acting.current) return;
+    acting.current = true;
+    setBusy(key);
     setError(null);
-    const { error: awardError } = await awardQuote(id, quoteId);
+    setNotice(null);
+    const { error: actionError } = await action();
+    acting.current = false;
     setBusy(null);
-    if (awardError) setError(awardError);
-    else {
-      setNotice(
-        "Quotation accepted. The order has been created and the other quotations declined.",
-      );
-      load();
+    if (actionError) {
+      setError(actionError);
+      return;
     }
+    setNotice(success);
+    after?.();
+    load();
   };
 
-  const confirm = async (orderId: string) => {
-    setBusy(orderId);
-    const { error: confirmError } = await confirmDelivery(orderId);
-    setBusy(null);
-    if (confirmError) setError(confirmError);
-    else {
-      setNotice("Delivery confirmed.");
-      load();
-    }
+  const award = (quoteId: string) => {
+    if (!id) return;
+    return run(
+      quoteId,
+      () => awardQuote(id, quoteId),
+      "Quotation accepted. The order has been created and the other quotations declined.",
+    );
   };
 
-  const dispute = async (orderId: string) => {
-    setBusy(orderId);
-    const { error: disputeError } = await openDispute(orderId, disputeText);
-    setBusy(null);
-    if (disputeError) setError(disputeError);
-    else {
-      setNotice("Dispute recorded and sent for review.");
-      setDisputeText("");
-      load();
-    }
-  };
+  const confirm = (orderId: string) =>
+    run(orderId, () => confirmDelivery(orderId), "Delivery confirmed.");
 
-  if (loading) {
+  const dispute = (orderId: string) =>
+    run(
+      orderId,
+      () => openDispute(orderId, disputeText.trim()),
+      "Dispute recorded and sent for review.",
+      () => setDisputeText(""),
+    );
+
+  if (authLoading || loading) {
     return (
       <div className="mx-auto flex max-w-4xl items-center gap-2 px-4 py-16 text-sm text-slate-500">
         <Loader2 className="h-4 w-4 animate-spin" /> Loading request…
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16">
+        <h1 className="text-2xl font-semibold text-slate-900">
+          Material request
+        </h1>
+        <p className="mt-2 text-sm text-slate-600">
+          Sign in to see this request and the quotations it has received.
+        </p>
+        <Link to="/login" className="mt-4 inline-block">
+          <Button>Sign in</Button>
+        </Link>
+      </div>
+    );
+  }
+
+  if (!request && loadError) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16">
+        <h1 className="text-2xl font-semibold text-slate-900">
+          The request could not be loaded
+        </h1>
+        <p role="alert" className="mt-2 text-sm text-slate-600">
+          FRELUX could not read this request just now ({loadError}). It has
+          not been changed.
+        </p>
+        <div className="mt-4 flex gap-2">
+          <Button onClick={() => load()}>Try again</Button>
+          <Link to="/procurement">
+            <Button variant="outline">Back to requests</Button>
+          </Link>
+        </div>
       </div>
     );
   }
@@ -152,7 +205,10 @@ export default function ProcurementRequestDetail() {
     );
   }
 
-  const isBuyer = user?.id === request.buyer_id;
+  const isBuyer = user.id === request.buyer_id;
+  // Only a request still collecting quotations can be awarded; a closed,
+  // cancelled or awarded request keeps its quotations for the record.
+  const canAward = isBuyer && ["open", "quoted"].includes(request.status);
   const comparisonNotes = quoteComparisonNote(
     quotes.map((quote) => ({
       supplier_id: quote.supplier_id,
@@ -200,8 +256,25 @@ export default function ProcurementRequestDetail() {
           {notice}
         </p>
       ) : null}
+      {loadError ? (
+        <div
+          role="alert"
+          className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+        >
+          Part of this request could not be loaded, so the materials,
+          quotations or order below may be incomplete. ({loadError})
+          <Button
+            size="sm"
+            variant="outline"
+            className="ml-2"
+            onClick={() => load()}
+          >
+            Try again
+          </Button>
+        </div>
+      ) : null}
       {error ? (
-        <p className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
           {error}
         </p>
       ) : null}
@@ -257,7 +330,7 @@ export default function ProcurementRequestDetail() {
             <Button
               size="sm"
               className="mt-3"
-              disabled={busy === order.id}
+              disabled={busy !== null}
               onClick={() => confirm(order.id)}
             >
               {busy === order.id ? (
@@ -287,6 +360,7 @@ export default function ProcurementRequestDetail() {
                 value={disputeText}
                 onChange={(e) => setDisputeText(e.target.value)}
                 rows={2}
+                aria-label="Describe the problem with this order"
                 placeholder="Something wrong with this order? Describe it and FRELUX will review."
                 className="w-full rounded-md border border-slate-200 p-2 text-xs"
               />
@@ -294,7 +368,7 @@ export default function ProcurementRequestDetail() {
                 size="sm"
                 variant="outline"
                 className="mt-2"
-                disabled={disputeText.trim().length < 10 || busy === order.id}
+                disabled={disputeText.trim().length < 10 || busy !== null}
                 onClick={() => dispute(order.id)}
               >
                 <AlertTriangle className="mr-2 h-4 w-4" /> Record a problem
@@ -339,7 +413,7 @@ export default function ProcurementRequestDetail() {
                       <p className="text-sm font-semibold text-slate-900">
                         {String(supplier.company_name ?? "Supplier")}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <div className="text-xs text-slate-500">
                         <Badge variant="outline" className="mr-2 text-xs">
                           {badge.label}
                         </Badge>
@@ -352,7 +426,7 @@ export default function ProcurementRequestDetail() {
                         {quote.valid_until
                           ? ` · valid to ${quote.valid_until}`
                           : ""}
-                      </p>
+                      </div>
                     </div>
                     <div className="text-right">
                       <p className="text-base font-semibold text-slate-900">
@@ -413,12 +487,13 @@ export default function ProcurementRequestDetail() {
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Accepted
                       </span>
-                    ) : isBuyer &&
-                      request.status !== "awarded" &&
-                      quote.status === "submitted" ? (
+                    ) : canAward && quote.status === "submitted" ? (
                       <Button
                         size="sm"
-                        disabled={busy === quote.id}
+                        disabled={busy !== null}
+                        aria-label={`Accept quotation from ${String(
+                          supplier.company_name ?? "Supplier",
+                        )}`}
                         onClick={() => award(quote.id)}
                       >
                         {busy === quote.id ? (

@@ -5,7 +5,7 @@
  * and quote per line, which is what makes the quotations comparable later.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
@@ -13,8 +13,11 @@ import { Input } from "@/components/ui/shadcn/input";
 import { useAuth } from "@/lib/auth";
 import { useSeo } from "@/lib/seo";
 import { COUNTRY_OPTIONS } from "@/lib/international/countries";
+import { useMarket } from "@/lib/international/market-context";
 import {
   createMaterialRequest,
+  validateRequestDraft,
+  type RequestDraft,
   type RequestDraftItem,
 } from "@/lib/suppliers/procurement";
 import {
@@ -25,32 +28,65 @@ import PageHeader from "@/components/ui/PageHeader";
 
 const COUNTRIES = COUNTRY_OPTIONS.flatMap((group) => group.countries);
 
+/** A material line as typed: numbers stay text until the request is sent. */
+type FormItem = Omit<RequestDraftItem, "quantity" | "targetPrice"> & {
+  quantityText: string;
+  targetPriceText: string;
+};
+
+function blankItem(category: string): FormItem {
+  return {
+    materialCategory: category,
+    materialSlug: null,
+    productName: "",
+    brand: null,
+    specification: null,
+    unit: categoryDefaultUnit(category),
+    quantityText: "1",
+    targetPriceText: "",
+  };
+}
+
+/** Reads a typed number; blank and unreadable text are NaN, never 0. */
+function readNumber(text: string): number {
+  const trimmed = text.replace(/,/g, "").trim();
+  return trimmed === "" ? Number.NaN : Number(trimmed);
+}
+
+function marketOrDefault(code: string | null | undefined): string | null {
+  if (!code) return null;
+  const upper = code.toUpperCase();
+  const alias = upper === "UK" ? "GB" : upper;
+  return COUNTRIES.some((c) => c.code === alias) ? alias : null;
+}
+
 export default function ProcurementNew() {
   const { user, loading: authLoading } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const [marketCode, setMarketCode] = useState("NG");
+  const { marketCode: visitorMarket } = useMarket();
+  const [marketCode, setMarketCode] = useState(
+    () => marketOrDefault(visitorMarket) ?? "NG",
+  );
+  // The visitor's market can settle after the page opens; follow it until
+  // they pick a market themselves.
+  const marketTouched = useRef(false);
+  useEffect(() => {
+    const resolved = marketOrDefault(visitorMarket);
+    if (resolved && !marketTouched.current) setMarketCode(resolved);
+  }, [visitorMarket]);
   const [city, setCity] = useState("");
   const [neighbourhood, setNeighbourhood] = useState("");
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
   const [neededBy, setNeededBy] = useState("");
-  const [items, setItems] = useState<RequestDraftItem[]>([
-    {
-      materialCategory: params.get("category") ?? SUPPLIER_CATEGORIES[0].slug,
-      materialSlug: null,
-      productName: "",
-      brand: null,
-      specification: null,
-      unit: categoryDefaultUnit(
-        params.get("category") ?? SUPPLIER_CATEGORIES[0].slug,
-      ),
-      quantity: 1,
-      targetPrice: null,
-    },
+  const [items, setItems] = useState<FormItem[]>(() => [
+    blankItem(params.get("category") ?? SUPPLIER_CATEGORIES[0].slug),
   ]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [problems, setProblems] = useState<string[]>([]);
+  const submitting = useRef(false);
 
   useSeo({
     title: "Post a material request",
@@ -92,30 +128,50 @@ export default function ProcurementNew() {
     );
   }
 
-  const updateItem = (index: number, patch: Partial<RequestDraftItem>) => {
+  const updateItem = (index: number, patch: Partial<FormItem>) => {
     setItems((prev) =>
       prev.map((item, i) => (i === index ? { ...item, ...patch } : item)),
     );
   };
 
   const submit = async () => {
+    if (submitting.current) return;
+    const country = COUNTRIES.find((c) => c.code === marketCode);
+    const draftItems: RequestDraftItem[] = items.map(
+      ({ quantityText, targetPriceText, ...item }) => ({
+        ...item,
+        quantity: readNumber(quantityText),
+        targetPrice:
+          targetPriceText.trim() === "" ? null : readNumber(targetPriceText),
+      }),
+    );
+    const draft: RequestDraft = {
+      marketCode,
+      currency: country?.currency ?? "NGN",
+      city: city.trim() || null,
+      neighbourhood: neighbourhood.trim() || null,
+      title,
+      notes: notes || null,
+      neededBy: neededBy || null,
+      visibility: "public",
+      items: draftItems,
+    };
+    // Every problem is named at once, so the buyer can fix them in one pass.
+    const found = validateRequestDraft(draft);
+    if (found.length > 0) {
+      setProblems(found);
+      setError(null);
+      return;
+    }
+    submitting.current = true;
+    setProblems([]);
     setSaving(true);
     setError(null);
-    const country = COUNTRIES.find((c) => c.code === marketCode);
     const { request, error: createError } = await createMaterialRequest(
       user.id,
-      {
-        marketCode,
-        currency: country?.currency ?? "NGN",
-        city: city || null,
-        neighbourhood: neighbourhood || null,
-        title,
-        notes: notes || null,
-        neededBy: neededBy || null,
-        visibility: "public",
-        items,
-      },
+      draft,
     );
+    submitting.current = false;
     setSaving(false);
     if (createError || !request) {
       setError(createError ?? "The request could not be created.");
@@ -142,14 +198,19 @@ export default function ProcurementNew() {
       <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:py-12">
         <section className="mt-5 space-y-2 text-sm">
           <Input
+            aria-label="Request title"
             placeholder="What do you need? e.g. Blockwork materials for a duplex"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
           <div className="flex flex-wrap gap-2">
             <select
+              aria-label="Market"
               value={marketCode}
-              onChange={(e) => setMarketCode(e.target.value)}
+              onChange={(e) => {
+                marketTouched.current = true;
+                setMarketCode(e.target.value);
+              }}
               className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm"
             >
               {COUNTRIES.map((country) => (
@@ -160,12 +221,14 @@ export default function ProcurementNew() {
             </select>
             <Input
               className="w-40"
+              aria-label="City"
               placeholder="City"
               value={city}
               onChange={(e) => setCity(e.target.value)}
             />
             <Input
               className="w-48"
+              aria-label="Neighbourhood / site area"
               placeholder="Neighbourhood / site area"
               value={neighbourhood}
               onChange={(e) => setNeighbourhood(e.target.value)}
@@ -182,6 +245,7 @@ export default function ProcurementNew() {
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
+            aria-label="Notes for suppliers"
             placeholder="Access notes, delivery instructions, quality requirements"
             className="w-full rounded-md border border-slate-200 p-3 text-sm"
           />
@@ -197,6 +261,7 @@ export default function ProcurementNew() {
               >
                 <div className="flex flex-wrap gap-2">
                   <select
+                    aria-label={`Line ${index + 1} category`}
                     value={item.materialCategory}
                     onChange={(e) =>
                       updateItem(index, {
@@ -214,6 +279,7 @@ export default function ProcurementNew() {
                   </select>
                   <Input
                     className="min-w-0 flex-1"
+                    aria-label={`Line ${index + 1} product`}
                     placeholder="Product, e.g. Dangote 42.5R cement"
                     value={item.productName}
                     onChange={(e) =>
@@ -222,6 +288,7 @@ export default function ProcurementNew() {
                   />
                   <Input
                     className="w-32"
+                    aria-label={`Line ${index + 1} specification`}
                     placeholder="Specification"
                     value={item.specification ?? ""}
                     onChange={(e) =>
@@ -235,14 +302,15 @@ export default function ProcurementNew() {
                   <Input
                     className="w-24"
                     inputMode="decimal"
-                    value={item.quantity}
+                    value={item.quantityText}
                     onChange={(e) =>
-                      updateItem(index, { quantity: Number(e.target.value) })
+                      updateItem(index, { quantityText: e.target.value })
                     }
-                    aria-label="Quantity"
+                    aria-label={`Line ${index + 1} quantity`}
                   />
                   <Input
                     className="w-24"
+                    aria-label={`Line ${index + 1} unit`}
                     placeholder="Unit"
                     value={item.unit}
                     onChange={(e) =>
@@ -251,15 +319,12 @@ export default function ProcurementNew() {
                   />
                   <Input
                     className="w-32"
+                    aria-label={`Line ${index + 1} target price (optional)`}
                     placeholder="Target price (optional)"
                     inputMode="decimal"
-                    value={item.targetPrice ?? ""}
+                    value={item.targetPriceText}
                     onChange={(e) =>
-                      updateItem(index, {
-                        targetPrice: e.target.value
-                          ? Number(e.target.value)
-                          : null,
-                      })
+                      updateItem(index, { targetPriceText: e.target.value })
                     }
                   />
                   {items.length > 1 ? (
@@ -269,6 +334,11 @@ export default function ProcurementNew() {
                         setItems((prev) => prev.filter((_, i) => i !== index))
                       }
                       className="ml-auto inline-flex items-center gap-1 text-xs text-red-600 hover:underline"
+                      aria-label={`Remove line ${index + 1}${
+                        item.productName.trim()
+                          ? ` (${item.productName.trim()})`
+                          : ""
+                      }`}
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Remove
                     </button>
@@ -284,16 +354,7 @@ export default function ProcurementNew() {
             onClick={() =>
               setItems((prev) => [
                 ...prev,
-                {
-                  materialCategory: SUPPLIER_CATEGORIES[0].slug,
-                  materialSlug: null,
-                  productName: "",
-                  brand: null,
-                  specification: null,
-                  unit: categoryDefaultUnit(SUPPLIER_CATEGORIES[0].slug),
-                  quantity: 1,
-                  targetPrice: null,
-                },
+                blankItem(SUPPLIER_CATEGORIES[0].slug),
               ])
             }
           >
@@ -301,8 +362,21 @@ export default function ProcurementNew() {
           </Button>
         </section>
 
+        {problems.length > 0 ? (
+          <div
+            role="alert"
+            className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+          >
+            <p className="font-medium">Fix these before publishing:</p>
+            <ul className="mt-1 list-disc pl-5">
+              {problems.map((problem) => (
+                <li key={problem}>{problem}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {error ? (
-          <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
             {error}
           </p>
         ) : null}

@@ -2,7 +2,7 @@
  * Buyer: material requests list and order tracking.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Loader2,
@@ -34,6 +34,8 @@ export default function ProcurementHome() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const confirming = useRef(false);
 
   useSeo({
     title: "Material requests and order tracking",
@@ -50,18 +52,31 @@ export default function ProcurementHome() {
     ]);
     setRequests(requestResult.requests);
     setOrders(orderResult.orders);
+    // A failed read is not an empty list: say so instead of "No requests yet".
+    setLoadError(requestResult.error ?? orderResult.error ?? null);
     setLoading(false);
   }, []);
 
   useEffect(() => {
     if (user) load(user.id);
-    else setLoading(false);
+    else {
+      setRequests([]);
+      setOrders([]);
+      setLoadError(null);
+      setLoading(false);
+    }
   }, [user, load]);
 
   const confirm = async (orderId: string) => {
+    // One confirmation per tap, even when the button is pressed twice
+    // before the page re-renders.
+    if (confirming.current) return;
+    confirming.current = true;
     setBusy(orderId);
     setError(null);
+    setNotice(null);
     const { error: confirmError } = await confirmDelivery(orderId);
+    confirming.current = false;
     setBusy(null);
     if (confirmError) setError(confirmError);
     else {
@@ -128,11 +143,31 @@ export default function ProcurementHome() {
           </p>
         ) : null}
 
+        {loadError ? (
+          <div
+            role="alert"
+            className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+          >
+            <p>
+              Your requests and orders could not be loaded, so this list may
+              be incomplete. ({loadError})
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2"
+              onClick={() => user && load(user.id)}
+            >
+              Try again
+            </Button>
+          </div>
+        ) : null}
+
         <section className="mt-6">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
             <ClipboardList className="h-4 w-4" /> Your requests
           </h2>
-          {requests.length === 0 ? (
+          {requests.length === 0 && !loadError ? (
             <p className="mt-2 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
               No requests yet. Post one and it becomes visible to suppliers in
               that market, who can send quotations.
@@ -177,7 +212,7 @@ export default function ProcurementHome() {
           <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
             <Truck className="h-4 w-4" /> Orders
           </h2>
-          {orders.length === 0 ? (
+          {orders.length === 0 && !loadError ? (
             <p className="mt-2 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
               No orders yet. Awarding a quotation creates the order here, with
               its delivery record.
@@ -213,7 +248,7 @@ export default function ProcurementHome() {
                       {["dispatched", "delivered"].includes(order.status) ? (
                         <Button
                           size="sm"
-                          disabled={busy === order.id}
+                          disabled={busy !== null}
                           onClick={() => confirm(order.id)}
                         >
                           {busy === order.id ? (

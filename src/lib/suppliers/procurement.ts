@@ -49,7 +49,15 @@ export function requestReference(now = new Date()): string {
 }
 
 /** Validates a draft before it is written. Returns human-readable problems. */
-export function validateRequestDraft(draft: RequestDraft): string[] {
+function localIsoDate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function validateRequestDraft(
+  draft: RequestDraft,
+  today: Date = new Date(),
+): string[] {
   const problems: string[] = [];
   if (!draft.title.trim()) problems.push("Give the request a title.");
   if (!draft.marketCode) problems.push("Choose a market.");
@@ -62,7 +70,18 @@ export function validateRequestDraft(draft: RequestDraft): string[] {
     if (!Number.isFinite(item.quantity) || item.quantity <= 0) {
       problems.push(`Line ${index + 1}: quantity must be greater than zero.`);
     }
+    if (
+      item.targetPrice !== null &&
+      (!Number.isFinite(item.targetPrice) || item.targetPrice < 0)
+    ) {
+      problems.push(
+        `Line ${index + 1}: the target price must be a number of 0 or more, or left blank.`,
+      );
+    }
   });
+  if (draft.neededBy && draft.neededBy < localIsoDate(today)) {
+    problems.push("The needed-by date is in the past.");
+  }
   return problems;
 }
 
@@ -138,8 +157,11 @@ export async function fetchMyRequests(buyerId: string) {
 }
 
 export async function fetchRequest(id: string) {
-  const [{ data: request, error }, { data: items }, { data: quotes }] =
-    await Promise.all([
+  const [
+    { data: request, error },
+    { data: items, error: itemsError },
+    { data: quotes, error: quotesError },
+  ] = await Promise.all([
       supabase.from("material_requests").select("*").eq("id", id).maybeSingle(),
       supabase
         .from("material_request_items")
@@ -160,7 +182,9 @@ export async function fetchRequest(id: string) {
     quotes: (quotes ?? []) as (MaterialRequestQuote & {
       supplier_profiles: Record<string, unknown> | null;
     })[],
-    error: error?.message ?? null,
+    // A request shown without its lines or its quotations would look
+    // complete when it is not, so any failed read is reported.
+    error: error?.message ?? itemsError?.message ?? quotesError?.message ?? null,
   };
 }
 
