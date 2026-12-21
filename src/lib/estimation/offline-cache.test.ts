@@ -187,3 +187,15 @@ describe("cachedConfigFetch", () => {
     expect(r.data).toEqual(liveData);
   });
 });
+
+// Regression: the offline cache keys in queries.ts were written as
+// `calc_rules{(':' + calculatorType if calculatorType else '')}` (Python
+// syntax inside a JS template), so every calculator type shared ONE key.
+// Offline, a calculator could be handed another calculator's rules.
+describe("offline cache keys are distinct per query variant", () => {
+  it("queries.ts has no Python-style conditional cache keys", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/lib/estimation/queries.ts", "utf8");
+    expect(src).not.toMatch(/ if [\w.]+ else ''\)\}/);
+  });
+});

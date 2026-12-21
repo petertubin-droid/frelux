@@ -94,7 +94,7 @@ export async function deleteEstimationUnit(id: string) {
 
 export async function fetchEstimationProducts(activeOnly: boolean = false) {
   return cachedConfigFetch(
-    `estimation_products{(':active' if activeOnly else '')}`,
+    `estimation_products${activeOnly ? ':active' : ''}`,
     async () => {
       let query = supabase.from("estimation_products").select("*");
       if (activeOnly) {
@@ -199,7 +199,7 @@ export async function deleteProductQualityLevel(id: string) {
 
 export async function fetchEstimationMaterials(activeOnly: boolean = false) {
   return cachedConfigFetch(
-    `estimation_materials{(':active' if activeOnly else '')}`,
+    `estimation_materials${activeOnly ? ':active' : ''}`,
     async () => {
       let query = supabase.from("estimation_materials").select("*");
       if (activeOnly) {
@@ -699,7 +699,7 @@ export async function fetchAllPrices(
 
 export async function fetchCalcRules(calculatorType?: string) {
   return cachedConfigFetch(
-    `calc_rules{(':' + calculatorType if calculatorType else '')}`,
+    `calc_rules${calculatorType ? `:${calculatorType}` : ''}`,
     async () => {
       let query = supabase.from("estimation_calc_rules").select("*");
       if (calculatorType) {
@@ -1336,7 +1336,7 @@ export async function fetchRegionalCostIndices(
   opts: { activeOnly?: boolean } = {},
 ) {
   return cachedConfigFetch(
-    `regional_cost_indices{(':active' if opts.activeOnly else '')}`,
+    `regional_cost_indices${opts.activeOnly ? ':active' : ''}`,
     async () => {
       let query = supabase
         .from("regional_cost_indices")
@@ -1388,7 +1388,7 @@ export async function deleteRegionalCostIndex(id: string) {
 
 export async function fetchCarbonFactors(opts: { activeOnly?: boolean } = {}) {
   return cachedConfigFetch(
-    `carbon_factors{(':active' if opts.activeOnly else '')}`,
+    `carbon_factors${opts.activeOnly ? ':active' : ''}`,
     async () => {
       let query = supabase
         .from("carbon_factors")
@@ -1436,7 +1436,7 @@ export async function fetchCashFlowTemplates(
   opts: { activeOnly?: boolean } = {},
 ) {
   return cachedConfigFetch(
-    `cash_flow_templates{(':active' if opts.activeOnly else '')}`,
+    `cash_flow_templates${opts.activeOnly ? ':active' : ''}`,
     async () => {
       let query = supabase
         .from("cash_flow_templates")
@@ -1485,7 +1485,7 @@ export async function deleteCashFlowTemplate(id: string) {
 
 export async function fetchLabourRates(opts: { activeOnly?: boolean } = {}) {
   return cachedConfigFetch(
-    `labour_rates{(':active' if opts.activeOnly else '')}`,
+    `labour_rates${opts.activeOnly ? ':active' : ''}`,
     async () => {
       let query = supabase
         .from("labour_rates")
@@ -1528,7 +1528,7 @@ export async function deleteLabourRate(id: string) {
 
 export async function fetchMarginPresets(opts: { activeOnly?: boolean } = {}) {
   return cachedConfigFetch(
-    `margin_presets{(':active' if opts.activeOnly else '')}`,
+    `margin_presets${opts.activeOnly ? ':active' : ''}`,
     async () => {
       let query = supabase
         .from("margin_presets")
@@ -1574,7 +1574,7 @@ export async function deleteMarginPreset(id: string) {
 
 export async function fetchDefects(opts: { activeOnly?: boolean } = {}) {
   return cachedConfigFetch(
-    `defects{(':active' if opts.activeOnly else '')}`,
+    `defects${opts.activeOnly ? ':active' : ''}`,
     async () => {
       let query = supabase
         .from("defects")
@@ -1699,7 +1699,7 @@ export async function createWarrantyRecord(data: Partial<WarrantyRecord>) {
 
 export async function fetchThermalFinishFactors(activeOnly = false) {
   return cachedConfigFetch(
-    `thermal_finish_factors{(':active' if activeOnly else '')}`,
+    `thermal_finish_factors${activeOnly ? ':active' : ''}`,
     async () => {
       let query = supabase
         .from("thermal_finish_factors")
@@ -1746,7 +1746,7 @@ export async function deleteThermalFinishFactor(id: string) {
 
 export async function fetchMaterialReuseFactors(activeOnly = false) {
   return cachedConfigFetch(
-    `material_reuse_factors{(':active' if activeOnly else '')}`,
+    `material_reuse_factors${activeOnly ? ':active' : ''}`,
     async () => {
       let query = supabase
         .from("material_reuse_factors")
@@ -1792,7 +1792,7 @@ export async function deleteMaterialReuseFactor(id: string) {
 
 export async function fetchContractorCreditProfiles(activeOnly = false) {
   return cachedConfigFetch(
-    `contractor_credit_profiles{(':active' if activeOnly else '')}`,
+    `contractor_credit_profiles${activeOnly ? ':active' : ''}`,
     async () => {
       let query = supabase
         .from("contractor_credit_profiles")
@@ -1840,7 +1840,7 @@ export async function deleteContractorCreditProfile(id: string) {
 
 export async function fetchSolarPanelModels(activeOnly = false) {
   return cachedConfigFetch(
-    `solar_panel_models{(':active' if activeOnly else '')}`,
+    `solar_panel_models${activeOnly ? ':active' : ''}`,
     async () => {
       let query = supabase
         .from("solar_panel_models")
@@ -1880,7 +1880,7 @@ export async function deleteSolarPanelModel(id: string) {
 
 export async function fetchSolarComponentPrices(activeOnly = false) {
   return cachedConfigFetch(
-    `solar_component_prices{(':active' if activeOnly else '')}`,
+    `solar_component_prices${activeOnly ? ':active' : ''}`,
     async () => {
       let query = supabase
         .from("solar_component_prices")
@@ -1951,7 +1951,7 @@ export interface ConversationalParseLogRow {
 
 export async function fetchConversationalPacks(activeOnly = false) {
   return cachedConfigFetch(
-    `conversational_language_packs{(':active' if activeOnly else '')}`,
+    `conversational_language_packs${activeOnly ? ':active' : ''}`,
     async () => {
       let query = supabase
         .from("conversational_language_packs")
