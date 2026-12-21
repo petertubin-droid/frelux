@@ -118,7 +118,7 @@ describe("Admin analytics", () => {
     expect(s.since[0]).toBe("2026-12-14T12:00:00.000Z");
     fireEvent.click(screen.getByRole("button", { name: "28 days" }));
     await screen.findByText("1,600");
-    expect(s.since.at(-1)).toBe("2026-11-23T12:00:00.000Z");
+    expect(s.since[s.since.length - 1]).toBe("2026-11-23T12:00:00.000Z");
     expect(screen.getByRole("button", { name: "28 days" })).toHaveAttribute("aria-pressed", "true");
   });
 
