@@ -302,7 +302,7 @@ export async function fetchInquiriesForSeller(
     .select(
       `
       *,
-      product:marketplace_products!inner(id, title, price, images, status),
+      product:marketplace_products!inner(id, title, price, currency, images, status),
       buyer:profiles(id, full_name, avatar_url)
     `,
       { count: "exact" },

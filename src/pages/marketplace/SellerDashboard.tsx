@@ -84,6 +84,16 @@ export default function SellerDashboard() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  // A failed read must not look like a new seller with nothing listed and no
+  // enquiries: each part of the page says what it could not load.
+  const [profileError, setProfileError] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saveNotice, setSaveNotice] = useState("");
+  const [productsError, setProductsError] = useState(false);
+  const [inquiriesError, setInquiriesError] = useState(false);
+  const [inquiryError, setInquiryError] = useState("");
+  const [productsReload, setProductsReload] = useState(0);
+  const [inquiriesReload, setInquiriesReload] = useState(0);
 
   const [sellerType, setSellerType] = useState<SellerType>("individual");
   const [businessName, setBusinessName] = useState("");
@@ -91,6 +101,16 @@ export default function SellerDashboard() {
   const [businessAddress, setBusinessAddress] = useState("");
   const [deliveryAvailable, setDeliveryAvailable] = useState(false);
   const [pickupAvailable, setPickupAvailable] = useState(true);
+
+  // The form shows the saved profile; Cancel puts it back.
+  const fillForm = useCallback((p: DbMarketplaceSellerProfile | null) => {
+    setSellerType(p?.seller_type ?? "individual");
+    setBusinessName(p?.business_name || "");
+    setBusinessPhone(p?.business_phone || "");
+    setBusinessAddress(p?.business_address || "");
+    setDeliveryAvailable(p?.default_delivery_available ?? false);
+    setPickupAvailable(p?.default_pickup_available ?? true);
+  }, []);
 
   const loadProfile = useCallback(async () => {
     const {
@@ -109,15 +129,7 @@ export default function SellerDashboard() {
     if (error) throw error;
     setProfile(data as unknown as DbMarketplaceSellerProfile | null);
 
-    if (data) {
-      const p = data as unknown as DbMarketplaceSellerProfile;
-      setSellerType(p.seller_type);
-      setBusinessName(p.business_name || "");
-      setBusinessPhone(p.business_phone || "");
-      setBusinessAddress(p.business_address || "");
-      setDeliveryAvailable(p.default_delivery_available);
-      setPickupAvailable(p.default_pickup_available);
-    }
+    fillForm(data as unknown as DbMarketplaceSellerProfile | null);
 
     // Products are paged by their own effect below; a 50-row cap here quietly
     // hid every listing a busy seller added after the fiftieth.
@@ -128,12 +140,13 @@ export default function SellerDashboard() {
     // A failure here must not take the rest of the dashboard down.
     // The inbox is paged by its own effect; a single unpaged read grew with
     // every enquiry a seller ever received.
-  }, [navigate]);
+  }, [navigate, fillForm]);
 
   useEffect(() => {
     if (!sellerId) return;
     let alive = true;
     setInquiriesLoading(true);
+    setInquiriesError(false);
     fetchInquiriesForSeller(sellerId, {
       limit: PAGE_SIZE,
       offset: inquiryPage * PAGE_SIZE,
@@ -144,7 +157,9 @@ export default function SellerDashboard() {
         setInquiryTotal(total);
       })
       .catch(() => {
-        if (alive) setInquiries([]);
+        if (!alive) return;
+        setInquiries([]);
+        setInquiriesError(true);
       })
       .finally(() => {
         if (alive) setInquiriesLoading(false);
@@ -164,12 +179,13 @@ export default function SellerDashboard() {
     return () => {
       alive = false;
     };
-  }, [sellerId, inquiryPage]);
+  }, [sellerId, inquiryPage, inquiriesReload]);
 
   useEffect(() => {
     if (!sellerId) return;
     let alive = true;
     setProductsLoading(true);
+    setProductsError(false);
     fetchMyProducts(sellerId, {
       limit: PAGE_SIZE,
       offset: productPage * PAGE_SIZE,
@@ -180,7 +196,9 @@ export default function SellerDashboard() {
         setProductTotal(total);
       })
       .catch(() => {
-        if (alive) setProducts([]);
+        if (!alive) return;
+        setProducts([]);
+        setProductsError(true);
       })
       .finally(() => {
         if (alive) setProductsLoading(false);
@@ -196,13 +214,16 @@ export default function SellerDashboard() {
     return () => {
       alive = false;
     };
-  }, [sellerId, productPage]);
+  }, [sellerId, productPage, productsReload]);
 
   async function handleInquiryStatus(
     inquiryId: string,
     status: "responded" | "closed",
   ) {
     setInquiryBusyId(inquiryId);
+    setInquiryError("");
+    const wasPending =
+      inquiries.find((item) => item.id === inquiryId)?.status === "pending";
     try {
       await updateInquiryStatus(inquiryId, status);
       setInquiries((current) =>
@@ -210,39 +231,57 @@ export default function SellerDashboard() {
           item.id === inquiryId ? { ...item, status } : item,
         ),
       );
+      // The "New Inquiries" card counts pending enquiries: one answered or
+      // closed is no longer new.
+      if (wasPending) setPendingInquiries((n) => Math.max(0, n - 1));
     } catch {
-      /* leave the row as it was */
+      // The row stays as it was, and the seller is told why.
+      setInquiryError(
+        status === "closed"
+          ? "Could not close the enquiry. Try again."
+          : "Could not mark the enquiry as answered. Try again.",
+      );
     } finally {
       setInquiryBusyId(null);
     }
   }
 
-  useEffect(() => {
+  const runProfileLoad = useCallback(() => {
+    setLoading(true);
+    setProfileError(false);
     loadProfile()
-      .catch(() => {})
+      .catch(() => setProfileError(true))
       .finally(() => setLoading(false));
   }, [loadProfile]);
 
+  useEffect(() => {
+    runProfileLoad();
+  }, [runProfileLoad]);
+
   async function handleSaveProfile() {
     setSaving(true);
+    setSaveError("");
+    setSaveNotice("");
     try {
       const {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data: existing } = await supabase
+      const { data: existing, error: readError } = await supabase
         .from("marketplace_seller_profiles")
         .select("id")
         .eq("user_id", user.id)
         .maybeSingle();
+      // Without knowing whether a profile exists, an insert could duplicate it.
+      if (readError) throw readError;
 
       const payload = {
         user_id: user.id,
         seller_type: sellerType,
-        business_name: businessName || null,
-        business_phone: businessPhone || null,
-        business_address: businessAddress || null,
+        business_name: businessName.trim() || null,
+        business_phone: businessPhone.trim() || null,
+        business_address: businessAddress.trim() || null,
         default_delivery_available: deliveryAvailable,
         default_pickup_available: pickupAvailable,
       };
@@ -260,12 +299,20 @@ export default function SellerDashboard() {
         if (error) throw error;
       }
       setEditing(false);
-      loadProfile();
+      setSaveNotice("Profile saved.");
+      await loadProfile().catch(() => setProfileError(true));
     } catch {
-      /* ignore */
+      // The editor stays open with everything the seller typed.
+      setSaveError("Could not save your profile. Check your connection and try again.");
     } finally {
       setSaving(false);
     }
+  }
+
+  function cancelEditing() {
+    fillForm(profile);
+    setSaveError("");
+    setEditing(false);
   }
 
   if (loading) {
@@ -276,6 +323,19 @@ export default function SellerDashboard() {
           className="h-6 w-6 animate-spin text-brand-purple"
         />
       </div>
+    );
+  }
+
+  if (profileError && !profile) {
+    return (
+      <Container className="max-w-5xl py-16 text-center">
+        <p role="alert" className="text-sm text-muted-foreground">
+          We could not load your seller profile.
+        </p>
+        <AdminButton variant="primary" onClick={runProfileLoad}>
+          Try again
+        </AdminButton>
+      </Container>
     );
   }
 
@@ -319,9 +379,9 @@ export default function SellerDashboard() {
             icon={null}
             label="Rating"
             value={
-              profile
-                ? `${profile.rating_avg.toFixed(1)} (${profile.rating_count})`
-                : ""
+              profile && profile.rating_count > 0
+                ? `${Number(profile.rating_avg ?? 0).toFixed(1)} (${profile.rating_count})`
+                : "No ratings yet"
             }
           />
           <StatCard
@@ -365,7 +425,10 @@ export default function SellerDashboard() {
             {!editing && (
               <Button
                 variant="ghost"
-                onClick={() => setEditing(true)}
+                onClick={() => {
+                  setSaveNotice("");
+                  setEditing(true);
+                }}
                 className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-muted-foreground dark:border-white/10 dark:text-muted-foreground"
               >
                 <Edit aria-hidden="true" className="h-4 w-4" /> {t("Edit")}
@@ -404,6 +467,7 @@ export default function SellerDashboard() {
                     {t("Seller Type")}
                   </label>
                   <AdminSelect
+                    aria-label={t("Seller Type")}
                     value={sellerType}
                     onChange={(e) =>
                       setSellerType(e.target.value as SellerType)
@@ -422,6 +486,7 @@ export default function SellerDashboard() {
                     {t("Business Name")}
                   </label>
                   <AdminInput
+                    aria-label={t("Business Name")}
                     type="text"
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
@@ -434,6 +499,7 @@ export default function SellerDashboard() {
                     {t("Business Phone")}
                   </label>
                   <AdminInput
+                    aria-label={t("Business Phone")}
                     type="text"
                     value={businessPhone}
                     onChange={(e) => setBusinessPhone(e.target.value)}
@@ -446,6 +512,7 @@ export default function SellerDashboard() {
                     {t("Business Address")}
                   </label>
                   <AdminInput
+                    aria-label={t("Business Address")}
                     type="text"
                     value={businessAddress}
                     onChange={(e) => setBusinessAddress(e.target.value)}
@@ -457,7 +524,7 @@ export default function SellerDashboard() {
               <div className="flex items-center gap-4">
                 <label className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground/80">
                   <input
-                    aria-label={t("Business Address")}
+                    aria-label="Delivery available"
                     type="checkbox"
                     checked={deliveryAvailable}
                     onChange={(e) => setDeliveryAvailable(e.target.checked)}
@@ -475,6 +542,11 @@ export default function SellerDashboard() {
                   Pickup available
                 </label>
               </div>
+              {saveError && (
+                <p role="alert" className="text-sm text-red-600">
+                  {saveError}
+                </p>
+              )}
               <div className="flex gap-2">
                 <AdminButton
                   variant="primary"
@@ -491,14 +563,17 @@ export default function SellerDashboard() {
                   )}{" "}
                   Save Profile
                 </AdminButton>
-                <AdminButton
-                  variant="secondary"
-                  onClick={() => setEditing(false)}
-                >
+                <AdminButton variant="secondary" onClick={cancelEditing}>
                   {t("Cancel")}
                 </AdminButton>
               </div>
             </div>
+          )}
+
+          {saveNotice && !editing && (
+            <p role="status" className="mt-3 text-sm text-emerald-700">
+              {saveNotice}
+            </p>
           )}
 
           {profile?.verification_status === "unverified" && (
@@ -520,7 +595,23 @@ export default function SellerDashboard() {
               {inquiryTotal} {inquiryTotal === 1 ? "enquiry" : "enquiries"}
             </span>
           </div>
-          {inquiries.length === 0 ? (
+          {inquiryError && (
+            <p role="alert" className="border-b border-border px-4 py-2 text-sm text-red-600">
+              {inquiryError}
+            </p>
+          )}
+          {inquiriesError ? (
+            <div className="py-10 text-center text-sm text-muted-foreground">
+              <p role="alert">We could not load your buyer enquiries.</p>
+              <Button
+                variant="ghost"
+                onClick={() => setInquiriesReload((n) => n + 1)}
+                className="mt-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
+              >
+                Try again
+              </Button>
+            </div>
+          ) : inquiries.length === 0 ? (
             <div className="py-10 text-center text-sm text-muted-foreground">
               <Mail
                 aria-hidden="true"
@@ -552,10 +643,12 @@ export default function SellerDashboard() {
                         {inquiry.offered_price != null && (
                           <span className="font-semibold text-brand-purple">
                             {t("Offer")}:{" "}
-                            {formatByCode(
-                              inquiry.offered_price,
-                              inquiry.product?.currency ?? "NGN",
-                            )}
+                            {inquiry.product?.currency
+                              ? formatByCode(
+                                  inquiry.offered_price,
+                                  inquiry.product.currency,
+                                )
+                              : inquiry.offered_price.toLocaleString()}
                           </span>
                         )}
                         {inquiry.contact_phone && (
@@ -647,7 +740,18 @@ export default function SellerDashboard() {
               {t("Your Products")}
             </h2>
           </div>
-          {products.length === 0 ? (
+          {productsError ? (
+            <div className="py-12 text-center text-sm text-muted-foreground">
+              <p role="alert">We could not load your products.</p>
+              <Button
+                variant="ghost"
+                onClick={() => setProductsReload((n) => n + 1)}
+                className="mt-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
+              >
+                Try again
+              </Button>
+            </div>
+          ) : products.length === 0 ? (
             <div className="py-12 text-center">
               <Package
                 aria-hidden="true"
@@ -702,18 +806,21 @@ export default function SellerDashboard() {
                       <p className="text-xs text-muted-foreground">
                         {PRODUCT_STATUS_LABELS[
                           prod.status as keyof typeof PRODUCT_STATUS_LABELS
-                        ] || (prod.status as string)}
+                        ] || (prod.status as string)}{" "}
                         ·{" "}
                         {new Date(
                           prod.created_at as string,
                         ).toLocaleDateString()}
                       </p>
                     </div>
+                    {/* A shop has no single price: it is not "₦0". */}
                     <p className="text-sm font-semibold text-brand-purple">
-                      {formatByCode(
-                        Number(prod.price),
-                        prod.currency as string,
-                      )}
+                      {prod.listing_kind === "shop" || prod.price == null
+                        ? "Shop"
+                        : formatByCode(
+                            Number(prod.price),
+                            prod.currency as string,
+                          )}
                     </p>
                   </Link>
                 );
