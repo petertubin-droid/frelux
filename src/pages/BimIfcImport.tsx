@@ -7,7 +7,7 @@
  * when the file itself declares them; nothing is invented.
  */
 
-import { Suspense, lazy, useCallback, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useMemo, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import Container from "@/components/ui/Container";
 import ToolShell from "@/components/tools/ToolShell";
@@ -32,8 +32,11 @@ import {
 import {
   buildEstimateLines,
   elementIdsForLine,
+  formatBoqQuantity as formatQty,
   groupLinesByCategory,
   linesForElement,
+  subtotalByUnit,
+  boqUnitLabel as unitLabel,
   type BiLinkIndex,
   type EstimateCategory,
   type EstimateLine,
@@ -65,24 +68,33 @@ export default function BimIfcImport() {
   const [selectedGlobalId, setSelectedGlobalId] = useState<string | null>(null);
   const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
   const [modelNote, setModelNote] = useState<string | null>(null);
+  // Each pick gets a number; only the latest pick may write results, so a
+  // slow first file cannot overwrite the file chosen after it.
+  const pickSeq = useRef(0);
 
   const onFile = async (file: File | null) => {
+    const seq = ++pickSeq.current;
+    const current = () => seq === pickSeq.current;
     setFileError(null);
     setResult(null);
     setFileName(null);
     setValidation(null);
-    if (!file) return;
-    if (!/\.ifc$/i.test(file.name) && !/\.ifczip$/i.test(file.name)) {
-      setFileError(
-        "Only .ifc and .ifczip files are supported. Their contents are never guessed at.",
-      );
-      return;
-    }
     setModel(null);
     setLinkIndex(null);
     setSelectedGlobalId(null);
     setSelectedLineId(null);
     setModelNote(null);
+    if (!file) {
+      setBusy(false);
+      return;
+    }
+    if (!/\.ifc$/i.test(file.name) && !/\.ifczip$/i.test(file.name)) {
+      setBusy(false);
+      setFileError(
+        "Only .ifc and .ifczip files are supported. Their contents are never guessed at.",
+      );
+      return;
+    }
     setBusy(true);
     let ifcBytes: Uint8Array | null = null;
     try {
@@ -91,6 +103,7 @@ export default function BimIfcImport() {
       if (/\.ifczip$/i.test(file.name)) {
         const bytes = new Uint8Array(await file.arrayBuffer());
         const zr = readIfcZipFile(bytes);
+        if (!current()) return;
         if (!zr.ok) {
           setFileError(zr.errors.join(" "));
           return;
@@ -102,6 +115,7 @@ export default function BimIfcImport() {
         ifcText = await file.text();
         displayName = file.name;
       }
+      if (!current()) return;
 
       const report = validateIfcFile({
         file_text: ifcText,
@@ -126,9 +140,15 @@ export default function BimIfcImport() {
       if (ifcBytes) {
         try {
           const parsed = await parseIfcModel(ifcBytes);
+          if (!current()) return;
           setModel(parsed);
-          setLinkIndex(buildEstimateLines(parsed.elements));
+          setLinkIndex(
+            buildEstimateLines(parsed.elements, {
+              unitFactors: parsed.unitFactors,
+            }),
+          );
         } catch {
+          if (!current()) return;
           setModelNote(
             "The 3D model could not be generated for this file (the deterministic text takeoff above is unaffected).",
           );
@@ -139,11 +159,12 @@ export default function BimIfcImport() {
         );
       }
     } catch {
+      if (!current()) return;
       setFileError(
         "The file could not be read. It may be corrupted: nothing is estimated on its behalf.",
       );
     } finally {
-      setBusy(false);
+      if (current()) setBusy(false);
     }
   };
 
@@ -158,7 +179,13 @@ export default function BimIfcImport() {
                 type="file"
                 accept=".ifc,.ifczip"
                 className="w-full max-w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal"
-                onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  const picked = e.target.files?.[0] ?? null;
+                  // Clear the value so choosing the same file again (after
+                  // fixing it in the authoring tool) is read again.
+                  e.target.value = "";
+                  void onFile(picked);
+                }}
               />
             </label>
             <p className="mt-2 text-xs text-muted-foreground">
@@ -167,10 +194,14 @@ export default function BimIfcImport() {
               )}
             </p>
             {busy && (
-              <p className="mt-2 text-sm text-muted-foreground">Parsing…</p>
+              <p role="status" className="mt-2 text-sm text-muted-foreground">
+                Parsing…
+              </p>
             )}
             {fileError && (
-              <p className="mt-2 text-sm text-destructive">{fileError}</p>
+              <p role="alert" className="mt-2 text-sm text-destructive">
+                {fileError}
+              </p>
             )}
           </div>
 
@@ -616,16 +647,17 @@ function Bim5dSection({
             <tbody>
               {CATEGORY_ORDER.filter((c) => grouped.has(c)).map((category) => {
                 const lines = grouped.get(category) ?? [];
-                const total = lines.reduce((n, l) => n + l.quantity, 0);
-                const unit = lines[0]?.unit ?? "";
                 return (
                   <FragmentWithKey key={category}>
                     <tr className="border-t border-border dark:border-white/5">
                       <td className="py-1.5 font-semibold capitalize">
                         {category}
                       </td>
-                      <td className="py-1.5 text-right font-mono">
-                        {total.toLocaleString("en-US")}
+                      <td
+                        data-testid={`boq-subtotal-${category}`}
+                        className="py-1.5 text-right font-mono"
+                      >
+                        {subtotalByUnit(lines)}
                       </td>
                       <td className="py-1.5 text-right text-muted-foreground">
                         {lines.length} line{lines.length === 1 ? "" : "s"}
@@ -653,6 +685,31 @@ function Bim5dSection({
         </div>
       </div>
 
+      {(() => {
+        const declared = model.unitFactors?.declared ?? {};
+        const converted = (["length", "area", "volume", "weight"] as const)
+          .filter((k) => {
+            const f = model.unitFactors?.[k];
+            return typeof f === "number" && f !== 1;
+          })
+          .map((k) => declared[k]);
+        return converted.length > 0 ? (
+          <p
+            data-testid="bim-unit-note"
+            className="mt-3 text-xs text-muted-foreground"
+          >
+            The model declares {converted.join(", ")}; declared quantities are
+            converted to m, m², m³ and kg on this Bill of Quantities.
+          </p>
+        ) : null;
+      })()}
+      {linkIndex.unconverted && linkIndex.unconverted.length > 0 && (
+        <p role="alert" className="mt-3 text-xs text-destructive">
+          Left out because the file's unit cannot be converted to SI:{" "}
+          {linkIndex.unconverted.join("; ")}. Nothing is shown for them rather
+          than a figure in the wrong unit.
+        </p>
+      )}
       {model.warnings.length > 0 && (
         <ul className="mt-3 space-y-1 text-xs text-amber-600 dark:text-amber-400">
           {model.warnings.map((w, i) => (
@@ -688,9 +745,21 @@ function BimBoqLineRow({
       }`}
       title={line.note}
     >
-      <td className="py-1.5 pl-4">{line.label}</td>
+      <td className="py-1.5 pl-4">
+        <button
+          type="button"
+          aria-pressed={clicked}
+          className="text-left hover:underline focus-visible:underline focus-visible:outline-none"
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect(line.id);
+          }}
+        >
+          {line.label}
+        </button>
+      </td>
       <td className="py-1.5 text-right font-mono">
-        {line.quantity.toLocaleString("en-US")} {line.unit}
+        {formatQty(line.quantity)} {unitLabel(line.unit)}
       </td>
       <td className="py-1.5 text-right text-muted-foreground">
         {line.provenance === "declared"

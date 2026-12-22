@@ -8,7 +8,11 @@
  * marked indicative for engineer confirmation.
  */
 
-import type { IfcModelElement, IfcQuantityValue } from "./ifc-model-loader";
+import type {
+  IfcModelElement,
+  IfcQuantityValue,
+  IfcUnitFactors,
+} from "./ifc-model-loader";
 import {
   accuracyReviewFlags,
   readAccuracyAttributes,
@@ -46,6 +50,11 @@ export interface BiLinkIndex {
   /** line id -> element globalIds. */
   elementIdsByLine: Map<string, string[]>;
   lineById: Map<string, EstimateLine>;
+  /**
+   * Declared quantities left out because the file's unit for them is not
+   * one FRELUX can convert to SI ("Wall-A NetVolume (CUBIC_FURLONG)").
+   */
+  unconverted?: string[];
 }
 
 export interface LinkOptions {
@@ -62,13 +71,20 @@ export interface LinkOptions {
   roofSheetNetCoverM2?: number;
   /** Indicative screws per sheet incl. laps. */
   screwsPerSheet?: number;
+  /**
+   * The file's declared units. Declared quantities are converted to SI
+   * before any line is built, so a millimetre or foot model is not shown
+   * as metres. Omitted = SI (legacy behaviour).
+   */
+  unitFactors?: IfcUnitFactors;
 }
 
-export const DEFAULT_LINK_OPTIONS: Required<LinkOptions> = {
-  rebarDensityKgPerM3: 100,
-  roofSheetNetCoverM2: 0.45,
-  screwsPerSheet: 8,
-};
+export const DEFAULT_LINK_OPTIONS: Required<Omit<LinkOptions, "unitFactors">> =
+  {
+    rebarDensityKgPerM3: 100,
+    roofSheetNetCoverM2: 0.45,
+    screwsPerSheet: 8,
+  };
 
 const STRUCTURAL_CLASSES = new Set([
   "IFCWALL",
@@ -134,6 +150,38 @@ export function buildEstimateLines(
   options: LinkOptions = {},
 ): BiLinkIndex {
   const opts = { ...DEFAULT_LINK_OPTIONS, ...options };
+  const factors = options.unitFactors;
+  /**
+   * Declared quantities in SI. A kind whose declared unit is not recognised
+   * is dropped from the takeoff (and named on the element's lines) rather
+   * than shown as metres.
+   */
+  const unrecognised = new Map<string, string[]>();
+  const toSi = (element: IfcModelElement): IfcModelElement => {
+    if (!factors) return element;
+    const quantities: IfcQuantityValue[] = [];
+    for (const q of element.quantities) {
+      if (
+        q.kind !== "length" &&
+        q.kind !== "area" &&
+        q.kind !== "volume" &&
+        q.kind !== "weight"
+      ) {
+        quantities.push(q);
+        continue;
+      }
+      const kind = q.kind;
+      const f = factors[kind];
+      if (f === null) {
+        const list = unrecognised.get(element.globalId) ?? [];
+        list.push(`${q.name} (${factors.declared[kind] ?? "unknown unit"})`);
+        unrecognised.set(element.globalId, list);
+        continue;
+      }
+      quantities.push(f === 1 ? q : { ...q, value: q.value * f });
+    }
+    return { ...element, quantities };
+  };
   const lines: EstimateLine[] = [];
   const linesByElement = new Map<string, string[]>();
   const elementIdsByLine = new Map<string, string[]>();
@@ -190,8 +238,9 @@ export function buildEstimateLines(
     linesByElement.set(element.globalId, list);
   };
 
-  for (const element of elements) {
-    if (!element.globalId) continue;
+  for (const rawElement of elements) {
+    if (!rawElement.globalId) continue;
+    const element = toSi(rawElement);
     const cls = element.ifcClass;
     const isRoof = ROOF_CLASSES.has(cls) || /roof/i.test(element.name);
     const dims = `${element.ifcClass}${element.name ? ` ${element.name}` : ""}`;
@@ -322,7 +371,19 @@ export function buildEstimateLines(
     }
   }
 
-  return { lines, linesByElement, elementIdsByLine, lineById };
+  const unconverted: string[] = [];
+  for (const element of elements) {
+    for (const item of unrecognised.get(element.globalId) ?? []) {
+      unconverted.push(`${element.name || element.globalId} ${item}`);
+    }
+  }
+  return {
+    lines,
+    linesByElement,
+    elementIdsByLine,
+    lineById,
+    ...(unconverted.length ? { unconverted } : {}),
+  };
 }
 
 /** Lines touched by a model element (for element -> estimate highlighting). */
@@ -355,4 +416,28 @@ export function groupLinesByCategory(
     out.set(line.category, list);
   }
   return out;
+}
+
+/** Display form of a BoQ unit: m2 → m², m3 → m³. */
+export function boqUnitLabel(unit: string): string {
+  return unit === "m2" ? "m²" : unit === "m3" ? "m³" : unit;
+}
+
+export function formatBoqQuantity(n: number): string {
+  return n.toLocaleString("en-US", { maximumFractionDigits: 3 });
+}
+
+/**
+ * A category subtotal per unit. Roof lines carry m², sheets, screws and
+ * metres; adding them into one bare number (20 + 45 + 360 + 0 = 425) means
+ * nothing, so each unit is totalled on its own.
+ */
+export function subtotalByUnit(lines: readonly EstimateLine[]): string {
+  const totals = new Map<string, number>();
+  for (const line of lines) {
+    totals.set(line.unit, (totals.get(line.unit) ?? 0) + line.quantity);
+  }
+  return [...totals.entries()]
+    .map(([unit, total]) => `${formatBoqQuantity(total)} ${boqUnitLabel(unit)}`)
+    .join(" · ");
 }

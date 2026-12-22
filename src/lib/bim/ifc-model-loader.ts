@@ -159,6 +159,122 @@ export interface IfcDeclaredUnits {
   undeclared: boolean;
 }
 
+/**
+ * Factor that turns a number in the file's declared unit into SI (m, m²,
+ * m³, kg). `null` = the file declares a unit for this kind that FRELUX does
+ * not recognise, so the number must not be shown as SI. A kind the file
+ * does not assign is SI by IFC convention (factor 1).
+ */
+export interface IfcUnitFactors {
+  length: number | null;
+  area: number | null;
+  volume: number | null;
+  weight: number | null;
+  /** Readable unit name per kind as the file declares it, e.g. "MILLIMETRE", "FOOT". */
+  declared: Partial<Record<"length" | "area" | "volume" | "weight", string>>;
+}
+
+/** One IfcSIUnit / IfcConversionBasedUnit as read from the assignment. */
+export interface IfcUnitEntry {
+  unitType: string;
+  name: string;
+  /** SI prefix, e.g. MILLI (IfcSIUnit only). */
+  prefix?: string | null;
+  conversionBased?: boolean;
+}
+
+const SI_PREFIX: Record<string, number> = {
+  EXA: 1e18,
+  PETA: 1e15,
+  TERA: 1e12,
+  GIGA: 1e9,
+  MEGA: 1e6,
+  KILO: 1e3,
+  HECTO: 1e2,
+  DECA: 1e1,
+  DECI: 1e-1,
+  CENTI: 1e-2,
+  MILLI: 1e-3,
+  MICRO: 1e-6,
+  NANO: 1e-9,
+  PICO: 1e-12,
+  FEMTO: 1e-15,
+  ATTO: 1e-18,
+};
+
+const UNIT_KIND_BY_TYPE: Record<
+  string,
+  "length" | "area" | "volume" | "weight"
+> = {
+  LENGTHUNIT: "length",
+  AREAUNIT: "area",
+  VOLUMEUNIT: "volume",
+  MASSUNIT: "weight",
+};
+
+/** Conversion-based units seen in authoring-tool exports, exact factors. */
+const CONVERSION_TO_SI: Record<string, number> = {
+  FOOT: 0.3048,
+  INCH: 0.0254,
+  YARD: 0.9144,
+  MILE: 1609.344,
+  "SQUARE FOOT": 0.09290304,
+  "SQUARE INCH": 0.00064516,
+  "SQUARE YARD": 0.83612736,
+  ACRE: 4046.8564224,
+  "CUBIC FOOT": 0.028316846592,
+  "CUBIC INCH": 0.000016387064,
+  "CUBIC YARD": 0.764554857984,
+  POUND: 0.45359237,
+  "US GALLON": 0.003785411784,
+};
+
+/** Pure: unit factors from the assignment entries. */
+export function unitFactorsFor(
+  entries: readonly IfcUnitEntry[],
+): IfcUnitFactors {
+  const out: IfcUnitFactors = {
+    length: 1,
+    area: 1,
+    volume: 1,
+    weight: 1,
+    declared: {},
+  };
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    const kind =
+      UNIT_KIND_BY_TYPE[entry.unitType.replace(/\./g, "").toUpperCase()];
+    if (!kind || seen.has(kind)) continue;
+    seen.add(kind);
+    const name = entry.name
+      .replace(/\./g, "")
+      .replace(/_/g, " ")
+      .trim()
+      .toUpperCase();
+    let factor: number | null = null;
+    if (entry.conversionBased) {
+      const key = name
+        .replace(/S$/, "")
+        .replace(/^(SQUARE|CUBIC) FEET$/, "$1 FOOT")
+        .replace(/^FEET$/, "FOOT");
+      factor = CONVERSION_TO_SI[key] ?? CONVERSION_TO_SI[name] ?? null;
+    } else {
+      const prefix = (entry.prefix ?? "").replace(/\./g, "").toUpperCase();
+      const p = prefix ? SI_PREFIX[prefix] : 1;
+      if (p !== undefined) {
+        if (kind === "length" && name === "METRE") factor = p;
+        else if (kind === "area" && name === "SQUARE METRE") factor = p ** 2;
+        else if (kind === "volume" && name === "CUBIC METRE") factor = p ** 3;
+        else if (kind === "weight" && name === "GRAM") factor = p / 1000;
+      }
+    }
+    out[kind] = factor;
+    out.declared[kind] =
+      `${entry.conversionBased ? "" : (entry.prefix ?? "").replace(/\./g, "").toUpperCase()}${name.replace(/ /g, "_")}`;
+  }
+  return out;
+}
+
 export interface IfcModelParseResult {
   ok: boolean;
   schema: string | null;
@@ -170,6 +286,11 @@ export interface IfcModelParseResult {
   coverage: IfcCoverageReport;
   /** units the file declares; never converted, only reported */
   units: IfcDeclaredUnits;
+  /**
+   * Factors from the file's declared units to SI, used to state declared
+   * quantities in m / m² / m³ / kg on the Bill of Quantities.
+   */
+  unitFactors?: IfcUnitFactors;
   /** elements carrying at least one declared single-value property */
   elementsWithProperties: number;
   /** elements whose quantity came from geometry because none was declared */
@@ -912,6 +1033,7 @@ export async function parseIfcModel(
 
     // Declared units: read, reported, never converted.
     const unitNames: string[] = [];
+    const unitEntries: IfcUnitEntry[] = [];
     try {
       const projectIds = api.GetLineIDsWithType(
         modelID,
@@ -930,6 +1052,20 @@ export async function parseIfcModel(
               const unitName = (unit.Name as { value?: string } | undefined)
                 ?.value;
               if (unitName) unitNames.push(unitName);
+              const unitType = (unit.UnitType as { value?: string } | undefined)
+                ?.value;
+              if (unitName && unitType) {
+                const prefix = (
+                  unit.Prefix as { value?: string } | null | undefined
+                )?.value;
+                unitEntries.push({
+                  unitType,
+                  name: unitName,
+                  prefix: prefix ?? null,
+                  // IfcConversionBasedUnit carries a ConversionFactor.
+                  conversionBased: unit.ConversionFactor !== undefined,
+                });
+              }
             }
           }
         }
@@ -938,6 +1074,7 @@ export async function parseIfcModel(
       // Older/partial files may omit UnitsInContext; reported as undeclared.
     }
     const units = summarizeUnits(unitNames);
+    const unitFactors = unitFactorsFor(unitEntries);
 
     const elementsWithGeometry = elements.filter(
       (e) => e.geometry.length > 0,
@@ -997,6 +1134,7 @@ export async function parseIfcModel(
       skippedComplexProperties,
       coverage: summarizeCoverage(geometryClasses, elements),
       units,
+      unitFactors,
     };
   } finally {
     api.CloseModel(modelID);
