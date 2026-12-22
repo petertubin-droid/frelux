@@ -1,7 +1,6 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
-  ArrowLeft,
   MapPin,
   Clock,
   Users,
@@ -57,6 +56,26 @@ function formatBudget(
   return "Budget negotiable";
 }
 
+/** "1 day", "7 days". */
+function daysLabel(n: number) {
+  return n === 1 ? "1 day" : `${n} days`;
+}
+
+/** PostgREST's "no row" answer from `.single()`. */
+function isNotFound(e: unknown) {
+  return (
+    !!e && typeof e === "object" && (e as { code?: string }).code === "PGRST116"
+  );
+}
+
+function isDuplicate(e: unknown) {
+  return (
+    !!e && typeof e === "object" && (e as { code?: string }).code === "23505"
+  );
+}
+
+type LoadState = "loading" | "ready" | "notfound" | "error";
+
 export default function ListingDetail() {
   const { t } = useLanguage();
   const { id } = useParams<{ id: string }>();
@@ -65,14 +84,33 @@ export default function ListingDetail() {
 
   const [listing, setListing] = useState<DbMarketplaceListing | null>(null);
   const [bids, setBids] = useState<DbMarketplaceBid[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [bidsError, setBidsError] = useState(false);
   const [showBidForm, setShowBidForm] = useState(false);
   const [bidPrice, setBidPrice] = useState("");
   const [bidTimeline, setBidTimeline] = useState("");
   const [bidMessage, setBidMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [viewIncremented, setViewIncremented] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [confirmingBidId, setConfirmingBidId] = useState<string | null>(null);
+  // One server action at a time: a double tap must not send a bid (or an
+  // accept / decline) twice.
+  const busy = useRef(false);
+  // The view is counted once per job, not again on every reload or retry.
+  const viewCountedFor = useRef<string | null>(null);
+
+  const indexable =
+    loadState === "ready" &&
+    !!listing &&
+    listing.seo_indexable !== false &&
+    !listing.admin_removed &&
+    listing.is_active !== false;
+  const countryCode =
+    listing?.location_country && /^[A-Z]{2}$/.test(listing.location_country)
+      ? listing.location_country
+      : null;
 
   useSeo({
     title:
@@ -83,8 +121,10 @@ export default function ListingDetail() {
         ? listing.description.slice(0, 160)
         : "View this construction job listing on FRELUX Marketplace and submit your bid."),
     canonicalPath: `/marketplace/${id}`,
-    noIndex: false,
-    structuredData: listing
+    noIndex: !indexable,
+    // Only an open, indexable job is a live JobPosting.
+    structuredData:
+      listing && indexable && listing.status === "open"
       ? {
           "@context": "https://schema.org",
           "@type": "JobPosting",
@@ -110,7 +150,7 @@ export default function ListingDetail() {
                   address: {
                     addressLocality: listing.location_city || "",
                     addressRegion: listing.location_state || "",
-                    addressCountry: "NG",
+                    ...(countryCode ? { addressCountry: countryCode } : {}),
                   },
                 },
               }
@@ -119,28 +159,50 @@ export default function ListingDetail() {
       : undefined,
   });
 
-  const load = useCallback(async () => {
-    if (!id) return;
-    setLoading(true);
-    try {
-      const [l, b] = await Promise.all([
+  // `quiet` reloads after an action keep the page on screen.
+  const load = useCallback(
+    async (quiet = false) => {
+      if (!id) return;
+      if (!quiet) setLoadState("loading");
+      const [l, b] = await Promise.allSettled([
         fetchListing(id),
         fetchBidsForListing(id),
       ]);
-      setListing(l);
-      setBids(b);
-      if (!viewIncremented) {
-        incrementListingView(id).catch(() => {});
-        setViewIncremented(true);
+      if (l.status === "rejected" || !l.value) {
+        if (l.status === "fulfilled" || isNotFound(l.reason)) {
+          setListing(null);
+          setLoadState("notfound");
+        } else if (!quiet) {
+          setLoadState("error");
+        }
+        return;
       }
-    } catch {
-      navigate("/marketplace");
-    } finally {
-      setLoading(false);
-    }
-  }, [id, navigate, viewIncremented]);
+      setListing(l.value);
+      if (b.status === "fulfilled") {
+        setBids(b.value);
+        setBidsError(false);
+      } else {
+        setBidsError(true);
+      }
+      setLoadState("ready");
+      if (viewCountedFor.current !== id) {
+        viewCountedFor.current = id;
+        incrementListingView(id).catch(() => {});
+      }
+    },
+    [id],
+  );
 
   useEffect(() => {
+    // A different job starts clean: no form, message or error from the last.
+    setShowBidForm(false);
+    setBidPrice("");
+    setBidTimeline("");
+    setBidMessage("");
+    setError("");
+    setNotice("");
+    setActionError("");
+    setConfirmingBidId(null);
     load();
   }, [load]);
 
@@ -149,20 +211,46 @@ export default function ListingDetail() {
   const isOpen = listingStatus === "open";
 
   async function handleBidSubmit() {
+    if (busy.current) return;
     if (!user || !profile) {
       navigate("/pro-connect/register");
       return;
     }
+    const priceText = bidPrice.trim().replace(/,/g, "");
+    const price = Number(priceText);
+    if (!priceText || !Number.isFinite(price) || price <= 0) {
+      setError("Enter a price above 0.");
+      return;
+    }
+    const timelineText = bidTimeline.trim();
+    let timeline: number | undefined;
+    if (timelineText) {
+      timeline = Number(timelineText);
+      if (!Number.isInteger(timeline) || timeline < 1) {
+        setError("Timeline must be a whole number of days, 1 or more.");
+        return;
+      }
+    }
+    const message = bidMessage.trim();
+    if (!message) {
+      setError("Add a cover message for the client.");
+      return;
+    }
     setError("");
+    setNotice("");
+    busy.current = true;
     setSubmitting(true);
     try {
-      // Get pro profile
       const { supabase } = await import("@/lib/supabase");
-      const { data: proProfile } = await supabase
+      const { data: proProfile, error: proError } = await supabase
         .from("pro_profiles")
         .select("id")
         .eq("user_id", user.id)
-        .single();
+        .maybeSingle();
+      if (proError) {
+        setError("We could not check your pro profile. Please try again.");
+        return;
+      }
       if (!proProfile) {
         navigate("/pro-connect/register");
         return;
@@ -170,55 +258,112 @@ export default function ListingDetail() {
       await createBid({
         listing_id: id!,
         pro_profile_id: proProfile.id,
-        proposed_price: parseFloat(bidPrice),
-        proposed_timeline_days: bidTimeline ? parseInt(bidTimeline) : undefined,
-        cover_message: bidMessage,
+        proposed_price: price,
+        proposed_timeline_days: timeline,
+        cover_message: message,
       });
       setShowBidForm(false);
       setBidPrice("");
       setBidTimeline("");
       setBidMessage("");
-      load();
+      setNotice("Your bid has been sent to the client.");
+      await load(true);
     } catch (e) {
-      setError(getSafeError(e, "Failed to submit bid"));
+      setError(
+        isDuplicate(e)
+          ? "You have already placed a bid on this job."
+          : getSafeError(e, "Failed to submit bid"),
+      );
     } finally {
+      busy.current = false;
       setSubmitting(false);
     }
   }
 
   async function handleAcceptBid(bidId: string) {
+    if (busy.current) return;
+    busy.current = true;
     setSubmitting(true);
+    setActionError("");
+    setNotice("");
     try {
       await updateBidStatus(bidId, "accepted");
-      load();
+      setConfirmingBidId(null);
+      setNotice(
+        "Bid accepted. An order has been created and the other pending bids were declined.",
+      );
+      await load(true);
     } catch {
-      setError("Failed to accept bid");
+      setActionError("Could not accept the bid. Nothing was changed; please try again.");
     } finally {
+      busy.current = false;
       setSubmitting(false);
     }
   }
 
   async function handleRejectBid(bidId: string) {
+    if (busy.current) return;
+    busy.current = true;
+    setSubmitting(true);
+    setActionError("");
+    setNotice("");
     try {
       await updateBidStatus(bidId, "rejected", "Declined by client");
-      load();
+      setNotice("Bid declined.");
+      await load(true);
     } catch {
-      /* ignore */
+      setActionError("Could not decline the bid. Please try again.");
+    } finally {
+      busy.current = false;
+      setSubmitting(false);
     }
   }
 
-  if (loading) {
+  if (loadState === "loading") {
     return (
-      <div className="flex items-center justify-center py-20">
+      <div
+        role="status"
+        className="flex items-center justify-center py-20"
+      >
         <Loader2
           aria-hidden="true"
           className="h-6 w-6 animate-spin text-brand-purple"
         />
+        <span className="sr-only">Loading job…</span>
       </div>
     );
   }
 
-  if (!listing) return null;
+  if (loadState === "error" || loadState === "notfound" || !listing) {
+    const failed = loadState === "error";
+    return (
+      <Container className="max-w-xl py-16 text-center">
+        <h1 className="text-xl font-bold text-foreground">
+          {failed
+            ? "We could not load this job"
+            : "This job is no longer available"}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {failed
+            ? "Check your connection and try again."
+            : "It may have been removed or the link may be wrong."}
+        </p>
+        <div className="mt-6 flex justify-center gap-3">
+          {failed && (
+            <Button variant="default" onClick={() => load()}>
+              Try again
+            </Button>
+          )}
+          <Link
+            to="/marketplace"
+            className="inline-flex items-center rounded-lg border border-border px-4 py-2 text-sm font-medium"
+          >
+            Back to the Marketplace
+          </Link>
+        </div>
+      </Container>
+    );
+  }
 
   return (
     <>
@@ -317,7 +462,7 @@ export default function ListingDetail() {
                 )}
               </p>
             </div>
-            {listing.location_state && (
+            {(listing.location_city || listing.location_state) && (
               <div>
                 <p className="text-xs uppercase tracking-wider text-muted-foreground">
                   {t("Location")}
@@ -392,7 +537,10 @@ export default function ListingDetail() {
             {!isOwner && isOpen && user && (
               <Button
                 variant="ghost"
-                onClick={() => setShowBidForm(!showBidForm)}
+                onClick={() => {
+                  setShowBidForm(!showBidForm);
+                  setError("");
+                }}
                 className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
               >
                 <Send aria-hidden="true" className="h-4 w-4" />{" "}
@@ -401,13 +549,30 @@ export default function ListingDetail() {
             )}
             {!user && isOpen && (
               <Link
-                to="/login/"
+                to={`/login?redirect=${encodeURIComponent(`/marketplace/${id}`)}`}
                 className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
               >
                 {t("Sign in to bid")}
               </Link>
             )}
           </div>
+
+          {notice && (
+            <p
+              role="status"
+              className="mb-4 rounded-lg bg-emerald-50 px-4 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
+            >
+              {notice}
+            </p>
+          )}
+          {actionError && (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400"
+            >
+              {actionError}
+            </p>
+          )}
 
           {/* Bid form */}
           {showBidForm && (
@@ -426,6 +591,8 @@ export default function ListingDetail() {
                   <input
                     id="bid-price"
                     type="number"
+                    min="0"
+                    inputMode="decimal"
                     value={bidPrice}
                     onChange={(e) => setBidPrice(e.target.value)}
                     placeholder="e.g. 150000"
@@ -442,6 +609,9 @@ export default function ListingDetail() {
                   <input
                     id="bid-timeline"
                     type="number"
+                    min="1"
+                    step="1"
+                    inputMode="numeric"
                     value={bidTimeline}
                     onChange={(e) => setBidTimeline(e.target.value)}
                     placeholder="e.g. 7"
@@ -467,12 +637,16 @@ export default function ListingDetail() {
                   className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
                 />
               </div>
-              {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
+              {error && (
+                <p role="alert" className="mt-2 text-sm text-red-500">
+                  {error}
+                </p>
+              )}
               <div className="mt-3 flex gap-2">
                 <Button
                   variant="default"
                   onClick={handleBidSubmit}
-                  disabled={submitting || !bidPrice || !bidMessage}
+                  disabled={submitting || !bidPrice.trim() || !bidMessage.trim()}
                   className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
                 >
                   {submitting ? (
@@ -497,14 +671,30 @@ export default function ListingDetail() {
           )}
 
           {/* Bids list */}
-          {bids.length === 0 ? (
+          {bidsError ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-border bg-card p-8 text-center dark:border-white/5 dark:bg-card"
+            >
+              <p className="text-sm text-muted-foreground">
+                We could not load the bids for this job.
+              </p>
+              <Button
+                variant="default"
+                className="mt-3"
+                onClick={() => load(true)}
+              >
+                Try again
+              </Button>
+            </div>
+          ) : bids.length === 0 ? (
             <div className="rounded-xl border border-border bg-card p-8 text-center dark:border-white/5 dark:bg-card">
               <Users
                 aria-hidden="true"
                 className="mx-auto h-8 w-8 text-muted-foreground/80 dark:text-muted-foreground"
               />
               <p className="mt-2 text-sm text-muted-foreground dark:text-muted-foreground">
-                No bids yet. Be the first to bid!
+                {isOwner ? "No bids yet." : "No bids yet. Be the first to bid!"}
               </p>
             </div>
           ) : (
@@ -539,13 +729,22 @@ export default function ListingDetail() {
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <Link
-                            to={`/pro-connect/${bid.pro_profile?.slug}/`}
-                            className="text-sm font-bold text-foreground hover:text-brand-purple dark:text-primary-foreground"
-                          >
-                            {bid.pro_profile?.business_name ||
-                              bid.pro_profile?.display_name}
-                          </Link>
+                          {bid.pro_profile?.slug ? (
+                            <Link
+                              to={`/pro-connect/${bid.pro_profile.slug}/`}
+                              className="text-sm font-bold text-foreground hover:text-brand-purple dark:text-primary-foreground"
+                            >
+                              {bid.pro_profile.business_name ||
+                                bid.pro_profile.display_name ||
+                                "Professional"}
+                            </Link>
+                          ) : (
+                            <span className="text-sm font-bold text-foreground dark:text-primary-foreground">
+                              {bid.pro_profile?.business_name ||
+                                bid.pro_profile?.display_name ||
+                                "Professional"}
+                            </span>
+                          )}
                           {bid.pro_profile?.verification_status ===
                             "verified" && (
                             <ShieldCheck
@@ -582,7 +781,7 @@ export default function ListingDetail() {
                             aria-hidden="true"
                             className="mr-0.5 inline h-3 w-3"
                           />{" "}
-                          {bid.proposed_timeline_days} days
+                          {daysLabel(bid.proposed_timeline_days)}
                         </p>
                       )}
                     </div>
@@ -618,26 +817,59 @@ export default function ListingDetail() {
                       </span>
                     )}
 
-                    {isOwner && isOpen && bid.status === "pending" && (
-                      <div className="flex gap-2">
-                        <Button
-                          variant="ghost"
-                          onClick={() => handleRejectBid(bid.id)}
-                          className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:border-red-300 hover:text-red-500 dark:border-white/10 dark:text-muted-foreground/80"
-                        >
-                          {t("Decline")}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          onClick={() => handleAcceptBid(bid.id)}
-                          disabled={submitting}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-emerald-700 disabled:opacity-50"
-                        >
-                          <Check aria-hidden="true" className="h-3.5 w-3.5" />{" "}
-                          Accept
-                        </Button>
-                      </div>
-                    )}
+                    {isOwner &&
+                      isOpen &&
+                      bid.status === "pending" &&
+                      (confirmingBidId === bid.id ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs text-muted-foreground">
+                            Accept this bid? An order is created and the other
+                            pending bids are declined.
+                          </span>
+                          <Button
+                            variant="ghost"
+                            onClick={() => setConfirmingBidId(null)}
+                            disabled={submitting}
+                            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground"
+                          >
+                            Keep reviewing
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            onClick={() => handleAcceptBid(bid.id)}
+                            disabled={submitting}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-emerald-700 disabled:opacity-50"
+                          >
+                            <Check aria-hidden="true" className="h-3.5 w-3.5" />{" "}
+                            Confirm accept
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex gap-2">
+                          <Button
+                            variant="ghost"
+                            onClick={() => handleRejectBid(bid.id)}
+                            disabled={submitting}
+                            aria-label={`Decline bid from ${bid.pro_profile?.business_name || bid.pro_profile?.display_name || "this professional"}`}
+                            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:border-red-300 hover:text-red-500 dark:border-white/10 dark:text-muted-foreground/80"
+                          >
+                            {t("Decline")}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            onClick={() => {
+                              setActionError("");
+                              setConfirmingBidId(bid.id);
+                            }}
+                            disabled={submitting}
+                            aria-label={`Accept bid from ${bid.pro_profile?.business_name || bid.pro_profile?.display_name || "this professional"}`}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-emerald-700 disabled:opacity-50"
+                          >
+                            <Check aria-hidden="true" className="h-3.5 w-3.5" />{" "}
+                            Accept
+                          </Button>
+                        </div>
+                      ))}
                   </div>
                 </div>
               ))}
