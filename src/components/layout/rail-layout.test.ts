@@ -74,7 +74,7 @@ describe("desktop rail geometry", () => {
     // Footer element directly; the guard follows the offset, not the import
     // style, and would still fail if the wrapper lost its padding.
     const footerOffset = layout.match(
-      /<div className="lg:pl-\[var\(--rail-w\)\]">\s*<Suspense[^>]*>\s*<Footer \/>/,
+      /<div className="lg:pl-\[var\(--rail-w\)\][^"]*">\s*<Suspense[^>]*>\s*<Footer \/>/,
     );
     expect(footerOffset).not.toBeNull();
   });
@@ -96,10 +96,14 @@ describe("desktop rail geometry", () => {
     // The column is a real layout column: it scrolls on its own and cannot
     // overflow the shell, which is what replaced the portalled flyout.
     expect(railSource).toContain("w-[4.5rem] shrink-0 flex-col");
-    expect(railSource).toContain("flex min-w-0 flex-1 flex-col");
+    // 14.5rem = 232 px: exactly the expanded offset less the icon column, so
+    // the open sub menu meets the page edge with no gap and no overlap.
+    expect(railSource).toContain("left-[4.5rem]");
+    expect(railSource).toContain("w-[14.5rem]");
     expect(railSource).toContain("overflow-y-auto overscroll-contain");
     expect(railSource).not.toContain("createPortal");
-    // Collapsed, the column is not rendered at all, so the offset matches.
+    // Collapsed, the column slides behind the icon column and the rail clips
+    // it, so the offset matches the 4.5rem the rail then draws.
     expect(railSource).toContain('collapsed ? "w-[4.5rem]" : "w-[19rem]"');
   });
 });

@@ -219,7 +219,7 @@ export default function CopilotWidget({
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Open FRELUX AI Copilot"
-        className="fixed bottom-20 left-4 z-40 inline-flex h-14 w-14 items-center justify-center rounded-2xl p-0 transition-transform hover:scale-105 active:scale-95 sm:bottom-4"
+        className="fixed bottom-20 left-4 z-40 inline-flex h-14 w-14 items-center justify-center rounded-2xl p-0 transition-transform hover:scale-105 active:scale-95 sm:bottom-4 lg:left-[calc(var(--rail-w)+1rem)]"
       >
         <SupportMark
           className="h-14 w-14 drop-shadow-lg"
@@ -234,7 +234,7 @@ export default function CopilotWidget({
       className={
         embedded
           ? "flex h-full w-full flex-col overflow-hidden"
-          : "fixed bottom-20 left-1/2 z-50 flex h-[min(78vh,640px)] w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl dark:border-white/5 sm:bottom-4 sm:left-4 sm:translate-x-0"
+          : "fixed bottom-20 left-1/2 z-50 flex h-[min(78vh,640px)] w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl dark:border-white/5 sm:bottom-4 sm:left-4 sm:translate-x-0 lg:left-[calc(var(--rail-w)+1rem)]"
       }
       role="dialog"
       aria-label="FRELUX AI Copilot"

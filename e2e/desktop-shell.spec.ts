@@ -66,24 +66,40 @@ test("a first visit opens expanded with no sideways jump", async ({ page }) => {
   expect(early).toBe(settled);
 });
 
-test("collapsing keeps the brand on screen and survives a reload", async ({
+/** Every visible FRELUX logo on screen, rail and header together. */
+async function visibleLogos(page: Page) {
+  return page.locator('img[src="/brand/frelux-mark.png"]').evaluateAll(
+    (imgs) =>
+      imgs.filter((img) => {
+        const box = img.getBoundingClientRect();
+        const style = getComputedStyle(img);
+        return (
+          box.width > 0 &&
+          box.height > 0 &&
+          box.top < window.innerHeight &&
+          style.visibility !== "hidden"
+        );
+      }).length,
+  );
+}
+
+test("one logo on screen, open or collapsed, and the choice survives a reload", async ({
   page,
 }) => {
   await page.goto("/paint-calculator");
-  const headerBrand = page.getByTestId("header-brand-desktop");
-  // Rail open: the brand is in the rail, so the header does not repeat it.
-  await expect(headerBrand).toBeHidden();
+  await expect(rail(page)).toBeVisible();
+  // Regression (2026-12-22): folding the rail brought a second wordmark into
+  // the header beside the rail's mark, so the desktop showed two logos.
+  await expect(page.getByTestId("header-brand-desktop")).toHaveCount(0);
+  await expect.poll(() => visibleLogos(page)).toBe(1);
 
   await rail(page).getByRole("button", { name: "Close navigation" }).click();
   await expect(rail(page)).toHaveAttribute("data-collapsed", "true");
   await expect.poll(() => mainOffset(page)).toBe(72);
-
-  // Collapsed: the rail keeps the mark, the header shows the full wordmark.
   await expect(
     rail(page).locator('img[src="/brand/frelux-mark.png"]'),
   ).toBeVisible();
-  await expect(headerBrand).toBeVisible();
-  await expect(headerBrand).toContainText("FRELUX");
+  await expect.poll(() => visibleLogos(page)).toBe(1);
 
   await page.reload({ waitUntil: "domcontentloaded" });
   expect(await mainOffset(page)).toBe(72);
@@ -92,7 +108,65 @@ test("collapsing keeps the brand on screen and survives a reload", async ({
   await rail(page).getByRole("button", { name: "Open navigation" }).click();
   await expect(rail(page)).toHaveAttribute("data-collapsed", "false");
   await expect.poll(() => mainOffset(page)).toBe(304);
-  await expect(headerBrand).toBeHidden();
+  await expect.poll(() => visibleLogos(page)).toBe(1);
+});
+
+test("main menu, then sub menu, then page: the sub menu slides out from behind the main menu", async ({
+  page,
+}) => {
+  await page.goto("/paint-calculator");
+  const main = rail(page).locator('[data-rail-layer="main"]');
+  const sub = rail(page).locator('[data-rail-layer="sub"]');
+  await expect(sub).toHaveAttribute("data-open", "true");
+
+  const mainBox = (await main.boundingBox())!;
+  const subBox = (await sub.boundingBox())!;
+  const pageLeft = (await page
+    .locator("#main-content > *")
+    .first()
+    .boundingBox())!.x;
+  // Left to right: main menu, sub menu, page, with nothing overlapping.
+  expect(Math.round(subBox.x)).toBe(Math.round(mainBox.x + mainBox.width));
+  expect(pageLeft).toBeGreaterThanOrEqual(subBox.x + subBox.width - 1);
+  // The main menu is stacked above the sub menu, so it covers it while it
+  // slides rather than the list sliding over the icons.
+  const z = async (selector: string) =>
+    Number(
+      await rail(page)
+        .locator(selector)
+        .evaluate((el) => getComputedStyle(el).zIndex),
+    );
+  expect(await z('[data-rail-layer="main"]')).toBeGreaterThan(
+    await z('[data-rail-layer="sub"]'),
+  );
+
+  await rail(page).getByRole("button", { name: "Close navigation" }).click();
+  await expect(sub).toHaveAttribute("data-open", "false");
+  // Slid fully behind the main menu: its right edge reaches no further than
+  // the main menu's, and nothing in it can be reached.
+  await expect
+    .poll(async () => {
+      const box = await sub.boundingBox();
+      return box ? Math.round(box.x + box.width) : 0;
+    })
+    .toBeLessThanOrEqual(Math.round(mainBox.x + mainBox.width));
+  await expect(sub).toHaveAttribute("inert", "");
+  await expect(
+    page.getByRole("navigation", { name: "Construction Tools" }),
+  ).toHaveCount(0);
+
+  // The current workspace icon slides it back out.
+  await rail(page)
+    .getByRole("navigation", { name: "Site sections" })
+    .getByLabel("Construction Tools")
+    .click();
+  await expect(sub).toHaveAttribute("data-open", "true");
+  await expect
+    .poll(async () => Math.round((await sub.boundingBox())!.x))
+    .toBe(Math.round(mainBox.x + mainBox.width));
+  await expect(
+    page.getByRole("navigation", { name: "Construction Tools" }),
+  ).toBeVisible();
 });
 
 test("the Home column is a directory, not an empty search result", async ({

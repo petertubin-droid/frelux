@@ -324,7 +324,11 @@ describe("AppRail", () => {
       ).toBeNull(),
     );
 
-    fireEvent.click(screen.getByLabelText("Construction Tools"));
+    fireEvent.click(
+      within(
+        screen.getByRole("navigation", { name: "Site sections" }),
+      ).getByLabelText("Construction Tools"),
+    );
     await waitFor(() =>
       expect(
         screen.getByRole("navigation", { name: "Construction Tools" }),
@@ -339,10 +343,107 @@ describe("AppRail", () => {
       expect(document.documentElement.dataset.rail).toBe("collapsed"),
     );
     // The tip is inside the link, so a collapsed rail is never anonymous.
-    expect(screen.getByLabelText("Home").textContent).toContain("Home");
-    expect(screen.getByLabelText("Construction Tools").textContent).toContain(
+    const icons = within(
+      screen.getByRole("navigation", { name: "Site sections" }),
+    );
+    expect(icons.getByLabelText("Home").textContent).toContain("Home");
+    expect(icons.getByLabelText("Construction Tools").textContent).toContain(
       "Construction Tools",
     );
+  });
+});
+
+describe("three layers: main menu, sub menu, page", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    document.documentElement.removeAttribute("data-rail");
+  });
+
+  const layer = (name: "main" | "sub") =>
+    document.querySelector<HTMLElement>(`[data-rail-layer="${name}"]`)!;
+
+  it("stacks the main menu above the sub menu, opaque, so it covers the list as it slides", () => {
+    renderRail("/paint-calculator");
+    const main = layer("main");
+    const sub = layer("sub");
+    expect(main.className).toMatch(/\bz-20\b/);
+    expect(sub.className).toMatch(/\bz-10\b/);
+    // A see-through main menu would show the list sliding underneath it.
+    expect(main.className).toMatch(/\bbg-card\b/);
+    // The sub menu sits immediately right of the main menu.
+    expect(sub.className).toContain("left-[4.5rem]");
+    // And the rail clips the list while it is behind the main menu.
+    expect(
+      screen.getByRole("complementary", { name: "Primary navigation" })
+        .className,
+    ).toContain("overflow-hidden");
+  });
+
+  it("slides the sub menu behind the main menu instead of unmounting it", async () => {
+    renderRail("/paint-calculator");
+    const sub = layer("sub");
+    expect(sub.dataset.open).toBe("true");
+    expect(sub.className).toContain("translate-x-0");
+    expect(sub.hasAttribute("inert")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Close navigation" }));
+    await waitFor(() => expect(layer("sub").dataset.open).toBe("false"));
+    // Same element, still mounted, so the slide has something to animate.
+    expect(layer("sub")).toBe(sub);
+    expect(sub.className).toContain("-translate-x-full");
+    expect(sub.className).toContain("transition-[transform,opacity]");
+    // Hidden from the keyboard and screen readers while it is behind.
+    expect(sub.getAttribute("aria-hidden")).toBe("true");
+    expect(sub.hasAttribute("inert")).toBe(true);
+    expect(
+      screen.queryByRole("navigation", { name: "Construction Tools" }),
+    ).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+    await waitFor(() => expect(sub.dataset.open).toBe("true"));
+    expect(sub.hasAttribute("inert")).toBe(false);
+    expect(sub.getAttribute("aria-hidden")).toBeNull();
+  });
+
+  it("ties the open/close button to the sub menu it slides", () => {
+    renderRail();
+    const toggle = screen.getByRole("button", { name: "Close navigation" });
+    expect(toggle.getAttribute("aria-controls")).toBe("rail-submenu");
+    expect(layer("sub").id).toBe("rail-submenu");
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("keeps a reduced-motion visitor's rail still", () => {
+    renderRail();
+    expect(layer("sub").className).toContain("motion-reduce:transition-none");
+  });
+
+  it("is the only desktop logo: the header no longer repeats it when folded", () => {
+    // Regression (2026-12-22): the header brought back a wordmark whenever the
+    // rail was folded, so the desktop showed the rail mark and a second logo.
+    const navbar = readFileSync("src/components/layout/Navbar.tsx", "utf8");
+    expect(navbar).not.toContain("header-brand-desktop");
+    expect(navbar).not.toContain("[html[data-rail=collapsed]_&]:inline-flex");
+  });
+});
+
+describe("page chrome clears the rail", () => {
+  // Floating cards anchored bottom-left sat on top of the rail on desktop.
+  it.each([
+    "src/components/FeedbackBanner.tsx",
+    "src/components/copilot/CopilotWidget.tsx",
+  ])("%s offsets by the rail width on desktop", (file) => {
+    expect(readFileSync(file, "utf8")).toContain(
+      "lg:left-[calc(var(--rail-w)+1rem)]",
+    );
+  });
+
+  it("slides the page and footer with the rail rather than jumping", () => {
+    const layout = readFileSync("src/components/layout/Layout.tsx", "utf8");
+    expect(
+      layout.match(/lg:pl-\[var\(--rail-w\)\] lg:transition-\[padding-left\]/g)
+        ?.length,
+    ).toBe(2);
   });
 });
 

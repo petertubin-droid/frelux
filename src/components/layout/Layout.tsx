@@ -818,7 +818,7 @@ export default function Layout() {
       <main
         id="main-content"
         data-calculator-page={String(isCalculatorPath(location.pathname))}
-        className="w-full flex-1 min-h-[calc(100svh-4rem)] pt-16 pb-36 md:pb-0 lg:pl-[var(--rail-w)]"
+        className="w-full flex-1 min-h-[calc(100svh-4rem)] pt-16 pb-36 md:pb-0 lg:pl-[var(--rail-w)] lg:transition-[padding-left] lg:duration-300 motion-reduce:transition-none"
         role="main"
       >
         {siteNotice && (
@@ -926,7 +926,7 @@ export default function Layout() {
       )}
       {/* The footer lives outside <main>, so it needs the same desktop rail
           offset or its left edge slides under the rail. */}
-      <div className="lg:pl-[var(--rail-w)]">
+      <div className="lg:pl-[var(--rail-w)] lg:transition-[padding-left] lg:duration-300 motion-reduce:transition-none">
         <Suspense fallback={null}>
           <Footer />
         </Suspense>

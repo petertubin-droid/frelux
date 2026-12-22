@@ -486,7 +486,7 @@ export default function Navbar() {
     <>
       <header
         className={classNames(
-          "neon-edge fixed top-0 z-40 w-full rounded-b-[26px] border-b transition-[background-color,border-color,box-shadow,border-radius] duration-300 lg:left-[var(--rail-w)] lg:w-[calc(100%-var(--rail-w))] lg:rounded-none",
+          "neon-edge fixed top-0 z-40 w-full rounded-b-[26px] border-b transition-[background-color,border-color,box-shadow,border-radius,left,width] duration-300 motion-reduce:transition-none lg:left-[var(--rail-w)] lg:w-[calc(100%-var(--rail-w))] lg:rounded-none",
           scrolled
             ? "nav-glass border-border/40 shadow-[0_18px_44px_-34px_rgba(16,12,40,0.8)] dark:border-white/10"
             : "border-transparent bg-transparent backdrop-blur-none",
@@ -521,19 +521,11 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* Desktop left side. With the rail open the brand lives at the top
-              of the rail, so this is a wide search field; with the rail folded
-              to icons the full wordmark returns here, so the site name is
-              always on screen. */}
+          {/* Desktop left side: the search field. The brand lives only at the
+              top of the rail (the full wordmark when the sub menu is open,
+              the mark when it is folded), so the desktop never shows two
+              logos at once. */}
           <div className="hidden min-w-0 flex-1 items-center gap-4 lg:flex">
-            <Link
-              to="/"
-              aria-label="FRELUX home"
-              data-testid="header-brand-desktop"
-              className="hidden shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 [html[data-rail=collapsed]_&]:inline-flex"
-            >
-              <Logo decorative />
-            </Link>
             <button
               type="button"
               onClick={() => {

@@ -66,7 +66,7 @@ export default function FeedbackBanner() {
   return (
     <aside
       aria-label={t("Give feedback on FRELUX")}
-      className="fixed bottom-20 left-4 z-40 sm:bottom-4 sm:left-4"
+      className="fixed bottom-20 left-4 z-40 sm:bottom-4 sm:left-4 lg:left-[calc(var(--rail-w)+1rem)]"
     >
       <div className="flex max-w-[19rem] items-start gap-3 rounded-xl border border-border bg-card p-3 pr-2 shadow-md">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
