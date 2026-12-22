@@ -10,6 +10,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
+import { Button } from "@/components/ui/shadcn/button";
 import { useSeo } from "@/lib/seo";
 import { fetchCaseStudyById, type CaseStudyView } from "@/lib/case-studies";
 import { CATEGORY_LABELS, formatCompletionDate } from "@/lib/case-study-labels";
@@ -82,13 +83,9 @@ export default function CaseStudyDetail() {
           subtitle={t("Check your connection and try again.")}
         />
         <div role="alert" className="mt-4 flex flex-wrap items-center gap-4">
-          <button
-            type="button"
-            onClick={() => setAttempt((n) => n + 1)}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-          >
+          <Button type="button" onClick={() => setAttempt((n) => n + 1)}>
             {t("Try again")}
-          </button>
+          </Button>
           <Link
             to="/case-studies"
             className="inline-flex items-center gap-2 text-sm font-medium text-brand-purple hover:underline"
@@ -262,7 +259,9 @@ export default function CaseStudyDetail() {
                   src={img.image_url}
                   alt={img.caption ?? entry.title}
                   loading="lazy"
-                  className="aspect-[4/3] w-full object-cover" decoding="async" />
+                  className="aspect-[4/3] w-full object-cover"
+                  decoding="async"
+                />
               </figure>
             ))}
           </div>

@@ -228,7 +228,11 @@ describe("Developer Portal, subscriber journeys", () => {
     expect(card(/Active Subscription Tier/i).textContent).not.toContain(
       "Developer",
     );
-    expect(card(/Throughput & Limits/i).textContent).toMatch(/10\s*req\/min/);
+    // The tier can read Free before the plan list arrives; the Free limits
+    // follow with the plans (on a slow CI runner the card still read "-").
+    await waitFor(() =>
+      expect(card(/Throughput & Limits/i).textContent).toMatch(/10\s*req\/min/),
+    );
   });
 
   it("with no plan data the limits read '-' instead of invented 1,000 / 10 / 250 figures", async () => {
