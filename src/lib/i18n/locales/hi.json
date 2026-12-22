@@ -3786,5 +3786,10 @@
   "{count} suppliers": "{count} आपूर्तिकर्ता",
   "{name} removed from your saved suppliers.": "{name} आपके सहेजे गए आपूर्तिकर्ताओं से हटा दिया गया।",
   "{name} saved.": "{name} सहेजा गया।",
-  "{rating}/5 rating": "{rating}/5 रेटिंग"
+  "{rating}/5 rating": "{rating}/5 रेटिंग",
+  "This category could not be loaded": "यह श्रेणी लोड नहीं हो सकी",
+  "The marketplace did not answer. Check your connection and try again.": "मार्केटप्लेस ने जवाब नहीं दिया। अपना कनेक्शन जांचें और फिर से प्रयास करें।",
+  "Supplier listings could not be loaded": "आपूर्तिकर्ता लिस्टिंग लोड नहीं हो सकीं",
+  "This does not mean the category is empty. Check your connection and try again.": "इसका मतलब यह नहीं कि श्रेणी खाली है। अपना कनेक्शन जांचें और फिर से प्रयास करें।",
+  "Job listings could not be loaded. Try again shortly.": "काम की लिस्टिंग लोड नहीं हो सकीं। थोड़ी देर में फिर से प्रयास करें।"
 }

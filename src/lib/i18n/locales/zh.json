@@ -3786,5 +3786,10 @@
   "{count} suppliers": "{count} 供应商",
   "{name} removed from your saved suppliers.": "{name}已从您保存的供应商中删除。",
   "{name} saved.": "{name} 已保存。",
-  "{rating}/5 rating": "{rating}/5 评分"
+  "{rating}/5 rating": "{rating}/5 评分",
+  "This category could not be loaded": "无法加载此类别",
+  "The marketplace did not answer. Check your connection and try again.": "市场没有响应。请检查网络连接后重试。",
+  "Supplier listings could not be loaded": "无法加载供应商商品",
+  "This does not mean the category is empty. Check your connection and try again.": "这并不表示该类别为空。请检查网络连接后重试。",
+  "Job listings could not be loaded. Try again shortly.": "无法加载工程项目信息。请稍后重试。"
 }

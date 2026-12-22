@@ -3786,5 +3786,10 @@
   "{count} suppliers": "{count} fournisseurs",
   "{name} removed from your saved suppliers.": "{name} supprimé de vos fournisseurs enregistrés.",
   "{name} saved.": "{name} enregistré.",
-  "{rating}/5 rating": "{rating}/5 note"
+  "{rating}/5 rating": "{rating}/5 note",
+  "This category could not be loaded": "Impossible de charger cette catégorie",
+  "The marketplace did not answer. Check your connection and try again.": "La place de marché n'a pas répondu. Vérifiez votre connexion et réessayez.",
+  "Supplier listings could not be loaded": "Impossible de charger les annonces des fournisseurs",
+  "This does not mean the category is empty. Check your connection and try again.": "Cela ne signifie pas que la catégorie est vide. Vérifiez votre connexion et réessayez.",
+  "Job listings could not be loaded. Try again shortly.": "Impossible de charger les offres de chantier. Réessayez dans un instant."
 }

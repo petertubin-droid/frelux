@@ -142,11 +142,29 @@ export default function MarketplaceCategoryPage() {
   const [selectedProductForContact, setSelectedProductForContact] =
     useState<DbMarketplaceProduct | null>(null);
   const [activeTab, setActiveTab] = useState<"products" | "jobs">("products");
+  /** The category itself could not be looked up (both lookups failed). */
+  const [lookupFailed, setLookupFailed] = useState(false);
+  /** The category was found but its listings could not be read. */
+  const [productsFailed, setProductsFailed] = useState(false);
+  const [jobsFailed, setJobsFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!categorySlug) return;
+    // A visitor moving from one category to the next must never see the
+    // previous category's listings, tab or errors, and a slow answer for the
+    // category they left must not land on the one they are now reading.
+    let cancelled = false;
     setLoading(true);
     setNotFound(false);
+    setLookupFailed(false);
+    setProductsFailed(false);
+    setJobsFailed(false);
+    setCategory(null);
+    setProducts([]);
+    setJobListings([]);
+    setActiveTab("products");
+    setSelectedProductForContact(null);
 
     (async () => {
       try {
@@ -154,6 +172,8 @@ export default function MarketplaceCategoryPage() {
         // Product categories and Pro Connect trade categories are separate
         // tables. An id from one must never be used to query the other.
         let kind: "product" | "pro" | "static" = "static";
+        let productLookupOk = true;
+        let proLookupOk = true;
 
         // 1. Check product categories
         try {
@@ -173,7 +193,7 @@ export default function MarketplaceCategoryPage() {
             kind = "product";
           }
         } catch {
-          // ignore
+          productLookupOk = false;
         }
 
         // 2. Check pro categories if not found
@@ -192,18 +212,26 @@ export default function MarketplaceCategoryPage() {
               kind = "pro";
             }
           } catch {
-            // ignore
+            proLookupOk = false;
           }
         }
 
         // 3. Fallback to static category registry
+        let fellBackAfterOutage = false;
         if (!matchedCat && STATIC_CATEGORY_REGISTRY[categorySlug]) {
           matchedCat = STATIC_CATEGORY_REGISTRY[categorySlug];
+          // The built-in description is shown, but the listings were never
+          // read: an empty grid here would wrongly say nobody sells this.
+          fellBackAfterOutage = !productLookupOk || !proLookupOk;
         }
 
+        if (cancelled) return;
+
         if (!matchedCat) {
-          setNotFound(true);
-          setLoading(false);
+          // "Not found" is only true when the lookups answered. If either
+          // failed, the category may well exist: say so instead.
+          if (productLookupOk && proLookupOk) setNotFound(true);
+          else setLookupFailed(true);
           return;
         }
 
@@ -224,12 +252,20 @@ export default function MarketplaceCategoryPage() {
             : Promise.resolve({ listings: [] }),
         ]);
 
-        if (productsResult.status === "fulfilled") {
+        if (cancelled) return;
+
+        if (fellBackAfterOutage) {
+          setProductsFailed(true);
+        } else if (productsResult.status === "fulfilled") {
           setProducts(productsResult.value.products || []);
+        } else {
+          setProductsFailed(true);
         }
 
         if (jobsResult.status === "fulfilled") {
           setJobListings(jobsResult.value.listings || []);
+        } else {
+          setJobsFailed(true);
         }
 
         // If there are no products but there are job listings, show jobs tab by default
@@ -244,10 +280,13 @@ export default function MarketplaceCategoryPage() {
       } catch (err) {
         console.error("Failed to load category:", err);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
-  }, [categorySlug]);
+    return () => {
+      cancelled = true;
+    };
+  }, [categorySlug, reloadKey]);
 
   // SEO & Structured Data
   const seoTitle = category
@@ -292,6 +331,32 @@ export default function MarketplaceCategoryPage() {
       },
     ],
   });
+
+  if (lookupFailed) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-20 text-center">
+        <Package
+          aria-hidden="true"
+          className="mx-auto h-12 w-12 text-muted-foreground/80"
+        />
+        <h1 className="mt-4 text-xl font-bold text-foreground dark:text-primary-foreground">
+          {t("This category could not be loaded")}
+        </h1>
+        <p role="alert" className="mt-2 text-sm text-muted-foreground">
+          {t(
+            "The marketplace did not answer. Check your connection and try again.",
+          )}
+        </p>
+        <button
+          type="button"
+          onClick={() => setReloadKey((k) => k + 1)}
+          className="mt-6 inline-flex items-center gap-1.5 rounded-xl bg-brand-purple px-5 py-2.5 text-sm font-semibold text-white"
+        >
+          {t("Try again")}
+        </button>
+      </div>
+    );
+  }
 
   if (notFound) {
     return (
@@ -368,6 +433,7 @@ export default function MarketplaceCategoryPage() {
           <button
             type="button"
             onClick={() => setActiveTab("products")}
+            aria-pressed={activeTab === "products"}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
               activeTab === "products"
                 ? "bg-primary text-primary-foreground shadow"
@@ -385,6 +451,7 @@ export default function MarketplaceCategoryPage() {
             <button
               type="button"
               onClick={() => setActiveTab("jobs")}
+              aria-pressed={activeTab === "jobs"}
               className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
                 activeTab === "jobs"
                   ? "bg-primary text-primary-foreground shadow"
@@ -400,6 +467,12 @@ export default function MarketplaceCategoryPage() {
           )}
         </div>
 
+        {jobsFailed && !loading && (
+          <p role="alert" className="mb-4 text-sm text-muted-foreground">
+            {t("Job listings could not be loaded. Try again shortly.")}
+          </p>
+        )}
+
         {/* Content Area */}
         {loading ? (
           <div className="flex items-center justify-center py-24">
@@ -409,7 +482,28 @@ export default function MarketplaceCategoryPage() {
             />
           </div>
         ) : activeTab === "products" ? (
-          products.length === 0 ? (
+          productsFailed ? (
+            <div
+              role="alert"
+              className="rounded-2xl border border-dashed border-border py-20 text-center dark:border-white/10"
+            >
+              <h2 className="text-lg font-semibold text-foreground dark:text-primary-foreground">
+                {t("Supplier listings could not be loaded")}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t(
+                  "This does not mean the category is empty. Check your connection and try again.",
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => setReloadKey((k) => k + 1)}
+                className="mt-6 rounded-xl border border-border px-5 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+              >
+                {t("Try again")}
+              </button>
+            </div>
+          ) : products.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border py-20 text-center dark:border-white/10">
               <Store
                 aria-hidden="true"

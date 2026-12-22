@@ -3786,5 +3786,10 @@
   "{name} removed from your saved suppliers.": "{name} が保存されたサプライヤーから削除されました。",
   "{name} saved.": "{name} が保存されました。",
   "{rating}/5 rating": "{rating}/5 評価",
-  "You can compare up to {max} suppliers. Remove one before adding {name}.": "比較できる業者は最大 {max} 件です。{name} を追加する前に 1 件削除してください。"
+  "You can compare up to {max} suppliers. Remove one before adding {name}.": "比較できる業者は最大 {max} 件です。{name} を追加する前に 1 件削除してください。",
+  "This category could not be loaded": "このカテゴリを読み込めませんでした",
+  "The marketplace did not answer. Check your connection and try again.": "マーケットプレイスから応答がありません。接続を確認して、もう一度お試しください。",
+  "Supplier listings could not be loaded": "サプライヤーの出品を読み込めませんでした",
+  "This does not mean the category is empty. Check your connection and try again.": "カテゴリが空という意味ではありません。接続を確認して、もう一度お試しください。",
+  "Job listings could not be loaded. Try again shortly.": "案件の掲載を読み込めませんでした。しばらくしてからもう一度お試しください。"
 }

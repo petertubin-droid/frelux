@@ -3786,5 +3786,10 @@
   "{count} suppliers": "{count} pemasok",
   "{name} removed from your saved suppliers.": "{name} dihapus dari pemasok yang Anda simpan.",
   "{name} saved.": "{name} disimpan.",
-  "{rating}/5 rating": "{rating}/5 peringkat"
+  "{rating}/5 rating": "{rating}/5 peringkat",
+  "This category could not be loaded": "Kategori ini tidak dapat dimuat",
+  "The marketplace did not answer. Check your connection and try again.": "Marketplace tidak merespons. Periksa koneksi Anda lalu coba lagi.",
+  "Supplier listings could not be loaded": "Daftar pemasok tidak dapat dimuat",
+  "This does not mean the category is empty. Check your connection and try again.": "Ini tidak berarti kategorinya kosong. Periksa koneksi Anda lalu coba lagi.",
+  "Job listings could not be loaded. Try again shortly.": "Daftar pekerjaan tidak dapat dimuat. Coba lagi sebentar lagi."
 }

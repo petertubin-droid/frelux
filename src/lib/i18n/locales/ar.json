@@ -3786,5 +3786,10 @@
   "{count} suppliers": "{count} الموردين",
   "{name} removed from your saved suppliers.": "{name} تمت إزالته من الموردين المحفوظة.",
   "{name} saved.": "{name} محفوظ.",
-  "{rating}/5 rating": "{rating}/5 التقييم"
+  "{rating}/5 rating": "{rating}/5 التقييم",
+  "This category could not be loaded": "تعذر تحميل هذه الفئة",
+  "The marketplace did not answer. Check your connection and try again.": "لم يستجب السوق. تحقق من اتصالك وحاول مرة أخرى.",
+  "Supplier listings could not be loaded": "تعذر تحميل عروض الموردين",
+  "This does not mean the category is empty. Check your connection and try again.": "هذا لا يعني أن الفئة فارغة. تحقق من اتصالك وحاول مرة أخرى.",
+  "Job listings could not be loaded. Try again shortly.": "تعذر تحميل إعلانات الأعمال. حاول مرة أخرى بعد قليل."
 }

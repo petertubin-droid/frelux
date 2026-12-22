@@ -3786,5 +3786,10 @@
   "{count} suppliers": "{count} wasambazaji",
   "{name} removed from your saved suppliers.": "{name} imeondolewa kutoka kwa wasambazaji wako uliohifadhiwa.",
   "{name} saved.": "{name} imehifadhiwa.",
-  "{rating}/5 rating": "{rating}/5 ukadiriaji"
+  "{rating}/5 rating": "{rating}/5 ukadiriaji",
+  "This category could not be loaded": "Kundi hili halikuweza kupakiwa",
+  "The marketplace did not answer. Check your connection and try again.": "Soko halikujibu. Angalia muunganisho wako kisha ujaribu tena.",
+  "Supplier listings could not be loaded": "Matangazo ya wasambazaji hayakuweza kupakiwa",
+  "This does not mean the category is empty. Check your connection and try again.": "Hii haimaanishi kwamba kundi ni tupu. Angalia muunganisho wako kisha ujaribu tena.",
+  "Job listings could not be loaded. Try again shortly.": "Matangazo ya kazi hayakuweza kupakiwa. Jaribu tena baada ya muda mfupi."
 }

@@ -3786,5 +3786,10 @@
   "{count} suppliers": "{count} leveranciers",
   "{name} removed from your saved suppliers.": "{name} verwijderd uit uw opgeslagen leveranciers.",
   "{name} saved.": "{name} opgeslagen.",
-  "{rating}/5 rating": "{rating}/5 beoordeling"
+  "{rating}/5 rating": "{rating}/5 beoordeling",
+  "This category could not be loaded": "Deze categorie kon niet worden geladen",
+  "The marketplace did not answer. Check your connection and try again.": "De marktplaats reageerde niet. Controleer je verbinding en probeer het opnieuw.",
+  "Supplier listings could not be loaded": "Leveranciersaanbiedingen konden niet worden geladen",
+  "This does not mean the category is empty. Check your connection and try again.": "Dit betekent niet dat de categorie leeg is. Controleer je verbinding en probeer het opnieuw.",
+  "Job listings could not be loaded. Try again shortly.": "Klussen konden niet worden geladen. Probeer het zo opnieuw."
 }

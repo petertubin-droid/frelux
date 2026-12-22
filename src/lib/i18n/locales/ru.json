@@ -3786,5 +3786,10 @@
   "{count} suppliers": "{count} поставщики",
   "{name} removed from your saved suppliers.": "{name} удалено из сохраненных поставщиков.",
   "{name} saved.": "{name} сохранено.",
-  "{rating}/5 rating": "{rating}/5 рейтинг"
+  "{rating}/5 rating": "{rating}/5 рейтинг",
+  "This category could not be loaded": "Не удалось загрузить эту категорию",
+  "The marketplace did not answer. Check your connection and try again.": "Маркетплейс не ответил. Проверьте подключение и повторите попытку.",
+  "Supplier listings could not be loaded": "Не удалось загрузить предложения поставщиков",
+  "This does not mean the category is empty. Check your connection and try again.": "Это не значит, что категория пуста. Проверьте подключение и повторите попытку.",
+  "Job listings could not be loaded. Try again shortly.": "Не удалось загрузить объявления о работах. Повторите попытку чуть позже."
 }
