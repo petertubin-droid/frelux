@@ -39,6 +39,9 @@ export default function ClientManagement() {
   const [clients, setClients] = useState<DbClient[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // A failed list read is not "no clients yet".
+  const [listFailed, setListFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedClient, setSelectedClient] = useState<DbClient | null>(null);
@@ -58,7 +61,13 @@ export default function ClientManagement() {
     try {
       const data = await getClients(user.id);
       setClients(data);
+      setListFailed(false);
+      // Keep an open detail view in step with what was just saved.
+      setSelectedClient((current) =>
+        current ? (data.find((c) => c.id === current.id) ?? null) : null,
+      );
     } catch (e) {
+      setListFailed(true);
       setError(getSafeError(e, "Failed to load clients"));
     } finally {
       setLoading(false);
@@ -71,12 +80,36 @@ export default function ClientManagement() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!user) return;
+    if (!user || saving) return;
+    const name = form.name.trim();
+    if (!name) {
+      setError("Enter the client's name.");
+      return;
+    }
+    // Blank optional fields are stored as empty, not as stray spaces.
+    const opt = (v: string) => v.trim() || null;
+    const payload = {
+      name,
+      company: opt(form.company),
+      email: opt(form.email),
+      phone: opt(form.phone),
+      address: opt(form.address),
+      notes: opt(form.notes),
+    };
+    setSaving(true);
+    setError(null);
     try {
       if (editingId) {
-        await updateClient(editingId, user.id, form);
+        await updateClient(editingId, user.id, payload);
       } else {
-        await createClient(user.id, form);
+        await createClient(user.id, {
+          name,
+          company: payload.company ?? undefined,
+          email: payload.email ?? undefined,
+          phone: payload.phone ?? undefined,
+          address: payload.address ?? undefined,
+          notes: payload.notes ?? undefined,
+        });
       }
       setShowForm(false);
       setEditingId(null);
@@ -91,6 +124,8 @@ export default function ClientManagement() {
       await loadClients();
     } catch (e) {
       setError(getSafeError(e, "Failed to save client"));
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -190,6 +225,7 @@ export default function ClientManagement() {
             <Button
               variant="ghost"
               type="button"
+              aria-label={t("Close form")}
               onClick={() => {
                 setShowForm(false);
                 setEditingId(null);
@@ -291,6 +327,7 @@ export default function ClientManagement() {
             <Button
               variant="default"
               type="submit"
+              disabled={saving}
               className="rounded-lg px-6 py-2 text-sm font-medium"
             >
               {editingId ? "Update" : "Create"}
@@ -317,7 +354,7 @@ export default function ClientManagement() {
             className="h-8 w-8 animate-spin text-brand-purple"
           />
         </div>
-      ) : clients.length === 0 ? (
+      ) : listFailed && clients.length === 0 ? null : clients.length === 0 ? (
         <div className="mt-8 rounded-lg border p-12 text-center">
           <Users className="mx-auto h-12 w-12 text-muted-foreground" />
           <p className="mt-4 text-muted-foreground">
@@ -381,10 +418,20 @@ function ClientCard({
           )}
         </div>
         <div className="flex gap-1">
-          <Button variant="ghost" onClick={onEdit} className="rounded p-1.5">
+          <Button
+            variant="ghost"
+            onClick={onEdit}
+            className="rounded p-1.5"
+            aria-label={`Edit ${client.name}`}
+          >
             <Edit aria-hidden="true" className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" onClick={onDelete} className="rounded p-1.5">
+          <Button
+            variant="ghost"
+            onClick={onDelete}
+            className="rounded p-1.5"
+            aria-label={`Delete ${client.name}`}
+          >
             <Trash2 aria-hidden="true" className="h-4 w-4 text-destructive" />
           </Button>
         </div>
@@ -447,6 +494,7 @@ function ClientDetailDrawer({
     }>
   >([]);
   const [loading, setLoading] = useState(true);
+  const [detailError, setDetailError] = useState<string | null>(null);
   const [showCommForm, setShowCommForm] = useState(false);
   const [commForm, setCommForm] = useState({
     type: "note" as DbClientCommunication["type"],
@@ -463,9 +511,11 @@ function ClientDetailDrawer({
       ]);
       setCommunications(comms);
       setProjects(projs as typeof projects);
+      setDetailError(null);
     } catch (e) {
-      if (import.meta.env.DEV)
-        console.error("Failed to load client details:", e);
+      setDetailError(
+        getSafeError(e, "Could not load this client's projects and history."),
+      );
     } finally {
       setLoading(false);
     }
@@ -477,13 +527,23 @@ function ClientDetailDrawer({
 
   async function handleAddComm(e: React.FormEvent) {
     e.preventDefault();
+    const subject = commForm.subject.trim();
+    const body = commForm.body.trim();
+    if (!subject && !body) {
+      setDetailError("Add a subject or details before saving the log.");
+      return;
+    }
     try {
-      await addClientCommunication(client.id, userId, commForm);
+      await addClientCommunication(client.id, userId, {
+        type: commForm.type,
+        subject: subject || undefined,
+        body: body || undefined,
+      });
       setCommForm({ type: "note", subject: "", body: "" });
       setShowCommForm(false);
       await load();
     } catch (e) {
-      if (import.meta.env.DEV) console.error("Failed to add communication:", e);
+      setDetailError(getSafeError(e, "Failed to save the log."));
     }
   }
 
@@ -492,7 +552,7 @@ function ClientDetailDrawer({
       await deleteClientCommunication(id, userId);
       await load();
     } catch (e) {
-      if (import.meta.env.DEV) console.error("Failed to delete:", e);
+      setDetailError(getSafeError(e, "Failed to delete the log."));
     }
   }
 
@@ -522,10 +582,16 @@ function ClientDetailDrawer({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
+        aria-labelledby="client-detail-title"
       >
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="text-xl font-bold text-foreground">{client.name}</h2>
+            <h2
+              id="client-detail-title"
+              className="text-xl font-bold text-foreground"
+            >
+              {client.name}
+            </h2>
             {client.company && (
               <p className="text-sm text-muted-foreground flex items-center gap-1">
                 <Building2 aria-hidden="true" className="h-4 w-4" />{" "}
@@ -533,7 +599,7 @@ function ClientDetailDrawer({
               </p>
             )}
           </div>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} aria-label={t("Close")}>
             <X aria-hidden="true" className="h-5 w-5 text-muted-foreground" />
           </Button>
         </div>
@@ -559,6 +625,15 @@ function ClientDetailDrawer({
           )}
         </div>
 
+        {detailError && (
+          <p
+            role="alert"
+            className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
+          >
+            {detailError}
+          </p>
+        )}
+
         {/* Project History */}
         <div className="mt-6">
           <h3 className="text-sm font-semibold text-foreground">
@@ -568,7 +643,7 @@ function ClientDetailDrawer({
             <p className="mt-2 text-sm text-muted-foreground">
               {t("Loading...")}
             </p>
-          ) : projects.length === 0 ? (
+          ) : detailError && projects.length === 0 ? null : projects.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">
               {t("No projects linked to this client.")}
             </p>
@@ -590,10 +665,13 @@ function ClientDetailDrawer({
                   <div className="text-right">
                     <p className="text-sm font-medium">
                       {p.currency_symbol}
-                      {(p.total_project_cost ?? 0).toLocaleString()}
+                      {Number(p.total_project_cost ?? 0).toLocaleString(
+                        undefined,
+                        { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+                      )}
                     </p>
                     <p className={`text-xs ${statusColors[p.status] ?? ""}`}>
-                      {p.status.replace(/_/g, " ")}
+                      {(p.status ?? "").replace(/_/g, " ")}
                     </p>
                   </div>
                 </div>
@@ -672,7 +750,7 @@ function ClientDetailDrawer({
             <p className="mt-2 text-sm text-muted-foreground">
               {t("Loading...")}
             </p>
-          ) : communications.length === 0 ? (
+          ) : detailError && communications.length === 0 ? null : communications.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">
               {t("No communications logged yet.")}
             </p>
@@ -704,6 +782,7 @@ function ClientDetailDrawer({
                     <Button
                       variant="ghost"
                       onClick={() => handleDeleteComm(comm.id)}
+                      aria-label={`Delete log ${comm.subject || comm.type}`}
                       className="rounded p-1 hover:bg-accent"
                     >
                       <Trash2
