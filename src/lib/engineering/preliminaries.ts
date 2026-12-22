@@ -43,6 +43,11 @@ export interface PreliminariesInput {
   bond_pct?: number;
   /** Cleaning and handover allowance, fixed. */
   handover_allowance?: number;
+  /**
+   * How a money amount is written in the item bases, e.g. with the caller's
+   * currency symbol and thousands separators. Defaults to the plain number.
+   */
+  format_money?: (amount: number) => string;
 }
 
 export interface PreliminariesItem {
@@ -93,12 +98,13 @@ export function preliminaries(input: PreliminariesInput): PreliminariesResult {
   const bondPct = nonNegative(input.bond_pct, "Bond percentage");
   const handover = nonNegative(input.handover_allowance, "Handover allowance");
 
+  const fm = input.format_money ?? ((n: number) => String(n));
   const items: PreliminariesItem[] = [];
   const staff = staffCount * staffRate * weeks;
   if (staff > 0) {
     items.push({
       label: "Site staff",
-      basis: `${staffCount} x ${staffRate} per week x ${weeks} weeks`,
+      basis: `${staffCount} x ${fm(staffRate)} per week x ${weeks} weeks`,
       amount: staff,
       group: "time_related",
     });
@@ -107,7 +113,7 @@ export function preliminaries(input: PreliminariesInput): PreliminariesResult {
   if (facilityCost > 0) {
     items.push({
       label: "Site facilities",
-      basis: `${facilities} per week x ${weeks} weeks`,
+      basis: `${fm(facilities)} per week x ${weeks} weeks`,
       amount: facilityCost,
       group: "time_related",
     });
@@ -116,7 +122,7 @@ export function preliminaries(input: PreliminariesInput): PreliminariesResult {
   if (standingCost > 0) {
     items.push({
       label: "Plant standing",
-      basis: `${standing} per week x ${weeks} weeks`,
+      basis: `${fm(standing)} per week x ${weeks} weeks`,
       amount: standingCost,
       group: "time_related",
     });
