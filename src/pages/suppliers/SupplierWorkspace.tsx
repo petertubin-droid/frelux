@@ -27,7 +27,7 @@ import { Badge } from "@/components/ui/shadcn/badge";
 import { useAuth } from "@/lib/auth";
 import { useSeo } from "@/lib/seo";
 import { formatByCode } from "@/lib/international/currency-format";
-import { COUNTRY_OPTIONS } from "@/lib/international/countries";
+import { supplierCurrency } from "@/lib/suppliers/currency";
 import {
   fetchMySupplier,
   fetchSupplierListings,
@@ -68,23 +68,6 @@ import {
 import { supabase } from "@/lib/supabase";
 import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
-
-const MARKET_CURRENCY: Record<string, string> = Object.fromEntries(
-  COUNTRY_OPTIONS.flatMap((group) => group.countries).map((c) => [
-    c.code,
-    c.currency,
-  ]),
-);
-
-/**
- * The supplier's own market currency. Listings and delivery fees used to be
- * NGN in Nigeria and USD everywhere else, so a Ghana supplier's cedi prices
- * were stored and shown as dollars.
- */
-function supplierCurrency(marketCode: string): string {
-  const code = marketCode.toUpperCase() === "UK" ? "GB" : marketCode.toUpperCase();
-  return MARKET_CURRENCY[code] ?? "USD";
-}
 
 /** A typed amount: blank → null, unreadable → NaN (never a silent 0). */
 function readAmount(text: string): number | null {
@@ -221,8 +204,7 @@ export default function SupplierWorkspace() {
     try {
       failure = (await action()).error;
     } catch (caught) {
-      failure =
-        caught instanceof Error ? caught.message : "The action failed.";
+      failure = caught instanceof Error ? caught.message : "The action failed.";
     }
     acting.current = false;
     setBusy(null);
@@ -321,29 +303,35 @@ export default function SupplierWorkspace() {
       return false;
     }
     const currency = supplierCurrency(supplier.market_code);
-    return run("listing", () => saveListing({
-      supplier_id: supplier.id,
-      market_code: supplier.market_code,
-      material_category: form.category,
-      material_slug:
-        `${form.category}-${form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`.slice(
-          0,
-          80,
-        ),
-      product_name: form.name,
-      brand: form.brand || null,
-      specification: form.spec || null,
-      unit: form.unit,
-      unit_price: price,
-      currency,
-      minimum_order_qty: null,
-      in_stock: form.inStock,
-      lead_time_days: null,
-      delivery_available: fee !== null || supplier.delivery_fee_model !== "quoted",
-      delivery_fee: fee,
-      delivery_fee_currency: fee !== null ? currency : null,
-      description: null,
-    }), "Listing added. It is queued for moderation before it appears in the public directory.");
+    return run(
+      "listing",
+      () =>
+        saveListing({
+          supplier_id: supplier.id,
+          market_code: supplier.market_code,
+          material_category: form.category,
+          material_slug:
+            `${form.category}-${form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`.slice(
+              0,
+              80,
+            ),
+          product_name: form.name,
+          brand: form.brand || null,
+          specification: form.spec || null,
+          unit: form.unit,
+          unit_price: price,
+          currency,
+          minimum_order_qty: null,
+          in_stock: form.inStock,
+          lead_time_days: null,
+          delivery_available:
+            fee !== null || supplier.delivery_fee_model !== "quoted",
+          delivery_fee: fee,
+          delivery_fee_currency: fee !== null ? currency : null,
+          description: null,
+        }),
+      "Listing added. It is queued for moderation before it appears in the public directory.",
+    );
   };
 
   const addZone = async (form: {
@@ -357,12 +345,16 @@ export default function SupplierWorkspace() {
     const eta = readAmount(form.eta);
     if (fee !== null && (!Number.isFinite(fee) || fee < 0)) {
       setNotice(null);
-      setError("Enter the delivery fee as a number of 0 or more (0 is free delivery).");
+      setError(
+        "Enter the delivery fee as a number of 0 or more (0 is free delivery).",
+      );
       return false;
     }
     if (eta !== null && (!Number.isInteger(eta) || eta < 0)) {
       setNotice(null);
-      setError("Enter the days to deliver as a whole number, or leave it blank.");
+      setError(
+        "Enter the days to deliver as a whole number, or leave it blank.",
+      );
       return false;
     }
     return run(
@@ -394,12 +386,16 @@ export default function SupplierWorkspace() {
     const lead = readAmount(days);
     if (fee !== null && (!Number.isFinite(fee) || fee < 0)) {
       setNotice(null);
-      setError(`${request.reference}: enter the delivery fee as a number of 0 or more.`);
+      setError(
+        `${request.reference}: enter the delivery fee as a number of 0 or more.`,
+      );
       return;
     }
     if (lead !== null && (!Number.isInteger(lead) || lead < 0)) {
       setNotice(null);
-      setError(`${request.reference}: enter the lead time as a whole number of days.`);
+      setError(
+        `${request.reference}: enter the lead time as a whole number of days.`,
+      );
       return;
     }
     const lines = items.map((item) => ({
@@ -585,15 +581,26 @@ export default function SupplierWorkspace() {
           </p>
         ) : null}
         {error ? (
-          <p role="alert" className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p
+            role="alert"
+            className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+          >
             {error}
           </p>
         ) : null}
         {loadError ? (
-          <div role="alert" className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <div
+            role="alert"
+            className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+          >
             Part of your workspace could not be loaded, so the lists below may
             be incomplete. ({loadError})
-            <Button size="sm" variant="outline" className="ml-2" onClick={() => load(user.id)}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="ml-2"
+              onClick={() => load(user.id)}
+            >
               Try again
             </Button>
           </div>
@@ -839,7 +846,9 @@ export default function SupplierWorkspace() {
                         <Button
                           size="sm"
                           disabled={busy !== null}
-                          onClick={() => advance(order, "confirmed", "order confirmed")}
+                          onClick={() =>
+                            advance(order, "confirmed", "order confirmed")
+                          }
                         >
                           Confirm order
                         </Button>
@@ -848,7 +857,9 @@ export default function SupplierWorkspace() {
                         <Button
                           size="sm"
                           disabled={busy !== null}
-                          onClick={() => advance(order, "dispatched", "marked dispatched")}
+                          onClick={() =>
+                            advance(order, "dispatched", "marked dispatched")
+                          }
                         >
                           Mark dispatched
                         </Button>
@@ -857,7 +868,9 @@ export default function SupplierWorkspace() {
                         <Button
                           size="sm"
                           disabled={busy !== null}
-                          onClick={() => advance(order, "delivered", "marked delivered")}
+                          onClick={() =>
+                            advance(order, "delivered", "marked delivered")
+                          }
                         >
                           Mark delivered
                         </Button>
@@ -1019,7 +1032,7 @@ function CatalogueTab({
           <div className="flex gap-2">
             <Input
               placeholder="Unit"
-            aria-label="Unit"
+              aria-label="Unit"
               value={form.unit}
               onChange={(e) => setForm({ ...form, unit: e.target.value })}
             />
@@ -1111,7 +1124,7 @@ function ZoneForm({
         />
         <Input
           placeholder="Neighbourhood (optional)"
-            aria-label="Neighbourhood (optional)"
+          aria-label="Neighbourhood (optional)"
           value={form.neighbourhood}
           onChange={(e) => setForm({ ...form, neighbourhood: e.target.value })}
         />

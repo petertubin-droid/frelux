@@ -6,7 +6,7 @@
  * exists. Verification copy is explicit that no level is a quality warranty.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   Phone,
@@ -48,6 +48,7 @@ import {
   fetchIndexBenchmark,
   type IndexBenchmark,
 } from "@/lib/suppliers/index-bridge";
+import { supplierCurrency } from "@/lib/suppliers/currency";
 import AdSlot from "@/components/ui/AdSlot";
 import { jsonLdScript } from "@/lib/structured-data";
 
@@ -64,7 +65,9 @@ function ListingRow({
         ? "Index price in another currency"
         : benchmark.differencePct > 0
           ? `${benchmark.differencePct.toFixed(1)}% above index`
-          : `${benchmark.differencePct.toFixed(1)}% below index`
+          : benchmark.differencePct < 0
+            ? `${Math.abs(benchmark.differencePct).toFixed(1)}% below index`
+            : "At the index price"
       : null;
 
   return (
@@ -139,7 +142,16 @@ export default function SupplierProfilePage() {
   const [reporting, setReporting] = useState(false);
   const [reportText, setReportText] = useState("");
   const [reportDone, setReportDone] = useState<string | null>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [listingsError, setListingsError] = useState<string | null>(null);
+  const [zonesError, setZonesError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const saving = useRef(false);
+  const sendingReport = useRef(false);
+  const [sending, setSending] = useState(false);
+  const reportFieldId = useId();
 
   const supplierIdFromQuery = params.get("supplier");
 
@@ -147,29 +159,47 @@ export default function SupplierProfilePage() {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
-      const { fetchSupplierById } = await import("@/lib/suppliers/queries");
-      const data =
-        slug && slug !== "profile"
-          ? await fetchSupplierBySlug(slug)
-          : supplierIdFromQuery
-            ? await fetchSupplierById(supplierIdFromQuery)
-            : { supplier: null, listings: [], zones: [], error: null };
+      setError(null);
+      setBenchmarks({});
+      let data: Awaited<ReturnType<typeof fetchSupplierBySlug>>;
+      try {
+        const { fetchSupplierById } = await import("@/lib/suppliers/queries");
+        data =
+          slug && slug !== "profile"
+            ? await fetchSupplierBySlug(slug)
+            : supplierIdFromQuery
+              ? await fetchSupplierById(supplierIdFromQuery)
+              : { supplier: null, listings: [], zones: [], error: null };
+      } catch (err) {
+        // A thrown read (network down) used to leave "Loading supplier…" up.
+        if (cancelled) return;
+        setSupplier(null);
+        setListings([]);
+        setZones([]);
+        setError(err instanceof Error ? err.message : String(err));
+        setLoading(false);
+        return;
+      }
       if (cancelled) return;
       setSupplier(data.supplier);
       setListings(data.listings);
       setZones(data.zones);
-      setError(data.error);
+      setError(data.supplier ? null : data.error);
+      setListingsError(data.supplier ? (data.listingsError ?? null) : null);
+      setZonesError(data.supplier ? (data.zonesError ?? null) : null);
       setLoading(false);
 
       if (data.supplier && data.listings.length > 0) {
         const entries = await Promise.all(
           data.listings.slice(0, 12).map(async (listing) => {
+            // One failed benchmark read shows no badge for that listing; it
+            // must not reject the whole set (or the page) with it.
             const benchmark = await fetchIndexBenchmark({
               marketCode: listing.market_code,
               materialSlug: listing.material_slug,
               listingPrice: Number(listing.unit_price),
               currency: listing.currency,
-            });
+            }).catch(() => null);
             return [listing.id, benchmark] as const;
           }),
         );
@@ -180,7 +210,7 @@ export default function SupplierProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, [slug, supplierIdFromQuery]);
+  }, [slug, supplierIdFromQuery, reloadKey]);
 
   useEffect(() => {
     if (!user || !supplier) return;
@@ -190,15 +220,24 @@ export default function SupplierProfilePage() {
   }, [user, supplier]);
 
   useSeo(
-    supplier
-      ? {
-          title: `${supplier.company_name} material supplier${supplier.city ? ` in ${supplier.city}` : ""}`,
-          description:
-            supplier.description?.slice(0, 155) ??
-            `${supplier.company_name}: construction material catalogue, delivery coverage and verification level on FRELUX.`,
-          canonicalPath: `/suppliers/${supplier.public_slug ?? supplier.id}`,
-        }
-      : null,
+    loading
+      ? null
+      : supplier
+        ? {
+            title: `${supplier.company_name} material supplier${supplier.city ? ` in ${supplier.city}` : ""}`,
+            description:
+              supplier.description?.slice(0, 155) ??
+              `${supplier.company_name}: construction material catalogue, delivery coverage and verification level on FRELUX.`,
+            canonicalPath: `/suppliers/${supplier.public_slug ?? supplier.id}`,
+          }
+        : {
+            // A missing or unreadable profile must not be indexed as a page.
+            title: error
+              ? "Supplier could not be loaded"
+              : "Supplier not found",
+            description: "This supplier profile is not available on FRELUX.",
+            noIndex: true,
+          },
   );
 
   const grouped = useMemo(() => {
@@ -222,6 +261,26 @@ export default function SupplierProfilePage() {
     );
   }
 
+  if (!supplier && error) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16">
+        <h1 className="text-2xl font-semibold text-slate-900">
+          This supplier could not be loaded
+        </h1>
+        <p role="alert" className="mt-2 text-sm text-slate-600">
+          We could not reach the supplier directory just now ({error}). The
+          profile has not been removed; please try again.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button onClick={() => setReloadKey((k) => k + 1)}>Try again</Button>
+          <Link to="/suppliers">
+            <Button variant="outline">Back to the directory</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   if (!supplier) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
@@ -229,7 +288,7 @@ export default function SupplierProfilePage() {
           Supplier not found
         </h1>
         <p className="mt-2 text-sm text-slate-600">
-          This profile may have been removed, or the link may be wrong. {error}
+          This profile may have been removed, or the link may be wrong.
         </p>
         <Link to="/suppliers" className="mt-4 inline-block">
           <Button variant="outline">Back to the directory</Button>
@@ -242,26 +301,66 @@ export default function SupplierProfilePage() {
   const definition = verificationDefinition(supplier.verification_level);
 
   const toggleSave = async () => {
-    if (!user) return;
+    // Signed out, the button used to do nothing at all.
+    if (!user) {
+      setSaveMessage("Sign in to save this supplier.");
+      return;
+    }
+    // One write at a time: a double tap used to send save and unsave together.
+    if (saving.current) return;
+    saving.current = true;
     const next = !saved;
     setSaved(next);
-    const { error: saveError } = next
-      ? await saveSupplier(user.id, supplier.id)
-      : await unsaveSupplier(user.id, supplier.id);
-    if (saveError) setSaved(!next);
+    setSaveMessage(null);
+    try {
+      const { error: saveError } = next
+        ? await saveSupplier(user.id, supplier.id)
+        : await unsaveSupplier(user.id, supplier.id);
+      if (saveError) {
+        setSaved(!next);
+        setSaveMessage(
+          next
+            ? `The supplier was not saved: ${saveError}`
+            : `The supplier was not removed from your saved list: ${saveError}`,
+        );
+      }
+    } catch (err) {
+      setSaved(!next);
+      setSaveMessage(
+        `The change was not saved: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    } finally {
+      saving.current = false;
+    }
   };
 
   const submitReport = async () => {
-    if (!user || !reportText.trim()) return;
-    const { error: reportError } = await reportSupplier({
-      reporterId: user.id,
-      supplierId: supplier.id,
-      reportType: "other",
-      reason: "Supplier report",
-      description: reportText,
-    });
+    const description = reportText.trim();
+    if (!user || !description || sendingReport.current) return;
+    sendingReport.current = true;
+    setSending(true);
+    setReportError(null);
+    let failure: string | null;
+    try {
+      ({ error: failure } = await reportSupplier({
+        reporterId: user.id,
+        supplierId: supplier.id,
+        reportType: "other",
+        reason: "Supplier report",
+        description,
+      }));
+    } catch (err) {
+      failure = err instanceof Error ? err.message : String(err);
+    }
+    sendingReport.current = false;
+    setSending(false);
+    if (failure) {
+      // Keep the form and the visitor's words; it used to close and clear them.
+      setReportError(`The report was not sent: ${failure}`);
+      return;
+    }
     setReporting(false);
-    setReportDone(reportError ?? "Report sent to FRELUX for review.");
+    setReportDone("Report sent to FRELUX for review.");
     setReportText("");
   };
 
@@ -308,6 +407,11 @@ export default function SupplierProfilePage() {
               )}
               {saved ? "Saved" : "Save supplier"}
             </Button>
+            {saveMessage ? (
+              <p role="status" className="w-full text-xs text-slate-600">
+                {saveMessage}
+              </p>
+            ) : null}
             <Link
               to={`/procurement/new?supplier=${supplier.id}${supplier.product_categories[0] ? `&category=${supplier.product_categories[0]}` : ""}`}
             >
@@ -365,7 +469,22 @@ export default function SupplierProfilePage() {
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">Catalogue</h2>
-            {grouped.length === 0 ? (
+            {listingsError ? (
+              <p
+                role="alert"
+                className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+              >
+                The catalogue could not be loaded ({listingsError}). This does
+                not mean the supplier has no products.{" "}
+                <button
+                  type="button"
+                  onClick={() => setReloadKey((k) => k + 1)}
+                  className="font-medium underline"
+                >
+                  Try again
+                </button>
+              </p>
+            ) : grouped.length === 0 ? (
               <p className="mt-2 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
                 No published products yet. When this supplier publishes prices
                 they appear here with their update date.
@@ -400,7 +519,12 @@ export default function SupplierProfilePage() {
               <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                 <Truck className="h-4 w-4" /> Delivery coverage
               </h2>
-              {zones.length === 0 ? (
+              {zonesError ? (
+                <p role="alert" className="mt-1 text-xs text-amber-900">
+                  Delivery coverage could not be loaded ({zonesError}). Ask the
+                  supplier directly before assuming delivery.
+                </p>
+              ) : zones.length === 0 ? (
                 <p className="mt-1 text-xs text-slate-600">
                   No delivery zones published. Ask the supplier directly before
                   assuming delivery.
@@ -440,7 +564,10 @@ export default function SupplierProfilePage() {
               {supplier.minimum_order_value !== null ? (
                 <p className="mt-2 text-xs text-slate-500">
                   Minimum order{" "}
-                  {formatByCode(supplier.minimum_order_value, "NGN")}
+                  {formatByCode(
+                    supplier.minimum_order_value,
+                    supplierCurrency(supplier.market_code),
+                  )}
                 </p>
               ) : null}
             </div>
@@ -487,7 +614,14 @@ export default function SupplierProfilePage() {
                 <p className="mt-1 text-xs text-slate-600">{reportDone}</p>
               ) : reporting ? (
                 <div className="mt-2 space-y-2">
+                  <label
+                    htmlFor={reportFieldId}
+                    className="block text-xs font-medium text-slate-700"
+                  >
+                    What went wrong?
+                  </label>
                   <textarea
+                    id={reportFieldId}
                     value={reportText}
                     onChange={(e) => setReportText(e.target.value)}
                     rows={3}
@@ -497,10 +631,15 @@ export default function SupplierProfilePage() {
                   <Button
                     size="sm"
                     onClick={submitReport}
-                    disabled={!reportText.trim()}
+                    disabled={!reportText.trim() || sending}
                   >
-                    Send report
+                    {sending ? "Sending…" : "Send report"}
                   </Button>
+                  {reportError ? (
+                    <p role="alert" className="text-xs text-red-700">
+                      {reportError}
+                    </p>
+                  ) : null}
                 </div>
               ) : (
                 <button

@@ -203,6 +203,10 @@ export async function fetchSupplierById(id: string): Promise<{
   listings: SupplierListing[];
   zones: SupplierDeliveryZone[];
   error: string | null;
+  /** Which read failed, so a page can say so where the data would be. */
+  profileError?: string | null;
+  listingsError?: string | null;
+  zonesError?: string | null;
 }> {
   const [
     { data: supplier, error },
@@ -231,19 +235,30 @@ export async function fetchSupplierById(id: string): Promise<{
     // A failed listings or zones read must not look like "no products".
     error:
       error?.message ?? listingsError?.message ?? zonesError?.message ?? null,
+    profileError: error?.message ?? null,
+    listingsError: listingsError?.message ?? null,
+    zonesError: zonesError?.message ?? null,
   };
 }
 
 export async function fetchSupplierBySlug(slug: string) {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("supplier_profiles")
     .select("id")
     .eq("public_slug", slug)
     .maybeSingle();
+  // A failed lookup is not "no such supplier": return the error so the page
+  // can offer a retry instead of saying the profile was removed.
   if (!data)
-    return { supplier: null, listings: [], zones: [], error: null } as Awaited<
-      ReturnType<typeof fetchSupplierById>
-    >;
+    return {
+      supplier: null,
+      listings: [],
+      zones: [],
+      error: error?.message ?? null,
+      profileError: error?.message ?? null,
+      listingsError: null,
+      zonesError: null,
+    } as Awaited<ReturnType<typeof fetchSupplierById>>;
   return fetchSupplierById((data as { id: string }).id);
 }
 

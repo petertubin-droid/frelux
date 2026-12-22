@@ -212,16 +212,23 @@ export async function fetchIndexBenchmark(input: {
       "material_slug, product_name, currency, current_price, median_price, avg_price, verification_status, last_verified_at, last_scanned_at, suppliers_count, observations_count",
     )
     .eq("market", input.marketCode)
-    .ilike("material_slug", `%${slug}%`)
+    // Case-insensitive exact match (wildcards escaped). A substring pattern
+    // with limit(10) could also cut the exact row off behind ten lookalikes.
+    .ilike(
+      "material_slug",
+      slug.replace(/[\\%_]/g, (c) => `\\${c}`),
+    )
     .limit(10);
 
   if (error || !data || data.length === 0) return null;
 
-  const row =
-    data
-      .map((r) => r as Record<string, unknown>)
-      .find((r) => String(r.material_slug ?? "").toLowerCase() === slug) ??
-    (data[0] as Record<string, unknown>);
+  // Only the same material is a benchmark. The lookup used to be a substring
+  // match that fell back to the first row, so a "cement" listing could be
+  // compared with "white-cement"'s price.
+  const row = data
+    .map((r) => r as Record<string, unknown>)
+    .find((r) => String(r.material_slug ?? "").toLowerCase() === slug);
+  if (!row) return null;
 
   const price = firstNumber(row.current_price, row.median_price, row.avg_price);
   if (price === null) return null;
