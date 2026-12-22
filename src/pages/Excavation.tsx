@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import Container from "@/components/ui/Container";
 import ToolShell from "@/components/tools/ToolShell";
+import { useMarket } from "@/lib/international/market-context";
 import {
   BULKING_FACTOR,
   DEFAULT_TRUCK_CAPACITY_M3,
   DEFAULT_WORKING_SPACE_M,
   SOIL_LABELS,
   excavate,
+  type ExcavationShape,
   type SoilType,
 } from "@/lib/engineering/excavation";
 
@@ -43,41 +45,100 @@ function Stat({
   );
 }
 
-const DEFAULTS = {
-  length: 10,
-  width: 0.6,
-  depth: 1.2,
-  count: 1,
-  workingSpace: DEFAULT_WORKING_SPACE_M,
-  soil: "common_earth" as SoilType,
-  backfill: 0.6,
-  truck: DEFAULT_TRUCK_CAPACITY_M3,
+const M_PER_FT = 0.3048;
+const M3_PER_YD3 = 0.764554857984;
+
+type LengthUnit = "m" | "ft";
+
+/** Opening figures in each unit: a 10 m (33 ft) strip-footing trench. */
+const DEFAULTS: Record<
+  LengthUnit,
+  { length: string; width: string; depth: string; workingSpace: string; truck: string }
+> = {
+  m: {
+    length: "10",
+    width: "0.6",
+    depth: "1.2",
+    workingSpace: String(DEFAULT_WORKING_SPACE_M),
+    truck: String(DEFAULT_TRUCK_CAPACITY_M3),
+  },
+  ft: { length: "33", width: "2", depth: "4", workingSpace: "1", truck: "10" },
 };
 
+/** Markets that work in feet dig in feet and cart by the cubic yard. */
+function defaultUnit(preferred: string): LengthUnit {
+  return preferred === "feet" || preferred === "inches" ? "ft" : "m";
+}
+
+/** Convert a typed box between units, keeping a blank or non-number as typed. */
+function convertBox(text: string, factor: number): string {
+  if (text.trim() === "") return text;
+  const n = Number(text);
+  if (!Number.isFinite(n)) return text;
+  return String(Number((n * factor).toFixed(3)));
+}
+
 export default function Excavation() {
-  const [length, setLength] = useState(String(DEFAULTS.length));
-  const [width, setWidth] = useState(String(DEFAULTS.width));
-  const [depth, setDepth] = useState(String(DEFAULTS.depth));
-  const [count, setCount] = useState(String(DEFAULTS.count));
-  const [workingSpace, setWorkingSpace] = useState(
-    String(DEFAULTS.workingSpace),
+  const { preferredLengthUnit } = useMarket();
+  const [unit, setUnit] = useState<LengthUnit>(() =>
+    defaultUnit(preferredLengthUnit),
   );
-  const [soil, setSoil] = useState<SoilType>(DEFAULTS.soil);
-  const [backfill, setBackfill] = useState(String(DEFAULTS.backfill));
-  const [truck, setTruck] = useState(String(DEFAULTS.truck));
+  const start = DEFAULTS[unit];
+  const [shape, setShape] = useState<ExcavationShape>("trench");
+  const [length, setLength] = useState(start.length);
+  const [width, setWidth] = useState(start.width);
+  const [depth, setDepth] = useState(start.depth);
+  const [count, setCount] = useState("1");
+  const [workingSpace, setWorkingSpace] = useState(start.workingSpace);
+  const [soil, setSoil] = useState<SoilType>("common_earth");
+  const [backfill, setBackfill] = useState("0.6");
+  const [truck, setTruck] = useState(start.truck);
+
+  const lu = unit === "ft" ? "ft" : "m";
+  const vu = unit === "ft" ? "yd3" : "m3";
+
+  const switchUnit = (next: LengthUnit) => {
+    if (next === unit) return;
+    const len = next === "ft" ? 1 / M_PER_FT : M_PER_FT;
+    const vol = next === "ft" ? 1 / M3_PER_YD3 : M3_PER_YD3;
+    setLength(convertBox(length, len));
+    setWidth(convertBox(width, len));
+    setDepth(convertBox(depth, len));
+    setWorkingSpace(convertBox(workingSpace, len));
+    setTruck(convertBox(truck, vol));
+    setUnit(next);
+  };
 
   const computed = useMemo(() => {
     try {
+      // Number("") is 0. For working space and backfill 0 is a real answer
+      // (a bulk cut, nothing put back), so a cleared box must not stand for it.
+      const blanks: Array<[string, string]> = [
+        [length, "the length"],
+        [width, "the width"],
+        [depth, "the depth"],
+        [count, "the number of runs or pits"],
+        [workingSpace, "the working space (0 for a bulk cut)"],
+        [backfill, "the backfill fraction (0 if all of it is carted away)"],
+        [truck, "the truck capacity"],
+      ];
+      const missing = blanks.filter(([v]) => v.trim() === "").map(([, n]) => n);
+      if (missing.length > 0) {
+        throw new Error(`Enter ${missing.join(", ")}.`);
+      }
+      const len = unit === "ft" ? M_PER_FT : 1;
+      const vol = unit === "ft" ? M3_PER_YD3 : 1;
       return {
         result: excavate({
-          length_m: Number(length),
-          width_m: Number(width),
-          depth_m: Number(depth),
+          length_m: Number(length) * len,
+          width_m: Number(width) * len,
+          depth_m: Number(depth) * len,
           count: Number(count),
-          working_space_m: Number(workingSpace),
+          working_space_m: Number(workingSpace) * len,
           soil,
+          shape,
           backfill_fraction: Number(backfill),
-          truck_capacity_m3: Number(truck),
+          truck_capacity_m3: Number(truck) * vol,
         }),
         error: null as string | null,
       };
@@ -88,9 +149,13 @@ export default function Excavation() {
           error instanceof Error ? error.message : "Enter valid dimensions.",
       };
     }
-  }, [length, width, depth, count, workingSpace, soil, backfill, truck]);
+  }, [length, width, depth, count, workingSpace, soil, shape, backfill, truck, unit]);
 
   const r = computed.result;
+  /** A volume in the visitor's unit, from the engine's cubic metres. */
+  const vol = (m3: number) =>
+    (unit === "ft" ? m3 / M3_PER_YD3 : m3).toFixed(2);
+  const len = (m: number) => (unit === "ft" ? m / M_PER_FT : m).toFixed(2);
 
   return (
     <ToolShell route="/excavation">
@@ -106,36 +171,63 @@ export default function Excavation() {
             <div className="mt-4 space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <span className={labelClass}>Length (m)</span>
+                  <span className={labelClass}>Units</span>
+                  <select
+                    className={inputClass}
+                    value={unit}
+                    onChange={(e) => switchUnit(e.target.value as LengthUnit)}
+                  >
+                    <option value="m">Metres, m3</option>
+                    <option value="ft">Feet, cubic yards</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className={labelClass}>Dig</span>
+                  <select
+                    className={inputClass}
+                    value={shape}
+                    onChange={(e) => setShape(e.target.value as ExcavationShape)}
+                  >
+                    <option value="trench">Trench run</option>
+                    <option value="pit">Isolated pit</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className={labelClass}>Length ({lu})</span>
                   <input
                     type="number"
+                    step="any"
                     className={inputClass}
                     value={length}
                     onChange={(e) => setLength(e.target.value)}
                   />
                 </label>
                 <label className="block">
-                  <span className={labelClass}>Width (m)</span>
+                  <span className={labelClass}>Width ({lu})</span>
                   <input
                     type="number"
+                    step="any"
                     className={inputClass}
                     value={width}
                     onChange={(e) => setWidth(e.target.value)}
                   />
                 </label>
                 <label className="block">
-                  <span className={labelClass}>Depth (m)</span>
+                  <span className={labelClass}>Depth ({lu})</span>
                   <input
                     type="number"
+                    step="any"
                     className={inputClass}
                     value={depth}
                     onChange={(e) => setDepth(e.target.value)}
                   />
                 </label>
                 <label className="block">
-                  <span className={labelClass}>Number of pits</span>
+                  <span className={labelClass}>Number of runs or pits</span>
                   <input
                     type="number"
+                    step="1"
+                    min="1"
                     className={inputClass}
                     value={count}
                     onChange={(e) => setCount(e.target.value)}
@@ -143,19 +235,21 @@ export default function Excavation() {
                 </label>
                 <label className="block">
                   <span className={labelClass}>
-                    Working space each side (m)
+                    Working space each side ({lu})
                   </span>
                   <input
                     type="number"
+                    step="any"
                     className={inputClass}
                     value={workingSpace}
                     onChange={(e) => setWorkingSpace(e.target.value)}
                   />
                 </label>
                 <label className="block">
-                  <span className={labelClass}>Truck capacity (m3)</span>
+                  <span className={labelClass}>Truck capacity ({vu})</span>
                   <input
                     type="number"
+                    step="any"
                     className={inputClass}
                     value={truck}
                     onChange={(e) => setTruck(e.target.value)}
@@ -197,7 +291,7 @@ export default function Excavation() {
               Quantities
             </h2>
             {computed.error && (
-              <p className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
+              <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
                 {computed.error}
               </p>
             )}
@@ -206,46 +300,59 @@ export default function Excavation() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Stat
                     label="Dug volume (bank)"
-                    value={r.bank_volume_m3.toFixed(2)}
-                    unit="m3"
+                    value={vol(r.bank_volume_m3)}
+                    unit={vu}
                   />
                   <Stat
                     label="Bulked spoil"
-                    value={r.loose_volume_m3.toFixed(2)}
-                    unit="m3 loose"
+                    value={vol(r.loose_volume_m3)}
+                    unit={`${vu} loose`}
                   />
                   <Stat
                     label="Backfill"
-                    value={r.backfill_volume_m3.toFixed(2)}
-                    unit="m3"
+                    value={vol(r.backfill_volume_m3)}
+                    unit={vu}
                   />
                   <Stat
                     label="Cart away"
-                    value={r.disposal_volume_m3.toFixed(2)}
-                    unit="m3 loose"
+                    value={vol(r.disposal_volume_m3)}
+                    unit={`${vu} loose`}
                   />
                   <Stat
                     label="Tipper loads"
                     value={String(r.loads)}
                     unit="loads"
                   />
-                  <Stat
-                    label="In cubic yards"
-                    value={r.bank_volume_yd3.toFixed(2)}
-                    unit="yd3 bank"
-                  />
+                  {unit === "ft" ? (
+                    <Stat
+                      label="In cubic metres"
+                      value={r.bank_volume_m3.toFixed(2)}
+                      unit="m3 bank"
+                    />
+                  ) : (
+                    <Stat
+                      label="In cubic yards"
+                      value={r.bank_volume_yd3.toFixed(2)}
+                      unit="yd3 bank"
+                    />
+                  )}
                 </div>
                 <div className="rounded-xl border border-border/60 bg-muted/30 p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    The arithmetic
+                    The arithmetic{unit === "ft" ? " (worked in metres)" : ""}
                   </p>
                   <p className="mt-1 break-words font-mono text-xs text-foreground">
                     {r.expression}
                   </p>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Dug width {r.dug_width_m.toFixed(2)} m includes the working
-                    space each side; plan area {r.plan_area_m2.toFixed(2)} m2 is
-                    the concrete or pipe, not the hole.
+                    {shape === "pit"
+                      ? `Dug ${len(r.dug_length_m)} x ${len(r.dug_width_m)} ${lu} per pit, with the working space on all four sides`
+                      : `Dug width ${len(r.dug_width_m)} ${lu} includes the working space each side`}
+                    ; plan area {unit === "ft"
+                      ? (r.plan_area_m2 / (M_PER_FT * M_PER_FT)).toFixed(2)
+                      : r.plan_area_m2.toFixed(2)}{" "}
+                    {unit === "ft" ? "ft2" : "m2"} is the concrete or pipe, not
+                    the hole.
                   </p>
                 </div>
               </>

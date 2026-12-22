@@ -65,4 +65,24 @@ describe("excavation", () => {
       /Backfill/,
     );
   });
+
+  it("an isolated pit is dug with working space on all four sides", () => {
+    const r = excavate({ length_m: 1.2, width_m: 1.2, depth_m: 1, count: 4, shape: "pit" });
+    // (1.2 + 0.6) x (1.2 + 0.6) x 1 x 4 = 12.96
+    expect(r.dug_length_m).toBeCloseTo(1.8, 9);
+    expect(r.bank_volume_m3).toBeCloseTo(12.96, 9);
+  });
+
+  it("a trench run keeps its length (its ends run into the next length)", () => {
+    const r = excavate({ length_m: 10, width_m: 0.6, depth_m: 1.2 });
+    expect(r.dug_length_m).toBe(10);
+    expect(r.bank_volume_m3).toBeCloseTo(14.4, 9);
+  });
+
+  it("refuses part of a pit", () => {
+    expect(() => excavate({ length_m: 1, width_m: 1, depth_m: 1, count: 2.5 })).toThrow(
+      /whole number/,
+    );
+  });
 });
+
