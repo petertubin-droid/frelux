@@ -27,7 +27,11 @@ import {
 } from "@/lib/marketplace/listing-rules";
 import { getSafeError } from "@/lib/safeError";
 import { Button } from "@/components/ui/shadcn/button";
-import { COUNTRY_OPTIONS } from "@/lib/international/countries";
+import {
+  APPROVED_MARKET_CODES,
+  COUNTRY_OPTIONS,
+} from "@/lib/international/countries";
+import { toE164 } from "@/lib/phone/msisdn";
 import { useMarket } from "@/lib/international/market-context";
 import { getCurrencySymbol } from "@/lib/international/currency-format";
 import { useLanguage } from "@/lib/i18n";
@@ -66,7 +70,13 @@ export default function PostProduct() {
   const [brand, setBrand] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [state, setState] = useState("");
-  const [country, setCountry] = useState("NG");
+  // The listing opens in the visitor's own market (a US seller is not filed
+  // under Nigeria) and follows the market until the seller picks a country.
+  const marketCountry = APPROVED_MARKET_CODES.includes(market.marketCode)
+    ? market.marketCode
+    : "OTHER";
+  const [country, setCountry] = useState(marketCountry);
+  const countryChosen = useRef(false);
   const [city, setCity] = useState("");
   const [area, setArea] = useState("");
   const [deliveryAvailable, setDeliveryAvailable] = useState(false);
@@ -102,6 +112,22 @@ export default function PostProduct() {
   }, []);
 
   useEffect(() => {
+    if (countryChosen.current || country === marketCountry) return;
+    setCountry(marketCountry);
+    setState("");
+  }, [marketCountry]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    // A location picked in another country moves the listing there, with
+    // that place's region; otherwise it only fills the boxes left empty.
+    const picked = userLocation?.country?.toUpperCase();
+    if (picked && APPROVED_MARKET_CODES.includes(picked) && picked !== country) {
+      countryChosen.current = true;
+      setCountry(picked);
+      setState(userLocation?.state ?? "");
+      if (userLocation?.city) setCity(userLocation.city);
+      return;
+    }
     if (userLocation?.state && !state) setState(userLocation.state);
     if (userLocation?.city && !city) setCity(userLocation.city);
   }, [userLocation]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -146,26 +172,49 @@ export default function PostProduct() {
       setError(priceCheck.error ?? "Please enter a price");
       return;
     }
-    const compareCheck = checkCompareAtPrice(
-      compareAtPrice,
-      priceCheck.value,
-    );
+    // A shop has no price, quantity or "was" price: whatever was typed on the
+    // material side before switching is hidden, so it is neither checked nor
+    // published.
+    const isMaterial = listingKind === "material";
+    const compareCheck = isMaterial
+      ? checkCompareAtPrice(compareAtPrice, priceCheck.value)
+      : { ok: true as const, value: undefined };
     if (!compareCheck.ok) {
       setError(compareCheck.error ?? "Check the compare-at price");
       return;
     }
-    const feeCheck = checkDeliveryFee(deliveryFee);
+    // An unticked delivery box has no fee, whatever was typed before.
+    const feeCheck = deliveryAvailable
+      ? checkDeliveryFee(deliveryFee)
+      : { ok: true as const, value: undefined };
     if (!feeCheck.ok) {
       setError(feeCheck.error ?? "Check the delivery fee");
       return;
     }
-    const quantityCheck = checkQuantity(quantity);
+    const quantityCheck = isMaterial
+      ? checkQuantity(quantity)
+      : { ok: true as const, value: 1 };
     if (!quantityCheck.ok) {
       setError(quantityCheck.error ?? "Check the quantity");
       return;
     }
     if (listingKind === "shop" && !businessName.trim()) {
       setError("Please enter the shop name");
+      return;
+    }
+    // Buyers call and WhatsApp the shop from its page, which dials the number
+    // in international form; a number that cannot be read for the listing's
+    // country would publish a shop nobody can reach.
+    if (
+      listingKind === "shop" &&
+      contactPhone.trim() &&
+      !toE164(contactPhone, country === "OTHER" ? null : country)
+    ) {
+      setError(
+        country === "OTHER"
+          ? "Enter the phone number with its country code, for example +233 24 123 4567."
+          : "We could not read that phone number. Check it, or enter it with its country code.",
+      );
       return;
     }
     // A material is bought from its photograph. A shop is found by its name,
@@ -193,10 +242,10 @@ export default function PostProduct() {
         price: priceCheck.value,
         compare_at_price: compareCheck.value,
         currency: market.currencyCode,
-        negotiable,
-        condition,
+        negotiable: isMaterial ? negotiable : false,
+        condition: isMaterial ? condition : "new",
         quantity: quantityCheck.value ?? 1,
-        unit: unit || undefined,
+        unit: isMaterial ? unit.trim() || undefined : undefined,
         images,
         primary_image_idx: 0,
         location_country: country === "OTHER" ? undefined : country,
@@ -209,7 +258,7 @@ export default function PostProduct() {
         delivery_fee: feeCheck.value,
         pickup_available: pickupAvailable,
         tags,
-        brand: brand.trim() || undefined,
+        brand: isMaterial ? brand.trim() || undefined : undefined,
       });
       navigate(`/marketplace/products/${product.id}/`);
     } catch (e) {
@@ -605,8 +654,11 @@ export default function PostProduct() {
                 aria-label={tr("Country")}
                 value={country}
                 onChange={(e) => {
+                  countryChosen.current = true;
+                  // A region belongs to its country: Greater Accra is not a
+                  // Nigerian state, so it never travels to the next country.
+                  if (e.target.value !== country) setState("");
                   setCountry(e.target.value);
-                  if (e.target.value !== "NG") setState("");
                 }}
                 className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
               >
@@ -644,6 +696,7 @@ export default function PostProduct() {
                 </select>
               ) : getRegions(country) ? (
                 <select
+                  aria-label={tr("State / Region")}
                   value={state}
                   onChange={(e) => setState(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
@@ -657,6 +710,7 @@ export default function PostProduct() {
                 </select>
               ) : (
                 <input
+                  aria-label={tr("State / Region")}
                   type="text"
                   value={state}
                   onChange={(e) => setState(e.target.value)}
@@ -707,6 +761,7 @@ export default function PostProduct() {
               </label>
               {deliveryAvailable && (
                 <input
+                  aria-label={`Delivery fee (${priceSymbol})`}
                   type="number"
                   value={deliveryFee}
                   onChange={(e) => setDeliveryFee(e.target.value)}
@@ -748,6 +803,7 @@ export default function PostProduct() {
                   {t}
                   <Button
                     variant="ghost"
+                    aria-label={`Remove tag ${t}`}
                     onClick={() => setTags(tags.filter((x) => x !== t))}
                     className="text-brand-purple/60 hover:text-brand-purple"
                   >
@@ -758,6 +814,7 @@ export default function PostProduct() {
             </div>
             <div className="mt-1 flex gap-2">
               <input
+                aria-label={tr("Add a tag and press Enter")}
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={(e) =>
@@ -768,6 +825,7 @@ export default function PostProduct() {
               />
               <Button
                 variant="ghost"
+                aria-label="Add tag"
                 onClick={addTag}
                 className="rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10"
               >
