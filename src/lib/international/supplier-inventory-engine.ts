@@ -315,6 +315,29 @@ export async function fetchSupplierProfiles(
 }
 
 /**
+ * The signed-in user's own supplier profile in one market, or null when they
+ * have none. Unlike `fetchSupplierProfiles` a failed read throws, so a page
+ * never mistakes an outage for "no profile yet" and invites a registered
+ * supplier to register again. It reads the one row directly instead of
+ * scanning the market's (row-capped) supplier list.
+ */
+export async function fetchOwnSupplierProfile(
+  userId: string,
+  marketCode: string,
+): Promise<SupplierProfile | null> {
+  const { data, error } = await (
+    await db()
+  )
+    .from("supplier_profiles")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("market_code", marketCode.toUpperCase())
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as SupplierProfile | null) ?? null;
+}
+
+/**
  * Query verified, in-stock offers for a given material and market.
  * Prioritizes suppliers that are actively verified, then sorts by price.
  */
