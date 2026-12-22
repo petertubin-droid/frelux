@@ -3673,5 +3673,7 @@
   "Visit retailer website": "Website van de winkel bezoeken",
   "Planned endpoint (not live yet):": "Gepland endpoint (nog niet live):",
   "Simulated webhook log": "Gesimuleerd webhooklogboek",
-  "Simulated in your browser: nothing was sent and no inventory changed.": "Gesimuleerd in je browser: er is niets verzonden en geen voorraad gewijzigd."
+  "Simulated in your browser: nothing was sent and no inventory changed.": "Gesimuleerd in je browser: er is niets verzonden en geen voorraad gewijzigd.",
+  "Link copied": "Link gekopieerd",
+  "Could not copy the link.": "De link kon niet worden gekopieerd."
 }

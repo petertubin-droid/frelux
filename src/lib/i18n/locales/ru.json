@@ -3673,5 +3673,7 @@
   "Visit retailer website": "Перейти на сайт продавца",
   "Planned endpoint (not live yet):": "Планируемая конечная точка (пока не работает):",
   "Simulated webhook log": "Журнал смоделированного вебхука",
-  "Simulated in your browser: nothing was sent and no inventory changed.": "Смоделировано в вашем браузере: ничего не отправлено, остатки не изменены."
+  "Simulated in your browser: nothing was sent and no inventory changed.": "Смоделировано в вашем браузере: ничего не отправлено, остатки не изменены.",
+  "Link copied": "Ссылка скопирована",
+  "Could not copy the link.": "Не удалось скопировать ссылку."
 }

@@ -47,6 +47,7 @@ import {
   formatByCode,
   getCurrencySymbol,
 } from "@/lib/international/currency-format";
+import { toE164 } from "@/lib/phone/msisdn";
 import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
 
@@ -84,6 +85,23 @@ export default function ProductDetail() {
     DbMarketplaceProduct[]
   >([]);
   const [categories, setCategories] = useState<DbProductCategory[]>([]);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+
+  // "Similar Products" links reuse this page for another id. Everything that
+  // belongs to the previous listing (its inquiry, its thread, the photo
+  // picked) must go, or the buyer sees "Your inquiry has been sent" and the
+  // last seller's conversation on a product they never asked about.
+  useEffect(() => {
+    setSelectedImage(0);
+    setInquirySent(false);
+    setInquiryError(null);
+    setInquiryMessage("");
+    setInquiryPrice("");
+    setInquiryPhone("");
+    setMyInquiry(null);
+    setShareNote(null);
+    setRelatedProducts([]);
+  }, [id]);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -93,6 +111,14 @@ export default function ProductDetail() {
       const p = await fetchProduct(id);
       setProduct(p);
       if (!p) return;
+      // Open on the photo the seller chose as the cover; the thumbnails then
+      // change it.
+      const images = p.images ?? [];
+      setSelectedImage(
+        p.primary_image_idx >= 0 && p.primary_image_idx < images.length
+          ? p.primary_image_idx
+          : 0,
+      );
 
       incrementProductView(id);
 
@@ -318,9 +344,10 @@ export default function ProductDetail() {
               <img
                 src={
                   product.images && product.images.length > 0
-                    ? product.images[product.primary_image_idx] ||
-                      product.images[selectedImage] ||
-                      product.images[0]
+                    ? // The picked thumbnail wins. The cover photo used to be
+                      // checked first, so clicking a thumbnail changed only
+                      // its border and never the photo.
+                      product.images[selectedImage] || product.images[0]
                     : getCategoryFallbackIllustration(
                         category?.slug || product.category?.slug,
                         product.brand || undefined,
@@ -332,13 +359,15 @@ export default function ProductDetail() {
                 decoding="async"
               />
             </div>
-            {product.images.length > 1 && (
+            {(product.images ?? []).length > 1 && (
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {product.images.map((img, idx) => (
                   <Button
                     variant="ghost"
                     key={idx}
                     onClick={() => setSelectedImage(idx)}
+                    aria-label={`Show photo ${idx + 1} of ${product.images.length}`}
+                    aria-pressed={selectedImage === idx}
                     className={classNames(
                       "aspect-square overflow-hidden rounded-lg border-2",
                       selectedImage === idx
@@ -361,7 +390,9 @@ export default function ProductDetail() {
 
           {/* Details */}
           <div>
-            {discount && (
+            {/* A saving that rounds to 0% is no saving; `discount &&` also
+                printed a bare "0" on the page. */}
+            {discount !== null && discount > 0 && (
               <span className="inline-block rounded-md bg-red-50 px-2 py-1 text-xs font-bold text-red-600 dark:bg-red-500/10">
                 {discount}% OFF
               </span>
@@ -466,10 +497,13 @@ export default function ProductDetail() {
               const reviewed = isSupplierDocumentsReviewed(specs);
               const phone = specs.contact_phone;
               const whatsapp = specs.contact_whatsapp || specs.contact_phone;
-              const cleanPhone = (whatsapp || phone || "").replace(
-                /[^0-9]/g,
-                "",
-              );
+              // Sellers type numbers as they dial at home (0803...). wa.me
+              // and tel: need the international form, so a local number is
+              // given the listing country's code; one that cannot be read is
+              // not turned into a WhatsApp link to someone else's number.
+              const country = product.location_country;
+              const cleanPhone = toE164(whatsapp || phone, country) ?? "";
+              const callNumber = toE164(phone, country);
               const address =
                 specs.supplier_address ||
                 [
@@ -554,7 +588,11 @@ export default function ProductDetail() {
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     {phone && (
                       <a
-                        href={`tel:${phone.replace(/\s+/g, "")}`}
+                        href={
+                          callNumber
+                            ? `tel:+${callNumber}`
+                            : `tel:${phone.replace(/[^0-9+]/g, "")}`
+                        }
                         className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-purple px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-purple/90"
                       >
                         <Phone className="h-4 w-4" />
@@ -598,13 +636,18 @@ export default function ProductDetail() {
             {product.location_city && (
               <div className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground">
                 <MapPin aria-hidden="true" className="h-4 w-4" />
-                {product.location_area && `${product.location_area}, `}
-                {product.location_city}, {product.location_state}
+                {[
+                  product.location_area,
+                  product.location_city,
+                  product.location_state,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
               </div>
             )}
 
             {/* Tags */}
-            {product.tags.length > 0 && (
+            {(product.tags ?? []).length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1">
                 {product.tags.map((t) => (
                   <span
@@ -661,7 +704,7 @@ export default function ProductDetail() {
               </div>
             )}
 
-            {product.quantity <= 0 && (
+            {product.listing_kind !== "shop" && product.quantity <= 0 && (
               <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
                 {tr(
                   "This seller has nothing left in stock. You can still ask when it is back.",
@@ -677,20 +720,29 @@ export default function ProductDetail() {
                 className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
               >
                 <MessageCircle aria-hidden="true" className="h-4 w-4" />
-                {product.quantity <= 0
+                {product.listing_kind !== "shop" && product.quantity <= 0
                   ? tr("Ask about restock")
                   : tr("Contact Seller")}
               </Button>
               <Button
                 variant="ghost"
-                onClick={() => {
+                onClick={async () => {
+                  setShareNote(null);
+                  const url = window.location.href;
                   if (navigator.share) {
-                    navigator.share({
-                      title: product.title,
-                      url: window.location.href,
-                    });
-                  } else {
-                    navigator.clipboard.writeText(window.location.href);
+                    try {
+                      await navigator.share({ title: product.title, url });
+                    } catch {
+                      // Closing the share sheet rejects; nothing to report.
+                    }
+                    return;
+                  }
+                  // The copy used to happen, or fail, without a word.
+                  try {
+                    await navigator.clipboard.writeText(url);
+                    setShareNote(tr("Link copied"));
+                  } catch {
+                    setShareNote(`${tr("Could not copy the link.")} ${url}`);
                   }
                 }}
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-border px-5 py-2.5 text-sm font-medium text-muted-foreground dark:border-white/10 dark:text-muted-foreground/80"
@@ -698,6 +750,11 @@ export default function ProductDetail() {
                 <Share2 className="h-4 w-4" /> {tr("Share")}
               </Button>
             </div>
+            {shareNote && (
+              <p role="status" className="mt-2 text-xs text-muted-foreground">
+                {shareNote}
+              </p>
+            )}
 
             {/* Inquiry form */}
             {showInquiry && !inquirySent && (
@@ -815,7 +872,7 @@ export default function ProductDetail() {
                   className="group rounded-xl border border-border p-3 transition-all hover:border-brand-purple/30 hover:shadow-md dark:border-white/10"
                 >
                   <div className="aspect-square overflow-hidden rounded-lg bg-muted dark:bg-white/5">
-                    {rp.images.length > 0 ? (
+                    {(rp.images ?? []).length > 0 ? (
                       <img
                         src={rp.images[rp.primary_image_idx] || rp.images[0]}
                         alt="Related product photo"

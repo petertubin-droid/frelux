@@ -3673,5 +3673,7 @@
   "Visit retailer website": "विक्रेता की वेबसाइट देखें",
   "Planned endpoint (not live yet):": "नियोजित एंडपॉइंट (अभी चालू नहीं):",
   "Simulated webhook log": "सिम्युलेटेड वेबहुक लॉग",
-  "Simulated in your browser: nothing was sent and no inventory changed.": "आपके ब्राउज़र में सिम्युलेट किया गया: कुछ भी भेजा नहीं गया और कोई स्टॉक नहीं बदला।"
+  "Simulated in your browser: nothing was sent and no inventory changed.": "आपके ब्राउज़र में सिम्युलेट किया गया: कुछ भी भेजा नहीं गया और कोई स्टॉक नहीं बदला।",
+  "Link copied": "लिंक कॉपी हो गया",
+  "Could not copy the link.": "लिंक कॉपी नहीं हो सका।"
 }

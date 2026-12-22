@@ -3673,5 +3673,7 @@
   "Visit retailer website": "زيارة موقع المتجر",
   "Planned endpoint (not live yet):": "نقطة الاستقبال المخطط لها (غير مفعّلة بعد):",
   "Simulated webhook log": "سجل الويب هوك المحاكى",
-  "Simulated in your browser: nothing was sent and no inventory changed.": "محاكاة في متصفحك: لم يُرسل شيء ولم يتغير أي مخزون."
+  "Simulated in your browser: nothing was sent and no inventory changed.": "محاكاة في متصفحك: لم يُرسل شيء ولم يتغير أي مخزون.",
+  "Link copied": "تم نسخ الرابط",
+  "Could not copy the link.": "تعذّر نسخ الرابط."
 }

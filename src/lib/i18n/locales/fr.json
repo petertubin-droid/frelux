@@ -3673,5 +3673,7 @@
   "Visit retailer website": "Visiter le site du distributeur",
   "Planned endpoint (not live yet):": "Point de terminaison prévu (pas encore actif) :",
   "Simulated webhook log": "Journal de webhook simulé",
-  "Simulated in your browser: nothing was sent and no inventory changed.": "Simulé dans votre navigateur: rien n'a été envoyé et aucun stock n'a changé."
+  "Simulated in your browser: nothing was sent and no inventory changed.": "Simulé dans votre navigateur: rien n'a été envoyé et aucun stock n'a changé.",
+  "Link copied": "Lien copié",
+  "Could not copy the link.": "Impossible de copier le lien."
 }

@@ -3673,5 +3673,7 @@
   "Visit retailer website": "访问零售商网站",
   "Planned endpoint (not live yet):": "计划中的端点（尚未上线）：",
   "Simulated webhook log": "模拟 Webhook 日志",
-  "Simulated in your browser: nothing was sent and no inventory changed.": "在您的浏览器中模拟：未发送任何内容，库存未发生变化。"
+  "Simulated in your browser: nothing was sent and no inventory changed.": "在您的浏览器中模拟：未发送任何内容，库存未发生变化。",
+  "Link copied": "链接已复制",
+  "Could not copy the link.": "无法复制链接。"
 }

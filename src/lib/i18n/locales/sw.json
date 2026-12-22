@@ -3673,5 +3673,7 @@
   "Visit retailer website": "Tembelea tovuti ya muuzaji",
   "Planned endpoint (not live yet):": "Anwani iliyopangwa (haifanyi kazi bado):",
   "Simulated webhook log": "Kumbukumbu ya webhook iliyoigwa",
-  "Simulated in your browser: nothing was sent and no inventory changed.": "Imeigwa kwenye kivinjari chako: hakuna kilichotumwa na hakuna hisa iliyobadilika."
+  "Simulated in your browser: nothing was sent and no inventory changed.": "Imeigwa kwenye kivinjari chako: hakuna kilichotumwa na hakuna hisa iliyobadilika.",
+  "Link copied": "Kiungo kimenakiliwa",
+  "Could not copy the link.": "Imeshindwa kunakili kiungo."
 }
