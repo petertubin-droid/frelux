@@ -151,7 +151,8 @@ describe("Plan Studio", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.getByText(/The plan has no rooms yet/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Redo" }));
-    expect(screen.getByText(/3\.60 × 3\.00/)).toBeDefined();
+    // Back, but no longer chosen: the clean board writes its area, not its size.
+    expect(areaText()).toContain("10.80 m² floor");
   });
 
   it("deletes a room", () => {

@@ -136,7 +136,9 @@ describe("Plan Studio: the account library", () => {
     renderStudio();
     const entry = await screen.findByText("Account duplex");
     fireEvent.click(entry);
-    // 6 x 5 m of living room, measured from the loaded drawing.
+    // 6 x 5 m of living room, measured from the loaded drawing; the clean
+    // board writes sizes once Room sizes is on.
+    fireEvent.click(screen.getByRole("button", { name: /Room sizes off/ }));
     expect(screen.getByText(/6\.00 × 5\.00/)).toBeDefined();
     expect(screen.getByText(/30\.00 m² floor/)).toBeDefined();
   });

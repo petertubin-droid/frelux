@@ -52,6 +52,8 @@ import {
   Minimize2,
   MonitorSmartphone,
   TreePine,
+  DoorOpen,
+  AppWindow,
 } from "lucide-react";
 
 import PageHeader from "@/components/ui/PageHeader";
@@ -118,6 +120,12 @@ import {
 } from "@/lib/plans/board-view";
 import { useBoardView } from "@/lib/plans/use-board-view";
 import {
+  QUICK_SPACES,
+  nextSpaceName,
+  openingToolTarget,
+  type QuickSpace,
+} from "@/lib/plans/space-palette";
+import {
   defaultInspectorState,
   effectiveInspectorState,
   openForSelection,
@@ -147,6 +155,7 @@ import {
   presetGridFor,
   addFloor,
   addRoom,
+  placeOpening,
   addStaircase,
   stairFlightFrom,
   DEFAULT_SETBACKS,
@@ -329,6 +338,9 @@ export default function PlanStudio() {
    * comes near, and openings hold the corners and middle of their wall.
    */
   const [magnet, setMagnet] = useState(true);
+  // A clean board by default: each room's name and area, and the chosen
+  // room's size. "Room sizes" writes every size and wall length again.
+  const [roomSizes, setRoomSizes] = useState(false);
   /** The piece of furniture chosen on the board, if any. */
   const [selectedFurnitureId, setSelectedFurnitureId] = useState<string | null>(
     null,
@@ -1013,6 +1025,70 @@ export default function PlanStudio() {
   };
 
   /**
+   * Add a space already named and used for what it is (a toilet & bath, a
+   * walk-in wardrobe, a corridor), at its usual size and with its usual
+   * doors and windows, so it never has to be added as a room and renamed.
+   */
+  const addQuickSpaceAndSelect = (space: QuickSpace) => {
+    const name = nextSpaceName(document, space.label);
+    const next = addRoom(document, {
+      spaceType: space.spaceType,
+      floor,
+      name,
+      w: space.w,
+      h: space.h,
+      doors: space.doors,
+      windows: space.windows,
+    });
+    commit(next, undefined, `add ${name.toLowerCase()}`);
+    const added = next.rooms[next.rooms.length - 1];
+    if (added) {
+      setSelectedId(added.id);
+      setSelectedOpeningId(null);
+      setStatus(
+        `${name} added at ${lengthReadout(space.w)} × ${lengthReadout(space.h)}. Drag it into place, then resize it like any other room.`,
+      );
+    }
+  };
+
+  /**
+   * Put a door or a window on a wall of the chosen room: a window on an
+   * outside wall, a door on the wall it shares with the next room (or the
+   * entrance door on a room standing alone). It lands in the first free
+   * stretch of that wall, and is then dragged along the wall like any other.
+   */
+  const placeOpeningOnWall = (kind: "door" | "window") => {
+    const room = selectedId
+      ? document.rooms.find((entry) => entry.id === selectedId)
+      : undefined;
+    if (!room) {
+      setStatus(
+        `Choose a room on the board first, then press "${kind === "door" ? "Door on a wall" : "Window on a wall"}".`,
+      );
+      return;
+    }
+    const target = openingToolTarget(document, room, kind);
+    const result = placeOpening(
+      document,
+      room.id,
+      { category: target.category, wall: target.wall },
+      marketCode,
+    );
+    const roomName = room.name.trim() || "this room";
+    if (!result.placed) {
+      setStatus(
+        `No wall of ${roomName} has space left for another ${kind}. Remove or narrow an opening, or make the room bigger.`,
+      );
+      return;
+    }
+    commit(() => result.document, undefined, `add a ${kind} to ${roomName}`);
+    setSelectedOpeningId(result.placed.id);
+    setStatus(
+      `${kind === "door" ? (result.placed.category === "entrance_door" ? "Entrance door" : "Door") : "Window"} added on the ${result.placed.wall} wall of ${roomName}. Drag it along the wall to place it.`,
+    );
+  };
+
+  /**
    * Add a staircase rising from the floor being drawn, with its stairwell on
    * the floor above (created when there is none), and open it.
    */
@@ -1685,6 +1761,56 @@ export default function PlanStudio() {
                     </button>
                   </div>
                 </ToolGroup>
+                {/* The spaces a house is made of, one press each, already
+                  named: no adding a room and renaming it a toilet. */}
+                <ToolGroup title="Rooms & spaces" showTitle={railLabels}>
+                  <div
+                    role="group"
+                    aria-label="Add a room or space"
+                    className="flex flex-wrap gap-1 lg:flex-col"
+                  >
+                    {QUICK_SPACES.map((space) => (
+                      <button
+                        key={space.key}
+                        type="button"
+                        data-quick-space={space.key}
+                        onClick={() => addQuickSpaceAndSelect(space)}
+                        aria-label={`Add a ${space.label.toLowerCase()}`}
+                        title={`Add a ${space.label.toLowerCase()}`}
+                        className={toolTileClass()}
+                      >
+                        <Plus className="h-4 w-4 shrink-0" aria-hidden />
+                        <ToolLabel show={railLabels}>+ {space.label}</ToolLabel>
+                      </button>
+                    ))}
+                  </div>
+                </ToolGroup>
+                <ToolGroup title="Doors & windows" showTitle={railLabels}>
+                  <div
+                    role="group"
+                    aria-label="Put a door or window on the chosen room"
+                    className="flex flex-wrap gap-1 lg:flex-col"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => placeOpeningOnWall("door")}
+                      title="Door on a wall of the chosen room"
+                      className={toolTileClass()}
+                    >
+                      <DoorOpen className="h-4 w-4 shrink-0" aria-hidden />
+                      <ToolLabel show={railLabels}>Door on a wall</ToolLabel>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => placeOpeningOnWall("window")}
+                      title="Window on a wall of the chosen room"
+                      className={toolTileClass()}
+                    >
+                      <AppWindow className="h-4 w-4 shrink-0" aria-hidden />
+                      <ToolLabel show={railLabels}>Window on a wall</ToolLabel>
+                    </button>
+                  </div>
+                </ToolGroup>
                 {/* The spaces outside the walls, one press each: a sit-out or a
                   balcony is what most plans need next. */}
                 <ToolGroup title="Outdoor spaces" showTitle={railLabels}>
@@ -2057,6 +2183,7 @@ export default function PlanStudio() {
                       ) : null}
                       <PresetCanvas
                         magnet={magnet}
+                        measurements={roomSizes ? "full" : "clean"}
                         floor={floor}
                         marketCode={marketCode}
                         selectedFurnitureId={selectedFurnitureId}
@@ -2243,6 +2370,28 @@ export default function PlanStudio() {
                             data-tutorial="history"
                             className="flex items-center gap-0.5 rounded-lg border border-border bg-card/95 p-0.5 shadow-sm"
                           >
+                            <button
+                              type="button"
+                              aria-pressed={roomSizes}
+                              aria-label={
+                                roomSizes
+                                  ? "Room sizes on: every room's size and wall length is written"
+                                  : "Room sizes off: a clean board with names and areas"
+                              }
+                              title={
+                                roomSizes
+                                  ? "Hide room sizes"
+                                  : "Show room sizes"
+                              }
+                              onClick={() => setRoomSizes((on) => !on)}
+                              className={`rounded-md p-1.5 hover:bg-accent ${
+                                roomSizes
+                                  ? "text-primary"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
+                              <Ruler className="h-4 w-4" aria-hidden />
+                            </button>
                             <button
                               type="button"
                               aria-pressed={magnet}
