@@ -706,8 +706,11 @@ function Bim5dSection({
       {linkIndex.unconverted && linkIndex.unconverted.length > 0 && (
         <p role="alert" className="mt-3 text-xs text-destructive">
           Left out because the file's unit cannot be converted to SI:{" "}
-          {linkIndex.unconverted.join("; ")}. Nothing is shown for them rather
-          than a figure in the wrong unit.
+          {linkIndex.unconverted.slice(0, 12).join("; ")}
+          {linkIndex.unconverted.length > 12
+            ? ` and ${linkIndex.unconverted.length - 12} more`
+            : ""}
+          . Nothing is shown for them rather than a figure in the wrong unit.
         </p>
       )}
       {model.warnings.length > 0 && (

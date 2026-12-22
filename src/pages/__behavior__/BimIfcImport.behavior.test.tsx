@@ -131,7 +131,17 @@ describe("BIM/IFC Import (behaviour, real web-ifc)", () => {
 
   it("a declared unit FRELUX cannot convert is left out and named, not shown as metres", async () => {
     renderPage();
-    upload(ifcFile("odd.ifc", FT.replace("'FOOT'", "'FURLONG'")));
+    // A conversion unit the table does not know and whose own factor is
+    // unusable (0): it cannot be converted.
+    upload(
+      ifcFile(
+        "odd.ifc",
+        FT.replace("'FOOT'", "'FURLONG'").replace(
+          "IFCLENGTHMEASURE(0.3048)",
+          "IFCLENGTHMEASURE(0.)",
+        ),
+      ),
+    );
 
     await screen.findByTestId("bim-5d-section", {}, { timeout: 10000 });
     const alert = await screen.findByText(/cannot be converted to SI/);
@@ -140,6 +150,67 @@ describe("BIM/IFC Import (behaviour, real web-ifc)", () => {
     // Area and volume units are still known and converted.
     expect(boqRow("Roof covering - IFCROOF Roof")).toHaveTextContent(
       "46.452 m²",
+    );
+  });
+
+  it("a conversion unit FRELUX has no name for still converts by the file's own factor", async () => {
+    renderPage();
+    // 1 FURLONG declared as 201.168 m: ridge 40 → 8046.72 m.
+    upload(
+      ifcFile(
+        "furlong.ifc",
+        FT.replace("'FOOT'", "'FURLONG'").replace(
+          "IFCLENGTHMEASURE(0.3048)",
+          "IFCLENGTHMEASURE(201.168)",
+        ),
+      ),
+    );
+    await screen.findByTestId("bim-5d-section", {}, { timeout: 10000 });
+    expect(boqRow("Ridge cap - IFCROOF Roof")).toHaveTextContent("8,046.72 m");
+    expect(
+      screen.queryByText(/cannot be converted to SI/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a quantity with its own unit overrides the project unit; a wrong-kind unit is left out", async () => {
+    renderPage();
+    // Ridge in CENTIMETRE on a millimetre project: 600 cm = 6 m.
+    // Formwork area pointing at a length unit cannot be an area: left out.
+    const text = MM.replace(
+      "IFCQUANTITYLENGTH('RidgeLength',$,$,6000.,$)",
+      "IFCQUANTITYLENGTH('RidgeLength',$,#60,600.,$)",
+    )
+      .replace(
+        "IFCQUANTITYAREA('GrossSideArea',$,$,8.2,$)",
+        "IFCQUANTITYAREA('GrossSideArea',$,#51,8.2,$)",
+      )
+      .replace(
+        "ENDSEC;\nEND-ISO",
+        "#60=IFCSIUNIT(*,.LENGTHUNIT.,.CENTI.,.METRE.);\nENDSEC;\nEND-ISO",
+      );
+    upload(ifcFile("own-units.ifc", text));
+    await screen.findByTestId("bim-5d-section", {}, { timeout: 10000 });
+    expect(boqRow("Ridge cap - IFCROOF Roof")).toHaveTextContent("6 m");
+    expect(boqRow("Ridge cap - IFCROOF Roof")).not.toHaveTextContent("600");
+    expect(screen.queryByText(/Formwork - IFCCOLUMN/)).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(/cannot be converted to SI/),
+    ).toHaveTextContent("Col-A GrossSideArea (MILLIMETRE)");
+    // Rebar still comes from the volume, which is in m³.
+    expect(boqRow("Rebar - IFCCOLUMN Col-A")).toHaveTextContent("240 kg");
+  });
+
+  it("a file that declares no units shows no BoQ figure as metres and names what it left out", async () => {
+    renderPage();
+    const text = MM.replace(",$,#50);", ",$,$);");
+    upload(ifcFile("no-units.ifc", text));
+    await screen.findByTestId("bim-5d-section", {}, { timeout: 10000 });
+    expect(screen.queryAllByTestId("boq-line")).toHaveLength(0);
+    const alert = await screen.findByText(/cannot be converted to SI/);
+    expect(alert).toHaveTextContent("Roof RidgeLength (no unit declared)");
+    expect(alert).toHaveTextContent("Col-A NetVolume (no unit declared)");
+    expect(screen.getByText(/declares no IfcUnitAssignment/)).toHaveTextContent(
+      "leaves them out rather than assume metres",
     );
   });
 

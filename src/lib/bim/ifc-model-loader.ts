@@ -32,6 +32,14 @@ export interface IfcQuantityValue {
   derived?: boolean;
   /** the derivation used, when derived */
   method?: string;
+  /**
+   * Set when the quantity names its own unit (IfcPhysicalSimpleQuantity.Unit),
+   * which overrides the project unit: factor to SI, or null when that unit
+   * cannot be converted.
+   */
+  unitFactor?: number | null;
+  /** readable name of that quantity's own unit */
+  unitName?: string;
 }
 
 export interface IfcGeometryPart {
@@ -181,6 +189,11 @@ export interface IfcUnitEntry {
   /** SI prefix, e.g. MILLI (IfcSIUnit only). */
   prefix?: string | null;
   conversionBased?: boolean;
+  /**
+   * For IfcConversionBasedUnit: the file's own ConversionFactor resolved to
+   * SI (ValueComponent x the SI base unit). Authoritative when present.
+   */
+  factorToSi?: number | null;
 }
 
 const SI_PREFIX: Record<string, number> = {
@@ -229,48 +242,77 @@ const CONVERSION_TO_SI: Record<string, number> = {
   "US GALLON": 0.003785411784,
 };
 
-/** Pure: unit factors from the assignment entries. */
+type UnitKind = "length" | "area" | "volume" | "weight";
+
+/** Pure: one unit entry -> its kind, factor to SI (null = unknown) and name. */
+export function unitEntryFactor(
+  entry: IfcUnitEntry,
+): { kind: UnitKind; factor: number | null; declared: string } | null {
+  const kind =
+    UNIT_KIND_BY_TYPE[entry.unitType.replace(/\./g, "").toUpperCase()];
+  if (!kind) return null;
+  const name = entry.name
+    .replace(/\./g, "")
+    .replace(/_/g, " ")
+    .trim()
+    .toUpperCase();
+  const prefix = (entry.prefix ?? "").replace(/\./g, "").toUpperCase();
+  let factor: number | null = null;
+  if (entry.conversionBased) {
+    if (
+      typeof entry.factorToSi === "number" &&
+      Number.isFinite(entry.factorToSi) &&
+      entry.factorToSi > 0
+    ) {
+      factor = entry.factorToSi;
+    } else {
+      const key = name
+        .replace(/^(SQUARE|CUBIC) FEET$/, "$1 FOOT")
+        .replace(/^FEET$/, "FOOT")
+        .replace(/S$/, "");
+      factor = CONVERSION_TO_SI[name] ?? CONVERSION_TO_SI[key] ?? null;
+    }
+  } else {
+    const p = prefix ? SI_PREFIX[prefix] : 1;
+    if (p !== undefined) {
+      if (kind === "length" && name === "METRE") factor = p;
+      else if (kind === "area" && name === "SQUARE METRE") factor = p ** 2;
+      else if (kind === "volume" && name === "CUBIC METRE") factor = p ** 3;
+      else if (kind === "weight" && name === "GRAM") factor = p / 1000;
+      else if (kind === "weight" && name === "KILOGRAM") factor = p;
+    }
+  }
+  return {
+    kind,
+    factor,
+    declared: `${entry.conversionBased ? "" : prefix}${name.replace(/ /g, "_")}`,
+  };
+}
+
+/**
+ * Pure: unit factors from the assignment entries. A file with no
+ * IfcUnitAssignment states no unit for anything, so nothing is assumed SI
+ * (the text takeoff keeps such values raw too).
+ */
 export function unitFactorsFor(
   entries: readonly IfcUnitEntry[],
+  options: { undeclared?: boolean } = {},
 ): IfcUnitFactors {
+  const fallback = options.undeclared ? null : 1;
   const out: IfcUnitFactors = {
-    length: 1,
-    area: 1,
-    volume: 1,
-    weight: 1,
+    length: fallback,
+    area: fallback,
+    volume: fallback,
+    weight: fallback,
     declared: {},
   };
   const seen = new Set<string>();
   for (const entry of entries) {
-    const kind =
-      UNIT_KIND_BY_TYPE[entry.unitType.replace(/\./g, "").toUpperCase()];
-    if (!kind || seen.has(kind)) continue;
-    seen.add(kind);
-    const name = entry.name
-      .replace(/\./g, "")
-      .replace(/_/g, " ")
-      .trim()
-      .toUpperCase();
-    let factor: number | null = null;
-    if (entry.conversionBased) {
-      const key = name
-        .replace(/S$/, "")
-        .replace(/^(SQUARE|CUBIC) FEET$/, "$1 FOOT")
-        .replace(/^FEET$/, "FOOT");
-      factor = CONVERSION_TO_SI[key] ?? CONVERSION_TO_SI[name] ?? null;
-    } else {
-      const prefix = (entry.prefix ?? "").replace(/\./g, "").toUpperCase();
-      const p = prefix ? SI_PREFIX[prefix] : 1;
-      if (p !== undefined) {
-        if (kind === "length" && name === "METRE") factor = p;
-        else if (kind === "area" && name === "SQUARE METRE") factor = p ** 2;
-        else if (kind === "volume" && name === "CUBIC METRE") factor = p ** 3;
-        else if (kind === "weight" && name === "GRAM") factor = p / 1000;
-      }
-    }
-    out[kind] = factor;
-    out.declared[kind] =
-      `${entry.conversionBased ? "" : (entry.prefix ?? "").replace(/\./g, "").toUpperCase()}${name.replace(/ /g, "_")}`;
+    const r = unitEntryFactor(entry);
+    if (!r || seen.has(r.kind)) continue;
+    seen.add(r.kind);
+    out[r.kind] = r.factor;
+    out.declared[r.kind] = r.declared;
   }
   return out;
 }
@@ -966,6 +1008,69 @@ export async function parseIfcModel(
       return null;
     };
 
+    /** IfcSIUnit / IfcConversionBasedUnit line -> unit entry, or null. */
+    const unitEntryOf = (unitRef: number): IfcUnitEntry | null => {
+      let unit: Record<string, unknown>;
+      try {
+        unit = api.GetLine(modelID, unitRef) as Record<string, unknown>;
+      } catch {
+        return null;
+      }
+      const name = (unit.Name as { value?: string } | undefined)?.value;
+      const unitType = (unit.UnitType as { value?: string } | undefined)?.value;
+      if (!name || !unitType) return null;
+      const prefix = (unit.Prefix as { value?: string } | null | undefined)
+        ?.value;
+      if (unit.ConversionFactor === undefined) {
+        return { unitType, name, prefix: prefix ?? null };
+      }
+      // IfcConversionBasedUnit: ConversionFactor -> IfcMeasureWithUnit
+      // (ValueComponent, UnitComponent = the SI base unit).
+      let factorToSi: number | null = null;
+      try {
+        const mwuRef = refValue(unit.ConversionFactor);
+        if (mwuRef !== null) {
+          const mwu = api.GetLine(modelID, mwuRef) as Record<string, unknown>;
+          const value = numberOf(mwu.ValueComponent);
+          const baseRef = refValue(mwu.UnitComponent);
+          if (value !== null && baseRef !== null) {
+            const base = api.GetLine(modelID, baseRef) as Record<
+              string,
+              unknown
+            >;
+            const baseEntry: IfcUnitEntry = {
+              unitType:
+                (base.UnitType as { value?: string } | undefined)?.value ?? "",
+              name: (base.Name as { value?: string } | undefined)?.value ?? "",
+              prefix:
+                (base.Prefix as { value?: string } | null | undefined)?.value ??
+                null,
+            };
+            const b =
+              base.ConversionFactor === undefined
+                ? unitEntryFactor(baseEntry)
+                : null;
+            if (
+              b &&
+              b.factor !== null &&
+              baseEntry.unitType.toUpperCase() === unitType.toUpperCase()
+            ) {
+              factorToSi = value * b.factor;
+            }
+          }
+        }
+      } catch {
+        factorToSi = null;
+      }
+      return {
+        unitType,
+        name,
+        prefix: null,
+        conversionBased: true,
+        factorToSi,
+      };
+    };
+
     // 3. Elements: iterate the deterministic class list.
     const elements: IfcModelElement[] = [];
     let withQuantities = 0;
@@ -992,7 +1097,24 @@ export async function parseIfcModel(
             for (const kind of QUANTITY_KINDS) {
               const v = refValue(q[kind.attr]);
               if (typeof v === "number") {
-                quantities.push({ name: qName, kind: kind.kind, value: v });
+                const ownUnitRef = refValue(q.Unit);
+                const ownUnit =
+                  ownUnitRef !== null ? unitEntryOf(ownUnitRef) : null;
+                const own = ownUnit ? unitEntryFactor(ownUnit) : null;
+                quantities.push({
+                  name: qName,
+                  kind: kind.kind,
+                  value: v,
+                  ...(ownUnitRef !== null
+                    ? {
+                        // A unit of the wrong kind (an area quantity in
+                        // metres) cannot be converted either.
+                        unitFactor:
+                          own && own.kind === kind.kind ? own.factor : null,
+                        unitName: own?.declared ?? "unknown unit",
+                      }
+                    : {}),
+                });
                 break;
               }
             }
@@ -1052,20 +1174,8 @@ export async function parseIfcModel(
               const unitName = (unit.Name as { value?: string } | undefined)
                 ?.value;
               if (unitName) unitNames.push(unitName);
-              const unitType = (unit.UnitType as { value?: string } | undefined)
-                ?.value;
-              if (unitName && unitType) {
-                const prefix = (
-                  unit.Prefix as { value?: string } | null | undefined
-                )?.value;
-                unitEntries.push({
-                  unitType,
-                  name: unitName,
-                  prefix: prefix ?? null,
-                  // IfcConversionBasedUnit carries a ConversionFactor.
-                  conversionBased: unit.ConversionFactor !== undefined,
-                });
-              }
+              const entry = unitEntryOf(ref.value);
+              if (entry) unitEntries.push(entry);
             }
           }
         }
@@ -1074,7 +1184,33 @@ export async function parseIfcModel(
       // Older/partial files may omit UnitsInContext; reported as undeclared.
     }
     const units = summarizeUnits(unitNames);
-    const unitFactors = unitFactorsFor(unitEntries);
+    const unitFactors = unitFactorsFor(unitEntries, {
+      undeclared: units.undeclared,
+    });
+    // Extrusion-derived numbers come straight from the file's profile and
+    // depth, so they are in the model's length unit: scale them to SI
+    // (area by L², volume by L³). web-ifc's mesh already carries the length
+    // scale in its placement matrix, so mesh-derived numbers are SI. When
+    // the length unit is unknown, extrusion numbers fall back to the mesh.
+    for (const element of elements) {
+      const derived = element.derivedQuantities;
+      if (!derived || derived[0]?.method !== "extruded-area-solid") continue;
+      const L = unitFactors.length;
+      if (L === null) {
+        const mesh = meshQuantities(element.geometry);
+        if (mesh.length > 0) element.derivedQuantities = mesh;
+        else delete element.derivedQuantities;
+        continue;
+      }
+      if (L === 1) continue;
+      element.derivedQuantities = derived.map((d) => ({
+        ...d,
+        value:
+          d.value *
+          (d.kind === "volume" ? L ** 3 : d.kind === "area" ? L ** 2 : L),
+        basis: `Derived from the element's extrusion geometry (profile area x depth), converted to SI from the model's ${unitFactors.declared.length ?? "length"} unit; the file declares no IfcQuantity for it.`,
+      }));
+    }
 
     const elementsWithGeometry = elements.filter(
       (e) => e.geometry.length > 0,
@@ -1096,7 +1232,7 @@ export async function parseIfcModel(
     }
     if (units.undeclared) {
       warnings.push(
-        "The model declares no IfcUnitAssignment; quantities are reported in the file's own numbers without a stated unit.",
+        "The model declares no IfcUnitAssignment; quantities are reported in the file's own numbers without a stated unit, and the Bill of Quantities leaves them out rather than assume metres.",
       );
     }
     const derivedCount = elements.filter(
@@ -1104,7 +1240,7 @@ export async function parseIfcModel(
     ).length;
     if (derivedCount > 0) {
       warnings.push(
-        `${derivedCount} of ${elements.length} elements declare no quantities; their numbers are DERIVED from extrusion geometry, in the model's own units, and are marked as derived on the takeoff line.`,
+        `${derivedCount} of ${elements.length} elements declare no quantities; their numbers are DERIVED from extrusion or mesh geometry, converted to SI from the model's declared length unit, and are marked as derived on the takeoff line.`,
       );
     }
     const withoutQuantities = elements.length - withQuantities;

@@ -157,8 +157,12 @@ export function buildEstimateLines(
    * than shown as metres.
    */
   const unrecognised = new Map<string, string[]>();
+  const note = (element: IfcModelElement, item: string) => {
+    const list = unrecognised.get(element.globalId) ?? [];
+    list.push(item);
+    unrecognised.set(element.globalId, list);
+  };
   const toSi = (element: IfcModelElement): IfcModelElement => {
-    if (!factors) return element;
     const quantities: IfcQuantityValue[] = [];
     for (const q of element.quantities) {
       if (
@@ -170,17 +174,32 @@ export function buildEstimateLines(
         quantities.push(q);
         continue;
       }
-      const kind = q.kind;
-      const f = factors[kind];
+      // A quantity that names its own unit overrides the project unit.
+      const own = q.unitFactor !== undefined;
+      const f = own ? q.unitFactor! : factors ? factors[q.kind] : 1;
       if (f === null) {
-        const list = unrecognised.get(element.globalId) ?? [];
-        list.push(`${q.name} (${factors.declared[kind] ?? "unknown unit"})`);
-        unrecognised.set(element.globalId, list);
+        const unit = own
+          ? (q.unitName ?? "unknown unit")
+          : (factors?.declared[q.kind] ?? "no unit declared");
+        note(element, `${q.name} (${unit})`);
         continue;
       }
       quantities.push(f === 1 ? q : { ...q, value: q.value * f });
     }
-    return { ...element, quantities };
+    let derivedQuantities = element.derivedQuantities;
+    if (factors && factors.length === null && derivedQuantities?.length) {
+      // Geometry numbers are in the model's length unit; without a known
+      // length unit they cannot be stated in metres.
+      note(
+        element,
+        `geometry-derived ${derivedQuantities.map((d) => d.name).join(", ")} (${factors.declared.length ?? "no length unit declared"})`,
+      );
+      derivedQuantities = undefined;
+    }
+    const out: IfcModelElement = { ...element, quantities };
+    if (derivedQuantities) out.derivedQuantities = derivedQuantities;
+    else delete out.derivedQuantities;
+    return out;
   };
   const lines: EstimateLine[] = [];
   const linesByElement = new Map<string, string[]>();
