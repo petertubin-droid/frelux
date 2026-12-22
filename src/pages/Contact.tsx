@@ -1,4 +1,12 @@
-import { useState, type ReactNode } from "react";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import {
   Mail,
   Send,
@@ -20,6 +28,20 @@ import { useLanguage } from "@/lib/i18n";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
+// Limits enforced by the contact_messages insert trigger
+// (validate_contact_message); checked here so the visitor is told
+// which box is too long instead of a generic "unable to send".
+const MAX_NAME = 200;
+const MAX_SUBJECT = 200;
+const MAX_MESSAGE = 10000;
+
+/** Row-level security refusal: the 10-messages-per-email-per-day limit. */
+function isRateLimited(error: { code?: string; message?: string }) {
+  return (
+    error.code === "42501" || /row-level security/i.test(error.message ?? "")
+  );
+}
+
 export default function Contact() {
   const { t } = useLanguage();
   useBreadcrumbJsonLd([{ name: "Get in touch", path: "/contact" }]);
@@ -39,6 +61,10 @@ export default function Contact() {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<Status>("idle");
+  const [errorReason, setErrorReason] = useState<"failed" | "rate">("failed");
+  // Set synchronously so a double tap cannot send the message twice
+  // while the bot check is still being awaited.
+  const sendingRef = useRef(false);
   // Bot check runs before the message is stored; the token is single-use.
   const turnstile = useTurnstileGate("contact");
   const [verifyError, setVerifyError] = useState<string | null>(null);
@@ -46,42 +72,59 @@ export default function Contact() {
   function update<K extends keyof typeof form>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
     setErrors((e) => ({ ...e, [key]: "" }));
+    // A new message is being written: the old banner no longer applies.
+    if (status === "success" || status === "error") setStatus("idle");
   }
 
   function validate() {
     const e: Record<string, string> = {};
-    if (!form.name.trim()) e.name = "Please enter your name";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
+    const name = form.name.trim();
+    const subject = form.subject.trim();
+    const message = form.message.trim();
+    if (!name) e.name = "Please enter your name";
+    else if (name.length > MAX_NAME)
+      e.name = `Keep your name to ${MAX_NAME} characters (now ${name.length})`;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
       e.email = "Enter a valid email address";
-    if (!form.subject.trim()) e.subject = "Add a short subject";
-    if (form.message.trim().length < 10)
+    if (!subject) e.subject = "Add a short subject";
+    else if (subject.length > MAX_SUBJECT)
+      e.subject = `Keep the subject to ${MAX_SUBJECT} characters (now ${subject.length})`;
+    if (message.length < 10)
       e.message = "Message should be at least 10 characters";
+    else if (message.length > MAX_MESSAGE)
+      e.message = `Keep the message to ${MAX_MESSAGE.toLocaleString("en")} characters (now ${message.length.toLocaleString("en")})`;
     setErrors(e);
     return Object.keys(e).length === 0;
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (sendingRef.current) return;
     if (!validate()) return;
+    sendingRef.current = true;
     setVerifyError(null);
+    setStatus("submitting");
     const verdict = await turnstile.gate();
     if (!verdict.ok) {
       setVerifyError(turnstile.errorMessage(verdict));
+      setStatus("idle");
+      sendingRef.current = false;
       return;
     }
-    setStatus("submitting");
+    const sent = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      subject: form.subject.trim(),
+      message: form.message.trim(),
+    };
     try {
       const { data: inserted, error } = await supabase
         .from("contact_messages")
-        .insert({
-          name: form.name,
-          email: form.email,
-          subject: form.subject,
-          message: form.message,
-        })
+        .insert(sent)
         .select("id")
         .maybeSingle();
       if (error) {
+        setErrorReason(isRateLimited(error) ? "rate" : "failed");
         setStatus("error");
         return;
       }
@@ -94,10 +137,13 @@ export default function Contact() {
           .catch(() => undefined);
       }
     } catch {
+      setErrorReason("failed");
       setStatus("error");
       return;
+    } finally {
+      sendingRef.current = false;
     }
-    track("contact_form_submitted", { subject: form.subject });
+    track("contact_form_submitted", { subject: sent.subject });
     setForm({ name: "", email: "", subject: "", message: "" });
   }
 
@@ -199,7 +245,9 @@ export default function Contact() {
                   />
                   <div className="space-y-1">
                     <p className="font-semibold">
-                      {t("Unable to send message right now.")}
+                      {errorReason === "rate"
+                        ? "This email address has reached today's limit of 10 messages."
+                        : t("Unable to send message right now.")}
                     </p>
                     <p className="text-xs">
                       Please send an email directly to{" "}
@@ -308,30 +356,42 @@ function Field({
   error?: string;
   children: ReactNode;
 }) {
-  const errorId = label.toLowerCase().replace(/\s+/g, "-");
+  const errorId = `contact-${label.toLowerCase().replace(/\s+/g, "-")}-error`;
+  // Tie the message to its box so screen readers announce it with the field.
+  const control = Children.map(children, (child) =>
+    isValidElement(child)
+      ? cloneElement(child as ReactElement<Record<string, unknown>>, {
+          "aria-invalid": error ? true : undefined,
+          "aria-describedby": error ? errorId : undefined,
+        })
+      : child,
+  );
   return (
-    <label className="block">
-      <span className="block text-sm font-semibold text-card-foreground dark:text-muted-foreground/60">
-        {label}
-      </span>
-      <div
-        className={classNames(
-          "mt-1.5",
-          error &&
-            "[&_.input-field]:border-red-400 [&_.input-field]:focus:border-red-500 [&_.input-field]:focus:ring-red-300/40 dark:[&_.input-field]:border-red-500/60 dark:[&_.input-field]:focus:border-red-400",
-        )}
-      >
-        {children}
-      </div>
+    <div>
+      <label className="block">
+        <span className="block text-sm font-semibold text-card-foreground dark:text-muted-foreground/60">
+          {label}
+        </span>
+        <div
+          className={classNames(
+            "mt-1.5",
+            error &&
+              "[&_.input-field]:border-red-400 [&_.input-field]:focus:border-red-500 [&_.input-field]:focus:ring-red-300/40 dark:[&_.input-field]:border-red-500/60 dark:[&_.input-field]:focus:border-red-400",
+          )}
+        >
+          {control}
+        </div>
+      </label>
+      {/* Outside the label, so the box's name stays "Email", not "Email Enter a valid…". */}
       {error && (
         <span
           role="alert"
-          id={`${errorId}-error`}
+          id={errorId}
           className="mt-1 block text-xs text-red-600"
         >
           {error}
         </span>
       )}
-    </label>
+    </div>
   );
 }
