@@ -30,6 +30,8 @@ import {
 } from "./preset-document";
 import { isOpenSpace } from "./plan-walls";
 import { planWallSpecFor } from "./plan-wall-spec";
+import type { SpaceType } from "@/lib/measurement/types";
+import type { OpeningCategory } from "@/lib/estimation/openings";
 
 export type ShellBoxKind = "slab" | "wall" | "lintel";
 
@@ -49,10 +51,33 @@ export interface ShellBox {
    * square to the drawing, which is every box until a room is turned.
    */
   rotY?: number;
+  /** A slab's room use, so the floor can be finished as that room is. */
+  spaceType?: SpaceType;
 }
+
+/**
+ * What fills an opening once it is cut: glass and a frame in a window, a leaf
+ * and a frame in a door. Kept apart from the shell's boxes, which are the
+ * measured masonry; a fill is the joinery that sits in a hole of it.
+ */
+export type ShellFillKind = "glass" | "frame" | "door";
+
+export interface ShellFill extends Omit<ShellBox, "kind" | "spaceType"> {
+  kind: ShellFillKind;
+  /** The opening it fills. */
+  category: OpeningCategory;
+}
+
+/** Frame section of doors and windows, metres. */
+export const FRAME_M = 0.05;
+/** Glass and door leaf thickness, metres. */
+export const PANE_M = 0.012;
+export const LEAF_M = 0.04;
 
 export interface PresetShell {
   boxes: ShellBox[];
+  /** Joinery in the openings: frames, glass and door leaves. */
+  fills: ShellFill[];
   /** What the caption prints, all measured from the document. */
   summary: {
     rooms: number;
@@ -131,6 +156,60 @@ interface Hole {
   span: Interval;
   sillM: number;
   topM: number;
+  category: OpeningCategory;
+}
+
+/**
+ * The joinery for one opening, given along its wall run (from, to), from the
+ * floor at y = sill to the head at y = top, centred in a wall of the given
+ * thickness. `box` turns a run-relative piece into a placed box, so the same
+ * frame serves straight lines and turned rooms.
+ */
+function joinery(
+  category: OpeningCategory,
+  from: number,
+  to: number,
+  sill: number,
+  top: number,
+  thickness: number,
+  box: (
+    kind: ShellFillKind,
+    from: number,
+    to: number,
+    y: number,
+    h: number,
+    depth: number,
+  ) => void,
+) {
+  const width = to - from;
+  const height = top - sill;
+  if (width <= 2 * FRAME_M + 0.01 || height <= FRAME_M + 0.01) return;
+  const frameDepth = Math.min(thickness, 0.1);
+  // Jambs, then the head; a window has a sill rail too, a door does not.
+  box("frame", from, from + FRAME_M, sill, height, frameDepth);
+  box("frame", to - FRAME_M, to, sill, height, frameDepth);
+  box(
+    "frame",
+    from + FRAME_M,
+    to - FRAME_M,
+    top - FRAME_M,
+    FRAME_M,
+    frameDepth,
+  );
+  if (category === "window") {
+    box("frame", from + FRAME_M, to - FRAME_M, sill, FRAME_M, frameDepth);
+    box(
+      "glass",
+      from + FRAME_M,
+      to - FRAME_M,
+      sill + FRAME_M,
+      height - 2 * FRAME_M,
+      PANE_M,
+    );
+  } else {
+    // The leaf stands closed in its frame, so the doorway reads as a door.
+    box("door", from + FRAME_M, to - FRAME_M, sill, height - FRAME_M, LEAF_M);
+  }
 }
 
 const overlapOf = (a: Interval, b: Interval): Interval | null => {
@@ -179,6 +258,7 @@ function holesFor(
       span: { from: start / 1000, to: (start + widthMm) / 1000 },
       sillM,
       topM,
+      category: opening.category,
     });
     byWall.set(opening.wall, list);
   }
@@ -217,6 +297,7 @@ function rotatedRoomBoxes(
   room: PresetRoom,
   floorY: number,
   walls: PresetWalls,
+  fills: ShellFill[] = [],
 ): ShellBox[] {
   const angle = roomRotationDeg(room);
   const boxes: ShellBox[] = [];
@@ -231,20 +312,35 @@ function rotatedRoomBoxes(
 
   /** A box given in room-local coordinates, turned into a placed box. */
   const place = (
-    kind: ShellBoxKind,
+    kind: ShellBoxKind | ShellFillKind,
     x: number,
     z: number,
     w: number,
     d: number,
     y: number,
     h: number,
+    category?: OpeningCategory,
   ) => {
     const cx = x + w / 2;
     const cz = z + d / 2;
     const wx = centre.x + (cx - centre.x) * cos - (cz - centre.y) * sin;
     const wz = centre.y + (cx - centre.x) * sin + (cz - centre.y) * cos;
+    if (category) {
+      fills.push({
+        kind: kind as ShellFillKind,
+        category,
+        x: mm(wx - w / 2),
+        z: mm(wz - d / 2),
+        y: mm(y),
+        w: mm(w),
+        d: mm(d),
+        h: mm(h),
+        rotY: angle,
+      });
+      return;
+    }
     boxes.push({
-      kind,
+      kind: kind as ShellBoxKind,
       x: mm(wx - w / 2),
       z: mm(wz - d / 2),
       y: mm(y),
@@ -256,15 +352,8 @@ function rotatedRoomBoxes(
   };
 
   // The slab under the room, turned with it.
-  place(
-    "slab",
-    room.x,
-    room.y,
-    room.w,
-    room.h,
-    floorY - SLAB_M,
-    SLAB_M,
-  );
+  place("slab", room.x, room.y, room.w, room.h, floorY - SLAB_M, SLAB_M);
+  boxes[boxes.length - 1].spaceType = room.spaceType;
 
   if (!solid) return boxes;
 
@@ -274,7 +363,10 @@ function rotatedRoomBoxes(
     length: number;
     thickness: number;
     /** A wall piece in local coordinates, along its own run. */
-    at: (from: number, to: number) => { x: number; z: number; w: number; d: number };
+    at: (
+      from: number,
+      to: number,
+    ) => { x: number; z: number; w: number; d: number };
   }> = [
     {
       wall: "north",
@@ -329,6 +421,7 @@ function rotatedRoomBoxes(
         to: Math.max(0, Math.min(hole.span.to, edge.length)),
         sillM: hole.sillM,
         topM: hole.topM,
+        category: hole.category,
       }))
       .filter((hole) => hole.to - hole.from > 0.001)
       .sort((a, b) => a.from - b.from);
@@ -343,6 +436,32 @@ function rotatedRoomBoxes(
       if (cut.sillM > 0.001) {
         const piece = edge.at(cut.from, cut.to);
         place("wall", piece.x, piece.z, piece.w, piece.d, floorY, cut.sillM);
+      }
+      {
+        const vertical = edge.wall === "east" || edge.wall === "west";
+        joinery(
+          cut.category,
+          cut.from,
+          cut.to,
+          cut.sillM,
+          Math.min(cut.topM, ceiling),
+          edge.thickness,
+          (kind, from, to, y, h, depth) => {
+            const piece = edge.at(from, to);
+            // Centre the joinery in the wall's thickness.
+            const inset = (edge.thickness - depth) / 2;
+            place(
+              kind,
+              vertical ? piece.x + inset : piece.x,
+              vertical ? piece.z : piece.z + inset,
+              vertical ? depth : piece.w,
+              vertical ? piece.d : depth,
+              floorY + y,
+              h,
+              cut.category,
+            );
+          },
+        );
       }
       if (cut.topM < ceiling - 0.001) {
         const piece = edge.at(cut.from, cut.to);
@@ -371,6 +490,7 @@ function wallBoxes(
   rooms: PresetRoom[],
   floorY: number,
   walls: PresetWalls,
+  fills: ShellFill[] = [],
 ): ShellBox[] {
   const boxes: ShellBox[] = [];
   const externalM = walls.externalThicknessMm / 1000;
@@ -426,6 +546,7 @@ function wallBoxes(
             },
             sillM: hole.sillM,
             topM: hole.topM,
+            category: hole.category,
           });
         }
       }
@@ -471,6 +592,27 @@ function wallBoxes(
         place(cut.from, cut.to, top, height - top, "lintel");
       if (hole.sillM > 0.001)
         place(cut.from, cut.to, 0, Math.min(hole.sillM, height), "wall");
+      joinery(
+        hole.category,
+        cut.from,
+        cut.to,
+        Math.min(hole.sillM, height),
+        top,
+        thickness,
+        (kind, from, to, y, h, depth) => {
+          if (to - from <= 0.001 || h <= 0.001) return;
+          fills.push({
+            kind,
+            category: hole.category,
+            x: mm(line.vertical ? line.at - depth / 2 : from),
+            z: mm(line.vertical ? from : line.at - depth / 2),
+            y: mm(floorY + y),
+            w: mm(line.vertical ? depth : to - from),
+            d: mm(line.vertical ? to - from : depth),
+            h: mm(h),
+          });
+        },
+      );
     }
   };
 
@@ -535,6 +677,7 @@ export function buildPresetShell(
   const rooms = document.rooms ?? [];
   const floors = Math.max(1, ...rooms.map((room) => (room.floor ?? 0) + 1));
   const boxes: ShellBox[] = [];
+  const fills: ShellFill[] = [];
 
   // Storey height per floor: the tallest ceiling drawn on it.
   const floorTops: number[] = [];
@@ -553,7 +696,7 @@ export function buildPresetShell(
     const square: PresetRoom[] = [];
     for (const room of onFloor) {
       if (roomRotationDeg(room) !== 0) {
-        boxes.push(...rotatedRoomBoxes(room, base, walls));
+        boxes.push(...rotatedRoomBoxes(room, base, walls, fills));
         continue;
       }
       square.push(room);
@@ -565,9 +708,10 @@ export function buildPresetShell(
         w: mm(room.w),
         d: mm(room.h),
         h: SLAB_M,
+        spaceType: room.spaceType,
       });
     }
-    boxes.push(...wallBoxes(square, base, walls));
+    boxes.push(...wallBoxes(square, base, walls, fills));
   }
 
   const measures = measuresOf(document);
@@ -586,6 +730,7 @@ export function buildPresetShell(
 
   return {
     boxes,
+    fills,
     summary: {
       rooms: rooms.length,
       floors,

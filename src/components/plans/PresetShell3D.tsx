@@ -1,9 +1,11 @@
 /**
  * The drawn plan, rendered as a solid shell.
  *
- * Thin React shell around lib/plans/preset-shell-scene.ts: the slabs, walls and
- * lintels are built and tested headless there, and this component owns only the
- * WebGL renderer, the camera and the orbit controls.
+ * Thin React shell around lib/plans/preset-shell-scene.ts (slabs, walls,
+ * lintels and the joinery in each opening) and lib/plans/shell-style.ts (the
+ * look: materials, dollhouse cut, camera views), both built and tested
+ * headless. This component owns the WebGL renderer: filmic tone mapping, soft
+ * shadows, environment daylight, the orbit controls and the toolbar.
  *
  * The caption prints what the model was built from — rooms, floors, openings,
  * the wall thicknesses and the market they belong to — so the picture can be
@@ -15,10 +17,27 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 import { useLanguage } from "@/lib/i18n";
 import type { PresetDocument } from "@/lib/plans/preset-document";
-import { buildPresetShell } from "@/lib/plans/preset-shell-scene";
+import {
+  buildPresetShell,
+  type ShellBox,
+  type ShellFill,
+} from "@/lib/plans/preset-shell-scene";
+import {
+  SHELL_FINISHES,
+  SHELL_VIEWS,
+  cameraFor,
+  cutShell,
+  edgeStyle,
+  materialKey,
+  materialSpec,
+  placeBox,
+  type ShellFinish,
+  type ShellView,
+} from "@/lib/plans/shell-style";
 
 interface PresetShell3DProps {
   document: PresetDocument;
@@ -26,11 +45,16 @@ interface PresetShell3DProps {
   className?: string;
 }
 
-const COLOURS = {
-  slab: 0x9aa4b2,
-  wall: 0xe2e8f0,
-  lintel: 0xcbd5e1,
-};
+/** Paper-white backdrop and a soft ground the shadows fall on. */
+const BACKDROP = { render: 0xeef1f4, white: 0xf3f4f6, lines: 0xffffff };
+const GROUND = { render: 0xdfe4e8, white: 0xeceef0, lines: 0xffffff };
+
+const segmentClass = (on: boolean) =>
+  `rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+    on
+      ? "bg-background text-foreground shadow-sm"
+      : "text-muted-foreground hover:text-foreground"
+  }`;
 
 export default function PresetShell3D({
   document,
@@ -39,11 +63,21 @@ export default function PresetShell3D({
 }: PresetShell3DProps) {
   const { t } = useLanguage();
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [finish, setFinish] = useState<ShellFinish>("render");
+  const [view, setView] = useState<ShellView>("aerial");
+  const [cutaway, setCutaway] = useState(true);
+  // Bumped to put the camera back where the chosen view stands.
+  const [resetCount, setResetCount] = useState(0);
 
   const shell = useMemo(
     () => buildPresetShell(document, marketCode),
     [document, marketCode],
+  );
+  const shown = useMemo(
+    () => (cutaway ? cutShell(shell) : shell),
+    [shell, cutaway],
   );
 
   useEffect(() => {
@@ -52,79 +86,173 @@ export default function PresetShell3D({
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: false,
+        // Kept so "Save image" can read the picture back.
+        preserveDrawingBuffer: true,
+      });
     } catch {
       setFailure("webgl-unavailable");
       return;
     }
+    rendererRef.current = renderer;
 
     const width = mount.clientWidth || 640;
     const height = mount.clientHeight || 360;
+    // HD: render at the screen's own density, up to twice CSS pixels.
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height, false);
+    // Filmic tone mapping and sRGB output, as a camera would expose it.
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = finish === "lines" ? 1 : 1.05;
+    if (renderer.shadowMap) {
+      renderer.shadowMap.enabled = finish !== "lines";
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
     mount.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = null;
+    scene.background = new THREE.Color(BACKDROP[finish]);
 
-    const span = Math.max(shell.bounds.widthM, shell.bounds.depthM, 3);
+    const { bounds } = shown;
+    const span = Math.max(bounds.widthM, bounds.depthM, 3);
+    const pose = cameraFor(view, bounds);
     const camera = new THREE.PerspectiveCamera(
-      45,
+      pose.fov,
       width / height,
       0.1,
-      span * 20,
+      span * 40,
     );
-    camera.position.set(span * 1.1, span * 1.0, span * 1.3);
+    camera.position.set(...pose.position);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.target.set(
-      shell.bounds.widthM / 2,
-      shell.bounds.heightM / 2,
-      0 - shell.bounds.depthM / 2,
+    // Never under the ground, never so close the walls fill the lens.
+    controls.maxPolarAngle = Math.PI / 2 - 0.05;
+    controls.minDistance = 2;
+    controls.maxDistance = span * 8;
+    controls.target.set(...pose.target);
+    controls.update();
+
+    // Soft daylight from an environment, so plaster and glass read as they
+    // would under a sky, plus one sun that casts the shadows.
+    let environment: THREE.Texture | null = null;
+    let pmrem: THREE.PMREMGenerator | null = null;
+    try {
+      pmrem = new THREE.PMREMGenerator(renderer);
+      environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environment = environment;
+    } catch {
+      // A renderer that cannot prefilter still lights the model below.
+      pmrem = null;
+    }
+    scene.add(
+      new THREE.HemisphereLight(0xffffff, 0xd6d0c4, environment ? 0.55 : 1.1),
     );
+    const sun = new THREE.DirectionalLight(
+      0xfff4e5,
+      finish === "lines" ? 0.6 : 2.2,
+    );
+    sun.position.set(
+      bounds.widthM / 2 + span * 0.7,
+      span * 1.6,
+      bounds.depthM / 2 + span * 0.45,
+    );
+    sun.target.position.set(bounds.widthM / 2, 0, bounds.depthM / 2);
+    sun.castShadow = finish !== "lines";
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.02;
+    sun.shadow.radius = 4;
+    const reach = span * 1.2;
+    Object.assign(sun.shadow.camera, {
+      left: -reach,
+      right: reach,
+      top: reach,
+      bottom: -reach,
+      near: 0.5,
+      far: span * 6,
+    });
+    scene.add(sun, sun.target);
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.1));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.4);
-    sun.position.set(span, span * 2, span);
-    scene.add(sun);
+    // A ground the house stands on and its shadow falls across.
+    const groundGeometry = new THREE.PlaneGeometry(span * 12, span * 12);
+    const groundMaterial = new THREE.MeshStandardMaterial({
+      color: GROUND[finish],
+      roughness: 1,
+    });
+    const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(bounds.widthM / 2, -0.16, bounds.depthM / 2);
+    ground.receiveShadow = true;
+    scene.add(ground);
 
-    const materials = {
-      slab: new THREE.MeshLambertMaterial({ color: COLOURS.slab }),
-      wall: new THREE.MeshLambertMaterial({ color: COLOURS.wall }),
-      lintel: new THREE.MeshLambertMaterial({ color: COLOURS.lintel }),
-      // One edge material for every box, released with the others on
-      // cleanup. A new one per box was never disposed, so each rebuild of the
-      // model left its edge materials behind on the graphics card.
-      edge: new THREE.LineBasicMaterial({
-        color: 0x64748b,
-        transparent: true,
-        opacity: 0.5,
-      }),
+    // One material per surface kind and finish, shared and released together.
+    const materials = new Map<string, THREE.Material>();
+    const materialFor = (box: ShellBox | ShellFill) => {
+      const spaceType = "spaceType" in box ? box.spaceType : undefined;
+      const key = materialKey(box.kind, finish, spaceType);
+      let material = materials.get(key);
+      if (!material) {
+        const spec = materialSpec(box.kind, finish, spaceType);
+        material =
+          spec.transmission > 0
+            ? new THREE.MeshPhysicalMaterial({
+                color: spec.color,
+                roughness: spec.roughness,
+                metalness: spec.metalness,
+                transmission: spec.transmission,
+                transparent: true,
+                opacity: spec.opacity,
+                ior: 1.5,
+                thickness: 0.01,
+              })
+            : new THREE.MeshStandardMaterial({
+                color: spec.color,
+                roughness: spec.roughness,
+                metalness: spec.metalness,
+                transparent: spec.opacity < 1,
+                opacity: spec.opacity,
+              });
+        materials.set(key, material);
+      }
+      return material;
     };
+    const edge = edgeStyle(finish);
+    // One edge material for every box, released with the others on cleanup.
+    // A new one per box was never disposed, so each rebuild of the model left
+    // its edge materials behind on the graphics card.
+    const edgeMaterial = new THREE.LineBasicMaterial({
+      color: edge.color,
+      transparent: edge.opacity < 1,
+      opacity: edge.opacity,
+    });
+    materials.set("edge", edgeMaterial);
 
-    // The drawing's y runs down the page; the model's z runs away from the
-    // camera, so a room's y becomes -z and the plan is not mirrored.
-    for (const box of shell.boxes) {
+    for (const box of [...shown.boxes, ...shown.fills]) {
       const geometry = new THREE.BoxGeometry(box.w, box.h, box.d);
-      const mesh = new THREE.Mesh(geometry, materials[box.kind]);
-      mesh.position.set(
-        box.x + box.w / 2,
-        box.y + box.h / 2,
-        -(box.z + box.d / 2),
-      );
-      // A turned room's walls are turned with it. The drawing's y is the
-      // model's -z, so a clockwise plan angle is a clockwise turn here too.
-      if (box.rotY) mesh.rotation.y = (box.rotY * Math.PI) / 180;
+      const material = materialFor(box);
+      const mesh = new THREE.Mesh(geometry, material);
+      const placed = placeBox(box);
+      mesh.position.set(...placed.position);
+      mesh.rotation.y = placed.rotationY;
+      const glass = box.kind === "glass";
+      mesh.castShadow = !glass && finish !== "lines";
+      mesh.receiveShadow = finish !== "lines";
+      mesh.userData.kind = box.kind;
       scene.add(mesh);
-      const edges = new THREE.LineSegments(
-        new THREE.EdgesGeometry(geometry),
-        materials.edge,
-      );
-      edges.position.copy(mesh.position);
-      edges.rotation.copy(mesh.rotation);
-      scene.add(edges);
+      if (materialSpec(box.kind, finish).edges) {
+        const edges = new THREE.LineSegments(
+          new THREE.EdgesGeometry(geometry),
+          edgeMaterial,
+        );
+        edges.position.copy(mesh.position);
+        edges.rotation.copy(mesh.rotation);
+        scene.add(edges);
+      }
     }
 
     // Follow the panel's size: without this a window resize or a sidebar
@@ -163,25 +291,117 @@ export default function PresetShell3D({
           object.geometry.dispose();
         }
       });
-      Object.values(materials).forEach((material) => material.dispose());
+      materials.forEach((material) => material.dispose());
+      groundMaterial.dispose();
+      environment?.dispose();
+      pmrem?.dispose();
+      sun.shadow.map?.dispose();
       renderer.dispose();
+      rendererRef.current = null;
       if (renderer.domElement.parentNode === mount) {
         mount.removeChild(renderer.domElement);
       }
     };
-  }, [shell]);
+  }, [shell, shown, finish, view, resetCount]);
+
+  /** Download what the panel shows, at its full resolution. */
+  const saveImage = () => {
+    const canvas = rendererRef.current?.domElement;
+    if (!canvas) return;
+    let url: string;
+    try {
+      url = canvas.toDataURL("image/png");
+    } catch {
+      return;
+    }
+    const link = window.document.createElement("a");
+    link.href = url;
+    const name = (document.name || "plan").trim().replace(/[^\w-]+/g, "-");
+    link.download = `${name}-3d.png`;
+    link.click();
+  };
+
+  const toolbar = shell.boxes.length > 0 && failure === null && (
+    <div className="mb-2 flex flex-wrap items-center gap-2">
+      <div
+        role="group"
+        aria-label={t("3D finish")}
+        className="inline-flex rounded-lg bg-muted p-0.5"
+      >
+        {SHELL_FINISHES.map((option) => (
+          <button
+            key={option.key}
+            type="button"
+            aria-pressed={finish === option.key}
+            onClick={() => setFinish(option.key)}
+            className={segmentClass(finish === option.key)}
+          >
+            {t(option.label)}
+          </button>
+        ))}
+      </div>
+      <div
+        role="group"
+        aria-label={t("3D view")}
+        className="inline-flex rounded-lg bg-muted p-0.5"
+      >
+        {SHELL_VIEWS.map((option) => (
+          <button
+            key={option.key}
+            type="button"
+            aria-pressed={view === option.key}
+            onClick={() => {
+              setView(option.key);
+              setResetCount((count) => count + 1);
+            }}
+            className={segmentClass(view === option.key)}
+          >
+            {t(option.label)}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        aria-pressed={cutaway}
+        onClick={() => setCutaway((on) => !on)}
+        title={t("Cut the walls at sill height to look into every room")}
+        className={`rounded-lg px-2 py-1 text-xs font-medium ${
+          cutaway
+            ? "bg-primary text-primary-foreground"
+            : "bg-muted text-muted-foreground"
+        }`}
+      >
+        {t("Cutaway")}
+      </button>
+      <button
+        type="button"
+        onClick={() => setResetCount((count) => count + 1)}
+        className="rounded-lg bg-muted px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+      >
+        {t("Reset view")}
+      </button>
+      <button
+        type="button"
+        onClick={saveImage}
+        className="rounded-lg bg-muted px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+      >
+        {t("Save image")}
+      </button>
+    </div>
+  );
 
   const { summary } = shell;
 
   return (
     <div className={className}>
+      {toolbar}
       <div
         ref={mountRef}
         role="img"
         aria-label={t(
           "Three-dimensional shell of the drawn plan, built from the rooms and openings on the board",
         )}
-        className="h-[320px] w-full overflow-hidden rounded-xl border border-border bg-muted/30 dark:border-white/10"
+        className="h-[420px] w-full overflow-hidden rounded-xl border border-border bg-[#eef1f4] shadow-inner dark:border-white/10 sm:h-[480px]"
       >
         {shell.boxes.length === 0 && (
           <p className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
@@ -199,9 +419,10 @@ export default function PresetShell3D({
       <p className="mt-2 text-xs text-muted-foreground">
         {t("Shell from the drawing:")} {summary.rooms} {t("rooms")},{" "}
         {summary.floors} {summary.floors === 1 ? t("floor") : t("floors")},{" "}
-        {summary.openings} {t("openings")}, {summary.floorAreaM2.toFixed(1)} m²,{" "}
-        {summary.externalThicknessMm} mm {t("outer wall")} /{" "}
-        {summary.internalThicknessMm} mm {t("partitions")}
+        {summary.openings} {t("openings")}
+        {cutaway ? `, ${t("cut at sill height")}` : ""},{" "}
+        {summary.floorAreaM2.toFixed(1)} m², {summary.externalThicknessMm} mm{" "}
+        {t("outer wall")} / {summary.internalThicknessMm} mm {t("partitions")}
         {summary.thicknessVerified
           ? ` (${summary.marketCode})`
           : ` (${t("thickness not verified for")} ${summary.marketCode})`}
