@@ -188,4 +188,16 @@ describe("Admin add listing: material", () => {
     expect(screen.getAllByText("Site Delivery Available")).toHaveLength(1);
     expect(screen.getAllByText("Listing photographs")).toHaveLength(1);
   });
+
+  it("keeps the top of a tall window reachable by scrolling", async () => {
+    await renderModal();
+    // A flex container that centres an overflowing child pushes its top above
+    // the scroll origin, out of reach. The window must align to the top and
+    // centre itself with auto margins instead.
+    const backdrop = screen.getByTestId("admin-add-listing-backdrop");
+    expect(backdrop.className).toContain("items-start");
+    expect(backdrop.className).not.toContain("items-center");
+    expect(backdrop.className).toContain("overflow-y-auto");
+    expect(backdrop.firstElementChild?.className).toContain("my-auto");
+  });
 });

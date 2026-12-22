@@ -298,9 +298,13 @@ export default function AdminAddMarketplaceListingModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-add-listing-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-200"
+      // items-start + my-auto, not items-center: a centred window taller than
+      // the screen is pushed above the top edge, where it cannot be scrolled
+      // to. That hid the shop/material choice and the opening-hours field.
+      className="fixed inset-0 z-50 flex items-start justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-200"
+      data-testid="admin-add-listing-backdrop"
     >
-      <div className="relative my-8 w-full max-w-3xl rounded-2xl border border-border/80 bg-card p-6 shadow-2xl dark:border-white/10 dark:bg-card">
+      <div className="relative my-auto w-full max-w-3xl rounded-2xl border border-border/80 bg-card p-6 shadow-2xl dark:border-white/10 dark:bg-card">
         {/* Close Button */}
         <button
           onClick={onClose}

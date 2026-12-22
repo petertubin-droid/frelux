@@ -101,6 +101,7 @@ export default function AdminMarketplace() {
   );
 
   const [showAddModal, setShowAddModal] = useState(false);
+  const [addFormKey, setAddFormKey] = useState(0);
 
   return (
     <div>
@@ -139,9 +140,13 @@ export default function AdminMarketplace() {
       {tab === "sellers" && <SellersTab />}
 
       <AdminAddMarketplaceListingModal
+        // A new key after each publish gives the next listing an empty form,
+        // so the last shop's name and phone are not posted again by mistake.
+        key={addFormKey}
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
         onSuccess={() => {
+          setAddFormKey((k) => k + 1);
           setTab("products");
         }}
       />
