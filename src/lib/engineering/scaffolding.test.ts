@@ -56,4 +56,10 @@ describe("scaffolding", () => {
   it("rejects a non-positive height", () => {
     expect(() => scaffold({ perimeter_m: 48, height_m: 0 })).toThrow(/Height/);
   });
+
+  it("refuses part of a board", () => {
+    expect(() => scaffold({ perimeter_m: 48, height_m: 6, boards_per_bay: 4.5 })).toThrow(
+      /whole number/,
+    );
+  });
 });

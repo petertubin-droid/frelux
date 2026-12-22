@@ -84,6 +84,9 @@ export function scaffold(input: ScaffoldingInput): ScaffoldingResult {
     input.boards_per_bay ?? DEFAULT_BOARDS_PER_BAY,
     "Boards per bay",
   );
+  if (!Number.isInteger(boardsPerBay)) {
+    throw new Error("Boards per bay must be a whole number.");
+  }
   const tieSpacing = positive(
     input.tie_spacing_m ?? DEFAULT_TIE_SPACING_M,
     "Tie spacing",
