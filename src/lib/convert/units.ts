@@ -1600,14 +1600,49 @@ export function convertUniversal(
   };
 }
 
-/** Short symbol for a universal unit, used inside explanations. */
+/**
+ * Units whose label carries no symbol in brackets, or whose brackets hold a
+ * definition ("Chains (66 ft)") rather than a symbol.
+ */
+const UNIT_SHORT_OVERRIDES: Record<string, string> = {
+  "area-acre": "acres",
+  "area-hectare": "ha",
+  "area-plot-50x100": "plots (50 x 100 ft)",
+  "area-plot-60x120": "plots (60 x 120 ft)",
+  "area-plot-100x100": "plots (100 x 100 ft)",
+  "area-cent": "cents",
+  "area-guntha": "gunthas",
+  "area-marla": "marlas",
+  "vol-gal-us": "US gal",
+  "vol-gal-imp": "imp gal",
+  "vol-barrel-oil": "bbl",
+  "mass-ton-us": "US tons",
+  "mass-ton-imp": "long tons",
+  "mass-stone": "st",
+  "mass-quintal": "quintals",
+  "mass-bag50": "bags (50 kg)",
+  "len-mil": "mil",
+  "len-link": "links",
+  "len-chain": "chains",
+  "len-rod": "rods",
+  "len-fathom": "fathoms",
+  "press-bar": "bar",
+  "power-hp": "hp",
+  "time-day": "days",
+  "time-week": "weeks",
+};
+
+/**
+ * Short symbol for a universal unit, printed next to a number. It used to be
+ * the unit id with its prefix cut off, so a result read "1 m2 = 10.76 ft2",
+ * "gal imp", "bag50", "kgfcm2", and kilonewtons and knots were both "kn". The
+ * symbol is the one already written in the unit's label.
+ */
 export function unitShort(unit: UniversalUnit): string {
-  return unit.id
-    .replace(
-      /^(len|area|vol|mass|press|force|energy|power|speed|density|flow|angle|time)-/,
-      "",
-    )
-    .replace(/-/g, " ");
+  const override = UNIT_SHORT_OVERRIDES[unit.id];
+  if (override) return override;
+  const symbol = unit.label.match(/\(([^()]+)\)$/);
+  return symbol ? symbol[1] : unit.label;
 }
 
 export const EMPTY_CONVERSION_HINT = NO_VALUE;
