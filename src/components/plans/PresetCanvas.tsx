@@ -29,6 +29,7 @@ import {
 import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import {
   floorOf,
+  wallsOf,
   minSideForRoom,
   measuresOfFloor,
   outlineOf,
@@ -277,7 +278,22 @@ export interface PresetCanvasProps {
   selectedRoomWallKey?: string | null;
   onSelectRoomWall?: (key: string | null) => void;
   onMoveRoomWallTo?: (key: string, at: number) => void;
+  /**
+   * "clean" writes only each room's name and floor area (the chosen room keeps
+   * its full size) and leaves the outer wall lengths to the overall
+   * dimensions; "full" writes every room's size and every wall length.
+   */
+  measurements?: "clean" | "full";
 }
+
+/** Wall ink: walls are drawn solid, as a drawing office draws them. */
+const WALL_INK = "#1e293b";
+/** The pale band a window's glass is drawn on, so it never reads as a gap. */
+const WINDOW_GLASS = "#e0f2fe";
+/** Windows are blue, doors violet, plain openings slate: never wall ink. */
+const WINDOW_INK = "#0284c7";
+const DOOR_INK = "#7c3aed";
+const OPENING_INK = "#64748b";
 
 /** Stroke weight of each part of a door or window, in plan metres. */
 const MARK_WEIGHT: Partial<Record<OpeningMark["role"], number>> = {
@@ -319,6 +335,7 @@ export function PresetCanvas({
   errorRoomIds,
   formatLength = metres,
   formatArea = squareMetres,
+  measurements = "full",
   overlay,
   magnet = true,
   onRotateRoom,
@@ -1321,6 +1338,481 @@ export function PresetCanvas({
       ? (rooms.find((room) => room.id === drag.roomId) ?? null)
       : null;
 
+  // The board draws in layers, so nothing hides anything it should not: the
+  // rooms and their walls first, then the outer walls, then every door and
+  // window over all of them, then the chosen room's grips on top. Drawn room
+  // by room, a later room's wall (and the outer wall over everything) was
+  // painted across the doors and windows already on that wall, so a window
+  // on an outside wall could not be seen at all.
+  // Walls at their drawn thickness, kept readable at any plan size; a cut for
+  // a door or window is wider than the thickest wall, so it opens it fully.
+  const wallSpec = wallsOf(preset);
+  const exteriorM = Math.min(
+    0.3,
+    Math.max(0.12, wallSpec.externalThicknessMm / 1000),
+  );
+  const partitionM = Math.min(
+    0.2,
+    Math.max(0.08, wallSpec.internalThicknessMm / 1000),
+  );
+  const openingCutM = exteriorM + 0.03;
+  const roomsInOrder = [
+    ...rooms.filter((room) => room.id !== selectedId),
+    ...rooms.filter((room) => room.id === selectedId),
+  ];
+  const roomLayer = (
+    room: PresetRoom,
+    pass: "body" | "openings" | "handles",
+  ) => {
+    const selected = room.id === selectedId;
+    const faulty = errorRoomIds?.has(room.id) ?? false;
+    const angle = roomRotationDeg(room);
+    const centre = roomCentre(room);
+    const frame = angle
+      ? `rotate(${angle} ${centre.x} ${centre.y})`
+      : undefined;
+    const showSize = measurements === "full" || selected;
+    if (pass === "openings") {
+      return (
+        <g
+          key={`${room.id}:openings`}
+          data-room-openings={room.id}
+          transform={frame}
+        >
+          {/* Openings sit on the wall they are placed on: a window as a pair
+                of lines across the wall, a door as a gap with its swing. */}
+          {roomOpenings(room).map((opening) => {
+            const line = openingLine(room, opening);
+            const chosen = opening.id === selectedOpeningId;
+            const isWindow = opening.category === "window";
+            return (
+              <g
+                key={opening.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`${opening.label ?? opening.category} on the ${opening.wall} wall of ${room.name}`}
+                aria-pressed={chosen}
+                className="cursor-pointer"
+                data-opening-id={opening.id}
+                data-category={opening.category}
+                style={{
+                  outline: "none",
+                  ...(onMoveOpening
+                    ? {
+                        cursor:
+                          opening.wall === "north" || opening.wall === "south"
+                            ? "ew-resize"
+                            : "ns-resize",
+                      }
+                    : {}),
+                }}
+                onFocus={(event) => showFocus(event, room.id, opening.id)}
+                onBlur={hideFocus}
+                onPointerDown={(event) =>
+                  beginOpeningDrag(event, room, opening)
+                }
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onSelect(room.id);
+                  onSelectOpening?.(room.id, opening.id);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" && event.key !== " ") return;
+                  event.preventDefault();
+                  onSelectOpening?.(room.id, opening.id);
+                }}
+              >
+                {/* The wall is opened: paint over it, then draw the joinery. */}
+                <line
+                  {...line}
+                  stroke="white"
+                  strokeWidth={openingCutM}
+                  className="dark:stroke-slate-950"
+                />
+                {isWindow && (
+                  // The glass: a pale band across the cut, so a window
+                  // reads as glazing in the wall and never as a gap.
+                  <line
+                    {...line}
+                    data-opening-glass
+                    stroke={WINDOW_GLASS}
+                    strokeWidth={openingCutM * 0.55}
+                    strokeLinecap="butt"
+                  />
+                )}
+                {/* Drawn in its style: the same marks the printed
+                        sheet uses, so the board and the print agree. */}
+                {openingMarks(room, opening).map((mark, index) => {
+                  const colour = chosen
+                    ? "#b45309"
+                    : isWindow
+                      ? WINDOW_INK
+                      : DOOR_INK;
+                  const width = MARK_WEIGHT[mark.role] ?? 0.02;
+                  const tag = {
+                    "data-mark": mark.role,
+                    ...(mark.role === "leaf" ? { "data-door-leaf": true } : {}),
+                    ...(mark.role === "swing"
+                      ? { "data-door-swing": opening.swing ?? "in" }
+                      : {}),
+                  };
+                  return mark.type === "line" ? (
+                    <line
+                      key={index}
+                      {...tag}
+                      x1={mark.x1}
+                      y1={mark.y1}
+                      x2={mark.x2}
+                      y2={mark.y2}
+                      stroke={colour}
+                      strokeWidth={width}
+                      strokeDasharray={mark.dashed ? "0.12 0.08" : undefined}
+                    />
+                  ) : (
+                    <path
+                      key={index}
+                      {...tag}
+                      d={mark.d}
+                      fill="none"
+                      stroke={colour}
+                      strokeWidth={width}
+                      strokeDasharray={mark.dashed ? "0.12 0.08" : undefined}
+                    />
+                  );
+                })}
+                {/* A wide, invisible grip along the opening: the drawn
+                        lines are a few pixels thick, and the middle of a door's
+                        swing is empty, so without this a door was hard to pick
+                        up and a press beside it moved the room instead. */}
+                <line
+                  {...line}
+                  data-opening-grip
+                  stroke="transparent"
+                  strokeWidth={0.4}
+                  strokeLinecap="butt"
+                  pointerEvents="stroke"
+                />
+              </g>
+            );
+          })}
+          {/* Counted but not yet placed: the doors and windows the room is
+                priced on, drawn dashed where placing the first opening will
+                put them, so typing "3 windows" shows three windows. */}
+          {countedOpenings(room, marketCode ?? preset.marketCode).map(
+            (opening) => {
+              const line = openingLine(room, opening);
+              const isWindow = opening.category === "window";
+              return (
+                <g
+                  key={opening.id}
+                  data-counted-opening={opening.id}
+                  data-category={opening.category}
+                  pointerEvents="none"
+                >
+                  <title>{`Counted ${isWindow ? "window" : "door"} on the ${opening.wall} wall of ${room.name}, not placed yet`}</title>
+                  <line
+                    {...line}
+                    stroke="white"
+                    strokeWidth={openingCutM}
+                    className="dark:stroke-slate-950"
+                  />
+                  {openingMarks(room, opening).map((mark, index) =>
+                    mark.type === "line" ? (
+                      <line
+                        key={index}
+                        x1={mark.x1}
+                        y1={mark.y1}
+                        x2={mark.x2}
+                        y2={mark.y2}
+                        stroke={isWindow ? WINDOW_INK : DOOR_INK}
+                        strokeOpacity={0.75}
+                        strokeWidth={MARK_WEIGHT[mark.role] ?? 0.02}
+                        strokeDasharray="0.12 0.08"
+                      />
+                    ) : (
+                      <path
+                        key={index}
+                        d={mark.d}
+                        fill="none"
+                        stroke={isWindow ? WINDOW_INK : DOOR_INK}
+                        strokeOpacity={0.75}
+                        strokeWidth={MARK_WEIGHT[mark.role] ?? 0.02}
+                        strokeDasharray="0.12 0.08"
+                      />
+                    ),
+                  )}
+                </g>
+              );
+            },
+          )}
+        </g>
+      );
+    }
+    if (pass === "handles") {
+      if (!selected) return null;
+      return (
+        <g
+          key={`${room.id}:handles`}
+          data-room-handles={room.id}
+          transform={frame}
+        >
+          {selected && onRotateRoom && (
+            <g
+              data-rotate-handle={room.id}
+              className="cursor-grab"
+              onPointerDown={(event) => beginRotateDrag(event, room)}
+            >
+              {/* A grip on a short arm above the room, drawn in the room's
+                      own frame so it follows the walls it turns. */}
+              <line
+                x1={centre.x}
+                y1={room.y - 0.12}
+                x2={centre.x}
+                y2={room.y - 0.55}
+                stroke="#0f766e"
+                strokeWidth={0.035}
+              />
+              <circle
+                cx={centre.x}
+                cy={room.y - 0.62}
+                r={0.16}
+                fill="#ffffff"
+                stroke="#0f766e"
+                strokeWidth={0.05}
+              />
+              <circle
+                cx={centre.x}
+                cy={room.y - 0.62}
+                r={0.05}
+                fill="#0f766e"
+              />
+            </g>
+          )}
+          {selected && (
+            <>
+              {RESIZE_HANDLES.map((handle) => {
+                const cx = handle.includes("w")
+                  ? room.x
+                  : handle.includes("e")
+                    ? room.x + room.w
+                    : room.x + room.w / 2;
+                const cy = handle.includes("n")
+                  ? room.y
+                  : handle.includes("s")
+                    ? room.y + room.h
+                    : room.y + room.h / 2;
+                return (
+                  <rect
+                    key={handle}
+                    data-handle={handle}
+                    aria-label={`Resize ${room.name.trim() || "room"} from the ${HANDLE_NAMES[handle]}`}
+                    x={cx - grip / 2}
+                    y={cy - grip / 2}
+                    width={grip}
+                    height={grip}
+                    rx={handle.length === 1 ? grip / 2 : 0}
+                    fill="#ffffff"
+                    stroke="#0f766e"
+                    strokeWidth={grip / 5}
+                    style={{ cursor: HANDLE_CURSOR[handle] }}
+                    onPointerDown={(event) =>
+                      beginRoomDrag(event, room, handle)
+                    }
+                    // Reachable from the keyboard too: Tab to a grip, then
+                    // the arrows move that edge 50 mm (500 mm with shift),
+                    // in the room's own frame. Each press is one undo step.
+                    role="button"
+                    tabIndex={0}
+                    aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
+                    onKeyDown={(event) => {
+                      const arrows: Record<string, [number, number]> = {
+                        ArrowLeft: [-1, 0],
+                        ArrowRight: [1, 0],
+                        ArrowUp: [0, -1],
+                        ArrowDown: [0, 1],
+                      };
+                      const dir = arrows[event.key];
+                      if (!dir) return;
+                      // The board's own arrow keys move the whole room.
+                      event.preventDefault();
+                      event.stopPropagation();
+                      const step = event.shiftKey ? 0.5 : 0.05;
+                      onDragStart?.();
+                      onResizeRoom(
+                        room.id,
+                        resizeFromHandle(
+                          { x: room.x, y: room.y, w: room.w, h: room.h },
+                          handle,
+                          dir[0] * step,
+                          dir[1] * step,
+                          minSideForRoom(room),
+                          undefined,
+                          undefined,
+                          true,
+                        ),
+                      );
+                      onDragEnd?.();
+                    }}
+                  />
+                );
+              })}
+            </>
+          )}
+        </g>
+      );
+    }
+    return (
+      <g
+        key={room.id}
+        data-room-id={room.id}
+        data-faulty={faulty || undefined}
+        data-rotation={angle || undefined}
+        // Everything about the room is drawn in its own frame: the walls,
+        // the label, the openings and the handles all turn together, so
+        // what is drawn is what the costing reads.
+        transform={frame}
+      >
+        <rect
+          x={room.x}
+          y={room.y}
+          width={room.w}
+          height={room.h}
+          fill={FILL[room.spaceType] ?? FILL.other}
+          stroke={selected ? "#0f766e" : faulty ? "#dc2626" : WALL_INK}
+          strokeWidth={partitionM}
+          strokeLinejoin="miter"
+          strokeDasharray={faulty && !selected ? "0.2 0.12" : undefined}
+          // The dark-mode outline is only for an ordinary room: a CSS
+          // stroke outranks the attribute, so on every room it painted
+          // over the teal selection and the red fault outline.
+          className={
+            selected || faulty
+              ? "cursor-move"
+              : "cursor-move dark:stroke-slate-200"
+          }
+          data-outline={selected ? "selected" : faulty ? "faulty" : undefined}
+          style={{ outline: "none" }}
+          onFocus={(event) => showFocus(event, room.id)}
+          onBlur={hideFocus}
+          onPointerDown={(event) => beginRoomDrag(event, room)}
+          // A drawing is still an interface: a room can be reached and
+          // chosen from the keyboard, not only by pointing at it.
+          role="button"
+          tabIndex={0}
+          aria-label={`Select ${room.name.trim() || "unnamed room"}`}
+          aria-pressed={selected}
+          onClick={(event) => {
+            // The pointerdown already selected it; this keeps the click
+            // from reaching the board and undoing that.
+            event.stopPropagation();
+            onSelect(room.id);
+          }}
+          onKeyDown={(event) => {
+            const turn =
+              event.code === "BracketRight" ||
+              event.key === "]" ||
+              event.key === "}"
+                ? 1
+                : event.code === "BracketLeft" ||
+                    event.key === "[" ||
+                    event.key === "{"
+                  ? -1
+                  : 0;
+            if (
+              onRotateRoom &&
+              turn !== 0 &&
+              !event.altKey &&
+              !event.ctrlKey &&
+              !event.metaKey
+            ) {
+              // Turning a room has to be possible without a pointer: the
+              // same two steps the handle offers, on [ and ]. Not on
+              // Alt + arrows: the studio already resizes the chosen room
+              // with those, so one key press both widened the room and
+              // turned it a degree, and a copy placed beside the turned
+              // room overlapped it.
+              event.preventDefault();
+              const step = (event.shiftKey ? 15 : 1) * turn;
+              onDragStart?.();
+              onRotateRoom(room.id, roomRotationDeg(room) + step);
+              onDragEnd?.();
+              return;
+            }
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            onSelect(room.id);
+          }}
+        />
+        {room.spaceType === "staircase" &&
+          (() => {
+            const treads = stairTreads(room);
+            return (
+              <g
+                data-stair-treads={treads.lines.length}
+                className="pointer-events-none"
+                stroke="#475569"
+                strokeWidth={0.015}
+                strokeOpacity={0.7}
+              >
+                {treads.lines.map((line, index) => (
+                  <line key={index} {...line} />
+                ))}
+                {treads.divider && (
+                  <line {...treads.divider} strokeWidth={0.03} />
+                )}
+              </g>
+            );
+          })()}
+        <text
+          x={room.x + room.w / 2}
+          y={room.y + room.h / 2 - 0.15}
+          textAnchor="middle"
+          fontSize={Math.min(0.34, Math.max(0.2, Math.min(room.w, room.h) / 6))}
+          className="pointer-events-none fill-slate-800 dark:fill-slate-100"
+          style={{ fontWeight: 600 }}
+        >
+          {room.name}
+        </text>
+        <text
+          data-room-size={showSize ? "full" : "area"}
+          x={room.x + room.w / 2}
+          y={room.y + room.h / 2 + 0.45}
+          textAnchor="middle"
+          fontSize={Math.min(
+            0.28,
+            Math.max(0.16, Math.min(room.w, room.h) / 7),
+          )}
+          className="pointer-events-none fill-slate-500 dark:fill-slate-400"
+        >
+          {!showSize
+            ? // A clean board: the name and the floor area, nothing
+              // else. The sizes come back on the chosen room, or for
+              // the whole board with the Room sizes switch.
+              formatArea(roomArea(room))
+            : formatLength === metres
+              ? `${room.w.toFixed(2)} × ${room.h.toFixed(2)} · ${roomArea(room).toFixed(1)} m²`
+              : // Feet run longer: the unit once, and the area on its own
+                // line, so the label stays inside a normal room.
+                `${stripUnit(formatLength(room.w))} × ${formatLength(room.h)}`}
+        </text>
+        {showSize && formatLength !== metres && (
+          <text
+            x={room.x + room.w / 2}
+            y={room.y + room.h / 2 + 0.85}
+            textAnchor="middle"
+            fontSize={Math.min(
+              0.28,
+              Math.max(0.16, Math.min(room.w, room.h) / 7),
+            )}
+            className="pointer-events-none fill-slate-500 dark:fill-slate-400"
+          >
+            {formatArea(roomArea(room))}
+          </text>
+        )}
+      </g>
+    );
+  };
+
   return (
     <div className="relative h-full w-full">
       <svg
@@ -1423,431 +1915,41 @@ export function PresetCanvas({
         )}
 
         {/* Rooms. Filled by use, outlined as walls. */}
-        {/* The chosen room is drawn last, so the half of each grip that hangs
-            over the room next door is on top of it and takes the press. */}
-        {[
-          ...rooms.filter((room) => room.id !== selectedId),
-          ...rooms.filter((room) => room.id === selectedId),
-        ].map((room) => {
-          const selected = room.id === selectedId;
-          const faulty = errorRoomIds?.has(room.id) ?? false;
-          const angle = roomRotationDeg(room);
-          const centre = roomCentre(room);
-          return (
-            <g
-              key={room.id}
-              data-room-id={room.id}
-              data-faulty={faulty || undefined}
-              data-rotation={angle || undefined}
-              // Everything about the room is drawn in its own frame: the walls,
-              // the label, the openings and the handles all turn together, so
-              // what is drawn is what the costing reads.
-              transform={
-                angle ? `rotate(${angle} ${centre.x} ${centre.y})` : undefined
-              }
-            >
-              <rect
-                x={room.x}
-                y={room.y}
-                width={room.w}
-                height={room.h}
-                fill={FILL[room.spaceType] ?? FILL.other}
-                stroke={selected ? "#0f766e" : faulty ? "#dc2626" : "#1f2937"}
-                strokeWidth={selected ? 0.08 : faulty ? 0.07 : 0.05}
-                strokeDasharray={faulty && !selected ? "0.2 0.12" : undefined}
-                // The dark-mode outline is only for an ordinary room: a CSS
-                // stroke outranks the attribute, so on every room it painted
-                // over the teal selection and the red fault outline.
-                className={
-                  selected || faulty
-                    ? "cursor-move"
-                    : "cursor-move dark:stroke-slate-200"
-                }
-                data-outline={
-                  selected ? "selected" : faulty ? "faulty" : undefined
-                }
-                style={{ outline: "none" }}
-                onFocus={(event) => showFocus(event, room.id)}
-                onBlur={hideFocus}
-                onPointerDown={(event) => beginRoomDrag(event, room)}
-                // A drawing is still an interface: a room can be reached and
-                // chosen from the keyboard, not only by pointing at it.
-                role="button"
-                tabIndex={0}
-                aria-label={`Select ${room.name.trim() || "unnamed room"}`}
-                aria-pressed={selected}
-                onClick={(event) => {
-                  // The pointerdown already selected it; this keeps the click
-                  // from reaching the board and undoing that.
-                  event.stopPropagation();
-                  onSelect(room.id);
-                }}
-                onKeyDown={(event) => {
-                  const turn =
-                    event.code === "BracketRight" ||
-                    event.key === "]" ||
-                    event.key === "}"
-                      ? 1
-                      : event.code === "BracketLeft" ||
-                          event.key === "[" ||
-                          event.key === "{"
-                        ? -1
-                        : 0;
-                  if (
-                    onRotateRoom &&
-                    turn !== 0 &&
-                    !event.altKey &&
-                    !event.ctrlKey &&
-                    !event.metaKey
-                  ) {
-                    // Turning a room has to be possible without a pointer: the
-                    // same two steps the handle offers, on [ and ]. Not on
-                    // Alt + arrows: the studio already resizes the chosen room
-                    // with those, so one key press both widened the room and
-                    // turned it a degree, and a copy placed beside the turned
-                    // room overlapped it.
-                    event.preventDefault();
-                    const step = (event.shiftKey ? 15 : 1) * turn;
-                    onDragStart?.();
-                    onRotateRoom(room.id, roomRotationDeg(room) + step);
-                    onDragEnd?.();
-                    return;
-                  }
-                  if (event.key !== "Enter" && event.key !== " ") return;
-                  event.preventDefault();
-                  onSelect(room.id);
-                }}
-              />
-              {selected && onRotateRoom && (
-                <g
-                  data-rotate-handle={room.id}
-                  className="cursor-grab"
-                  onPointerDown={(event) => beginRotateDrag(event, room)}
-                >
-                  {/* A grip on a short arm above the room, drawn in the room's
-                      own frame so it follows the walls it turns. */}
-                  <line
-                    x1={centre.x}
-                    y1={room.y - 0.12}
-                    x2={centre.x}
-                    y2={room.y - 0.55}
-                    stroke="#0f766e"
-                    strokeWidth={0.035}
-                  />
-                  <circle
-                    cx={centre.x}
-                    cy={room.y - 0.62}
-                    r={0.16}
-                    fill="#ffffff"
-                    stroke="#0f766e"
-                    strokeWidth={0.05}
-                  />
-                  <circle
-                    cx={centre.x}
-                    cy={room.y - 0.62}
-                    r={0.05}
-                    fill="#0f766e"
-                  />
-                </g>
-              )}
-              {room.spaceType === "staircase" &&
-                (() => {
-                  const treads = stairTreads(room);
-                  return (
-                    <g
-                      data-stair-treads={treads.lines.length}
-                      className="pointer-events-none"
-                      stroke="#475569"
-                      strokeWidth={0.015}
-                      strokeOpacity={0.7}
-                    >
-                      {treads.lines.map((line, index) => (
-                        <line key={index} {...line} />
-                      ))}
-                      {treads.divider && (
-                        <line {...treads.divider} strokeWidth={0.03} />
-                      )}
-                    </g>
-                  );
-                })()}
-              <text
-                x={room.x + room.w / 2}
-                y={room.y + room.h / 2 - 0.15}
-                textAnchor="middle"
-                fontSize={Math.min(
-                  0.34,
-                  Math.max(0.2, Math.min(room.w, room.h) / 6),
-                )}
-                className="pointer-events-none fill-slate-800 dark:fill-slate-100"
-                style={{ fontWeight: 600 }}
-              >
-                {room.name}
-              </text>
-              <text
-                x={room.x + room.w / 2}
-                y={room.y + room.h / 2 + 0.45}
-                textAnchor="middle"
-                fontSize={Math.min(
-                  0.28,
-                  Math.max(0.16, Math.min(room.w, room.h) / 7),
-                )}
-                className="pointer-events-none fill-slate-500 dark:fill-slate-400"
-              >
-                {formatLength === metres
-                  ? `${room.w.toFixed(2)} × ${room.h.toFixed(2)} · ${roomArea(room).toFixed(1)} m²`
-                  : // Feet run longer: the unit once, and the area on its own
-                    // line, so the label stays inside a normal room.
-                    `${stripUnit(formatLength(room.w))} × ${formatLength(room.h)}`}
-              </text>
-              {formatLength !== metres && (
-                <text
-                  x={room.x + room.w / 2}
-                  y={room.y + room.h / 2 + 0.85}
-                  textAnchor="middle"
-                  fontSize={Math.min(
-                    0.28,
-                    Math.max(0.16, Math.min(room.w, room.h) / 7),
-                  )}
-                  className="pointer-events-none fill-slate-500 dark:fill-slate-400"
-                >
-                  {formatArea(roomArea(room))}
-                </text>
-              )}
-              {/* Openings sit on the wall they are placed on: a window as a pair
-                of lines across the wall, a door as a gap with its swing. */}
-              {roomOpenings(room).map((opening) => {
-                const line = openingLine(room, opening);
-                const chosen = opening.id === selectedOpeningId;
-                const isWindow = opening.category === "window";
-                return (
-                  <g
-                    key={opening.id}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`${opening.label ?? opening.category} on the ${opening.wall} wall of ${room.name}`}
-                    aria-pressed={chosen}
-                    className="cursor-pointer"
-                    data-opening-id={opening.id}
-                    data-category={opening.category}
-                    style={{
-                      outline: "none",
-                      ...(onMoveOpening
-                        ? {
-                            cursor:
-                              opening.wall === "north" ||
-                              opening.wall === "south"
-                                ? "ew-resize"
-                                : "ns-resize",
-                          }
-                        : {}),
-                    }}
-                    onFocus={(event) => showFocus(event, room.id, opening.id)}
-                    onBlur={hideFocus}
-                    onPointerDown={(event) =>
-                      beginOpeningDrag(event, room, opening)
-                    }
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onSelect(room.id);
-                      onSelectOpening?.(room.id, opening.id);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key !== "Enter" && event.key !== " ") return;
-                      event.preventDefault();
-                      onSelectOpening?.(room.id, opening.id);
-                    }}
-                  >
-                    {/* The wall is opened: paint over it, then draw the joinery. */}
-                    <line
-                      {...line}
-                      stroke="white"
-                      strokeWidth={0.14}
-                      className="dark:stroke-slate-950"
-                    />
-                    {/* Drawn in its style: the same marks the printed
-                        sheet uses, so the board and the print agree. */}
-                    {openingMarks(room, opening).map((mark, index) => {
-                      const colour = chosen
-                        ? "#b45309"
-                        : isWindow
-                          ? "#0284c7"
-                          : "#7c3aed";
-                      const width = MARK_WEIGHT[mark.role] ?? 0.02;
-                      const tag = {
-                        "data-mark": mark.role,
-                        ...(mark.role === "leaf"
-                          ? { "data-door-leaf": true }
-                          : {}),
-                        ...(mark.role === "swing"
-                          ? { "data-door-swing": opening.swing ?? "in" }
-                          : {}),
-                      };
-                      return mark.type === "line" ? (
-                        <line
-                          key={index}
-                          {...tag}
-                          x1={mark.x1}
-                          y1={mark.y1}
-                          x2={mark.x2}
-                          y2={mark.y2}
-                          stroke={colour}
-                          strokeWidth={width}
-                          strokeDasharray={
-                            mark.dashed ? "0.12 0.08" : undefined
-                          }
-                        />
-                      ) : (
-                        <path
-                          key={index}
-                          {...tag}
-                          d={mark.d}
-                          fill="none"
-                          stroke={colour}
-                          strokeWidth={width}
-                          strokeDasharray={
-                            mark.dashed ? "0.12 0.08" : undefined
-                          }
-                        />
-                      );
-                    })}
-                    {/* A wide, invisible grip along the opening: the drawn
-                        lines are a few pixels thick, and the middle of a door's
-                        swing is empty, so without this a door was hard to pick
-                        up and a press beside it moved the room instead. */}
-                    <line
-                      {...line}
-                      data-opening-grip
-                      stroke="transparent"
-                      strokeWidth={0.4}
-                      strokeLinecap="butt"
-                      pointerEvents="stroke"
-                    />
-                  </g>
-                );
-              })}
-              {/* Counted but not yet placed: the doors and windows the room is
-                priced on, drawn dashed where placing the first opening will
-                put them, so typing "3 windows" shows three windows. */}
-              {countedOpenings(room, marketCode ?? preset.marketCode).map(
-                (opening) => {
-                  const line = openingLine(room, opening);
-                  const isWindow = opening.category === "window";
-                  return (
-                    <g
-                      key={opening.id}
-                      data-counted-opening={opening.id}
-                      data-category={opening.category}
-                      pointerEvents="none"
-                    >
-                      <title>{`Counted ${isWindow ? "window" : "door"} on the ${opening.wall} wall of ${room.name}, not placed yet`}</title>
-                      <line
-                        {...line}
-                        stroke="white"
-                        strokeWidth={0.14}
-                        className="dark:stroke-slate-950"
-                      />
-                      {openingMarks(room, opening).map((mark, index) =>
-                        mark.type === "line" ? (
-                          <line
-                            key={index}
-                            x1={mark.x1}
-                            y1={mark.y1}
-                            x2={mark.x2}
-                            y2={mark.y2}
-                            stroke={isWindow ? "#0284c7" : "#7c3aed"}
-                            strokeOpacity={0.75}
-                            strokeWidth={MARK_WEIGHT[mark.role] ?? 0.02}
-                            strokeDasharray="0.12 0.08"
-                          />
-                        ) : (
-                          <path
-                            key={index}
-                            d={mark.d}
-                            fill="none"
-                            stroke={isWindow ? "#0284c7" : "#7c3aed"}
-                            strokeOpacity={0.75}
-                            strokeWidth={MARK_WEIGHT[mark.role] ?? 0.02}
-                            strokeDasharray="0.12 0.08"
-                          />
-                        ),
-                      )}
-                    </g>
-                  );
-                },
-              )}
-              {selected && (
-                <>
-                  {RESIZE_HANDLES.map((handle) => {
-                    const cx = handle.includes("w")
-                      ? room.x
-                      : handle.includes("e")
-                        ? room.x + room.w
-                        : room.x + room.w / 2;
-                    const cy = handle.includes("n")
-                      ? room.y
-                      : handle.includes("s")
-                        ? room.y + room.h
-                        : room.y + room.h / 2;
-                    return (
-                      <rect
-                        key={handle}
-                        data-handle={handle}
-                        aria-label={`Resize ${room.name.trim() || "room"} from the ${HANDLE_NAMES[handle]}`}
-                        x={cx - grip / 2}
-                        y={cy - grip / 2}
-                        width={grip}
-                        height={grip}
-                        rx={handle.length === 1 ? grip / 2 : 0}
-                        fill="#ffffff"
-                        stroke="#0f766e"
-                        strokeWidth={grip / 5}
-                        style={{ cursor: HANDLE_CURSOR[handle] }}
-                        onPointerDown={(event) =>
-                          beginRoomDrag(event, room, handle)
-                        }
-                        // Reachable from the keyboard too: Tab to a grip, then
-                        // the arrows move that edge 50 mm (500 mm with shift),
-                        // in the room's own frame. Each press is one undo step.
-                        role="button"
-                        tabIndex={0}
-                        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
-                        onKeyDown={(event) => {
-                          const arrows: Record<string, [number, number]> = {
-                            ArrowLeft: [-1, 0],
-                            ArrowRight: [1, 0],
-                            ArrowUp: [0, -1],
-                            ArrowDown: [0, 1],
-                          };
-                          const dir = arrows[event.key];
-                          if (!dir) return;
-                          // The board's own arrow keys move the whole room.
-                          event.preventDefault();
-                          event.stopPropagation();
-                          const step = event.shiftKey ? 0.5 : 0.05;
-                          onDragStart?.();
-                          onResizeRoom(
-                            room.id,
-                            resizeFromHandle(
-                              { x: room.x, y: room.y, w: room.w, h: room.h },
-                              handle,
-                              dir[0] * step,
-                              dir[1] * step,
-                              minSideForRoom(room),
-                              undefined,
-                              undefined,
-                              true,
-                            ),
-                          );
-                          onDragEnd?.();
-                        }}
-                      />
-                    );
-                  })}
-                </>
-              )}
-            </g>
-          );
-        })}
+        {roomsInOrder.map((room) => roomLayer(room, "body"))}
+
+        {/* The outline, drawn over the rooms, with a grab handle per segment. */}
+        {outline.outer.length > 0 && (
+          <polygon
+            points={outline.outer
+              .map((point) => `${point.x},${point.y}`)
+              .join(" ")}
+            fill="none"
+            stroke="#0f172a"
+            strokeWidth={exteriorM}
+            strokeLinejoin="miter"
+            className="pointer-events-none dark:stroke-slate-50"
+          />
+        )}
+        {(outline.islands ?? []).map((ring, index) => (
+          <polygon
+            key={`island-${index}`}
+            data-testid="plan-outline-island"
+            points={ring.map((point) => `${point.x},${point.y}`).join(" ")}
+            fill="none"
+            stroke="#0f172a"
+            strokeWidth={exteriorM}
+            strokeLinejoin="miter"
+            className="pointer-events-none dark:stroke-slate-50"
+          />
+        ))}
+
+        {/* Doors and windows, over every wall. */}
+        <g data-opening-layer>
+          {roomsInOrder.map((room) => roomLayer(room, "openings"))}
+        </g>
+
+        {/* The chosen room's grips, over everything they sit on. */}
+        {roomsInOrder.map((room) => roomLayer(room, "handles"))}
 
         {/*
           The walls between rooms, as things to take hold of. Only the stretches
@@ -1996,15 +2098,26 @@ export function PresetCanvas({
                           stroke="#ffffff"
                           strokeWidth={thickness + 0.012}
                           strokeLinecap="butt"
+                          className="dark:stroke-slate-950"
                         />
                         {opening.category === "window" ? (
                           <>
+                            <line
+                              data-opening-glass
+                              x1={a.x}
+                              y1={a.y}
+                              x2={b.x}
+                              y2={b.y}
+                              stroke={WINDOW_GLASS}
+                              strokeWidth={thickness * 0.55}
+                              strokeLinecap="butt"
+                            />
                             <line
                               x1={a.x + nx * thickness * 0.22}
                               y1={a.y + ny * thickness * 0.22}
                               x2={b.x + nx * thickness * 0.22}
                               y2={b.y + ny * thickness * 0.22}
-                              stroke="#0f172a"
+                              stroke={WINDOW_INK}
                               strokeWidth={0.018}
                             />
                             <line
@@ -2012,7 +2125,7 @@ export function PresetCanvas({
                               y1={a.y - ny * thickness * 0.22}
                               x2={b.x - nx * thickness * 0.22}
                               y2={b.y - ny * thickness * 0.22}
-                              stroke="#0f172a"
+                              stroke={WINDOW_INK}
                               strokeWidth={0.018}
                             />
                           </>
@@ -2023,7 +2136,7 @@ export function PresetCanvas({
                               y1={a.y}
                               x2={a.x + nx * thickness * 0.5}
                               y2={a.y + ny * thickness * 0.5}
-                              stroke="#0f172a"
+                              stroke={OPENING_INK}
                               strokeWidth={0.018}
                             />
                             <line
@@ -2031,7 +2144,7 @@ export function PresetCanvas({
                               y1={b.y}
                               x2={b.x + nx * thickness * 0.5}
                               y2={b.y + ny * thickness * 0.5}
-                              stroke="#0f172a"
+                              stroke={OPENING_INK}
                               strokeWidth={0.018}
                             />
                           </>
@@ -2059,7 +2172,7 @@ export function PresetCanvas({
                                     y1={leafY}
                                     x2={tip.x}
                                     y2={tip.y}
-                                    stroke="#0f172a"
+                                    stroke={DOOR_INK}
                                     strokeWidth={0.022}
                                   />
                                   <path
@@ -2070,7 +2183,7 @@ export function PresetCanvas({
                                         : 1
                                     } ${far.x + nx * thickness * 0.5 * side} ${far.y + ny * thickness * 0.5 * side}`}
                                     fill="none"
-                                    stroke="#0f172a"
+                                    stroke={DOOR_INK}
                                     strokeWidth={0.012}
                                     strokeDasharray="0.06 0.04"
                                   />
@@ -2272,31 +2385,6 @@ export function PresetCanvas({
           </g>
         )}
 
-        {/* The outline, drawn over the rooms, with a grab handle per segment. */}
-        {outline.outer.length > 0 && (
-          <polygon
-            points={outline.outer
-              .map((point) => `${point.x},${point.y}`)
-              .join(" ")}
-            fill="none"
-            stroke="#0f172a"
-            strokeWidth={0.14}
-            strokeLinejoin="miter"
-            className="pointer-events-none dark:stroke-slate-50"
-          />
-        )}
-        {(outline.islands ?? []).map((ring, index) => (
-          <polygon
-            key={`island-${index}`}
-            data-testid="plan-outline-island"
-            points={ring.map((point) => `${point.x},${point.y}`).join(" ")}
-            fill="none"
-            stroke="#0f172a"
-            strokeWidth={0.14}
-            strokeLinejoin="miter"
-            className="pointer-events-none dark:stroke-slate-50"
-          />
-        ))}
         {outline.segments.map((segment) => {
           const midX = (segment.from.x + segment.to.x) / 2;
           const midY = (segment.from.y + segment.to.y) / 2;
@@ -2342,30 +2430,32 @@ export function PresetCanvas({
                   />
                 </>
               )}
-              <text
-                data-segment-label={segment.index}
-                x={
-                  segment.axis === "vertical"
-                    ? segment.at + side * labelGap
-                    : midX
-                }
-                y={
-                  segment.axis === "vertical"
-                    ? midY + 0.1
-                    : segment.at + side * labelGap + (side > 0 ? 0.24 : -0.04)
-                }
-                textAnchor={
-                  segment.axis === "vertical"
-                    ? side > 0
-                      ? "start"
-                      : "end"
-                    : "middle"
-                }
-                fontSize={0.3}
-                className="pointer-events-none fill-slate-600 dark:fill-slate-300"
-              >
-                {formatLength(segment.lengthM)}
-              </text>
+              {measurements === "full" && (
+                <text
+                  data-segment-label={segment.index}
+                  x={
+                    segment.axis === "vertical"
+                      ? segment.at + side * labelGap
+                      : midX
+                  }
+                  y={
+                    segment.axis === "vertical"
+                      ? midY + 0.1
+                      : segment.at + side * labelGap + (side > 0 ? 0.24 : -0.04)
+                  }
+                  textAnchor={
+                    segment.axis === "vertical"
+                      ? side > 0
+                        ? "start"
+                        : "end"
+                      : "middle"
+                  }
+                  fontSize={0.3}
+                  className="pointer-events-none fill-slate-600 dark:fill-slate-300"
+                >
+                  {formatLength(segment.lengthM)}
+                </text>
+              )}
             </g>
           );
         })}

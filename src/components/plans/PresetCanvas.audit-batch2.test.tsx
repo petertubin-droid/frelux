@@ -197,7 +197,7 @@ describe("keyboard and focus on the board (item 33)", () => {
   it("moves an edge with the arrow keys on a focused grip", () => {
     render(<Harness selectedId="b" />);
     const grip = document.querySelector(
-      '[data-room-id="b"] [data-handle="e"]',
+      '[data-room-handles="b"] [data-handle="e"]',
     ) as SVGElement;
     expect(grip.getAttribute("tabindex")).toBe("0");
     expect(grip.getAttribute("role")).toBe("button");
