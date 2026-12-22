@@ -46,19 +46,20 @@ function formatBudget(
   min: number | null,
   max: number | null,
   currency: string,
+  t: (key: string) => string = (k) => k,
 ) {
   // Per-item currency from the listing row: format through the
   // central currency layer so non-NGN budgets render their real symbol.
   if (min && max)
     return `${formatByCode(min, currency)} – ${formatByCode(max, currency)}`;
-  if (min) return `From ${formatByCode(min, currency)}`;
-  if (max) return `Up to ${formatByCode(max, currency)}`;
-  return "Budget negotiable";
+  if (min) return `${t("From")} ${formatByCode(min, currency)}`;
+  if (max) return `${t("Up to")} ${formatByCode(max, currency)}`;
+  return t("Budget negotiable");
 }
 
 /** "1 day", "7 days". */
-function daysLabel(n: number) {
-  return n === 1 ? "1 day" : `${n} days`;
+function daysLabel(n: number, t: (key: string) => string) {
+  return n === 1 ? t("1 day") : `${n} ${t("days")}`;
 }
 
 /** PostgREST's "no row" answer from `.single()`. */
@@ -100,6 +101,33 @@ export default function ListingDetail() {
   const busy = useRef(false);
   // The view is counted once per job, not again on every reload or retry.
   const viewCountedFor = useRef<string | null>(null);
+  // The signed-in user's pro profile: undefined until known (or when the
+  // lookup failed), null when they have none.
+  const [myProId, setMyProId] = useState<string | null | undefined>(
+    undefined,
+  );
+  const userId = user?.id;
+  useEffect(() => {
+    setMyProId(undefined);
+    if (!userId) return;
+    let live = true;
+    (async () => {
+      try {
+        const { supabase } = await import("@/lib/supabase");
+        const { data, error: e } = await supabase
+          .from("pro_profiles")
+          .select("id")
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (live && !e) setMyProId(data?.id ?? null);
+      } catch {
+        /* unknown: the bid form checks again on submit */
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [userId]);
 
   const indexable =
     loadState === "ready" &&
@@ -209,6 +237,21 @@ export default function ListingDetail() {
   const isOwner = listing && user && listing.user_id === user.id;
   const listingStatus = listing?.status;
   const isOpen = listingStatus === "open";
+  const myBid =
+    !isOwner && myProId
+      ? bids.find((b) => b.pro_profile_id === myProId)
+      : undefined;
+  // The loaded rows are what the page shows; the stored counter only stands
+  // in when the bids could not be read.
+  const bidCount = bidsError ? (listing?.bid_count ?? 0) : bids.length;
+  const statusLabel = (status: DbMarketplaceBid["status"]) =>
+    status === "accepted"
+      ? t("Accepted")
+      : status === "rejected"
+        ? t("Rejected")
+        : status === "withdrawn"
+          ? t("Withdrawn")
+          : t("Pending");
 
   async function handleBidSubmit() {
     if (busy.current) return;
@@ -241,23 +284,28 @@ export default function ListingDetail() {
     busy.current = true;
     setSubmitting(true);
     try {
-      const { supabase } = await import("@/lib/supabase");
-      const { data: proProfile, error: proError } = await supabase
-        .from("pro_profiles")
-        .select("id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (proError) {
-        setError("We could not check your pro profile. Please try again.");
-        return;
+      let proId = myProId;
+      if (proId === undefined) {
+        const { supabase } = await import("@/lib/supabase");
+        const { data: proProfile, error: proError } = await supabase
+          .from("pro_profiles")
+          .select("id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (proError) {
+          setError("We could not check your pro profile. Please try again.");
+          return;
+        }
+        proId = proProfile?.id ?? null;
+        setMyProId(proId);
       }
-      if (!proProfile) {
+      if (!proId) {
         navigate("/pro-connect/register");
         return;
       }
       await createBid({
         listing_id: id!,
-        pro_profile_id: proProfile.id,
+        pro_profile_id: proId,
         proposed_price: price,
         proposed_timeline_days: timeline,
         cover_message: message,
@@ -329,7 +377,7 @@ export default function ListingDetail() {
           aria-hidden="true"
           className="h-6 w-6 animate-spin text-brand-purple"
         />
-        <span className="sr-only">Loading job…</span>
+        <span className="sr-only">{t("Loading job…")}</span>
       </div>
     );
   }
@@ -340,25 +388,25 @@ export default function ListingDetail() {
       <Container className="max-w-xl py-16 text-center">
         <h1 className="text-xl font-bold text-foreground">
           {failed
-            ? "We could not load this job"
-            : "This job is no longer available"}
+            ? t("We could not load this job")
+            : t("This job is no longer available")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {failed
-            ? "Check your connection and try again."
-            : "It may have been removed or the link may be wrong."}
+            ? t("Check your connection and try again.")
+            : t("It may have been removed or the link may be wrong.")}
         </p>
         <div className="mt-6 flex justify-center gap-3">
           {failed && (
             <Button variant="default" onClick={() => load()}>
-              Try again
+              {t("Try again")}
             </Button>
           )}
           <Link
             to="/marketplace"
             className="inline-flex items-center rounded-lg border border-border px-4 py-2 text-sm font-medium"
           >
-            Back to the Marketplace
+            {t("Back to the Marketplace")}
           </Link>
         </div>
       </Container>
@@ -370,7 +418,7 @@ export default function ListingDetail() {
       <PageHeader
         variant="data"
         breadcrumbs={[
-          { label: "Home", path: "/" },
+          { label: t("Home"), path: "/" },
           { label: t("Marketplace"), path: "/marketplace" },
           { label: listing.title },
         ]}
@@ -421,7 +469,7 @@ export default function ListingDetail() {
                 {listing.client.avatar_url ? (
                   <img
                     src={listing.client.avatar_url}
-                    alt="Client profile photo"
+                    alt={t("Client profile photo")}
                     className="h-full w-full object-cover"
                     loading="lazy"
                     decoding="async"
@@ -437,7 +485,7 @@ export default function ListingDetail() {
                   {t("Posted by")}
                 </p>
                 <p className="text-sm font-semibold text-card-foreground dark:text-muted-foreground/60">
-                  {listing.client.full_name || "Anonymous"}
+                  {listing.client.full_name || t("Anonymous")}
                 </p>
                 {listing.client.marketplace_id && (
                   <p className="text-xs tracking-wider text-muted-foreground">
@@ -459,6 +507,7 @@ export default function ListingDetail() {
                   listing.budget_min,
                   listing.budget_max,
                   listing.currency,
+                  t,
                 )}
               </p>
             </div>
@@ -481,7 +530,7 @@ export default function ListingDetail() {
               </p>
               <p className="inline-flex items-center gap-1 text-sm font-medium text-card-foreground dark:text-muted-foreground/60">
                 <Users aria-hidden="true" className="h-3 w-3" />{" "}
-                {listing.bid_count}
+                {bidCount}
               </p>
             </div>
             <div>
@@ -522,7 +571,7 @@ export default function ListingDetail() {
                 to={`/marketplace/my-listings/`}
                 className="text-xs font-medium text-brand-purple hover:text-brand-purple-dark"
               >
-                Manage listing →
+                {t("Manage listing")} →
               </Link>
             </div>
           )}
@@ -532,9 +581,9 @@ export default function ListingDetail() {
         <div className="mt-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-bold text-foreground dark:text-primary-foreground">
-              Bids ({bids.length})
+              {t("Bids")} ({bidCount})
             </h2>
-            {!isOwner && isOpen && user && (
+            {!isOwner && isOpen && user && !myBid && (
               <Button
                 variant="ghost"
                 onClick={() => {
@@ -557,12 +606,22 @@ export default function ListingDetail() {
             )}
           </div>
 
+          {myBid && (
+            <p
+              role="status"
+              className="mb-4 rounded-lg bg-primary/10 px-4 py-2 text-sm text-foreground"
+            >
+              {t("You have already bid on this job.")}{" "}
+              {formatByCode(myBid.proposed_price, listing.currency)} ·{" "}
+              {statusLabel(myBid.status)}
+            </p>
+          )}
           {notice && (
             <p
               role="status"
               className="mb-4 rounded-lg bg-emerald-50 px-4 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
             >
-              {notice}
+              {t(notice)}
             </p>
           )}
           {actionError && (
@@ -570,7 +629,7 @@ export default function ListingDetail() {
               role="alert"
               className="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400"
             >
-              {actionError}
+              {t(actionError)}
             </p>
           )}
 
@@ -586,7 +645,7 @@ export default function ListingDetail() {
                     htmlFor="bid-price"
                     className="text-xs font-medium text-muted-foreground dark:text-muted-foreground"
                   >
-                    Your Price ({getCurrencySymbol(listing.currency) ?? ""})
+                    {t("Your Price")} ({getCurrencySymbol(listing.currency) ?? ""})
                   </label>
                   <input
                     id="bid-price"
@@ -639,7 +698,7 @@ export default function ListingDetail() {
               </div>
               {error && (
                 <p role="alert" className="mt-2 text-sm text-red-500">
-                  {error}
+                  {t(error)}
                 </p>
               )}
               <div className="mt-3 flex gap-2">
@@ -657,7 +716,7 @@ export default function ListingDetail() {
                   ) : (
                     <Send aria-hidden="true" className="h-4 w-4" />
                   )}
-                  Submit Bid
+                  {t("Submit Bid")}
                 </Button>
                 <Button
                   variant="ghost"
@@ -677,14 +736,14 @@ export default function ListingDetail() {
               className="rounded-xl border border-border bg-card p-8 text-center dark:border-white/5 dark:bg-card"
             >
               <p className="text-sm text-muted-foreground">
-                We could not load the bids for this job.
+                {t("We could not load the bids for this job.")}
               </p>
               <Button
                 variant="default"
                 className="mt-3"
                 onClick={() => load(true)}
               >
-                Try again
+                {t("Try again")}
               </Button>
             </div>
           ) : bids.length === 0 ? (
@@ -694,7 +753,9 @@ export default function ListingDetail() {
                 className="mx-auto h-8 w-8 text-muted-foreground/80 dark:text-muted-foreground"
               />
               <p className="mt-2 text-sm text-muted-foreground dark:text-muted-foreground">
-                {isOwner ? "No bids yet." : "No bids yet. Be the first to bid!"}
+                {isOwner
+                  ? t("No bids yet.")
+                  : t("No bids yet. Be the first to bid!")}
               </p>
             </div>
           ) : (
@@ -716,7 +777,7 @@ export default function ListingDetail() {
                         {bid.pro_profile?.profile_image_url ? (
                           <img
                             src={bid.pro_profile.profile_image_url}
-                            alt="Professional profile photo"
+                            alt={t("Professional profile photo")}
                             className="h-10 w-10 rounded-full object-cover"
                             loading="lazy"
                             decoding="async"
@@ -736,13 +797,13 @@ export default function ListingDetail() {
                             >
                               {bid.pro_profile.business_name ||
                                 bid.pro_profile.display_name ||
-                                "Professional"}
+                                t("Professional")}
                             </Link>
                           ) : (
                             <span className="text-sm font-bold text-foreground dark:text-primary-foreground">
                               {bid.pro_profile?.business_name ||
                                 bid.pro_profile?.display_name ||
-                                "Professional"}
+                                t("Professional")}
                             </span>
                           )}
                           {bid.pro_profile?.verification_status ===
@@ -757,13 +818,13 @@ export default function ListingDetail() {
                           <div className="flex items-center gap-3 text-xs text-muted-foreground dark:text-muted-foreground">
                             {bid.pro_profile.rating_avg > 0 && (
                               <span>
-                                {bid.pro_profile.rating_avg.toFixed(1)} rating
-                                from {bid.pro_profile.rating_count}
+                                ★ {bid.pro_profile.rating_avg.toFixed(1)} (
+                                {bid.pro_profile.rating_count} {t("reviews")})
                               </span>
                             )}
                             <span className="inline-flex items-center gap-0.5">
                               <Briefcase className="h-3 w-3" />{" "}
-                              {bid.pro_profile.project_count} projects
+                              {bid.pro_profile.project_count} {t("projects")}
                             </span>
                           </div>
                         )}
@@ -781,7 +842,7 @@ export default function ListingDetail() {
                             aria-hidden="true"
                             className="mr-0.5 inline h-3 w-3"
                           />{" "}
-                          {daysLabel(bid.proposed_timeline_days)}
+                          {daysLabel(bid.proposed_timeline_days, t)}
                         </p>
                       )}
                     </div>
@@ -799,7 +860,7 @@ export default function ListingDetail() {
                     {bid.status === "accepted" ? (
                       <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                         <Check aria-hidden="true" className="h-4 w-4" />{" "}
-                        Accepted
+                        {t("Accepted")}
                       </span>
                     ) : bid.status === "rejected" ? (
                       <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
@@ -812,7 +873,7 @@ export default function ListingDetail() {
                       </span>
                     ) : (
                       <span className="text-xs text-muted-foreground dark:text-muted-foreground">
-                        Pending ·{" "}
+                        {t("Pending")} ·{" "}
                         {new Date(bid.created_at).toLocaleDateString()}
                       </span>
                     )}
@@ -823,8 +884,9 @@ export default function ListingDetail() {
                       (confirmingBidId === bid.id ? (
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-xs text-muted-foreground">
-                            Accept this bid? An order is created and the other
-                            pending bids are declined.
+                            {t(
+                              "Accept this bid? An order is created and the other pending bids are declined.",
+                            )}
                           </span>
                           <Button
                             variant="ghost"
@@ -832,7 +894,7 @@ export default function ListingDetail() {
                             disabled={submitting}
                             className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground"
                           >
-                            Keep reviewing
+                            {t("Keep reviewing")}
                           </Button>
                           <Button
                             variant="ghost"
@@ -841,7 +903,7 @@ export default function ListingDetail() {
                             className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-emerald-700 disabled:opacity-50"
                           >
                             <Check aria-hidden="true" className="h-3.5 w-3.5" />{" "}
-                            Confirm accept
+                            {t("Confirm accept")}
                           </Button>
                         </div>
                       ) : (
@@ -850,7 +912,7 @@ export default function ListingDetail() {
                             variant="ghost"
                             onClick={() => handleRejectBid(bid.id)}
                             disabled={submitting}
-                            aria-label={`Decline bid from ${bid.pro_profile?.business_name || bid.pro_profile?.display_name || "this professional"}`}
+                            aria-label={`${t("Decline bid from")} ${bid.pro_profile?.business_name || bid.pro_profile?.display_name || t("this professional")}`}
                             className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:border-red-300 hover:text-red-500 dark:border-white/10 dark:text-muted-foreground/80"
                           >
                             {t("Decline")}
@@ -862,11 +924,11 @@ export default function ListingDetail() {
                               setConfirmingBidId(bid.id);
                             }}
                             disabled={submitting}
-                            aria-label={`Accept bid from ${bid.pro_profile?.business_name || bid.pro_profile?.display_name || "this professional"}`}
+                            aria-label={`${t("Accept bid from")} ${bid.pro_profile?.business_name || bid.pro_profile?.display_name || t("this professional")}`}
                             className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-emerald-700 disabled:opacity-50"
                           >
                             <Check aria-hidden="true" className="h-3.5 w-3.5" />{" "}
-                            Accept
+                            {t("Accept")}
                           </Button>
                         </div>
                       ))}

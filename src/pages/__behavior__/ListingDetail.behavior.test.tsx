@@ -319,4 +319,41 @@ describe("ListingDetail (job listing) behaviour", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not accept the bid.");
     expect(screen.getAllByText(/^\s*Pending/)).toHaveLength(2);
   });
+
+  it("recognises a pro who has already bid and counts the bids it shows", async () => {
+    m.auth = { user: { id: "pro-user" }, profile: { id: "pro-user" } };
+    m.pro = { data: { id: "pro-a" }, error: null };
+    m.fetchListing.mockResolvedValue(listing({ bid_count: 5 }));
+    await renderAt();
+    expect(await screen.findByText(/You have already bid on this job\./)).toHaveTextContent(
+      "You have already bid on this job. ₦300,000 · Pending",
+    );
+    expect(screen.queryByRole("button", { name: /Place a Bid/ })).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "Bids (2)" })).toBeInTheDocument();
+  });
+
+  it("shows its messages in the visitor's language (French)", async () => {
+    localStorage.setItem("frelux_lang", "fr");
+    try {
+      const { LanguageProvider } = await import("@/lib/i18n");
+      const Page = (await import("@/pages/marketplace/ListingDetail")).default;
+      m.fetchListing.mockRejectedValueOnce({ code: "PGRST116" });
+      render(
+        <LanguageProvider>
+          <MemoryRouter initialEntries={["/marketplace/job-1"]}>
+            <Routes>
+              <Route path="/marketplace/:id" element={<Page />} />
+            </Routes>
+          </MemoryRouter>
+        </LanguageProvider>,
+      );
+      const fr = (await import("@/lib/i18n/locales/fr.json")).default as Record<string, string>;
+      expect(
+        await screen.findByRole("heading", { name: fr["This job is no longer available"] }),
+      ).toBeInTheDocument();
+      expect(fr["This job is no longer available"]).not.toBe("This job is no longer available");
+    } finally {
+      localStorage.removeItem("frelux_lang");
+    }
+  });
 });
