@@ -33,7 +33,11 @@ export default function MarketplaceSeedingHub() {
   useSeo({
     title: "Marketplace Seeding Planning Prototype | FRELUX",
     description:
-      "Dual-sided marketplace liquidity architecture. Density gating across 20+ countries, accredited trade association partnerships, concierge artisan dispatch, and fast-track contractor nomination.",
+      "Planning prototype for FRELUX marketplace coverage by territory. Send a concierge sourcing request or nominate a trusted local contractor for manual review.",
+    canonicalPath: "/pro-connect/liquidity",
+    // Territory figures and partner labels are planning examples, so this
+    // page is kept out of search results until they are real network data.
+    noIndex: true,
   });
 
   const [activeTierFilter, setActiveTierFilter] = useState<
@@ -49,10 +53,14 @@ export default function MarketplaceSeedingHub() {
   const [conciergeTrade, setConciergeTrade] = useState(
     "Structural Concrete & Rebar",
   );
-  const [conciergeBudget, setConciergeBudget] = useState("$25,000 USD");
+  // No default budget: a pre-filled "$25,000 USD" was submitted as the
+  // visitor's budget in every market, in a currency most of them do not use.
+  const [conciergeBudget, setConciergeBudget] = useState("");
   const [conciergeFeedback, setConciergeFeedback] = useState<string | null>(
     null,
   );
+  const [conciergeError, setConciergeError] = useState<string | null>(null);
+  const [conciergeSending, setConciergeSending] = useState(false);
 
   // Nomination Form State
   const [nomArtisanName, setNomArtisanName] = useState("");
@@ -63,6 +71,8 @@ export default function MarketplaceSeedingHub() {
   const [nomCity, setNomCity] = useState("");
   const [nomEmail, setNomEmail] = useState("");
   const [nomFeedback, setNomFeedback] = useState<string | null>(null);
+  const [nomError, setNomError] = useState<string | null>(null);
+  const [nomSending, setNomSending] = useState(false);
 
   const filteredTerritories = LAUNCH_TERRITORIES.filter((t) => {
     if (activeTierFilter !== "all" && t.tier !== activeTierFilter) return false;
@@ -78,49 +88,87 @@ export default function MarketplaceSeedingHub() {
 
   const handleConciergeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!conciergeName || !conciergeEmail) return;
+    if (conciergeSending) return;
+    const name = conciergeName.trim();
+    const email = conciergeEmail.trim();
+    if (!name || !email) {
+      setConciergeError(tr("Enter your name and email."));
+      return;
+    }
+    const territory = selectedTerritory;
+    setConciergeError(null);
+    setConciergeSending(true);
     try {
       await submitConciergeRequest({
-        clientName: conciergeName,
-        clientEmail: conciergeEmail,
-        territoryName: selectedTerritory.territoryName,
+        clientName: name,
+        clientEmail: email,
+        territoryName: territory.territoryName,
+        countryCode: territory.countryCode,
         tradeNeeded: conciergeTrade,
-        projectBudgetEstimate: conciergeBudget,
+        projectBudgetEstimate: conciergeBudget.trim(),
         escrowRequired: true,
       });
       setConciergeFeedback(
-        `Concierge request received for ${selectedTerritory.territoryName}. Our sourcing team will follow up by email.`,
+        tr(
+          "Request saved for {territory}. It is reviewed by hand; no match or response time is guaranteed.",
+        ).replace("{territory}", territory.territoryName),
       );
       setConciergeName("");
       setConciergeEmail("");
+      setConciergeBudget("");
     } catch {
-      setConciergeFeedback(
-        "We could not save that request. Please check your connection and try again.",
+      // Keep the form and what was typed, so the visitor can try again.
+      setConciergeError(
+        tr(
+          "We could not save that request. Please check your connection and try again.",
+        ),
       );
+    } finally {
+      setConciergeSending(false);
     }
   };
 
   const handleNominationSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nomArtisanName || !nomArtisanPhone || !nomEmail) return;
+    if (nomSending) return;
+    const artisanName = nomArtisanName.trim();
+    const phone = nomArtisanPhone.trim();
+    const email = nomEmail.trim();
+    if (!artisanName || !email || phone.replace(/[^0-9]/g, "").length < 7) {
+      setNomError(
+        tr(
+          "Enter the contractor's name, a phone number with at least 7 digits, and your email.",
+        ),
+      );
+      return;
+    }
+    setNomError(null);
+    setNomSending(true);
     try {
       await nominateArtisanForEscrow({
-        clientEmail: nomEmail,
-        artisanName: nomArtisanName,
-        artisanPhone: nomArtisanPhone,
+        clientEmail: email,
+        artisanName,
+        artisanPhone: phone,
         artisanTrade: nomArtisanTrade,
-        locationCity: nomCity || selectedTerritory.territoryName,
+        locationCity: nomCity.trim() || selectedTerritory.territoryName,
       });
       setNomFeedback(
-        `Nomination received for ${nomArtisanName}. Our vetting team will contact them about identity verification.`,
+        tr(
+          "Nomination saved for {name}. It is reviewed by hand before anyone contacts them; no onboarding time is guaranteed.",
+        ).replace("{name}", artisanName),
       );
       setNomArtisanName("");
       setNomArtisanPhone("");
       setNomEmail("");
+      setNomCity("");
     } catch {
-      setNomFeedback(
-        "We could not save that nomination. Please check your connection and try again.",
+      setNomError(
+        tr(
+          "We could not save that nomination. Please check your connection and try again.",
+        ),
       );
+    } finally {
+      setNomSending(false);
     }
   };
 
@@ -143,11 +191,10 @@ export default function MarketplaceSeedingHub() {
           role="note"
           className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-foreground"
         >
-          <strong>Prototype limitation:</strong> territory counts and partner
-          labels are planning examples, not verified network data or
-          affiliations. Submissions are stored only in this browser and are not
-          sent to FRELUX staff, trade associations, artisans, or escrow
-          providers. No response time or match is guaranteed.
+          <strong>{tr("Prototype limitation:")}</strong>{" "}
+          {tr(
+            "Territory figures and partner labels are planning examples, not verified network data or affiliations. Requests and nominations are saved to FRELUX for manual review; they are not passed to trade associations, artisans or escrow providers automatically. No response time or match is guaranteed.",
+          )}
         </div>
         {/* Architectural Overview */}
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
@@ -163,11 +210,11 @@ export default function MarketplaceSeedingHub() {
                 A dual-sided construction marketplace fails if an international
                 developer in an emerging territory encounters an empty artisan
                 directory or zero merchant webhooks. FRELUX enforces strict
-                density gating: Tier 1 hubs offer instant self-serve matching;
-                Tier 2 seeded corridors provide guaranteed 4-hour
-                trade-association concierge matching; and Tier 3 emerging areas
-                activate our artisan nomination protocol to onboard the
-                client&apos;s trusted local contractor within 24 hours.
+                density gating: Tier 1 hubs are planned for self-serve matching;
+                Tier 2 seeded corridors for assisted concierge matching; and
+                Tier 3 emerging areas for nominating the client&apos;s trusted
+                local contractor. Response times shown are planning targets,
+                not commitments.
               </p>
             </div>
           </div>
@@ -181,14 +228,15 @@ export default function MarketplaceSeedingHub() {
                 {tr("Launch Territories & Liquidity Matrix")}
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Browse density index, verified artisan counts, and accredited
-                trade guild partners by territory.
+                Planning targets by territory: density index, artisan targets
+                and candidate partner bodies.
               </p>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
               <Button
                 variant={activeTierFilter === "all" ? "default" : "outline"}
+                aria-pressed={activeTierFilter === "all"}
                 size="sm"
                 onClick={() => setActiveTierFilter("all")}
                 className="text-xs"
@@ -199,6 +247,7 @@ export default function MarketplaceSeedingHub() {
                 variant={
                   activeTierFilter === "tier_1_active" ? "default" : "outline"
                 }
+                aria-pressed={activeTierFilter === "tier_1_active"}
                 size="sm"
                 onClick={() => setActiveTierFilter("tier_1_active")}
                 className="text-xs"
@@ -209,6 +258,7 @@ export default function MarketplaceSeedingHub() {
                 variant={
                   activeTierFilter === "tier_2_seeded" ? "default" : "outline"
                 }
+                aria-pressed={activeTierFilter === "tier_2_seeded"}
                 size="sm"
                 onClick={() => setActiveTierFilter("tier_2_seeded")}
                 className="text-xs"
@@ -219,6 +269,7 @@ export default function MarketplaceSeedingHub() {
                 variant={
                   activeTierFilter === "tier_3_emerging" ? "default" : "outline"
                 }
+                aria-pressed={activeTierFilter === "tier_3_emerging"}
                 size="sm"
                 onClick={() => setActiveTierFilter("tier_3_emerging")}
                 className="text-xs"
@@ -228,6 +279,11 @@ export default function MarketplaceSeedingHub() {
             </div>
           </div>
 
+          {filteredTerritories.length === 0 && (
+            <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+              {tr("No territories in this tier yet.")}
+            </p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {filteredTerritories.map((t) => {
               const isSelected = selectedTerritory.id === t.id;
@@ -235,6 +291,7 @@ export default function MarketplaceSeedingHub() {
                 <div
                   role="button"
                   tabIndex={0}
+                  aria-pressed={isSelected}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
@@ -287,16 +344,19 @@ export default function MarketplaceSeedingHub() {
                     </div>
                     <div>
                       <div className="text-muted-foreground">
-                        {tr("Verified Artisans")}
+                        {t.partnerVerified
+                          ? tr("Verified Artisans")
+                          : tr("Artisan target")}
                       </div>
                       <div className="font-bold text-foreground mt-0.5">
-                        {t.verifiedArtisanCount} Masters
+                        {t.verifiedArtisanCount}
                       </div>
                     </div>
                   </div>
 
                   <div className="mt-3 text-xs text-muted-foreground truncate">
-                    Guild:{" "}
+                    {t.partnerVerified ? tr("Partner") : tr("Candidate partner")}
+                    :{" "}
                     <strong className="text-foreground">
                       {t.partnerAcronym}
                     </strong>
@@ -328,13 +388,26 @@ export default function MarketplaceSeedingHub() {
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <Clock className="w-4 h-4 text-primary" />
                 <span>
-                  {selectedTerritory.dispatchGuaranteedHours}h Illustrative
-                  Target
+                  {tr("{hours}h planning target, not guaranteed").replace(
+                    "{hours}",
+                    String(selectedTerritory.dispatchGuaranteedHours),
+                  )}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 text-emerald-600">
+              <div
+                className={`flex items-center gap-1.5 ${
+                  selectedTerritory.partnerVerified
+                    ? "text-emerald-600"
+                    : "text-muted-foreground"
+                }`}
+              >
                 <Building className="w-4 h-4" />
-                <span>{selectedTerritory.partnerAssociation}</span>
+                <span>
+                  {selectedTerritory.partnerAssociation}
+                  {!selectedTerritory.partnerVerified &&
+                    selectedTerritory.partnerAcronym !== "—" &&
+                    ` (${tr("planning example, not an affiliation")})`}
+                </span>
               </div>
             </div>
           </div>
@@ -359,11 +432,35 @@ export default function MarketplaceSeedingHub() {
               </div>
 
               {conciergeFeedback ? (
-                <div className="p-3.5 rounded-lg bg-emerald-500/10 text-emerald-600 text-xs font-medium border border-emerald-500/20">
-                  {conciergeFeedback}
+                <div
+                  role="status"
+                  className="space-y-2 p-3.5 rounded-lg bg-emerald-500/10 text-emerald-600 text-xs font-medium border border-emerald-500/20"
+                >
+                  <p>{conciergeFeedback}</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="text-xs"
+                    onClick={() => setConciergeFeedback(null)}
+                  >
+                    {tr("Send another request")}
+                  </Button>
                 </div>
               ) : (
-                <form onSubmit={handleConciergeSubmit} className="space-y-3">
+                <form
+                  onSubmit={handleConciergeSubmit}
+                  className="space-y-3"
+                  noValidate
+                >
+                  {conciergeError && (
+                    <p
+                      role="alert"
+                      className="rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive"
+                    >
+                      {conciergeError}
+                    </p>
+                  )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <input
                       aria-label="Your name"
@@ -407,7 +504,7 @@ export default function MarketplaceSeedingHub() {
                     <input
                       type="text"
                       aria-label="Project budget"
-                      placeholder="Budget (e.g. $25,000 USD)"
+                      placeholder={tr("Budget and currency (optional)")}
                       value={conciergeBudget}
                       onChange={(e) => setConciergeBudget(e.target.value)}
                       className="text-xs rounded-md border border-input bg-card px-3 py-2"
@@ -416,10 +513,13 @@ export default function MarketplaceSeedingHub() {
                   <Button
                     type="submit"
                     size="sm"
+                    disabled={conciergeSending}
                     className="w-full text-xs font-semibold gap-1.5"
                   >
                     <Send className="w-3.5 h-3.5" />{" "}
-                    {tr("Dispatch Guild Concierge Request")}
+                    {conciergeSending
+                      ? tr("Saving...")
+                      : tr("Send concierge request")}
                   </Button>
                 </form>
               )}
@@ -436,18 +536,43 @@ export default function MarketplaceSeedingHub() {
                     {tr("Nominate Family Contractor for Escrow")}
                   </h4>
                   <p className="text-xs text-muted-foreground">
-                    Have a trusted local contractor? Fast-track their KYC and
-                    onboard them into Frelux escrow clearance within 24h.
+                    Have a trusted local contractor? Nominate them for identity
+                    checks and FRELUX escrow review. Onboarding is manual and
+                    not time-guaranteed.
                   </p>
                 </div>
               </div>
 
               {nomFeedback ? (
-                <div className="p-3.5 rounded-lg bg-blue-500/10 text-blue-600 text-xs font-medium border border-blue-500/20">
-                  {nomFeedback}
+                <div
+                  role="status"
+                  className="space-y-2 p-3.5 rounded-lg bg-blue-500/10 text-blue-600 text-xs font-medium border border-blue-500/20"
+                >
+                  <p>{nomFeedback}</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="text-xs"
+                    onClick={() => setNomFeedback(null)}
+                  >
+                    {tr("Nominate another contractor")}
+                  </Button>
                 </div>
               ) : (
-                <form onSubmit={handleNominationSubmit} className="space-y-3">
+                <form
+                  onSubmit={handleNominationSubmit}
+                  className="space-y-3"
+                  noValidate
+                >
+                  {nomError && (
+                    <p
+                      role="alert"
+                      className="rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive"
+                    >
+                      {nomError}
+                    </p>
+                  )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <input
                       aria-label="Contractor full name"
@@ -491,10 +616,11 @@ export default function MarketplaceSeedingHub() {
                     type="submit"
                     variant="secondary"
                     size="sm"
+                    disabled={nomSending}
                     className="w-full text-xs font-semibold gap-1.5"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />{" "}
-                    {tr("Start 24h Escrow Onboarding")}
+                    {nomSending ? tr("Saving...") : tr("Submit nomination")}
                   </Button>
                 </form>
               )}

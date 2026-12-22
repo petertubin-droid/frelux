@@ -218,6 +218,8 @@ export interface ConciergeSourcingRequest {
   clientName: string;
   clientEmail: string;
   territoryName: string;
+  /** ISO country of the territory chosen, so staff can route the request. */
+  countryCode?: string;
   tradeNeeded: string;
   projectBudgetEstimate: string;
   escrowRequired: boolean;
@@ -273,6 +275,7 @@ export async function submitConciergeRequest(
       client_name: input.clientName,
       client_email: input.clientEmail,
       territory_name: input.territoryName,
+      country_code: input.countryCode ?? null,
       trade_needed: input.tradeNeeded,
       project_budget_estimate: input.projectBudgetEstimate,
       escrow_required: input.escrowRequired,
