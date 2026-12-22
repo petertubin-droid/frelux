@@ -8,6 +8,7 @@ import {
   DollarSign,
   Globe,
   Package,
+  Store,
 } from "lucide-react";
 import ImageUploadField from "@/components/marketplace/ImageUploadField";
 import {
@@ -29,6 +30,23 @@ interface AdminAddMarketplaceListingModalProps {
   onClose: () => void;
   onSuccess?: () => void;
 }
+
+type FieldKey =
+  | "supplier-name"
+  | "opening-hours"
+  | "contact-phone"
+  | "title"
+  | "price"
+  | "country"
+  | "currency";
+
+/** One tap fills the most common opening hours; the admin can still edit them. */
+const OPENING_HOURS_PRESETS = [
+  "Mon to Sat, 8am to 6pm",
+  "Mon to Fri, 8am to 5pm",
+  "Mon to Sun, 8am to 8pm",
+  "Open 24 hours",
+];
 
 const DEFAULT_CATEGORIES = [
   { slug: "cement-aggregates", name: "Cement, Sand & Aggregates" },
@@ -105,7 +123,7 @@ export default function AdminAddMarketplaceListingModal({
     "material",
   );
   const [openingHours, setOpeningHours] = useState("");
-  const [shopAddress, setShopAddress] = useState("");
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [description, setDescription] = useState("");
   const [brand, setBrand] = useState("");
   const [price, setPrice] = useState("");
@@ -153,37 +171,58 @@ export default function AdminAddMarketplaceListingModal({
 
   if (!isOpen) return null;
 
+  const isShop = listingKind === "shop";
+
+  /** Shows the problem under its own field and brings that field into view. */
+  function flag(field: FieldKey, message: string) {
+    setErrors({ [field]: message });
+    toastError(message);
+    // Wait for the error to render, then move the admin to the field.
+    window.setTimeout(() => {
+      const el = document.getElementById(`${fieldId}-${field}`);
+      el?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+      (el as HTMLInputElement | null)?.focus?.();
+    }, 0);
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setErrors({});
     if (!supplierName.trim()) {
-      toastError("Supplier name is required");
+      flag(
+        "supplier-name",
+        isShop ? "Shop name is required" : "Supplier name is required",
+      );
+      return;
+    }
+    if (isShop && !openingHours.trim()) {
+      flag(
+        "opening-hours",
+        "Say when the shop is open, so a customer knows when to come",
+      );
       return;
     }
     if (!contactPhone.trim()) {
-      toastError("Contact phone number is required");
+      flag("contact-phone", "Contact phone number is required");
       return;
     }
     if (!title.trim()) {
-      toastError("Listing title is required");
+      flag("title", "Listing title is required");
       return;
     }
     if (
-      listingKind === "material" &&
+      !isShop &&
       (!price || isNaN(parseFloat(price)) || parseFloat(price) <= 0)
     ) {
-      toastError("Please enter a valid price");
+      flag("price", "Please enter a valid price");
       return;
     }
     if (!country) {
-      toastError("Choose the country the supplier sells from");
+      flag("country", "Choose the country the supplier sells from");
       return;
     }
     if (!currency) {
-      toastError("Choose the currency the price is quoted in");
-      return;
-    }
-    if (listingKind === "shop" && !openingHours.trim()) {
-      toastError("Say when the shop is open, so a customer knows when to come");
+      flag("currency", "Choose the currency the price is quoted in");
       return;
     }
 
@@ -195,18 +234,20 @@ export default function AdminAddMarketplaceListingModal({
         category_slug: categorySlug,
         listing_kind: listingKind,
         business_name: listingKind === "shop" ? supplierName.trim() : undefined,
-        opening_hours: openingHours.trim() || undefined,
-        address: shopAddress.trim() || undefined,
-        price: price ? parseFloat(price) : undefined,
-        compare_at_price: compareAtPrice
-          ? parseFloat(compareAtPrice)
-          : undefined,
+        opening_hours: isShop ? openingHours.trim() || undefined : undefined,
+        address: isShop ? supplierAddress.trim() || undefined : undefined,
+        // A shop sells many things, so it carries no single price.
+        price: !isShop && price ? parseFloat(price) : undefined,
+        compare_at_price:
+          !isShop && compareAtPrice ? parseFloat(compareAtPrice) : undefined,
         currency,
         unit,
         condition,
         quantity:
-          parseInt(quantity, 10) > 0 ? parseInt(quantity, 10) : undefined,
-        brand: brand.trim() || undefined,
+          !isShop && parseInt(quantity, 10) > 0
+            ? parseInt(quantity, 10)
+            : undefined,
+        brand: !isShop ? brand.trim() || undefined : undefined,
         description: description.trim() || undefined,
         // Supplier Details
         supplier_name: supplierName.trim(),
@@ -226,7 +267,7 @@ export default function AdminAddMarketplaceListingModal({
         delivery_fee: deliveryFee ? parseFloat(deliveryFee) : undefined,
         delivery_terms: deliveryTerms.trim() || undefined,
         pickup_available: pickupAvailable,
-        min_order_qty: minOrderQty.trim() || undefined,
+        min_order_qty: !isShop ? minOrderQty.trim() || undefined : undefined,
         lead_time: leadTime.trim() || undefined,
         // Media & SEO
         images: images.length > 0 ? images : undefined,
@@ -278,20 +319,21 @@ export default function AdminAddMarketplaceListingModal({
           id="admin-add-listing-title"
           className="mt-1 text-2xl font-bold text-foreground dark:text-primary-foreground"
         >
-          Add Supplier Listing by Category
+          {isShop ? "Add a Shop to the Marketplace" : "Add a Material Listing"}
         </h2>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Publish a building material supplier listing with contact details,
-          location and price. Listings are public and indexable unless you turn
-          indexing off.
+          {isShop
+            ? "A shop, depot or showroom customers visit or call. It has a name, opening hours, a phone and an address, and no single price."
+            : "Goods a supplier sells by quantity, with a price, contact details and location."}{" "}
+          Listings are public and indexable unless you turn indexing off.
         </p>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-6">
           {/* What is being added: goods a supplier sells, or a shop a customer
               walks into. The two carry different fields, so the kind comes first. */}
-          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 dark:border-white/5">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+          <div className={SECTION}>
+            <h3 className={HEADING}>
               <Building2 className="h-4 w-4 text-brand-purple" />
               <span>What is being added?</span>
             </h3>
@@ -306,89 +348,54 @@ export default function AdminAddMarketplaceListingModal({
                     value: "material",
                     label: "A material",
                     detail: "Goods with a price, sold by a supplier",
+                    Icon: Package,
                   },
                   {
                     value: "shop",
                     label: "A shop",
                     detail:
                       "A business customers visit, with hours and a phone",
+                    Icon: Store,
                   },
                 ] as const
-              ).map((option) => (
+              ).map(({ value, label, detail, Icon }) => (
                 <button
-                  key={option.value}
+                  key={value}
                   type="button"
-                  aria-pressed={listingKind === option.value}
-                  onClick={() => setListingKind(option.value)}
+                  aria-pressed={listingKind === value}
+                  onClick={() => {
+                    setListingKind(value);
+                    setErrors({});
+                  }}
                   className={`rounded-lg border px-3 py-2 text-left transition-colors ${
-                    listingKind === option.value
+                    listingKind === value
                       ? "border-brand-purple bg-brand-purple/10"
                       : "border-border hover:bg-muted dark:border-white/10"
                   }`}
                 >
-                  <span className="block text-xs font-bold text-foreground">
-                    {option.label}
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                    <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+                    {label}
                   </span>
                   <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                    {option.detail}
+                    {detail}
                   </span>
                 </button>
               ))}
             </div>
-            {listingKind === "shop" && (
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label
-                    className="text-xs font-medium text-foreground"
-                    htmlFor={`${fieldId}-opening-hours`}
-                  >
-                    Opening hours *
-                  </label>
-                  <input
-                    id={`${fieldId}-opening-hours`}
-                    value={openingHours}
-                    onChange={(e) => setOpeningHours(e.target.value)}
-                    placeholder="Mon to Sat, 8am to 6pm"
-                    className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
-                  />
-                </div>
-                <div>
-                  <label
-                    className="text-xs font-medium text-foreground"
-                    htmlFor={`${fieldId}-shop-address`}
-                  >
-                    Shop address
-                  </label>
-                  <input
-                    id={`${fieldId}-shop-address`}
-                    value={shopAddress}
-                    onChange={(e) => setShopAddress(e.target.value)}
-                    placeholder="12 Aba Road, Port Harcourt"
-                    className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
-                  />
-                </div>
-              </div>
-            )}
           </div>
 
-          {/* Section 1: Category & Material Category */}
-          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+          {/* Section 1: Category */}
+          <div className={`${SECTION} space-y-3`}>
+            <h3 className={HEADING}>
               <Package className="h-4 w-4 text-brand-purple" />
-              <span>
-                {listingKind === "shop"
-                  ? "1. Shop Category"
-                  : "1. Material Category"}
-              </span>
+              <span>{isShop ? "1. What the shop sells" : "1. Material Category"}</span>
             </h3>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-select-category`}
-                >
-                  Select Category *
+                <label className={LABEL} htmlFor={`${fieldId}-select-category`}>
+                  {isShop ? "Main category *" : "Select Category *"}
                 </label>
                 <select
                   id={`${fieldId}-select-category`}
@@ -400,7 +407,7 @@ export default function AdminAddMarketplaceListingModal({
                     const match = categories.find((c) => c.slug === slug);
                     if (match) setCategoryId(match.id);
                   }}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                  className={INPUT}
                 >
                   {(categories.length > 0
                     ? categories
@@ -413,123 +420,133 @@ export default function AdminAddMarketplaceListingModal({
                 </select>
               </div>
 
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-brand-manufacturer`}
-                >
-                  Brand / Manufacturer
-                </label>
-                <input
-                  id={`${fieldId}-brand-manufacturer`}
-                  type="text"
-                  placeholder="e.g. Dangote, BUA, Lafarge, Dulux"
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
-                />
-              </div>
+              {!isShop && (
+                <div>
+                  <label
+                    className={LABEL}
+                    htmlFor={`${fieldId}-brand-manufacturer`}
+                  >
+                    Brand / Manufacturer
+                  </label>
+                  <input
+                    id={`${fieldId}-brand-manufacturer`}
+                    type="text"
+                    placeholder="e.g. Dangote, BUA, Lafarge, Dulux"
+                    value={brand}
+                    onChange={(e) => setBrand(e.target.value)}
+                    className={INPUT}
+                  />
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Section 2: Supplier & Contact Info */}
-          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-              <Building2 className="h-4 w-4 text-emerald-500" />
-              <span>2. Building Material Supplier & Contact Details</span>
+          {/* Section 2: Who sells it, and how to reach them */}
+          <div className={`${SECTION} space-y-3`}>
+            <h3 className={HEADING}>
+              {isShop ? (
+                <Store className="h-4 w-4 text-emerald-500" />
+              ) : (
+                <Building2 className="h-4 w-4 text-emerald-500" />
+              )}
+              <span>
+                {isShop
+                  ? "2. Shop Details, Opening Hours & Contact"
+                  : "2. Supplier & Contact Details"}
+              </span>
             </h3>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-supplier-company-name`}
-                >
-                  Supplier / Company Name *
-                </label>
-                <input
-                  id={`${fieldId}-supplier-company-name`}
-                  type="text"
-                  required
-                  placeholder="e.g. Dangote Direct Supply Depot"
-                  value={supplierName}
-                  onChange={(e) => setSupplierName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
-                />
-              </div>
+              <TextField
+                id={`${fieldId}-supplier-name`}
+                label={isShop ? "Shop name *" : "Supplier / Company Name *"}
+                placeholder={
+                  isShop
+                    ? "e.g. Eze Building Materials, Ogba"
+                    : "e.g. Dangote Direct Supply Depot"
+                }
+                value={supplierName}
+                onChange={setSupplierName}
+                error={errors["supplier-name"]}
+              />
 
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-contact-person-sales-rep`}
-                >
-                  Contact Person / Sales Rep
-                </label>
-                <input
+              {isShop ? (
+                <div className="sm:col-span-2">
+                  <TextField
+                    id={`${fieldId}-opening-hours`}
+                    label="Opening hours *"
+                    placeholder="Mon to Sat, 8am to 6pm"
+                    value={openingHours}
+                    onChange={setOpeningHours}
+                    error={errors["opening-hours"]}
+                  />
+                  <div
+                    className="mt-1.5 flex flex-wrap gap-1.5"
+                    aria-label="Common opening hours"
+                  >
+                    {OPENING_HOURS_PRESETS.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          setOpeningHours(preset);
+                          setErrors((prev) => ({
+                            ...prev,
+                            "opening-hours": undefined,
+                          }));
+                        }}
+                        className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                          openingHours === preset
+                            ? "border-brand-purple bg-brand-purple/10 text-foreground"
+                            : "border-border text-muted-foreground hover:bg-muted dark:border-white/10"
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <TextField
                   id={`${fieldId}-contact-person-sales-rep`}
-                  type="text"
+                  label="Contact Person / Sales Rep"
                   placeholder="e.g. Alhaji Ibrahim"
                   value={contactPerson}
-                  onChange={(e) => setContactPerson(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                  onChange={setContactPerson}
                 />
-              </div>
+              )}
+
+              <TextField
+                id={`${fieldId}-contact-phone`}
+                type="tel"
+                label={isShop ? "Shop phone number *" : "Contact Phone Number *"}
+                placeholder="e.g. +234 803 123 4567"
+                value={contactPhone}
+                onChange={setContactPhone}
+                error={errors["contact-phone"]}
+              />
+
+              <TextField
+                id={`${fieldId}-whatsapp-number-for-instant-quotes`}
+                type="tel"
+                label="WhatsApp Number (for instant quotes)"
+                placeholder="e.g. +234 803 123 4567"
+                value={contactWhatsapp}
+                onChange={setContactWhatsapp}
+              />
+
+              <TextField
+                id={`${fieldId}-contact-email`}
+                type="email"
+                label="Contact Email"
+                placeholder={isShop ? "hello@shop.com" : "sales@supplier.com"}
+                value={contactEmail}
+                onChange={setContactEmail}
+              />
 
               <div>
                 <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-contact-phone-number`}
-                >
-                  Contact Phone Number *
-                </label>
-                <input
-                  id={`${fieldId}-contact-phone-number`}
-                  type="tel"
-                  required
-                  placeholder="e.g. +234 803 123 4567"
-                  value={contactPhone}
-                  onChange={(e) => setContactPhone(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
-                />
-              </div>
-
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-whatsapp-number-for-instant-quotes`}
-                >
-                  WhatsApp Number (for instant quotes)
-                </label>
-                <input
-                  id={`${fieldId}-whatsapp-number-for-instant-quotes`}
-                  type="tel"
-                  placeholder="e.g. +234 803 123 4567"
-                  value={contactWhatsapp}
-                  onChange={(e) => setContactWhatsapp(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
-                />
-              </div>
-
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-contact-email`}
-                >
-                  Contact Email
-                </label>
-                <input
-                  id={`${fieldId}-contact-email`}
-                  type="email"
-                  placeholder="sales@supplier.com"
-                  value={contactEmail}
-                  onChange={(e) => setContactEmail(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
-                />
-              </div>
-
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
+                  className={LABEL}
                   htmlFor={`${fieldId}-verification-status`}
                 >
                   Verification status
@@ -545,213 +562,190 @@ export default function AdminAddMarketplaceListingModal({
                         : "unverified",
                     )
                   }
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                  className={INPUT}
                 >
                   <option value="unverified">Not verified (no badge)</option>
                   <option value="documents_reviewed">
-                    I reviewed this supplier's documents (shows badge)
+                    {isShop
+                      ? "I reviewed this shop's documents (shows badge)"
+                      : "I reviewed this supplier's documents (shows badge)"}
                   </option>
                 </select>
               </div>
 
+              {isShop && (
+                <TextField
+                  id={`${fieldId}-contact-person-sales-rep`}
+                  label="Contact person"
+                  placeholder="e.g. Mrs Eze"
+                  value={contactPerson}
+                  onChange={setContactPerson}
+                />
+              )}
+
               <div className="sm:col-span-2">
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-depot-yard-physical-address`}
-                >
-                  Depot / Yard Physical Address *
-                </label>
-                <input
+                <TextField
                   id={`${fieldId}-depot-yard-physical-address`}
-                  type="text"
-                  required
-                  placeholder="e.g. Plot 14 Idu Industrial Estate, Off Airport Road, Abuja"
+                  label={isShop ? "Shop address" : "Depot / Yard Physical Address"}
+                  placeholder={
+                    isShop
+                      ? "e.g. 12 Aba Road, Port Harcourt"
+                      : "e.g. Plot 14 Idu Industrial Estate, Off Airport Road, Abuja"
+                  }
                   value={supplierAddress}
-                  onChange={(e) => setSupplierAddress(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                  onChange={setSupplierAddress}
                 />
               </div>
             </div>
           </div>
 
-          {/* Section 3: Product Listing Details & Pricing */}
-          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+          {/* Section 3: What the buyer sees */}
+          <div className={`${SECTION} space-y-3`}>
+            <h3 className={HEADING}>
               <DollarSign className="h-4 w-4 text-amber-500" />
-              <span>3. Listing Title, Specifications & Pricing</span>
+              <span>
+                {isShop
+                  ? "3. Listing Headline & Description"
+                  : "3. Listing Title, Specifications & Pricing"}
+              </span>
             </h3>
 
-            <div>
-              <label
-                className="text-xs font-medium text-foreground"
-                htmlFor={`${fieldId}-listing-title-headline`}
-              >
-                Listing Title / Headline *
-              </label>
-              <input
-                id={`${fieldId}-listing-title-headline`}
-                type="text"
-                required
-                placeholder="e.g. Dangote 3X 42.5R Portland Cement (50kg Bag) - Bulk & Site Delivery"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
-              />
-            </div>
+            <TextField
+              id={`${fieldId}-title`}
+              label={isShop ? "Listing headline *" : "Listing Title / Headline *"}
+              placeholder={
+                isShop
+                  ? "e.g. Eze Building Materials: tiles, paint and plumbing, Ogba"
+                  : "e.g. Dangote 3X 42.5R Portland Cement (50kg Bag) - Bulk & Site Delivery"
+              }
+              value={title}
+              onChange={setTitle}
+              error={errors.title}
+            />
 
             <div>
               <label
-                className="text-xs font-medium text-foreground"
+                className={LABEL}
                 htmlFor={`${fieldId}-description-specifications`}
               >
-                Description / Specifications
+                {isShop ? "What the shop offers" : "Description / Specifications"}
               </label>
               <textarea
                 id={`${fieldId}-description-specifications`}
                 rows={3}
-                placeholder="Provide detailed supply terms, grade specifications, minimum orders, test certificates, and site offloading notes..."
+                placeholder={
+                  isShop
+                    ? "Brands stocked, services such as delivery, cutting or installation, parking..."
+                    : "Provide detailed supply terms, grade specifications, minimum orders, test certificates, and site offloading notes..."
+                }
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                className={INPUT}
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-price`}
-                >
-                  Price *
-                </label>
-                <input
+            {isShop ? (
+              <p className="text-[11px] text-muted-foreground">
+                Shops show as "Price on request", so no price is needed.
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-3">
+                <TextField
                   id={`${fieldId}-price`}
                   type="number"
-                  required
-                  step="any"
-                  min="0.01"
+                  label="Price *"
                   placeholder="e.g. 10500"
                   value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                  onChange={setPrice}
+                  error={errors.price}
+                  inputProps={{ step: "any", min: "0.01" }}
                 />
-              </div>
 
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-currency`}
-                >
-                  Currency
-                </label>
-                <select
-                  id={`${fieldId}-currency`}
-                  aria-label="Currency"
-                  value={currency}
-                  disabled={!country}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
-                >
-                  <option value="" disabled>
-                    {country ? "Select currency" : "Choose a country first"}
-                  </option>
-                  {currencyOptionsFor(country).map((code) => (
-                    <option key={code} value={code}>
-                      {code}
+                <div>
+                  <label className={LABEL} htmlFor={`${fieldId}-currency`}>
+                    Currency
+                  </label>
+                  <select
+                    id={`${fieldId}-currency`}
+                    aria-label="Currency"
+                    value={currency}
+                    disabled={!country}
+                    onChange={(e) => setCurrency(e.target.value)}
+                    className={INPUT}
+                  >
+                    <option value="" disabled>
+                      {country ? "Select currency" : "Choose a country first"}
                     </option>
-                  ))}
-                </select>
-              </div>
+                    {currencyOptionsFor(country).map((code) => (
+                      <option key={code} value={code}>
+                        {code}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldError message={errors.currency} />
+                </div>
 
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-pricing-unit`}
-                >
-                  Pricing Unit
-                </label>
-                <select
-                  id={`${fieldId}-pricing-unit`}
-                  aria-label="Pricing Unit"
-                  value={unit}
-                  onChange={(e) => setUnit(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
-                >
-                  {UNIT_OPTIONS.map((u) => (
-                    <option key={u} value={u}>
-                      per {u}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                <div>
+                  <label className={LABEL} htmlFor={`${fieldId}-pricing-unit`}>
+                    Pricing Unit
+                  </label>
+                  <select
+                    id={`${fieldId}-pricing-unit`}
+                    aria-label="Pricing Unit"
+                    value={unit}
+                    onChange={(e) => setUnit(e.target.value)}
+                    className={INPUT}
+                  >
+                    {UNIT_OPTIONS.map((u) => (
+                      <option key={u} value={u}>
+                        per {u}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-compare-at-price-discount`}
-                >
-                  Compare-At Price (Discount)
-                </label>
-                <input
+                <TextField
                   id={`${fieldId}-compare-at-price-discount`}
                   type="number"
-                  step="any"
+                  label="Compare-At Price (Discount)"
                   placeholder="e.g. 12000"
                   value={compareAtPrice}
-                  onChange={(e) => setCompareAtPrice(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                  onChange={setCompareAtPrice}
+                  inputProps={{ step: "any" }}
                 />
-              </div>
 
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-minimum-order-moq`}
-                >
-                  Minimum Order (MOQ)
-                </label>
-                <input
+                <TextField
                   id={`${fieldId}-minimum-order-moq`}
-                  type="text"
+                  label="Minimum Order (MOQ)"
                   placeholder="e.g. 50 bags, 1 tonne"
                   value={minOrderQty}
-                  onChange={(e) => setMinOrderQty(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                  onChange={setMinOrderQty}
                 />
-              </div>
 
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-in-stock-quantity`}
-                >
-                  In-Stock Quantity
-                </label>
-                <input
+                <TextField
                   id={`${fieldId}-in-stock-quantity`}
                   type="number"
+                  label="In-Stock Quantity"
                   value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                  onChange={setQuantity}
                 />
               </div>
-            </div>
+            )}
           </div>
 
-          {/* Section 4: Location & Delivery Logistics */}
-          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+          {/* Section 4: Location & fulfilment */}
+          <div className={`${SECTION} space-y-3`}>
+            <h3 className={HEADING}>
               <MapPin className="h-4 w-4 text-red-500" />
-              <span>4. Location & Fulfillment Coverage</span>
+              <span>
+                {isShop ? "4. Location & Services" : "4. Location & Fulfillment Coverage"}
+              </span>
             </h3>
 
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-country`}
-                >
-                  Country
+                <label className={LABEL} htmlFor={`${fieldId}-country`}>
+                  Country *
                 </label>
                 <select
                   id={`${fieldId}-country`}
@@ -763,8 +757,13 @@ export default function AdminAddMarketplaceListingModal({
                     // Default to the country's own currency; the admin can
                     // still pick USD or EUR if the supplier quotes in those.
                     setCurrency(next ? getCountryCurrency(next) : "");
+                    setErrors((prev) => ({
+                      ...prev,
+                      country: undefined,
+                      currency: undefined,
+                    }));
                   }}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                  className={INPUT}
                 >
                   <option value="" disabled>
                     Select country
@@ -779,75 +778,44 @@ export default function AdminAddMarketplaceListingModal({
                     </optgroup>
                   ))}
                 </select>
+                <FieldError message={errors.country} />
               </div>
 
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-state-region`}
-                >
-                  State / Region
-                </label>
-                <input
-                  id={`${fieldId}-state-region`}
-                  type="text"
-                  placeholder="e.g. FCT Abuja, Lagos, Rivers"
-                  value={state}
-                  onChange={(e) => setState(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
-                />
-              </div>
+              <TextField
+                id={`${fieldId}-state-region`}
+                label="State / Region"
+                placeholder="e.g. FCT Abuja, Lagos, Rivers"
+                value={state}
+                onChange={setState}
+              />
 
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-city`}
-                >
-                  City
-                </label>
-                <input
-                  id={`${fieldId}-city`}
-                  type="text"
-                  placeholder="e.g. Abuja, Ikeja, Port Harcourt"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
-                />
-              </div>
+              <TextField
+                id={`${fieldId}-city`}
+                label="City"
+                placeholder="e.g. Abuja, Ikeja, Port Harcourt"
+                value={city}
+                onChange={setCity}
+              />
 
               <div className="sm:col-span-2">
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-area-neighborhood`}
-                >
-                  Area / Neighborhood
-                </label>
-                <input
+                <TextField
                   id={`${fieldId}-area-neighborhood`}
-                  type="text"
+                  label="Area / Neighborhood"
                   placeholder="e.g. Idu Industrial Layout, Jabi, Lekki Phase 1"
                   value={area}
-                  onChange={(e) => setArea(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                  onChange={setArea}
                 />
               </div>
 
-              <div>
-                <label
-                  className="text-xs font-medium text-foreground"
-                  htmlFor={`${fieldId}-fulfillment-lead-time`}
-                >
-                  Fulfillment Lead Time
-                </label>
-                <input
+              {!isShop && (
+                <TextField
                   id={`${fieldId}-fulfillment-lead-time`}
-                  type="text"
+                  label="Fulfillment Lead Time"
                   placeholder="e.g. Immediate / 24-48 hrs"
                   value={leadTime}
-                  onChange={(e) => setLeadTime(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10"
+                  onChange={setLeadTime}
                 />
-              </div>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-6 pt-2">
@@ -858,7 +826,7 @@ export default function AdminAddMarketplaceListingModal({
                   onChange={(e) => setDeliveryAvailable(e.target.checked)}
                   className="rounded border-border text-brand-purple focus:ring-brand-purple"
                 />
-                <span>Site Delivery Available</span>
+                <span>{isShop ? "Delivers to site" : "Site Delivery Available"}</span>
               </label>
 
               <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
@@ -868,125 +836,26 @@ export default function AdminAddMarketplaceListingModal({
                   onChange={(e) => setPickupAvailable(e.target.checked)}
                   className="rounded border-border text-brand-purple focus:ring-brand-purple"
                 />
-                <span>Depot Yard Pickup Available</span>
+                <span>{isShop ? "Walk-in customers welcome" : "Depot Yard Pickup Available"}</span>
               </label>
             </div>
           </div>
 
-          {/* Section 5: Media & Search Engine Visibility */}
-          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+          {/* Section 5: Photographs and search visibility */}
+          <div className={`${SECTION} space-y-3`}>
+            <h3 className={HEADING}>
               <Globe className="h-4 w-4 text-blue-500" />
-              <span>5. Photographs & Fulfilment</span>
+              <span>5. Photographs & Search Engine Visibility</span>
             </h3>
 
             <ImageUploadField
               value={images}
               onChange={setImages}
               max={4}
-              label="Listing photographs"
+              label={isShop ? "Storefront photographs" : "Listing photographs"}
               hint="Upload from this device, pick one already in the marketplace gallery, or paste a link. Leave empty and FRELUX renders a category illustration instead."
-              folder="admin"
+              folder={isShop ? "shops" : "admin"}
             />
-
-            <div className="flex flex-wrap items-center gap-6 pt-2">
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={deliveryAvailable}
-                  onChange={(e) => setDeliveryAvailable(e.target.checked)}
-                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
-                />
-                <span>Site Delivery Available</span>
-              </label>
-
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={pickupAvailable}
-                  onChange={(e) => setPickupAvailable(e.target.checked)}
-                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
-                />
-                <span>Depot Yard Pickup Available</span>
-              </label>
-            </div>
-          </div>
-
-          {/* Section 5: Media & Search Engine Visibility */}
-          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-              <Globe className="h-4 w-4 text-blue-500" />
-              <span>6. Search Engine Visibility</span>
-            </h3>
-
-            <div className="flex flex-wrap items-center gap-6 pt-2">
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={deliveryAvailable}
-                  onChange={(e) => setDeliveryAvailable(e.target.checked)}
-                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
-                />
-                <span>Site Delivery Available</span>
-              </label>
-
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={pickupAvailable}
-                  onChange={(e) => setPickupAvailable(e.target.checked)}
-                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
-                />
-                <span>Depot Yard Pickup Available</span>
-              </label>
-            </div>
-          </div>
-
-          {/* Section 5: Media & Search Engine Visibility */}
-          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-              <Globe className="h-4 w-4 text-blue-500" />
-              <span>5. Media & Search Engine Prerendering</span>
-            </h3>
-
-            <ImageUploadField
-              value={images}
-              onChange={setImages}
-              max={4}
-              label="Listing photographs"
-              hint="Upload from this device, pick one already in the marketplace gallery, or paste a link. Leave empty and FRELUX renders a category illustration instead."
-              folder="admin"
-            />
-
-            <div className="flex flex-wrap items-center gap-6 pt-2">
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={deliveryAvailable}
-                  onChange={(e) => setDeliveryAvailable(e.target.checked)}
-                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
-                />
-                <span>Site Delivery Available</span>
-              </label>
-
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={pickupAvailable}
-                  onChange={(e) => setPickupAvailable(e.target.checked)}
-                  className="rounded border-border text-brand-purple focus:ring-brand-purple"
-                />
-                <span>Depot Yard Pickup Available</span>
-              </label>
-            </div>
-          </div>
-
-          {/* Section 5: Media & Search Engine Visibility */}
-          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3 dark:border-white/5">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-              <Globe className="h-4 w-4 text-blue-500" />
-              <span>5. Media & Search Engine Prerendering</span>
-            </h3>
 
             <div className="flex flex-wrap items-center gap-6 pt-2">
               <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
@@ -1030,18 +899,82 @@ export default function AdminAddMarketplaceListingModal({
               {submitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Publishing Listing...</span>
+                  <span>{isShop ? "Publishing Shop..." : "Publishing Listing..."}</span>
                 </>
               ) : (
                 <>
                   <Plus className="h-4 w-4" />
-                  <span>Publish Listing to Marketplace</span>
+                  <span>{isShop ? "Publish Shop to Marketplace" : "Publish Listing to Marketplace"}</span>
                 </>
               )}
             </button>
           </div>
         </form>
       </div>
+    </div>
+  );
+}
+
+const SECTION =
+  "rounded-xl border border-border/60 bg-muted/20 p-4 dark:border-white/5";
+const HEADING = "text-sm font-bold text-foreground flex items-center gap-1.5";
+const LABEL = "text-xs font-medium text-foreground";
+const INPUT =
+  "mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-brand-purple focus:outline-none dark:border-white/10";
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="mt-1 text-[11px] font-medium text-red-500">
+      {message}
+    </p>
+  );
+}
+
+function TextField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
+  error,
+  inputProps,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (next: string) => void;
+  placeholder?: string;
+  type?: string;
+  error?: string;
+  inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
+}) {
+  return (
+    <div>
+      <label className={LABEL} htmlFor={id}>
+        {label}
+      </label>
+      <input
+        id={id}
+        type={type}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={`${INPUT} ${error ? "border-red-500 focus:border-red-500" : ""}`}
+        {...inputProps}
+      />
+      {error ? (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="mt-1 text-[11px] font-medium text-red-500"
+        >
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
