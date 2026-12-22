@@ -204,6 +204,9 @@ export async function isAccountPaused(accountId: string): Promise<boolean> {
 }
 
 /** Enforcement gate for marketplace writes. */
+export const PAUSED_ACCOUNT_MESSAGE =
+  "This account is paused pending a review. If you think this is a mistake, submit an appeal.";
+
 export async function assertNotPaused(
   accountId: string,
 ): Promise<{ ok: boolean; error?: string }> {
@@ -211,8 +214,9 @@ export async function assertNotPaused(
   if (await isAccountPaused(accountId)) {
     return {
       ok: false,
-      error:
-        "This account is temporarily paused pending a review. If you believe this is a mistake, submit an appeal and the owner will review it.",
+      // Kept under getSafeError's 120-character pass-through, so the person
+      // sees why and what to do rather than a generic "failed" message.
+      error: PAUSED_ACCOUNT_MESSAGE,
     };
   }
   return { ok: true };

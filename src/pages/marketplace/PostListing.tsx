@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   getRegions,
   NIGERIA_STATES as NIGERIAN_STATES,
@@ -6,15 +6,22 @@ import {
 import LocationPicker from "@/components/ui/LocationPicker";
 import { useLocation } from "@/lib/location";
 import { fetchLocations } from "@/lib/pro-connect";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Send, Loader2, Calculator, Info } from "lucide-react";
 import { createListing } from "@/lib/marketplace";
+import {
+  checkBudgetRange,
+  createSubmitLock,
+} from "@/lib/marketplace/listing-rules";
 import { useAuth } from "@/lib/auth";
 import { PROJECT_TYPE_LABELS } from "@/types/marketplace";
 import { useSeo } from "@/lib/seo";
 import { getSafeError } from "@/lib/safeError";
 import { Button } from "@/components/ui/shadcn/button";
-import { COUNTRY_OPTIONS } from "@/lib/international/countries";
+import {
+  APPROVED_MARKET_CODES,
+  COUNTRY_OPTIONS,
+} from "@/lib/international/countries";
 import { useMarket } from "@/lib/international/market-context";
 import { getCurrencySymbol } from "@/lib/international/currency-format";
 import { useLanguage } from "@/lib/i18n";
@@ -28,20 +35,54 @@ export default function PostListing() {
   const { market } = useMarket();
   const budgetSymbol = getCurrencySymbol(market.currencyCode) ?? "";
   const navigate = useNavigate();
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   useSeo({
     description: "FRELUX marketplace",
     title: "Post a Job, FRELUX Marketplace",
     canonicalPath: "/marketplace/post",
   });
 
-  const [title, setTitle] = useState("");
+  const [searchParams] = useSearchParams();
+  // A calculator can hand a job over in the link. Each value is only taken
+  // when it is one the form can actually post: an unknown trade or a budget
+  // that is not an amount is left for the client to fill in.
+  const prefill = (() => {
+    const ref = searchParams.get("estimate_ref")?.trim() || null;
+    const type = searchParams.get("project_type");
+    const amount = (v: string | null) =>
+      v && checkBudgetRange(v, "").ok ? v.trim() : "";
+    const t = searchParams.get("title")?.trim() ?? "";
+    const p = {
+      ref,
+      title: t,
+      projectType: type && type in PROJECT_TYPE_LABELS ? type : "",
+      budgetMin: amount(searchParams.get("budget_min")),
+      budgetMax: amount(searchParams.get("budget_max")),
+    };
+    return {
+      ...p,
+      any: Boolean(
+        p.ref || p.title || p.projectType || p.budgetMin || p.budgetMax,
+      ),
+    };
+  })();
+
+  const [title, setTitle] = useState(prefill.title);
   const [description, setDescription] = useState("");
-  const [projectType, setProjectType] = useState("painting");
-  const [budgetMin, setBudgetMin] = useState("");
-  const [budgetMax, setBudgetMax] = useState("");
-  const [state, setState] = useState(profile?.full_name ? "" : "");
-  const [country, setCountry] = useState(market?.marketCode ?? "NG");
+  const [projectType, setProjectType] = useState(
+    prefill.projectType || "painting",
+  );
+  const [budgetMin, setBudgetMin] = useState(prefill.budgetMin);
+  const [budgetMax, setBudgetMax] = useState(prefill.budgetMax);
+  const [state, setState] = useState("");
+  // The job is filed in the visitor's own market (a US client is not filed
+  // under Nigeria with a dollar budget) and follows the market until the
+  // client picks a country; markets not on the list open on Other.
+  const marketCountry = APPROVED_MARKET_CODES.includes(market.marketCode)
+    ? market.marketCode
+    : "OTHER";
+  const [country, setCountry] = useState(marketCountry);
+  const countryChosen = useRef(false);
   const [city, setCity] = useState("");
   const [area, setArea] = useState("");
   const [userLocation, setUserLocation] =
@@ -51,12 +92,11 @@ export default function PostListing() {
   >([]);
   const [urgency, setUrgency] = useState("standard");
   const [submitting, setSubmitting] = useState(false);
+  // The disabled attribute only lands after a re-render; the lock is what
+  // stops a fast second click posting the same job twice.
+  const submitLock = useRef(createSubmitLock());
   const [error, setError] = useState("");
-  const [scopeSummary, _setScopeSummary] = useState<Record<
-    string,
-    unknown
-  > | null>(null);
-  const [estimateRef, setEstimateRef] = useState<string | null>(null);
+  const estimateRef = prefill.ref;
 
   // Load DB locations
   useEffect(() => {
@@ -65,33 +105,45 @@ export default function PostListing() {
       .catch(() => {});
   }, []);
 
-  // Auto-fill state/city from user location
   useEffect(() => {
+    if (countryChosen.current || country === marketCountry) return;
+    setCountry(marketCountry);
+    setState("");
+  }, [marketCountry]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    // A location picked in another country moves the job there, with that
+    // place's region; otherwise it only fills the boxes left empty.
+    const picked = userLocation?.country?.toUpperCase();
+    if (
+      picked &&
+      APPROVED_MARKET_CODES.includes(picked) &&
+      picked !== country
+    ) {
+      countryChosen.current = true;
+      setCountry(picked);
+      setState(userLocation?.state ?? "");
+      if (userLocation?.city) setCity(userLocation.city);
+      return;
+    }
     if (userLocation?.state && !state) setState(userLocation.state);
     if (userLocation?.city && !city) setCity(userLocation.city);
   }, [userLocation]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Check for pre-filled data from estimate (passed via location state)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const ref = params.get("estimate_ref");
-    if (ref) {
-      setEstimateRef(ref);
-      // Pre-fill from query params if available
-      const type = params.get("project_type");
-      if (type) setProjectType(type);
-      const bMin = params.get("budget_min");
-      const bMax = params.get("budget_max");
-      if (bMin) setBudgetMin(bMin);
-      if (bMax) setBudgetMax(bMax);
-      const t = params.get("title");
-      if (t) setTitle(t);
-    }
-  }, []);
-
   async function handleSubmit() {
+    if (!submitLock.current.acquire()) return;
+    try {
+      await post();
+    } finally {
+      submitLock.current.release();
+    }
+  }
+
+  async function post() {
     if (!user) {
-      navigate("/login");
+      // Come back to this form, with the calculator's figures, after signing in.
+      const back = `/marketplace/post/${searchParams.toString() ? `?${searchParams}` : ""}`;
+      navigate(`/login?redirect=${encodeURIComponent(back)}`);
       return;
     }
     setError("");
@@ -99,25 +151,30 @@ export default function PostListing() {
       setError("Please enter a title for your job");
       return;
     }
+    const budget = checkBudgetRange(budgetMin, budgetMax);
+    if (!budget.ok) {
+      setError(budget.error ?? "Check the budget amounts");
+      return;
+    }
     setSubmitting(true);
     try {
       const listing = await createListing({
         user_id: user.id,
         title: title.trim(),
-        latitude: userLocation?.latitude || undefined,
-        longitude: userLocation?.longitude || undefined,
+        latitude: userLocation?.latitude ?? undefined,
+        longitude: userLocation?.longitude ?? undefined,
         description: description.trim() || undefined,
         project_type: projectType,
-        budget_min: budgetMin ? parseFloat(budgetMin) : undefined,
-        budget_max: budgetMax ? parseFloat(budgetMax) : undefined,
+        budget_min: budget.min,
+        budget_max: budget.max,
         currency: market.currencyCode,
         location_country: country === "OTHER" ? undefined : country,
-        location_state: state || undefined,
-        location_city: city || undefined,
-        location_area: area || undefined,
+        location_state: state.trim() || undefined,
+        location_city: city.trim() || undefined,
+        location_area: area.trim() || undefined,
         urgency,
         estimate_ref: estimateRef || undefined,
-        scope_summary: scopeSummary || {},
+        scope_summary: {},
         expires_at: new Date(
           Date.now() + 30 * 24 * 60 * 60 * 1000,
         ).toISOString(),
@@ -149,7 +206,7 @@ export default function PostListing() {
       />
 
       <Container className="max-w-2xl pb-12 pt-6">
-        {estimateRef && (
+        {prefill.any && (
           <div className="mt-4 flex items-center gap-2 rounded-lg bg-primary/5 border border-brand-purple/20 p-3 text-sm text-brand-purple">
             <Info aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span>
@@ -233,8 +290,9 @@ export default function PostListing() {
                 Budget Min ({budgetSymbol})
               </label>
               <input
-                aria-label="Budget Min ()"
-                type="number"
+                aria-label={`Budget Min (${budgetSymbol})`}
+                type="text"
+                inputMode="decimal"
                 value={budgetMin}
                 onChange={(e) => setBudgetMin(e.target.value)}
                 placeholder="100000"
@@ -246,8 +304,9 @@ export default function PostListing() {
                 Budget Max ({budgetSymbol})
               </label>
               <input
-                aria-label="Budget Max ()"
-                type="number"
+                aria-label={`Budget Max (${budgetSymbol})`}
+                type="text"
+                inputMode="decimal"
                 value={budgetMax}
                 onChange={(e) => setBudgetMax(e.target.value)}
                 placeholder="200000"
@@ -275,8 +334,11 @@ export default function PostListing() {
                 aria-label={tr("Country")}
                 value={country}
                 onChange={(e) => {
+                  countryChosen.current = true;
+                  // A region belongs to its country: Greater Accra is not a
+                  // Nigerian state, so it never travels to the next country.
+                  if (e.target.value !== country) setState("");
                   setCountry(e.target.value);
-                  if (e.target.value !== "NG") setState("");
                 }}
                 className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
               >
@@ -317,6 +379,7 @@ export default function PostListing() {
                 </select>
               ) : getRegions(country) ? (
                 <select
+                  aria-label={tr("State / Region")}
                   value={state}
                   onChange={(e) => setState(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
@@ -330,6 +393,7 @@ export default function PostListing() {
                 </select>
               ) : (
                 <input
+                  aria-label={tr("State / Region")}
                   type="text"
                   value={state}
                   onChange={(e) => setState(e.target.value)}
@@ -393,7 +457,7 @@ export default function PostListing() {
         </div>
 
         {/* Helper links */}
-        {!estimateRef && (
+        {!prefill.any && (
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             <Link
               to="/calculators/"

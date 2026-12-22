@@ -143,3 +143,41 @@ export function createSubmitLock(): SubmitLock {
     held: () => locked,
   };
 }
+
+export interface BudgetRangeCheck {
+  ok: boolean;
+  min?: number;
+  max?: number;
+  error?: string;
+}
+
+/**
+ * A job's budget range. Both ends are optional (a client may not know yet),
+ * but an end that is typed has to be a real amount, and the top of the range
+ * cannot sit below the bottom: professionals bid against these numbers.
+ */
+export function checkBudgetRange(
+  minRaw: string,
+  maxRaw: string,
+): BudgetRangeCheck {
+  let min: number | undefined;
+  let max: number | undefined;
+  if (minRaw.trim()) {
+    const c = checkListingPrice(minRaw, "minimum budget");
+    if (!c.ok) return { ok: false, error: c.error };
+    min = c.value;
+  }
+  if (maxRaw.trim()) {
+    const c = checkListingPrice(maxRaw, "maximum budget");
+    if (!c.ok) return { ok: false, error: c.error };
+    max = c.value;
+  }
+  if (min !== undefined && max !== undefined && max < min) {
+    return {
+      ok: false,
+      error:
+        "The maximum budget is below the minimum. Swap them or correct one of the amounts.",
+    };
+  }
+  return { ok: true, min, max };
+}

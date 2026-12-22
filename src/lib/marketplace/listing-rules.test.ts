@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
+  checkBudgetRange,
   checkCompareAtPrice,
   checkDeliveryFee,
   checkListingPrice,
@@ -106,5 +107,34 @@ describe("createSubmitLock", () => {
     lock.release();
     expect(lock.held()).toBe(false);
     expect(lock.acquire()).toBe(true);
+  });
+});
+
+describe("checkBudgetRange", () => {
+  it("leaves an untyped range empty", () => {
+    expect(checkBudgetRange("", "  ")).toEqual({
+      ok: true,
+      min: undefined,
+      max: undefined,
+    });
+  });
+  it("reads separators and allows one end only", () => {
+    expect(checkBudgetRange("450,000", "")).toMatchObject({
+      ok: true,
+      min: 450000,
+    });
+    expect(checkBudgetRange("", "1 500")).toMatchObject({
+      ok: true,
+      max: 1500,
+    });
+  });
+  it("accepts equal ends and refuses a top below the bottom", () => {
+    expect(checkBudgetRange("5000", "5000")).toMatchObject({ ok: true });
+    expect(checkBudgetRange("5000", "4999").ok).toBe(false);
+  });
+  it("refuses zero, negatives and non-numbers with the end named", () => {
+    expect(checkBudgetRange("0", "").error).toMatch(/minimum budget/);
+    expect(checkBudgetRange("", "-1").error).toMatch(/maximum budget/);
+    expect(checkBudgetRange("50k", "").error).toMatch(/not a number/);
   });
 });
