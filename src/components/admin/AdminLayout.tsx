@@ -428,6 +428,11 @@ export const navModules: NavModule[] = [
         icon: Handshake,
       },
       {
+        label: "Marketplace Requests",
+        to: "/admin/marketplace-requests",
+        icon: HardHat,
+      },
+      {
         label: "Feedback & Suggestions",
         to: "/admin/feedback",
         icon: MessageSquare,
