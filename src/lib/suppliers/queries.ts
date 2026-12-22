@@ -47,12 +47,66 @@ export async function fetchSupplierPlans(): Promise<{
  * names are both searchable without a full-text index per column. Results are
  * returned already split into paid placements and organic order.
  */
+/**
+ * A value for a PostgREST `or=(...)` filter: LIKE wildcards in what the
+ * visitor typed are escaped, and the value is quoted so commas, dots and
+ * brackets ("Lekki Phase 1, Lagos") cannot break the filter.
+ */
+function orLikeValue(raw: string, contains: boolean): string {
+  const escaped = raw.replace(/[\\%_]/g, (c) => `\\${c}`);
+  const pattern = contains ? `*${escaped}*` : escaped;
+  return `"${pattern.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+
+/** Levels at or above `level` ("Address checked or higher"). */
+function levelsAtOrAbove(level: string): string[] {
+  const order = [
+    "unverified",
+    "identity_checked",
+    "documents_reviewed",
+    "address_checked",
+    "platform_verified",
+  ];
+  const index = order.indexOf(level);
+  return index < 0 ? [level] : order.slice(index);
+}
+
 export async function searchSuppliers(filters: SupplierSearchFilters): Promise<{
   results: SplitResults;
   total: number;
   error: string | null;
+  /** The delivery-zone read failed: coverage on the cards is incomplete. */
+  zonesError?: string | null;
 }> {
   const limit = filters.limit ?? 60;
+  const empty = { promoted: [], organic: [] };
+  const place = filters.city?.trim() ?? "";
+
+  // A place matches the supplier's own city (whole name), its neighbourhood
+  // (part of the name), or a city/neighbourhood it delivers to. The city box
+  // says "City or neighbourhood"; it used to compare the city only, so
+  // "Lekki" found nobody trading in Lekki or delivering there.
+  let deliveringIds: string[] = [];
+  if (place) {
+    const { data: zoneHits, error: zoneHitError } = await supabase
+      .from("supplier_delivery_zones")
+      .select("supplier_id")
+      .eq("is_active", true)
+      .or(
+        `city.ilike.${orLikeValue(place, false)},neighbourhood.ilike.${orLikeValue(place, true)}`,
+      )
+      .limit(1000);
+    if (zoneHitError)
+      return { results: empty, total: 0, error: zoneHitError.message };
+    deliveringIds = [
+      ...new Set(
+        ((zoneHits ?? []) as { supplier_id: string }[]).map(
+          (z) => z.supplier_id,
+        ),
+      ),
+    ];
+  }
+
   let supplierQuery = supabase
     .from("supplier_profiles")
     .select("*")
@@ -62,17 +116,26 @@ export async function searchSuppliers(filters: SupplierSearchFilters): Promise<{
 
   if (filters.marketCode)
     supplierQuery = supplierQuery.eq("market_code", filters.marketCode);
-  if (filters.city)
-    supplierQuery = supplierQuery.ilike("city", filters.city.trim());
-  if (filters.neighbourhood)
+  if (place) {
+    const clauses = [
+      `city.ilike.${orLikeValue(place, false)}`,
+      `neighbourhood.ilike.${orLikeValue(place, true)}`,
+    ];
+    if (deliveringIds.length > 0)
+      clauses.push(`id.in.(${deliveringIds.join(",")})`);
+    supplierQuery = supplierQuery.or(clauses.join(","));
+  }
+  if (filters.neighbourhood?.trim())
     supplierQuery = supplierQuery.ilike(
       "neighbourhood",
-      `%${filters.neighbourhood.trim()}%`,
+      `%${filters.neighbourhood.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`,
     );
   if (filters.verificationLevel && filters.verificationLevel !== "any") {
-    supplierQuery = supplierQuery.eq(
+    // The filter reads "... or higher"; an exact match used to hide every
+    // platform-verified supplier from "Address checked or higher".
+    supplierQuery = supplierQuery.in(
       "verification_level",
-      filters.verificationLevel,
+      levelsAtOrAbove(filters.verificationLevel),
     );
   }
   if (filters.category)
@@ -83,7 +146,7 @@ export async function searchSuppliers(filters: SupplierSearchFilters): Promise<{
   const { data: profileRows, error: profileError } = await supplierQuery;
   if (profileError)
     return {
-      results: { promoted: [], organic: [] },
+      results: empty,
       total: 0,
       error: profileError.message,
     };
@@ -110,16 +173,18 @@ export async function searchSuppliers(filters: SupplierSearchFilters): Promise<{
   if (filters.deliveryOnly)
     listingQuery = listingQuery.eq("delivery_available", true);
 
-  const [{ data: listingRows, error: listingError }, { data: zoneRows }] =
-    await Promise.all([
-      listingQuery,
-      supabase
-        .from("supplier_delivery_zones")
-        .select("*")
-        .in("supplier_id", ids)
-        .eq("is_active", true)
-        .limit(1000),
-    ]);
+  const [
+    { data: listingRows, error: listingError },
+    { data: zoneRows, error: zoneError },
+  ] = await Promise.all([
+    listingQuery,
+    supabase
+      .from("supplier_delivery_zones")
+      .select("*")
+      .in("supplier_id", ids)
+      .eq("is_active", true)
+      .limit(1000),
+  ]);
 
   if (listingError)
     return {
@@ -168,9 +233,12 @@ export async function searchSuppliers(filters: SupplierSearchFilters): Promise<{
     // is visible even when the needle only matched the name.
     if (needle && matchedListings.length === 0 && !nameMatches && !zoneMatches)
       continue;
+    // "In stock only" narrows the listings in SQL; a supplier left with no
+    // in-stock listing used to stay in the results under the filter.
+    if (filters.inStockOnly && supplierListings.length === 0) continue;
     if (
       filters.deliveryOnly &&
-      supplierZones.length === 0 &&
+      (zoneError || supplierZones.length === 0) &&
       !supplierListings.some((l) => l.delivery_available)
     ) {
       continue;
@@ -195,6 +263,7 @@ export async function searchSuppliers(filters: SupplierSearchFilters): Promise<{
     results: trimmed,
     total: trimmed.promoted.length + trimmed.organic.length,
     error: null,
+    zonesError: zoneError?.message ?? null,
   };
 }
 

@@ -7,7 +7,7 @@
  * block, never mixed into the organic order.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -27,6 +27,8 @@ import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Badge } from "@/components/ui/shadcn/badge";
 import { useAuth } from "@/lib/auth";
+import { useMarket } from "@/lib/international/market-context";
+import { supplierCurrency } from "@/lib/suppliers/currency";
 import { useSeo, SITE_URL } from "@/lib/seo";
 import Container from "@/components/ui/Container";
 import DirectoryFilterPanel from "@/components/ui/DirectoryFilterPanel";
@@ -52,10 +54,19 @@ import {
 import AdSlot from "@/components/ui/AdSlot";
 import { jsonLdScript } from "@/lib/structured-data";
 
-const MARKETS = COUNTRY_OPTIONS.flatMap((group) => group.countries).slice(
-  0,
-  60,
-);
+const MARKETS = COUNTRY_OPTIONS.flatMap((group) => group.countries);
+
+/** A market the directory lists ("gh" → "GH", "UK" → "GB"), else null. */
+function directoryMarket(code: string | null | undefined): string | null {
+  const upper = (code ?? "").trim().toUpperCase();
+  const normalised = upper === "UK" ? "GB" : upper;
+  return MARKETS.some((country) => country.code === normalised)
+    ? normalised
+    : null;
+}
+
+/** Up to this many suppliers go to the comparison page at once. */
+const MAX_COMPARE = 4;
 
 function SupplierCard({
   result,
@@ -63,16 +74,24 @@ function SupplierCard({
   onToggleSave,
   selected,
   onToggleCompare,
+  deliveryUnknown,
+  saving,
 }: {
   result: SupplierSearchResult;
   saved: boolean;
   onToggleSave: () => void;
   selected: boolean;
   onToggleCompare: () => void;
+  /** The delivery-zone read failed, so "Pickup only" cannot be claimed. */
+  deliveryUnknown: boolean;
+  saving: boolean;
 }) {
   const badge = publicBadge(result.supplier.verification_level);
   const definition = verificationDefinition(result.supplier.verification_level);
-  const currency = result.currency ?? "NGN";
+  // Without a priced listing, fall back to the supplier's market currency,
+  // not naira for everyone.
+  const currency =
+    result.currency ?? supplierCurrency(result.supplier.market_code ?? "");
   const cities = [...new Set(result.zones.map((z) => z.city))].slice(0, 4);
 
   return (
@@ -84,7 +103,7 @@ function SupplierCard({
               to={
                 result.supplier.public_slug
                   ? `/suppliers/${result.supplier.public_slug}`
-                  : `/suppliers?supplier=${result.supplier.id}`
+                  : `/suppliers/profile?supplier=${encodeURIComponent(result.supplier.id)}`
               }
               className="truncate text-base font-semibold text-slate-900 hover:underline"
             >
@@ -115,7 +134,10 @@ function SupplierCard({
               <span>· {result.supplier.rating.toFixed(1)}/5 rating</span>
             ) : null}
             {result.listings.length > 0 ? (
-              <span>· {result.listings.length} listed products</span>
+              <span>
+                · {result.listings.length} listed{" "}
+                {result.listings.length === 1 ? "product" : "products"}
+              </span>
             ) : null}
           </p>
         </div>
@@ -123,7 +145,13 @@ function SupplierCard({
           <button
             type="button"
             onClick={onToggleSave}
-            aria-label={saved ? "Remove from saved suppliers" : "Save supplier"}
+            disabled={saving}
+            aria-pressed={saved}
+            aria-label={
+              saved
+                ? `Remove ${result.supplier.company_name} from saved suppliers`
+                : `Save ${result.supplier.company_name}`
+            }
             className="rounded-md p-2 text-slate-500 hover:bg-slate-100"
           >
             {saved ? (
@@ -135,8 +163,11 @@ function SupplierCard({
           <button
             type="button"
             onClick={onToggleCompare}
+            aria-pressed={selected}
             aria-label={
-              selected ? "Remove from comparison" : "Add to comparison"
+              selected
+                ? `Remove ${result.supplier.company_name} from comparison`
+                : `Add ${result.supplier.company_name} to comparison`
             }
             className={classNames(
               "rounded-md p-2 hover:bg-slate-100",
@@ -203,6 +234,8 @@ function SupplierCard({
           <span className="inline-flex items-center gap-1">
             <Truck className="h-3.5 w-3.5" /> Delivery available
           </span>
+        ) : deliveryUnknown ? (
+          <span>Delivery areas not loaded</span>
         ) : (
           <span>Pickup only</span>
         )}
@@ -220,7 +253,23 @@ function SupplierCard({
 export default function SupplierDirectory() {
   const [params, setParams] = useSearchParams();
   const { user } = useAuth();
-  const [marketCode, setMarketCode] = useState(params.get("market") ?? "NG");
+  const { marketCode: visitorMarket } = useMarket();
+  // A link's market wins; otherwise the visitor's own market (it used to open
+  // on Nigeria for everyone), followed until the visitor picks one.
+  const linkMarket = directoryMarket(params.get("market"));
+  const marketPicked = useRef(linkMarket !== null);
+  const [marketCode, setMarketCodeState] = useState(
+    linkMarket ?? directoryMarket(visitorMarket) ?? "NG",
+  );
+  const setMarketCode = (code: string) => {
+    marketPicked.current = true;
+    setMarketCodeState(code);
+  };
+  useEffect(() => {
+    if (marketPicked.current) return;
+    const next = directoryMarket(visitorMarket);
+    if (next) setMarketCodeState(next);
+  }, [visitorMarket]);
   const [city, setCity] = useState(params.get("city") ?? "");
   const [category, setCategory] = useState(params.get("category") ?? "");
   const [query, setQuery] = useState(params.get("q") ?? "");
@@ -235,8 +284,16 @@ export default function SupplierDirectory() {
   const [error, setError] = useState<string | null>(null);
   const [promoted, setPromoted] = useState<SupplierSearchResult[]>([]);
   const [organic, setOrganic] = useState<SupplierSearchResult[]>([]);
+  const [zonesError, setZonesError] = useState<string | null>(null);
   const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [savedError, setSavedError] = useState<string | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const savingRef = useRef(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [compare, setCompare] = useState<string[]>([]);
+  const [compareMessage, setCompareMessage] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const searchSeq = useRef(0);
 
   useSeo({
     title: "Verified construction material suppliers and prices",
@@ -246,22 +303,41 @@ export default function SupplierDirectory() {
   });
 
   const runSearch = useCallback(async () => {
+    // Only the newest search may fill the page: a slow answer for "cem" used
+    // to land after the answer for "cement" and replace it.
+    const seq = ++searchSeq.current;
     setLoading(true);
     setError(null);
-    const { results, error: searchError } = await searchSuppliers({
-      marketCode,
-      city: city || undefined,
-      category: category || undefined,
-      query: query || undefined,
-      verificationLevel: verification as never,
-      inStockOnly,
-      deliveryOnly,
-    });
-    setPromoted(results.promoted);
-    setOrganic(results.organic);
-    setError(searchError);
+    let outcome: Awaited<ReturnType<typeof searchSuppliers>>;
+    try {
+      outcome = await searchSuppliers({
+        marketCode,
+        city: city.trim() || undefined,
+        category: category || undefined,
+        query: query.trim() || undefined,
+        verificationLevel: verification as never,
+        inStockOnly,
+        deliveryOnly,
+      });
+    } catch (err) {
+      if (seq !== searchSeq.current) return;
+      setPromoted([]);
+      setOrganic([]);
+      setZonesError(null);
+      setError(err instanceof Error ? err.message : String(err));
+      setLoading(false);
+      return;
+    }
+    if (seq !== searchSeq.current) return;
+    setPromoted(outcome.results.promoted);
+    setOrganic(outcome.results.organic);
+    setError(outcome.error);
+    setZonesError(outcome.zonesError ?? null);
     setLoading(false);
+    // reloadKey: Try again re-runs the same search.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
+    reloadKey,
     marketCode,
     city,
     category,
@@ -279,9 +355,9 @@ export default function SupplierDirectory() {
   useEffect(() => {
     const next = new URLSearchParams();
     if (marketCode) next.set("market", marketCode);
-    if (city) next.set("city", city);
+    if (city.trim()) next.set("city", city.trim());
     if (category) next.set("category", category);
-    if (query) next.set("q", query);
+    if (query.trim()) next.set("q", query.trim());
     if (verification !== "any") next.set("verified", verification);
     if (inStockOnly) next.set("stock", "1");
     if (deliveryOnly) next.set("delivery", "1");
@@ -298,39 +374,100 @@ export default function SupplierDirectory() {
   ]);
 
   useEffect(() => {
+    setSaveMessage(null);
     if (!user) {
       setSavedIds([]);
+      setSavedError(null);
       return;
     }
-    fetchSavedSupplierIds(user.id).then(({ ids }) => setSavedIds(ids));
+    let cancelled = false;
+    fetchSavedSupplierIds(user.id)
+      .then(({ ids, error: readError }) => {
+        if (cancelled) return;
+        setSavedIds(ids);
+        setSavedError(readError);
+      })
+      .catch((err) => {
+        if (!cancelled)
+          setSavedError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
+  const nameOf = (supplierId: string) =>
+    [...promoted, ...organic].find((r) => r.supplier.id === supplierId)
+      ?.supplier.company_name ?? "this supplier";
+
   const toggleSave = async (supplierId: string) => {
-    if (!user) return;
+    // Signed out, the bookmark used to do nothing at all.
+    if (!user) {
+      setSaveMessage("signed-out");
+      return;
+    }
+    // One write at a time: a double tap could send save and unsave together.
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSavingId(supplierId);
+    setSaveMessage(null);
     const isSaved = savedIds.includes(supplierId);
+    const name = nameOf(supplierId);
     setSavedIds((prev) =>
       isSaved ? prev.filter((id) => id !== supplierId) : [...prev, supplierId],
     );
-    const { error: saveError } = isSaved
-      ? await unsaveSupplier(user.id, supplierId)
-      : await saveSupplier(user.id, supplierId);
-    if (saveError)
+    let saveError: string | null;
+    try {
+      ({ error: saveError } = isSaved
+        ? await unsaveSupplier(user.id, supplierId)
+        : await saveSupplier(user.id, supplierId));
+    } catch (err) {
+      saveError = err instanceof Error ? err.message : String(err);
+    }
+    if (saveError) {
+      // A refused write used to revert silently.
       setSavedIds((prev) =>
         isSaved
           ? [...prev, supplierId]
           : prev.filter((id) => id !== supplierId),
       );
+      setSaveMessage(
+        isSaved
+          ? `Could not remove ${name} from your saved suppliers. ${saveError}`
+          : `Could not save ${name}. ${saveError}`,
+      );
+    } else {
+      setSaveMessage(
+        isSaved
+          ? `${name} removed from your saved suppliers.`
+          : `${name} saved.`,
+      );
+    }
+    savingRef.current = false;
+    setSavingId(null);
   };
 
   const toggleCompare = (supplierId: string) => {
-    setCompare((prev) =>
-      prev.includes(supplierId)
-        ? prev.filter((id) => id !== supplierId)
-        : [...prev, supplierId].slice(0, 4),
-    );
+    if (compare.includes(supplierId)) {
+      setCompare(compare.filter((id) => id !== supplierId));
+      setCompareMessage(null);
+      return;
+    }
+    // A fifth pick used to be dropped without a word.
+    if (compare.length >= MAX_COMPARE) {
+      setCompareMessage(
+        `You can compare up to ${MAX_COMPARE} suppliers. Remove one before adding ${nameOf(supplierId)}.`,
+      );
+      return;
+    }
+    setCompare([...compare, supplierId]);
+    setCompareMessage(null);
   };
 
   const total = promoted.length + organic.length;
+  const loginHref = `/login?redirect=${encodeURIComponent(
+    `/suppliers${params.toString() ? `?${params.toString()}` : ""}`,
+  )}`;
   const compareHref = useMemo(
     () => `/suppliers/compare?ids=${compare.join(",")}`,
     [compare],
@@ -451,7 +588,7 @@ export default function SupplierDirectory() {
               />
               Delivers
             </label>
-            {compare.length > 0 ? (
+            {compare.length > 1 ? (
               <Link
                 to={compareHref}
                 className="ml-auto inline-flex items-center gap-1 font-medium text-sky-700"
@@ -459,20 +596,76 @@ export default function SupplierDirectory() {
                 Compare {compare.length} selected{" "}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
+            ) : compare.length === 1 ? (
+              <span className="ml-auto text-slate-500">
+                1 selected. Pick at least one more supplier to compare.
+              </span>
             ) : null}
           </div>
+          {compareMessage ? (
+            <p role="alert" className="mt-2 text-xs text-amber-800">
+              {compareMessage}
+            </p>
+          ) : null}
         </DirectoryFilterPanel>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div>
+            {saveMessage === "signed-out" ? (
+              <p
+                role="alert"
+                className="mb-3 rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700"
+              >
+                <Link to={loginHref} className="font-medium text-primary">
+                  Sign in
+                </Link>{" "}
+                to save suppliers.
+              </p>
+            ) : saveMessage ? (
+              <p
+                role="status"
+                className="mb-3 rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700"
+              >
+                {saveMessage}
+              </p>
+            ) : null}
+            {savedError ? (
+              <p
+                role="alert"
+                className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+              >
+                Your saved suppliers could not be loaded, so the bookmarks below
+                may not show them. {savedError}
+              </p>
+            ) : null}
+            {!loading && !error && zonesError ? (
+              <p
+                role="alert"
+                className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+              >
+                Delivery areas could not be loaded, so delivery coverage below
+                is incomplete. {zonesError}
+              </p>
+            ) : null}
             {loading ? (
               <div className="flex items-center gap-2 py-10 text-sm text-slate-500">
                 <Loader2 className="h-4 w-4 animate-spin" /> Searching
                 suppliers…
               </div>
             ) : error ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                The directory could not load right now. {error}
+              <div
+                role="alert"
+                className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+              >
+                <p>The directory could not load right now. {error}</p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-3"
+                  onClick={() => setReloadKey((k) => k + 1)}
+                >
+                  Try again
+                </Button>
               </div>
             ) : total === 0 ? (
               <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">
@@ -517,6 +710,8 @@ export default function SupplierDirectory() {
                           onToggleCompare={() =>
                             toggleCompare(result.supplier.id)
                           }
+                          deliveryUnknown={Boolean(zonesError)}
+                          saving={savingId === result.supplier.id}
                         />
                       ))}
                     </div>
@@ -525,8 +720,12 @@ export default function SupplierDirectory() {
 
                 <section>
                   <div className="mb-2 flex items-center justify-between">
+                    {/* The count is of the list below; featured suppliers
+                        used to be counted in it without being listed. */}
                     <h2 className="text-sm font-semibold text-slate-900">
-                      {total} {total === 1 ? "supplier" : "suppliers"}
+                      {organic.length === 0
+                        ? "No other suppliers match these filters"
+                        : `${organic.length} ${organic.length === 1 ? "supplier" : "suppliers"}`}
                     </h2>
                     <span className="text-xs text-slate-500">
                       Ordered by verification, reviews, responsiveness and price
@@ -544,6 +743,8 @@ export default function SupplierDirectory() {
                         onToggleCompare={() =>
                           toggleCompare(result.supplier.id)
                         }
+                        deliveryUnknown={Boolean(zonesError)}
+                        saving={savingId === result.supplier.id}
                       />
                     ))}
                   </div>
