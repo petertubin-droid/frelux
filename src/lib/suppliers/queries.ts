@@ -71,12 +71,21 @@ function levelsAtOrAbove(level: string): string[] {
   return index < 0 ? [level] : order.slice(index);
 }
 
+/** Profiles read per request while scanning a market. */
+const PROFILE_PAGE = 1000;
+/** Upper bound on profiles one search scans before asking for narrower filters. */
+export const MAX_PROFILES_SCANNED = 10000;
+/** Supplier ids per listing/zone request. */
+const ID_BATCH = 150;
+
 export async function searchSuppliers(filters: SupplierSearchFilters): Promise<{
   results: SplitResults;
   total: number;
   error: string | null;
   /** The delivery-zone read failed: coverage on the cards is incomplete. */
   zonesError?: string | null;
+  /** More suppliers matched than one search scans; narrow the filters. */
+  profilesTruncated?: boolean;
 }> {
   const limit = filters.limit ?? 60;
   const empty = { promoted: [], organic: [] };
@@ -107,84 +116,111 @@ export async function searchSuppliers(filters: SupplierSearchFilters): Promise<{
     ];
   }
 
-  let supplierQuery = supabase
-    .from("supplier_profiles")
-    .select("*")
-    .eq("is_active", true)
-    .order("company_name")
-    .limit(200);
+  // Profiles are read page by page. The search used to stop at the first 200
+  // active profiles (A-Z), so a product or name search in a large market never
+  // looked at suppliers further down the alphabet.
+  const buildProfileQuery = () => {
+    let supplierQuery = supabase
+      .from("supplier_profiles")
+      .select("*")
+      .eq("is_active", true);
+    if (filters.marketCode)
+      supplierQuery = supplierQuery.eq("market_code", filters.marketCode);
+    if (place) {
+      const clauses = [
+        `city.ilike.${orLikeValue(place, false)}`,
+        `neighbourhood.ilike.${orLikeValue(place, true)}`,
+      ];
+      if (deliveringIds.length > 0)
+        clauses.push(`id.in.(${deliveringIds.join(",")})`);
+      supplierQuery = supplierQuery.or(clauses.join(","));
+    }
+    if (filters.neighbourhood?.trim())
+      supplierQuery = supplierQuery.ilike(
+        "neighbourhood",
+        `%${filters.neighbourhood.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`,
+      );
+    if (filters.verificationLevel && filters.verificationLevel !== "any") {
+      // The filter reads "... or higher"; an exact match used to hide every
+      // platform-verified supplier from "Address checked or higher".
+      supplierQuery = supplierQuery.in(
+        "verification_level",
+        levelsAtOrAbove(filters.verificationLevel),
+      );
+    }
+    if (filters.category)
+      supplierQuery = supplierQuery.contains("product_categories", [
+        filters.category,
+      ]);
+    return supplierQuery.order("company_name").order("id");
+  };
 
-  if (filters.marketCode)
-    supplierQuery = supplierQuery.eq("market_code", filters.marketCode);
-  if (place) {
-    const clauses = [
-      `city.ilike.${orLikeValue(place, false)}`,
-      `neighbourhood.ilike.${orLikeValue(place, true)}`,
-    ];
-    if (deliveringIds.length > 0)
-      clauses.push(`id.in.(${deliveringIds.join(",")})`);
-    supplierQuery = supplierQuery.or(clauses.join(","));
-  }
-  if (filters.neighbourhood?.trim())
-    supplierQuery = supplierQuery.ilike(
-      "neighbourhood",
-      `%${filters.neighbourhood.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`,
+  const profileRows: SupplierProfile[] = [];
+  let profilesTruncated = false;
+  for (let from = 0; ; from += PROFILE_PAGE) {
+    const { data, error: profileError } = await buildProfileQuery().range(
+      from,
+      from + PROFILE_PAGE - 1,
     );
-  if (filters.verificationLevel && filters.verificationLevel !== "any") {
-    // The filter reads "... or higher"; an exact match used to hide every
-    // platform-verified supplier from "Address checked or higher".
-    supplierQuery = supplierQuery.in(
-      "verification_level",
-      levelsAtOrAbove(filters.verificationLevel),
-    );
+    if (profileError)
+      return {
+        results: empty,
+        total: 0,
+        error: profileError.message,
+      };
+    const page = (data ?? []) as SupplierProfile[];
+    profileRows.push(...page);
+    if (page.length < PROFILE_PAGE) break;
+    if (profileRows.length >= MAX_PROFILES_SCANNED) {
+      profilesTruncated = true;
+      break;
+    }
   }
-  if (filters.category)
-    supplierQuery = supplierQuery.contains("product_categories", [
-      filters.category,
-    ]);
 
-  const { data: profileRows, error: profileError } = await supplierQuery;
-  if (profileError)
-    return {
-      results: empty,
-      total: 0,
-      error: profileError.message,
-    };
-
-  const profiles = (profileRows ?? []) as SupplierProfile[];
+  const profiles = profileRows;
   if (profiles.length === 0)
     return { results: { promoted: [], organic: [] }, total: 0, error: null };
 
   const ids = profiles.map((p) => p.id);
 
-  let listingQuery = supabase
-    .from("supplier_inventory_items")
-    .select(LISTING_COLUMNS)
-    .in("supplier_id", ids)
-    .eq("is_active", true)
-    .eq("listing_status", "active")
-    .order("price_updated_at", { ascending: false })
-    .limit(2000);
-  if (filters.marketCode)
-    listingQuery = listingQuery.eq("market_code", filters.marketCode);
-  if (filters.category)
-    listingQuery = listingQuery.eq("material_category", filters.category);
-  if (filters.inStockOnly) listingQuery = listingQuery.eq("in_stock", true);
-  if (filters.deliveryOnly)
-    listingQuery = listingQuery.eq("delivery_available", true);
-
-  const [
-    { data: listingRows, error: listingError },
-    { data: zoneRows, error: zoneError },
-  ] = await Promise.all([
-    listingQuery,
+  // Listings and zones are read for the scanned suppliers in id batches, so a
+  // long supplier list never overflows the request URL.
+  const listingBatch = (batch: string[]) => {
+    let listingQuery = supabase
+      .from("supplier_inventory_items")
+      .select(LISTING_COLUMNS)
+      .in("supplier_id", batch)
+      .eq("is_active", true)
+      .eq("listing_status", "active")
+      .order("price_updated_at", { ascending: false })
+      .limit(2000);
+    if (filters.marketCode)
+      listingQuery = listingQuery.eq("market_code", filters.marketCode);
+    if (filters.category)
+      listingQuery = listingQuery.eq("material_category", filters.category);
+    if (filters.inStockOnly) listingQuery = listingQuery.eq("in_stock", true);
+    if (filters.deliveryOnly)
+      listingQuery = listingQuery.eq("delivery_available", true);
+    return listingQuery;
+  };
+  const zoneBatch = (batch: string[]) =>
     supabase
       .from("supplier_delivery_zones")
       .select("*")
-      .in("supplier_id", ids)
+      .in("supplier_id", batch)
       .eq("is_active", true)
-      .limit(1000),
+      .limit(1000);
+
+  const batches: string[][] = [];
+  for (let i = 0; i < ids.length; i += ID_BATCH)
+    batches.push(ids.slice(i, i + ID_BATCH));
+  const [listingReads, zoneReads] = await Promise.all([
+    Promise.all(batches.map(listingBatch)),
+    Promise.all(batches.map(zoneBatch)),
   ]);
+  const listingError =
+    listingReads.find((r) => r.error)?.error ?? null;
+  const zoneError = zoneReads.find((r) => r.error)?.error ?? null;
 
   if (listingError)
     return {
@@ -193,8 +229,12 @@ export async function searchSuppliers(filters: SupplierSearchFilters): Promise<{
       error: listingError.message,
     };
 
-  const listings = (listingRows ?? []) as SupplierListing[];
-  const zones = (zoneRows ?? []) as SupplierDeliveryZone[];
+  const listings = listingReads.flatMap(
+    (r) => (r.data ?? []) as SupplierListing[],
+  );
+  const zones = zoneError
+    ? []
+    : zoneReads.flatMap((r) => (r.data ?? []) as SupplierDeliveryZone[]);
   const needle = filters.query?.trim().toLowerCase() ?? "";
 
   const results: SupplierSearchResult[] = [];
@@ -264,6 +304,7 @@ export async function searchSuppliers(filters: SupplierSearchFilters): Promise<{
     total: trimmed.promoted.length + trimmed.organic.length,
     error: null,
     zonesError: zoneError?.message ?? null,
+    profilesTruncated,
   };
 }
 

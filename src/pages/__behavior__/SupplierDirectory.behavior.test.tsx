@@ -32,6 +32,22 @@ vi.mock("@/lib/international/market-context", () => ({
   useMarket: () => ({ marketCode: visitor.code }),
 }));
 
+// The real i18n layer reads a dictionary for the active language; this stands
+// in for it so a test can switch the page to French.
+const lang = vi.hoisted(() => ({ dict: {} as Record<string, string> }));
+vi.mock("@/lib/i18n", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/i18n")>();
+  return {
+    ...actual,
+    useLanguage: () => ({
+      language: "en",
+      setLanguage: () => {},
+      loadedLanguage: "en",
+      t: (key: string) => lang.dict[key] ?? key,
+    }),
+  };
+});
+
 type Row = Record<string, unknown>;
 const db = vi.hoisted(() => ({
   tables: {} as Record<string, Row[]>,
@@ -42,6 +58,7 @@ const db = vi.hoisted(() => ({
   /** Per-call delay (ms) for supplier_profiles reads, consumed in order. */
   profileDelays: [] as number[],
   hold: null as null | Promise<void>,
+  profileReads: 0,
 }));
 
 /** SQL LIKE (case-insensitive) with backslash escapes. */
@@ -113,6 +130,9 @@ vi.mock("@/lib/supabase", () => {
     q.select = () => q;
     q.order = () => q;
     q.limit = () => q;
+    let range: [number, number] | null = null;
+    q.range = (from: number, to: number) => ((range = [from, to]), q);
+    db.profileReads += table === "supplier_profiles" ? 1 : 0;
     q.eq = (c: string, v: unknown) => {
       eqs.push([c, v]);
       filters.push((r) => r[c] === v);
@@ -159,7 +179,10 @@ vi.mock("@/lib/supabase", () => {
       const found = (db.tables[table] ?? []).filter((r) =>
         filters.every((f) => f(r)),
       );
-      return { data: found, error: null };
+      return {
+        data: range ? found.slice(range[0], range[1] + 1) : found,
+        error: null,
+      };
     };
     q.then = (ok: (r: unknown) => unknown, fail?: (e: unknown) => unknown) =>
       resolve().then(ok, fail);
@@ -278,6 +301,8 @@ beforeEach(() => {
   db.inserts = [];
   db.deletes = [];
   db.profileDelays = [];
+  db.profileReads = 0;
+  lang.dict = {};
   lastSearch = "";
 });
 
@@ -595,5 +620,113 @@ describe("Supplier directory — site-wide batch S19", () => {
     ).toHaveAttribute("href", "/suppliers/profile?supplier=o");
     expect(screen.getByText(/1 listed product$/)).toBeInTheDocument();
     expect(screen.queryByText(/1 listed products/)).not.toBeInTheDocument();
+  });
+});
+
+describe("Supplier directory — what S19 left unchanged", () => {
+  it("in another language the directory text, counts and button names are translated", async () => {
+    lang.dict = {
+      "Construction material suppliers": "Fournisseurs de matériaux de construction",
+      "Search suppliers": "Rechercher des fournisseurs",
+      "{count} suppliers": "{count} fournisseurs",
+      "Save {name}": "Enregistrer {name}",
+      "Add {name} to comparison": "Ajouter {name} à la comparaison",
+      "Pickup only": "Retrait uniquement",
+      "What the badges mean": "Signification des badges",
+      "{count} listed product": "{count} produit publié",
+      "From {price} · prices in {currency}": "À partir de {price} · prix en {currency}",
+    };
+    db.tables.supplier_profiles = [
+      supplier("a", "Eko Cement Depot"),
+      supplier("b", "Ikeja Blocks"),
+    ];
+    db.tables.supplier_inventory_items = [listing("a")];
+    renderAt();
+    await settle();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      /Fournisseurs\s*de\s*matériaux\s*de\s*construction/,
+    );
+    expect(screen.getByText("2 fournisseurs")).toBeInTheDocument();
+    expect(screen.getByText("Signification des badges")).toBeInTheDocument();
+    expect(screen.getAllByText("Retrait uniquement").length).toBe(2);
+    expect(screen.getByText(/1 produit publié/)).toBeInTheDocument();
+    expect(screen.getByText(/À partir de .* · prix en NGN/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Enregistrer Eko Cement Depot" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Ajouter Ikeja Blocks à la comparaison",
+      }),
+    ).toBeInTheDocument();
+    // No English left where a translation exists.
+    expect(screen.queryByText("2 suppliers")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pickup only")).not.toBeInTheDocument();
+  });
+
+  it("a search reaches suppliers beyond the first 200 profiles", async () => {
+    db.tables.supplier_profiles = Array.from({ length: 1205 }, (_, i) =>
+      supplier(`s${i}`, `Supplier ${String(i).padStart(4, "0")}`, {
+        public_slug: `s${i}`,
+      }),
+    );
+    db.tables.supplier_profiles.push(
+      supplier("zulu", "Zulu Roofing Works", { product_categories: ["roofing"] }),
+    );
+    db.tables.supplier_inventory_items = [
+      listing("zulu", {
+        product_name: "Stone-coated roofing sheet",
+        material_category: "roofing",
+      }),
+    ];
+    renderAt("/suppliers?q=stone-coated");
+    await settle();
+    expect(listedNames()).toEqual(["Zulu Roofing Works"]);
+    // Two pages of 1,000 were read, not one capped read.
+    expect(db.profileReads).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/looked at the first/)).not.toBeInTheDocument();
+  });
+
+  it("when a market has more suppliers than one search scans, the page says so", async () => {
+    db.tables.supplier_profiles = Array.from({ length: 10001 }, (_, i) =>
+      supplier(`s${i}`, `Supplier ${i}`),
+    );
+    renderAt("/suppliers?q=nothing-matches-this");
+    await settle();
+    expect(
+      screen.getByText(
+        /More than 10,000 suppliers trade in this market, so this search looked at the first 10,000/,
+      ),
+    ).toBeInTheDocument();
+  }, 20000);
+
+  it("changing market clears the comparison picks and says why", async () => {
+    db.tables.supplier_profiles = [
+      supplier("a", "Supplier A"),
+      supplier("b", "Supplier B"),
+      supplier("g", "Accra Supplier", { market_code: "GH", city: "Accra" }),
+    ];
+    renderAt();
+    await settle();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add Supplier A to comparison" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add Supplier B to comparison" }),
+    );
+    expect(
+      screen.getByRole("link", { name: /Compare 2 selected/ }),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Market" }), {
+      target: { value: "GH" },
+    });
+    await settle();
+    expect(listedNames()).toEqual(["Accra Supplier"]);
+    expect(
+      screen.queryByRole("link", { name: /Compare/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Comparison cleared because the market changed/),
+    ).toBeInTheDocument();
   });
 });
