@@ -103,7 +103,14 @@ export default function MarketplaceHero({
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-400 px-5 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 transition-colors hover:bg-emerald-300"
               >
                 <Plus aria-hidden="true" className="h-4 w-4" />
-                {t("List goods or a shop")}
+                {t("Sell materials")}
+              </Link>
+              <Link
+                to="/marketplace/products/post/?kind=shop"
+                className="inline-flex items-center gap-2 rounded-xl border border-emerald-300/60 bg-emerald-400/10 px-5 py-3 text-sm font-semibold text-emerald-100 transition-colors hover:bg-emerald-400/20"
+              >
+                <Store aria-hidden="true" className="h-4 w-4" />
+                {t("Add your shop")}
               </Link>
               <Link
                 to="/marketplace/post/"

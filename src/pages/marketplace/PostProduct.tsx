@@ -53,7 +53,7 @@ export default function PostProduct() {
     canonicalPath: "/marketplace/products/post",
   });
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -131,7 +131,11 @@ export default function PostProduct() {
     }
     setError("");
     if (!title.trim()) {
-      setError("Please enter a product title");
+      setError(
+        listingKind === "shop"
+          ? "Please enter the shop's listing headline"
+          : "Please enter a product title",
+      );
       return;
     }
     // A price is what the buyer pays: zero, a negative and a non-number are all
@@ -164,7 +168,9 @@ export default function PostProduct() {
       setError("Please enter the shop name");
       return;
     }
-    if (images.length === 0) {
+    // A material is bought from its photograph. A shop is found by its name,
+    // hours and address, so a storefront photograph is welcome but optional.
+    if (listingKind === "material" && images.length === 0) {
       setError("Please upload at least one product image");
       return;
     }
@@ -207,7 +213,12 @@ export default function PostProduct() {
       });
       navigate(`/marketplace/products/${product.id}/`);
     } catch (e) {
-      setError(getSafeError(e, "Failed to post product"));
+      setError(
+        getSafeError(
+          e,
+          listingKind === "shop" ? "Failed to publish shop" : "Failed to post product",
+        ),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -266,7 +277,16 @@ export default function PostProduct() {
                   type="button"
                   role="radio"
                   aria-checked={listingKind === option.kind}
-                  onClick={() => setListingKind(option.kind)}
+                  onClick={() => {
+                    setListingKind(option.kind);
+                    setError("");
+                    // Keep the choice in the address, so a refresh or a shared
+                    // link opens the same form.
+                    const next = new URLSearchParams(searchParams);
+                    if (option.kind === "shop") next.set("kind", "shop");
+                    else next.delete("kind");
+                    setSearchParams(next, { replace: true });
+                  }}
                   className={`rounded-lg border p-3 text-left transition-colors ${
                     listingKind === option.kind
                       ? "border-primary bg-primary/5"
@@ -291,7 +311,7 @@ export default function PostProduct() {
           <div>
             <label className="text-sm font-medium text-card-foreground dark:text-muted-foreground/60">
               {listingKind === "shop"
-                ? tr("What customers will see first *")
+                ? tr("Shop listing headline *")
                 : tr("Product Title *")}
             </label>
             <input
@@ -331,6 +351,7 @@ export default function PostProduct() {
                 ))}
               </select>
             </div>
+{listingKind === "material" && (
             <div>
               <label className="text-sm font-medium text-card-foreground dark:text-muted-foreground/60">
                 {tr("Brand")}
@@ -343,6 +364,7 @@ export default function PostProduct() {
                 className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
               />
             </div>
+            )}
           </div>
 
           {/* Description */}
@@ -354,9 +376,15 @@ export default function PostProduct() {
               aria-label={tr("Description")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder={tr(
-                "Describe the product, condition, specifications, what's included...",
-              )}
+              placeholder={
+                listingKind === "shop"
+                  ? tr(
+                      "What the shop sells, brands stocked, services such as delivery or cutting...",
+                    )
+                  : tr(
+                      "Describe the product, condition, specifications, what's included...",
+                    )
+              }
               rows={4}
               className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
             />
@@ -436,6 +464,7 @@ export default function PostProduct() {
 
           {/* Price + Condition */}
           <div
+            hidden={listingKind === "shop"}
             className={
               listingKind === "shop"
                 ? "hidden"
@@ -447,7 +476,7 @@ export default function PostProduct() {
                 Price ({priceSymbol}) *
               </label>
               <input
-                aria-label="Price () *"
+                aria-label={`Price (${priceSymbol}) *`}
                 type="number"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
@@ -491,6 +520,7 @@ export default function PostProduct() {
 
           {/* Quantity + Unit + Negotiable */}
           <div
+            hidden={listingKind === "shop"}
             className={
               listingKind === "shop"
                 ? "hidden"
@@ -542,7 +572,19 @@ export default function PostProduct() {
             value={images}
             onChange={setImages}
             max={8}
-            required
+            required={listingKind === "material"}
+            label={
+              listingKind === "shop"
+                ? tr("Storefront photographs")
+                : undefined
+            }
+            hint={
+              listingKind === "shop"
+                ? tr(
+                    "Optional. A photo of the shopfront or shelves helps customers recognise it.",
+                  )
+                : undefined
+            }
             folder={listingKind === "shop" ? "shops" : "materials"}
           />
 

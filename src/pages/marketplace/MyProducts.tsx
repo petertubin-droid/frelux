@@ -183,12 +183,20 @@ export default function MyProducts() {
         title={t("My Products")}
         subtitle={t("Manage your product listings on the marketplace.")}
         actions={
-          <Link
-            to="/marketplace/products/post/"
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-          >
-            <Plus aria-hidden="true" className="h-4 w-4" /> {t("Sell Product")}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/marketplace/products/post/"
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+            >
+              <Plus aria-hidden="true" className="h-4 w-4" /> {t("Sell Product")}
+            </Link>
+            <Link
+              to="/marketplace/products/post/?kind=shop"
+              className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted dark:border-white/10 dark:text-primary-foreground"
+            >
+              <Plus aria-hidden="true" className="h-4 w-4" /> {t("Add a shop")}
+            </Link>
+          </div>
         }
       />
 

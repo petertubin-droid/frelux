@@ -86,12 +86,20 @@ export default function MarketplaceLayout() {
                 <LayoutDashboard className="h-4 w-4" /> {t("Dashboard")}
               </Link>
               <Link
-                to="/marketplace/products/post/"
+                to={
+                  kind === "shop"
+                    ? "/marketplace/products/post/?kind=shop"
+                    : "/marketplace/products/post/"
+                }
                 className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
               >
                 <Plus aria-hidden="true" className="h-4 w-4" />
                 <span className="hidden sm:inline">
-                  {t("List goods or a shop")}
+                  {kind === "shop"
+                    ? t("Add your shop")
+                    : kind === "material"
+                      ? t("Sell materials")
+                      : t("List goods or a shop")}
                 </span>
                 <span className="sm:hidden">{t("List")}</span>
               </Link>

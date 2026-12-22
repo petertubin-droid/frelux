@@ -986,13 +986,28 @@ function ProductsTab(props: {
             tools, or list a product for sale.
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <Link
-              to="/marketplace/products/post/"
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-            >
-              <Plus aria-hidden="true" className="h-4 w-4" />{" "}
-              {tx("Sell a Product")}
-            </Link>
+            {props.kind !== "shop" && (
+              <Link
+                to="/marketplace/products/post/"
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+              >
+                <Plus aria-hidden="true" className="h-4 w-4" />{" "}
+                {tx("Sell a Product")}
+              </Link>
+            )}
+            {props.kind !== "material" && (
+              <Link
+                to="/marketplace/products/post/?kind=shop"
+                className={
+                  props.kind === "shop"
+                    ? "inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+                    : "inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground dark:border-white/10 dark:text-primary-foreground"
+                }
+              >
+                <Store aria-hidden="true" className="h-4 w-4" />{" "}
+                {tx("Add your shop")}
+              </Link>
+            )}
             <Link
               to="/learn/"
               className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground dark:border-white/10 dark:text-primary-foreground"
