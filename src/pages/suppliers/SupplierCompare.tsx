@@ -35,16 +35,53 @@ interface Row {
   >;
 }
 
+/** A whole quantity of 1 or more, or null. */
+function parseQuantity(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return Number.isSafeInteger(value) && value >= 1 ? value : null;
+}
+
+function landedUnknownReason(listing: SupplierListing): string {
+  const fee = listing.delivery_fee_currency?.trim().toUpperCase();
+  const price = listing.currency?.trim().toUpperCase();
+  if (
+    listing.delivery_available !== false &&
+    listing.delivery_fee !== null &&
+    listing.delivery_fee !== undefined &&
+    fee &&
+    price &&
+    fee !== price
+  )
+    return `delivery charged in ${fee}: landed price unknown`;
+  return "delivery quoted: landed price unknown";
+}
+
 export default function SupplierCompare() {
   const [params, setParams] = useSearchParams();
-  const ids = (params.get("ids") ?? "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-  const [quantity, setQuantity] = useState(Number(params.get("qty") ?? 1) || 1);
+  // The same supplier twice in the link would list every offer twice and
+  // let one supplier be "lowest" against itself.
+  const ids = [
+    ...new Set(
+      (params.get("ids") ?? "")
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean),
+    ),
+  ];
+  const [quantity, setQuantity] = useState(
+    () => parseQuantity(params.get("qty") ?? "1") ?? 1,
+  );
+  const [quantityText, setQuantityText] = useState(String(quantity));
+  const quantityError =
+    parseQuantity(quantityText) === null
+      ? "Enter a whole number of 1 or more."
+      : null;
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useSeo({
     title: "Compare material suppliers, specifications and landed prices",
@@ -57,7 +94,19 @@ export default function SupplierCompare() {
     let cancelled = false;
     const run = async () => {
       setLoading(true);
-      const results = await Promise.all(ids.map((id) => fetchSupplierById(id)));
+      let results: Awaited<ReturnType<typeof fetchSupplierById>>[];
+      try {
+        results = await Promise.all(ids.map((id) => fetchSupplierById(id)));
+      } catch {
+        // A network failure must not leave "Building the comparison…" up.
+        if (cancelled) return;
+        setRows([]);
+        setError(
+          "The comparison could not be loaded. Check your connection and try again.",
+        );
+        setLoading(false);
+        return;
+      }
       if (cancelled) return;
       const collected: Row[] = [];
       for (const result of results) {
@@ -77,16 +126,25 @@ export default function SupplierCompare() {
         }
       }
       setRows(collected);
-      setError(
-        results.some((r) => r.error)
-          ? "Some suppliers could not be loaded."
+      const failed = results.filter((r) => r.error).length;
+      const missing = results.filter((r) => !r.error && !r.supplier).length;
+      const problems = [
+        failed > 0
+          ? failed === results.length
+            ? "The suppliers could not be loaded. Try again."
+            : `${failed} of ${results.length} suppliers could not be loaded, so their offers are missing.`
           : null,
-      );
+        missing > 0
+          ? `${missing} of ${results.length} suppliers in this link no longer exist.`
+          : null,
+      ].filter(Boolean);
+      setError(problems.length > 0 ? problems.join(" ") : null);
       setLoading(false);
     };
     if (ids.length > 0) void run();
     else {
       setRows([]);
+      setError(null);
       setLoading(false);
     }
     // Stop a slow reply from overwriting the page after it has moved on.
@@ -94,15 +152,19 @@ export default function SupplierCompare() {
       cancelled = true;
     };
     // ids is derived from the query string; join keeps the dependency stable.
-  }, [ids.join(",")]);
+  }, [ids.join(","), reloadKey]);
 
   const groups = useMemo(
     () => buildComparison(rows, quantity),
     [rows, quantity],
   );
 
-  const setQty = (value: number) => {
-    const next = Math.max(1, value || 1);
+  // The box keeps what is typed, so it can be cleared to type a new figure;
+  // the comparison only moves to a valid whole quantity.
+  const setQty = (text: string) => {
+    setQuantityText(text);
+    const next = parseQuantity(text);
+    if (next === null) return;
     setQuantity(next);
     const updated = new URLSearchParams(params);
     updated.set("qty", String(next));
@@ -124,16 +186,33 @@ export default function SupplierCompare() {
         title="Compare suppliers"
         subtitle="Landed price includes each supplier's delivery charge spread over the quantity you enter."
         actions={
-          <label className="text-sm">
-            <span className="mr-2 text-muted-foreground">Quantity</span>
-            <Input
-              type="number"
-              min={1}
-              value={quantity}
-              onChange={(e) => setQty(Number(e.target.value))}
-              className="inline-block w-28"
-            />
-          </label>
+          <div className="text-sm">
+            <label>
+              <span className="mr-2 text-muted-foreground">Quantity</span>
+              <Input
+                type="number"
+                min={1}
+                step={1}
+                inputMode="numeric"
+                value={quantityText}
+                onChange={(e) => setQty(e.target.value)}
+                aria-invalid={quantityError ? true : undefined}
+                aria-describedby={
+                  quantityError ? "compare-qty-error" : undefined
+                }
+                className="inline-block w-28"
+              />
+            </label>
+            {quantityError ? (
+              <p
+                id="compare-qty-error"
+                role="alert"
+                className="mt-1 text-xs text-red-700"
+              >
+                {quantityError} Prices below are for {quantity}.
+              </p>
+            ) : null}
+          </div>
         }
       />
 
@@ -152,15 +231,42 @@ export default function SupplierCompare() {
             </Link>
           </div>
         ) : groups.length === 0 ? (
-          <div className="mt-6 rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">
-            These suppliers have no published products to compare yet. {error}
-          </div>
+          error ? (
+            <div
+              role="alert"
+              className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900"
+            >
+              {error}
+              <Button
+                size="sm"
+                variant="outline"
+                className="mt-3 block"
+                onClick={() => setReloadKey((k) => k + 1)}
+              >
+                Try again
+              </Button>
+            </div>
+          ) : (
+            <div className="mt-6 rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">
+              These suppliers have no published products to compare yet.
+            </div>
+          )
         ) : (
           <div className="mt-6 space-y-6">
             {error ? (
-              <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                {error}
-              </p>
+              <div
+                role="alert"
+                className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+              >
+                <span>{error}</span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setReloadKey((k) => k + 1)}
+                >
+                  Try again
+                </Button>
+              </div>
             ) : null}
             {groups.map((group) => (
               <section
@@ -196,6 +302,9 @@ export default function SupplierCompare() {
                             .join(" · ") || "Specification not stated"}
                         </span>
                         <span className="ml-2">unit: {spec.unit}</span>
+                        <span className="ml-2">
+                          prices in {spec.listings[0]?.listing.currency}
+                        </span>
                       </div>
                       <ul>
                         {spec.listings.map((entry) => {
@@ -203,7 +312,7 @@ export default function SupplierCompare() {
                             entry.supplier.verification_level,
                           );
                           const cheapest =
-                            spec.cheapestSupplierId === entry.supplier.id;
+                            spec.cheapestListingId === entry.listing.id;
                           return (
                             <li
                               key={entry.listing.id}
@@ -260,7 +369,7 @@ export default function SupplierCompare() {
                                 <p className="text-xs text-slate-500">
                                   {entry.landedUnitPrice !== null
                                     ? `landed ${formatByCode(entry.landedUnitPrice, entry.listing.currency)}/unit`
-                                    : "delivery quoted: landed price unknown"}
+                                    : landedUnknownReason(entry.listing)}
                                 </p>
                               </div>
                             </li>
@@ -276,8 +385,9 @@ export default function SupplierCompare() {
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               Prices are supplier-declared. Where delivery is quoted per order,
               the landed price stays unknown rather than assumed, and offers
-              with a different brand, specification or unit are never ranked
-              against each other.
+              with a different brand, specification, unit or currency are never
+              ranked against each other. Out-of-stock offers are never marked
+              lowest.
             </p>
           </div>
         )}

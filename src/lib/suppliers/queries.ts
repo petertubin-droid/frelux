@@ -204,28 +204,33 @@ export async function fetchSupplierById(id: string): Promise<{
   zones: SupplierDeliveryZone[];
   error: string | null;
 }> {
-  const [{ data: supplier, error }, { data: listings }, { data: zones }] =
-    await Promise.all([
-      supabase.from("supplier_profiles").select("*").eq("id", id).maybeSingle(),
-      supabase
-        .from("supplier_inventory_items")
-        .select(LISTING_COLUMNS)
-        .eq("supplier_id", id)
-        .eq("is_active", true)
-        .eq("listing_status", "active")
-        .order("material_category")
-        .limit(500),
-      supabase
-        .from("supplier_delivery_zones")
-        .select("*")
-        .eq("supplier_id", id)
-        .eq("is_active", true),
-    ]);
+  const [
+    { data: supplier, error },
+    { data: listings, error: listingsError },
+    { data: zones, error: zonesError },
+  ] = await Promise.all([
+    supabase.from("supplier_profiles").select("*").eq("id", id).maybeSingle(),
+    supabase
+      .from("supplier_inventory_items")
+      .select(LISTING_COLUMNS)
+      .eq("supplier_id", id)
+      .eq("is_active", true)
+      .eq("listing_status", "active")
+      .order("material_category")
+      .limit(500),
+    supabase
+      .from("supplier_delivery_zones")
+      .select("*")
+      .eq("supplier_id", id)
+      .eq("is_active", true),
+  ]);
   return {
     supplier: (supplier as SupplierProfile | null) ?? null,
     listings: (listings ?? []) as SupplierListing[],
     zones: (zones ?? []) as SupplierDeliveryZone[],
-    error: error?.message ?? null,
+    // A failed listings or zones read must not look like "no products".
+    error:
+      error?.message ?? listingsError?.message ?? zonesError?.message ?? null,
   };
 }
 

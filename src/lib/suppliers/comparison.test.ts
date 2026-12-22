@@ -260,3 +260,57 @@ describe("quotation comparison notes", () => {
     expect(notes.join(" ")).toMatch(/validity date/i);
   });
 });
+
+describe("comparison across currencies (site-wide batch S12)", () => {
+  it("puts the currency in the signature", () => {
+    expect(listingSignature(listing())).not.toBe(
+      listingSignature(listing({ currency: "GHS" })),
+    );
+  });
+
+  it("does not add a delivery fee charged in another currency", () => {
+    expect(
+      landedUnitPrice(
+        {
+          unit_price: 9000,
+          delivery_available: true,
+          delivery_fee: 15,
+          currency: "NGN",
+          delivery_fee_currency: "USD",
+        },
+        10,
+      ),
+    ).toEqual({ value: null, deliveryKnown: false });
+  });
+
+  it("marks one listing lowest, never an out-of-stock one", () => {
+    const [group] = buildComparison(
+      [
+        {
+          listing: listing({ id: "a1", unit_price: 9000, delivery_fee: 0 }),
+          supplier: supplier("a", "A"),
+        },
+        {
+          listing: listing({ id: "a2", unit_price: 9100, delivery_fee: 0 }),
+          supplier: supplier("a", "A"),
+        },
+        {
+          listing: listing({ id: "b1", unit_price: 9500, delivery_fee: 0 }),
+          supplier: supplier("b", "B"),
+        },
+        {
+          listing: listing({
+            id: "c1",
+            unit_price: 8000,
+            delivery_fee: 0,
+            in_stock: false,
+          }),
+          supplier: supplier("c", "C"),
+        },
+      ],
+      1,
+    );
+    expect(group.specGroups[0].cheapestListingId).toBe("a1");
+    expect(group.specGroups[0].cheapestSupplierId).toBe("a");
+  });
+});

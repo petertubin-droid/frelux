@@ -45,6 +45,8 @@ export interface ComparisonSpecGroup {
   unit: string;
   listings: ComparableListing[];
   cheapestSupplierId: string | null;
+  /** The one listing marked lowest; a supplier can list the same product twice. */
+  cheapestListingId: string | null;
   /** True only when every member is the same spec and unit. */
   comparable: boolean;
 }
@@ -57,12 +59,16 @@ export function listingSignature(
   listing: Pick<
     SupplierListing,
     "material_slug" | "brand" | "brand_name" | "specification" | "unit"
-  >,
+  > &
+    Partial<Pick<SupplierListing, "currency">>,
 ): string {
   const brand = clean(listing.brand ?? listing.brand_name);
   const spec = clean(listing.specification);
   const unit = clean(listing.unit);
-  return `${brand}|${spec}|${unit}`;
+  // A price in cedis is not cheaper than one in naira because the number is
+  // smaller: offers in different currencies are never ranked together.
+  const currency = clean(listing.currency).toUpperCase();
+  return `${brand}|${spec}|${unit}|${currency}`;
 }
 
 export function daysSinceUpdate(iso: string | null | undefined): number | null {
@@ -81,7 +87,8 @@ export function landedUnitPrice(
   listing: Pick<
     SupplierListing,
     "unit_price" | "delivery_available" | "delivery_fee"
-  >,
+  > &
+    Partial<Pick<SupplierListing, "currency" | "delivery_fee_currency">>,
   quantity: number,
 ): { value: number | null; deliveryKnown: boolean } {
   const unitPrice = Number(listing.unit_price);
@@ -95,8 +102,17 @@ export function landedUnitPrice(
     // Delivery available but the fee is quoted per order: landed cost unknown.
     return { value: null, deliveryKnown: false };
   }
+  const fee = Number(listing.delivery_fee);
+  if (!Number.isFinite(fee) || fee < 0)
+    return { value: null, deliveryKnown: false };
+  const feeCurrency = clean(listing.delivery_fee_currency).toUpperCase();
+  const priceCurrency = clean(listing.currency).toUpperCase();
+  if (feeCurrency && priceCurrency && feeCurrency !== priceCurrency) {
+    // A delivery fee in another currency cannot be added without a rate.
+    return { value: null, deliveryKnown: false };
+  }
   return {
-    value: unitPrice + Number(listing.delivery_fee) / quantity,
+    value: unitPrice + fee / quantity,
     deliveryKnown: true,
   };
 }
@@ -154,7 +170,11 @@ export function buildComparison(
     const specGroups: ComparisonSpecGroup[] = [...bySignature.entries()].map(
       ([signature, entries]) => {
         const first = entries[0].listing;
-        const priced = entries.filter((e) => e.landedUnitPrice !== null);
+        // Only an offer the buyer can take now can be "lowest": an
+        // out-of-stock price is shown but never wins.
+        const priced = entries.filter(
+          (e) => e.landedUnitPrice !== null && e.listing.in_stock !== false,
+        );
         const cheapest =
           priced.length > 0
             ? priced.reduce((best, cur) =>
@@ -172,7 +192,13 @@ export function buildComparison(
               (b.landedUnitPrice ?? Number.POSITIVE_INFINITY),
           ),
           cheapestSupplierId:
-            priced.length > 1 && cheapest ? cheapest.supplier.id : null,
+            new Set(priced.map((e) => e.supplier.id)).size > 1 && cheapest
+              ? cheapest.supplier.id
+              : null,
+          cheapestListingId:
+            new Set(priced.map((e) => e.supplier.id)).size > 1 && cheapest
+              ? cheapest.listing.id
+              : null,
           comparable: true,
         };
       },
