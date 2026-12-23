@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
+import { LISTING_DRAFT_KEY } from "@/lib/marketplace/listing-draft";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { PAUSED_ACCOUNT_MESSAGE } from "@/lib/trust-safety/trust-safety-client";
 
@@ -128,6 +135,7 @@ beforeEach(() => {
   market.current = { marketCode: "NG", currencyCode: "NGN" };
   createListing.mockReset();
   createListing.mockResolvedValue({ id: "job-77" });
+  sessionStorage.clear();
 });
 
 describe("Post a job (S23)", () => {
@@ -329,5 +337,117 @@ describe("Post a job (S23)", () => {
       "/marketplace",
     );
     expect(createListing).not.toHaveBeenCalled();
+  });
+
+  it("everything typed before sign-in comes back on the same form and posts", async () => {
+    auth.current = { user: null };
+    const link = "/marketplace/post/?project_type=tiling&title=Tiles";
+    await renderForm(link);
+    type(/job title/i, "Tile the kitchen and two baths");
+    type("Description", "About 30 m², old tiles to strip");
+    pick("Urgency", "urgent");
+    pick("Country", "GH");
+    pick("State / Region", "Ashanti");
+    type("City", "Kumasi");
+    type("Area", "Adum");
+    type("Budget Min (GH₵)", "9000");
+    type("Budget Max (GH₵)", "12000");
+    postJob();
+    expect(await screen.findByTestId("where")).toHaveTextContent("/login");
+    expect(createListing).not.toHaveBeenCalled();
+
+    cleanup();
+    auth.current = { user: { id: "client-1" } };
+    await renderForm(link);
+    expect(
+      screen.getByText(/we kept what you typed before signing in/i),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/job title/i)).toHaveValue(
+      "Tile the kitchen and two baths",
+    );
+    expect(screen.getByLabelText("Country")).toHaveValue("GH");
+    expect(screen.getByLabelText("State / Region")).toHaveValue("Ashanti");
+    postJob();
+    expect(await sent()).toMatchObject({
+      title: "Tile the kitchen and two baths",
+      description: "About 30 m², old tiles to strip",
+      project_type: "tiling",
+      urgency: "urgent",
+      budget_min: 9000,
+      budget_max: 12000,
+      currency: "GHS",
+      location_country: "GH",
+      location_state: "Ashanti",
+      location_city: "Kumasi",
+      location_area: "Adum",
+    });
+    // Posted, so the draft never comes back a second time.
+    expect(sessionStorage.getItem(LISTING_DRAFT_KEY)).toBeNull();
+  });
+
+  it("a draft from a different estimator link is not poured into this job", async () => {
+    auth.current = { user: null };
+    await renderForm("/marketplace/post/?project_type=tiling&title=Tiles");
+    type(/job title/i, "Tile job");
+    postJob();
+    await screen.findByTestId("where");
+    cleanup();
+    auth.current = { user: { id: "client-1" } };
+    await renderForm("/marketplace/post/?project_type=painting&title=Paint");
+    expect(screen.getByLabelText(/job title/i)).toHaveValue("Paint");
+    expect(
+      screen.queryByText(/we kept what you typed/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it("Cancel throws the kept draft away", async () => {
+    auth.current = { user: null };
+    await renderForm();
+    type(/job title/i, "Fence");
+    postJob();
+    await screen.findByTestId("where");
+    cleanup();
+    auth.current = { user: { id: "client-1" } };
+    await renderForm();
+    expect(screen.getByLabelText(/job title/i)).toHaveValue("Fence");
+    fireEvent.click(screen.getByRole("button", { name: /cancel/i }));
+    await screen.findByTestId("where");
+    expect(sessionStorage.getItem(LISTING_DRAFT_KEY)).toBeNull();
+  });
+
+  it("the budget is in the currency of the job's country, and says so when it changes", async () => {
+    await renderForm();
+    type(/job title/i, "Plaster a shop");
+    type("Budget Min (₦)", "5000");
+    expect(screen.queryByText(/budget is now in/i)).not.toBeInTheDocument();
+    pick("Country", "GH");
+    expect(screen.getByLabelText("Budget Min (GH₵)")).toHaveValue("5000");
+    expect(
+      screen.getByText(/budget is now in GHS, the currency of Ghana/i),
+    ).toBeInTheDocument();
+    // Typing the amount again confirms it is in cedis.
+    type("Budget Min (GH₵)", "6000");
+    expect(screen.queryByText(/budget is now in/i)).not.toBeInTheDocument();
+    postJob();
+    expect(await sent()).toMatchObject({
+      currency: "GHS",
+      budget_min: 6000,
+      location_country: "GH",
+    });
+  });
+
+  it("a picked location abroad moves the budget currency too; Other keeps the visitor's own", async () => {
+    await renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "use Accra" }));
+    expect(screen.getByLabelText("Budget Max (GH₵)")).toBeInTheDocument();
+    pick("Country", "OTHER");
+    type("Budget Max (₦)", "70000");
+    type(/job title/i, "Roof repair abroad");
+    postJob();
+    expect(await sent()).toMatchObject({
+      currency: "NGN",
+      budget_max: 70000,
+      location_country: undefined,
+    });
   });
 });

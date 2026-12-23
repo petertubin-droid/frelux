@@ -21,19 +21,23 @@ import { Button } from "@/components/ui/shadcn/button";
 import {
   APPROVED_MARKET_CODES,
   COUNTRY_OPTIONS,
+  getCountryCurrency,
+  getCountryName,
 } from "@/lib/international/countries";
+import {
+  clearListingDraft,
+  loadListingDraft,
+  saveListingDraft,
+} from "@/lib/marketplace/listing-draft";
 import { useMarket } from "@/lib/international/market-context";
-import { getCurrencySymbol } from "@/lib/international/currency-format";
+import { currencySymbolOrCode } from "@/lib/international/currency-format";
 import { useLanguage } from "@/lib/i18n";
 import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
 
 export default function PostListing() {
   const { t: tr } = useLanguage();
-  // Budgets are entered in the visitor's market currency (NG visitors
-  // still see ₦ — zero behavior change for the reference market).
   const { market } = useMarket();
-  const budgetSymbol = getCurrencySymbol(market.currencyCode) ?? "";
   const navigate = useNavigate();
   const { user } = useAuth();
   useSeo({
@@ -67,30 +71,63 @@ export default function PostListing() {
     };
   })();
 
-  const [title, setTitle] = useState(prefill.title);
-  const [description, setDescription] = useState("");
+  // What the client typed before being sent to sign in, for this same link.
+  const search = searchParams.toString();
+  const [draft] = useState(() => loadListingDraft(search));
+  const validCountry = (c: string | undefined) =>
+    c && (c === "OTHER" || APPROVED_MARKET_CODES.includes(c)) ? c : null;
+  const validType = (v: string | undefined) =>
+    v && v in PROJECT_TYPE_LABELS ? v : null;
+  const validUrgency = (v: string | undefined) =>
+    v && ["standard", "urgent", "flexible"].includes(v) ? v : null;
+
+  const [title, setTitle] = useState(draft?.title ?? prefill.title);
+  const [description, setDescription] = useState(draft?.description ?? "");
   const [projectType, setProjectType] = useState(
-    prefill.projectType || "painting",
+    validType(draft?.projectType) || prefill.projectType || "painting",
   );
-  const [budgetMin, setBudgetMin] = useState(prefill.budgetMin);
-  const [budgetMax, setBudgetMax] = useState(prefill.budgetMax);
-  const [state, setState] = useState("");
+  const [budgetMin, setBudgetMin] = useState(
+    draft?.budgetMin ?? prefill.budgetMin,
+  );
+  const [budgetMax, setBudgetMax] = useState(
+    draft?.budgetMax ?? prefill.budgetMax,
+  );
+  const [state, setState] = useState(draft?.state ?? "");
   // The job is filed in the visitor's own market (a US client is not filed
   // under Nigeria with a dollar budget) and follows the market until the
   // client picks a country; markets not on the list open on Other.
   const marketCountry = APPROVED_MARKET_CODES.includes(market.marketCode)
     ? market.marketCode
     : "OTHER";
-  const [country, setCountry] = useState(marketCountry);
-  const countryChosen = useRef(false);
-  const [city, setCity] = useState("");
-  const [area, setArea] = useState("");
+  const draftCountry = draft?.countryChosen
+    ? validCountry(draft.country)
+    : null;
+  const [country, setCountry] = useState(draftCountry ?? marketCountry);
+  const countryChosen = useRef(Boolean(draftCountry));
+  const [city, setCity] = useState(draft?.city ?? "");
+  const [area, setArea] = useState(draft?.area ?? "");
+  // The budget is in the currency of the country the job is in, so a job in
+  // Ghana is priced in cedis even when a Nigerian visitor posts it. "Other"
+  // keeps the visitor's own currency.
+  const budgetCurrency =
+    country === "OTHER" ? market.currencyCode : getCountryCurrency(country);
+  const budgetSymbol = currencySymbolOrCode(budgetCurrency);
+  const [budgetCurrencyAtEntry, setBudgetCurrencyAtEntry] = useState<
+    string | null
+  >(() => (budgetMin || budgetMax ? budgetCurrency : null));
+  const budgetCurrencyMoved =
+    Boolean(budgetMin.trim() || budgetMax.trim()) &&
+    budgetCurrencyAtEntry !== null &&
+    budgetCurrencyAtEntry !== budgetCurrency;
+  const noteBudgetEntry = () => setBudgetCurrencyAtEntry(budgetCurrency);
   const [userLocation, setUserLocation] =
     useState<ReturnType<typeof useLocation>["location"]>(null);
   const [dbLocations, setDbLocations] = useState<
     Awaited<ReturnType<typeof fetchLocations>>
   >([]);
-  const [urgency, setUrgency] = useState("standard");
+  const [urgency, setUrgency] = useState(
+    validUrgency(draft?.urgency) ?? "standard",
+  );
   const [submitting, setSubmitting] = useState(false);
   // The disabled attribute only lands after a re-render; the lock is what
   // stops a fast second click posting the same job twice.
@@ -141,8 +178,25 @@ export default function PostListing() {
 
   async function post() {
     if (!user) {
-      // Come back to this form, with the calculator's figures, after signing in.
-      const back = `/marketplace/post/${searchParams.toString() ? `?${searchParams}` : ""}`;
+      // Come back to this form, with the calculator's figures and everything
+      // typed so far, after signing in.
+      saveListingDraft(
+        {
+          title,
+          description,
+          projectType,
+          urgency,
+          budgetMin,
+          budgetMax,
+          country,
+          countryChosen: countryChosen.current,
+          state,
+          city,
+          area,
+        },
+        search,
+      );
+      const back = `/marketplace/post/${search ? `?${search}` : ""}`;
       navigate(`/login?redirect=${encodeURIComponent(back)}`);
       return;
     }
@@ -167,7 +221,7 @@ export default function PostListing() {
         project_type: projectType,
         budget_min: budget.min,
         budget_max: budget.max,
-        currency: market.currencyCode,
+        currency: budgetCurrency,
         location_country: country === "OTHER" ? undefined : country,
         location_state: state.trim() || undefined,
         location_city: city.trim() || undefined,
@@ -179,6 +233,7 @@ export default function PostListing() {
           Date.now() + 30 * 24 * 60 * 60 * 1000,
         ).toISOString(),
       });
+      clearListingDraft();
       navigate(`/marketplace/${listing.id}/`);
     } catch (e) {
       setError(getSafeError(e, "Failed to post listing"));
@@ -206,6 +261,19 @@ export default function PostListing() {
       />
 
       <Container className="max-w-2xl pb-12 pt-6">
+        {draft && (
+          <div
+            role="status"
+            className="mt-4 flex items-center gap-2 rounded-lg bg-primary/5 border border-brand-purple/20 p-3 text-sm text-brand-purple"
+          >
+            <Info aria-hidden="true" className="h-4 w-4 shrink-0" />
+            <span>
+              {tr(
+                "We kept what you typed before signing in. Check it and post.",
+              )}
+            </span>
+          </div>
+        )}
         {prefill.any && (
           <div className="mt-4 flex items-center gap-2 rounded-lg bg-primary/5 border border-brand-purple/20 p-3 text-sm text-brand-purple">
             <Info aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -294,7 +362,10 @@ export default function PostListing() {
                 type="text"
                 inputMode="decimal"
                 value={budgetMin}
-                onChange={(e) => setBudgetMin(e.target.value)}
+                onChange={(e) => {
+                  setBudgetMin(e.target.value);
+                  noteBudgetEntry();
+                }}
                 placeholder="100000"
                 className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
               />
@@ -308,12 +379,23 @@ export default function PostListing() {
                 type="text"
                 inputMode="decimal"
                 value={budgetMax}
-                onChange={(e) => setBudgetMax(e.target.value)}
+                onChange={(e) => {
+                  setBudgetMax(e.target.value);
+                  noteBudgetEntry();
+                }}
                 placeholder="200000"
                 className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
               />
             </div>
           </div>
+          {budgetCurrencyMoved && (
+            <p
+              role="status"
+              className="-mt-2 text-xs text-amber-600 dark:text-amber-400"
+            >
+              {`The budget is now in ${budgetCurrency}, the currency of ${country === "OTHER" ? "your market" : getCountryName(country)}. Check the amounts.`}
+            </p>
+          )}
 
           {/* Quick location detection */}
           <div className="mb-2">
@@ -448,7 +530,10 @@ export default function PostListing() {
             </Button>
             <Button
               variant="ghost"
-              onClick={() => navigate("/marketplace")}
+              onClick={() => {
+                clearListingDraft();
+                navigate("/marketplace");
+              }}
               className="rounded-lg border border-border px-5 py-2.5 text-sm font-medium text-muted-foreground dark:border-white/10 dark:text-muted-foreground/80"
             >
               {tr("Cancel")}
