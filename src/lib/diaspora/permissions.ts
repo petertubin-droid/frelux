@@ -47,7 +47,10 @@ const MATRIX: Record<Permission, ProjectRole[]> = {
   rotate_invitation: ["owner"],
 };
 
-export function can(role: ProjectRole | null | undefined, permission: Permission): boolean {
+export function can(
+  role: ProjectRole | null | undefined,
+  permission: Permission,
+): boolean {
   if (!role) return false;
   return MATRIX[permission].includes(role);
 }
@@ -55,7 +58,8 @@ export function can(role: ProjectRole | null | undefined, permission: Permission
 /** Reasons shown when an action is unavailable, so the gap is explained. */
 export const DENIAL_REASONS: Partial<Record<Permission, string>> = {
   approve_expense: "Only the project owner can approve expenditure.",
-  decide_milestone: "Only the owner or an inspector can approve or dispute a milestone.",
+  decide_milestone:
+    "Only the owner or an inspector can approve or dispute a milestone.",
   invite_participants: "Only the project owner can invite participants.",
   manage_permissions: "Only the project owner can change access.",
   submit_daily_report: "Daily reports are submitted by the site manager.",
@@ -107,7 +111,9 @@ export function summariseBudget(
   expenses: ExpenseRecord[],
   currency = "NGN",
 ): BudgetSummary {
-  const sameCurrency = expenses.filter((e) => (e.currency || currency) === currency);
+  const sameCurrency = expenses.filter(
+    (e) => (e.currency || currency) === currency,
+  );
   const others = Array.from(
     new Set(
       expenses
@@ -130,8 +136,10 @@ export function summariseBudget(
   for (const e of sameCurrency) {
     const key = e.category || "Other";
     const entry = byCategory.get(key) ?? { approved: 0, pending: 0 };
-    if (e.status === "approved") entry.approved = round(entry.approved + Number(e.amount || 0));
-    if (e.status === "submitted") entry.pending = round(entry.pending + Number(e.amount || 0));
+    if (e.status === "approved")
+      entry.approved = round(entry.approved + Number(e.amount || 0));
+    if (e.status === "submitted")
+      entry.pending = round(entry.pending + Number(e.amount || 0));
     byCategory.set(key, entry);
   }
 
@@ -145,7 +153,9 @@ export function summariseBudget(
     variance_percent:
       budget && budget > 0 ? round(((variance ?? 0) / budget) * 100, 1) : null,
     committed_percent:
-      budget && budget > 0 ? Math.min(100, round((approved / budget) * 100, 1)) : 0,
+      budget && budget > 0
+        ? Math.min(100, round((approved / budget) * 100, 1))
+        : 0,
     by_stage: Array.from(byCategory.entries())
       .map(([category, v]) => ({ category, ...v }))
       .sort((a, b) => b.approved + b.pending - (a.approved + a.pending)),
@@ -164,8 +174,12 @@ export function deliveryDiscrepancy(d: {
   quantity_delivered: number;
   quantity_accepted: number;
 }): { shortfall: number; rejected: number; has_issue: boolean } {
-  const shortfall = round(Math.max(0, d.quantity_ordered - d.quantity_delivered));
-  const rejected = round(Math.max(0, d.quantity_delivered - d.quantity_accepted));
+  const shortfall = round(
+    Math.max(0, d.quantity_ordered - d.quantity_delivered),
+  );
+  const rejected = round(
+    Math.max(0, d.quantity_delivered - d.quantity_accepted),
+  );
   return { shortfall, rejected, has_issue: shortfall > 0 || rejected > 0 };
 }
 
@@ -180,4 +194,15 @@ export function formatMoney(amount: number | null, currency = "NGN"): string {
   } catch {
     return `${currency} ${amount.toLocaleString()}`;
   }
+}
+
+/**
+ * Reads a typed quantity or amount. Thousands separators are accepted
+ * ("1,250"); anything else that is not a plain number is refused rather than
+ * read as 0, which used to record "0 workers" or a 0-bag delivery silently.
+ */
+export function readNumber(raw: string): number | null {
+  const cleaned = raw.trim().replace(/[\s,]/g, "");
+  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
+  return Number(cleaned);
 }

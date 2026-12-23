@@ -6,7 +6,7 @@
  * submit an expense but cannot approve it, and the interface says so instead of
  * hiding the ledger.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   AlertTriangle,
@@ -49,6 +49,7 @@ import {
   summariseBudget,
   type ExpenseRecord,
   type Permission,
+  readNumber,
   type ProjectRole,
 } from "@/lib/diaspora/permissions";
 
@@ -90,7 +91,12 @@ export default function DiasporaProject() {
   const [attachments, setAttachments] = useState<Record<string, unknown>[]>([]);
   const [activity, setActivity] = useState<Record<string, unknown>[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [roleError, setRoleError] = useState(false);
   const [busy, setBusy] = useState(false);
+  // One action at a time: `busy` only disables the button after a render, so
+  // a double tap used to submit the same expense or report twice.
+  const running = useRef(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const [reportForm, setReportForm] = useState({
@@ -127,35 +133,56 @@ export default function DiasporaProject() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const meta = await fetchProjectMeta(projectId);
-    const [r, e, d, a, act] = await Promise.all([
-      fetchDailyReports(projectId),
-      fetchExpenses(projectId),
-      fetchDeliveries(projectId),
-      fetchAttachments(projectId),
-      fetchActivity(projectId),
-    ]);
-    setProject(meta.project ?? null);
-    setStages(meta.stages);
-    setMembers(meta.members);
-    setReports(r);
-    setExpenses(e as ExpenseRecord[]);
-    setDeliveries(d);
-    setAttachments(a);
-    setActivity(act);
-    setLoading(false);
+    setLoadError(null);
+    try {
+      const [meta, r, e, d, a, act] = await Promise.all([
+        fetchProjectMeta(projectId),
+        fetchDailyReports(projectId),
+        fetchExpenses(projectId),
+        fetchDeliveries(projectId),
+        fetchAttachments(projectId),
+        fetchActivity(projectId),
+      ]);
+      setProject(meta.project ?? null);
+      setStages(meta.stages);
+      setMembers(meta.members);
+      setReports(r);
+      setExpenses(e as ExpenseRecord[]);
+      setDeliveries(d);
+      setAttachments(a);
+      setActivity(act);
+    } catch {
+      // A failed read used to leave the spinner up (a throw) or show an
+      // empty ledger with ₦0 approved spend (a swallowed error), which an
+      // owner abroad would read as "nothing has been spent".
+      setLoadError(
+        "We could not load this project. Check your connection and try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [projectId]);
+
+  const loadRole = useCallback(async () => {
+    setRoleError(false);
+    try {
+      // The viewer's own role is derived from the same helper the database uses.
+      const { supabase } = await import("@/lib/supabase");
+      const { data, error: rpcError } = await supabase.rpc("project_role", {
+        p_project: projectId,
+      });
+      if (rpcError) throw rpcError;
+      setMyRole((data as ProjectRole) ?? null);
+    } catch {
+      setMyRole(null);
+      setRoleError(true);
+    }
   }, [projectId]);
 
   useEffect(() => {
     load();
-    // The viewer's own role is derived from the same helper the database uses.
-    import("@/lib/supabase").then(async ({ supabase }) => {
-      const { data } = await supabase.rpc("project_role", {
-        p_project: projectId,
-      });
-      setMyRole((data as ProjectRole) ?? null);
-    });
-  }, [load, projectId]);
+    loadRole();
+  }, [load, loadRole]);
 
   useSeo({
     title: "Project workspace | FRELUX Diaspora Site Tracker",
@@ -180,30 +207,90 @@ export default function DiasporaProject() {
     () => expenses.filter((e) => e.status === "submitted").length,
     [expenses],
   );
-  const disputed = useMemo(
+  // Milestones the site manager has submitted (not disputed ones): the note
+  // below asks the owner or inspector to decide them.
+  const awaitingDecision = useMemo(
     () =>
       stages.filter((s) => (s as { status?: string }).status === "submitted")
         .length,
     [stages],
   );
 
-  async function act(fn: () => Promise<{ error?: string }>, success: string) {
+  async function act(
+    fn: () => Promise<{ error?: string }>,
+    success: string,
+    onDone?: () => void,
+  ) {
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
     setError(null);
-    const result = await fn();
-    setBusy(false);
-    if (result.error) {
-      setError(result.error);
-      return;
+    setNotice(null);
+    try {
+      const result = await fn();
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      onDone?.();
+      setNotice(success);
+      await load();
+    } catch {
+      setError("That did not go through. Check your connection and try again.");
+    } finally {
+      running.current = false;
+      setBusy(false);
     }
-    setNotice(success);
-    await load();
   }
+
+  const reportWorkers = readNumber(reportForm.workers);
+  const reportProblem =
+    reportWorkers == null || !Number.isInteger(reportWorkers)
+      ? "Enter the workers present as a whole number (0 if none)."
+      : null;
+
+  const expenseAmount = readNumber(expenseForm.amount);
+  const expenseProblem = !expenseForm.amount.trim()
+    ? null
+    : expenseAmount == null || expenseAmount <= 0
+      ? `Enter the amount as a number above 0, in ${
+          typeof project?.currency === "string" ? project.currency : "NGN"
+        }.`
+      : null;
+
+  const ordered = readNumber(deliveryForm.ordered);
+  const delivered = readNumber(deliveryForm.delivered);
+  const accepted = readNumber(deliveryForm.accepted);
+  const unitPrice = deliveryForm.unitPrice.trim()
+    ? readNumber(deliveryForm.unitPrice)
+    : null;
+  const deliveryProblem = !deliveryForm.description.trim()
+    ? null
+    : ordered == null || delivered == null || accepted == null
+      ? "Enter the quantity ordered, delivered and accepted (0 if none)."
+      : accepted > delivered
+        ? "Accepted cannot be more than was delivered."
+        : deliveryForm.unitPrice.trim() && unitPrice == null
+          ? "Enter the unit price as a number, or leave it empty."
+          : null;
 
   if (loading) {
     return (
       <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" /> Loading project…
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16 text-sm">
+        <p role="alert" className="text-destructive">
+          {loadError}
+        </p>
+        <Button className="mt-4" size="sm" onClick={() => load()}>
+          Try again
+        </Button>
       </div>
     );
   }
@@ -244,6 +331,7 @@ export default function DiasporaProject() {
               key={t.key}
               size="sm"
               variant={tab === t.key ? "default" : "outline"}
+              aria-pressed={tab === t.key}
               onClick={() => setTab(t.key)}
             >
               {t.label}
@@ -251,13 +339,31 @@ export default function DiasporaProject() {
           ))}
         </div>
 
+        {roleError && (
+          <p
+            role="alert"
+            className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-sm text-amber-800 dark:text-amber-300"
+          >
+            We could not check your role on this project, so actions are hidden
+            for now.
+            <Button size="sm" variant="outline" onClick={() => loadRole()}>
+              Try again
+            </Button>
+          </p>
+        )}
         {error && (
-          <p className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          <p
+            role="alert"
+            className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+          >
             {error}
           </p>
         )}
         {notice && (
-          <p className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400">
+          <p
+            role="status"
+            className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
+          >
             {notice}
           </p>
         )}
@@ -484,21 +590,38 @@ export default function DiasporaProject() {
                   />
                 </label>
                 <div className="sm:col-span-2">
+                  {reportProblem && (
+                    <p role="alert" className="mb-2 text-xs text-destructive">
+                      {reportProblem}
+                    </p>
+                  )}
                   <Button
-                    disabled={busy || reportForm.work.trim().length < 3}
+                    disabled={
+                      busy ||
+                      reportForm.work.trim().length < 3 ||
+                      reportProblem != null
+                    }
                     onClick={() =>
                       act(
                         () =>
                           submitDailyReport({
                             projectId,
                             logDate: reportForm.date,
-                            weather: reportForm.weather,
-                            workers: Number(reportForm.workers) || 0,
-                            workPerformed: reportForm.work,
-                            delays: reportForm.delays,
-                            nextDay: reportForm.next,
+                            weather: reportForm.weather.trim(),
+                            workers: reportWorkers ?? 0,
+                            workPerformed: reportForm.work.trim(),
+                            delays: reportForm.delays.trim(),
+                            nextDay: reportForm.next.trim(),
                           }),
                         "Report submitted.",
+                        () =>
+                          setReportForm((f) => ({
+                            ...f,
+                            workers: "0",
+                            work: "",
+                            delays: "",
+                            next: "",
+                          })),
                       )
                     }
                   >
@@ -622,12 +745,21 @@ export default function DiasporaProject() {
                     className="mt-1 h-9 w-full rounded-md border border-border/70 bg-background px-2 text-sm"
                   />
                 </label>
+                {expenseProblem && (
+                  <p
+                    role="alert"
+                    className="text-xs text-destructive sm:col-span-3"
+                  >
+                    {expenseProblem}
+                  </p>
+                )}
                 <div className="flex items-end">
                   <Button
                     disabled={
                       busy ||
                       !expenseForm.name.trim() ||
-                      !(Number(expenseForm.amount) > 0)
+                      expenseAmount == null ||
+                      expenseAmount <= 0
                     }
                     onClick={() =>
                       act(
@@ -635,14 +767,22 @@ export default function DiasporaProject() {
                           submitExpense({
                             projectId,
                             category: expenseForm.category,
-                            name: expenseForm.name,
-                            amount: Number(expenseForm.amount),
+                            name: expenseForm.name.trim(),
+                            amount: expenseAmount ?? 0,
                             currency,
                             spentAt: expenseForm.date,
-                            recipient: expenseForm.recipient,
+                            recipient:
+                              expenseForm.recipient.trim() || undefined,
                             paymentMethod: expenseForm.method,
                           }),
                         "Expense submitted for approval.",
+                        () =>
+                          setExpenseForm((f) => ({
+                            ...f,
+                            name: "",
+                            amount: "",
+                            recipient: "",
+                          })),
                       )
                     }
                   >
@@ -702,6 +842,7 @@ export default function DiasporaProject() {
                               size="sm"
                               variant="outline"
                               disabled={busy}
+                              aria-label={`Approve ${e.name}`}
                               onClick={() =>
                                 act(
                                   () =>
@@ -720,6 +861,7 @@ export default function DiasporaProject() {
                               size="sm"
                               variant="ghost"
                               disabled={busy}
+                              aria-label={`Reject ${e.name}`}
                               onClick={() =>
                                 act(
                                   () =>
@@ -837,27 +979,45 @@ export default function DiasporaProject() {
                     className="mt-1 h-9 w-full rounded-md border border-border/70 bg-background px-2 text-sm"
                   />
                 </label>
+                {deliveryProblem && (
+                  <p
+                    role="alert"
+                    className="text-xs text-destructive sm:col-span-3"
+                  >
+                    {deliveryProblem}
+                  </p>
+                )}
                 <div className="flex items-end sm:col-span-2">
                   <Button
-                    disabled={busy || !deliveryForm.description.trim()}
+                    disabled={
+                      busy ||
+                      !deliveryForm.description.trim() ||
+                      deliveryProblem != null
+                    }
                     onClick={() =>
                       act(
                         () =>
                           recordDelivery({
                             projectId,
-                            description: deliveryForm.description,
-                            quantityOrdered: Number(deliveryForm.ordered) || 0,
-                            quantityDelivered:
-                              Number(deliveryForm.delivered) || 0,
-                            quantityAccepted:
-                              Number(deliveryForm.accepted) || 0,
-                            supplier: deliveryForm.supplier,
+                            description: deliveryForm.description.trim(),
+                            quantityOrdered: ordered ?? 0,
+                            quantityDelivered: delivered ?? 0,
+                            quantityAccepted: accepted ?? 0,
+                            supplier: deliveryForm.supplier.trim() || undefined,
                             deliveryDate: deliveryForm.date,
-                            unitPrice: deliveryForm.unitPrice
-                              ? Number(deliveryForm.unitPrice)
-                              : null,
+                            unitPrice,
                           }),
                         "Delivery recorded.",
+                        () =>
+                          setDeliveryForm((f) => ({
+                            ...f,
+                            description: "",
+                            ordered: "",
+                            delivered: "",
+                            accepted: "",
+                            supplier: "",
+                            unitPrice: "",
+                          })),
                       )
                     }
                   >
@@ -1029,10 +1189,10 @@ export default function DiasporaProject() {
                 </li>
               );
             })}
-            {disputed > 0 && (
+            {awaitingDecision > 0 && can(myRole, "decide_milestone") && (
               <li className="text-xs text-muted-foreground">
-                {disputed} milestone{disputed === 1 ? "" : "s"} awaiting your
-                decision.
+                {awaitingDecision} milestone
+                {awaitingDecision === 1 ? "" : "s"} awaiting your decision.
               </li>
             )}
           </ul>
@@ -1098,25 +1258,35 @@ export default function DiasporaProject() {
                 </label>
                 <div className="sm:col-span-3">
                   <Button
-                    disabled={busy || !inviteForm.email.includes("@")}
-                    onClick={async () => {
-                      setBusy(true);
-                      setError(null);
-                      const { link, error: inviteError } =
-                        await inviteParticipant({
-                          projectId,
-                          email: inviteForm.email,
-                          role: inviteForm.role,
-                        });
-                      setBusy(false);
-                      if (inviteError || !link) {
-                        setError(
-                          inviteError ?? "The invitation could not be created.",
-                        );
-                        return;
-                      }
-                      setInviteLink(link);
-                      setNotice("Invitation created. It expires in 72 hours.");
+                    disabled={
+                      busy ||
+                      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+                        inviteForm.email.trim(),
+                      )
+                    }
+                    onClick={() => {
+                      setInviteLink(null);
+                      void act(
+                        async () => {
+                          const { link, error: inviteError } =
+                            await inviteParticipant({
+                              projectId,
+                              email: inviteForm.email.trim().toLowerCase(),
+                              role: inviteForm.role,
+                            });
+                          if (inviteError || !link) {
+                            return {
+                              error:
+                                inviteError ??
+                                "The invitation could not be created.",
+                            };
+                          }
+                          setInviteLink(link);
+                          return {};
+                        },
+                        "Invitation created. It expires in 72 hours.",
+                        () => setInviteForm((f) => ({ ...f, email: "" })),
+                      );
                     }}
                   >
                     <Users className="mr-1 h-4 w-4" /> Create invitation

@@ -88,24 +88,32 @@ export async function fetchMyTrackedProjects(): Promise<TrackedProject[]> {
 }
 
 export async function fetchProjectMeta(projectId: string) {
-  const [{ data: project }, { data: stages }, { data: members }] =
-    await Promise.all([
-      supabase
-        .from("contractor_projects")
-        .select("*")
-        .eq("id", projectId)
-        .maybeSingle(),
-      supabase
-        .from("project_progress_stages")
-        .select("*")
-        .eq("project_id", projectId)
-        .order("sort_order"),
-      supabase
-        .from("project_members")
-        .select("user_id,role,status")
-        .eq("project_id", projectId),
-    ]);
-  return { project, stages: stages ?? [], members: members ?? [] };
+  const [projectRes, stagesRes, membersRes] = await Promise.all([
+    supabase
+      .from("contractor_projects")
+      .select("*")
+      .eq("id", projectId)
+      .maybeSingle(),
+    supabase
+      .from("project_progress_stages")
+      .select("*")
+      .eq("project_id", projectId)
+      .order("sort_order"),
+    supabase
+      .from("project_members")
+      .select("user_id,role,status")
+      .eq("project_id", projectId),
+  ]);
+  // A failed read is not the same as "this project is not yours": the page
+  // used to say the second for both, telling an owner on a network blip that
+  // they had lost access to their own build.
+  const failed = projectRes.error ?? stagesRes.error ?? membersRes.error;
+  if (failed) throw new Error(failed.message);
+  return {
+    project: projectRes.data,
+    stages: stagesRes.data ?? [],
+    members: membersRes.data ?? [],
+  };
 }
 
 export async function fetchDailyReports(projectId: string, limit = 20) {
@@ -115,7 +123,8 @@ export async function fetchDailyReports(projectId: string, limit = 20) {
     .eq("project_id", projectId)
     .order("log_date", { ascending: false })
     .limit(limit);
-  return error ? [] : (data ?? []);
+  if (error) throw new Error(error.message);
+  return data ?? [];
 }
 
 export interface DailyReportInput {
@@ -164,7 +173,8 @@ export async function fetchExpenses(projectId: string) {
     .select("*")
     .eq("project_id", projectId)
     .order("spent_at", { ascending: false });
-  return error ? [] : (data ?? []);
+  if (error) throw new Error(error.message);
+  return data ?? [];
 }
 
 export interface ExpenseInput {
@@ -217,11 +227,19 @@ export async function decideExpense(input: {
   decision: "approved" | "rejected";
   note?: string;
 }) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("project_expenses")
     .update({ status: input.decision, decision_note: input.note ?? null })
-    .eq("id", input.id);
+    .eq("id", input.id)
+    .select("id");
   if (error) return { error: error.message };
+  // Row-level security refuses an update by matching no rows, without an
+  // error; without this check the page announced "Expense approved."
+  if (!data || data.length === 0)
+    return {
+      error:
+        "This was not saved: your role on this project does not allow it, or it was already decided. Reload to see the current state.",
+    };
   await logActivity(
     input.projectId,
     `expense_${input.decision}`,
@@ -237,7 +255,8 @@ export async function fetchDeliveries(projectId: string) {
     .select("*")
     .eq("project_id", projectId)
     .order("delivery_date", { ascending: false });
-  return error ? [] : (data ?? []);
+  if (error) throw new Error(error.message);
+  return data ?? [];
 }
 
 export async function recordDelivery(input: {
@@ -297,11 +316,17 @@ export async function decideMilestone(input: {
     payload.completed_at = new Date().toISOString();
   }
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("project_progress_stages")
     .update(payload)
-    .eq("id", input.id);
+    .eq("id", input.id)
+    .select("id");
   if (error) return { error: error.message };
+  if (!data || data.length === 0)
+    return {
+      error:
+        "This was not saved: your role on this project does not allow it, or it was already decided. Reload to see the current state.",
+    };
   await logActivity(
     input.projectId,
     `milestone_${input.decision}`,
@@ -318,7 +343,8 @@ export async function fetchActivity(projectId: string, limit = 40) {
     .eq("project_id", projectId)
     .order("created_at", { ascending: false })
     .limit(limit);
-  return error ? [] : (data ?? []);
+  if (error) throw new Error(error.message);
+  return data ?? [];
 }
 
 export async function logActivity(
@@ -426,7 +452,8 @@ export async function fetchAttachments(projectId: string, limit = 24) {
     .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .limit(limit);
-  return error ? [] : (data ?? []);
+  if (error) throw new Error(error.message);
+  return data ?? [];
 }
 
 /**
