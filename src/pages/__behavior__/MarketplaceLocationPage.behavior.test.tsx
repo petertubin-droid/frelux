@@ -24,7 +24,12 @@ vi.mock("@/lib/seo", async (orig) => ({
   ...(await orig<typeof import("@/lib/seo")>()),
   useSeo: () => {},
 }));
-vi.mock("@/lib/i18n", () => ({ useLanguage: () => ({ t: (v: string) => v }) }));
+const lang = vi.hoisted(() => ({
+  dictionary: {} as Record<string, string>,
+}));
+vi.mock("@/lib/i18n", () => ({
+  useLanguage: () => ({ t: (v: string) => lang.dictionary[v] ?? v }),
+}));
 vi.mock("@/components/ui/LocationPicker", () => ({ default: () => null }));
 vi.mock("@/components/ui/PageHeader", () => ({
   default: ({
@@ -84,6 +89,7 @@ function renderAt(path: string) {
 }
 
 beforeEach(() => {
+  lang.dictionary = {};
   fetchLocations.mockReset().mockResolvedValue([ikeja, aba]);
   fetchListings.mockReset();
   searchProfessionals
@@ -233,5 +239,101 @@ describe("Marketplace location page (behaviour)", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Aba, Abia",
     );
+  });
+
+  const pro = (n: number) => ({
+    id: `p${n}`,
+    slug: `pro-${n}`,
+    display_name: `pro ${n}`,
+    business_name: `Pro ${n}`,
+    verification_status: "unverified",
+  });
+
+  it("Show more under professionals loads the next page and hides when all are shown", async () => {
+    fetchListings.mockResolvedValue({ listings: [], total: 0 });
+    searchProfessionals
+      .mockResolvedValueOnce({
+        profiles: Array.from({ length: 20 }, (_, i) => pro(i + 1)),
+        total: 23,
+        hasMore: true,
+      })
+      // p20 repeats, as if the list shifted between pages.
+      .mockResolvedValueOnce({
+        profiles: [pro(20), pro(21), pro(22), pro(23)],
+        total: 23,
+        hasMore: false,
+      });
+    renderAt("/marketplace/sellers/ikeja-lagos");
+    const more = await screen.findByRole("button", { name: "Show more (3)" });
+    fireEvent.click(more);
+    await screen.findByRole("link", { name: /pro 23/i });
+    expect(searchProfessionals).toHaveBeenLastCalledWith({
+      state: "Lagos",
+      pageSize: 20,
+      page: 2,
+    });
+    expect(
+      screen.getAllByRole("link", { name: /^p\s*pro \d+$/i }),
+    ).toHaveLength(23);
+    expect(screen.queryByRole("button", { name: /show more/i })).toBeNull();
+  });
+
+  it("a failed professionals Show more says so and retries the same page", async () => {
+    fetchListings.mockResolvedValue({ listings: [], total: 0 });
+    searchProfessionals
+      .mockResolvedValueOnce({
+        profiles: Array.from({ length: 20 }, (_, i) => pro(i + 1)),
+        total: 21,
+        hasMore: true,
+      })
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({
+        profiles: [pro(21)],
+        total: 21,
+        hasMore: false,
+      });
+    renderAt("/marketplace/sellers/ikeja-lagos");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Show more (1)" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /could not load more professionals/i,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Show more (1)" }));
+    await screen.findByRole("link", { name: /pro 21/i });
+    expect(searchProfessionals).toHaveBeenLastCalledWith({
+      state: "Lagos",
+      pageSize: 20,
+      page: 2,
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("headings, subtitle and badges follow the visitor's language", async () => {
+    lang.dictionary = {
+      "Job listings in {place}": "Offres à {place}",
+      "Professionals in {place}": "Professionnels à {place}",
+      "Find construction professionals and job listings in {place}.":
+        "Trouvez des pros à {place}.",
+      Verified: "Vérifié",
+    };
+    fetchListings.mockResolvedValue({ listings: [listing(1)], total: 1 });
+    searchProfessionals.mockResolvedValue({
+      profiles: [{ ...pro(1), verification_status: "verified" }],
+      total: 1,
+      hasMore: false,
+    });
+    renderAt("/marketplace/sellers/ikeja-lagos");
+    expect(
+      await screen.findByRole("heading", { name: /offres à ikeja, lagos/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /professionnels à lagos/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Trouvez des pros à Ikeja, Lagos."),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/vérifié/i)).toBeInTheDocument();
+    expect(screen.queryByText(/job listings in/i)).toBeNull();
   });
 });

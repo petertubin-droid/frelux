@@ -34,6 +34,13 @@ function formatBudget(
   return "Budget negotiable";
 }
 
+const PROS_PAGE_SIZE = 20;
+
+// t() has no placeholders, so the place name is swapped in after translation.
+function fill(text: string, place: string) {
+  return text.replace("{place}", place);
+}
+
 export default function MarketplaceLocationPage() {
   const { t } = useLanguage();
   const { locationSlug } = useParams<{ locationSlug: string }>();
@@ -54,6 +61,9 @@ export default function MarketplaceLocationPage() {
   const [loadError, setLoadError] = useState(false);
   const [moreError, setMoreError] = useState(false);
   const [prosTotal, setProsTotal] = useState(0);
+  const [prosPage, setProsPage] = useState(1);
+  const [prosLoadingMore, setProsLoadingMore] = useState(false);
+  const [prosMoreError, setProsMoreError] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -69,6 +79,8 @@ export default function MarketplaceLocationPage() {
     setListingsTotal(0);
     setPros([]);
     setProsTotal(0);
+    setProsPage(1);
+    setProsMoreError(false);
     (async () => {
       try {
         const locations = await fetchLocations();
@@ -94,7 +106,10 @@ export default function MarketplaceLocationPage() {
               location_city: dbLoc.city || undefined,
               limit: 12,
             }),
-            searchProfessionals({ state: dbLoc.state, pageSize: 20 }),
+            searchProfessionals({
+              state: dbLoc.state,
+              pageSize: PROS_PAGE_SIZE,
+            }),
           ],
         );
         if (!alive) return;
@@ -169,13 +184,18 @@ export default function MarketplaceLocationPage() {
         breadcrumbs={[
           { label: t("Home"), path: "/" },
           { label: t("Marketplace"), path: "/marketplace/" },
-          { label: location ? `${locationLabel}` : "Loading..." },
+          { label: location ? locationLabel : t("Loading…") },
         ]}
         eyebrow={t("Marketplace")}
-        title={location ? `${locationLabel}` : "Loading..."}
+        title={location ? locationLabel : t("Loading…")}
         subtitle={
           location
-            ? `Find construction professionals and job listings in ${locationLabel}.`
+            ? fill(
+                t(
+                  "Find construction professionals and job listings in {place}.",
+                ),
+                locationLabel,
+              )
             : undefined
         }
       >
@@ -214,7 +234,7 @@ export default function MarketplaceLocationPage() {
             {/* Listings */}
             <section>
               <h2 className="mb-4 text-lg font-bold text-foreground dark:text-primary-foreground">
-                Job Listings in {locationLabel}
+                {fill(t("Job listings in {place}"), locationLabel)}
                 {listings.length > 0 && (
                   <span className="ml-2 text-sm font-normal text-muted-foreground">
                     ({Math.max(listingsTotal, listings.length)})
@@ -306,7 +326,10 @@ export default function MarketplaceLocationPage() {
             {/* Professionals */}
             <section>
               <h2 className="mb-4 text-lg font-bold text-foreground dark:text-primary-foreground">
-                Professionals in {location?.state || locationLabel}
+                {fill(
+                  t("Professionals in {place}"),
+                  location?.state || locationLabel,
+                )}
                 {pros.length > 0 && (
                   <span className="ml-2 text-sm font-normal text-muted-foreground">
                     ({Math.max(prosTotal, pros.length)})
@@ -331,7 +354,7 @@ export default function MarketplaceLocationPage() {
                         {pro.profile_image_url ? (
                           <img
                             src={pro.profile_image_url}
-                            alt="Professional profile photo"
+                            alt={t("Professional profile photo")}
                             className="h-full w-full object-cover"
                             loading="lazy"
                             decoding="async"
@@ -348,12 +371,59 @@ export default function MarketplaceLocationPage() {
                         </p>
                         {pro.verification_status === "verified" && (
                           <span className="text-xs text-emerald-500">
-                            ✓ Verified
+                            ✓ {t("Verified")}
                           </span>
                         )}
                       </div>
                     </Link>
                   ))}
+                </div>
+              )}
+              {pros.length > 0 && pros.length < prosTotal && (
+                <div className="mt-4 text-center">
+                  <button
+                    type="button"
+                    disabled={prosLoadingMore}
+                    onClick={async () => {
+                      setProsLoadingMore(true);
+                      setProsMoreError(false);
+                      try {
+                        const next = prosPage + 1;
+                        const result = await searchProfessionals({
+                          state: listingScope.current.state,
+                          pageSize: PROS_PAGE_SIZE,
+                          page: next,
+                        });
+                        // Skip anyone already shown if the list shifted between pages.
+                        setPros((current) => {
+                          const seen = new Set(current.map((p) => p.id));
+                          return [
+                            ...current,
+                            ...result.profiles.filter((p) => !seen.has(p.id)),
+                          ];
+                        });
+                        setProsPage(next);
+                        if (typeof result.total === "number")
+                          setProsTotal(result.total);
+                      } catch {
+                        setProsMoreError(true);
+                      } finally {
+                        setProsLoadingMore(false);
+                      }
+                    }}
+                    className="inline-flex h-8 items-center justify-center rounded-lg border border-border px-3 text-xs font-semibold text-foreground hover:border-brand-purple hover:text-brand-purple disabled:opacity-60 dark:border-white/10 dark:text-primary-foreground"
+                  >
+                    {prosLoadingMore
+                      ? t("Loading…")
+                      : `${t("Show more")} (${prosTotal - pros.length})`}
+                  </button>
+                  {prosMoreError ? (
+                    <p role="alert" className="mt-2 text-xs text-destructive">
+                      {t(
+                        "Could not load more professionals. Press Show more to try again.",
+                      )}
+                    </p>
+                  ) : null}
                 </div>
               )}
             </section>
