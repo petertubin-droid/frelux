@@ -4222,5 +4222,17 @@
   "Bearing capacity is an unverified assumption entered by the user. Treat the comparison as illustrative until a report is reviewed.": "Die Tragfähigkeit ist eine ungeprüfte Annahme des Benutzers. Betrachten Sie den Vergleich als rein illustrativ, bis ein Baugrundgutachten geprüft vorliegt.",
   "The applied pressure exceeds the capacity entered for this scenario. That is a signal to revisit the assumptions, not a design instruction.": "Die einwirkende Sohlpressung überschreitet die für dieses Szenario angegebene Tragfähigkeit. Dies ist ein Hinweis darauf, die Grundannahmen zu überprüfen, keine Bemessungsanweisung.",
   "Pile quantities are geometric only. Pile type, capacity and reinforcement are a specialist design decision.": "Pfahlmengen sind rein geometrisch ermittelt. Pfahltyp, Tragfähigkeit und Bewehrung sind fachplanerische Entscheidungen des Spezialtiefbaus.",
-  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "Die Baugrundverbesserung wird anhand der angegebenen Fläche und des Einheitspreises kalkuliert. Verfahrensauswahl und Eignung erfordern eine geotechnische Fachberatung."
+  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "Die Baugrundverbesserung wird anhand der angegebenen Fläche und des Einheitspreises kalkuliert. Verfahrensauswahl und Eignung erfordern eine geotechnische Fachberatung.",
+  "1 listing in total": "1 Inserat insgesamt",
+  "{count} listings in total": "{count} Inserate insgesamt",
+  "Cancel job": "Auftrag stornieren",
+  "Cancel this job? Professionals will no longer be able to bid on it.": "Diesen Auftrag stornieren? Fachleute können dann keine Angebote mehr abgeben.",
+  "Yes, cancel job": "Ja, Auftrag stornieren",
+  "Keep job": "Auftrag behalten",
+  "Job cancelled.": "Auftrag storniert.",
+  "This job is no longer open, so it cannot be cancelled.": "Dieser Auftrag ist nicht mehr offen und kann daher nicht storniert werden.",
+  "We could not cancel this job. Please try again.": "Wir konnten diesen Auftrag nicht stornieren. Bitte versuchen Sie es erneut.",
+  "We could not load your listings just now.": "Wir konnten Ihre Inserate gerade nicht laden.",
+  "Sign in to see the jobs you have posted.": "Melden Sie sich an, um Ihre veröffentlichten Aufträge zu sehen.",
+  "Post Your First Job": "Ersten Auftrag veröffentlichen"
 }

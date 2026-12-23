@@ -4222,5 +4222,17 @@
   "Bearing capacity is an unverified assumption entered by the user. Treat the comparison as illustrative until a report is reviewed.": "Uwezo wa kuhimili mzigo ni makadirio ambayo hayajathibitishwa yaliyoingizwa na mtumiaji. Chukulia ulinganifu huu kama mfano tu hadi ripoti itakapokaguliwa.",
   "The applied pressure exceeds the capacity entered for this scenario. That is a signal to revisit the assumptions, not a design instruction.": "Mgandamizo uliotumika unazidi uwezo ulioingizwa kwa ajili ya mazingira haya. Hii ni ishara ya kurejelea makadirio, si maagizo ya usanifu wa msingi.",
   "Pile quantities are geometric only. Pile type, capacity and reinforcement are a specialist design decision.": "Idadi ya nguzo za msingi ni ya kijiometria pekee. Aina ya nguzo, uwezo wa mzigo na uimarishaji wa chuma ni maamuzi ya usanifu wa mtaalamu.",
-  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "Gharama ya uboreshaji wa udongo inakokotolewa kutokana na eneo na kiwango cha bei ulichotoa. Mbinu na ufaafu wake unahitaji ushauri wa kitaalamu wa kijioteknikia."
+  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "Gharama ya uboreshaji wa udongo inakokotolewa kutokana na eneo na kiwango cha bei ulichotoa. Mbinu na ufaafu wake unahitaji ushauri wa kitaalamu wa kijioteknikia.",
+  "1 listing in total": "Tangazo 1 kwa jumla",
+  "{count} listings in total": "Matangazo {count} kwa jumla",
+  "Cancel job": "Ghairi kazi",
+  "Cancel this job? Professionals will no longer be able to bid on it.": "Ghairi kazi hii? Wataalamu hawataweza tena kutoa zabuni.",
+  "Yes, cancel job": "Ndiyo, ghairi kazi",
+  "Keep job": "Weka kazi",
+  "Job cancelled.": "Kazi imeghairiwa.",
+  "This job is no longer open, so it cannot be cancelled.": "Kazi hii haiko wazi tena, kwa hivyo haiwezi kughairiwa.",
+  "We could not cancel this job. Please try again.": "Hatukuweza kughairi kazi hii. Tafadhali jaribu tena.",
+  "We could not load your listings just now.": "Hatukuweza kupakia matangazo yako kwa sasa.",
+  "Sign in to see the jobs you have posted.": "Ingia ili kuona kazi ulizochapisha.",
+  "Post Your First Job": "Chapisha kazi yako ya kwanza"
 }

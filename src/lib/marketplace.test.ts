@@ -71,8 +71,10 @@ describe("marketplace (supabase not configured)", () => {
     expect(result).toBeNull();
   });
 
-  it("cancelListing resolves without error", async () => {
-    await expect(cancelListing("id1", "reason")).resolves.not.toThrow();
+  it("cancelListing refuses when no open job came back", async () => {
+    await expect(cancelListing("id1", "reason")).rejects.toThrow(
+      /no longer open/,
+    );
   });
 
   it("incrementListingView resolves without error", async () => {

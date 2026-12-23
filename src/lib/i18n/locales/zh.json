@@ -4222,5 +4222,17 @@
   "Bearing capacity is an unverified assumption entered by the user. Treat the comparison as illustrative until a report is reviewed.": "地基承载力为用户输入的未经复核的假设值。在勘察报告完成审查前，对比结果仅供参考。",
   "The applied pressure exceeds the capacity entered for this scenario. That is a signal to revisit the assumptions, not a design instruction.": "在此工况下，作用基底压力超过了输入的承载力。这提示应重新核查设计假定，而非具体的结构设计指令。",
   "Pile quantities are geometric only. Pile type, capacity and reinforcement are a specialist design decision.": "桩基工程量仅根据几何尺寸计算。桩型、承载力及配筋方案须由专业工程师进行设计决策。",
-  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "地基处理成本根据您提供的面积和单价测算。具体处理工艺及其可行性需听取岩土工程专家的意见。"
+  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "地基处理成本根据您提供的面积和单价测算。具体处理工艺及其可行性需听取岩土工程专家的意见。",
+  "1 listing in total": "共 1 条发布",
+  "{count} listings in total": "共 {count} 条发布",
+  "Cancel job": "取消工作",
+  "Cancel this job? Professionals will no longer be able to bid on it.": "要取消这项工作吗？专业人员将无法再投标。",
+  "Yes, cancel job": "是，取消工作",
+  "Keep job": "保留工作",
+  "Job cancelled.": "工作已取消。",
+  "This job is no longer open, so it cannot be cancelled.": "这项工作已不再开放，因此无法取消。",
+  "We could not cancel this job. Please try again.": "无法取消这项工作，请重试。",
+  "We could not load your listings just now.": "暂时无法加载您的发布。",
+  "Sign in to see the jobs you have posted.": "登录以查看您发布的工作。",
+  "Post Your First Job": "发布您的第一项工作"
 }

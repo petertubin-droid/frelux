@@ -4222,5 +4222,17 @@
   "Bearing capacity is an unverified assumption entered by the user. Treat the comparison as illustrative until a report is reviewed.": "Несущая способность является неподтвержденной исходной предпосылкой, введенной пользователем. Считайте сравнение ориентировочным до экспертной проверки отчета.",
   "The applied pressure exceeds the capacity entered for this scenario. That is a signal to revisit the assumptions, not a design instruction.": "Фактическое давление превышает расчетное сопротивление грунта, заданное для этого сценария. Это сигнал к пересмотру исходных данных, а не расчетное указание.",
   "Pile quantities are geometric only. Pile type, capacity and reinforcement are a specialist design decision.": "Объемы свай указаны исключительно на основе геометрии. Тип свай, их несущая способность и армирование определяются специальным расчетом.",
-  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "Стоимость укрепления грунта рассчитывается по указанной площади и единичной расценке. Выбор метода и его применимость требуют заключения геотехника."
+  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "Стоимость укрепления грунта рассчитывается по указанной площади и единичной расценке. Выбор метода и его применимость требуют заключения геотехника.",
+  "1 listing in total": "Всего 1 объявление",
+  "{count} listings in total": "Всего объявлений: {count}",
+  "Cancel job": "Отменить заказ",
+  "Cancel this job? Professionals will no longer be able to bid on it.": "Отменить этот заказ? Специалисты больше не смогут делать ставки.",
+  "Yes, cancel job": "Да, отменить заказ",
+  "Keep job": "Оставить заказ",
+  "Job cancelled.": "Заказ отменён.",
+  "This job is no longer open, so it cannot be cancelled.": "Этот заказ больше не открыт, поэтому его нельзя отменить.",
+  "We could not cancel this job. Please try again.": "Не удалось отменить этот заказ. Попробуйте ещё раз.",
+  "We could not load your listings just now.": "Сейчас не удалось загрузить ваши объявления.",
+  "Sign in to see the jobs you have posted.": "Войдите, чтобы увидеть опубликованные вами заказы.",
+  "Post Your First Job": "Опубликуйте первый заказ"
 }

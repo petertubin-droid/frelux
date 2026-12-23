@@ -4222,5 +4222,17 @@
   "Bearing capacity is an unverified assumption entered by the user. Treat the comparison as illustrative until a report is reviewed.": "A capacidade de carga é uma premissa não verificada inserida pelo usuário. Considere a comparação como meramente ilustrativa até a revisão de um relatório geotécnico.",
   "The applied pressure exceeds the capacity entered for this scenario. That is a signal to revisit the assumptions, not a design instruction.": "A pressão aplicada excede a capacidade de suporte informada para este cenário. Esse é um alerta para reavaliar as premissas, não uma instrução de dimensionamento.",
   "Pile quantities are geometric only. Pile type, capacity and reinforcement are a specialist design decision.": "Os quantitativos de estacas são puramente geométricos. O tipo de estaca, a capacidade de carga e a armadura dependem de uma decisão técnica especializada.",
-  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "O custo do melhoramento do solo é estimado a partir da área e da taxa informadas. A escolha da técnica e sua viabilidade requerem consultoria geotécnica."
+  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "O custo do melhoramento do solo é estimado a partir da área e da taxa informadas. A escolha da técnica e sua viabilidade requerem consultoria geotécnica.",
+  "1 listing in total": "1 anúncio no total",
+  "{count} listings in total": "{count} anúncios no total",
+  "Cancel job": "Cancelar trabalho",
+  "Cancel this job? Professionals will no longer be able to bid on it.": "Cancelar este trabalho? Os profissionais não poderão mais fazer propostas.",
+  "Yes, cancel job": "Sim, cancelar trabalho",
+  "Keep job": "Manter trabalho",
+  "Job cancelled.": "Trabalho cancelado.",
+  "This job is no longer open, so it cannot be cancelled.": "Este trabalho não está mais aberto, por isso não pode ser cancelado.",
+  "We could not cancel this job. Please try again.": "Não foi possível cancelar este trabalho. Tente novamente.",
+  "We could not load your listings just now.": "Não foi possível carregar seus anúncios agora.",
+  "Sign in to see the jobs you have posted.": "Entre para ver os trabalhos que você publicou.",
+  "Post Your First Job": "Publique seu primeiro trabalho"
 }

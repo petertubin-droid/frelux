@@ -4222,5 +4222,17 @@
   "Bearing capacity is an unverified assumption entered by the user. Treat the comparison as illustrative until a report is reviewed.": "La capacité portante est une hypothèse non vérifiée saisie par l'utilisateur. Considérez cette comparaison comme illustrative jusqu'à la révision d'un rapport.",
   "The applied pressure exceeds the capacity entered for this scenario. That is a signal to revisit the assumptions, not a design instruction.": "La contrainte appliquée dépasse la capacité admissible saisie pour ce scénario. Cela indique qu'il faut réexaminer les hypothèses, et non une prescription de dimensionnement.",
   "Pile quantities are geometric only. Pile type, capacity and reinforcement are a specialist design decision.": "Les métrés de pieux sont purement géométriques. Le type de pieu, sa capacité portante et son ferraillage relèvent d'une décision de dimensionnement spécialisée.",
-  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "Le coût de l'amélioration du sol est estimé à partir de la surface et du prix unitaire fournis. Le choix de la technique et sa faisabilité nécessitent l'avis d'un géotechnicien."
+  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "Le coût de l'amélioration du sol est estimé à partir de la surface et du prix unitaire fournis. Le choix de la technique et sa faisabilité nécessitent l'avis d'un géotechnicien.",
+  "1 listing in total": "1 annonce au total",
+  "{count} listings in total": "{count} annonces au total",
+  "Cancel job": "Annuler la mission",
+  "Cancel this job? Professionals will no longer be able to bid on it.": "Annuler cette mission ? Les professionnels ne pourront plus faire d'offre.",
+  "Yes, cancel job": "Oui, annuler la mission",
+  "Keep job": "Garder la mission",
+  "Job cancelled.": "Mission annulée.",
+  "This job is no longer open, so it cannot be cancelled.": "Cette mission n'est plus ouverte, elle ne peut donc pas être annulée.",
+  "We could not cancel this job. Please try again.": "Nous n'avons pas pu annuler cette mission. Veuillez réessayer.",
+  "We could not load your listings just now.": "Nous n'avons pas pu charger vos annonces pour le moment.",
+  "Sign in to see the jobs you have posted.": "Connectez-vous pour voir les missions que vous avez publiées.",
+  "Post Your First Job": "Publier votre première mission"
 }

@@ -4222,5 +4222,17 @@
   "Bearing capacity is an unverified assumption entered by the user. Treat the comparison as illustrative until a report is reviewed.": "धारण क्षमता उपयोगकर्ता द्वारा दर्ज की गई एक असत्यापित धारणा है। जब तक किसी रिपोर्ट की समीक्षा न हो जाए, तब तक इस तुलना को केवल सांकेतिक मानें।",
   "The applied pressure exceeds the capacity entered for this scenario. That is a signal to revisit the assumptions, not a design instruction.": "प्रयुक्त दबाव इस परिदृश्य के लिए दर्ज की गई क्षमता से अधिक है। यह प्रारंभिक मान्यताओं पर पुनर्विचार करने का संकेत है, कोई डिज़ाइन निर्देश नहीं।",
   "Pile quantities are geometric only. Pile type, capacity and reinforcement are a specialist design decision.": "पाइल की मात्रा केवल ज्यामितीय गणना पर आधारित है। पाइल का प्रकार, क्षमता और प्रबलन भू-तकनीकी विशेषज्ञ के डिज़ाइन निर्णय पर निर्भर करता है।",
-  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "भूमि सुधार की लागत आपके द्वारा दिए गए क्षेत्रफल और दर से तय की जाती है। तकनीक और उसकी उपयुक्तता के लिए भू-तकनीकी विशेषज्ञ की सलाह आवश्यक है।"
+  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "भूमि सुधार की लागत आपके द्वारा दिए गए क्षेत्रफल और दर से तय की जाती है। तकनीक और उसकी उपयुक्तता के लिए भू-तकनीकी विशेषज्ञ की सलाह आवश्यक है।",
+  "1 listing in total": "कुल 1 लिस्टिंग",
+  "{count} listings in total": "कुल {count} लिस्टिंग",
+  "Cancel job": "काम रद्द करें",
+  "Cancel this job? Professionals will no longer be able to bid on it.": "यह काम रद्द करें? पेशेवर अब इस पर बोली नहीं लगा पाएँगे।",
+  "Yes, cancel job": "हाँ, काम रद्द करें",
+  "Keep job": "काम रखें",
+  "Job cancelled.": "काम रद्द कर दिया गया।",
+  "This job is no longer open, so it cannot be cancelled.": "यह काम अब खुला नहीं है, इसलिए इसे रद्द नहीं किया जा सकता।",
+  "We could not cancel this job. Please try again.": "हम यह काम रद्द नहीं कर सके। कृपया फिर से प्रयास करें।",
+  "We could not load your listings just now.": "हम अभी आपकी लिस्टिंग लोड नहीं कर सके।",
+  "Sign in to see the jobs you have posted.": "आपके पोस्ट किए गए काम देखने के लिए साइन इन करें।",
+  "Post Your First Job": "अपना पहला काम पोस्ट करें"
 }

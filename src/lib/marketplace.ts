@@ -161,12 +161,32 @@ export async function updateListing(
   return data as DbMarketplaceListing;
 }
 
+export const LISTING_NOT_CANCELLABLE =
+  "This job is no longer open, so it cannot be cancelled.";
+
+/**
+ * Cancel a job the client posted, only while it is still open.
+ *
+ * A job awarded in another tab (or by an admin) must not be flipped back to
+ * cancelled by a stale button, so the write is conditional on the status and
+ * must return the row: no row back means it was not open any more, or
+ * row-level security refused it.
+ */
 export async function cancelListing(id: string, reason: string) {
-  return updateListing(id, {
-    status: "cancelled",
-    cancelled_at: new Date().toISOString(),
-    cancel_reason: reason,
-  });
+  const { data, error } = await supabase
+    .from("marketplace_listings")
+    .update({
+      status: "cancelled",
+      cancelled_at: new Date().toISOString(),
+      cancel_reason: reason,
+    })
+    .eq("id", id)
+    .eq("status", "open")
+    .select()
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error(LISTING_NOT_CANCELLABLE);
+  return data as DbMarketplaceListing;
 }
 
 export async function incrementListingView(id: string) {

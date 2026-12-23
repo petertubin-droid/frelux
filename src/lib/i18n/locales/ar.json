@@ -4222,5 +4222,17 @@
   "Bearing capacity is an unverified assumption entered by the user. Treat the comparison as illustrative until a report is reviewed.": "قدرة التحمل هي فرضية غير مؤكدة أدخلها المستخدم. تعامل مع المقارنة كأمر توضيحي فقط إلى حين مراجعة التقرير الفني.",
   "The applied pressure exceeds the capacity entered for this scenario. That is a signal to revisit the assumptions, not a design instruction.": "الإجهاد المطبق يتجاوز قدرة التحمل المدخلة لهذا السيناريو. هذه إشارة لإعادة النظر في الفرضيات وليست تعليمات تصميمية.",
   "Pile quantities are geometric only. Pile type, capacity and reinforcement are a specialist design decision.": "كميات الخوازيق تقديرية هندسيا فقط. تحديد نوع الخازوق وقدرة تحمله وتسليحه قرار تصميمي يرجع للمختصين.",
-  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "يتم احتساب تكلفة تحسين التربة بناء على المساحة وسعر الوحدة المحددين منك. تتطلب التقنية ومدى ملاءمتها استشارة جيوتقنية متخصصة."
+  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "يتم احتساب تكلفة تحسين التربة بناء على المساحة وسعر الوحدة المحددين منك. تتطلب التقنية ومدى ملاءمتها استشارة جيوتقنية متخصصة.",
+  "1 listing in total": "إعلان واحد إجمالاً",
+  "{count} listings in total": "{count} إعلانات إجمالاً",
+  "Cancel job": "إلغاء المهمة",
+  "Cancel this job? Professionals will no longer be able to bid on it.": "هل تريد إلغاء هذه المهمة؟ لن يتمكن المحترفون من تقديم عروض عليها بعد الآن.",
+  "Yes, cancel job": "نعم، ألغِ المهمة",
+  "Keep job": "الإبقاء على المهمة",
+  "Job cancelled.": "تم إلغاء المهمة.",
+  "This job is no longer open, so it cannot be cancelled.": "لم تعد هذه المهمة مفتوحة، لذا لا يمكن إلغاؤها.",
+  "We could not cancel this job. Please try again.": "تعذّر إلغاء هذه المهمة. يُرجى المحاولة مرة أخرى.",
+  "We could not load your listings just now.": "تعذّر تحميل إعلاناتك الآن.",
+  "Sign in to see the jobs you have posted.": "سجّل الدخول لرؤية المهام التي نشرتها.",
+  "Post Your First Job": "انشر مهمتك الأولى"
 }

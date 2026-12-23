@@ -4222,5 +4222,17 @@
   "Bearing capacity is an unverified assumption entered by the user. Treat the comparison as illustrative until a report is reviewed.": "Daya dukung merupakan asumsi yang belum diverifikasi dan dimasukkan oleh pengguna. Anggap perbandingan ini sebagai ilustrasi semata hingga laporan ditinjau.",
   "The applied pressure exceeds the capacity entered for this scenario. That is a signal to revisit the assumptions, not a design instruction.": "Tekanan kerja yang terjadi melebihi daya dukung yang dimasukkan untuk skenario ini. Hal ini merupakan peringatan untuk meninjau kembali asumsi, bukan instruksi desain.",
   "Pile quantities are geometric only. Pile type, capacity and reinforcement are a specialist design decision.": "Kuantitas tiang pancang hanya bersifat geometris. Jenis tiang, daya dukung, dan penulangan merupakan keputusan desain ahli geoteknik.",
-  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "Biaya perbaikan tanah dihitung dari luas area dan tarif satuan yang Anda berikan. Metode serta kelayakannya memerlukan saran ahli geoteknik."
+  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "Biaya perbaikan tanah dihitung dari luas area dan tarif satuan yang Anda berikan. Metode serta kelayakannya memerlukan saran ahli geoteknik.",
+  "1 listing in total": "Total 1 listing",
+  "{count} listings in total": "Total {count} listing",
+  "Cancel job": "Batalkan pekerjaan",
+  "Cancel this job? Professionals will no longer be able to bid on it.": "Batalkan pekerjaan ini? Para profesional tidak akan bisa lagi mengajukan penawaran.",
+  "Yes, cancel job": "Ya, batalkan pekerjaan",
+  "Keep job": "Simpan pekerjaan",
+  "Job cancelled.": "Pekerjaan dibatalkan.",
+  "This job is no longer open, so it cannot be cancelled.": "Pekerjaan ini sudah tidak terbuka, jadi tidak dapat dibatalkan.",
+  "We could not cancel this job. Please try again.": "Kami tidak dapat membatalkan pekerjaan ini. Silakan coba lagi.",
+  "We could not load your listings just now.": "Kami tidak dapat memuat listing Anda saat ini.",
+  "Sign in to see the jobs you have posted.": "Masuk untuk melihat pekerjaan yang telah Anda pasang.",
+  "Post Your First Job": "Pasang pekerjaan pertama Anda"
 }

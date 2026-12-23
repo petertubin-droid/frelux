@@ -4222,5 +4222,17 @@
   "Bearing capacity is an unverified assumption entered by the user. Treat the comparison as illustrative until a report is reviewed.": "地盤支持力はユーザー入力による未検証の仮定値です。報告書が確認されるまで、比較は参考情報として扱ってください。",
   "The applied pressure exceeds the capacity entered for this scenario. That is a signal to revisit the assumptions, not a design instruction.": "作用圧力がこの検討ケースで設定された支持力を超過しています。これは設計指示ではなく、設定条件の再確認を促す警告です。",
   "Pile quantities are geometric only. Pile type, capacity and reinforcement are a specialist design decision.": "杭の数量は幾何形状から算出した概算値です。杭種、支持力、配筋は専門家による構造設計判断が必要です。",
-  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "地盤改良の費用は入力された面積と単価に基づいて試算されます。工法選定と適用性については地盤の専門家による判断が必要です。"
+  "Ground improvement is costed from the area and rate you provide. The technique and its suitability need geotechnical advice.": "地盤改良の費用は入力された面積と単価に基づいて試算されます。工法選定と適用性については地盤の専門家による判断が必要です。",
+  "1 listing in total": "合計 1 件の掲載",
+  "{count} listings in total": "合計 {count} 件の掲載",
+  "Cancel job": "案件をキャンセル",
+  "Cancel this job? Professionals will no longer be able to bid on it.": "この案件をキャンセルしますか？専門業者は入札できなくなります。",
+  "Yes, cancel job": "はい、キャンセルします",
+  "Keep job": "案件を残す",
+  "Job cancelled.": "案件をキャンセルしました。",
+  "This job is no longer open, so it cannot be cancelled.": "この案件はすでに募集中ではないため、キャンセルできません。",
+  "We could not cancel this job. Please try again.": "案件をキャンセルできませんでした。もう一度お試しください。",
+  "We could not load your listings just now.": "現在、掲載を読み込めませんでした。",
+  "Sign in to see the jobs you have posted.": "投稿した案件を見るにはサインインしてください。",
+  "Post Your First Job": "最初の案件を投稿"
 }
