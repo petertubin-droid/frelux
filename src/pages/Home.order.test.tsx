@@ -29,6 +29,18 @@ vi.mock("@/components/home/PlanStudioShowcase", () => ({
 vi.mock("@/components/home/EcosystemSection", () => ({
   default: () => <div data-testid="ecosystem">ecosystem</div>,
 }));
+// The other lazy bands share the Suspense boundaries above. Left real, the
+// first test paid for compiling them (their whole data catalogues) and the
+// samples stand-in missed findByTestId's one-second window on a cold run.
+vi.mock("@/components/home/PlanPresetsStrip", () => ({
+  default: () => <div data-testid="presets">presets</div>,
+}));
+vi.mock("@/components/home/PriceIndexStrip", () => ({
+  default: () => <div data-testid="prices">prices</div>,
+}));
+vi.mock("@/components/home/BuildingCostTable", () => ({
+  default: () => <div data-testid="costs">costs</div>,
+}));
 
 describe("homepage order", () => {
   it("leads with the samples, then the converter", async () => {
