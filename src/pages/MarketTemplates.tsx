@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Calculator, ChevronRight, Layers, Loader2 } from "lucide-react";
+import { Calculator, ChevronRight, Loader2 } from "lucide-react";
 import { useSeo, SITE_URL } from "@/lib/seo";
-import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import Container from "@/components/ui/Container";
 import PageHeader from "@/components/ui/PageHeader";
 import { calculatorLabel, getPublicTemplates } from "@/lib/templates";
@@ -37,6 +36,7 @@ export default function MarketTemplates() {
   const [templates, setTemplates] = useState<DbCalculatorTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -55,7 +55,7 @@ export default function MarketTemplates() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
 
   const seoMeta = useMemo(() => {
     if (!profile) {
@@ -111,8 +111,8 @@ export default function MarketTemplates() {
           {tr("Market Not Covered Yet")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground">
-          FRELUX publishes templates for 32 markets. Browse the global template
-          library or the supported markets list.
+          FRELUX publishes templates for {listTemplateMarkets().length} markets.
+          Browse the global template library or the supported markets list.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-4">
           <Link
@@ -132,8 +132,17 @@ export default function MarketTemplates() {
     );
   }
 
+  // A template without a slug has no page of its own: listing it would link
+  // to /market/xx/templates/undefined.
+  const listed = templates.filter((t) => Boolean(t.slug));
+  const unitWords =
+    profile.default_measurement_system === "imperial"
+      ? "feet and inches"
+      : profile.default_measurement_system === "metric"
+        ? "metres"
+        : "metres or feet";
   const grouped = new Map<string, DbCalculatorTemplate[]>();
-  for (const t of templates) {
+  for (const t of listed) {
     const key = t.calculator_type;
     grouped.set(key, [...(grouped.get(key) ?? []), t]);
   }
@@ -148,16 +157,13 @@ export default function MarketTemplates() {
         ]}
         eyebrow={`${profile.country_name} · ${profile.currency_code}`}
         title={`Construction estimate templates for ${profile.country_name}`}
-        subtitle={`Every FRELUX template opens the calculator pre-filled with the same physical project, shown in ${
-          profile.default_measurement_system === "imperial"
-            ? "feet and inches"
-            : "metres"
-        } and costed in ${profile.currency_code} using live ${profile.country_name} material prices.`}
+        subtitle={`Every FRELUX template opens the calculator pre-filled with the same physical project, shown in ${unitWords} and costed in ${profile.currency_code} using live ${profile.country_name} material prices.`}
       />
 
       <Container className="max-w-5xl pb-10 pt-8">
         {loading && (
-          <div className="flex items-center justify-center py-16">
+          <div role="status" className="flex items-center justify-center py-16">
+            <span className="sr-only">Loading templates</span>
             <Loader2
               aria-hidden="true"
               className="h-6 w-6 animate-spin text-brand-purple"
@@ -166,12 +172,34 @@ export default function MarketTemplates() {
         )}
 
         {!loading && error && (
-          <p className="mt-8 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-            {error}
+          <div
+            role="alert"
+            className="mt-8 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+          >
+            <p>{error}</p>
+            <button
+              type="button"
+              onClick={() => setAttempt((n) => n + 1)}
+              className="mt-3 rounded-lg border border-destructive/40 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && listed.length === 0 && (
+          <p className="mt-8 rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+            No templates are published for {profile.country_name} yet.{" "}
+            <Link
+              to="/templates/"
+              className="font-medium text-brand-purple dark:text-brand-purple-lighter"
+            >
+              Browse all templates
+            </Link>
           </p>
         )}
 
-        {!loading && !error && (
+        {!loading && !error && listed.length > 0 && (
           <div className="mt-8 space-y-10">
             {[...grouped.entries()].map(([type, list]) => (
               <section key={type} aria-labelledby={`group-${type}`}>

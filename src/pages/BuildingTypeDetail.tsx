@@ -20,7 +20,11 @@ import PlanGallery from "@/components/plans/PlanGallery";
 import { useMarket } from "@/lib/international/market-context";
 import { plansForProgramme } from "@/lib/plans/published-presets";
 import { usePublishedPlanPresets } from "@/hooks/usePublishedPlanPresets";
-import { useAreaUnit, useMarketAreaUnit } from "@/lib/use-length-unit";
+import {
+  areaUnitLabel,
+  squareMetresToArea,
+  useMarketAreaUnit,
+} from "@/lib/use-length-unit";
 
 const CALCULATORS = [
   { to: "/build-to-roof-estimator", label: "Build-to-Roof" },
@@ -36,17 +40,36 @@ const CALCULATORS = [
   { to: "/roof-framing-estimator", label: "Roof Framing" },
 ];
 
+const PLAN_COUNT_WORDS: Record<number, string> = {
+  1: "One",
+  2: "Two",
+  3: "Three",
+  4: "Four",
+  5: "Five",
+  6: "Six",
+  7: "Seven",
+  8: "Eight",
+};
+
 function round(value: number, digits = 1): string {
   return value.toFixed(digits);
 }
 
 export default function BuildingTypeDetail() {
   // Areas read in the market's unit; the schedule is computed in square metres.
-  const areaUnit = useAreaUnit(useMarketAreaUnit());
-  const area = (m2: number) =>
-    `${areaUnit.fromSqm(m2).toLocaleString(undefined, {
-      maximumFractionDigits: areaUnit.unit === "sqft" ? 0 : 1,
-    })} ${areaUnit.label}`;
+  // The page has no unit switch, so it follows the market directly: seeding
+  // local state from it kept the first market's unit after a market change.
+  const marketAreaUnit = useMarketAreaUnit();
+  const areaLabel = areaUnitLabel(marketAreaUnit);
+  const areaFigure = (m2: number) =>
+    squareMetresToArea(m2, marketAreaUnit).toLocaleString(undefined, {
+      maximumFractionDigits: marketAreaUnit === "sqft" ? 0 : 1,
+    });
+  const area = (m2: number) => `${areaFigure(m2)} ${areaLabel}`;
+  // Table cells: one decimal in square metres (as the static page prints
+  // them), whole square feet.
+  const cellArea = (m2: number) =>
+    marketAreaUnit === "sqft" ? areaFigure(m2) : round(m2);
   // The plan is specified in the visitor's own wall methodology, so the page
   // reads the market the way every calculator does.
   const { market } = useMarket();
@@ -71,13 +94,23 @@ export default function BuildingTypeDetail() {
   // Re-read when admin-published plans arrive, so a new plan shows without a deploy.
   usePublishedPlanPresets();
   const plans = type ? plansForProgramme(type, marketCode) : [];
-  const planAreas = plans.map((plan) => `${Math.round(plan.floorAreaM2)} m²`);
+  // Smallest to largest: an admin-published plan is listed after the built-in
+  // six, so first and last in the list are not the range.
+  const planSizes = plans.map((plan) => Math.round(plan.floorAreaM2));
+  const planAreas = [Math.min(...planSizes), Math.max(...planSizes)].map(
+    (size) => `${size} m²`,
+  );
 
   useSeo(
     type && summary
       ? {
           title: summary.title,
-          description: `${summary.description} Six design plans, ${planAreas[0]} to ${planAreas[planAreas.length - 1]}, each priced stage by stage.`,
+          // A type with no plans for this market must not read "undefined to
+          // undefined", and the count is the number of plans actually listed.
+          description:
+            plans.length > 0
+              ? `${summary.description} ${PLAN_COUNT_WORDS[plans.length] ?? plans.length} design plan${plans.length === 1 ? "" : "s"}, ${planAreas[0]} to ${planAreas[1]}, each priced stage by stage.`
+              : summary.description,
           keywords: [
             `${type.label.toLowerCase()} design plans`,
             `${type.label.toLowerCase()} floor plan`,
@@ -211,8 +244,8 @@ export default function BuildingTypeDetail() {
                   <th className="px-3 py-2 font-medium">Width (m)</th>
                   <th className="px-3 py-2 font-medium">Height (m)</th>
                   <th className="px-3 py-2 font-medium">Count</th>
-                  <th className="px-3 py-2 font-medium">{`Floor (${areaUnit.label})`}</th>
-                  <th className="px-3 py-2 font-medium">{`Wall (${areaUnit.label})`}</th>
+                  <th className="px-3 py-2 font-medium">{`Floor (${areaLabel})`}</th>
+                  <th className="px-3 py-2 font-medium">{`Wall (${areaLabel})`}</th>
                 </tr>
               </thead>
               <tbody>
@@ -239,10 +272,10 @@ export default function BuildingTypeDetail() {
                         {count}
                       </td>
                       <td className="px-3 py-2 text-muted-foreground">
-                        {round(room.l * room.w * count)}
+                        {cellArea(room.l * room.w * count)}
                       </td>
                       <td className="px-3 py-2 text-muted-foreground">
-                        {round(
+                        {cellArea(
                           2 * (room.l + room.w) * type.wallHeightM * count,
                         )}
                       </td>
