@@ -105,20 +105,30 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     (async () => {
       try {
         const data = await getPublicTemplates({ featuredOnly: true });
+        if (!active) return;
+        // A template without a slug has no page: listing it would point
+        // search engines at "/templates/", which is not a template.
         setFeaturedSlugs(
-          data.slice(0, 8).map((t) => ({
-            name: t.name,
-            slug: t.slug ?? "",
-            type: t.calculator_type,
-          })),
+          data
+            .filter((t) => (t.slug ?? "").trim())
+            .slice(0, 8)
+            .map((t) => ({
+              name: t.name,
+              slug: (t.slug ?? "").trim(),
+              type: t.calculator_type,
+            })),
         );
       } catch {
         // silently fail, structured data is enhancement, not critical
       }
     })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const seoOfferCurrency = useSeoOfferCurrency();

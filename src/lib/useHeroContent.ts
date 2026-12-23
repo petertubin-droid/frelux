@@ -64,6 +64,7 @@ export function useHeroContent() {
   const [loaded, setLoaded] = useState<boolean>(!!cachedContent);
 
   useEffect(() => {
+    let active = true;
     if (cachedContent) {
       setContent(cachedContent);
       setLoaded(true);
@@ -86,31 +87,55 @@ export function useHeroContent() {
           .maybeSingle(),
       )
       .then(({ data }) => {
+        if (!active) return;
         if (!data) {
           setLoaded(true);
           return;
         }
 
+        // A blank CMS field (an admin cleared the box, or a whitespace-only
+        // value) falls back to the approved default, the same as NULL, so the
+        // hero never shows an empty headline or a button with no label.
+        const pick = (value: string | null | undefined, fallback: string) =>
+          typeof value === "string" && value.trim() ? value : fallback;
         const resolved: HeroContent = {
-          headline: data.hero_headline ?? DEFAULT_HERO_CONTENT.headline,
-          subheadline:
-            data.hero_subheadline ?? DEFAULT_HERO_CONTENT.subheadline,
-          ctaPrimaryLabel:
-            data.hero_cta_primary_label ?? DEFAULT_HERO_CONTENT.ctaPrimaryLabel,
-          ctaPrimaryHref:
-            data.hero_cta_primary_href ?? DEFAULT_HERO_CONTENT.ctaPrimaryHref,
-          ctaSecondaryLabel:
-            data.hero_cta_secondary_label ??
+          headline: pick(data.hero_headline, DEFAULT_HERO_CONTENT.headline),
+          subheadline: pick(
+            data.hero_subheadline,
+            DEFAULT_HERO_CONTENT.subheadline,
+          ),
+          ctaPrimaryLabel: pick(
+            data.hero_cta_primary_label,
+            DEFAULT_HERO_CONTENT.ctaPrimaryLabel,
+          ),
+          ctaPrimaryHref: pick(
+            data.hero_cta_primary_href,
+            DEFAULT_HERO_CONTENT.ctaPrimaryHref,
+          ),
+          ctaSecondaryLabel: pick(
+            data.hero_cta_secondary_label,
             DEFAULT_HERO_CONTENT.ctaSecondaryLabel,
-          ctaSecondaryHref:
-            data.hero_cta_secondary_href ??
+          ),
+          ctaSecondaryHref: pick(
+            data.hero_cta_secondary_href,
             DEFAULT_HERO_CONTENT.ctaSecondaryHref,
+          ),
         };
 
         cachedContent = resolved;
         setContent(resolved);
         setLoaded(true);
+      })
+      .catch(() => {
+        // The hero fades in only once loaded. A failed read (offline, the
+        // Supabase chunk failing to load, a network error) used to leave it
+        // at opacity 0 for good: an invisible headline and buttons. Show the
+        // approved default copy instead.
+        if (active) setLoaded(true);
       });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return { content, loaded };

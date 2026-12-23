@@ -42,6 +42,16 @@ function renderHighlightedHeadline(
   });
 }
 
+/**
+ * The CTA targets come from the CMS. An in-page anchor ("#calculators") or a
+ * full URL / mailto: / tel: link must be a plain <a>: React Router's <Link>
+ * treats "https://..." as a relative path and sends the visitor to
+ * "/https://..." on this site, a 404.
+ */
+function isPlainHref(href: string) {
+  return href.startsWith("#") || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href);
+}
+
 // The hero workflow chips show the end-to-end journey of a project on
 // FRELUX - measure, price, document, hire - not a single trade.
 const heroSteps = [
@@ -152,7 +162,7 @@ export default function Hero() {
 
           {/* CTAs */}
           <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            {hero.ctaPrimaryHref.startsWith("#") ? (
+            {isPlainHref(hero.ctaPrimaryHref) ? (
               <a
                 href={hero.ctaPrimaryHref}
                 className="group inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-brand-purple/25 transition-all hover:bg-primary/90 hover:shadow-xl hover:shadow-brand-purple/30 active:scale-[0.98]"
@@ -171,7 +181,7 @@ export default function Hero() {
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
             )}
-            {hero.ctaSecondaryHref.startsWith("#") ? (
+            {isPlainHref(hero.ctaSecondaryHref) ? (
               <a
                 href={hero.ctaSecondaryHref}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/8 px-6 py-3 text-sm font-semibold text-primary-foreground backdrop-blur-md transition-all hover:bg-white/12 active:scale-[0.98] border border-white/10"
