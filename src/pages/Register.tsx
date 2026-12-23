@@ -90,11 +90,15 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [verificationBlocked, setVerificationBlocked] = useState<
+    "load-failed" | "challenge-error" | "timeout" | null
+  >(null);
   const [submittedData, setSubmittedData] = useState<{
     email: string;
     accountType: AccountType;
     location: string;
     identitySummary: string;
+    needsConfirmation: boolean;
   } | null>(null);
 
   const selectedCountry = useMemo(() => {
@@ -196,6 +200,11 @@ export default function Register() {
     e.preventDefault();
     setError(null);
 
+    if (!configured) {
+      setError("Authentication is not configured. Registration is unavailable.");
+      return;
+    }
+
     if (!validate()) {
       setError(
         "Please fix the highlighted required questions before submitting.",
@@ -249,12 +258,13 @@ export default function Register() {
       }
 
       setSubmittedData({
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         accountType,
         location: location.trim(),
         identitySummary: isNigeria
           ? `NIN: ${cleanNin}`
           : `${governmentIdType.replace(/_/g, " ").toUpperCase()}: ${cleanGovtId}`,
+        needsConfirmation: Boolean(result.needsConfirmation),
       });
 
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -325,18 +335,33 @@ export default function Register() {
                 </div>
               </div>
 
+              {submittedData.needsConfirmation && (
+                <div
+                  role="status"
+                  className="rounded-xl border border-amber-300/60 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+                >
+                  Check your email ({submittedData.email}) to confirm your
+                  address before signing in.
+                </div>
+              )}
+
               <div className="pt-4 flex flex-col sm:flex-row items-center gap-3">
                 <Button
                   onClick={() =>
                     navigate(
-                      submittedData.accountType === "pro_worker"
-                        ? "/pro-connect/register"
-                        : "/dashboard",
+                      submittedData.needsConfirmation
+                        ? "/login"
+                        : submittedData.accountType === "pro_worker"
+                          ? "/pro-connect/register"
+                          : "/dashboard",
                     )
                   }
                   className="w-full sm:w-auto bg-brand-purple hover:bg-brand-purple-dark text-white px-6 py-2.5"
                 >
-                  Go to Dashboard <ArrowRight className="ml-2 h-4 w-4" />
+                  {submittedData.needsConfirmation
+                    ? "Go to Sign In"
+                    : "Go to Dashboard"}{" "}
+                  <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
                 <Link
                   to="/login"
@@ -394,6 +419,19 @@ export default function Register() {
             </div>
           </div>
         </div>
+
+        {!configured && (
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-amber-300/60 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+          >
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+            <p>
+              Authentication is not configured. New account registration is
+              currently disabled.
+            </p>
+          </div>
+        )}
 
         {/* Global Error Banner */}
         {error && (
@@ -1063,6 +1101,7 @@ export default function Register() {
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
                     }
+                    aria-pressed={showPassword}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? (
@@ -1121,17 +1160,45 @@ export default function Register() {
           {/* Turnstile Security Check */}
           <div className="flex justify-center py-1">
             <TurnstileWidget
+              key={`register-${turnstile.attempt}`}
               action="register"
-              onToken={(token) => turnstile.setToken(token)}
+              onToken={(token) => {
+                turnstile.setToken(token);
+                if (token) setVerificationBlocked(null);
+              }}
+              onUnavailable={setVerificationBlocked}
             />
           </div>
+          {verificationBlocked && !turnstile.token && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div>
+                <p className="font-semibold">
+                  {verificationBlocked === "timeout"
+                    ? "The verification check timed out."
+                    : "Verification couldn't load."}
+                </p>
+                <p className="mt-1">
+                  Disable your ad-blocker or content blocker, then reload this
+                  page and try again.
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Submit Action Bar */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
             <div className="flex items-center gap-3 w-full sm:w-auto">
               <Button
                 type="submit"
-                disabled={loading}
+                disabled={
+                  loading ||
+                  !configured ||
+                  Boolean(turnstile.required && !turnstile.token)
+                }
                 className="w-full sm:w-auto min-w-[180px] bg-brand-purple hover:bg-brand-purple-dark text-white px-6 py-2.5 font-semibold shadow-md transition-all hover:shadow-lg disabled:opacity-50"
               >
                 {loading ? (

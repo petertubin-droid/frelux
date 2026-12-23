@@ -5,7 +5,7 @@
  * page asks the auth layer to do.
  */
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
@@ -19,6 +19,8 @@ const auth = {
   signInWithGoogle: vi.fn(),
 };
 
+const turnstileGate = vi.fn().mockResolvedValue({ ok: true });
+
 vi.mock("@/lib/auth", () => ({ useAuth: () => auth }));
 vi.mock("@/components/security/TurnstileWidget", () => ({
   TurnstileWidget: () => null,
@@ -27,7 +29,7 @@ vi.mock("@/components/security/useTurnstileGate", () => ({
   useTurnstileGate: () => ({
     token: null,
     setToken: vi.fn(),
-    gate: vi.fn().mockResolvedValue({ ok: true }),
+    gate: (...args: unknown[]) => turnstileGate(...args),
     reset: vi.fn(),
     attempt: 0,
     required: false,
@@ -44,6 +46,7 @@ function renderAt(path = "/login") {
         <Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={<p>Dashboard page</p>} />
         <Route path="/onboarding" element={<p>Onboarding page</p>} />
+        <Route path="/pro-connect/register" element={<p>Pro Connect register page</p>} />
         <Route path="/" element={<p>Home page</p>} />
         <Route path="*" element={<p>Other page</p>} />
       </Routes>
@@ -66,6 +69,11 @@ beforeEach(() => {
   auth.signUp.mockResolvedValue({ error: null, needsConfirmation: true });
   auth.resetPassword.mockResolvedValue({ error: null });
   auth.signInWithGoogle.mockResolvedValue({ error: null });
+  turnstileGate.mockResolvedValue({ ok: true });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("Login page: signing in", () => {
@@ -298,5 +306,215 @@ describe("Login page: signing up", () => {
       screen.getByRole("button", { name: /Already have an account\?/ }),
     );
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
+  });
+});
+
+
+describe("Login page: reliability & regression guard rails", () => {
+  it("routes a newly created worker directly to /pro-connect/register without a competing home redirect", async () => {
+    auth.signUp.mockResolvedValue({ error: null, needsConfirmation: false });
+    renderAt("/login?mode=signup");
+    fireEvent.click(screen.getByRole("button", { name: /Worker/ }));
+    fireEvent.change(email(), { target: { value: "pro@example.com" } });
+    fireEvent.change(password(), { target: { value: "secret123" } });
+    fireEvent.change(
+      screen.getByRole("combobox", { name: /country or region/i }),
+      { target: { value: "NG" } },
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: /mobile number/i }), {
+      target: { value: "08031234567" },
+    });
+    submit(/^Create account$/);
+
+    await screen.findByText("Account Created Successfully!");
+    expect(
+      screen.getByRole("link", { name: /Click here if not redirected/i }),
+    ).toHaveAttribute("href", "/pro-connect/register");
+
+    expect(
+      await screen.findByText("Pro Connect register page", {}, { timeout: 3500 }),
+    ).toBeTruthy();
+  });
+
+  it("routes a newly created client directly to /onboarding", async () => {
+    auth.signUp.mockResolvedValue({ error: null, needsConfirmation: false });
+    renderAt("/login?mode=signup");
+    fireEvent.change(email(), { target: { value: "client@example.com" } });
+    fireEvent.change(password(), { target: { value: "secret123" } });
+    fireEvent.change(
+      screen.getByRole("combobox", { name: /country or region/i }),
+      { target: { value: "NG" } },
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: /mobile number/i }), {
+      target: { value: "08031234567" },
+    });
+    submit(/^Create account$/);
+
+    await screen.findByText("Account Created Successfully!");
+    expect(
+      screen.getByRole("link", { name: /Click here if not redirected/i }),
+    ).toHaveAttribute("href", "/onboarding");
+
+    expect(
+      await screen.findByText("Onboarding page", {}, { timeout: 3500 }),
+    ).toBeTruthy();
+  });
+
+  it("validates country and phone before calling Turnstile on signup", async () => {
+    renderAt("/login?mode=signup");
+    fireEvent.change(email(), { target: { value: "new@example.com" } });
+    fireEvent.change(password(), { target: { value: "secret123" } });
+    submit(/^Create account$/);
+    expect(
+      await screen.findByText("Select your country or region."),
+    ).toBeTruthy();
+    expect(turnstileGate).not.toHaveBeenCalled();
+
+    fireEvent.change(
+      screen.getByRole("combobox", { name: /country or region/i }),
+      { target: { value: "NG" } },
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: /mobile number/i }), {
+      target: { value: "123" },
+    });
+    submit(/^Create account$/);
+    expect(
+      await screen.findByText(/Enter a valid mobile number/),
+    ).toBeTruthy();
+    expect(turnstileGate).not.toHaveBeenCalled();
+  });
+
+  it("recovers loading state and shows an error when sign-in, sign-up, reset, or Google rejects", async () => {
+    auth.signIn.mockRejectedValueOnce(new Error("Sign-in network error"));
+    const first = renderAt();
+    fireEvent.change(email(), { target: { value: "ada@example.com" } });
+    fireEvent.change(password(), { target: { value: "secret123" } });
+    submit(/^Sign in$/);
+    expect(await screen.findByText("Sign-in network error")).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: /^Sign in$/ }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+
+    auth.signInWithGoogle.mockRejectedValueOnce(new Error("OAuth down"));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Continue with Google/ }),
+    );
+    expect(await screen.findByText("OAuth down")).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: /Continue with Google/,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+    first.unmount();
+
+    auth.signUp.mockRejectedValueOnce(new Error("Sign-up offline"));
+    const second = renderAt("/login?mode=signup");
+    fireEvent.change(email(), { target: { value: "new@example.com" } });
+    fireEvent.change(password(), { target: { value: "secret123" } });
+    fireEvent.change(
+      screen.getByRole("combobox", { name: /country or region/i }),
+      { target: { value: "NG" } },
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: /mobile number/i }), {
+      target: { value: "08031234567" },
+    });
+    submit(/^Create account$/);
+    expect(await screen.findByText("Sign-up offline")).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: /^Create account$/,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+    second.unmount();
+
+    auth.resetPassword.mockRejectedValueOnce(new Error("Reset timeout"));
+    renderAt("/login?mode=reset");
+    fireEvent.change(email(), { target: { value: "ada@example.com" } });
+    submit(/Send reset link/);
+    expect(await screen.findByText("Reset timeout")).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: /Send reset link/,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+  });
+
+  it("handles blocked localStorage and sessionStorage without crashing", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("Blocked", "SecurityError");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Blocked", "SecurityError");
+    });
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new DOMException("Blocked", "SecurityError");
+    });
+
+    renderAt("/login?mode=signup&redirect=/dashboard");
+    fireEvent.change(
+      screen.getByRole("combobox", { name: /country or region/i }),
+      { target: { value: "NG" } },
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: /mobile number/i }), {
+      target: { value: "08031234567" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Continue with Google/ }),
+    );
+    await waitFor(() =>
+      expect(auth.signInWithGoogle).toHaveBeenCalledWith(
+        "client",
+        "/dashboard",
+      ),
+    );
+  });
+
+  it("does not trap a signed-in user on stale pending phone storage without a pending account type", async () => {
+    sessionStorage.setItem("frelux_pending_signup_phone", "+2348031234567");
+    auth.user = { id: "u1" };
+    renderAt("/login?redirect=/dashboard");
+    expect(await screen.findByText("Dashboard page")).toBeTruthy();
+  });
+
+  it("clears verification error when switching modes", async () => {
+    turnstileGate.mockResolvedValueOnce({ ok: false, reason: "invalid" });
+    renderAt();
+    fireEvent.change(email(), { target: { value: "ada@example.com" } });
+    fireEvent.change(password(), { target: { value: "secret123" } });
+    submit(/^Sign in$/);
+    expect(await screen.findByText("Verification failed")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Need an account\?/ }));
+    expect(screen.queryByText("Verification failed")).toBeNull();
+  });
+
+  it("toggles password visibility and clears remembered email when Remember me is unchecked", async () => {
+    localStorage.setItem("frelux_remember_email", "old@example.com");
+    renderAt("/login?redirect=/dashboard");
+    const pw = password() as HTMLInputElement;
+    expect(pw.type).toBe("password");
+    const toggle = screen.getByRole("button", { name: "Show password" });
+    fireEvent.click(toggle);
+    expect(pw.type).toBe("text");
+    expect(
+      screen
+        .getByRole("button", { name: "Hide password" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+
+    await waitFor(() =>
+      expect((email() as HTMLInputElement).value).toBe("old@example.com"),
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: /remember me/i }));
+    fireEvent.change(password(), { target: { value: "secret123" } });
+    submit(/^Sign in$/);
+    await screen.findByText("Dashboard page");
+    expect(localStorage.getItem("frelux_remember_email")).toBeNull();
   });
 });

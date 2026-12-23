@@ -7,24 +7,36 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 const signUp = vi.fn();
+const authState = { configured: true };
 vi.mock("@/lib/auth", () => ({
-  useAuth: () => ({ signUp, configured: true }),
+  useAuth: () => ({ signUp, configured: authState.configured }),
 }));
+let turnstileCallbacks: {
+  onToken?: (token: string) => void;
+  onUnavailable?: (reason: "load-failed" | "challenge-error" | "timeout") => void;
+} = {};
 vi.mock("@/components/security/TurnstileWidget", () => ({
-  TurnstileWidget: () => null,
+  TurnstileWidget: (props: typeof turnstileCallbacks) => {
+    turnstileCallbacks = props;
+    return null;
+  },
 }));
 const gate = vi.fn();
+const turnstileState = { required: false, token: null as string | null, attempt: 0 };
+const setToken = vi.fn((token: string | null) => {
+  turnstileState.token = token;
+});
 vi.mock("@/components/security/useTurnstileGate", () => ({
   useTurnstileGate: () => ({
     gate,
-    setToken: vi.fn(),
+    setToken,
     reset: vi.fn(),
-    token: null,
-    attempt: 0,
-    required: false,
+    token: turnstileState.token,
+    attempt: turnstileState.attempt,
+    required: turnstileState.required,
     errorMessage: () => "Security check failed. Please try again.",
   }),
 }));
@@ -47,16 +59,33 @@ function fillValidNigerian() {
   set("register-confirm-password", "secret123");
 }
 
+function renderRegister() {
+  return render(
+    <MemoryRouter initialEntries={["/register"]}>
+      <Routes>
+        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<p>Login destination</p>} />
+        <Route path="/dashboard" element={<p>Dashboard destination</p>} />
+        <Route
+          path="/pro-connect/register"
+          element={<p>Pro Connect destination</p>}
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  authState.configured = true;
+  turnstileState.required = false;
+  turnstileState.token = null;
+  turnstileState.attempt = 0;
+  turnstileCallbacks = {};
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
   gate.mockResolvedValue({ ok: true });
   signUp.mockResolvedValue({ error: null, needsConfirmation: false });
-  render(
-    <MemoryRouter>
-      <Register />
-    </MemoryRouter>,
-  );
+  renderRegister();
 });
 
 describe("Register form: required questions", () => {
@@ -199,5 +228,93 @@ describe("Register form: clearing", () => {
     expect(field("register-fullname").value).toBe("");
     expect(field("register-email").value).toBe("");
     expect(field("register-password").value).toBe("");
+  });
+});
+
+
+describe("Register form: configuration, verification & post-submit routing", () => {
+  it("warns and disables submission when authentication is not configured", () => {
+    authState.configured = false;
+    const view = renderRegister();
+    expect(
+      view.getByText(/Authentication is not configured/i),
+    ).toBeTruthy();
+    const btns = view.getAllByRole("button", { name: /Submit Registration/i });
+    expect((btns[btns.length - 1] as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("shows email confirmation instructions and routes to /login when confirmation is required", async () => {
+    signUp.mockResolvedValue({ error: null, needsConfirmation: true });
+    fillValidNigerian();
+    submit();
+
+    expect(
+      await screen.findByText(/Check your email \(emeka@example\.com\) to confirm/i),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Go to Dashboard/i })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Go to Sign In/i }));
+    expect(await screen.findByText("Login destination")).toBeTruthy();
+  });
+
+  it("sends pro-only fields for workers and routes to /pro-connect/register", async () => {
+    fireEvent.click(screen.getByRole("button", { name: /Pro Worker/i }));
+    fillValidNigerian();
+    set("register-business", "Okafor Build Ltd");
+    submit();
+
+    await screen.findByText(/FRELUX Registration Completed/i);
+    expect(signUp.mock.calls[0][2]).toBe("pro_worker");
+    expect(signUp.mock.calls[0][3]).toMatchObject({
+      business_name: "Okafor Build Ltd",
+    });
+    expect(signUp.mock.calls[0][3]).toHaveProperty("trade_category");
+
+    fireEvent.click(screen.getByRole("button", { name: /Go to Dashboard/i }));
+    expect(await screen.findByText("Pro Connect destination")).toBeTruthy();
+  });
+
+  it("routes verified client accounts to /dashboard", async () => {
+    fillValidNigerian();
+    submit();
+    await screen.findByText(/FRELUX Registration Completed/i);
+    fireEvent.click(screen.getByRole("button", { name: /Go to Dashboard/i }));
+    expect(await screen.findByText("Dashboard destination")).toBeTruthy();
+  });
+
+  it("shows a Turnstile unavailable alert and clears it once verified", async () => {
+    turnstileCallbacks.onUnavailable?.("timeout");
+    expect(
+      await screen.findByText(/The verification check timed out\./i),
+    ).toBeTruthy();
+    turnstileCallbacks.onToken?.("solved-token");
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/The verification check timed out\./i),
+      ).toBeNull(),
+    );
+    expect(setToken).toHaveBeenCalledWith("solved-token");
+  });
+
+  it("disables submit when Turnstile is required without a token", () => {
+    turnstileState.required = true;
+    turnstileState.token = null;
+    const view = renderRegister();
+    const btns = view.getAllByRole("button", { name: /Submit Registration/i });
+    expect((btns[btns.length - 1] as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("toggles password visibility for both password inputs with aria-pressed", () => {
+    const pw = field("register-password");
+    const confirm = field("register-confirm-password");
+    expect(pw.type).toBe("password");
+    expect(confirm.type).toBe("password");
+    fireEvent.click(screen.getByRole("button", { name: "Show password" }));
+    expect(pw.type).toBe("text");
+    expect(confirm.type).toBe("text");
+    expect(
+      screen
+        .getByRole("button", { name: "Hide password" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 });

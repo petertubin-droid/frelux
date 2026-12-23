@@ -40,6 +40,33 @@ import {
 
 type Mode = "signin" | "signup" | "reset";
 
+function safeGetStorage(kind: "local" | "session", key: string): string | null {
+  try {
+    const store = kind === "local" ? window.localStorage : window.sessionStorage;
+    return store.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSetStorage(kind: "local" | "session", key: string, value: string): void {
+  try {
+    const store = kind === "local" ? window.localStorage : window.sessionStorage;
+    store.setItem(key, value);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function safeRemoveStorage(kind: "local" | "session", key: string): void {
+  try {
+    const store = kind === "local" ? window.localStorage : window.sessionStorage;
+    store.removeItem(key);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 function GoogleIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -97,6 +124,7 @@ export default function Login() {
   );
   const [info, setInfo] = useState<string | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [successRedirect, setSuccessRedirect] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
 
@@ -133,11 +161,11 @@ export default function Login() {
   });
 
   async function completePendingOAuthProfile() {
-    const pending = localStorage.getItem("frelux_pending_account_type");
+    const pending = safeGetStorage("local", "frelux_pending_account_type");
     const pendingPhone =
-      sessionStorage.getItem("frelux_pending_signup_phone") ?? "";
+      safeGetStorage("session", "frelux_pending_signup_phone") ?? "";
     const pendingCountry =
-      sessionStorage.getItem("frelux_pending_signup_country") ?? "";
+      safeGetStorage("session", "frelux_pending_signup_country") ?? "";
     if (!pending || (pending !== "client" && pending !== "pro_worker") || !user)
       return;
     setOauthProfileProcessing(true);
@@ -166,10 +194,11 @@ export default function Login() {
         );
         if (ensureError) throw ensureError;
       }
-      localStorage.removeItem("frelux_pending_account_type");
-      sessionStorage.removeItem("frelux_pending_signup_phone");
-      sessionStorage.removeItem("frelux_pending_signup_country");
+      safeRemoveStorage("local", "frelux_pending_account_type");
+      safeRemoveStorage("session", "frelux_pending_signup_phone");
+      safeRemoveStorage("session", "frelux_pending_signup_country");
       setAccountType(pending);
+      setSuccessRedirect(redirectTo);
       setShowSuccess(true);
     } catch (err) {
       if (import.meta.env.DEV)
@@ -182,17 +211,19 @@ export default function Login() {
     }
   }
 
+  const pendingOAuthAccountType =
+    user !== null && typeof window !== "undefined"
+      ? safeGetStorage("local", "frelux_pending_account_type")
+      : null;
   const hasPendingOAuthProfile =
-    user !== null &&
-    typeof window !== "undefined" &&
-    (window.localStorage.getItem("frelux_pending_account_type") !== null ||
-      window.sessionStorage.getItem("frelux_pending_signup_phone") !== null);
+    pendingOAuthAccountType === "client" ||
+    pendingOAuthAccountType === "pro_worker";
 
   useEffect(() => {
-    if (user && localStorage.getItem("frelux_pending_account_type")) {
+    if (user && hasPendingOAuthProfile) {
       void completePendingOAuthProfile();
     }
-  }, [user]);
+  }, [user, hasPendingOAuthProfile]);
 
   useEffect(() => {
     // When returning from OAuth or visiting on a mobile device, lock in persistent mobile markers
@@ -256,12 +287,13 @@ export default function Login() {
 
   useEffect(() => {
     if (showSuccess) {
+      const target = successRedirect ?? redirectTo;
       const timer = setTimeout(() => {
-        navigate(redirectTo, { replace: true });
+        navigate(target, { replace: true });
       }, 2000);
       return () => clearTimeout(timer);
     }
-  }, [showSuccess, redirectTo, navigate]);
+  }, [showSuccess, successRedirect, redirectTo, navigate]);
 
   if (
     user &&
@@ -309,6 +341,21 @@ export default function Login() {
     setError(null);
     setInfo(null);
     setVerifyError(null);
+
+    const trimmedEmail = email.trim();
+    let normalizedSignupPhone: string | null = null;
+    if (mode === "signup") {
+      if (!countryCode) {
+        setError("Select your country or region.");
+        return;
+      }
+      normalizedSignupPhone = toE164(phone, countryCode);
+      if (!normalizedSignupPhone) {
+        setError("Enter a valid mobile number for the selected country.");
+        return;
+      }
+    }
+
     const verdict = await turnstile.gate();
     if (!verdict.ok) {
       setVerifyError(turnstile.errorMessage(verdict));
@@ -316,95 +363,104 @@ export default function Login() {
     }
     setLoading(true);
 
-    if (mode === "reset") {
-      const { error } = await resetPassword(email.trim());
-      setLoading(false);
+    try {
+      if (mode === "reset") {
+        const { error } = await resetPassword(trimmedEmail);
+        if (error) {
+          setError(error);
+          return;
+        }
+        setInfo(
+          "Password reset instructions have been sent to your email if an account exists for it.",
+        );
+        return;
+      }
+
+      if (mode === "signup") {
+        const result = await signUp(trimmedEmail, password, accountType, {
+          phone: `+${normalizedSignupPhone}`,
+          country_code: countryCode,
+        });
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
+        if (result.needsConfirmation) {
+          setInfo(
+            "Account created. Check your email to confirm your address, then sign in.",
+          );
+          setMode("signin");
+          setPassword("");
+        } else {
+          const postSignupRedirect =
+            accountType === "pro_worker"
+              ? "/pro-connect/register"
+              : "/onboarding";
+          setSuccessRedirect(postSignupRedirect);
+          setShowSuccess(true);
+        }
+        return;
+      }
+
+      const { error } = await signIn(trimmedEmail, password);
       if (error) {
         setError(error);
         return;
       }
-      setInfo(
-        "Password reset instructions have been sent to your email if an account exists for it.",
+      if (remember) safeSetStorage("local", "frelux_remember_email", trimmedEmail);
+      else safeRemoveStorage("local", "frelux_remember_email");
+      navigate(redirectTo);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again.",
       );
-      return;
-    }
-
-    if (mode === "signup") {
-      const normalizedPhone = toE164(phone, countryCode);
-      if (!countryCode) {
-        setLoading(false);
-        setError("Select your country or region.");
-        return;
-      }
-      if (!normalizedPhone) {
-        setLoading(false);
-        setError("Enter a valid mobile number for the selected country.");
-        return;
-      }
-      const result = await signUp(email.trim(), password, accountType, {
-        phone: `+${normalizedPhone}`,
-        country_code: countryCode,
-      });
+    } finally {
       setLoading(false);
-      if (result.error) {
-        setError(result.error);
-        return;
-      }
-      if (result.needsConfirmation) {
-        setInfo(
-          "Account created. Check your email to confirm your address, then sign in.",
-        );
-        setMode("signin");
-        setPassword("");
-      } else {
-        setShowSuccess(true);
-        const postSignupRedirect =
-          accountType === "pro_worker"
-            ? "/pro-connect/register"
-            : "/onboarding";
-        setTimeout(() => navigate(postSignupRedirect), 2500);
-      }
-      return;
     }
-
-    const { error } = await signIn(email.trim(), password);
-    setLoading(false);
-    if (error) {
-      setError(error);
-      return;
-    }
-    try {
-      if (remember) localStorage.setItem("frelux_remember_email", email.trim());
-      else localStorage.removeItem("frelux_remember_email");
-    } catch {
-      /* storage unavailable */
-    }
-    navigate(redirectTo);
   }
 
   async function handleGoogleSignIn() {
     setError(null);
+    setVerifyError(null);
     if (mode === "signup") {
       if (countryCode && phone) {
         const normalizedPhone = toE164(phone, countryCode);
         if (normalizedPhone) {
-          sessionStorage.setItem(
+          safeSetStorage(
+            "session",
             "frelux_pending_signup_phone",
             `+${normalizedPhone}`,
           );
-          sessionStorage.setItem("frelux_pending_signup_country", countryCode);
+          safeSetStorage("session", "frelux_pending_signup_country", countryCode);
         }
       }
     }
     setGoogleLoading(true);
-    const { error } = await signInWithGoogle(
-      mode === "signup" ? accountType : undefined,
-      redirectTo,
-    );
-    if (error) {
-      sessionStorage.removeItem("frelux_pending_signup_phone");
-      sessionStorage.removeItem("frelux_pending_signup_country");
-      setError(error);
+    try {
+      const { error } = await signInWithGoogle(
+        mode === "signup" ? accountType : undefined,
+        redirectTo,
+      );
+      if (error) {
+        if (mode === "signup") {
+          safeRemoveStorage("session", "frelux_pending_signup_phone");
+          safeRemoveStorage("session", "frelux_pending_signup_country");
+        }
+        setError(error);
+        setGoogleLoading(false);
+      }
+    } catch (err) {
+      if (mode === "signup") {
+        safeRemoveStorage("session", "frelux_pending_signup_phone");
+        safeRemoveStorage("session", "frelux_pending_signup_country");
+      }
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Google sign-in failed. Please try again.",
+      );
       setGoogleLoading(false);
     }
   }
@@ -442,7 +498,7 @@ export default function Login() {
           </div>
           <div className="mt-8">
             <Link
-              to={redirectTo}
+              to={successRedirect ?? redirectTo}
               className="text-sm font-semibold text-brand-purple hover:underline dark:text-brand-purple-lighter"
             >
               {t("Click here if not redirected")}
@@ -740,6 +796,7 @@ export default function Login() {
                     setMode("reset");
                     setError(null);
                     setInfo(null);
+                    setVerifyError(null);
                   }}
                   className="text-sm font-medium text-muted-foreground transition-colors hover:text-brand-purple dark:text-muted-foreground dark:hover:text-brand-purple-lighter"
                 >
@@ -824,6 +881,7 @@ export default function Login() {
                       setMode("signup");
                       setError(null);
                       setInfo(null);
+                      setVerifyError(null);
                     }}
                     className="font-semibold text-brand-purple hover:underline dark:text-brand-purple-lighter"
                   >
@@ -839,6 +897,7 @@ export default function Login() {
                     setMode("signin");
                     setError(null);
                     setInfo(null);
+                    setVerifyError(null);
                   }}
                   className="font-semibold text-brand-purple hover:underline dark:text-brand-purple-lighter"
                 >
@@ -853,6 +912,7 @@ export default function Login() {
                     setMode("signin");
                     setError(null);
                     setInfo(null);
+                    setVerifyError(null);
                   }}
                   className="font-semibold text-brand-purple hover:underline dark:text-brand-purple-lighter"
                 >
