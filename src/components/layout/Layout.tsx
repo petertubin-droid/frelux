@@ -44,6 +44,7 @@ const AdPushWorkerGate = lazy(() =>
   })),
 );
 import {
+  canServeProviderAds,
   hasAdvertisingConsent,
   hasAnyConsentChoice,
   onConsentChange,
@@ -323,7 +324,7 @@ export default function Layout() {
           // (native_banner_key credential) renders ONE unit on every
           // public page via the container div in the JSX below.
           if (
-            advertisingGranted &&
+            canServeProviderAds("adsterra") &&
             formats.displayAdsEnabled(adsterra) &&
             formats.getAdsterraNativeBannerSitewide(adsterra)
           ) {
@@ -376,17 +377,28 @@ export default function Layout() {
       }
       if (cancelled) return;
 
-      // The tag is already in the served HTML (index.html) and boots paused.
-      // Clearing the flag is what lets a consented, non-paid visitor receive
-      // auto ads; a subscriber or an unanswered visit stays paused.
+      // Mirror index.html consent state on window.adsbygoogle:
+      // - unanswered banner -> NPA on, requests NOT paused (crawler & default)
+      // - accepted advertising -> NPA off, requests NOT paused
+      // - explicitly declined -> NPA on, requests paused
+      const explicitDecline = hasAnyConsentChoice() && !advertisingGranted;
       const adQueue = (window.adsbygoogle = window.adsbygoogle ?? []) as
-        unknown[] | (unknown[] & { pauseAdRequests?: number });
-      (adQueue as unknown[] & { pauseAdRequests?: number }).pauseAdRequests = 0;
+        | unknown[]
+        | (unknown[] & {
+            pauseAdRequests?: number;
+            requestNonPersonalizedAds?: number;
+          });
+      (
+        adQueue as unknown[] & {
+          pauseAdRequests?: number;
+          requestNonPersonalizedAds?: number;
+        }
+      ).requestNonPersonalizedAds = advertisingGranted ? 0 : 1;
+      (adQueue as unknown[] & { pauseAdRequests?: number }).pauseAdRequests =
+        explicitDecline ? 1 : 0;
 
       // AdSense page-level ads, inject once, never remove.
-      // (Any explicit consent choice suffices; the in-slot units in
-      // AdSlot additionally push NPA when advertising is not granted.)
-      if (adsensePubId && !cancelled) {
+      if (adsensePubId && !explicitDecline && !cancelled) {
         // Load the library only once per page: AdSlot's in-slot injection
         // loads the exact same script (without our marker attribute), so
         // guard on the URL, not on data-adsense-page-level.
@@ -407,17 +419,28 @@ export default function Layout() {
         if (!w.__freluxAdsensePageLevelPushed) {
           w.__freluxAdsensePageLevelPushed = true;
           window.adsbygoogle = window.adsbygoogle || [];
-          window.adsbygoogle.push({
-            google_ad_client: adsensePubId,
-            enable_page_level_ads: true,
-          });
+          window.adsbygoogle.push(
+            advertisingGranted
+              ? {
+                  google_ad_client: adsensePubId,
+                  enable_page_level_ads: true,
+                }
+              : {
+                  google_ad_client: adsensePubId,
+                  enable_page_level_ads: true,
+                  requestNonPersonalizedAds: 1,
+                },
+          );
         }
         markAdGate("injected");
       }
 
       // Adsterra site-wide scripts (Interstitial / Popunder / Social
-      // Bar / In-Page Push / Skim): advertising consent required.
-      if (!advertisingGranted) adsterraSiteWide = [];
+      // Bar / In-Page Push / Skim): third-party switch + advertising consent.
+      if (!canServeProviderAds("adsterra")) {
+        adsterraSiteWide = [];
+        setAdsterraNative(null);
+      }
       for (const a of adsterraSiteWide) {
         if (cancelled) return;
         if (
@@ -437,9 +460,9 @@ export default function Layout() {
         });
       }
       // Monetag admin-configured auto zones (Vignette / Interstitial /
-      // Popunder), one tag per zone, deduped per format. Advertising
-      // consent required.
-      if (!advertisingGranted) monetagAutoZones = [];
+      // Popunder), one tag per zone, deduped per format. Third-party switch
+      // + advertising consent required.
+      if (!canServeProviderAds("monetag")) monetagAutoZones = [];
       for (const m of monetagAutoZones) {
         if (cancelled) return;
         if (document.querySelector(`script[data-monetag-auto="${m.format}"]`))
@@ -463,7 +486,7 @@ export default function Layout() {
       // the tag that carries Monetag's main display revenue.
       // Injected once per session; the SDK manages its own display
       // cadence and click handling.
-      if (!advertisingGranted) monetagSdkUrl = null;
+      if (!canServeProviderAds("monetag")) monetagSdkUrl = null;
       if (
         monetagSdkUrl &&
         !cancelled &&
@@ -505,7 +528,7 @@ export default function Layout() {
   // the `container-<key>` div rendered above the footer.
   useEffect(() => {
     if (authLoading || isPaid) return;
-    if (!adsterraNative) return;
+    if (!adsterraNative || !canServeProviderAds("adsterra")) return;
     const { key, src } = adsterraNative;
     let cancelled = false;
     void (async () => {
@@ -532,7 +555,7 @@ export default function Layout() {
     return () => {
       cancelled = true;
     };
-  }, [adsterraNative, isPaid, authLoading]);
+  }, [adsterraNative, isPaid, authLoading, consentTick]);
 
   // ── Maintenance mode check: deferred to idle callback to avoid blocking initial render ──
   useEffect(() => {
@@ -916,7 +939,7 @@ export default function Layout() {
       <Suspense fallback={null}>
         <AdPushWorkerGate />
       </Suspense>
-      {adsterraNative && !isPaid && hasAdvertisingConsent() && (
+      {adsterraNative && !isPaid && canServeProviderAds("adsterra") && (
         <div
           id={`container-${adsterraNative.key}`}
           data-adsterra-native-sitewide="container"

@@ -389,24 +389,32 @@ export default function NetworkHub() {
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const [provRes, placeRes] = await Promise.all([
-      supabase.from("ad_providers").select("*").order("priority"),
-      supabase.from("ad_placements").select("*").order("sort_order"),
-    ]);
-    if (provRes.error) setError(provRes.error.message);
-    else if (placeRes.error) setError(placeRes.error.message);
-    const providers = (provRes.data as DbAdProvider[]) ?? [];
-    const places = (placeRes.data as DbAdPlacement[]) ?? [];
-    setRows({
-      adsense: providers.find((p) => p.slug === "google_adsense") ?? null,
-      monetag: providers.find((p) => p.slug === "monetag") ?? null,
-      adsterra: providers.find((p) => p.slug === "adsterra") ?? null,
-      housePromo: providers.find((p) => p.slug === "house_cross_promo") ?? null,
-    });
-    setPlacements(places);
-    setState(hubStateFromDb(providers, places));
-    setDirty(false);
-    setLoading(false);
+    try {
+      const [provRes, placeRes] = await Promise.all([
+        supabase.from("ad_providers").select("*").order("priority"),
+        supabase.from("ad_placements").select("*").order("sort_order"),
+      ]);
+      if (provRes.error) setError(provRes.error.message);
+      else if (placeRes.error) setError(placeRes.error.message);
+      const providers = (provRes.data as DbAdProvider[]) ?? [];
+      const places = (placeRes.data as DbAdPlacement[]) ?? [];
+      setRows({
+        adsense: providers.find((p) => p.slug === "google_adsense") ?? null,
+        monetag: providers.find((p) => p.slug === "monetag") ?? null,
+        adsterra: providers.find((p) => p.slug === "adsterra") ?? null,
+        housePromo:
+          providers.find((p) => p.slug === "house_cross_promo") ?? null,
+      });
+      setPlacements(places);
+      setState(hubStateFromDb(providers, places));
+      setDirty(false);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Failed to load ad network settings.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {

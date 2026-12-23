@@ -74,9 +74,13 @@ export function CampaignSlot({
 
   useEffect(() => {
     let active = true;
-    void loadCampaigns().then((rows) => {
-      if (active) setCampaigns(rows);
-    });
+    void loadCampaigns()
+      .then((rows) => {
+        if (active) setCampaigns(rows);
+      })
+      .catch(() => {
+        if (active) setCampaigns([]);
+      });
     return () => {
       active = false;
     };
@@ -89,10 +93,14 @@ export function CampaignSlot({
             campaigns,
             { placement, toolKey, category, marketCode, device },
             {
-              seed:
-                typeof window === "undefined"
-                  ? "server"
-                  : (window.sessionStorage.getItem("frelux_ad_seed") ?? "anon"),
+              seed: (() => {
+                if (typeof window === "undefined") return "server";
+                try {
+                  return window.sessionStorage.getItem("frelux_ad_seed") ?? "anon";
+                } catch {
+                  return "anon";
+                }
+              })(),
               ordinal: slotOrdinal,
             },
           )

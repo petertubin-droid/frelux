@@ -166,58 +166,63 @@ export default function AdManager() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data: profile } = await supabase.auth.getUser();
-    if (!profile.user) {
-      setIsAdmin(false);
-      setLoading(false);
-      return;
-    }
-    const { data: me } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", profile.user.id)
-      .maybeSingle();
-    const admin = (me as { role?: string } | null)?.role === "admin";
-    setIsAdmin(admin);
-    if (!admin) {
-      setLoading(false);
-      return;
-    }
+    try {
+      const { data: profile } = await supabase.auth.getUser();
+      if (!profile.user) {
+        setIsAdmin(false);
+        return;
+      }
+      const { data: me } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", profile.user.id)
+        .maybeSingle();
+      const admin = (me as { role?: string } | null)?.role === "admin";
+      setIsAdmin(admin);
+      if (!admin) {
+        return;
+      }
 
-    const [
-      { data: rows, error: listError },
-      { data: eventRows, error: eventError },
-    ] = await Promise.all([
-      supabase
-        .from("ad_campaigns")
-        .select("*")
-        .order("priority", { ascending: false }),
-      supabase
-        .from("ad_campaign_events")
-        .select(
-          "id,campaign_id,event_type,placement,tool_key,market_code,device,value,created_at",
-        )
-        .order("created_at", { ascending: false })
-        .limit(5000),
-    ]);
-    if (listError) setError(listError.message);
-    else setError(null);
-    if (eventError)
-      setNotice(`Campaign events could not be read: ${eventError.message}`);
-    setCampaigns(
-      ((rows ?? []) as unknown as Campaign[]).map((row) => ({
-        ...row,
-        target_markets: row.target_markets ?? ["ALL"],
-        placements: row.placements ?? [],
-        target_tools: row.target_tools ?? [],
-        target_categories: row.target_categories ?? [],
-        target_devices: row.target_devices?.length
-          ? row.target_devices
-          : ["desktop", "tablet", "mobile"],
-      })),
-    );
-    setEvents((eventRows ?? []) as unknown as CampaignEventRow[]);
-    setLoading(false);
+      const [
+        { data: rows, error: listError },
+        { data: eventRows, error: eventError },
+      ] = await Promise.all([
+        supabase
+          .from("ad_campaigns")
+          .select("*")
+          .order("priority", { ascending: false }),
+        supabase
+          .from("ad_campaign_events")
+          .select(
+            "id,campaign_id,event_type,placement,tool_key,market_code,device,value,created_at",
+          )
+          .order("created_at", { ascending: false })
+          .limit(5000),
+      ]);
+      if (listError) setError(listError.message);
+      else setError(null);
+      if (eventError)
+        setNotice(`Campaign events could not be read: ${eventError.message}`);
+      setCampaigns(
+        ((rows ?? []) as unknown as Campaign[]).map((row) => ({
+          ...row,
+          target_markets: row.target_markets ?? ["ALL"],
+          placements: row.placements ?? [],
+          target_tools: row.target_tools ?? [],
+          target_categories: row.target_categories ?? [],
+          target_devices: row.target_devices?.length
+            ? row.target_devices
+            : ["desktop", "tablet", "mobile"],
+        })),
+      );
+      setEvents((eventRows ?? []) as unknown as CampaignEventRow[]);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Failed to load ad campaigns.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -249,46 +254,61 @@ export default function AdManager() {
       return;
     }
     setBusy(true);
-    const payload = {
-      ...draft,
-      description: draft.description || null,
-      image_url: draft.image_url || null,
-      image_alt: draft.image_alt || null,
-      advertiser_name: draft.advertiser_name || null,
-      is_external: /^https?:\/\//i.test(draft.destination_url),
-      starts_at: draft.starts_at || null,
-      ends_at: draft.ends_at || null,
-    };
-    const result = editingId
-      ? await supabase.from("ad_campaigns").update(payload).eq("id", editingId)
-      : await supabase.from("ad_campaigns").insert(payload);
-    setBusy(false);
-    if (result.error) {
-      setNotice(`Not saved: ${result.error.message}`);
-      return;
+    try {
+      const payload = {
+        ...draft,
+        description: draft.description || null,
+        image_url: draft.image_url || null,
+        image_alt: draft.image_alt || null,
+        advertiser_name: draft.advertiser_name || null,
+        is_external: /^https?:\/\//i.test(draft.destination_url),
+        starts_at: draft.starts_at || null,
+        ends_at: draft.ends_at || null,
+      };
+      const result = editingId
+        ? await supabase
+            .from("ad_campaigns")
+            .update(payload)
+            .eq("id", editingId)
+        : await supabase.from("ad_campaigns").insert(payload);
+      if (result.error) {
+        setNotice(`Not saved: ${result.error.message}`);
+        return;
+      }
+      invalidateCampaignCache();
+      setNotice(editingId ? "Campaign updated." : "Campaign created.");
+      setDraft(null);
+      setEditingId(null);
+      await load();
+    } catch (e) {
+      setNotice(`Not saved: ${e instanceof Error ? e.message : "Save failed."}`);
+    } finally {
+      setBusy(false);
     }
-    invalidateCampaignCache();
-    setNotice(editingId ? "Campaign updated." : "Campaign created.");
-    setDraft(null);
-    setEditingId(null);
-    await load();
   };
 
   const setStatus = async (campaign: Campaign, status: Campaign["status"]) => {
     if (!campaign.id) return;
     setBusy(true);
-    const { error: updateError } = await supabase
-      .from("ad_campaigns")
-      .update({ status })
-      .eq("id", campaign.id);
-    setBusy(false);
-    if (updateError) {
-      setNotice(`Not changed: ${updateError.message}`);
-      return;
+    try {
+      const { error: updateError } = await supabase
+        .from("ad_campaigns")
+        .update({ status })
+        .eq("id", campaign.id);
+      if (updateError) {
+        setNotice(`Not changed: ${updateError.message}`);
+        return;
+      }
+      invalidateCampaignCache();
+      setNotice(`${campaign.name} is now ${status}.`);
+      await load();
+    } catch (e) {
+      setNotice(
+        `Not changed: ${e instanceof Error ? e.message : "Update failed."}`,
+      );
+    } finally {
+      setBusy(false);
     }
-    invalidateCampaignCache();
-    setNotice(`${campaign.name} is now ${status}.`);
-    await load();
   };
 
   const remove = async (campaign: Campaign) => {
@@ -301,18 +321,25 @@ export default function AdManager() {
       return;
     }
     setBusy(true);
-    const { error: deleteError } = await supabase
-      .from("ad_campaigns")
-      .delete()
-      .eq("id", campaign.id);
-    setBusy(false);
-    if (deleteError) {
-      setNotice(`Not deleted: ${deleteError.message}`);
-      return;
+    try {
+      const { error: deleteError } = await supabase
+        .from("ad_campaigns")
+        .delete()
+        .eq("id", campaign.id);
+      if (deleteError) {
+        setNotice(`Not deleted: ${deleteError.message}`);
+        return;
+      }
+      invalidateCampaignCache();
+      setNotice(`${campaign.name} deleted. Its audit trail stays on record.`);
+      await load();
+    } catch (e) {
+      setNotice(
+        `Not deleted: ${e instanceof Error ? e.message : "Delete failed."}`,
+      );
+    } finally {
+      setBusy(false);
     }
-    invalidateCampaignCache();
-    setNotice(`${campaign.name} deleted. Its audit trail stays on record.`);
-    await load();
   };
 
   const toggle = (

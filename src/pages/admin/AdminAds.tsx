@@ -312,13 +312,20 @@ function ProvidersTab() {
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const { data, error } = await supabase
-      .from("ad_providers")
-      .select("*")
-      .order("priority");
-    if (error) setError(error.message);
-    setProviders((data as DbAdProvider[]) ?? []);
-    setLoading(false);
+    try {
+      const { data, error } = await supabase
+        .from("ad_providers")
+        .select("*")
+        .order("priority");
+      if (error) setError(error.message);
+      setProviders((data as DbAdProvider[]) ?? []);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Failed to load ad providers.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -544,7 +551,7 @@ function ProvidersTab() {
                     <ArrowDown className="h-3 w-3" />
                   </AdminIconButton>
                   <Toggle
-                    srLabel="{`Active: ${prov.name}`}"
+                    srLabel={`Active: ${prov.name}`}
                     checked={prov.is_active}
                     onChange={() => toggleActive(prov)}
                   />
@@ -1134,18 +1141,27 @@ function PlacementsTab() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [pRes, provRes] = await Promise.all([
-      supabase
-        .from("ad_placements")
-        .select("*")
-        .order("sort_order")
-        .order("placement_key"),
-      supabase.from("ad_providers").select("*").order("priority"),
-    ]);
-    if (pRes.error) setError(pRes.error.message);
-    setPlacements((pRes.data as DbAdPlacement[]) ?? []);
-    setProviders((provRes.data as DbAdProvider[]) ?? []);
-    setLoading(false);
+    setError(null);
+    try {
+      const [pRes, provRes] = await Promise.all([
+        supabase
+          .from("ad_placements")
+          .select("*")
+          .order("sort_order")
+          .order("placement_key"),
+        supabase.from("ad_providers").select("*").order("priority"),
+      ]);
+      if (pRes.error) setError(pRes.error.message);
+      else if (provRes.error) setError(provRes.error.message);
+      setPlacements((pRes.data as DbAdPlacement[]) ?? []);
+      setProviders((provRes.data as DbAdProvider[]) ?? []);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Failed to load ad placements.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -1190,7 +1206,10 @@ function PlacementsTab() {
     }
     setPlacements((prev) => {
       const next = [...prev];
-      [next[idx], next[swapIdx]] = [next[swapIdx], next[idx]];
+      const a = { ...next[idx], sort_order: other.sort_order };
+      const b = { ...next[swapIdx], sort_order: pl.sort_order };
+      next[idx] = b;
+      next[swapIdx] = a;
       return next;
     });
     clearAdConfigCache();
@@ -1328,7 +1347,7 @@ function PlacementsTab() {
                 )}
               <div className="mt-2 flex items-center justify-between border-t border-border/50 pt-2 dark:border-white/5">
                 <Toggle
-                  srLabel="{`Active: ${pl.name}`}"
+                  srLabel={`Active: ${pl.placement_name}`}
                   checked={pl.is_active}
                   onChange={() => toggleActive(pl)}
                 />
@@ -2008,21 +2027,23 @@ function AnalyticsTab() {
   const [days, setDays] = useState(30);
 
   useEffect(() => {
+    let cancelled = false;
     async function load() {
       setLoading(true);
       setError(null);
-      const since = new Date(Date.now() - days * 86_400_000).toISOString();
-      const { data, error } = await supabase
-        .from("ad_analytics_events")
-        .select(
-          "event_type, provider_id, revenue_estimated, created_at, ad_providers(name)",
-        )
-        .gte("created_at", since);
-      if (error) {
-        setError(error.message);
-        setLoading(false);
-        return;
-      }
+      try {
+        const since = new Date(Date.now() - days * 86_400_000).toISOString();
+        const { data, error } = await supabase
+          .from("ad_analytics_events")
+          .select(
+            "event_type, provider_id, revenue_estimated, created_at, ad_providers(name)",
+          )
+          .gte("created_at", since);
+        if (cancelled) return;
+        if (error) {
+          setError(error.message);
+          return;
+        }
 
       // Aggregate by event type
       const byType: Record<string, { count: number; revenue: number }> = {};
@@ -2054,17 +2075,28 @@ function AnalyticsTab() {
         byProvider[pk].count++;
         byProvider[pk].revenue += rev;
       }
-      setEvents(
-        Object.entries(byType).map(([event_type, v]) => ({
-          event_type,
-          count: v.count,
-          revenue: v.revenue,
-        })),
-      );
-      setProviderStats(Object.values(byProvider));
-      setLoading(false);
+        setEvents(
+          Object.entries(byType).map(([event_type, v]) => ({
+            event_type,
+            count: v.count,
+            revenue: v.revenue,
+          })),
+        );
+        setProviderStats(Object.values(byProvider));
+      } catch (e) {
+        if (!cancelled) {
+          setError(
+            e instanceof Error ? e.message : "Failed to load ad analytics.",
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
     load();
+    return () => {
+      cancelled = true;
+    };
   }, [days]);
 
   const totalImpressions =
@@ -2082,41 +2114,55 @@ function AnalyticsTab() {
       ? ((totalRewards / totalImpressions) * 100).toFixed(1)
       : "0";
 
+  const rangeControls = (
+    <div className="mb-4 flex items-center gap-3">
+      <span className="text-sm text-muted-foreground dark:text-muted-foreground">
+        Time range:
+      </span>
+      {[7, 30, 90].map((d) => (
+        <AdminButton
+          key={d}
+          type="button"
+          onClick={() => setDays(d)}
+          className={classNames(
+            "rounded-md px-3 py-1 text-sm font-semibold",
+            days === d
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:bg-muted dark:text-muted-foreground/80 dark:hover:bg-card-foreground/90",
+          )}
+        >
+          {d} days
+        </AdminButton>
+      ))}
+    </div>
+  );
+
   if (loading)
     return (
-      <StateMessage
-        type="loading"
-        title={t("Loading…")}
-        message="Fetching ad analytics."
-      />
+      <>
+        {rangeControls}
+        <StateMessage
+          type="loading"
+          title={t("Loading…")}
+          message="Fetching ad analytics."
+        />
+      </>
     );
   if (error)
     return (
-      <StateMessage type="error" title={t("Analytics Error")} message={error} />
+      <>
+        {rangeControls}
+        <StateMessage
+          type="error"
+          title={t("Analytics Error")}
+          message={error}
+        />
+      </>
     );
 
   return (
     <>
-      <div className="mb-4 flex items-center gap-3">
-        <span className="text-sm text-muted-foreground dark:text-muted-foreground">
-          Time range:
-        </span>
-        {[7, 30, 90].map((d) => (
-          <AdminButton
-            key={d}
-            type="button"
-            onClick={() => setDays(d)}
-            className={classNames(
-              "rounded-md px-3 py-1 text-sm font-semibold",
-              days === d
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted dark:text-muted-foreground/80 dark:hover:bg-card-foreground/90",
-            )}
-          >
-            {d} days
-          </AdminButton>
-        ))}
-      </div>
+      {rangeControls}
 
       {/* Summary cards */}
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">

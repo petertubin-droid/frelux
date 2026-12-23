@@ -392,6 +392,7 @@ export function getPlacement(
 export function shouldDisplayPlacement(placement: DbAdPlacement): boolean {
   const isMobile = window.innerWidth < 768;
   const rules = placement.display_rules;
+  if (!rules) return true;
   if (isMobile && !rules.mobile) return false;
   if (!isMobile && !rules.desktop) return false;
   return true;

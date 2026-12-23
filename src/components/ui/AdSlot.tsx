@@ -938,11 +938,12 @@ export default function AdSlot({
       }
       case "propellerads": {
         if (!creds.zone_id) break;
-        if (
-          !document.querySelector(
-            `script[data-propeller-zone="${creds.zone_id}"]`,
-          )
-        ) {
+        const hasPropellerTag = Array.from(
+          document.querySelectorAll("script[data-propeller-zone]"),
+        ).some(
+          (el) => el.getAttribute("data-propeller-zone") === creds.zone_id,
+        );
+        if (!hasPropellerTag) {
           const s = document.createElement("script");
           s.async = true;
           s.setAttribute("data-propeller-zone", creds.zone_id);
@@ -1036,11 +1037,14 @@ export default function AdSlot({
         // the slot resolved without one.
         const zone = resolved.adUnitId || getMonetagDisplayZone(provider);
         if (!zone) break;
-        if (
-          !document.querySelector(
-            `script[src*="${MONETAG_TAG_DOMAIN}"][data-zone="${zone}"]`,
-          )
-        ) {
+        const hasMonetagTag = Array.from(
+          document.querySelectorAll("script[data-zone]"),
+        ).some(
+          (el) =>
+            (el.getAttribute("src") ?? "").includes(MONETAG_TAG_DOMAIN) &&
+            el.getAttribute("data-zone") === zone,
+        );
+        if (!hasMonetagTag) {
           const s = document.createElement("script");
           s.async = true;
           s.setAttribute("data-cfasync", "false");

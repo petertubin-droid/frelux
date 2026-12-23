@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { fetchAdConfig } from "@/lib/ad-config";
 import { displayAdsEnabled } from "@/lib/ad-network-formats";
-import { hasAdvertisingConsent } from "@/lib/ad-consent";
-import { onConsentChange } from "@/lib/ad-consent";
+import { canServeProviderAds, onConsentChange } from "@/lib/ad-consent";
+import { adsAllowedForViewer } from "@/lib/ad-entitlement";
+import { useAuth } from "@/lib/auth";
 
 /**
  * Adsterra Direct Link / Smartlink unit - ported from Heartsyncx.
@@ -15,6 +16,7 @@ import { onConsentChange } from "@/lib/ad-consent";
  * Never renders when unconfigured - no fake units.
  */
 export default function AdsterraDirectLink() {
+  const { isPaid, loading: authLoading } = useAuth();
   const [unit, setUnit] = useState<{ url: string; label: string } | null>(null);
   const [, setTick] = useState(0);
 
@@ -51,7 +53,7 @@ export default function AdsterraDirectLink() {
           creds.direct_link_label.trim()
             ? creds.direct_link_label.trim()
             : "Sponsored: check out this offer";
-        if (!url || !/^https?:\/\//i.test(url)) {
+        if (!url || !/^https:\/\//i.test(url)) {
           setUnit(null);
           return;
         }
@@ -63,9 +65,10 @@ export default function AdsterraDirectLink() {
     };
   }, []);
 
+  if (!adsAllowedForViewer({ isPaid, loading: authLoading })) return null;
   if (!unit) return null;
-  // Personalization-heavy network: requires explicit advertising consent.
-  if (!hasAdvertisingConsent()) return null;
+  // Respect both the third-party review switch and advertising consent.
+  if (!canServeProviderAds("adsterra")) return null;
 
   return (
     <div
