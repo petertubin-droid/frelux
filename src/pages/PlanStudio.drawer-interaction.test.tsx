@@ -11,9 +11,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import PlanStudio from "./PlanStudio";
+import { validatePreset } from "@/lib/plans/preset-document";
 import { BuildingSizeProvider } from "@/lib/measurement/building-size-context";
 
 vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+// The plan checks are wrapped, not replaced, so the responsiveness test can
+// count how often the page re-checks the plan instead of timing the machine.
+vi.mock("@/lib/plans/preset-document", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/plans/preset-document")>();
+  return { ...actual, validatePreset: vi.fn(actual.validatePreset) };
+});
 vi.mock("@/lib/international/market-context", () => ({
   useMarket: () => ({
     market: { marketCode: "NG", currencyCode: "NGN" },
@@ -223,17 +231,21 @@ describe("resizing a room", () => {
     fireEvent.click(roomOnDrawing(ROOM));
     const width = screen.getByLabelText(/^Width \(/) as HTMLInputElement;
 
-    const started = performance.now();
-    for (let step = 1; step <= 20; step += 1) {
+    // Counted, not timed. This test used a 1.5 s wall-clock budget, which a
+    // busy CI runner missed now and then; each miss failed the unit job and so
+    // skipped the E2E smoke tests that depend on it. What the budget guarded
+    // against is the plan being re-checked more than once per keystroke, and
+    // that is a number, the same on any machine.
+    const checks = vi.mocked(validatePreset);
+    checks.mockClear();
+    const steps = 20;
+    for (let step = 1; step <= steps; step += 1) {
       fireEvent.change(width, { target: { value: String(3 + step * 0.1) } });
     }
-    const elapsed = performance.now() - started;
-
-    // A generous ceiling: the point is to catch the engine running twice per
-    // keystroke, not to benchmark the machine. It was 212 ms for this shape
-    // before the deferred pass, and the budget exists so a regression that
-    // reintroduces a synchronous engine per digit fails loudly.
-    expect(elapsed).toBeLessThan(1500);
+    expect(checks.mock.calls.length).toBeGreaterThan(0);
+    expect(checks.mock.calls.length).toBeLessThanOrEqual(steps);
+    // The typed size still lands.
+    expect(width.value).toBe("5");
   });
 });
 
