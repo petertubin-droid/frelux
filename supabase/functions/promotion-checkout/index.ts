@@ -60,12 +60,32 @@ serveWithCors(async (req: Request) => {
 
   const { data: product } = await admin
     .from("marketplace_products")
-    .select("id,seller_id,title,currency,images,status")
+    .select("id,seller_id,title,currency,images,status,admin_removed")
     .eq("id", productId)
     .maybeSingle();
   if (!product) return json({ error: "Product not found" }, 404);
   if (product.seller_id !== user.id)
     return json({ error: "Not your product" }, 403);
+  // Placement for a product buyers cannot see would be paid for and wasted.
+  if (product.admin_removed || String(product.status ?? "active") !== "active")
+    return json(
+      { error: "Only products that buyers can see can be promoted." },
+      409,
+    );
+  // A new promotion starts when paid and runs alongside a live one, so a
+  // second purchase would pay twice for the same period.
+  const { data: live } = await admin
+    .from("marketplace_promotions")
+    .select("id")
+    .eq("product_id", product.id)
+    .eq("status", "active")
+    .gt("ends_at", new Date().toISOString())
+    .limit(1);
+  if (live && live.length > 0)
+    return json(
+      { error: "This product is already promoted. Buy the next one once it ends." },
+      409,
+    );
 
   const { data: pack } = await admin
     .from("marketplace_promotion_packages")
@@ -84,6 +104,8 @@ serveWithCors(async (req: Request) => {
     currency === "NGN"
       ? Number(pack.price_ngn_minor)
       : Number(pack.price_usd_minor);
+  if (!Number.isFinite(amountMinor) || amountMinor <= 0)
+    return json({ error: "Package not available" }, 404);
   const provider = providerForCurrency(currency);
   const reference = `PRM_${crypto.randomUUID().replace(/-/g, "")}`;
   const redirectBase = `${getSiteUrl()}/marketplace/my-products/`;
