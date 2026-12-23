@@ -77,6 +77,34 @@ export default function AdminScreedingMaterials() {
   const savingRef = useRef(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // Unsaved edits per row id. Switching markets unmounts the panels, so
+  // their drafts live here and come back when the admin returns.
+  const draftsRef = useRef(new Map<string, PanelDraft>());
+  const [dirtyIds, setDirtyIds] = useState<string[]>([]);
+
+  const handleDraftChange = useCallback(
+    (id: string, draft: PanelDraft, dirty: boolean) => {
+      if (dirty) draftsRef.current.set(id, draft);
+      else draftsRef.current.delete(id);
+      setDirtyIds((prev) => {
+        const has = prev.includes(id);
+        if (dirty === has) return prev;
+        return dirty ? [...prev, id] : prev.filter((x) => x !== id);
+      });
+    },
+    [],
+  );
+
+  // Closing or reloading the tab would lose drafts: ask the browser to warn.
+  useEffect(() => {
+    if (dirtyIds.length === 0) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirtyIds.length]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -111,12 +139,14 @@ export default function AdminScreedingMaterials() {
   const markets = useMemo(() => marketList(rows), [rows]);
   const puttyConfig = pickScreedRow(rows, market, "putty");
   const mixConfig = pickScreedRow(rows, market, "white_cement_paint");
+  const unsavedRows = rows.filter((r) => dirtyIds.includes(r.id));
+  const unsavedMarkets = new Set(unsavedRows.map(screedRowMarket));
 
   async function saveConfig(
     config: DbScreedingSystemConfig,
     updates: Record<string, unknown>,
-  ): Promise<boolean> {
-    if (savingRef.current) return false;
+  ): Promise<DbScreedingSystemConfig | null> {
+    if (savingRef.current) return null;
     savingRef.current = true;
     setSaving(true);
     setSaveMsg(null);
@@ -136,7 +166,7 @@ export default function AdminScreedingMaterials() {
         setSaveError(
           `${where} was not saved: the database changed no row. Your account may not be allowed to edit this configuration.`,
         );
-        return false;
+        return null;
       }
       setRows((prev) =>
         prev.map((r) => (r.id === fresh.id ? { ...r, ...fresh } : r)),
@@ -144,12 +174,12 @@ export default function AdminScreedingMaterials() {
       setSaveMsg(
         `${fresh.display_name} (${screedRowMarket(fresh)}) configuration saved.`,
       );
-      return true;
+      return fresh;
     } catch (err) {
       setSaveError(
         `Could not save ${where}. ${getSafeError(err, "Please try again.")}`,
       );
-      return false;
+      return null;
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -230,7 +260,7 @@ export default function AdminScreedingMaterials() {
               >
                 {markets.map((m) => (
                   <option key={m} value={m}>
-                    {m}
+                    {unsavedMarkets.has(m) ? `${m} (unsaved changes)` : m}
                   </option>
                 ))}
               </select>
@@ -241,6 +271,23 @@ export default function AdminScreedingMaterials() {
             Each market has its own surface-prep systems. You are editing the
             rows used for visitors in {market}.
           </p>
+          {unsavedRows.length > 0 && (
+            <p
+              role="status"
+              aria-label="Unsaved changes"
+              className="basis-full text-xs text-amber-700 dark:text-amber-400"
+            >
+              Unsaved changes:{" "}
+              {unsavedRows
+                .map(
+                  (r) =>
+                    `${SYSTEM_LABEL[r.system_type]} (${screedRowMarket(r)})`,
+                )
+                .join(", ")}
+              . They are kept while you switch markets, but visitors only see
+              them after you save each one.
+            </p>
+          )}
         </AdminCard>
       )}
 
@@ -255,12 +302,14 @@ export default function AdminScreedingMaterials() {
           onClick={() => setActiveTab("putty")}
           icon={<PaintBucket aria-hidden="true" className="h-4 w-4" />}
           label={SYSTEM_LABEL.putty}
+          unsaved={!!puttyConfig && dirtyIds.includes(puttyConfig.id)}
         />
         <TabButton
           active={activeTab === "white_cement_paint"}
           onClick={() => setActiveTab("white_cement_paint")}
           icon={<Paintbrush aria-hidden="true" className="h-4 w-4" />}
           label={SYSTEM_LABEL.white_cement_paint}
+          unsaved={!!mixConfig && dirtyIds.includes(mixConfig.id)}
         />
       </div>
 
@@ -270,6 +319,8 @@ export default function AdminScreedingMaterials() {
           <SystemConfigPanel
             key={puttyConfig.id}
             config={puttyConfig}
+            initialDraft={draftsRef.current.get(puttyConfig.id)}
+            onDraftChange={handleDraftChange}
             onSave={(updates) => saveConfig(puttyConfig, updates)}
             saving={saving}
           />
@@ -289,6 +340,8 @@ export default function AdminScreedingMaterials() {
           <SystemConfigPanel
             key={mixConfig.id}
             config={mixConfig}
+            initialDraft={draftsRef.current.get(mixConfig.id)}
+            onDraftChange={handleDraftChange}
             onSave={(updates) => saveConfig(mixConfig, updates)}
             saving={saving}
           />
@@ -309,11 +362,13 @@ function TabButton({
   onClick,
   icon,
   label,
+  unsaved = false,
 }: {
   active: boolean;
   onClick: () => void;
   icon: React.ReactNode;
   label: string;
+  unsaved?: boolean;
 }) {
   return (
     <button
@@ -328,6 +383,11 @@ function TabButton({
     >
       {icon}
       {label}
+      {unsaved && (
+        <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+          · unsaved
+        </span>
+      )}
     </button>
   );
 }
@@ -435,6 +495,41 @@ function initialMaterial(
   };
 }
 
+/** Everything an admin can type into one system panel, as typed. */
+interface PanelDraft {
+  displayName: string;
+  description: string;
+  coverageArea: string;
+  coverageUnit: string;
+  defaultCoats: string;
+  wastePct: string;
+  materials: Record<MaterialKey, MaterialDraft>;
+  extraEnabled: boolean;
+  currency: string;
+  currencySymbol: string;
+  roundingRule: DbScreedingSystemConfig["rounding_rule"];
+  isActive: boolean;
+}
+
+function draftFromConfig(config: DbScreedingSystemConfig): PanelDraft {
+  return {
+    displayName: config.display_name,
+    description: config.description ?? "",
+    coverageArea: numText(config.coverage_area_m2),
+    coverageUnit: config.coverage_unit,
+    defaultCoats: numText(config.default_coats),
+    wastePct: numText(config.waste_percentage),
+    materials: Object.fromEntries(
+      SLOTS[config.system_type].map((s) => [s.key, initialMaterial(config, s)]),
+    ) as Record<MaterialKey, MaterialDraft>,
+    extraEnabled: config.extra_enabled === true,
+    currency: config.currency,
+    currencySymbol: config.currency_symbol,
+    roundingRule: config.rounding_rule,
+    isActive: config.is_active,
+  };
+}
+
 /** Parses a typed number; blank is reported as `null`. */
 function parseNumber(raw: string): number | null | typeof NaN {
   const s = raw.trim();
@@ -450,11 +545,18 @@ type Errors = Record<string, string>;
 // =========================================================
 function SystemConfigPanel({
   config,
+  initialDraft,
+  onDraftChange,
   onSave,
   saving,
 }: {
   config: DbScreedingSystemConfig;
-  onSave: (updates: Record<string, unknown>) => Promise<boolean>;
+  /** Unsaved edits from an earlier visit to this market, if any. */
+  initialDraft?: PanelDraft;
+  onDraftChange: (id: string, draft: PanelDraft, dirty: boolean) => void;
+  onSave: (
+    updates: Record<string, unknown>,
+  ) => Promise<DbScreedingSystemConfig | null>;
   saving: boolean;
 }) {
   const { t } = useLanguage();
@@ -463,32 +565,57 @@ function SystemConfigPanel({
   const market = screedRowMarket(config);
   const isPutty = system === "putty";
 
-  const [displayName, setDisplayName] = useState(config.display_name);
-  const [description, setDescription] = useState(config.description ?? "");
-  const [coverageArea, setCoverageArea] = useState(
-    numText(config.coverage_area_m2),
-  );
-  const [coverageUnit, setCoverageUnit] = useState(config.coverage_unit);
-  const [defaultCoats, setDefaultCoats] = useState(
-    numText(config.default_coats),
-  );
-  const [wastePct, setWastePct] = useState(numText(config.waste_percentage));
-  const [materials, setMaterials] = useState<
-    Record<MaterialKey, MaterialDraft>
-  >(
-    () =>
-      Object.fromEntries(
-        slots.map((s) => [s.key, initialMaterial(config, s)]),
-      ) as Record<MaterialKey, MaterialDraft>,
-  );
-  const [extraEnabled, setExtraEnabled] = useState(
-    config.extra_enabled === true,
-  );
-  const [currency, setCurrency] = useState(config.currency);
-  const [currencySymbol, setCurrencySymbol] = useState(config.currency_symbol);
-  const [roundingRule, setRoundingRule] = useState(config.rounding_rule);
-  const [isActive, setIsActive] = useState(config.is_active);
+  const [start] = useState(() => initialDraft ?? draftFromConfig(config));
+  const [displayName, setDisplayName] = useState(start.displayName);
+  const [description, setDescription] = useState(start.description);
+  const [coverageArea, setCoverageArea] = useState(start.coverageArea);
+  const [coverageUnit, setCoverageUnit] = useState(start.coverageUnit);
+  const [defaultCoats, setDefaultCoats] = useState(start.defaultCoats);
+  const [wastePct, setWastePct] = useState(start.wastePct);
+  const [materials, setMaterials] = useState(start.materials);
+  const [extraEnabled, setExtraEnabled] = useState(start.extraEnabled);
+  const [currency, setCurrency] = useState(start.currency);
+  const [currencySymbol, setCurrencySymbol] = useState(start.currencySymbol);
+  const [roundingRule, setRoundingRule] = useState(start.roundingRule);
+  const [isActive, setIsActive] = useState(start.isActive);
   const [errors, setErrors] = useState<Errors>({});
+
+  const draft: PanelDraft = {
+    displayName,
+    description,
+    coverageArea,
+    coverageUnit,
+    defaultCoats,
+    wastePct,
+    materials,
+    extraEnabled,
+    currency,
+    currencySymbol,
+    roundingRule,
+    isActive,
+  };
+  const draftKey = JSON.stringify(draft);
+  const savedKey = JSON.stringify(draftFromConfig(config));
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  useEffect(() => {
+    onDraftChange(config.id, draftRef.current, draftKey !== savedKey);
+  }, [config.id, draftKey, savedKey, onDraftChange]);
+
+  function applyDraft(d: PanelDraft) {
+    setDisplayName(d.displayName);
+    setDescription(d.description);
+    setCoverageArea(d.coverageArea);
+    setCoverageUnit(d.coverageUnit);
+    setDefaultCoats(d.defaultCoats);
+    setWastePct(d.wastePct);
+    setMaterials(d.materials);
+    setExtraEnabled(d.extraEnabled);
+    setCurrency(d.currency);
+    setCurrencySymbol(d.currencySymbol);
+    setRoundingRule(d.roundingRule);
+    setIsActive(d.isActive);
+  }
 
   function setMaterial(key: MaterialKey, patch: Partial<MaterialDraft>) {
     setMaterials((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }));
@@ -574,7 +701,9 @@ function SystemConfigPanel({
     const { errors: errs, updates } = validate();
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
-    await onSave(updates);
+    const fresh = await onSave(updates);
+    // Show what was stored (e.g. "ngn" saved as "NGN") so the panel is clean.
+    if (fresh) applyDraft(draftFromConfig(fresh));
   }
 
   const errorCount = Object.keys(errors).length;

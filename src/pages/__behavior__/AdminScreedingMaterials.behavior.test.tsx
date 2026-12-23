@@ -222,7 +222,9 @@ describe("AdminScreedingMaterials — market and row being edited", () => {
     await user.click(
       screen.getByRole("button", { name: /White Cement \+ Paint/ }),
     );
-    await user.click(screen.getByRole("button", { name: /^Putty$/ }));
+    await user.click(
+      screen.getByRole("button", { name: /^Putty( · unsaved)?$/ }),
+    );
     expect(field(/^Coverage area/)).toHaveValue(15);
   });
 });
@@ -397,5 +399,152 @@ describe("AdminScreedingMaterials — honest saving and loading", () => {
     loadRows([row({}), NG_MIX]);
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(field(/^Coverage area/)).toHaveValue(12));
+  });
+});
+
+describe("AdminScreedingMaterials — unsaved edits across markets", () => {
+  const market = () => screen.getByLabelText("Market") as HTMLSelectElement;
+  const unsavedNote = () =>
+    screen.queryByRole("status", { name: "Unsaved changes" });
+  const optionLabel = (value: string) =>
+    within(market()).getByRole("option", {
+      name: new RegExp(`^${value}`),
+    }).textContent;
+  const typeInto = async (
+    user: ReturnType<typeof userEvent.setup>,
+    label: RegExp,
+    value: string,
+  ) => {
+    const input = field(label);
+    await user.clear(input);
+    await user.type(input, value);
+  };
+  const beforeUnloadBlocked = () => {
+    const e = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+
+  it("keeps a market's unsaved edits when switching away and back", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    expect(unsavedNote()).toBeNull();
+    await typeInto(user, /^Coverage area/, "15");
+
+    expect(unsavedNote()).toHaveTextContent("Unsaved changes: Putty (NG).");
+    expect(optionLabel("NG")).toBe("NG (unsaved changes)");
+    expect(
+      screen.getByRole("button", { name: "Putty · unsaved" }),
+    ).toBeInTheDocument();
+
+    await user.selectOptions(market(), "US");
+    expect(field(/^Coverage area/)).toHaveValue(46);
+    // Still flagged while another market is on screen.
+    expect(unsavedNote()).toHaveTextContent("Putty (NG)");
+    expect(screen.getByRole("button", { name: "Putty" })).toBeInTheDocument();
+
+    await user.selectOptions(market(), "NG");
+    expect(field(/^Coverage area/)).toHaveValue(15);
+    expect(saves).toHaveLength(0);
+  });
+
+  it("each market keeps its own draft and each save reaches only its row", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await typeInto(user, /^Coverage area/, "15");
+    await user.selectOptions(market(), "US");
+    await typeInto(user, /^Coverage area/, "50");
+
+    expect(unsavedNote()).toHaveTextContent(
+      "Unsaved changes: Putty (NG), Putty (US).",
+    );
+    expect(optionLabel("US")).toBe("US (unsaved changes)");
+
+    await user.click(
+      screen.getByRole("button", { name: "Save Putty Configuration" }),
+    );
+    await screen.findByText(
+      "Joint Compound Skim Coat (US) configuration saved.",
+    );
+    expect(saves).toHaveLength(1);
+    expect(saves[0]).toMatchObject({
+      id: "us-putty",
+      payload: { coverage_area_m2: 50 },
+    });
+    expect(optionLabel("US")).toBe("US");
+    expect(unsavedNote()).toHaveTextContent("Unsaved changes: Putty (NG).");
+
+    await user.selectOptions(market(), "NG");
+    expect(field(/^Coverage area/)).toHaveValue(15);
+    await user.click(
+      screen.getByRole("button", { name: "Save Putty Configuration" }),
+    );
+    await screen.findByText("Putty (NG) configuration saved.");
+    expect(saves[1]).toMatchObject({
+      id: "ng-putty",
+      payload: { coverage_area_m2: 15 },
+    });
+    expect(unsavedNote()).toBeNull();
+    expect(optionLabel("NG")).toBe("NG");
+  });
+
+  it("a saved panel shows the stored values and is no longer flagged", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await typeInto(user, /^Currency code/, "ngn");
+    expect(unsavedNote()).not.toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: "Save Putty Configuration" }),
+    );
+    await screen.findByText("Putty (NG) configuration saved.");
+    expect(saves[0].payload.currency).toBe("NGN");
+    expect(field(/^Currency code/)).toHaveValue("NGN");
+    expect(unsavedNote()).toBeNull();
+  });
+
+  it("a failed save keeps the edits and the unsaved flag", async () => {
+    const user = userEvent.setup();
+    state.save = () => Promise.reject(new Error("Network error"));
+    await renderPage();
+    await typeInto(user, /^Coverage area/, "15");
+    await user.click(
+      screen.getByRole("button", { name: "Save Putty Configuration" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not save Putty (NG).",
+    );
+    expect(field(/^Coverage area/)).toHaveValue(15);
+    expect(unsavedNote()).toHaveTextContent("Putty (NG)");
+
+    await user.selectOptions(market(), "US");
+    await user.selectOptions(market(), "NG");
+    expect(field(/^Coverage area/)).toHaveValue(15);
+  });
+
+  it("typing a value back to what is stored clears the flag", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await typeInto(user, /^Coverage area/, "15");
+    expect(unsavedNote()).not.toBeNull();
+    await typeInto(user, /^Coverage area/, "12");
+    expect(unsavedNote()).toBeNull();
+    expect(optionLabel("NG")).toBe("NG");
+  });
+
+  it("asks the browser to warn before leaving only while edits are unsaved", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    expect(beforeUnloadBlocked()).toBe(false);
+
+    await typeInto(user, /^Coverage area/, "15");
+    await user.selectOptions(market(), "US");
+    expect(beforeUnloadBlocked()).toBe(true);
+
+    await user.selectOptions(market(), "NG");
+    await user.click(
+      screen.getByRole("button", { name: "Save Putty Configuration" }),
+    );
+    await screen.findByText("Putty (NG) configuration saved.");
+    expect(beforeUnloadBlocked()).toBe(false);
   });
 });
