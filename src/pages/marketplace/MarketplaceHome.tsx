@@ -176,6 +176,7 @@ export default function MarketplaceHome() {
   }, []);
 
   // Load jobs, uses refs to avoid re-creation on state change (prevents infinite render loop)
+  const jobRequests = useRef(createLatestRequest());
   const jobsOffsetRef = useRef(jobsOffset);
   const listingsRef = useRef(listings);
   jobsOffsetRef.current = jobsOffset;
@@ -183,6 +184,7 @@ export default function MarketplaceHome() {
 
   const loadJobs = useCallback(
     async (reset = false) => {
+      const requestId = jobRequests.current.claim();
       setJobsLoading(true);
       setLoadError(null);
       const off = reset ? 0 : jobsOffsetRef.current;
@@ -195,6 +197,7 @@ export default function MarketplaceHome() {
           limit: 12,
           offset: off,
         });
+        if (!jobRequests.current.isCurrent(requestId)) return;
         setListings(reset ? data : [...listingsRef.current, ...data]);
         setJobsTotal(count);
         setJobsHasMore(off + data.length < count);
@@ -204,12 +207,13 @@ export default function MarketplaceHome() {
         jobsOffsetRef.current = next;
         setJobsOffset(next);
       } catch {
+        if (!jobRequests.current.isCurrent(requestId)) return;
         if (reset) setListings([]);
         setLoadError(
           "We could not load the marketplace just now. Check your connection and try again.",
         );
       } finally {
-        setJobsLoading(false);
+        if (jobRequests.current.isCurrent(requestId)) setJobsLoading(false);
       }
     },
     [jobSearch, projectType, jobState, jobCountry],

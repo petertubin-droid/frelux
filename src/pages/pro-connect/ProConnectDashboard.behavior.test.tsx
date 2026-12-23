@@ -1,0 +1,114 @@
+import "@testing-library/jest-dom/vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/ui/Toast";
+
+const mockUseAuth = vi.fn();
+const mockGetMyProProfile = vi.fn();
+const mockGetServices = vi.fn();
+const mockGetLocations = vi.fn();
+const mockGetPortfolio = vi.fn();
+const mockGetReviews = vi.fn();
+const mockGetConvos = vi.fn();
+const mockGetUnread = vi.fn();
+const mockGetVerifReqs = vi.fn();
+
+vi.mock("@/lib/auth", () => ({
+  useAuth: () => mockUseAuth(),
+}));
+vi.mock("@/components/pro-connect/ProCredentialManager", () => ({
+  ProCredentialManager: () => <div data-testid="cred-manager" />,
+}));
+vi.mock("@/components/pro-connect/WorkerSafetyNotice", () => ({
+  default: () => null,
+}));
+vi.mock("@/lib/pro-connect", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/pro-connect")>();
+  return {
+    ...actual,
+    getMyProProfile: (...a: unknown[]) => mockGetMyProProfile(...a),
+    getProProfileServices: (...a: unknown[]) => mockGetServices(...a),
+    getProProfileLocations: (...a: unknown[]) => mockGetLocations(...a),
+    getProPortfolio: (...a: unknown[]) => mockGetPortfolio(...a),
+    getProReviews: (...a: unknown[]) => mockGetReviews(...a),
+    getMyConversations: (...a: unknown[]) => mockGetConvos(...a),
+    getUnreadCount: (...a: unknown[]) => mockGetUnread(...a),
+    getMyVerificationRequests: (...a: unknown[]) => mockGetVerifReqs(...a),
+    checkProLevelEligibility: vi.fn().mockResolvedValue(false),
+  };
+});
+vi.mock("@/lib/marketplace", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/marketplace")>();
+  return {
+    ...actual,
+    fetchMyBids: vi.fn().mockResolvedValue([]),
+    fetchMyOrders: vi.fn().mockResolvedValue([]),
+  };
+});
+
+describe("ProConnectDashboard page behavior", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetServices.mockResolvedValue([]);
+    mockGetLocations.mockResolvedValue([]);
+    mockGetPortfolio.mockResolvedValue([]);
+    mockGetReviews.mockResolvedValue([]);
+    mockGetConvos.mockResolvedValue([]);
+    mockGetUnread.mockResolvedValue(0);
+    mockGetVerifReqs.mockResolvedValue([]);
+  });
+
+  async function renderPage() {
+    const Comp = (await import("@/pages/pro-connect/ProConnectDashboard")).default;
+    return render(
+      <MemoryRouter>
+        <ToastProvider>
+          <Comp />
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+  }
+
+  it("prompts signed-out users to sign in", async () => {
+    mockUseAuth.mockReturnValue({ user: null, loading: false });
+    await renderPage();
+    expect(screen.getByText(/Sign in to access your dashboard/i)).toBeInTheDocument();
+  });
+
+  it("shows empty profile CTA if user has no pro profile or fetch rejects (regression)", async () => {
+    mockUseAuth.mockReturnValue({ user: { id: "u1", email: "u@test.com" }, loading: false });
+    mockGetMyProProfile.mockRejectedValue(new Error("transient outage"));
+    await renderPage();
+    await waitFor(() => {
+      expect(screen.getByText(/No professional profile found/i)).toBeInTheDocument();
+    });
+  });
+
+  it("loads pro dashboard resiliently when secondary fetches fail and toggles verification form", async () => {
+    mockUseAuth.mockReturnValue({ user: { id: "u1", email: "pro@test.com" }, loading: false });
+    mockGetMyProProfile.mockResolvedValue({
+      id: "pro-1",
+      user_id: "u1",
+      slug: "swift-builders",
+      business_name: "Swift Builders Ltd",
+      verification_status: "unverified",
+      is_listed: true,
+      pro_level: 1,
+      rating_avg: 4.5,
+      rating_count: 2,
+      created_at: "2026-10-01T00:00:00Z",
+    });
+    mockGetReviews.mockRejectedValue(new Error("reviews error"));
+    mockGetConvos.mockRejectedValue(new Error("convos error"));
+
+    await renderPage();
+    await waitFor(() => {
+      expect(screen.getAllByText("Swift Builders Ltd").length).toBeGreaterThan(0);
+    });
+
+    const btn = screen.getByRole("button", { name: /Request Verification/i });
+    fireEvent.click(btn);
+    expect(screen.getByRole("button", { name: /^Cancel$/i })).toBeInTheDocument();
+  });
+});

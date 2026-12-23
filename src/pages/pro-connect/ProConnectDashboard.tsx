@@ -89,50 +89,60 @@ export default function ProConnectDashboard() {
 
   useEffect(() => {
     if (!user) return;
+    let cancelled = false;
     (async () => {
       setLoading(true);
-      const p = await getMyProProfile(user.id);
-      if (!p) {
-        setLoading(false);
-        return;
-      }
-      setProfile(p);
-      const [svc, loc, port, rev, convos, unread] = await Promise.all([
-        getProProfileServices(p.id),
-        getProProfileLocations(p.id),
-        getProPortfolio(p.id),
-        getProReviews(p.id),
-        getMyConversations(),
-        getUnreadCount(),
-      ]);
-      setServices(svc.map((s) => s.service).filter(Boolean) as DbProService[]);
-      setLocations(
-        loc.map((l) => l.location).filter(Boolean) as DbProLocation[],
-      );
-      setPortfolio(port);
-      setReviews(rev);
-      setConversations(convos);
-      setUnreadCount(unread);
-      const [verifReqs, eligible] = await Promise.all([
-        getMyVerificationRequests(p.id),
-        checkProLevelEligibility(p.id),
-      ]);
-      setVerificationRequests(verifReqs);
-
-      // Fetch marketplace data
       try {
-        const [bids, orders] = await Promise.all([
-          fetchMyBids(p.id).catch(() => []),
-          fetchMyOrders(user.id, "pro").catch(() => []),
+        const p = await getMyProProfile(user.id);
+        if (cancelled) return;
+        if (!p) return;
+        setProfile(p);
+        const [svc, loc, port, rev, convos, unread] = await Promise.all([
+          getProProfileServices(p.id).catch(() => []),
+          getProProfileLocations(p.id).catch(() => []),
+          getProPortfolio(p.id).catch(() => []),
+          getProReviews(p.id).catch(() => []),
+          getMyConversations().catch(() => []),
+          getUnreadCount().catch(() => 0),
         ]);
-        setMyBids(bids);
-        setMyOrders(orders);
+        if (cancelled) return;
+        setServices(svc.map((s) => s.service).filter(Boolean) as DbProService[]);
+        setLocations(
+          loc.map((l) => l.location).filter(Boolean) as DbProLocation[],
+        );
+        setPortfolio(port);
+        setReviews(rev);
+        setConversations(convos);
+        setUnreadCount(unread);
+        const [verifReqs, eligible] = await Promise.all([
+          getMyVerificationRequests(p.id).catch(() => []),
+          checkProLevelEligibility(p.id).catch(() => false),
+        ]);
+        if (cancelled) return;
+        setVerificationRequests(verifReqs);
+        setProLevelEligible(eligible);
+
+        // Fetch marketplace data
+        try {
+          const [bids, orders] = await Promise.all([
+            fetchMyBids(p.id).catch(() => []),
+            fetchMyOrders(user.id, "pro").catch(() => []),
+          ]);
+          if (cancelled) return;
+          setMyBids(bids);
+          setMyOrders(orders);
+        } catch {
+          /* marketplace not yet set up */
+        }
       } catch {
-        /* marketplace not yet set up */
+        if (!cancelled) setProfile(null);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      setProLevelEligible(eligible);
-      setLoading(false);
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   if (!user) {
@@ -235,10 +245,10 @@ export default function ProConnectDashboard() {
               <span className="text-xs">{t("Rating")}</span>
             </div>
             <p className="mt-2 text-2xl font-bold text-foreground dark:text-primary-foreground">
-              {profile.rating_avg.toFixed(1)}
+              {(profile.rating_avg ?? 0).toFixed(1)}
             </p>
             <p className="text-xs text-muted-foreground">
-              {profile.rating_count} reviews
+              {profile.rating_count ?? 0} reviews
             </p>
           </div>
           <div className="rounded-xl border border-border bg-card p-4 dark:border-white/5 dark:bg-card">

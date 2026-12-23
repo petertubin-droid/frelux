@@ -480,7 +480,7 @@ export default function OrderDetail() {
                   : "text-emerald-600 dark:text-emerald-400",
               )}
             >
-              {order.payment_status.replace("_", " ")}
+              {(order.payment_status ?? "unpaid").replace(/_/g, " ")}
             </span>
           </div>
 
