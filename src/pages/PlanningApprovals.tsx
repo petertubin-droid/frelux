@@ -22,6 +22,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import AdSlot from "@/components/ui/AdSlot";
 import { useSeo } from "@/lib/seo";
 import { classNames } from "@/lib/utils";
+import { useMarket } from "@/lib/international/market-context";
 import {
   ALL_JURISDICTIONS,
   PLANNING_COUNTRIES,
@@ -190,10 +191,16 @@ function JurisdictionCard({
               Open the authority portal
             </a>
           </>
-        ) : (
+        ) : jurisdiction.countryCode === "NG" ? (
           <span>
             Office described from the national planning framework. Confirm its
             current name at the state secretariat before you submit.
+          </span>
+        ) : (
+          <span>
+            Office described from {jurisdiction.country}'s planning framework.
+            Confirm the office that handles your plot with the local planning
+            authority before you submit.
           </span>
         )}
       </footer>
@@ -228,9 +235,21 @@ export default function PlanningApprovals() {
     ],
   });
 
-  const [countryCode, setCountryCode] = useState("NG");
-  const [selectedId, setSelectedId] = useState("ng-fct");
+  // Open on the visitor's market when the guide covers it, Nigeria (FCT)
+  // otherwise. Once the visitor picks a country or jurisdiction, that choice
+  // wins even if the market resolves later.
+  const { marketCode } = useMarket();
+  const marketCountry = (marketCode ?? "").toUpperCase();
+  const defaultCountry = PLANNING_COUNTRIES.some((c) => c.code === marketCountry)
+    ? marketCountry
+    : "NG";
+  const [pickedCountry, setPickedCountry] = useState<string | null>(null);
+  const [pickedId, setPickedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const countryCode = pickedCountry ?? defaultCountry;
+  const selectedId = pickedId ?? (countryCode === "NG" ? "ng-fct" : "");
+  const setCountryCode = (code: string) => setPickedCountry(code);
+  const setSelectedId = (id: string) => setPickedId(id);
 
   const countryJurisdictions = useMemo(
     () => getJurisdictionsByCountry(countryCode),
@@ -364,9 +383,22 @@ export default function PlanningApprovals() {
 
         {query.trim() ? (
           <section className="mt-6">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              {results.length} matching jurisdictions
+            <h2
+              aria-live="polite"
+              className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+              role="status"
+            >
+              {results.length === 1
+                ? "1 matching jurisdiction"
+                : `${results.length} matching jurisdictions`}
             </h2>
+            {results.length === 0 ? (
+              <p className="mt-2 text-sm text-foreground/75">
+                No state, country, authority or law in the guide matches
+                &ldquo;{query.trim()}&rdquo;. Try the state or country name, or
+                pick it from the lists above.
+              </p>
+            ) : null}
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
               {results.map((jurisdiction) => (
                 <li key={jurisdiction.id}>
