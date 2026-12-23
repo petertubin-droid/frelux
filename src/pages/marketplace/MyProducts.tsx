@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Loader2, Plus, Store, Trash2, Eye, Rocket } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -43,16 +43,34 @@ export default function MyProducts() {
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const pageSize = 10;
+  // Only the newest read may write the list: switching tabs quickly used to let
+  // an older, slower answer replace the tab the seller had just picked.
+  const loadSeq = useRef(0);
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const load = useCallback(
     async (pageIndex: number, status: typeof filter) => {
+      const seq = ++loadSeq.current;
       setLoading(true);
       setLoadError(null);
       try {
         const { data: auth } = await supabase.auth.getUser();
         const user = auth?.user;
-        if (!user) return;
+        if (seq !== loadSeq.current) return;
+        if (!user) {
+          // Signed out used to fall through to "No products yet".
+          setSignedOut(true);
+          setProducts([]);
+          setTotal(0);
+          return;
+        }
+        setSignedOut(false);
         const { products: rows, total: count } = await fetchMyProducts(
           user.id,
           {
@@ -61,17 +79,19 @@ export default function MyProducts() {
             offset: pageIndex * pageSize,
           },
         );
+        if (seq !== loadSeq.current) return;
         setProducts(rows);
         setTotal(count);
       } catch {
+        if (seq !== loadSeq.current) return;
         // A failed read used to leave the page on a spinner-less blank body.
         setProducts([]);
         setTotal(0);
         setLoadError(
-          "We could not load your products just now. Refresh to try again.",
+          "We could not load your products just now. Try again in a moment.",
         );
       } finally {
-        setLoading(false);
+        if (seq === loadSeq.current) setLoading(false);
       }
     },
     [pageSize],
@@ -79,16 +99,17 @@ export default function MyProducts() {
 
   useEffect(() => {
     void load(page, filter);
-  }, [load, page, filter]);
+  }, [load, page, filter, reloadKey]);
 
   // Returning from Paystack or Flutterwave lands here with ?promotion=<ref>.
   // The provider is asked what happened; the page never trusts the URL alone.
+  // The seller is told the outcome either way (it used to be silent), and the
+  // reference is dropped from the address only once the promotion is live.
+  const promotionRef = new URLSearchParams(location.search).get("promotion");
   useEffect(() => {
-    const reference = new URLSearchParams(window.location.search).get(
-      "promotion",
-    );
-    if (!reference) return;
+    if (!promotionRef) return;
     let alive = true;
+    setNotice("Checking your promotion payment…");
     (async () => {
       try {
         const {
@@ -103,51 +124,82 @@ export default function MyProducts() {
               apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
               Authorization: `Bearer ${session?.access_token ?? ""}`,
             },
-            body: JSON.stringify({ reference }),
+            body: JSON.stringify({ reference: promotionRef }),
           },
         );
         const payload = await res.json().catch(() => ({}));
         if (!alive) return;
-        if (payload?.status === "active") {
+        if (payload?.status === "active" || payload?.status === "paid") {
           setActionError(null);
-          window.history.replaceState({}, "", "/marketplace/my-products/");
+          setNotice("Payment confirmed. Your promotion is live.");
+          navigate("/marketplace/products/my", { replace: true });
+          setReloadKey((k) => k + 1);
+        } else {
+          setNotice(
+            "Your payment has not been confirmed yet. If you completed it, open this page again in a few minutes; you have not been charged twice.",
+          );
         }
       } catch {
-        /* the promotion stays pending; opening the link again retries */
+        if (!alive) return;
+        // The promotion stays pending; opening the link again retries.
+        setNotice(
+          "We could not check your promotion payment just now. Reload this page to check again.",
+        );
       }
     })();
     return () => {
       alive = false;
     };
-  }, []);
+  }, [promotionRef, navigate]);
 
   async function handleDelete(id: string) {
     if (!confirm("Delete this product? This cannot be undone.")) return;
+    if (busyId) return;
+    setBusyId(id);
     try {
       await deleteProduct(id);
+      setActionError(null);
       // One page narrower after the last row on it disappears.
       if (products.length === 1 && page > 0) setPage(page - 1);
       else await load(page, filter);
     } catch (e) {
       setActionError(getSafeError(e, "Failed to delete"));
+    } finally {
+      setBusyId(null);
     }
   }
 
   async function toggleStatus(id: string, current: string) {
+    if (busyId) return;
     const newStatus = current === "active" ? "paused" : "active";
+    setBusyId(id);
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("marketplace_products")
         .update({ status: newStatus })
-        .eq("id", id);
+        .eq("id", id)
+        .select("id");
       if (error) throw error;
-      setProducts(
-        products.map((p) =>
-          p.id === id ? { ...p, status: newStatus as ProductStatus } : p,
-        ),
-      );
+      // A refused write (row-level security) returns no error and no rows;
+      // the badge used to flip anyway while the listing stayed as it was.
+      if (!data || data.length === 0)
+        throw new Error("This product could not be updated.");
+      setActionError(null);
+      if (filter === "all") {
+        setProducts((rows) =>
+          rows.map((p) =>
+            p.id === id ? { ...p, status: newStatus as ProductStatus } : p,
+          ),
+        );
+      } else {
+        // It no longer belongs on this tab; re-read so counts and pages match.
+        if (products.length === 1 && page > 0) setPage(page - 1);
+        else await load(page, filter);
+      }
     } catch (e) {
       setActionError(getSafeError(e, "Failed to update"));
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -159,7 +211,7 @@ export default function MyProducts() {
     return formatByCode(p, c);
   }
 
-  if (loading) {
+  if (loading && products.length === 0) {
     return (
       <div className="flex items-center justify-center py-16">
         <Loader2
@@ -188,7 +240,8 @@ export default function MyProducts() {
               to="/marketplace/products/post/"
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
             >
-              <Plus aria-hidden="true" className="h-4 w-4" /> {t("Sell Product")}
+              <Plus aria-hidden="true" className="h-4 w-4" />{" "}
+              {t("Sell Product")}
             </Link>
             <Link
               to="/marketplace/products/post/?kind=shop"
@@ -201,6 +254,14 @@ export default function MyProducts() {
       />
 
       <Container className="max-w-5xl pb-12 pt-6">
+        {notice && (
+          <div
+            className="mb-4 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground"
+            role="status"
+          >
+            {notice}
+          </div>
+        )}
         {actionError && (
           <div
             className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
@@ -226,13 +287,40 @@ export default function MyProducts() {
                   : "text-muted-foreground hover:text-card-foreground dark:text-muted-foreground",
               )}
             >
-              {f} (
-              {products.filter((p) => f === "all" || p.status === f).length})
+              {f}
+              {/* Only the open tab's total is known; the others used to show
+                  counts taken from this page alone (e.g. "paused (0)"). */}
+              {filter === f && !loadError && !signedOut ? ` (${total})` : ""}
             </Button>
           ))}
         </div>
 
-        {filtered.length === 0 ? (
+        {signedOut ? (
+          <div className="py-12 text-center">
+            <p className="text-sm font-medium text-foreground">
+              Sign in to see and manage your products.
+            </p>
+            <Link
+              to="/login?redirect=%2Fmarketplace%2Fproducts%2Fmy"
+              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+            >
+              Sign in
+            </Link>
+          </div>
+        ) : loadError ? (
+          <div className="py-12 text-center" role="alert">
+            <p className="text-sm font-medium text-foreground">{loadError}</p>
+            <Button className="mt-4" onClick={() => setReloadKey((k) => k + 1)}>
+              Try again
+            </Button>
+          </div>
+        ) : filtered.length === 0 && filter !== "all" ? (
+          <div className="py-12 text-center">
+            <p className="text-sm font-medium text-foreground">
+              No {filter} products.
+            </p>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="py-12 text-center">
             <Store className="mx-auto h-10 w-10 text-muted-foreground/80" />
             <p className="mt-3 text-sm font-medium text-foreground dark:text-primary-foreground">
@@ -329,6 +417,8 @@ export default function MyProducts() {
                     <Button
                       variant="ghost"
                       onClick={() => toggleStatus(product.id, product.status)}
+                      disabled={busyId !== null}
+                      aria-label={`${product.status === "active" ? "Pause" : "Activate"} ${product.title}`}
                       className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-brand-purple dark:hover:bg-white/5"
                       title={product.status === "active" ? "Pause" : "Activate"}
                     >
@@ -342,6 +432,7 @@ export default function MyProducts() {
                       to={`/marketplace/products/${product.id}/`}
                       className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-brand-purple dark:hover:bg-white/5"
                       title={t("View")}
+                      aria-label={`${t("View")} ${product.title}`}
                     >
                       <Eye aria-hidden="true" className="h-4 w-4" />
                     </Link>
@@ -349,12 +440,15 @@ export default function MyProducts() {
                       to={`/marketplace/products/${product.id}/promote`}
                       className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-brand-purple dark:hover:bg-white/5"
                       title={t("Promote")}
+                      aria-label={`${t("Promote")} ${product.title}`}
                     >
                       <Rocket aria-hidden="true" className="h-4 w-4" />
                     </Link>
                     <Button
                       variant="ghost"
                       onClick={() => handleDelete(product.id)}
+                      disabled={busyId !== null}
+                      aria-label={`${t("Delete")} ${product.title}`}
                       className="rounded p-1.5 text-red-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
                       title={t("Delete")}
                     >
