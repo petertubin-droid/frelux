@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   TrendingUp,
   Handshake,
@@ -66,27 +66,40 @@ export default function Partners() {
   const [status, setStatus] = useState<
     "idle" | "submitting" | "success" | "error"
   >("idle");
+  // Set synchronously so a second tap cannot store the inquiry twice
+  // before React re-renders the button as disabled.
+  const sendingRef = useRef(false);
 
   function set(key: keyof typeof form, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
     setErrors((e) => ({ ...e, [key]: "" }));
+    // Editing after a failed send: the old failure no longer applies.
+    if (status === "error") setStatus("idle");
   }
 
   function validate() {
     const e: Record<string, string> = {};
     if (!form.name.trim()) e.name = "Please enter your name";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
+    // Phone keyboards add a trailing space after an autofilled address.
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
       e.email = "Enter a valid email address";
     if (!form.interest) e.interest = "Select what this is about";
     if (form.message.trim().length < 10)
       e.message = "Tell us a little more (at least 10 characters)";
     setErrors(e);
-    return Object.keys(e).length === 0;
+    // Take the visitor to the first box that needs fixing.
+    const first = (["name", "email", "interest", "message"] as const).find(
+      (k) => e[k],
+    );
+    if (first) document.getElementById(`partners-${first}`)?.focus();
+    return !first;
   }
 
   async function onSubmit(ev: React.FormEvent) {
     ev.preventDefault();
+    if (sendingRef.current) return;
     if (!validate()) return;
+    sendingRef.current = true;
     setStatus("submitting");
     try {
       const { error } = await supabase.from("partnership_inquiries").insert({
@@ -103,6 +116,8 @@ export default function Partners() {
     } catch {
       setStatus("error");
       return;
+    } finally {
+      sendingRef.current = false;
     }
     track("partnership_inquiry_submitted", { interest: form.interest });
     setStatus("success");
@@ -184,9 +199,18 @@ export default function Partners() {
                       onChange={(e) => set("name", e.target.value)}
                       placeholder={t("Your full name")}
                       aria-invalid={!!errors.name}
+                      aria-describedby={
+                        errors.name ? "partners-name-error" : undefined
+                      }
                     />
                     {errors.name && (
-                      <p className="text-xs text-destructive">{errors.name}</p>
+                      <p
+                        id="partners-name-error"
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
+                        {errors.name}
+                      </p>
                     )}
                   </div>
                   <div className="space-y-2">
@@ -198,9 +222,18 @@ export default function Partners() {
                       onChange={(e) => set("email", e.target.value)}
                       placeholder="you@company.com"
                       aria-invalid={!!errors.email}
+                      aria-describedby={
+                        errors.email ? "partners-email-error" : undefined
+                      }
                     />
                     {errors.email && (
-                      <p className="text-xs text-destructive">{errors.email}</p>
+                      <p
+                        id="partners-email-error"
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
+                        {errors.email}
+                      </p>
                     )}
                   </div>
                 </div>
@@ -224,6 +257,9 @@ export default function Partners() {
                       value={form.interest}
                       onChange={(e) => set("interest", e.target.value)}
                       aria-invalid={!!errors.interest}
+                      aria-describedby={
+                        errors.interest ? "partners-interest-error" : undefined
+                      }
                       className="flex h-10 w-full appearance-none rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-background"
                     >
                       <option value="" disabled>
@@ -236,7 +272,11 @@ export default function Partners() {
                       ))}
                     </select>
                     {errors.interest && (
-                      <p className="text-xs text-destructive">
+                      <p
+                        id="partners-interest-error"
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
                         {errors.interest}
                       </p>
                     )}
@@ -254,9 +294,18 @@ export default function Partners() {
                       "Tell us who you are and what you would like to explore.",
                     )}
                     aria-invalid={!!errors.message}
+                    aria-describedby={
+                      errors.message ? "partners-message-error" : undefined
+                    }
                   />
                   {errors.message && (
-                    <p className="text-xs text-destructive">{errors.message}</p>
+                    <p
+                      id="partners-message-error"
+                      role="alert"
+                      className="text-xs text-destructive"
+                    >
+                      {errors.message}
+                    </p>
                   )}
                 </div>
 
