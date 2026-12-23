@@ -4006,5 +4006,21 @@
   "{count} rejected": "{count} 个已拒绝",
   "{count} short": "缺少 {count}",
   "{count} workers · reported {time}": "{count} 名工人 · 报告于 {time}",
-  "{currency} tracking": "{currency} 追踪"
+  "{currency} tracking": "{currency} 追踪",
+  "Back to Marketplace": "返回 Marketplace",
+  "Could not load more listings. Press Show more to try again.": "无法加载更多信息。请点击“显示更多”重试。",
+  "Could not load more professionals. Press Show more to try again.": "无法加载更多专业人士。请点击“显示更多”重试。",
+  "Find construction professionals and job listings on FRELUX.": "在 FRELUX 上寻找建筑专业人士和工作信息。",
+  "Find {category} professionals and job listings in {place}. Post a job and get bids from verified local pros on FRELUX.": "在{place}寻找{category}专业人士和工作信息。在 FRELUX 发布工作，获取经过验证的本地专业人士报价。",
+  "Find {category} professionals and jobs in {place}.": "在{place}寻找{category}专业人士和工作。",
+  "No active {category} jobs in this location yet.": "此地点暂无进行中的{category}工作。",
+  "No {category} professionals listed in this location yet.": "此地点暂无{category}专业人士。",
+  "Page Not Found, FRELUX Marketplace": "页面未找到，FRELUX Marketplace",
+  "Show more": "显示更多",
+  "We could not load professionals for this location.": "无法加载此地点的专业人士。",
+  "We could not load this page.": "无法加载此页面。",
+  "{category} in {place}": "{place}的{category}",
+  "{category} in {place}, FRELUX Marketplace": "{place}的{category}，FRELUX Marketplace",
+  "{category} jobs in {place}": "{place}的{category}工作",
+  "{category} professionals in {place}": "{place}的{category}专业人士"
 }

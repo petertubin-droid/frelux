@@ -4006,5 +4006,21 @@
   "{count} rejected": "{count} rejeitados",
   "{count} short": "{count} em falta",
   "{count} workers · reported {time}": "{count} trabalhadores · reportado {time}",
-  "{currency} tracking": "Acompanhamento em {currency}"
+  "{currency} tracking": "Acompanhamento em {currency}",
+  "Back to Marketplace": "Voltar ao Marketplace",
+  "Could not load more listings. Press Show more to try again.": "Não foi possível carregar mais anúncios. Toque em Mostrar mais para tentar novamente.",
+  "Could not load more professionals. Press Show more to try again.": "Não foi possível carregar mais profissionais. Toque em Mostrar mais para tentar novamente.",
+  "Find construction professionals and job listings on FRELUX.": "Encontre profissionais da construção e ofertas de trabalho na FRELUX.",
+  "Find {category} professionals and job listings in {place}. Post a job and get bids from verified local pros on FRELUX.": "Encontre profissionais de {category} e ofertas de trabalho em {place}. Publique um trabalho e receba propostas de profissionais locais verificados na FRELUX.",
+  "Find {category} professionals and jobs in {place}.": "Encontre profissionais e trabalhos de {category} em {place}.",
+  "No active {category} jobs in this location yet.": "Ainda não há trabalhos ativos de {category} neste local.",
+  "No {category} professionals listed in this location yet.": "Ainda não há profissionais de {category} neste local.",
+  "Page Not Found, FRELUX Marketplace": "Página não encontrada, FRELUX Marketplace",
+  "Show more": "Mostrar mais",
+  "We could not load professionals for this location.": "Não foi possível carregar os profissionais deste local.",
+  "We could not load this page.": "Não foi possível carregar esta página.",
+  "{category} in {place}": "{category} em {place}",
+  "{category} in {place}, FRELUX Marketplace": "{category} em {place}, FRELUX Marketplace",
+  "{category} jobs in {place}": "Trabalhos de {category} em {place}",
+  "{category} professionals in {place}": "Profissionais de {category} em {place}"
 }

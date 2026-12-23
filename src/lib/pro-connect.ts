@@ -316,6 +316,11 @@ export interface DirectorySearchParams {
   searchQuery?: string;
   page?: number;
   pageSize?: number;
+  /**
+   * Throw instead of answering "no professionals" when a read fails, for
+   * callers that must tell an outage apart from a genuinely empty list.
+   */
+  throwOnError?: boolean;
 }
 
 export interface DirectorySearchResult {
@@ -358,6 +363,7 @@ export async function searchProfessionals(
     if (error) {
       if (import.meta.env.DEV)
         console.error("[pro-connect] search service filter:", error.message);
+      if (params.throwOnError) throw error;
       return { profiles: [], total: 0, hasMore: false };
     }
     candidateProfileIds = new Set((data ?? []).map((row) => row.profile_id));
@@ -383,6 +389,7 @@ export async function searchProfessionals(
           "[pro-connect] search location filter:",
           locationError.message,
         );
+      if (params.throwOnError) throw locationError;
       return { profiles: [], total: 0, hasMore: false };
     }
     const locationIds = (locations ?? []).map((location) => location.id);
@@ -400,6 +407,7 @@ export async function searchProfessionals(
             "[pro-connect] search location links:",
             linkError.message,
           );
+        if (params.throwOnError) throw linkError;
         return { profiles: [], total: 0, hasMore: false };
       }
       const locationProfileIds = new Set(
@@ -547,6 +555,7 @@ export async function searchProfessionals(
           "[pro-connect] searchProfessionals fallback error:",
           fallbackRes.error.message,
         );
+      if (params.throwOnError) throw fallbackRes.error;
       return { profiles: [], total: 0, hasMore: false };
     }
     data = fallbackRes.data as unknown as typeof data;

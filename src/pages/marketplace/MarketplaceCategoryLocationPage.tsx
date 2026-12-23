@@ -74,6 +74,9 @@ export default function MarketplaceCategoryLocationPage() {
   const [prosPage, setProsPage] = useState(1);
   const [prosLoadingMore, setProsLoadingMore] = useState(false);
   const [prosMoreError, setProsMoreError] = useState(false);
+  // A failed professionals read is said so, not shown as "none listed".
+  const [prosError, setProsError] = useState(false);
+  const [prosRetrying, setProsRetrying] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -103,6 +106,8 @@ export default function MarketplaceCategoryLocationPage() {
     setProsPage(1);
     setProsMoreError(false);
     setProsLoadingMore(false);
+    setProsError(false);
+    setProsRetrying(false);
     (async () => {
       try {
         // A failed read must not be shown as "Page Not Found".
@@ -140,19 +145,25 @@ export default function MarketplaceCategoryLocationPage() {
               location_city: loc.city || undefined,
               limit: LISTINGS_PAGE_SIZE,
             }),
+            // Jobs still show when only the professionals read fails.
             searchProfessionals({
               categoryId: cat.id,
               state: loc.state,
               pageSize: PROS_PAGE_SIZE,
-            }),
+              throwOnError: true,
+            }).catch(() => null),
           ],
         );
         if (!alive) return;
         scope.current = nextScope;
         setListings(listingData);
         setListingsTotal(total);
-        setPros(proResult.profiles);
-        setProsTotal(proResult.total ?? proResult.profiles.length);
+        if (proResult) {
+          setPros(proResult.profiles);
+          setProsTotal(proResult.total ?? proResult.profiles.length);
+        } else {
+          setProsError(true);
+        }
       } catch {
         // Without this the spinner turned forever on a failed read.
         if (alive) setLoadError(true);
@@ -206,6 +217,7 @@ export default function MarketplaceCategoryLocationPage() {
         state: current.state,
         pageSize: PROS_PAGE_SIZE,
         page: next,
+        throwOnError: true,
       });
       if (gen !== generation.current) return;
       // Skip anyone already shown if the list shifted between pages.
@@ -219,6 +231,30 @@ export default function MarketplaceCategoryLocationPage() {
       if (gen === generation.current) setProsMoreError(true);
     } finally {
       if (gen === generation.current) setProsLoadingMore(false);
+    }
+  };
+
+  const retryPros = async () => {
+    const current = scope.current;
+    if (!current || prosRetrying) return;
+    const gen = generation.current;
+    setProsRetrying(true);
+    try {
+      const result = await searchProfessionals({
+        categoryId: current.categoryId,
+        state: current.state,
+        pageSize: PROS_PAGE_SIZE,
+        throwOnError: true,
+      });
+      if (gen !== generation.current) return;
+      setPros(result.profiles);
+      setProsTotal(result.total ?? result.profiles.length);
+      setProsPage(1);
+      setProsError(false);
+    } catch {
+      if (gen === generation.current) setProsError(true);
+    } finally {
+      if (gen === generation.current) setProsRetrying(false);
     }
   };
 
@@ -238,24 +274,32 @@ export default function MarketplaceCategoryLocationPage() {
   // SEO: a missing or failed page must not be indexed as a real page.
   useSeo({
     title: ready
-      ? `${category!.name} in ${locationLabel}, FRELUX Marketplace`
+      ? fill(t("{category} in {place}, FRELUX Marketplace"), {
+          category: category!.name,
+          place: locationLabel,
+        })
       : notFound
-        ? "Page Not Found, FRELUX Marketplace"
-        : "FRELUX Marketplace",
+        ? t("Page Not Found, FRELUX Marketplace")
+        : t("FRELUX Marketplace"),
     description: ready
-      ? `Find ${category!.name} professionals and job listings in ${locationLabel}. Post a job and get bids from verified local pros on FRELUX.`
-      : "Find construction professionals and job listings on FRELUX.",
+      ? fill(
+          t(
+            "Find {category} professionals and job listings in {place}. Post a job and get bids from verified local pros on FRELUX.",
+          ),
+          { category: category!.name, place: locationLabel },
+        )
+      : t("Find construction professionals and job listings on FRELUX."),
     canonicalPath: `/marketplace/${categorySlug}/${locationSlug}`,
     noIndex: notFound || loadError,
     structuredData: breadcrumbSchema([
-      { name: "Home", path: "/" },
-      { name: "Marketplace", path: "/marketplace" },
+      { name: t("Home"), path: "/" },
+      { name: t("Marketplace"), path: "/marketplace" },
       {
-        name: category?.name || "Category",
+        name: category?.name || t("Category"),
         path: `/marketplace/category/${categorySlug}`,
       },
       {
-        name: locationLabel || "Location",
+        name: locationLabel || t("Location"),
         path: `/marketplace/${categorySlug}/${locationSlug}`,
       },
     ]),
@@ -437,7 +481,21 @@ export default function MarketplaceCategoryLocationPage() {
                   </span>
                 )}
               </h2>
-              {pros.length === 0 ? (
+              {prosError ? (
+                <div className="rounded-xl border border-border/60 bg-card p-8 text-center dark:border-white/5 dark:bg-card">
+                  <p role="alert" className="text-sm text-destructive">
+                    {t("We could not load professionals for this location.")}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={prosRetrying}
+                    onClick={retryPros}
+                    className="mt-4 inline-flex items-center gap-2 rounded-lg border border-brand-purple px-4 py-2 text-sm font-semibold text-brand-purple disabled:opacity-60"
+                  >
+                    {prosRetrying ? t("Loading…") : t("Try again")}
+                  </button>
+                </div>
+              ) : pros.length === 0 ? (
                 <div className="rounded-xl border border-border/60 bg-card p-8 text-center dark:border-white/5 dark:bg-card">
                   <p className="text-sm text-muted-foreground">
                     {fill(

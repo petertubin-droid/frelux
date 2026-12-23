@@ -4006,5 +4006,21 @@
   "{count} rejected": "{count} مرفوضة",
   "{count} short": "نقص بمقدار {count}",
   "{count} workers · reported {time}": "{count} عمال · تم الإبلاغ {time}",
-  "{currency} tracking": "تتبع {currency}"
+  "{currency} tracking": "تتبع {currency}",
+  "Back to Marketplace": "العودة إلى Marketplace",
+  "Could not load more listings. Press Show more to try again.": "تعذّر تحميل المزيد من الإعلانات. اضغط عرض المزيد للمحاولة مرة أخرى.",
+  "Could not load more professionals. Press Show more to try again.": "تعذّر تحميل المزيد من المحترفين. اضغط عرض المزيد للمحاولة مرة أخرى.",
+  "Find construction professionals and job listings on FRELUX.": "اعثر على محترفي البناء وعروض الأعمال على FRELUX.",
+  "Find {category} professionals and job listings in {place}. Post a job and get bids from verified local pros on FRELUX.": "اعثر على محترفي {category} وعروض الأعمال في {place}. انشر عملاً واحصل على عروض من محترفين محليين موثّقين على FRELUX.",
+  "Find {category} professionals and jobs in {place}.": "اعثر على محترفي وأعمال {category} في {place}.",
+  "No active {category} jobs in this location yet.": "لا توجد أعمال {category} نشطة في هذا الموقع بعد.",
+  "No {category} professionals listed in this location yet.": "لا يوجد محترفو {category} مدرجون في هذا الموقع بعد.",
+  "Page Not Found, FRELUX Marketplace": "الصفحة غير موجودة، FRELUX Marketplace",
+  "Show more": "عرض المزيد",
+  "We could not load professionals for this location.": "تعذّر علينا تحميل المحترفين لهذا الموقع.",
+  "We could not load this page.": "تعذّر علينا تحميل هذه الصفحة.",
+  "{category} in {place}": "{category} في {place}",
+  "{category} in {place}, FRELUX Marketplace": "{category} في {place}، FRELUX Marketplace",
+  "{category} jobs in {place}": "أعمال {category} في {place}",
+  "{category} professionals in {place}": "محترفو {category} في {place}"
 }

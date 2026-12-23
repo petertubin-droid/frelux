@@ -4006,5 +4006,21 @@
   "{count} rejected": "{count}件却下",
   "{count} short": "{count}不足",
   "{count} workers · reported {time}": "作業員{count}名 · {time}報告",
-  "{currency} tracking": "{currency}でのトラッキング"
+  "{currency} tracking": "{currency}でのトラッキング",
+  "Back to Marketplace": "Marketplace に戻る",
+  "Could not load more listings. Press Show more to try again.": "これ以上の掲載を読み込めませんでした。「さらに表示」を押して再試行してください。",
+  "Could not load more professionals. Press Show more to try again.": "これ以上の専門家を読み込めませんでした。「さらに表示」を押して再試行してください。",
+  "Find construction professionals and job listings on FRELUX.": "FRELUX で建設の専門家と案件を見つけましょう。",
+  "Find {category} professionals and job listings in {place}. Post a job and get bids from verified local pros on FRELUX.": "{place}の{category}の専門家と案件を見つけましょう。FRELUX で案件を投稿し、認証済みの地元の専門家から見積もりを受け取りましょう。",
+  "Find {category} professionals and jobs in {place}.": "{place}の{category}の専門家と案件を見つけましょう。",
+  "No active {category} jobs in this location yet.": "この地域にはまだ有効な{category}の案件はありません。",
+  "No {category} professionals listed in this location yet.": "この地域にはまだ{category}の専門家が登録されていません。",
+  "Page Not Found, FRELUX Marketplace": "ページが見つかりません、FRELUX Marketplace",
+  "Show more": "さらに表示",
+  "We could not load professionals for this location.": "この地域の専門家を読み込めませんでした。",
+  "We could not load this page.": "このページを読み込めませんでした。",
+  "{category} in {place}": "{place}の{category}",
+  "{category} in {place}, FRELUX Marketplace": "{place}の{category}、FRELUX Marketplace",
+  "{category} jobs in {place}": "{place}の{category}の案件",
+  "{category} professionals in {place}": "{place}の{category}の専門家"
 }

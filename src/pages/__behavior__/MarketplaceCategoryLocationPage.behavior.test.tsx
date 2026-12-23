@@ -219,6 +219,7 @@ describe("Marketplace category + location page (behaviour)", () => {
       categoryId: "c1",
       state: "Lagos",
       pageSize: 20,
+      throwOnError: true,
     });
     expect(screen.getByRole("link", { name: /pro 1 ltd/i })).toHaveTextContent(
       /verified/i,
@@ -242,6 +243,7 @@ describe("Marketplace category + location page (behaviour)", () => {
       state: "Lagos",
       pageSize: 20,
       page: 2,
+      throwOnError: true,
     });
     expect(screen.getAllByText("Pro 2 Ltd")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /show more/i })).toBeNull();
@@ -293,5 +295,62 @@ describe("Marketplace category + location page (behaviour)", () => {
       screen.getByRole("heading", { name: /pros de painting à lagos/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/vérifié/i)).toBeInTheDocument();
+  });
+  it("a failed professionals read says so with Try again, keeps the jobs, and never claims nobody is listed", async () => {
+    fetchListings.mockResolvedValueOnce({
+      listings: [listing(1, { title: "Ikeja painting" })],
+      total: 1,
+    });
+    searchProfessionals.mockRejectedValueOnce(new Error("offline"));
+    renderAt("/marketplace/painting/ikeja-lagos");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /could not load professionals for this location/i,
+    );
+    expect(screen.getByText("Ikeja painting")).toBeInTheDocument();
+    expect(screen.queryByText(/no painting professionals listed/i)).toBeNull();
+    expect(lastSeo().noIndex).toBe(false);
+
+    searchProfessionals.mockResolvedValueOnce({
+      profiles: [pro(5)],
+      total: 1,
+      hasMore: false,
+    });
+    fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+    expect(await screen.findByText("Pro 5 Ltd")).toBeInTheDocument();
+    expect(searchProfessionals).toHaveBeenLastCalledWith({
+      categoryId: "c1",
+      state: "Lagos",
+      pageSize: 20,
+      throwOnError: true,
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("search title, description and breadcrumb names go through translation", async () => {
+    lang.dictionary = {
+      "{category} in {place}, FRELUX Marketplace":
+        "{category} à {place}, FRELUX Marketplace",
+      "Find {category} professionals and job listings in {place}. Post a job and get bids from verified local pros on FRELUX.":
+        "Trouvez des pros {category} à {place}.",
+      Home: "Accueil",
+    };
+    renderAt("/marketplace/painting/ikeja-lagos");
+    await screen.findByRole("heading", { name: /painting jobs in ikeja/i });
+    await waitFor(() =>
+      expect(lastSeo().title).toBe("Painting à Ikeja, Lagos, FRELUX Marketplace"),
+    );
+    expect(lastSeo().description).toBe("Trouvez des pros Painting à Ikeja, Lagos.");
+    expect(JSON.stringify(lastSeo().structuredData)).toContain("Accueil");
+  });
+
+  it("a not-found page's search title is translated too", async () => {
+    lang.dictionary = {
+      "Page Not Found, FRELUX Marketplace": "Page introuvable, FRELUX Marketplace",
+    };
+    renderAt("/marketplace/unknown/ikeja-lagos");
+    await waitFor(() =>
+      expect(lastSeo().title).toBe("Page introuvable, FRELUX Marketplace"),
+    );
+    expect(lastSeo().noIndex).toBe(true);
   });
 });

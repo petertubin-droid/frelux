@@ -4006,5 +4006,21 @@
   "{count} rejected": "{count} afgewezen",
   "{count} short": "{count} tekort",
   "{count} workers · reported {time}": "{count} arbeiders · gerapporteerd {time}",
-  "{currency} tracking": "{currency}-tracking"
+  "{currency} tracking": "{currency}-tracking",
+  "Back to Marketplace": "Terug naar Marketplace",
+  "Could not load more listings. Press Show more to try again.": "Kon niet meer advertenties laden. Tik op Meer tonen om het opnieuw te proberen.",
+  "Could not load more professionals. Press Show more to try again.": "Kon niet meer vakmensen laden. Tik op Meer tonen om het opnieuw te proberen.",
+  "Find construction professionals and job listings on FRELUX.": "Vind bouwprofessionals en opdrachten op FRELUX.",
+  "Find {category} professionals and job listings in {place}. Post a job and get bids from verified local pros on FRELUX.": "Vind {category}-vakmensen en opdrachten in {place}. Plaats een opdracht en ontvang biedingen van geverifieerde lokale vakmensen op FRELUX.",
+  "Find {category} professionals and jobs in {place}.": "Vind {category}-vakmensen en opdrachten in {place}.",
+  "No active {category} jobs in this location yet.": "Nog geen actieve {category}-opdrachten op deze locatie.",
+  "No {category} professionals listed in this location yet.": "Nog geen {category}-vakmensen op deze locatie vermeld.",
+  "Page Not Found, FRELUX Marketplace": "Pagina niet gevonden, FRELUX Marketplace",
+  "Show more": "Meer tonen",
+  "We could not load professionals for this location.": "We konden de vakmensen voor deze locatie niet laden.",
+  "We could not load this page.": "We konden deze pagina niet laden.",
+  "{category} in {place}": "{category} in {place}",
+  "{category} in {place}, FRELUX Marketplace": "{category} in {place}, FRELUX Marketplace",
+  "{category} jobs in {place}": "{category}-opdrachten in {place}",
+  "{category} professionals in {place}": "{category}-vakmensen in {place}"
 }

@@ -4006,5 +4006,21 @@
   "{count} rejected": "{count} отклонено",
   "{count} short": "не хватает {count}",
   "{count} workers · reported {time}": "{count} рабочих · отчёт {time}",
-  "{currency} tracking": "Отслеживание в {currency}"
+  "{currency} tracking": "Отслеживание в {currency}",
+  "Back to Marketplace": "Назад в Marketplace",
+  "Could not load more listings. Press Show more to try again.": "Не удалось загрузить больше объявлений. Нажмите «Показать ещё», чтобы повторить попытку.",
+  "Could not load more professionals. Press Show more to try again.": "Не удалось загрузить больше специалистов. Нажмите «Показать ещё», чтобы повторить попытку.",
+  "Find construction professionals and job listings on FRELUX.": "Найдите строительных специалистов и заказы на FRELUX.",
+  "Find {category} professionals and job listings in {place}. Post a job and get bids from verified local pros on FRELUX.": "Найдите специалистов в категории «{category}» и заказы в {place}. Разместите заказ и получите предложения от проверенных местных специалистов на FRELUX.",
+  "Find {category} professionals and jobs in {place}.": "Найдите специалистов и заказы в категории «{category}» в {place}.",
+  "No active {category} jobs in this location yet.": "В этом месте пока нет активных заказов в категории «{category}».",
+  "No {category} professionals listed in this location yet.": "В этом месте пока нет специалистов в категории «{category}».",
+  "Page Not Found, FRELUX Marketplace": "Страница не найдена, FRELUX Marketplace",
+  "Show more": "Показать ещё",
+  "We could not load professionals for this location.": "Не удалось загрузить специалистов для этого места.",
+  "We could not load this page.": "Не удалось загрузить эту страницу.",
+  "{category} in {place}": "{category}, {place}",
+  "{category} in {place}, FRELUX Marketplace": "{category}, {place}: FRELUX Marketplace",
+  "{category} jobs in {place}": "Заказы «{category}»: {place}",
+  "{category} professionals in {place}": "Специалисты «{category}»: {place}"
 }

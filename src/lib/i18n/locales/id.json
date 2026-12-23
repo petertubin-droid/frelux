@@ -4006,5 +4006,21 @@
   "{count} rejected": "{count} ditolak",
   "{count} short": "kurang {count}",
   "{count} workers · reported {time}": "{count} pekerja · dilaporkan {time}",
-  "{currency} tracking": "Pelacakan {currency}"
+  "{currency} tracking": "Pelacakan {currency}",
+  "Back to Marketplace": "Kembali ke Marketplace",
+  "Could not load more listings. Press Show more to try again.": "Tidak dapat memuat lebih banyak iklan. Tekan Tampilkan lebih banyak untuk mencoba lagi.",
+  "Could not load more professionals. Press Show more to try again.": "Tidak dapat memuat lebih banyak profesional. Tekan Tampilkan lebih banyak untuk mencoba lagi.",
+  "Find construction professionals and job listings on FRELUX.": "Temukan profesional konstruksi dan lowongan pekerjaan di FRELUX.",
+  "Find {category} professionals and job listings in {place}. Post a job and get bids from verified local pros on FRELUX.": "Temukan profesional {category} dan lowongan pekerjaan di {place}. Pasang pekerjaan dan dapatkan penawaran dari profesional lokal terverifikasi di FRELUX.",
+  "Find {category} professionals and jobs in {place}.": "Temukan profesional dan pekerjaan {category} di {place}.",
+  "No active {category} jobs in this location yet.": "Belum ada pekerjaan {category} aktif di lokasi ini.",
+  "No {category} professionals listed in this location yet.": "Belum ada profesional {category} yang terdaftar di lokasi ini.",
+  "Page Not Found, FRELUX Marketplace": "Halaman tidak ditemukan, FRELUX Marketplace",
+  "Show more": "Tampilkan lebih banyak",
+  "We could not load professionals for this location.": "Kami tidak dapat memuat profesional untuk lokasi ini.",
+  "We could not load this page.": "Kami tidak dapat memuat halaman ini.",
+  "{category} in {place}": "{category} di {place}",
+  "{category} in {place}, FRELUX Marketplace": "{category} di {place}, FRELUX Marketplace",
+  "{category} jobs in {place}": "Pekerjaan {category} di {place}",
+  "{category} professionals in {place}": "Profesional {category} di {place}"
 }

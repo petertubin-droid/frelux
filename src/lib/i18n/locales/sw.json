@@ -4006,5 +4006,21 @@
   "{count} rejected": "{count} zimekataliwa",
   "{count} short": "{count} zimepungua",
   "{count} workers · reported {time}": "Wafanyakazi {count} · imeripotiwa {time}",
-  "{currency} tracking": "Ufuatiliaji kwa {currency}"
+  "{currency} tracking": "Ufuatiliaji kwa {currency}",
+  "Back to Marketplace": "Rudi kwenye Marketplace",
+  "Could not load more listings. Press Show more to try again.": "Imeshindwa kupakia matangazo zaidi. Bonyeza Onyesha zaidi kujaribu tena.",
+  "Could not load more professionals. Press Show more to try again.": "Imeshindwa kupakia wataalamu zaidi. Bonyeza Onyesha zaidi kujaribu tena.",
+  "Find construction professionals and job listings on FRELUX.": "Pata wataalamu wa ujenzi na kazi zilizotangazwa kwenye FRELUX.",
+  "Find {category} professionals and job listings in {place}. Post a job and get bids from verified local pros on FRELUX.": "Pata wataalamu wa {category} na kazi zilizotangazwa katika {place}. Tangaza kazi na upate zabuni kutoka kwa wataalamu wa karibu waliothibitishwa kwenye FRELUX.",
+  "Find {category} professionals and jobs in {place}.": "Pata wataalamu na kazi za {category} katika {place}.",
+  "No active {category} jobs in this location yet.": "Bado hakuna kazi za {category} zinazoendelea katika eneo hili.",
+  "No {category} professionals listed in this location yet.": "Bado hakuna wataalamu wa {category} walioorodheshwa katika eneo hili.",
+  "Page Not Found, FRELUX Marketplace": "Ukurasa haukupatikana, FRELUX Marketplace",
+  "Show more": "Onyesha zaidi",
+  "We could not load professionals for this location.": "Hatukuweza kupakia wataalamu wa eneo hili.",
+  "We could not load this page.": "Hatukuweza kupakia ukurasa huu.",
+  "{category} in {place}": "{category} katika {place}",
+  "{category} in {place}, FRELUX Marketplace": "{category} katika {place}, FRELUX Marketplace",
+  "{category} jobs in {place}": "Kazi za {category} katika {place}",
+  "{category} professionals in {place}": "Wataalamu wa {category} katika {place}"
 }

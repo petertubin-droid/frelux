@@ -4006,5 +4006,21 @@
   "{count} rejected": "{count} abgelehnt",
   "{count} short": "{count} zu wenig",
   "{count} workers · reported {time}": "{count} Arbeiter · gemeldet {time}",
-  "{currency} tracking": "{currency}-Verfolgung"
+  "{currency} tracking": "{currency}-Verfolgung",
+  "Back to Marketplace": "Zurück zum Marketplace",
+  "Could not load more listings. Press Show more to try again.": "Weitere Anzeigen konnten nicht geladen werden. Tippen Sie auf Mehr anzeigen, um es erneut zu versuchen.",
+  "Could not load more professionals. Press Show more to try again.": "Weitere Fachleute konnten nicht geladen werden. Tippen Sie auf Mehr anzeigen, um es erneut zu versuchen.",
+  "Find construction professionals and job listings on FRELUX.": "Finden Sie Bauprofis und Auftragsangebote auf FRELUX.",
+  "Find {category} professionals and job listings in {place}. Post a job and get bids from verified local pros on FRELUX.": "Finden Sie {category}-Fachleute und Aufträge in {place}. Veröffentlichen Sie einen Auftrag und erhalten Sie Angebote von geprüften lokalen Profis auf FRELUX.",
+  "Find {category} professionals and jobs in {place}.": "Finden Sie {category}-Fachleute und Aufträge in {place}.",
+  "No active {category} jobs in this location yet.": "Noch keine aktiven {category}-Aufträge an diesem Ort.",
+  "No {category} professionals listed in this location yet.": "Noch keine {category}-Fachleute an diesem Ort gelistet.",
+  "Page Not Found, FRELUX Marketplace": "Seite nicht gefunden, FRELUX Marketplace",
+  "Show more": "Mehr anzeigen",
+  "We could not load professionals for this location.": "Die Fachleute für diesen Ort konnten nicht geladen werden.",
+  "We could not load this page.": "Diese Seite konnte nicht geladen werden.",
+  "{category} in {place}": "{category} in {place}",
+  "{category} in {place}, FRELUX Marketplace": "{category} in {place}, FRELUX Marketplace",
+  "{category} jobs in {place}": "{category}-Aufträge in {place}",
+  "{category} professionals in {place}": "{category}-Fachleute in {place}"
 }

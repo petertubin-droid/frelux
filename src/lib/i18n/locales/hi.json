@@ -4006,5 +4006,21 @@
   "{count} rejected": "{count} अस्वीकृत",
   "{count} short": "{count} कम",
   "{count} workers · reported {time}": "{count} श्रमिक · {time} को रिपोर्ट किया गया",
-  "{currency} tracking": "{currency} ट्रैकिंग"
+  "{currency} tracking": "{currency} ट्रैकिंग",
+  "Back to Marketplace": "Marketplace पर वापस जाएँ",
+  "Could not load more listings. Press Show more to try again.": "और लिस्टिंग लोड नहीं हो सकीं। फिर से कोशिश करने के लिए और दिखाएँ दबाएँ।",
+  "Could not load more professionals. Press Show more to try again.": "और पेशेवर लोड नहीं हो सके। फिर से कोशिश करने के लिए और दिखाएँ दबाएँ।",
+  "Find construction professionals and job listings on FRELUX.": "FRELUX पर निर्माण पेशेवर और काम की लिस्टिंग खोजें।",
+  "Find {category} professionals and job listings in {place}. Post a job and get bids from verified local pros on FRELUX.": "{place} में {category} पेशेवर और काम की लिस्टिंग खोजें। FRELUX पर काम पोस्ट करें और सत्यापित स्थानीय पेशेवरों से बोलियाँ पाएँ।",
+  "Find {category} professionals and jobs in {place}.": "{place} में {category} पेशेवर और काम खोजें।",
+  "No active {category} jobs in this location yet.": "इस स्थान पर अभी तक कोई सक्रिय {category} काम नहीं है।",
+  "No {category} professionals listed in this location yet.": "इस स्थान पर अभी तक कोई {category} पेशेवर सूचीबद्ध नहीं है।",
+  "Page Not Found, FRELUX Marketplace": "पेज नहीं मिला, FRELUX Marketplace",
+  "Show more": "और दिखाएँ",
+  "We could not load professionals for this location.": "हम इस स्थान के पेशेवर लोड नहीं कर सके।",
+  "We could not load this page.": "हम यह पेज लोड नहीं कर सके।",
+  "{category} in {place}": "{place} में {category}",
+  "{category} in {place}, FRELUX Marketplace": "{place} में {category}, FRELUX Marketplace",
+  "{category} jobs in {place}": "{place} में {category} काम",
+  "{category} professionals in {place}": "{place} में {category} पेशेवर"
 }
