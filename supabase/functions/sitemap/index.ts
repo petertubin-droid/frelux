@@ -157,11 +157,11 @@ serveWithCors(async (req: Request) => {
         { headers },
       ),
       fetch(
-        `${supabaseUrl}/rest/v1/pro_categories?select=slug,name,seo_indexable&is_active=eq.true&seo_indexable=eq.true&order=sort_order.asc`,
+        `${supabaseUrl}/rest/v1/pro_categories?select=id,slug,name,seo_indexable&is_active=eq.true&seo_indexable=eq.true&order=sort_order.asc`,
         { headers },
       ),
       fetch(
-        `${supabaseUrl}/rest/v1/pro_locations?select=slug,state,city,seo_indexable&is_active=eq.true&seo_indexable=eq.true&order=state.asc,city.asc`,
+        `${supabaseUrl}/rest/v1/pro_locations?select=id,slug,state,city,seo_indexable&is_active=eq.true&seo_indexable=eq.true&order=state.asc,city.asc`,
         { headers },
       ),
       fetch(
@@ -174,41 +174,60 @@ serveWithCors(async (req: Request) => {
       ),
     ]);
 
+    const safeJsonArray = async <T,>(res: Response): Promise<T[]> => {
+      if (!res.ok) return [];
+      try {
+        const data = await res.json();
+        return Array.isArray(data) ? (data as T[]) : [];
+      } catch {
+        return [];
+      }
+    };
+    const safeLastmod = (ts: unknown): string | null => {
+      if (!ts || typeof ts !== "string") return null;
+      const d = new Date(ts);
+      if (Number.isNaN(d.getTime())) return null;
+      return d.toISOString().split("T")[0];
+    };
+    const lastmodTag = (ts: unknown): string => {
+      const lm = safeLastmod(ts);
+      return lm ? `\n    <lastmod>${lm}</lastmod>` : "";
+    };
+
     // Add active paint colors — /colors/paint/{slug}
-    const colors = (await colorsRes.json()) as {
+    const colors = await safeJsonArray<{
       slug: string;
-      updated_at: string;
-    }[];
+      updated_at?: string | null;
+    }>(colorsRes);
     for (const c of colors) {
+      if (!c.slug) continue;
       const slug = escapeXml(c.slug);
-      const lastmod = new Date(c.updated_at).toISOString().split("T")[0];
       urls.push(`  <url>
-    <loc>${SITE_URL}/colors/paint/${slug}</loc>
-    <lastmod>${lastmod}</lastmod>
+    <loc>${SITE_URL}/colors/paint/${slug}</loc>${lastmodTag(c.updated_at)}
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>`);
     }
 
     // Add published color palettes — /colors/{slug}
-    const palettes = (await palettesRes.json()) as {
+    const palettes = await safeJsonArray<{
       slug: string;
-      updated_at: string;
-    }[];
+      updated_at?: string | null;
+    }>(palettesRes);
     for (const p of palettes) {
+      if (!p.slug) continue;
       const slug = escapeXml(p.slug);
-      const lastmod = new Date(p.updated_at).toISOString().split("T")[0];
       urls.push(`  <url>
-    <loc>${SITE_URL}/colors/${slug}</loc>
-    <lastmod>${lastmod}</lastmod>
+    <loc>${SITE_URL}/colors/${slug}</loc>${lastmodTag(p.updated_at)}
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>`);
     }
 
     // Add active learn categories — /learn/category/{slug}
-    const categories = (await categoriesRes.json()) as { slug: string }[];
+    const categories = await safeJsonArray<{ slug: string }>(categoriesRes);
     for (const cat of categories) {
+      if (!cat.slug) continue;
       const slug = escapeXml(cat.slug);
       urls.push(`  <url>
     <loc>${SITE_URL}/learn/category/${slug}</loc>
@@ -218,17 +237,16 @@ serveWithCors(async (req: Request) => {
     }
 
     // Add published learn articles — /learn/{slug}
-    const articles = (await articlesRes.json()) as {
+    const articles = await safeJsonArray<{
       slug: string;
-      updated_at: string;
-      published_at: string;
-    }[];
+      updated_at?: string | null;
+      published_at?: string | null;
+    }>(articlesRes);
     for (const a of articles) {
+      if (!a.slug) continue;
       const slug = escapeXml(a.slug);
-      const lastmod = escapeXml((a.published_at ?? a.updated_at).split("T")[0]);
       urls.push(`  <url>
-    <loc>${SITE_URL}/learn/${slug}</loc>
-    <lastmod>${lastmod}</lastmod>
+    <loc>${SITE_URL}/learn/${slug}</loc>${lastmodTag(a.published_at ?? a.updated_at)}
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>`);
@@ -242,41 +260,41 @@ serveWithCors(async (req: Request) => {
           `${supabaseUrl}/rest/v1/content_translations?select=content_key,locale&status=eq.published`,
           { headers },
         );
-        if (trRes.ok) {
-          const trans = await trRes.json();
-          for (const t of trans) {
-            urls.push(`  <url>
-    <loc>${SITE_URL}/${t.locale}/learn/${t.content_key}/</loc>
+        const trans = await safeJsonArray<{ locale?: string; content_key?: string }>(trRes);
+        for (const t of trans) {
+          if (!t.locale || !t.content_key) continue;
+          const locale = escapeXml(t.locale);
+          const contentKey = escapeXml(t.content_key);
+          urls.push(`  <url>
+    <loc>${SITE_URL}/${locale}/learn/${contentKey}/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>`);
-          }
         }
       } catch { /* translations are additive; never break the sitemap */ }
 
     // Add published public templates — /templates/{slug}
-    const templates = (await templatesRes.json()) as {
+    const templates = await safeJsonArray<{
       slug: string;
-      updated_at: string;
-    }[];
+      updated_at?: string | null;
+    }>(templatesRes);
     for (const t of templates) {
-      const slug = escapeXml(t.slug);
+      const slug = escapeXml(t.slug ?? "");
       if (!slug) continue; // skip templates without slugs
-      const lastmod = new Date(t.updated_at).toISOString().split("T")[0];
       urls.push(`  <url>
-    <loc>${SITE_URL}/templates/${slug}</loc>
-    <lastmod>${lastmod}</lastmod>
+    <loc>${SITE_URL}/templates/${slug}</loc>${lastmodTag(t.updated_at)}
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>`);
     }
 
     // Add marketplace category pages — /marketplace/category/{slug}
-    const proCategories = (await proCategoriesRes.json()) as {
+    const proCategories = await safeJsonArray<{
+      id?: string;
       slug: string;
       name: string;
       seo_indexable: boolean;
-    }[];
+    }>(proCategoriesRes);
     for (const cat of proCategories) {
       if (!cat.slug || !cat.seo_indexable) continue;
       const slug = escapeXml(cat.slug);
@@ -288,12 +306,13 @@ serveWithCors(async (req: Request) => {
     }
 
     // Add marketplace location pages — /marketplace/sellers/{slug}
-    const proLocations = (await proLocationsRes.json()) as {
+    const proLocations = await safeJsonArray<{
+      id?: string;
       slug: string;
       state: string;
       city: string;
       seo_indexable: boolean;
-    }[];
+    }>(proLocationsRes);
     for (const loc of proLocations) {
       if (!loc.slug || !loc.seo_indexable) continue;
       const slug = escapeXml(loc.slug);
@@ -305,39 +324,35 @@ serveWithCors(async (req: Request) => {
     }
 
     // Add pro profile pages — /pro-connect/{slug}
-    const proProfiles = (await proProfilesRes.json()) as {
+    const proProfiles = await safeJsonArray<{
       slug: string;
-      updated_at: string;
+      updated_at?: string | null;
       seo_indexable: boolean;
-    }[];
+    }>(proProfilesRes);
     for (const pro of proProfiles) {
       if (!pro.slug || !pro.seo_indexable) continue;
       const slug = escapeXml(pro.slug);
-      const lastmod = new Date(pro.updated_at).toISOString().split("T")[0];
       urls.push(`  <url>
-    <loc>${SITE_URL}/pro-connect/${slug}</loc>
-    <lastmod>${lastmod}</lastmod>
+    <loc>${SITE_URL}/pro-connect/${slug}</loc>${lastmodTag(pro.updated_at)}
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>`);
     }
 
     // Add marketplace listing pages — /marketplace/{id}
-    const marketplaceListings = (await marketplaceListingsRes.json()) as {
+    const marketplaceListings = await safeJsonArray<{
       id: string;
       title: string;
-      updated_at: string;
+      updated_at?: string | null;
       seo_indexable: boolean;
       location_state: string;
       location_city: string;
-    }[];
+    }>(marketplaceListingsRes);
     for (const listing of marketplaceListings) {
-      if (!listing.seo_indexable) continue;
+      if (!listing.id || !listing.seo_indexable) continue;
       const id = escapeXml(listing.id);
-      const lastmod = new Date(listing.updated_at).toISOString().split("T")[0];
       urls.push(`  <url>
-    <loc>${SITE_URL}/marketplace/${id}</loc>
-    <lastmod>${lastmod}</lastmod>
+    <loc>${SITE_URL}/marketplace/${id}</loc>${lastmodTag(listing.updated_at)}
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
   </url>`);
@@ -365,17 +380,8 @@ serveWithCors(async (req: Request) => {
           { headers },
         ),
       ]);
-      const mapByKey = (rows: Array<Record<string, unknown>>, key: string) => {
-        const out = new Map<string, number>();
-        for (const r of rows) {
-          const k = String(r[key] ?? "");
-          if (!k) continue;
-          out.set(k, (out.get(k) ?? 0) + 1);
-        }
-        return out;
-      };
       if (mktRes.ok) {
-        const rows = await mktRes.json();
+        const rows = await safeJsonArray<Record<string, unknown>>(mktRes);
         // Listings carry a category uuid plus a free-text place; a pair counts
         // as covered when at least one indexable listing exists for it.
         for (const r of rows) {
@@ -385,14 +391,41 @@ serveWithCors(async (req: Request) => {
         }
       }
       if (proSvcRes.ok && proLocRes.ok) {
-        const svc = mapByKey(await proSvcRes.json(), "service_id");
-        const loc = mapByKey(await proLocRes.json(), "location_id");
-        // A pro is covered for a pair only if some profile offers that service
-        // AND works that location; with sparse supply this collapses fast,
-        // which is the point.
-        for (const [serviceId] of svc) {
-          for (const [locationId] of loc) {
-            proCoverage.add(`${serviceId}|${locationId}`);
+        const svcRows = await safeJsonArray<Record<string, unknown>>(proSvcRes);
+        const locRows = await safeJsonArray<Record<string, unknown>>(proLocRes);
+        const svcByProfile = new Map<string, Set<string>>();
+        for (const r of svcRows) {
+          const profileId = String(r.profile_id ?? "");
+          const serviceId = String(r.service_id ?? "");
+          if (!profileId || !serviceId) continue;
+          let set = svcByProfile.get(profileId);
+          if (!set) {
+            set = new Set<string>();
+            svcByProfile.set(profileId, set);
+          }
+          set.add(serviceId);
+        }
+        const locByProfile = new Map<string, Set<string>>();
+        for (const r of locRows) {
+          const profileId = String(r.profile_id ?? "");
+          const locationId = String(r.location_id ?? "");
+          if (!profileId || !locationId) continue;
+          let set = locByProfile.get(profileId);
+          if (!set) {
+            set = new Set<string>();
+            locByProfile.set(profileId, set);
+          }
+          set.add(locationId);
+        }
+        // A pair is covered only when the SAME profile offers that service
+        // AND works in that location (never a global cartesian product).
+        for (const [profileId, services] of svcByProfile) {
+          const locations = locByProfile.get(profileId);
+          if (!locations) continue;
+          for (const serviceId of services) {
+            for (const locationId of locations) {
+              proCoverage.add(`${serviceId}|${locationId}`);
+            }
           }
         }
       }

@@ -139,11 +139,14 @@ export function useSeo(meta: SeoMeta | null) {
     // Netlify pretty URLs force-redirect /path to /path/ (301), so the
     // canonical URL must use the trailing-slash form to match what is
     // actually served and indexed.
-    const rawCanonicalPath = meta.canonicalPath ?? "";
+    const rawCanonicalPath = (meta.canonicalPath ?? "").trim();
+    const trimmedCanonical = rawCanonicalPath.replace(/\/+$/, "");
     const canonicalPath =
-      !rawCanonicalPath || rawCanonicalPath === "/"
-        ? rawCanonicalPath
-        : `${rawCanonicalPath}/`;
+      !rawCanonicalPath
+        ? ""
+        : !trimmedCanonical
+          ? "/"
+          : `${trimmedCanonical.startsWith("/") ? trimmedCanonical : `/${trimmedCanonical}`}/`;
     const canonicalUrl = `${SITE_URL}${canonicalPath}`;
     const seoLocale = localeFromPathname(window.location.pathname);
     const ogImage = meta.ogImage ?? DEFAULT_OG_IMAGE;
@@ -153,9 +156,11 @@ export function useSeo(meta: SeoMeta | null) {
     setMeta("name", "description", description);
     setMeta("name", "author", "FRELUX");
 
-    // Keywords (if provided)
+    // Keywords (remove stale tag when absent on client-side navigation)
     if (meta.keywords) {
       setMeta("name", "keywords", meta.keywords);
+    } else {
+      document.head.querySelector('meta[name="keywords"]')?.remove();
     }
 
     // Open Graph
@@ -354,6 +359,11 @@ export { SITE_URL };
 export function useFaqJsonLd(items: { question: string; answer: string }[]) {
   useEffect(() => {
     if (items.length === 0) return;
+    // Skip when prerendered FAQ structured data already exists on this page.
+    if (document.getElementById("faq-structured-data")) {
+      removeStructuredData("faq-jsonld");
+      return;
+    }
     setStructuredData("faq-jsonld", {
       "@context": "https://schema.org",
       "@type": "FAQPage",
@@ -391,7 +401,11 @@ export function useBreadcrumbJsonLd(
           position: i + 2,
           name: it.name,
           // Netlify pretty URLs: trailing-slash form is the indexed one.
-          item: `${SITE_URL}${it.path === "/" ? "/" : `${it.path}/`}`,
+          item: `${SITE_URL}${(() => {
+            const p = it.path.trim().replace(/\/+$/, "");
+            if (!p) return "/";
+            return `${p.startsWith("/") ? p : `/${p}`}/`;
+          })()}`,
         })),
       ],
     };

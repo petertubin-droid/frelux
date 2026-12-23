@@ -75,7 +75,14 @@ serveWithCors(async (req) => {
     if (req.method === "POST") {
       body = (await req.json().catch(() => ({}))) as QueryBody;
     }
-    const action: Action = body.action ?? "status";
+    const validActions: Action[] = ["status", "query", "sitemaps"];
+    const action = (body.action ?? "status") as string;
+    if (!validActions.includes(action as Action)) {
+      return Response.json(
+        { connected: false, property: PROPERTY, error: "Invalid action" },
+        { status: 400 },
+      );
+    }
 
     const { token, error: authError } = await getGoogleAuth();
     if (!token) {
@@ -119,7 +126,10 @@ serveWithCors(async (req) => {
     const startDate = body.startDate ?? isoDaysAgo(28);
     const endDate = body.endDate ?? isoDaysAgo(1);
     const dimensions = body.dimensions?.length ? body.dimensions : ["query"];
-    const rowLimit = Math.min(body.rowLimit ?? 50, 250);
+    const rawLimit = body.rowLimit == null ? Number.NaN : Number(body.rowLimit);
+    const rowLimit = Number.isFinite(rawLimit)
+      ? Math.min(Math.max(Math.trunc(rawLimit), 1), 250)
+      : 50;
 
     const res = await gsc(token, `/sites/${encoded}/searchAnalytics/query`, {
       method: "POST",

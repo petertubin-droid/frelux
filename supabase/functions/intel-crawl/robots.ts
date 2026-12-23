@@ -46,12 +46,15 @@ function pathMatches(pattern: string, path: string): boolean {
     anchorEnd = true;
     pat = pat.slice(0, -1);
   }
-  const p = pat.replace(/\*/g, "__W__").split("__W__");
+  const p = pat.split("*");
   let idx = 0;
   for (let i = 0; i < p.length; i++) {
     if (i === 0) {
       if (!path.startsWith(p[0])) return false;
       idx = p[0].length;
+    } else if (anchorEnd && i === p.length - 1) {
+      if (!path.endsWith(p[i]) || path.length - p[i].length < idx) return false;
+      idx = path.length;
     } else {
       const found = path.indexOf(p[i], idx);
       if (found < 0) return false;
@@ -78,14 +81,12 @@ export function isAllowedByRobots(
   if (!robots) return true; // no robots.txt → allowed (404)
   const specific = robots.agents[userAgent.toLowerCase()];
   const generic = robots.agents["*"];
-  for (const agent of [specific, generic]) {
-    if (!agent) continue;
-    const dis = longestMatch(agent.disallow, path);
-    const all = longestMatch(agent.allow, path);
-    if (dis > all) return false;
-    if (dis >= 0 && all >= 0 && all >= dis) return true;
-  }
-  return true;
+  // RFC 9309: only the most-specific matching user-agent group applies.
+  const agent = specific ?? generic;
+  if (!agent) return true;
+  const dis = longestMatch(agent.disallow, path);
+  const all = longestMatch(agent.allow, path);
+  return !(dis > all);
 }
 
 export const CRAWLER_USER_AGENT = `${USER_AGENT}/1.0 (controlled crawl; contact: FRELUX admin)`;

@@ -517,9 +517,21 @@ serveWithCors(async (req: Request) => {
     );
   }
   if (payload.mode === "image" && payload.imageDataUrl) {
-    const { data: base64Data, mimeType } = extractBase64FromDataUrl(
-      payload.imageDataUrl,
-    );
+    let base64Data: string;
+    let mimeType: string;
+    try {
+      const parsed = extractBase64FromDataUrl(payload.imageDataUrl);
+      base64Data = parsed.data;
+      mimeType = parsed.mimeType;
+    } catch {
+      return jsonResponse(
+        {
+          error: "Invalid image data URL format.",
+          code: "BAD_REQUEST",
+        },
+        400,
+      );
+    }
     const ALLOWED_MIME_TYPES = [
       "image/jpeg",
       "image/png",

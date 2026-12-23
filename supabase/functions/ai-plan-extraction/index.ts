@@ -262,7 +262,14 @@ serveAi(async (req: Request) => {
   const base64 = documentDataUrl.includes(",")
     ? documentDataUrl.split(",")[1]
     : documentDataUrl;
-  if (!base64 || base64.length > 14_000_000) {
+  if (!base64) {
+    return jsonResponse(
+      { error: "Provide a document image/PDF.", code: "NO_INPUT" },
+      400,
+      rlH,
+    );
+  }
+  if (base64.length > 14_000_000) {
     return jsonResponse(
       { error: "Document too large (max ~10MB).", code: "TOO_LARGE" },
       413,

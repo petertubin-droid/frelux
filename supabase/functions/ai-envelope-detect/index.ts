@@ -207,10 +207,12 @@ async function getAiConfig(
 function extractBase64FromDataUrl(dataUrl: string): {
   data: string;
   mimeType: string;
-} {
+} | null {
   const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
-  if (!match) return { data: dataUrl, mimeType: "image/jpeg" };
-  return { data: match[2], mimeType: match[1] };
+  if (!match) return null;
+  const data = match[2].trim();
+  if (!data) return null;
+  return { data, mimeType: match[1] };
 }
 
 async function callGeminiDetect(
@@ -368,7 +370,7 @@ serveWithCors(async (req) => {
   }
 
   // Rate limit before any work, on the same AI budget as the other features.
-  const rl = checkRateLimit(getRateLimitKey(req), RATE_LIMITS.AI);
+  const rl = checkRateLimit(await getRateLimitKey(req), RATE_LIMITS.AI);
   if (!rl.allowed) {
     return new Response(
       JSON.stringify({
@@ -405,6 +407,12 @@ serveWithCors(async (req) => {
     );
   }
   const image = extractBase64FromDataUrl(imageDataUrl);
+  if (!image) {
+    return jsonResponse(
+      { error: "imageDataUrl must be a valid base64 image data URL" },
+      400,
+    );
+  }
   const approxBytes = Math.floor((image.data.length * 3) / 4);
   if (approxBytes > MAX_IMAGE_BYTES) {
     return jsonResponse(

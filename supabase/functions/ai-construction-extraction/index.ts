@@ -648,16 +648,31 @@ serveAi(async (req: Request) => {
     const base64 = documentDataUrl.includes(",")
       ? documentDataUrl.split(",")[1]
       : documentDataUrl;
-    if (!base64 || base64.length > 14_000_000) {
+    if (!base64) {
+      return jsonResponse(
+        { error: "Provide a document image/PDF.", code: "NO_INPUT" },
+        400,
+        rlHeaders,
+      );
+    }
+    if (base64.length > 14_000_000) {
       return jsonResponse(
         { error: "Document too large (max ~10MB).", code: "TOO_LARGE" },
         413,
         rlHeaders,
       );
     }
+    const mimeType = mimeMatch?.[1] ?? "image/jpeg";
+    if (!/^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/.test(mimeType)) {
+      return jsonResponse(
+        { error: "Unsupported file type.", code: "UNSUPPORTED_TYPE" },
+        415,
+        rlHeaders,
+      );
+    }
     parts.push({
       inline_data: {
-        mime_type: mimeMatch?.[1] ?? "image/jpeg",
+        mime_type: mimeType,
         data: base64,
       },
     });

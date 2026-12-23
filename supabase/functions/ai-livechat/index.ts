@@ -214,8 +214,8 @@ serveWithCors(async (req: Request) => {
       : "not stated by the visitor. Ask which country the work is in before giving method, unit or quantity advice.";
     const systemPrompt = SYSTEM_PROMPT.replace(
       "{{MARKET_CONTEXT}}",
-      marketContext,
-    ).replace("{{KNOWLEDGE_BASE}}", kb);
+      () => marketContext,
+    ).replace("{{KNOWLEDGE_BASE}}", () => kb);
 
     // ---- Gemini inference (frelux AI provider) ----
     const geminiKey = getGeminiApiKey();
