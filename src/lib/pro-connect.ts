@@ -28,7 +28,16 @@ import { normalizeProConnectSearchQuery } from "@/lib/pro-connect-search";
 
 // -- Category / Service / Location lookups (public) --
 
-export async function fetchCategories(): Promise<DbProCategory[]> {
+/** Pass `{ throwOnError: true }` when an empty answer would be misread, for
+ *  example as "this category doesn't exist", so a failed read can be told
+ *  apart from a missing row. */
+export interface LookupOptions {
+  throwOnError?: boolean;
+}
+
+export async function fetchCategories(
+  options: LookupOptions = {},
+): Promise<DbProCategory[]> {
   try {
     if (!isSupabaseConfigured) return [];
     const { data, error } = await supabase
@@ -39,12 +48,14 @@ export async function fetchCategories(): Promise<DbProCategory[]> {
     if (error) {
       if (import.meta.env.DEV)
         console.error("[pro-connect] fetchCategories:", error.message);
+      if (options.throwOnError) throw error;
       return [];
     }
-    return data as DbProCategory[];
+    return (data ?? []) as DbProCategory[];
   } catch (err) {
     if (import.meta.env.DEV)
       console.error("[pro-connect] fetchCategories:", err);
+    if (options.throwOnError) throw err;
     return [];
   }
 }
@@ -75,6 +86,7 @@ export async function fetchServices(
 
 export async function fetchLocations(
   countryCode?: string,
+  options: LookupOptions = {},
 ): Promise<DbProLocation[]> {
   try {
     if (!isSupabaseConfigured) return [];
@@ -90,6 +102,7 @@ export async function fetchLocations(
     if (error) {
       if (import.meta.env.DEV)
         console.error("[pro-connect] fetchLocations:", error.message);
+      if (options.throwOnError) throw error;
       return [];
     }
     // Guard: supabase may resolve data:null, callers expect an array.
@@ -97,6 +110,7 @@ export async function fetchLocations(
   } catch (err) {
     if (import.meta.env.DEV)
       console.error("[pro-connect] fetchLocations:", err);
+    if (options.throwOnError) throw err;
     return [];
   }
 }
