@@ -60,6 +60,8 @@ import {
   useMarketAreaUnit,
 } from "@/lib/use-length-unit";
 import { formatByCode } from "@/lib/international/currency-format";
+import { tx, useLanguage } from "@/lib/i18n";
+import { mapViewForMarket } from "@/lib/site-intelligence/market-map-view";
 
 const FOUNDATION_TYPES: { key: FoundationType; label: string }[] = [
   { key: "strip", label: "Strip foundation" },
@@ -81,6 +83,16 @@ const moneyAmount = (amount: number, currency: string) =>
  * Read a typed number. Blank gives null, anything that is not a number gives
  * NaN; thousands separators ("1,500") are accepted.
  */
+/** Which step a page message belongs to. */
+type NoticeArea = "location" | "compare" | "reports";
+
+/** Fills {name} slots in a translated template. */
+function fill(template: string, values: Record<string, string | number>) {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
+    key in values ? String(values[key]) : match,
+  );
+}
+
 function readNumber(raw: string): number | null {
   const text = raw.replace(/[,\s]/g, "");
   if (!text) return null;
@@ -111,10 +123,24 @@ function ConfidenceChip({ level }: { level: string }) {
     <span
       className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${styles[level] ?? styles.unknown}`}
     >
-      {labels[level] ?? level}
+      {labels[level] ? tx(labels[level]) : level}
     </span>
   );
 }
+
+const REPORT_TYPE_LABELS: Record<string, string> = {
+  soil_investigation: "Soil investigation report",
+  borehole_log: "Borehole log",
+  laboratory: "Laboratory results",
+  bearing_capacity: "Bearing capacity report",
+  groundwater: "Groundwater report",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  verified: "Verified",
+  rejected: "Rejected",
+  unverified: "Unverified",
+};
 
 /** Places most enquiries start from, so the first step is a tap not a guess. */
 const PLACE_SHORTCUTS = [
@@ -138,40 +164,61 @@ export function describeScreening(screening: SiteScreening): string {
   if (elevation != null) {
     parts.push(
       elevation < 5
-        ? `The ground sits low, about ${elevation} m above sea level, which is where drainage needs watching`
-        : `The ground sits about ${elevation} m above sea level`,
+        ? fill(
+            tx(
+              "The ground sits low, about {elevation} m above sea level, which is where drainage needs watching",
+            ),
+            { elevation },
+          )
+        : fill(tx("The ground sits about {elevation} m above sea level"), {
+            elevation,
+          }),
     );
   } else {
-    parts.push("The terrain model has no elevation for this exact point");
+    parts.push(tx("The terrain model has no elevation for this exact point"));
   }
 
   if (slope != null) {
     parts.push(
       slope < 2
-        ? "it is close to flat, so cut and fill should be small"
+        ? tx("it is close to flat, so cut and fill should be small")
         : slope < 8
-          ? `it falls at roughly ${slope}°, so expect some levelling`
-          : `it falls steeply at roughly ${slope}°, so retaining and terracing will drive cost`,
+          ? fill(tx("it falls at roughly {slope}°, so expect some levelling"), {
+              slope,
+            })
+          : fill(
+              tx(
+                "it falls steeply at roughly {slope}°, so retaining and terracing will drive cost",
+              ),
+              { slope },
+            ),
     );
   }
 
   if (flood && flood !== "unknown") {
     parts.push(
       flood === "high"
-        ? "regional mapping puts flood exposure high here, so check the drainage path before siting the slab"
+        ? tx(
+            "regional mapping puts flood exposure high here, so check the drainage path before siting the slab",
+          )
         : flood === "moderate"
-          ? "regional mapping shows moderate flood exposure"
-          : "regional mapping shows low flood exposure",
+          ? tx("regional mapping shows moderate flood exposure")
+          : tx("regional mapping shows low flood exposure"),
     );
   }
 
   if (coast != null && coast < 15) {
     parts.push(
-      `the coast is about ${coast} km away, so salt and groundwater depth are worth asking about`,
+      fill(
+        tx(
+          "the coast is about {coast} km away, so salt and groundwater depth are worth asking about",
+        ),
+        { coast },
+      ),
     );
   }
 
-  return `${parts.join("; ")}. None of this replaces a test pit on the plot.`;
+  return `${parts.join("; ")}. ${tx("None of this replaces a test pit on the plot.")}`;
 }
 
 function ScreeningRow({
@@ -190,11 +237,11 @@ function ScreeningRow({
   return (
     <div className="rounded-lg border border-border/70 bg-card p-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
+        <p className="text-xs font-medium text-muted-foreground">{tx(label)}</p>
         <ConfidenceChip level={confidence} />
       </div>
       <p className="mt-1 text-sm font-medium">
-        {value ?? "No data for this location"}
+        {value ?? tx("No data for this location")}
       </p>
       {source && (
         <p className="mt-0.5 text-xs text-muted-foreground">{source}</p>
@@ -207,6 +254,7 @@ function ScreeningRow({
 }
 
 export default function SiteIntelligence() {
+  const { t: tr } = useLanguage();
   const { marketCode, market } = useMarket();
   const currencyCode = market?.currencyCode ?? "";
   // The material lines are costed from the Nigerian price index; elsewhere
@@ -242,6 +290,12 @@ export default function SiteIntelligence() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /**
+   * Which step a message belongs to. Messages used to collect at the very
+   * bottom of the page, far below the button that caused them; they now
+   * appear inside the step the visitor is working in.
+   */
+  const [noticeArea, setNoticeArea] = useState<NoticeArea>("location");
 
   // Scenario assumptions, all user supplied. The starting figures describe the
   // same small building in either unit: they used to be metric numbers shown
@@ -285,12 +339,14 @@ export default function SiteIntelligence() {
   const [fileInputKey, setFileInputKey] = useState(0);
   const [uploading, setUploading] = useState(false);
 
-  const fail = (text: string) => {
+  const fail = (text: string, area: NoticeArea) => {
     setMessage(null);
+    setNoticeArea(area);
     setError(text);
   };
-  const succeed = (text: string) => {
+  const succeed = (text: string, area: NoticeArea) => {
     setError(null);
+    setNoticeArea(area);
     setMessage(text);
   };
 
@@ -371,15 +427,16 @@ export default function SiteIntelligence() {
         const found = await searchPlaces(text);
         if (seq !== searchSeq.current) return;
         setResults(found.slice(0, 6));
-        if (!found.length) fail("No place matched that search.");
+        if (!found.length)
+          fail(tr("No place matched that search."), "location");
       } catch {
         if (seq !== searchSeq.current) return;
-        fail("The place search is unavailable right now.");
+        fail(tr("The place search is unavailable right now."), "location");
       } finally {
         if (seq === searchSeq.current) setSearching(false);
       }
     },
-    [query],
+    [query, tr],
   );
 
   const choose = (coords: { lat: number; lon: number }, label?: string) => {
@@ -418,7 +475,7 @@ export default function SiteIntelligence() {
   async function handleSaveSite() {
     if (!point) return;
     if (!signedIn) {
-      fail("Sign in to save a site to your projects.");
+      fail(tr("Sign in to save a site to your projects."), "location");
       return;
     }
     setSaving(true);
@@ -426,7 +483,10 @@ export default function SiteIntelligence() {
     const { site, error: saveError } = await saveSite({
       ...(siteId ? { id: siteId } : {}),
       label:
-        address || `Site at ${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`,
+        address ||
+        fill(tr("Site at {coords}"), {
+          coords: `${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`,
+        }),
       latitude: point.lat,
       longitude: point.lon,
       address: address || null,
@@ -439,13 +499,14 @@ export default function SiteIntelligence() {
     });
     setSaving(false);
     if (saveError || !site) {
-      fail(saveError ?? "The site could not be saved.");
+      fail(saveError ?? tr("The site could not be saved."), "location");
       return;
     }
     succeed(
       siteId
-        ? "Site updated."
-        : "Site saved. Reports and scenarios attach to it.",
+        ? tr("Site updated.")
+        : tr("Site saved. Reports and scenarios attach to it."),
+      "location",
     );
     setSites((prev) => [site, ...prev.filter((s) => s.id !== site.id)]);
     setSiteId(site.id);
@@ -463,7 +524,10 @@ export default function SiteIntelligence() {
   async function handleCompare() {
     const bearingValue = readNumber(bearing);
     if (bearingValue == null || !(bearingValue > 0)) {
-      fail("Enter the allowable bearing capacity you want to compare on.");
+      fail(
+        tr("Enter the allowable bearing capacity you want to compare on."),
+        "compare",
+      );
       return;
     }
     const problems: string[] = [];
@@ -475,7 +539,7 @@ export default function SiteIntelligence() {
         value < 0 ||
         (!allowZero && value === 0)
       ) {
-        problems.push(label);
+        problems.push(tr(label));
         return Number.NaN;
       }
       return value;
@@ -492,7 +556,7 @@ export default function SiteIntelligence() {
         value <= 0 ||
         (opts.integer && !Number.isInteger(value))
       ) {
-        problems.push(label);
+        problems.push(tr(label));
         return null;
       }
       return value;
@@ -510,7 +574,15 @@ export default function SiteIntelligence() {
     const dewateringValue = optional("Dewatering allowance", dewatering);
     if (problems.length) {
       fail(
-        `Check ${problems.length === 1 ? "this box" : "these boxes"}: ${problems.join(", ")}. Use a number above 0 (loads may be 0, pile count a whole number).`,
+        fill(
+          tr(
+            problems.length === 1
+              ? "Check this box: {boxes}. Use a number above 0 (loads may be 0, pile count a whole number)."
+              : "Check these boxes: {boxes}. Use a number above 0 (loads may be 0, pile count a whole number).",
+          ),
+          { boxes: problems.join(", ") },
+        ),
+        "compare",
       );
       return;
     }
@@ -555,8 +627,8 @@ export default function SiteIntelligence() {
             result: null,
             skipped:
               e instanceof ScenarioInputError
-                ? e.message
-                : "This option could not be compared.",
+                ? tr(e.message)
+                : tr("This option could not be compared."),
           };
         }
       }),
@@ -567,17 +639,23 @@ export default function SiteIntelligence() {
 
   async function handleUpload() {
     if (!siteId) {
-      fail("Save this site first, then attach the report to it.");
+      fail(
+        tr("Save this site first, then attach the report to it."),
+        "reports",
+      );
       return;
     }
     if (!reportFile) {
-      fail("Choose a file to attach.");
+      fail(tr("Choose a file to attach."), "reports");
       return;
     }
     const stated = readNumber(reportBearing);
     if (stated != null && !(stated > 0)) {
       fail(
-        "The bearing capacity stated in the report must be a number above 0, or left blank.",
+        tr(
+          "The bearing capacity stated in the report must be a number above 0, or left blank.",
+        ),
+        "reports",
       );
       return;
     }
@@ -593,12 +671,15 @@ export default function SiteIntelligence() {
     });
     setUploading(false);
     if (uploadError || !report) {
-      fail(uploadError ?? "The report could not be attached.");
+      fail(uploadError ?? tr("The report could not be attached."), "reports");
       return;
     }
     setReports((prev) => [report, ...prev]);
     succeed(
-      "Report attached as unverified. A reviewer must confirm its findings.",
+      tr(
+        "Report attached as unverified. A reviewer must confirm its findings.",
+      ),
+      "reports",
     );
     setReportFile(null);
     setFileInputKey((k) => k + 1);
@@ -609,12 +690,30 @@ export default function SiteIntelligence() {
   async function openReport(path: string) {
     const link = await signedReportUrl(path);
     if (link) window.open(link, "_blank", "noopener,noreferrer");
-    else fail("That document could not be opened.");
+    else fail(tr("That document could not be opened."), "reports");
   }
 
   const currentSite = siteId
     ? (sites.find((s) => s.id === siteId) ?? null)
     : null;
+  const openingView = mapViewForMarket(marketCode);
+  /** The message for one step, shown inside that step next to its buttons. */
+  const notice = (area: NoticeArea) =>
+    noticeArea !== area ? null : error ? (
+      <p
+        role="alert"
+        className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+      >
+        {error}
+      </p>
+    ) : message ? (
+      <p
+        role="status"
+        className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
+      >
+        {message}
+      </p>
+    ) : null;
   const depthMetres = (() => {
     const value = readNumber(depth);
     return value != null && value > 0 ? lengthUnit.toMetres(value) : null;
@@ -624,13 +723,15 @@ export default function SiteIntelligence() {
     <>
       <PageHeader
         variant="tool"
-        eyebrow="Site intelligence"
-        title="Site & Soil Intelligence"
-        subtitle="Screen a location, record what is known about the ground, and compare preliminary foundation scenarios on a bearing capacity you supply."
+        eyebrow={tr("Site intelligence")}
+        title={tr("Site & Soil Intelligence")}
+        subtitle={tr(
+          "Screen a location, record what is known about the ground, and compare preliminary foundation scenarios on a bearing capacity you supply.",
+        )}
         breadcrumbs={[
-          { label: "Home", path: "/" },
-          { label: "Tools", path: "/tools" },
-          { label: "Site & Soil Intelligence" },
+          { label: tr("Home"), path: "/" },
+          { label: tr("Tools"), path: "/tools" },
+          { label: tr("Site & Soil Intelligence") },
         ]}
       />
 
@@ -642,28 +743,29 @@ export default function SiteIntelligence() {
               className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
             />
             <span>
-              <strong>Screening, not a survey.</strong> These figures come from
-              terrain models, so treat them as a first look at the ground, never
-              as a soil test.
+              <strong>{tr("Screening, not a survey.")}</strong>{" "}
+              {tr(
+                "These figures come from terrain models, so treat them as a first look at the ground, never as a soil test.",
+              )}
             </span>
           </p>
           <details className="mt-2 pl-7">
             <summary className="cursor-pointer text-xs font-medium text-amber-700 dark:text-amber-400">
-              Read the full limits
+              {tr("Read the full limits")}
             </summary>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Values marked as screening come from terrain models and published
-              regional sources. They cannot identify your soil, prove a bearing
-              capacity, or justify a foundation choice. Every foundation
-              decision needs a geotechnical investigation and structural
-              engineer review.
+              {tr(
+                "Values marked as screening come from terrain models and published regional sources. They cannot identify your soil, prove a bearing capacity, or justify a foundation choice. Every foundation decision needs a geotechnical investigation and structural engineer review.",
+              )}
             </p>
           </details>
         </div>
 
         {/* 1. Location */}
         <section className="space-y-4">
-          <h2 className="text-lg font-semibold">1. Where is the site?</h2>
+          <h2 className="text-lg font-semibold">
+            {tr("1. Where is the site?")}
+          </h2>
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
               <Search
@@ -674,8 +776,8 @@ export default function SiteIntelligence() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                placeholder="Search an address, city or neighbourhood"
-                aria-label="Search an address, city or neighbourhood"
+                placeholder={tr("Search an address, city or neighbourhood")}
+                aria-label={tr("Search an address, city or neighbourhood")}
                 className="h-10 w-full rounded-md border border-border/70 bg-card pl-9 pr-3 text-sm"
               />
             </div>
@@ -686,20 +788,22 @@ export default function SiteIntelligence() {
               {searching ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                "Search"
+                tr("Search")
               )}
             </Button>
           </div>
 
           {sites.length > 0 && (
             <label className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-muted-foreground">Open a saved site:</span>
+              <span className="text-muted-foreground">
+                {tr("Open a saved site:")}
+              </span>
               <select
                 value={siteId ?? ""}
                 onChange={(e) => e.target.value && openSite(e.target.value)}
                 className="h-9 rounded-md border border-border/70 bg-card px-2 text-sm"
               >
-                <option value="">Choose a saved site</option>
+                <option value="">{tr("Choose a saved site")}</option>
                 {sites.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.label}
@@ -712,7 +816,7 @@ export default function SiteIntelligence() {
           {marketCode === "NG" && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs text-muted-foreground">
-                Common starting points:
+                {tr("Common starting points:")}
               </span>
               {PLACE_SHORTCUTS.map((place) => (
                 <button
@@ -753,25 +857,27 @@ export default function SiteIntelligence() {
                   ? [
                       {
                         id: "site",
-                        name: address || "Project site",
+                        name: address || tr("Project site"),
                         lat: point.lat,
                         lon: point.lon,
                       } as never,
                     ]
                   : []
               }
-              center={point ?? { lat: 9.082, lon: 8.6753 }}
-              zoom={point ? 12 : 5}
+              center={point ?? { lat: openingView.lat, lon: openingView.lon }}
+              zoom={point ? 12 : openingView.zoom}
               height={320}
-              label="Project site location picker"
+              label={tr("Project site location picker")}
               onPickCoordinate={(coords) =>
                 choose(
                   coords,
-                  `Map point (${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)})`,
+                  fill(tr("Map point ({coords})"), {
+                    coords: `${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)}`,
+                  }),
                 )
               }
-              emptyTitle="Tap the map to place your site"
-              emptyHint="Or search an address above."
+              emptyTitle={tr("Tap the map to place your site")}
+              emptyHint={tr("Or search an address above.")}
             />
           </div>
 
@@ -785,10 +891,10 @@ export default function SiteIntelligence() {
                 <select
                   value={projectId}
                   onChange={(e) => setProjectId(e.target.value)}
-                  aria-label="Attach to project"
+                  aria-label={tr("Attach to project")}
                   className="h-9 rounded-md border border-border/70 bg-card px-2 text-sm"
                 >
-                  <option value="">Not linked to a project</option>
+                  <option value="">{tr("Not linked to a project")}</option>
                   {projects.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -804,36 +910,38 @@ export default function SiteIntelligence() {
                 {saving ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : siteId ? (
-                  "Update this site"
+                  tr("Update this site")
                 ) : (
-                  "Save this site"
+                  tr("Save this site")
                 )}
               </Button>
               <span className="text-xs text-muted-foreground">
                 {currentSite
-                  ? `Saved as “${currentSite.label}”`
-                  : "Not saved yet"}
+                  ? fill(tr("Saved as “{label}”"), { label: currentSite.label })
+                  : tr("Not saved yet")}
               </span>
             </div>
           )}
+          {notice("location")}
         </section>
 
         {/* 2. Soil */}
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">
-            2. What do you know about the ground?
+            {tr("2. What do you know about the ground?")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            A classification describes material. It carries no strength value,
-            and selecting one does not establish what is under your site.
+            {tr(
+              "A classification describes material. It carries no strength value, and selecting one does not establish what is under your site.",
+            )}
           </p>
           <select
             value={soilSlug}
             onChange={(e) => setSoilSlug(e.target.value)}
-            aria-label="Soil classification"
+            aria-label={tr("Soil classification")}
             className="h-10 w-full rounded-md border border-border/70 bg-card px-3 text-sm sm:max-w-sm"
           >
-            <option value="">Not stated</option>
+            <option value="">{tr("Not stated")}</option>
             {classes.map((c) => (
               <option key={c.slug} value={c.slug}>
                 {c.name}
@@ -854,16 +962,16 @@ export default function SiteIntelligence() {
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
                 {selectedClass.dewatering_flag && (
                   <span className="rounded-full border border-border px-2 py-0.5">
-                    Dewatering may be needed
+                    {tr("Dewatering may be needed")}
                   </span>
                 )}
                 {selectedClass.ground_improvement_flag && (
                   <span className="rounded-full border border-border px-2 py-0.5">
-                    Ground improvement may be needed
+                    {tr("Ground improvement may be needed")}
                   </span>
                 )}
                 <span className="rounded-full border border-border px-2 py-0.5">
-                  Investigation: {selectedClass.investigation_priority}
+                  {tr("Investigation:")} {selectedClass.investigation_priority}
                 </span>
               </div>
             </div>
@@ -884,16 +992,18 @@ export default function SiteIntelligence() {
 
         {/* 3. Screening */}
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">3. What maps can tell us</h2>
+          <h2 className="text-lg font-semibold">
+            {tr("3. What maps can tell us")}
+          </h2>
           {screeningBusy && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Screening this
-              location…
+              <Loader2 className="h-4 w-4 animate-spin" />{" "}
+              {tr("Screening this location…")}
             </p>
           )}
           {!point && (
             <p className="text-sm text-muted-foreground">
-              Choose a location to see screening information.
+              {tr("Choose a location to see screening information.")}
             </p>
           )}
           {point && screeningFailed && !screeningBusy && !screening && (
@@ -901,20 +1011,20 @@ export default function SiteIntelligence() {
               role="alert"
               className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
             >
-              Screening could not load for this location.
+              {tr("Screening could not load for this location.")}
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setScreeningAttempt((n) => n + 1)}
               >
-                Try again
+                {tr("Try again")}
               </Button>
             </div>
           )}
           {screening && (
             <div className="rounded-lg border border-border bg-card p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                In plain terms
+                {tr("In plain terms")}
               </p>
               <p className="mt-1 text-sm leading-relaxed text-foreground">
                 {describeScreening(screening)}
@@ -989,27 +1099,45 @@ export default function SiteIntelligence() {
                 value={
                   screening.regional_soil
                     ? screening.regional_soil.table_range_kpa
-                      ? `${screening.regional_soil.classification_slug} ground (assumed allowable range for these soil families: ${screening.regional_soil.table_range_kpa.min}–${screening.regional_soil.table_range_kpa.max} kPa)`
-                      : `${screening.regional_soil.classification_slug} ground`
+                      ? fill(
+                          tr(
+                            "{soil} ground (assumed allowable range for these soil families: {min}–{max} kPa)",
+                          ),
+                          {
+                            soil: screening.regional_soil.classification_slug,
+                            min: screening.regional_soil.table_range_kpa.min,
+                            max: screening.regional_soil.table_range_kpa.max,
+                          },
+                        )
+                      : fill(tr("{soil} ground"), {
+                          soil: screening.regional_soil.classification_slug,
+                        })
                     : null
                 }
                 confidence={screening.regional_soil ? "screening" : "unknown"}
                 source={screening.regional_soil?.source ?? null}
                 limitation={
                   screening.regional_soil?.limitation ??
-                  "No regional soil classification recorded for this location."
+                  tr(
+                    "No regional soil classification recorded for this location.",
+                  )
                 }
               />
               <ScreeningRow
                 label="Geotechnical reports attached"
                 value={
                   reports.length
-                    ? `${reports.filter((r) => r.verification_status === "verified").length} verified of ${reports.length}`
-                    : "None attached"
+                    ? fill(tr("{verified} verified of {total}"), {
+                        verified: reports.filter(
+                          (r) => r.verification_status === "verified",
+                        ).length,
+                        total: reports.length,
+                      })
+                    : tr("None attached")
                 }
                 confidence={reports.length ? "sourced" : "unknown"}
                 source={null}
-                limitation="Attachment count reflects your records only."
+                limitation={tr("Attachment count reflects your records only.")}
               />
             </div>
           )}
@@ -1018,21 +1146,21 @@ export default function SiteIntelligence() {
         {/* 4. Scenarios */}
         <section className="space-y-4">
           <h2 className="text-lg font-semibold">
-            4. Compare foundation options
+            {tr("4. Compare foundation options")}
           </h2>
           <div className="flex gap-3 rounded-xl border border-border/70 bg-muted/40 p-3 text-sm">
             <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
-              This compares cost and quantity consequences of assumptions you
-              enter. It does not choose a foundation, and it does not replace
-              design.
+              {tr(
+                "This compares cost and quantity consequences of assumptions you enter. It does not choose a foundation, and it does not replace design.",
+              )}
             </p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Allowable bearing capacity (kN/m²)
+                {tr("Allowable bearing capacity (kN/m²)")}
               </span>
               <input
                 value={bearing}
@@ -1043,13 +1171,13 @@ export default function SiteIntelligence() {
                     setBearingSource("user_assumption");
                 }}
                 inputMode="decimal"
-                placeholder="e.g. 150"
+                placeholder={tr("e.g. 150")}
                 className="mt-1 h-9 w-full rounded-md border border-border/70 bg-card px-2 text-sm"
               />
             </label>
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Where the value came from
+                {tr("Where the value came from")}
               </span>
               <select
                 value={effectiveBearingSource}
@@ -1061,20 +1189,27 @@ export default function SiteIntelligence() {
                 }}
                 className="mt-1 h-9 w-full rounded-md border border-border/70 bg-card px-2 text-sm"
               >
-                <option value="user_assumption">My own assumption</option>
+                <option value="user_assumption">
+                  {tr("My own assumption")}
+                </option>
                 <option
                   value="report_verified"
                   disabled={verifiedBearing == null}
                 >
                   {verifiedBearing != null
-                    ? `Verified report for this site (${verifiedBearing} kN/m²)`
-                    : "Verified report (none for this site)"}
+                    ? fill(
+                        tr("Verified report for this site ({value} kN/m²)"),
+                        {
+                          value: verifiedBearing,
+                        },
+                      )
+                    : tr("Verified report (none for this site)")}
                 </option>
               </select>
             </label>
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Founding depth ({lengthUnit.label})
+                {tr("Founding depth")} ({lengthUnit.label})
               </span>
               <input
                 value={depth}
@@ -1084,7 +1219,9 @@ export default function SiteIntelligence() {
               />
             </label>
             <label className="text-xs">
-              <span className="text-muted-foreground">Wall load (kN/m)</span>
+              <span className="text-muted-foreground">
+                {tr("Wall load (kN/m)")}
+              </span>
               <input
                 value={wallLoad}
                 onChange={(e) => setWallLoad(e.target.value)}
@@ -1093,7 +1230,9 @@ export default function SiteIntelligence() {
               />
             </label>
             <label className="text-xs">
-              <span className="text-muted-foreground">Column load (kN)</span>
+              <span className="text-muted-foreground">
+                {tr("Column load (kN)")}
+              </span>
               <input
                 value={columnLoad}
                 onChange={(e) => setColumnLoad(e.target.value)}
@@ -1103,7 +1242,7 @@ export default function SiteIntelligence() {
             </label>
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Building length ({lengthUnit.label})
+                {tr("Building length")} ({lengthUnit.label})
               </span>
               <input
                 value={length}
@@ -1114,7 +1253,7 @@ export default function SiteIntelligence() {
             </label>
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Building width ({lengthUnit.label})
+                {tr("Building width")} ({lengthUnit.label})
               </span>
               <input
                 value={width}
@@ -1125,7 +1264,7 @@ export default function SiteIntelligence() {
             </label>
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Area to improve ({areaUnit.label})
+                {tr("Area to improve")} ({areaUnit.label})
               </span>
               <input
                 value={improveArea}
@@ -1135,7 +1274,7 @@ export default function SiteIntelligence() {
               />
             </label>
             <label className="text-xs">
-              <span className="text-muted-foreground">Pile count</span>
+              <span className="text-muted-foreground">{tr("Pile count")}</span>
               <input
                 value={pileCount}
                 onChange={(e) => setPileCount(e.target.value)}
@@ -1145,7 +1284,7 @@ export default function SiteIntelligence() {
             </label>
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Pile depth ({lengthUnit.label})
+                {tr("Pile depth")} ({lengthUnit.label})
               </span>
               <input
                 value={pileDepth}
@@ -1156,39 +1295,43 @@ export default function SiteIntelligence() {
             </label>
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Piling rate ({currencyCode || "currency"} per {lengthUnit.label}
-                )
+                {fill(tr("Piling rate ({currency} per {unit})"), {
+                  currency: currencyCode || tr("currency"),
+                  unit: lengthUnit.label,
+                })}
               </span>
               <input
                 value={pileRate}
                 onChange={(e) => setPileRate(e.target.value)}
                 inputMode="decimal"
-                placeholder="From your piling contractor"
+                placeholder={tr("From your piling contractor")}
                 className="mt-1 h-9 w-full rounded-md border border-border/70 bg-card px-2 text-sm"
               />
             </label>
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Ground improvement rate ({currencyCode || "currency"} per{" "}
-                {areaUnit.label})
+                {fill(tr("Ground improvement rate ({currency} per {unit})"), {
+                  currency: currencyCode || tr("currency"),
+                  unit: areaUnit.label,
+                })}
               </span>
               <input
                 value={improveRate}
                 onChange={(e) => setImproveRate(e.target.value)}
                 inputMode="decimal"
-                placeholder="From your contractor"
+                placeholder={tr("From your contractor")}
                 className="mt-1 h-9 w-full rounded-md border border-border/70 bg-card px-2 text-sm"
               />
             </label>
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Dewatering allowance ({currencyCode || "amount"})
+                {tr("Dewatering allowance")} ({currencyCode || tr("amount")})
               </span>
               <input
                 value={dewatering}
                 onChange={(e) => setDewatering(e.target.value)}
                 inputMode="decimal"
-                placeholder="What you are allowing for it"
+                placeholder={tr("What you are allowing for it")}
                 className="mt-1 h-9 w-full rounded-md border border-border/70 bg-card px-2 text-sm"
               />
             </label>
@@ -1196,9 +1339,13 @@ export default function SiteIntelligence() {
 
           {verifiedBearing != null && (
             <p className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
-              <ShieldCheck aria-hidden="true" className="h-4 w-4" />A reviewed
-              report gives {verifiedBearing} kN/m². Use it here if it applies to
-              this site.
+              <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+              {fill(
+                tr(
+                  "A reviewed report gives {value} kN/m². Use it here if it applies to this site.",
+                ),
+                { value: verifiedBearing },
+              )}
             </p>
           )}
 
@@ -1206,20 +1353,27 @@ export default function SiteIntelligence() {
             {running ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              "Compare scenarios"
+              tr("Compare scenarios")
             )}
           </Button>
+          {notice("compare")}
 
           {scenarios.length > 0 && (
             <div className="overflow-x-auto rounded-xl border border-border/70">
               <table className="w-full min-w-[720px] text-sm">
                 <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Scenario</th>
-                    <th className="px-3 py-2 font-medium">Excavation</th>
-                    <th className="px-3 py-2 font-medium">Concrete</th>
-                    <th className="px-3 py-2 font-medium">Reinforcement</th>
-                    <th className="px-3 py-2 font-medium">Material cost</th>
+                    <th className="px-3 py-2 font-medium">{tr("Scenario")}</th>
+                    <th className="px-3 py-2 font-medium">
+                      {tr("Excavation")}
+                    </th>
+                    <th className="px-3 py-2 font-medium">{tr("Concrete")}</th>
+                    <th className="px-3 py-2 font-medium">
+                      {tr("Reinforcement")}
+                    </th>
+                    <th className="px-3 py-2 font-medium">
+                      {tr("Material cost")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
@@ -1229,7 +1383,10 @@ export default function SiteIntelligence() {
                         scope="row"
                         className="px-3 py-2 text-left font-medium"
                       >
-                        {FOUNDATION_TYPES.find((f) => f.key === type)?.label}
+                        {tr(
+                          FOUNDATION_TYPES.find((f) => f.key === type)?.label ??
+                            type,
+                        )}
                       </th>
                       {result ? (
                         <>
@@ -1250,9 +1407,10 @@ export default function SiteIntelligence() {
                               )
                             ) : (
                               <span className="text-muted-foreground">
-                                Incomplete:{" "}
-                                {result.cost?.unpriced.join(", ") ||
-                                  "no priced lines"}
+                                {tr("Incomplete:")}{" "}
+                                {result.cost?.unpriced
+                                  .map((u) => tr(u))
+                                  .join(", ") || tr("no priced lines")}
                               </span>
                             )}
                           </td>
@@ -1262,7 +1420,7 @@ export default function SiteIntelligence() {
                           colSpan={4}
                           className="px-3 py-2 text-muted-foreground"
                         >
-                          Not compared: {skipped}
+                          {tr("Not compared:")} {skipped}
                         </td>
                       )}
                     </tr>
@@ -1279,30 +1437,36 @@ export default function SiteIntelligence() {
                   aria-hidden="true"
                   className="h-4 w-4 text-amber-600"
                 />
-                Assumptions behind these numbers
+                {tr("Assumptions behind these numbers")}
               </p>
               <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
                 {Array.from(
                   new Set(scenarios.flatMap((s) => s.result?.warnings ?? [])),
                 ).map((w) => (
-                  <li key={w}>{w}</li>
+                  <li key={w}>{tr(w)}</li>
                 ))}
                 <li>
                   {indexPriced ? (
                     <>
-                      Material lines use the FRELUX Material Price Index
                       {citySlug
-                        ? ` for ${citySlug.replace(/-/g, " ")} (national median where the city has too few prices)`
-                        : " at the national median"}
-                      .
+                        ? fill(
+                            tr(
+                              "Material lines use the FRELUX Material Price Index for {city} (national median where the city has too few prices).",
+                            ),
+                            { city: citySlug.replace(/-/g, " ") },
+                          )
+                        : tr(
+                            "Material lines use the FRELUX Material Price Index at the national median.",
+                          )}
                     </>
                   ) : (
                     <>
-                      FRELUX has no material price index for this market yet, so
-                      cement, sand, granite and reinforcement are unpriced.
+                      {tr(
+                        "FRELUX has no material price index for this market yet, so cement, sand, granite and reinforcement are unpriced.",
+                      )}
                     </>
                   )}{" "}
-                  Labour, plant and margin are excluded.
+                  {tr("Labour, plant and margin are excluded.")}
                 </li>
               </ul>
             </div>
@@ -1311,17 +1475,18 @@ export default function SiteIntelligence() {
 
         {/* 5. Reports */}
         <section className="space-y-4">
-          <h2 className="text-lg font-semibold">5. Reports you already have</h2>
+          <h2 className="text-lg font-semibold">
+            {tr("5. Reports you already have")}
+          </h2>
           <p className="text-sm text-muted-foreground">
-            Attach soil investigation reports, borehole logs, laboratory
-            results, bearing capacity or groundwater reports. Findings stay
-            unverified until a reviewer confirms them, and only then can they be
-            used as a verified bearing capacity.
+            {tr(
+              "Attach soil investigation reports, borehole logs, laboratory results, bearing capacity or groundwater reports. Findings stay unverified until a reviewer confirms them, and only then can they be used as a verified bearing capacity.",
+            )}
           </p>
 
           <div className="grid gap-3 rounded-xl border border-border/70 bg-card p-4 sm:grid-cols-2">
             <label className="text-xs">
-              <span className="text-muted-foreground">Report type</span>
+              <span className="text-muted-foreground">{tr("Report type")}</span>
               <select
                 value={reportType}
                 onChange={(e) =>
@@ -1330,28 +1495,28 @@ export default function SiteIntelligence() {
                 className="mt-1 h-9 w-full rounded-md border border-border/70 bg-background px-2 text-sm"
               >
                 <option value="soil_investigation">
-                  Soil investigation report
+                  {tr("Soil investigation report")}
                 </option>
-                <option value="borehole_log">Borehole log</option>
-                <option value="laboratory">Laboratory results</option>
+                <option value="borehole_log">{tr("Borehole log")}</option>
+                <option value="laboratory">{tr("Laboratory results")}</option>
                 <option value="bearing_capacity">
-                  Bearing capacity report
+                  {tr("Bearing capacity report")}
                 </option>
-                <option value="groundwater">Groundwater report</option>
+                <option value="groundwater">{tr("Groundwater report")}</option>
               </select>
             </label>
             <label className="text-xs">
-              <span className="text-muted-foreground">Title</span>
+              <span className="text-muted-foreground">{tr("Title")}</span>
               <input
                 value={reportTitle}
                 onChange={(e) => setReportTitle(e.target.value)}
-                placeholder="e.g. Borehole investigation, Phase 1"
+                placeholder={tr("e.g. Borehole investigation, Phase 1")}
                 className="mt-1 h-9 w-full rounded-md border border-border/70 bg-background px-2 text-sm"
               />
             </label>
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Prepared by (firm or engineer)
+                {tr("Prepared by (firm or engineer)")}
               </span>
               <input
                 value={reportPreparedBy}
@@ -1361,19 +1526,19 @@ export default function SiteIntelligence() {
             </label>
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Allowable bearing capacity stated in the report (kN/m²)
+                {tr("Allowable bearing capacity stated in the report (kN/m²)")}
               </span>
               <input
                 value={reportBearing}
                 onChange={(e) => setReportBearing(e.target.value)}
                 inputMode="decimal"
-                placeholder="Leave blank if the report does not state one"
+                placeholder={tr("Leave blank if the report does not state one")}
                 className="mt-1 h-9 w-full rounded-md border border-border/70 bg-background px-2 text-sm"
               />
             </label>
             <label className="text-xs sm:col-span-2">
               <span className="text-muted-foreground">
-                Document (PDF, image or Word, max 25 MB)
+                {tr("Document (PDF, image or Word, max 25 MB)")}
               </span>
               <input
                 key={fileInputKey}
@@ -1385,8 +1550,10 @@ export default function SiteIntelligence() {
             </label>
             <p className="text-xs text-muted-foreground sm:col-span-2">
               {currentSite
-                ? `Reports attach to “${currentSite.label}”.`
-                : "Save or open a site above to attach reports to it."}
+                ? fill(tr("Reports attach to “{label}”."), {
+                    label: currentSite.label,
+                  })
+                : tr("Save or open a site above to attach reports to it.")}
             </p>
             <div className="sm:col-span-2">
               <Button onClick={handleUpload} disabled={uploading || !signedIn}>
@@ -1395,17 +1562,18 @@ export default function SiteIntelligence() {
                 ) : (
                   <>
                     <FileUp aria-hidden="true" className="mr-2 h-4 w-4" />{" "}
-                    Attach report
+                    {tr("Attach report")}
                   </>
                 )}
               </Button>
               {!signedIn && (
                 <span className="ml-2 text-xs text-muted-foreground">
-                  Sign in to attach reports.
+                  {tr("Sign in to attach reports.")}
                 </span>
               )}
             </div>
           </div>
+          {notice("reports")}
 
           {reports.length > 0 && (
             <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/70 bg-card">
@@ -1417,10 +1585,16 @@ export default function SiteIntelligence() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{r.title}</p>
                     <p className="text-xs text-muted-foreground">
-                      {r.report_type.replace(/_/g, " ")} ·{" "}
+                      {tr(
+                        REPORT_TYPE_LABELS[r.report_type] ??
+                          r.report_type.replace(/_/g, " "),
+                      )}{" "}
+                      ·{" "}
                       {r.bearing_capacity_kpa
-                        ? `${r.bearing_capacity_kpa} kN/m² stated`
-                        : "no bearing capacity stated"}
+                        ? fill(tr("{value} kN/m² stated"), {
+                            value: r.bearing_capacity_kpa,
+                          })
+                        : tr("no bearing capacity stated")}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -1436,14 +1610,17 @@ export default function SiteIntelligence() {
                       {r.verification_status === "verified" && (
                         <FileCheck2 aria-hidden="true" className="h-3 w-3" />
                       )}
-                      {r.verification_status}
+                      {tr(
+                        STATUS_LABELS[r.verification_status] ??
+                          r.verification_status,
+                      )}
                     </span>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => openReport(r.storage_path)}
                     >
-                      Open
+                      {tr("Open")}
                     </Button>
                   </div>
                 </li>
@@ -1451,23 +1628,6 @@ export default function SiteIntelligence() {
             </ul>
           )}
         </section>
-
-        {error && (
-          <p
-            role="alert"
-            className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
-          >
-            {error}
-          </p>
-        )}
-        {message && (
-          <p
-            role="status"
-            className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
-          >
-            {message}
-          </p>
-        )}
       </div>
     </>
   );

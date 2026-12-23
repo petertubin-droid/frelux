@@ -81,18 +81,48 @@ vi.mock("@/components/ui/PageHeader", () => ({
   default: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
 
-const mapPick = vi.hoisted(() => ({ next: { lat: 6.5, lon: 3.4 } }));
+const mapPick = vi.hoisted(() => ({
+  next: { lat: 6.5, lon: 3.4 },
+  view: null as null | { lat: number; lon: number; zoom: number },
+}));
 vi.mock("@/components/map/GlobeMap", () => ({
   GlobeMap: ({
     onPickCoordinate,
+    center,
+    zoom,
   }: {
     onPickCoordinate: (c: { lat: number; lon: number }) => void;
-  }) => (
-    <button type="button" onClick={() => onPickCoordinate(mapPick.next)}>
-      Pick map point
-    </button>
-  ),
+    center: { lat: number; lon: number };
+    zoom: number;
+  }) => {
+    mapPick.view = { ...center, zoom };
+    return (
+      <button type="button" onClick={() => onPickCoordinate(mapPick.next)}>
+        Pick map point
+      </button>
+    );
+  },
 }));
+
+// The real dictionaries load lazily; a stand-in translator proves every
+// visitor-facing string on the page goes through the language layer.
+const lang = vi.hoisted(() => ({
+  dict: {} as Record<string, string>,
+}));
+vi.mock("@/lib/i18n", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/i18n")>();
+  const t = (key: string) => lang.dict[key] ?? key;
+  return {
+    ...actual,
+    tx: t,
+    useLanguage: () => ({
+      language: "en",
+      setLanguage: () => {},
+      loadedLanguage: "en",
+      t,
+    }),
+  };
+});
 
 const classifier = vi.hoisted(() => ({ depths: [] as (number | null)[] }));
 vi.mock("@/components/site-intelligence/SoilTestClassifier", () => ({
@@ -234,6 +264,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   classifier.depths = [];
   mapPick.next = { lat: 6.5, lon: 3.4 };
+  mapPick.view = null;
+  lang.dict = {};
   market.current = {
     marketCode: "NG",
     market: { currencyCode: "NGN" },
@@ -493,6 +525,32 @@ describe("Site Intelligence: location", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("opens the map on the visitor's own country, and on the world for an unknown market", () => {
+    market.current = { ...market.current, marketCode: "US" };
+    const first = renderPage();
+    expect(mapPick.view).toEqual({ lat: 39.8, lon: -98.6, zoom: 3 });
+    first.unmount();
+
+    market.current = { ...market.current, marketCode: "JP" };
+    const second = renderPage();
+    expect(mapPick.view).toEqual({ lat: 36.2, lon: 138.3, zoom: 5 });
+    second.unmount();
+
+    market.current = { ...market.current, marketCode: "ZZ" };
+    renderPage();
+    expect(mapPick.view).toEqual({ lat: 20, lon: 0, zoom: 2 });
+  });
+
+  it("zooms to the site once a point is picked", async () => {
+    market.current = { ...market.current, marketCode: "GB" };
+    mapPick.next = { lat: 51.5, lon: -0.12 };
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Pick map point" }));
+    await waitFor(() =>
+      expect(mapPick.view).toEqual({ lat: 51.5, lon: -0.12, zoom: 12 }),
+    );
+  });
+
   it("ignores a slow answer for an older search", async () => {
     let releaseFirst: (v: unknown) => void = () => {};
     geocode.searchPlaces
@@ -516,5 +574,92 @@ describe("Site Intelligence: location", () => {
     expect(
       screen.getByRole("button", { name: "Abuja, FCT" }),
     ).toBeInTheDocument();
+  });
+});
+
+const step = (heading: RegExp) =>
+  screen
+    .getByRole("heading", { name: heading })
+    .closest("section") as HTMLElement;
+
+describe("Site Intelligence: messages sit in the step that caused them", () => {
+  it("shows a comparison problem inside step 4, not at the foot of the page", async () => {
+    renderPage();
+    type(/Allowable bearing capacity \(kN\/m²\)/, "150");
+    type(/Wall load/, "");
+    compare();
+    const alert = await screen.findByRole("alert");
+    expect(step(/4\. Compare foundation options/)).toContainElement(alert);
+    expect(step(/5\. Reports you already have/)).not.toContainElement(alert);
+  });
+
+  it("shows a report problem inside step 5, and a search problem inside step 1", async () => {
+    renderPage();
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Attach report/ }),
+    );
+    const reportAlert = await screen.findByRole("alert");
+    expect(reportAlert).toHaveTextContent(
+      "Save this site first, then attach the report to it.",
+    );
+    expect(step(/5\. Reports you already have/)).toContainElement(reportAlert);
+
+    const search = screen.getByLabelText(/Search an address/);
+    fireEvent.change(search, { target: { value: "Nowhere at all" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "No place matched that search.",
+      ),
+    );
+    // Only the latest message shows, in the step it belongs to.
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(step(/1\. Where is the site\?/)).toContainElement(
+      screen.getByRole("alert"),
+    );
+  });
+
+  it("shows a save confirmation inside step 1", async () => {
+    queries.saveSite.mockResolvedValue({
+      site: site("s1", "Plot A"),
+      error: null,
+    });
+    renderPage();
+    await waitFor(() => expect(queries.fetchSites).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Pick map point" }));
+    await act(async () => {});
+    fireEvent.click(screen.getByRole("button", { name: "Save this site" }));
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent("Site saved.");
+    expect(step(/1\. Where is the site\?/)).toContainElement(status);
+  });
+});
+
+describe("Site Intelligence: language", () => {
+  it("renders headings, buttons, box names and messages through the translator", async () => {
+    lang.dict = {
+      "4. Compare foundation options": "4. Comparer les options de fondation",
+      "Compare scenarios": "Comparer les scénarios",
+      "Wall load": "Charge du mur",
+      "Founding depth": "Profondeur de fondation",
+      "Check these boxes: {boxes}. Use a number above 0 (loads may be 0, pile count a whole number).":
+        "Vérifiez ces cases : {boxes}. Saisissez un nombre supérieur à 0.",
+      "Pile foundation": "Fondation sur pieux",
+    };
+    renderPage();
+    expect(
+      screen.getByRole("heading", {
+        name: "4. Comparer les options de fondation",
+      }),
+    ).toBeInTheDocument();
+    type(/Allowable bearing capacity \(kN\/m²\)/, "150");
+    type(/Wall load/, "");
+    type(/Profondeur de fondation/, "0");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Comparer les scénarios" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Vérifiez ces cases : Profondeur de fondation, Charge du mur. Saisissez un nombre supérieur à 0.",
+    );
   });
 });
