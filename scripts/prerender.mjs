@@ -483,9 +483,9 @@ const routes = [
   },
   {
     path: "/developers/merchant-webhooks",
-    title: "Merchant API and Live Inventory Webhooks | FRELUX Developers",
+    title: "Merchant Inventory Webhooks (Preview) | FRELUX Developers",
     description:
-      "Connect a merchant catalogue to FRELUX: price and stock feeds, inventory webhook events, and the API surface used to quote construction materials against real supplier data.",
+      "Preview of the planned FRELUX merchant inventory webhook API, shown with sample retailer data. No retailer is connected yet and the endpoint is not live.",
     priority: "0.6",
     changefreq: "monthly",
     structuredData: [
