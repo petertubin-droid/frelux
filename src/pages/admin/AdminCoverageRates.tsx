@@ -7,15 +7,18 @@
  * calculator obeys what is set here: quality, then paint type, then the
  * fallback rule. Nothing is quoted from a number in the code.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/shadcn/button";
 import { classNames } from "@/lib/utils";
 import {
+  coverageInM2PerLitre,
+  coverageRuleRate,
   coverageSourceLabel,
   validateCoverageRate,
   COVERAGE_UNCONFIGURED_MESSAGE,
 } from "@/lib/estimation/paint-coverage";
+import { getCoverageUnitLabel } from "@/lib/estimation/paint-engine";
 import type { DbPaintType } from "@/types/database";
 import type {
   EstimationCalcRule,
@@ -29,10 +32,52 @@ interface QualityRow extends EstimationProductQuality {
   productName: string;
 }
 
-type SaveState = { kind: "idle" } | { kind: "saved" } | { kind: "error"; message: string };
+type SaveState =
+  | { kind: "idle" }
+  | { kind: "saving" }
+  | { kind: "saved" }
+  | { kind: "error"; message: string };
 
-function unitLabel(unit: string | null | undefined) {
-  return unit === "m2_per_bucket" ? "m² per bucket" : "m² per litre per coat";
+const LITRE_UNIT = "m2_per_liter";
+const NOT_SAVED_MESSAGE =
+  "Not saved: no row was changed. Your account may not be allowed to edit this rate.";
+
+function isLitreUnit(unit: string | null | undefined) {
+  return !unit || unit === LITRE_UNIT;
+}
+
+/**
+ * Every box on this screen is in m² per litre per coat, because that is what
+ * the validator checks. A rate saved in another unit (m² per gallon, m² per
+ * bucket, ft² per gallon) is shown as saved and offered in m²/L; saving it
+ * stores m²/L, so the number and its unit can never disagree.
+ */
+function draftFor(
+  value: number | null | undefined,
+  unit: string | null | undefined,
+) {
+  if (value === null || value === undefined || value === 0) return "";
+  if (isLitreUnit(unit) || unit === "frelux_calibration") return String(value);
+  const converted = coverageInM2PerLitre(value, unit);
+  return converted === null ? "" : String(Math.round(converted * 100) / 100);
+}
+
+function storedNote(
+  value: number | null | undefined,
+  unit: string | null | undefined,
+) {
+  if (!value || isLitreUnit(unit)) return null;
+  const label = getCoverageUnitLabel(String(unit));
+  const converted = coverageInM2PerLitre(value, unit);
+  return converted === null || unit === "frelux_calibration"
+    ? `Saved as ${value} ${label}.`
+    : `Saved as ${value} ${label} (${Math.round(converted * 100) / 100} m²/L). Saving stores m² per litre.`;
+}
+
+function errorText(err: unknown) {
+  return err instanceof Error && err.message
+    ? err.message
+    : "Something went wrong. Try again.";
 }
 
 export default function AdminCoverageRates() {
@@ -46,54 +91,72 @@ export default function AdminCoverageRates() {
   const [ruleDraft, setRuleDraft] = useState("");
   const [ruleSave, setRuleSave] = useState<SaveState>({ kind: "idle" });
 
+  const busy = useRef(new Set<string>());
+
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
-    const [typeRes, productRes, qualityRes, ruleRes] = await Promise.all([
-      supabase.from("paint_types").select("*").order("sort_order"),
-      supabase.from("estimation_products").select("id, name"),
-      supabase.from("estimation_product_quality").select("*"),
-      supabase
-        .from("estimation_calc_rules")
-        .select("*")
-        .eq("rule_key", RULE_KEY)
-        .eq("calculator_type", RULE_CALCULATOR)
-        .maybeSingle(),
-    ]);
+    try {
+      const [typeRes, productRes, qualityRes, ruleRes] = await Promise.all([
+        supabase.from("paint_types").select("*").order("sort_order"),
+        supabase.from("estimation_products").select("id, name"),
+        supabase.from("estimation_product_quality").select("*"),
+        supabase
+          .from("estimation_calc_rules")
+          .select("*")
+          .eq("rule_key", RULE_KEY)
+          .eq("calculator_type", RULE_CALCULATOR)
+          .maybeSingle(),
+      ]);
 
-    const failure =
-      typeRes.error ?? productRes.error ?? qualityRes.error ?? ruleRes.error;
-    if (failure) {
-      setLoadError(failure.message);
+      const failure =
+        typeRes.error ?? productRes.error ?? qualityRes.error ?? ruleRes.error;
+      if (failure) {
+        setLoadError(failure.message);
+        setLoading(false);
+        return;
+      }
+
+      const productNames = new Map<string, string>(
+        (productRes.data ?? []).map((p) => [p.id as string, p.name as string]),
+      );
+      setTypes((typeRes.data ?? []) as DbPaintType[]);
+      setQualities(
+        ((qualityRes.data ?? []) as EstimationProductQuality[]).map((q) => ({
+          ...q,
+          productName: productNames.get(q.product_id) ?? "Unnamed product",
+        })),
+      );
+      // maybeSingle() returns an array in some client versions and a row in
+      // others; an array here means "no rule", not "a rule with no fields".
+      const rawRule = ruleRes.data as unknown;
+      const found =
+        rawRule && !Array.isArray(rawRule) && typeof rawRule === "object"
+          ? (rawRule as EstimationCalcRule)
+          : null;
+      setRule(found);
+      const ruleValue = found?.rule_value as
+        Record<string, unknown> | undefined;
+      const numeric =
+        ruleValue && typeof ruleValue === "object"
+          ? (ruleValue.value ??
+            ruleValue.m2_per_litre ??
+            ruleValue.coverage_rate)
+          : undefined;
+      setRuleDraft(
+        numeric === undefined || numeric === null || found?.is_active === false
+          ? ""
+          : String(numeric),
+      );
+      setDrafts({});
+      setSave({});
       setLoading(false);
-      return;
+    } catch (err) {
+      // A thrown read (network down) used to leave "Loading coverage rates…"
+      // on screen for good.
+      setLoadError(errorText(err));
+      setLoading(false);
     }
-
-    const productNames = new Map<string, string>(
-      (productRes.data ?? []).map((p) => [p.id as string, p.name as string]),
-    );
-    setTypes((typeRes.data ?? []) as DbPaintType[]);
-    setQualities(
-      ((qualityRes.data ?? []) as EstimationProductQuality[]).map((q) => ({
-        ...q,
-        productName: productNames.get(q.product_id) ?? "Unnamed product",
-      })),
-    );
-    // maybeSingle() returns an array in some client versions and a row in
-    // others; an array here means "no rule", not "a rule with no fields".
-    const rawRule = ruleRes.data as unknown;
-    const found =
-      rawRule && !Array.isArray(rawRule) && typeof rawRule === "object"
-        ? (rawRule as EstimationCalcRule)
-        : null;
-    setRule(found);
-    const ruleValue = found?.rule_value as Record<string, unknown> | undefined;
-    const numeric =
-      ruleValue && typeof ruleValue === "object"
-        ? (ruleValue.value ?? ruleValue.m2_per_litre ?? ruleValue.coverage_rate)
-        : undefined;
-    setRuleDraft(numeric === undefined || numeric === null ? "" : String(numeric));
-    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -103,7 +166,8 @@ export default function AdminCoverageRates() {
   const typeDrafts = useMemo(() => {
     const map: Record<string, string> = {};
     for (const t of types) {
-      map[t.id] = drafts[`type:${t.id}`] ?? String(t.coverage_rate ?? "");
+      map[t.id] =
+        drafts[`type:${t.id}`] ?? draftFor(t.coverage_rate, t.coverage_unit);
     }
     return map;
   }, [types, drafts]);
@@ -111,7 +175,8 @@ export default function AdminCoverageRates() {
   const qualityDrafts = useMemo(() => {
     const map: Record<string, string> = {};
     for (const q of qualities) {
-      map[q.id] = drafts[`quality:${q.id}`] ?? String(q.coverage ?? "");
+      map[q.id] =
+        drafts[`quality:${q.id}`] ?? draftFor(q.coverage, q.coverage_unit);
     }
     return map;
   }, [qualities, drafts]);
@@ -121,86 +186,196 @@ export default function AdminCoverageRates() {
     setSave((prev) => ({ ...prev, [key]: { kind: "idle" } }));
   }
 
+  /**
+   * One write at a time per row, a refused write (row-level security returns
+   * no error and no rows) reported as not saved, and a thrown write reported
+   * instead of leaving the row stuck.
+   */
+  async function runSave(
+    key: string,
+    write: () => PromiseLike<{
+      data: unknown;
+      error: { message: string } | null;
+    }>,
+    onSaved: () => void,
+  ) {
+    if (busy.current.has(key)) return;
+    busy.current.add(key);
+    setSave((prev) => ({ ...prev, [key]: { kind: "saving" } }));
+    try {
+      const { data, error } = await write();
+      if (error) {
+        setSave((prev) => ({
+          ...prev,
+          [key]: { kind: "error", message: error.message },
+        }));
+        return;
+      }
+      if (Array.isArray(data) && data.length === 0) {
+        setSave((prev) => ({
+          ...prev,
+          [key]: { kind: "error", message: NOT_SAVED_MESSAGE },
+        }));
+        return;
+      }
+      onSaved();
+      setDrafts((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      setSave((prev) => ({ ...prev, [key]: { kind: "saved" } }));
+    } catch (err) {
+      setSave((prev) => ({
+        ...prev,
+        [key]: { kind: "error", message: errorText(err) },
+      }));
+    } finally {
+      busy.current.delete(key);
+    }
+  }
+
   async function saveType(type: DbPaintType) {
     const key = `type:${type.id}`;
     const result = validateCoverageRate(typeDrafts[type.id]);
     if (!result.ok) {
-      setSave((prev) => ({ ...prev, [key]: { kind: "error", message: result.error } }));
+      setSave((prev) => ({
+        ...prev,
+        [key]: { kind: "error", message: result.error },
+      }));
       return;
     }
-    const { error } = await supabase
-      .from("paint_types")
-      .update({ coverage_rate: result.rate })
-      .eq("id", type.id);
-    if (error) {
-      setSave((prev) => ({ ...prev, [key]: { kind: "error", message: error.message } }));
-      return;
-    }
-    setTypes((prev) =>
-      prev.map((t) => (t.id === type.id ? { ...t, coverage_rate: result.rate } : t)),
+    // The box is in m²/L, so the unit is written with the number. Saving 10
+    // into a type stored "per bucket" used to keep the bucket unit, and the
+    // calculator read 10 m² per bucket: 0.5 m²/L, twenty times the paint.
+    await runSave(
+      key,
+      () =>
+        supabase
+          .from("paint_types")
+          .update({ coverage_rate: result.rate, coverage_unit: LITRE_UNIT })
+          .eq("id", type.id)
+          .select("id"),
+      () =>
+        setTypes((prev) =>
+          prev.map((t) =>
+            t.id === type.id
+              ? { ...t, coverage_rate: result.rate, coverage_unit: LITRE_UNIT }
+              : t,
+          ),
+        ),
     );
-    setSave((prev) => ({ ...prev, [key]: { kind: "saved" } }));
   }
 
   async function saveQuality(quality: QualityRow) {
     const key = `quality:${quality.id}`;
     const result = validateCoverageRate(qualityDrafts[quality.id]);
     if (!result.ok) {
-      setSave((prev) => ({ ...prev, [key]: { kind: "error", message: result.error } }));
+      setSave((prev) => ({
+        ...prev,
+        [key]: { kind: "error", message: result.error },
+      }));
       return;
     }
-    const { error } = await supabase
-      .from("estimation_product_quality")
-      .update({ coverage: result.rate, coverage_unit: "m2_per_liter" })
-      .eq("id", quality.id);
-    if (error) {
-      setSave((prev) => ({ ...prev, [key]: { kind: "error", message: error.message } }));
-      return;
-    }
-    setQualities((prev) =>
-      prev.map((q) =>
-        q.id === quality.id
-          ? { ...q, coverage: result.rate, coverage_unit: "m2_per_liter" }
-          : q,
-      ),
+    await runSave(
+      key,
+      () =>
+        supabase
+          .from("estimation_product_quality")
+          .update({ coverage: result.rate, coverage_unit: LITRE_UNIT })
+          .eq("id", quality.id)
+          .select("id"),
+      () =>
+        setQualities((prev) =>
+          prev.map((q) =>
+            q.id === quality.id
+              ? { ...q, coverage: result.rate, coverage_unit: LITRE_UNIT }
+              : q,
+          ),
+        ),
     );
-    setSave((prev) => ({ ...prev, [key]: { kind: "saved" } }));
   }
 
   async function saveRule() {
+    if (busy.current.has("rule")) return;
+    // The help text says the fallback may be left blank. Blank switches an
+    // existing fallback off (the calculator ignores an inactive rule) instead
+    // of being refused as "Enter a number".
+    if (ruleDraft.trim() === "" && rule) {
+      busy.current.add("rule");
+      setRuleSave({ kind: "saving" });
+      try {
+        const response = await supabase
+          .from("estimation_calc_rules")
+          .update({ is_active: false, rule_status: "inactive" })
+          .eq("id", rule.id)
+          .select()
+          .single();
+        if (response.error || !response.data) {
+          setRuleSave({
+            kind: "error",
+            message: response.error?.message ?? NOT_SAVED_MESSAGE,
+          });
+          return;
+        }
+        setRule(response.data as EstimationCalcRule);
+        setRuleSave({ kind: "saved" });
+      } catch (err) {
+        setRuleSave({ kind: "error", message: errorText(err) });
+      } finally {
+        busy.current.delete("rule");
+      }
+      return;
+    }
     const result = validateCoverageRate(ruleDraft);
     if (!result.ok) {
       setRuleSave({ kind: "error", message: result.error });
       return;
     }
-    const payload = {
-      rule_key: RULE_KEY,
-      calculator_type: RULE_CALCULATOR,
-      rule_value: { value: result.rate, unit: "m2_per_liter" },
-      rule_status: "active",
-      is_active: true,
-      description:
-        "Coverage used when neither the product quality nor the paint type sets one. m² per litre per coat.",
-    };
-    const response = rule
-      ? await supabase
-          .from("estimation_calc_rules")
-          .update(payload)
-          .eq("id", rule.id)
-          .select()
-          .single()
-      : await supabase
-          .from("estimation_calc_rules")
-          .insert(payload)
-          .select()
-          .single();
-    if (response.error) {
-      setRuleSave({ kind: "error", message: response.error.message });
-      return;
+    busy.current.add("rule");
+    setRuleSave({ kind: "saving" });
+    try {
+      const payload = {
+        rule_key: RULE_KEY,
+        calculator_type: RULE_CALCULATOR,
+        rule_value: { value: result.rate, unit: "m2_per_liter" },
+        rule_status: "active",
+        is_active: true,
+        description:
+          "Coverage used when neither the product quality nor the paint type sets one. m² per litre per coat.",
+      };
+      const response = rule
+        ? await supabase
+            .from("estimation_calc_rules")
+            .update(payload)
+            .eq("id", rule.id)
+            .select()
+            .single()
+        : await supabase
+            .from("estimation_calc_rules")
+            .insert(payload)
+            .select()
+            .single();
+      if (response.error || !response.data) {
+        setRuleSave({
+          kind: "error",
+          message: response.error?.message ?? NOT_SAVED_MESSAGE,
+        });
+        return;
+      }
+      setRule(response.data as EstimationCalcRule);
+      setRuleDraft(String(result.rate));
+      setRuleSave({ kind: "saved" });
+    } catch (err) {
+      setRuleSave({ kind: "error", message: errorText(err) });
+    } finally {
+      busy.current.delete("rule");
     }
-    setRule((response.data ?? null) as EstimationCalcRule | null);
-    setRuleSave({ kind: "saved" });
   }
+
+  // What the calculator will actually use, from the saved rule, not from
+  // what is half-typed in the box.
+  const savedRuleRate = coverageRuleRate(rule);
 
   return (
     <div className="space-y-8">
@@ -215,14 +390,28 @@ export default function AdminCoverageRates() {
       </header>
 
       {loadError && (
-        <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-          {loadError}
-        </p>
+        <div
+          role="alert"
+          className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
+        >
+          <p>Coverage rates could not be loaded: {loadError}</p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="mt-2"
+            onClick={load}
+          >
+            Try again
+          </Button>
+        </div>
       )}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading coverage rates…</p>
-      ) : (
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading coverage rates…
+        </p>
+      ) : loadError ? null : (
         <>
           <section className="card p-5">
             <h2 className="text-lg font-bold text-foreground">Fallback rate</h2>
@@ -249,8 +438,12 @@ export default function AdminCoverageRates() {
                   placeholder="Not set"
                 />
               </label>
-              <Button type="button" onClick={saveRule}>
-                Save fallback
+              <Button
+                type="button"
+                onClick={saveRule}
+                disabled={ruleSave.kind === "saving"}
+              >
+                {ruleSave.kind === "saving" ? "Saving…" : "Save fallback"}
               </Button>
               {ruleSave.kind === "saved" && (
                 <span role="status" className="text-sm text-emerald-600">
@@ -264,8 +457,8 @@ export default function AdminCoverageRates() {
               )}
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
-              {rule
-                ? `${coverageSourceLabel("rule")}: ${ruleDraft || "not set"} m²/L.`
+              {savedRuleRate !== null
+                ? `${coverageSourceLabel("rule")}: ${savedRuleRate} m²/L.`
                 : COVERAGE_UNCONFIGURED_MESSAGE}
             </p>
           </section>
@@ -273,8 +466,8 @@ export default function AdminCoverageRates() {
           <section className="card p-5">
             <h2 className="text-lg font-bold text-foreground">Paint types</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              The rate the legacy paint calculator quotes from. Each row saves on
-              its own.
+              The rate the legacy paint calculator quotes from. Each row saves
+              on its own.
             </p>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-sm">
@@ -291,7 +484,10 @@ export default function AdminCoverageRates() {
                     const key = `type:${type.id}`;
                     const state = save[key] ?? { kind: "idle" };
                     return (
-                      <tr key={type.id} className="border-t border-border align-top">
+                      <tr
+                        key={type.id}
+                        className="border-t border-border align-top"
+                      >
                         <td className="py-3 pr-4 font-medium text-foreground">
                           {type.name}
                           {!type.is_active && (
@@ -301,7 +497,10 @@ export default function AdminCoverageRates() {
                           )}
                         </td>
                         <td className="py-3 pr-4">
-                          <label className="sr-only" htmlFor={`coverage-${type.id}`}>
+                          <label
+                            className="sr-only"
+                            htmlFor={`coverage-${type.id}`}
+                          >
                             {`Coverage for ${type.name} in square metres per litre per coat`}
                           </label>
                           <input
@@ -316,17 +515,33 @@ export default function AdminCoverageRates() {
                             placeholder="Not set"
                           />
                           <span className="ml-2 text-xs text-muted-foreground">
-                            {unitLabel(type.coverage_unit)}
+                            m² per litre per coat
                           </span>
+                          {storedNote(
+                            type.coverage_rate,
+                            type.coverage_unit,
+                          ) && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {storedNote(
+                                type.coverage_rate,
+                                type.coverage_unit,
+                              )}
+                            </p>
+                          )}
                           {state.kind === "error" && (
-                            <p role="alert" className="mt-1 text-xs text-destructive">
+                            <p
+                              role="alert"
+                              className="mt-1 text-xs text-destructive"
+                            >
                               {state.message}
                             </p>
                           )}
                         </td>
                         <td className="py-3 pr-4 text-xs text-muted-foreground">
                           {type.coverage_rate
-                            ? `${type.coverage_rate} m²/L`
+                            ? isLitreUnit(type.coverage_unit)
+                              ? `${type.coverage_rate} m²/L`
+                              : `${type.coverage_rate} ${getCoverageUnitLabel(type.coverage_unit)}`
                             : "No rate set"}
                         </td>
                         <td className="py-3">
@@ -335,8 +550,13 @@ export default function AdminCoverageRates() {
                             size="sm"
                             variant="outline"
                             onClick={() => saveType(type)}
+                            disabled={state.kind === "saving"}
                           >
-                            {state.kind === "saved" ? "Saved" : "Save"}
+                            {state.kind === "saving"
+                              ? "Saving…"
+                              : state.kind === "saved"
+                                ? "Saved"
+                                : "Save"}
                           </Button>
                         </td>
                       </tr>
@@ -344,7 +564,10 @@ export default function AdminCoverageRates() {
                   })}
                   {types.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="py-4 text-sm text-muted-foreground">
+                      <td
+                        colSpan={4}
+                        className="py-4 text-sm text-muted-foreground"
+                      >
                         No paint types yet. Add them under Paint Types.
                       </td>
                     </tr>
@@ -359,8 +582,9 @@ export default function AdminCoverageRates() {
               Product quality coverage
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              The rate the paint engine quotes from. A quality rate overrides the
-              paint type, so this is the most specific place to set coverage.
+              The rate the paint engine quotes from. A quality rate overrides
+              the paint type, so this is the most specific place to set
+              coverage.
             </p>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-sm">
@@ -377,13 +601,21 @@ export default function AdminCoverageRates() {
                     const key = `quality:${quality.id}`;
                     const state = save[key] ?? { kind: "idle" };
                     return (
-                      <tr key={quality.id} className="border-t border-border align-top">
+                      <tr
+                        key={quality.id}
+                        className="border-t border-border align-top"
+                      >
                         <td className="py-3 pr-4 font-medium text-foreground">
                           {quality.productName}
                         </td>
-                        <td className="py-3 pr-4 text-foreground">{quality.name}</td>
+                        <td className="py-3 pr-4 text-foreground">
+                          {quality.name}
+                        </td>
                         <td className="py-3 pr-4">
-                          <label className="sr-only" htmlFor={`quality-coverage-${quality.id}`}>
+                          <label
+                            className="sr-only"
+                            htmlFor={`quality-coverage-${quality.id}`}
+                          >
                             {`Coverage for ${quality.productName} ${quality.name} in square metres per litre per coat`}
                           </label>
                           <input
@@ -398,10 +630,24 @@ export default function AdminCoverageRates() {
                             placeholder="Not set"
                           />
                           <span className="ml-2 text-xs text-muted-foreground">
-                            {unitLabel(quality.coverage_unit)}
+                            m² per litre per coat
                           </span>
+                          {storedNote(
+                            quality.coverage,
+                            quality.coverage_unit,
+                          ) && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {storedNote(
+                                quality.coverage,
+                                quality.coverage_unit,
+                              )}
+                            </p>
+                          )}
                           {state.kind === "error" && (
-                            <p role="alert" className="mt-1 text-xs text-destructive">
+                            <p
+                              role="alert"
+                              className="mt-1 text-xs text-destructive"
+                            >
                               {state.message}
                             </p>
                           )}
@@ -412,8 +658,13 @@ export default function AdminCoverageRates() {
                             size="sm"
                             variant="outline"
                             onClick={() => saveQuality(quality)}
+                            disabled={state.kind === "saving"}
                           >
-                            {state.kind === "saved" ? "Saved" : "Save"}
+                            {state.kind === "saving"
+                              ? "Saving…"
+                              : state.kind === "saved"
+                                ? "Saved"
+                                : "Save"}
                           </Button>
                         </td>
                       </tr>
@@ -421,7 +672,10 @@ export default function AdminCoverageRates() {
                   })}
                   {qualities.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="py-4 text-sm text-muted-foreground">
+                      <td
+                        colSpan={4}
+                        className="py-4 text-sm text-muted-foreground"
+                      >
                         No product qualities yet. Add them under Products.
                       </td>
                     </tr>
@@ -437,14 +691,20 @@ export default function AdminCoverageRates() {
             </h2>
             <ul className="mt-2 space-y-1 text-sm">
               <li>
-                <a className="text-primary underline" href="/admin/surface-conditions">
+                <a
+                  className="text-primary underline"
+                  href="/admin/surface-conditions"
+                >
                   Surface conditions
                 </a>{" "}
                 set how much the coverage is adjusted for rough, sealed and
                 absorbent surfaces.
               </li>
               <li>
-                <a className="text-primary underline" href="/admin/engine-config">
+                <a
+                  className="text-primary underline"
+                  href="/admin/engine-config"
+                >
                   Engine config
                 </a>{" "}
                 sets pack sizes and waste for every material.
@@ -457,15 +717,24 @@ export default function AdminCoverageRates() {
                   Wall screeding
                 </a>
                 ,{" "}
-                <a className="text-primary underline" href="/admin/tile-materials">
+                <a
+                  className="text-primary underline"
+                  href="/admin/tile-materials"
+                >
                   Tile library
                 </a>
                 ,{" "}
-                <a className="text-primary underline" href="/admin/pop-materials">
+                <a
+                  className="text-primary underline"
+                  href="/admin/pop-materials"
+                >
                   POP ceiling
                 </a>
                 ,{" "}
-                <a className="text-primary underline" href="/admin/tyrolene-config">
+                <a
+                  className="text-primary underline"
+                  href="/admin/tyrolene-config"
+                >
                   Tyrolene
                 </a>{" "}
                 and{" "}

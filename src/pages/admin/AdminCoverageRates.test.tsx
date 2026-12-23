@@ -126,7 +126,10 @@ describe("the coverage screen", () => {
     await user.click(within(row).getByRole("button", { name: /^Save$/i }));
     await waitFor(() => expect(updates.length).toBeGreaterThan(0));
     expect(updates[0].table).toBe("paint_types");
-    expect(updates[0].payload).toEqual({ coverage_rate: 12.5 });
+    expect(updates[0].payload).toEqual({
+      coverage_rate: 12.5,
+      coverage_unit: "m2_per_liter",
+    });
   });
 
   it("saves a quality rate with the unit the engine reads", async () => {

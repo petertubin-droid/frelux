@@ -61,6 +61,7 @@ import {
 } from "@/lib/calc";
 import {
   calculateRoom,
+  getPackSizeLitres,
   type PaintEngineConfig,
 } from "@/lib/estimation/paint-engine";
 import {
@@ -124,7 +125,7 @@ import UnitToggle from "@/components/measurement/UnitToggle";
 import {
   COVERAGE_UNCONFIGURED_MESSAGE,
   coverageRuleRate,
-  resolvePaintCoverage,
+  resolveStoredPaintCoverage,
 } from "@/lib/estimation/paint-coverage";
 import type {
   CalculatorInput,
@@ -891,9 +892,11 @@ export default function PaintCalculator({
     // Coverage is the administrator's to set, so a paint type with no rate is
     // a configuration gap, not a reason to quote zero buckets. Refuse, and say
     // where the rate belongs.
-    const configuredCoverage = resolvePaintCoverage({
-      qualityRate: selectedQuality?.coverage ?? null,
-      paintTypeRate: selectedPaintType?.coverage_rate ?? null,
+    // Rates are compared in m²/L, so each is converted from the unit it was
+    // saved in (m²/gal, m²/bucket, ft²/gal) before it is judged.
+    const configuredCoverage = resolveStoredPaintCoverage({
+      quality: selectedQuality ?? null,
+      paintType: selectedPaintType ?? null,
       rule: estCalcRules.get("paint_coverage_rate") ?? null,
     });
     if (!configuredCoverage) {
@@ -965,12 +968,16 @@ export default function PaintCalculator({
       // quality's own rate first, then the paint type's, then the fallback rule
       // set in Admin, Coverage rates. The engine is handed the resolved rate so
       // a product with no rate anywhere is refused instead of guessed.
-      const coverageRule =
-        estCalcRules.get("paint_coverage_rate") ?? null;
-      const resolvedCoverage = resolvePaintCoverage({
-        qualityRate: matchedQuality?.coverage ?? null,
-        paintTypeRate: selectedPaintType?.coverage_rate ?? null,
+      const coverageRule = estCalcRules.get("paint_coverage_rate") ?? null;
+      // The resolved rate is in m²/L, so it is handed on with that unit. Before,
+      // it kept the quality's own unit: a paint type rate of 10 m²/L under a
+      // quality saved "per bucket" reached the engine as 10 m² per bucket
+      // (0.5 m²/L) and the job was quoted twenty times the paint.
+      const resolvedCoverage = resolveStoredPaintCoverage({
+        quality: matchedQuality ?? null,
+        paintType: selectedPaintType ?? null,
         rule: coverageRule,
+        packLitres: getPackSizeLitres(matchedProduct, packSizeRule, marketCode),
       });
       const qualityWithCoverage = matchedQuality
         ? {
@@ -978,6 +985,13 @@ export default function PaintCalculator({
             coverage: resolvedCoverage
               ? resolvedCoverage.rate
               : matchedQuality.coverage,
+            // A calibrated quality keeps its unit: the engine matches it
+            // against the calibration references by that unit.
+            coverage_unit:
+              resolvedCoverage &&
+              matchedQuality.coverage_unit !== "frelux_calibration"
+                ? "m2_per_liter"
+                : matchedQuality.coverage_unit,
           }
         : matchedQuality;
       if (!resolvedCoverage && matchedQuality) {
@@ -2818,8 +2832,7 @@ function ResultCard({
             ` · ${SURFACE_CONDITION_FACTORS[result.surfaceCondition]?.label ?? ""}`}
         </p>
         <p className="relative mt-1 text-4xl font-bold sm:text-5xl animate-count-glow">
-          {totalBuckets}{" "}
-          {nounFor(totalBuckets)}
+          {totalBuckets} {nounFor(totalBuckets)}
         </p>
         <p className="relative mt-1 text-sm text-primary-foreground/60">
           {primerBuckets > 0
@@ -2875,7 +2888,13 @@ function ResultCard({
         />
         {result.leftoverLiters > 0 && (
           <Stat
-            label={primerBuckets > 0 ? "Excess paint" : paintPackTerm ? "Excess paint" : "Excess from buckets"}
+            label={
+              primerBuckets > 0
+                ? "Excess paint"
+                : paintPackTerm
+                  ? "Excess paint"
+                  : "Excess from buckets"
+            }
             value={`${formatNumber(result.leftoverLiters, 1)} L`}
             countValue={result.leftoverLiters}
             decimals={1}

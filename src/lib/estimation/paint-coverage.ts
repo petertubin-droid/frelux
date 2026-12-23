@@ -15,6 +15,7 @@
  * the paint it needs.
  */
 import type { EstimationCalcRule } from "@/types/estimation";
+import { isKnownCoverageUnit, normalizeCoverage } from "./paint-engine";
 
 /** Plausible spread rates, m²/L per coat, for any trade paint. */
 export const MIN_PLAUSIBLE_COVERAGE = 1;
@@ -144,4 +145,74 @@ export function validateCoverageRate(
     };
   }
   return { ok: true, rate: Math.round(rate * 1000) / 1000 };
+}
+
+/** The pack a "per bucket" rate refers to when no pack size is known. */
+export const DEFAULT_COVERAGE_BUCKET_LITRES = 20;
+
+/**
+ * A stored coverage figure in m² per litre per coat, whatever unit it was
+ * saved in, or null when it cannot be read as a spread rate.
+ *
+ * Paint types and qualities carry a `coverage_unit` next to the number: 38 m²
+ * per US gallon, 200 m² per 20-L bucket, 350 ft² per gallon. The resolver
+ * compares rates in m²/L, so a figure must be converted before it is judged:
+ * 38 m²/gal read as 38 m²/L promises four times the coverage it has. A
+ * FRELUX calibration figure is read as m²/L, as the engine reads it, and an
+ * unknown unit is not guessed at, so it gives null.
+ */
+export function coverageInM2PerLitre(
+  value: unknown,
+  unit: string | null | undefined,
+  packLitres: number = DEFAULT_COVERAGE_BUCKET_LITRES,
+): number | null {
+  const n =
+    typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  if (typeof n !== "number" || !Number.isFinite(n) || n <= 0) return null;
+  const u = unit || "m2_per_liter";
+  if (!isKnownCoverageUnit(u)) return null;
+  const pack =
+    Number.isFinite(packLitres) && packLitres > 0
+      ? packLitres
+      : DEFAULT_COVERAGE_BUCKET_LITRES;
+  const rate = normalizeCoverage(n, u, pack);
+  return Number.isFinite(rate) && rate > 0
+    ? Math.round(rate * 1000) / 1000
+    : null;
+}
+
+export interface StoredCoverage {
+  coverage?: number | null;
+  coverage_rate?: number | null;
+  coverage_unit?: string | null;
+}
+
+/**
+ * The calculator's question, asked with units: the quality's rate, then the
+ * paint type's, then the rule, each converted to m²/L before it is weighed.
+ */
+export function resolveStoredPaintCoverage(inputs: {
+  quality?: StoredCoverage | null;
+  paintType?: StoredCoverage | null;
+  rule?: EstimationCalcRule | null;
+  packLitres?: number;
+}): ResolvedCoverage | null {
+  const pack = inputs.packLitres ?? DEFAULT_COVERAGE_BUCKET_LITRES;
+  return resolvePaintCoverage({
+    qualityRate: inputs.quality
+      ? coverageInM2PerLitre(
+          inputs.quality.coverage,
+          inputs.quality.coverage_unit,
+          pack,
+        )
+      : null,
+    paintTypeRate: inputs.paintType
+      ? coverageInM2PerLitre(
+          inputs.paintType.coverage_rate,
+          inputs.paintType.coverage_unit,
+          pack,
+        )
+      : null,
+    rule: inputs.rule ?? null,
+  });
 }
