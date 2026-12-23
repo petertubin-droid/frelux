@@ -39,6 +39,7 @@ const client = vi.hoisted(() => {
     const filters: [string, unknown][] = [];
     const q: Record<string, unknown> = {};
     q.select = () => q;
+    q.order = () => q;
     q.eq = (c: string, v: unknown) => (filters.push([c, v]), q);
     q.insert = (p: Row) => ((op = "insert"), (payload = p), q);
     const run = async () => {
@@ -58,8 +59,22 @@ const client = vi.hoisted(() => {
       (db.tables[table] ??= []).push(row);
       return { data: row, error: null };
     };
+    let limited = false;
+    q.limit = () => ((limited = true), q);
     q.single = run;
-    q.maybeSingle = run;
+    // Like PostgREST: maybeSingle over several rows is an error.
+    q.maybeSingle = async () => {
+      if (op === "read" && !limited) {
+        const n = (db.tables[table] ?? []).filter((r) =>
+          filters.every(([c, v]) => r[c] === v),
+        ).length;
+        if (n > 1) {
+          db.reads += 1;
+          return { data: null, error: { message: "multiple rows" } };
+        }
+      }
+      return run();
+    };
     return q;
   }
   return { from: (t: string) => chain(t) };
@@ -232,6 +247,34 @@ describe("Supplier registration (behaviour, batch S24)", () => {
     expect(screen.getByLabelText("Iron rods & steel")).toBeChecked();
     expect(createButton()).toBeDisabled();
     expect(db.writes).toHaveLength(0);
+  });
+
+  it("an account with Supplier Portal profiles in two markets is not locked out", async () => {
+    db.tables.supplier_profiles = [
+      {
+        id: "sp-a",
+        user_id: "u-1",
+        company_name: "Accra Blocks",
+        market_code: "GH",
+        delivery_fee_model: "quoted",
+        product_categories: [],
+      },
+      {
+        id: "sp-b",
+        user_id: "u-1",
+        company_name: "Lagos Blocks",
+        market_code: "NG",
+        delivery_fee_model: "quoted",
+        product_categories: [],
+      },
+    ];
+    renderPage();
+    await ready();
+    expect(screen.queryByText(/We could not check/)).not.toBeInTheDocument();
+    expect((field("Business name") as HTMLInputElement).value).toBe(
+      "Accra Blocks",
+    );
+    expect(createButton()).toBeDisabled();
   });
 
   it("refuses a malformed email, a short phone and a bad minimum order without writing", async () => {

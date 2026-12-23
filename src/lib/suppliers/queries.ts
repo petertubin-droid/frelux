@@ -218,8 +218,7 @@ export async function searchSuppliers(filters: SupplierSearchFilters): Promise<{
     Promise.all(batches.map(listingBatch)),
     Promise.all(batches.map(zoneBatch)),
   ]);
-  const listingError =
-    listingReads.find((r) => r.error)?.error ?? null;
+  const listingError = listingReads.find((r) => r.error)?.error ?? null;
   const zoneError = zoneReads.find((r) => r.error)?.error ?? null;
 
   if (listingError)
@@ -375,10 +374,15 @@ export async function fetchSupplierBySlug(slug: string) {
 export async function fetchMySupplier(
   userId: string,
 ): Promise<{ supplier: SupplierProfile | null; error: string | null }> {
+  // The marketplace Supplier Portal files one profile per account per market,
+  // so an account can own several rows; `maybeSingle` alone errors on that
+  // and locked those suppliers out. Read the oldest one.
   const { data, error } = await supabase
     .from("supplier_profiles")
     .select("*")
     .eq("user_id", userId)
+    .order("created_at", { ascending: true })
+    .limit(1)
     .maybeSingle();
   return {
     supplier: (data as SupplierProfile | null) ?? null,
