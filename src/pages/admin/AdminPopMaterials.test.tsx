@@ -132,7 +132,7 @@ describe("AdminPopMaterials equipment lines", () => {
       name: /^Quantity basis/,
     });
     expect(basis).toHaveValue("per_day");
-    expect(screen.getByLabelText(/^Hire units per day/)).toHaveValue(1);
+    expect(screen.getByLabelText(/^Hire units per day/)).toHaveValue("1");
     // Coverage has no meaning for hire, so it must not be offered.
     expect(screen.queryByLabelText(/^Coverage Rate/)).not.toBeInTheDocument();
 

@@ -1,5 +1,5 @@
 import { downloadCsv } from "@/lib/export-utils";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2, Pencil, X, Check, Download } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -33,6 +33,27 @@ function getPopCurrency(m: { workflow?: string; market?: string }): string {
   return m.workflow === "international" ? "USD" : "NGN";
 }
 
+/** Rows written before the market column existed are Nigerian. */
+export function popRowMarket(row: { market?: string | null }): string {
+  return (row.market || "NG").trim().toUpperCase() || "NG";
+}
+
+/** NG first (the reference system), then the rest alphabetically. */
+function popMarketList(rows: DbPopMaterial[]): string[] {
+  const set = new Set(rows.map(popRowMarket));
+  set.add("NG");
+  return [...set].sort((a, b) =>
+    a === "NG" ? -1 : b === "NG" ? 1 : a.localeCompare(b),
+  );
+}
+
+function errorText(err: unknown): string {
+  if (err && typeof err === "object" && "message" in err) {
+    const m = (err as { message?: unknown }).message;
+    if (typeof m === "string" && m) return m;
+  }
+  return "Check your connection and try again.";
+}
 
 const categories: PopMaterialCategory[] = [
   "primary",
@@ -46,16 +67,137 @@ const categories: PopMaterialCategory[] = [
 ];
 const workflows: PopWorkflowType[] = ["nigeria", "international"];
 
+/** The editor keeps numbers as typed so a blank box is not read as 0. */
+export interface PopMaterialForm {
+  workflow: PopWorkflowType;
+  market: string;
+  category: PopMaterialCategory;
+  name: string;
+  unit: string;
+  coverage_rate: string;
+  coverage_unit: string;
+  quantity_basis: PopQuantityBasis;
+  per_worker_rate: string;
+  split_unit_price: string;
+  per_day_rate: string;
+  package_size: string;
+  package_unit: string;
+  unit_price: string;
+  labour_rate_per_sqm: string;
+  is_optional: boolean;
+  is_active: boolean;
+  sort_order: string;
+}
+
+/** "1,250" → 1250; blank → null; anything else unreadable → NaN. */
+function readNum(raw: string): number | null {
+  const s = String(raw ?? "").replace(/,/g, "").trim();
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+/**
+ * Turns the editor form into a row, or names the first problem. Nothing is
+ * clamped: a 0 coverage used to become 0.1 m² (a quote for 100× the bags)
+ * and a blank package size became 1, both saved without a word.
+ */
+export function popMaterialFromForm(
+  form: PopMaterialForm,
+): { ok: true; row: Partial<DbPopMaterial> } | { ok: false; problem: string } {
+  const fail = (problem: string) => ({ ok: false as const, problem });
+  const name = form.name.trim();
+  if (!name) return fail("Name: enter a name.");
+  const basis = form.quantity_basis ?? "area";
+
+  const positive = (label: string, raw: string) => {
+    const n = readNum(raw);
+    if (n === null || Number.isNaN(n)) return { problem: `${label}: enter a number.` };
+    if (n <= 0) return { problem: `${label}: enter a number above 0.` };
+    return { value: n };
+  };
+  const nonNegative = (label: string, raw: string, blank: number | null) => {
+    const n = readNum(raw);
+    if (n === null) return { value: blank };
+    if (Number.isNaN(n)) return { problem: `${label}: enter a number.` };
+    if (n < 0) return { problem: `${label}: cannot be negative.` };
+    return { value: n };
+  };
+
+  const row: Partial<DbPopMaterial> = {
+    workflow: form.workflow,
+    market: form.market,
+    category: form.category,
+    name,
+    unit: form.unit.trim(),
+    coverage_unit: form.coverage_unit.trim(),
+    quantity_basis: basis,
+    package_unit: form.package_unit.trim(),
+    is_optional: form.is_optional,
+    is_active: form.is_active,
+  };
+
+  if (basis === "area") {
+    const c = positive("Coverage rate", form.coverage_rate);
+    if ("problem" in c) return fail(c.problem!);
+    row.coverage_rate = c.value;
+    row.per_worker_rate = null;
+    row.per_day_rate = null;
+  } else if (basis === "per_worker") {
+    const w = positive("Units per worker", form.per_worker_rate);
+    if ("problem" in w) return fail(w.problem!);
+    const half = nonNegative("Half-unit price", form.split_unit_price, null);
+    if ("problem" in half) return fail(half.problem!);
+    row.coverage_rate = 0;
+    row.per_worker_rate = w.value;
+    row.split_unit_price = half.value;
+    row.per_day_rate = null;
+  } else {
+    const d = positive("Hire units per day", form.per_day_rate);
+    if ("problem" in d) return fail(d.problem!);
+    row.coverage_rate = 0;
+    row.per_day_rate = d.value;
+    row.per_worker_rate = null;
+  }
+
+  const pack = positive("Package size", form.package_size);
+  if ("problem" in pack) return fail(pack.problem!);
+  row.package_size = pack.value;
+
+  const priceLabel = basis === "per_day" ? "Day rate" : "Unit price";
+  const priceN = readNum(form.unit_price);
+  if (priceN === null || Number.isNaN(priceN))
+    return fail(`${priceLabel}: enter a number.`);
+  if (priceN < 0) return fail(`${priceLabel}: cannot be negative.`);
+  row.unit_price = priceN;
+
+  const labour = nonNegative("Labour rate", form.labour_rate_per_sqm, 0);
+  if ("problem" in labour) return fail(labour.problem!);
+  row.labour_rate_per_sqm = labour.value ?? 0;
+
+  const sortN = readNum(form.sort_order);
+  if (sortN !== null && (Number.isNaN(sortN) || !Number.isInteger(sortN)))
+    return fail("Sort order: enter a whole number.");
+  row.sort_order = sortN ?? 0;
+
+  return { ok: true, row };
+}
+
 export default function AdminPopMaterials() {
   const { t } = useLanguage();
   const [materials, setMaterials] = useState<DbPopMaterial[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const [error, setError] = useState("");
   const [filterWf, setFilterWf] = useState<PopWorkflowType>("nigeria");
+  const [market, setMarket] = useState("NG");
   const [editing, setEditing] = useState<DbPopMaterial | null>(null);
   const [showEditor, setShowEditor] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const busyRows = useRef(new Set<string>());
+  const [busyIds, setBusyIds] = useState<string[]>([]);
 
   useEffect(() => {
     load();
@@ -63,119 +205,162 @@ export default function AdminPopMaterials() {
 
   async function load() {
     setStatus("loading");
-    const { data, error } = await supabase
-      .from("pop_materials")
-      .select("*")
-      .order("workflow")
-      .order("category")
-      .order("sort_order");
-    if (error) {
-      setError(error.message);
-      setStatus("error");
-      return;
-    }
-    setMaterials((data ?? []) as DbPopMaterial[]);
-    setStatus("ready");
-  }
-
-  async function handleSave(mat: Partial<DbPopMaterial>) {
-    if (saving) return;
-    // Validate numeric fields before saving
-    const validated = { ...mat };
-    const perWorker = validated.quantity_basis === "per_worker";
-    const perDay = validated.quantity_basis === "per_day";
-    if (perDay) {
-      // Hire is days × units × day rate. Coverage has no meaning here, so a
-      // save must not leave a stray area figure the engine would ignore anyway.
-      validated.coverage_rate = 0;
-      validated.per_day_rate = Math.max(0, Number(validated.per_day_rate) || 0);
-    }
-    if ("coverage_rate" in validated && !perWorker && !perDay)
-      validated.coverage_rate = Math.max(
-        0.1,
-        Number(validated.coverage_rate) || 0.1,
-      );
-    if (perWorker) {
-      // A crew item is priced by rate per worker, so keep area coverage at
-      // zero rather than inventing one, and never a negative rate.
-      validated.coverage_rate = 0;
-      validated.per_worker_rate = Math.max(
-        0,
-        Number(validated.per_worker_rate) || 0,
-      );
-      // The cut half carries its own price; never let a save blank it, or the
-      // engine falls back to charging whole boards for a one-worker job.
-      if (validated.split_unit_price !== undefined) {
-        validated.split_unit_price = Math.max(
-          0,
-          Number(validated.split_unit_price) || 0,
-        );
+    try {
+      const { data, error } = await supabase
+        .from("pop_materials")
+        .select("*")
+        .order("workflow")
+        .order("category")
+        .order("sort_order");
+      if (error) {
+        setError(errorText(error));
+        setStatus("error");
+        return;
       }
+      setMaterials((data ?? []) as DbPopMaterial[]);
+      setStatus("ready");
+    } catch (err) {
+      setError(errorText(err));
+      setStatus("error");
     }
-    if ("package_size" in validated)
-      validated.package_size = Math.max(1, Number(validated.package_size) || 1);
-    if ("unit_price" in validated)
-      validated.unit_price = Math.max(0, Number(validated.unit_price) || 0);
-    if ("labour_rate_per_sqm" in validated)
-      validated.labour_rate_per_sqm = Math.max(
-        0,
-        Number(validated.labour_rate_per_sqm) || 0,
-      );
-    setSaveError(null);
-    setSaving(true);
-    const { error } = editing
-      ? await supabase
-          .from("pop_materials")
-          .update({ ...validated, updated_at: new Date().toISOString() })
-          .eq("id", editing.id)
-      : await supabase.from("pop_materials").insert(validated);
-    setSaving(false);
-    if (error) {
-      setSaveError(error.message);
-      return;
-    }
-    setShowEditor(false);
-    setEditing(null);
-    load();
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm("Delete this material?")) return;
-    setSaveError(null);
-    const { error } = await supabase
-      .from("pop_materials")
-      .delete()
-      .eq("id", id);
-    if (error) {
-      setSaveError(error.message);
+  function markBusy(id: string, busy: boolean) {
+    if (busy) busyRows.current.add(id);
+    else busyRows.current.delete(id);
+    setBusyIds([...busyRows.current]);
+  }
+
+  async function handleSave(form: PopMaterialForm) {
+    if (savingRef.current) return;
+    const parsed = popMaterialFromForm(form);
+    setNotice(null);
+    if (!parsed.ok) {
+      setSaveError(`${parsed.problem} Nothing was saved.`);
       return;
     }
-    setMaterials((prev) => prev.filter((m) => m.id !== id));
+    const row: Partial<DbPopMaterial> = {
+      ...parsed.row,
+      currency: getPopCurrency({ workflow: form.workflow, market: form.market }),
+    };
+    setSaveError(null);
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      const { data, error } = editing
+        ? await supabase
+            .from("pop_materials")
+            .update({ ...row, updated_at: new Date().toISOString() })
+            .eq("id", editing.id)
+            .select("id")
+        : await supabase.from("pop_materials").insert(row).select("id");
+      if (error) {
+        setSaveError(`${row.name} was not saved: ${errorText(error)}`);
+        return;
+      }
+      if (!data || (Array.isArray(data) && data.length === 0)) {
+        // Row-level security refuses an update without an error: no row
+        // comes back. Saying "saved" here would be untrue.
+        setSaveError(
+          `${row.name} was not saved. Your account may not be allowed to change POP materials.`,
+        );
+        return;
+      }
+      setShowEditor(false);
+      setEditing(null);
+      // Show the list the row now lives in, or it seems to vanish.
+      setFilterWf(form.workflow);
+      setMarket(form.market);
+      setNotice(`Saved ${row.name} (${form.market}, ${form.workflow}).`);
+      load();
+    } catch (err) {
+      setSaveError(`${row.name} was not saved: ${errorText(err)}`);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(mat: DbPopMaterial) {
+    if (busyRows.current.has(mat.id)) return;
+    if (!confirm(`Delete ${mat.name}?`)) return;
+    setSaveError(null);
+    setNotice(null);
+    markBusy(mat.id, true);
+    try {
+      const { data, error } = await supabase
+        .from("pop_materials")
+        .delete()
+        .eq("id", mat.id)
+        .select("id");
+      if (error) {
+        setSaveError(`${mat.name} was not deleted: ${errorText(error)}`);
+        return;
+      }
+      if (!data || (Array.isArray(data) && data.length === 0)) {
+        setSaveError(
+          `${mat.name} was not deleted. Your account may not be allowed to change POP materials.`,
+        );
+        return;
+      }
+      setMaterials((prev) => prev.filter((m) => m.id !== mat.id));
+      setNotice(`Deleted ${mat.name}.`);
+    } catch (err) {
+      setSaveError(`${mat.name} was not deleted: ${errorText(err)}`);
+    } finally {
+      markBusy(mat.id, false);
+    }
   }
 
   async function handleToggleActive(mat: DbPopMaterial) {
-    await supabase
-      .from("pop_materials")
-      .update({ is_active: !mat.is_active })
-      .eq("id", mat.id);
-    setMaterials((prev) =>
-      prev.map((m) =>
-        m.id === mat.id ? { ...m, is_active: !m.is_active } : m,
-      ),
-    );
+    if (busyRows.current.has(mat.id)) return;
+    const next = !mat.is_active;
+    setSaveError(null);
+    setNotice(null);
+    markBusy(mat.id, true);
+    try {
+      const { data, error } = await supabase
+        .from("pop_materials")
+        .update({ is_active: next })
+        .eq("id", mat.id)
+        .select("id");
+      if (error || !data || (Array.isArray(data) && data.length === 0)) {
+        setSaveError(
+          `${mat.name} is still ${mat.is_active ? "on" : "off"}: ${
+            error ? errorText(error) : "the change was not saved."
+          }`,
+        );
+        return;
+      }
+      setMaterials((prev) =>
+        prev.map((m) => (m.id === mat.id ? { ...m, is_active: next } : m)),
+      );
+    } catch (err) {
+      setSaveError(
+        `${mat.name} is still ${mat.is_active ? "on" : "off"}: ${errorText(err)}`,
+      );
+    } finally {
+      markBusy(mat.id, false);
+    }
   }
 
   function handleExport() {
     const columns = [
+      { header: "market", key: "market" },
       { header: "workflow", key: "workflow" },
       { header: "category", key: "category" },
       { header: "name", key: "name" },
       { header: "unit", key: "unit" },
+      { header: "quantity_basis", key: "quantity_basis" },
       { header: "coverage_rate", key: "coverage_rate" },
       { header: "coverage_unit", key: "coverage_unit" },
+      { header: "per_worker_rate", key: "per_worker_rate" },
+      { header: "split_unit_price", key: "split_unit_price" },
+      { header: "per_day_rate", key: "per_day_rate" },
       { header: "package_size", key: "package_size" },
       { header: "package_unit", key: "package_unit" },
       { header: "unit_price", key: "unit_price" },
+      { header: "currency", key: "currency" },
       { header: "labour_rate_per_sqm", key: "labour_rate_per_sqm" },
       { header: "is_optional", key: "is_optional" },
       { header: "is_active", key: "is_active" },
@@ -188,7 +373,10 @@ export default function AdminPopMaterials() {
     );
   }
 
-  const filtered = materials.filter((m) => m.workflow === filterWf);
+  const markets = useMemo(() => popMarketList(materials), [materials]);
+  const filtered = materials.filter(
+    (m) => m.workflow === filterWf && popRowMarket(m) === market,
+  );
 
   if (status === "loading")
     return (
@@ -211,7 +399,16 @@ export default function AdminPopMaterials() {
           title={t("POP Materials")}
           subtitle={t("Manage POP ceiling material library and pricing.")}
         />
-        <StateMessage type="error" title={t("Error")} message={error} />
+        <div role="alert">
+          <StateMessage
+            type="error"
+            title={t("Could not load POP materials")}
+            message={error}
+            action={
+              <AdminButton onClick={() => load()}>{t("Try again")}</AdminButton>
+            }
+          />
+        </div>
       </>
     );
 
@@ -228,6 +425,8 @@ export default function AdminPopMaterials() {
             <AdminButton
               onClick={() => {
                 setEditing(null);
+                setSaveError(null);
+                setNotice(null);
                 setShowEditor(true);
               }}
             >
@@ -245,24 +444,59 @@ export default function AdminPopMaterials() {
           {saveError}
         </div>
       )}
+      {notice && (
+        <div
+          className="mb-4 rounded-lg border border-accent-green/30 bg-accent-green/10 p-3 text-sm text-accent-green"
+          role="status"
+        >
+          {notice}
+        </div>
+      )}
 
-      <div className="mb-4 inline-flex rounded-lg border border-border bg-card dark:border-white/5 dark:bg-card p-1">
-        {workflows.map((wf) => (
-          <AdminButton
-            key={wf}
-            type="button"
-            onClick={() => setFilterWf(wf)}
-            className={classNames(
-              "rounded-md px-4 py-2 text-sm font-semibold capitalize transition-all",
-              filterWf === wf
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-brand-purple",
-            )}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          {t("Market")}
+          <AdminSelect
+            aria-label="Market"
+            value={market}
+            onChange={(e) => setMarket(e.target.value)}
+            disabled={showEditor}
           >
-            {wf}
-          </AdminButton>
-        ))}
+            {markets.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </AdminSelect>
+        </label>
+        <div
+          className="inline-flex rounded-lg border border-border bg-card dark:border-white/5 dark:bg-card p-1"
+          role="group"
+          aria-label="Workflow"
+        >
+          {workflows.map((wf) => (
+            <AdminButton
+              key={wf}
+              type="button"
+              aria-pressed={filterWf === wf}
+              disabled={showEditor}
+              onClick={() => setFilterWf(wf)}
+              className={classNames(
+                "rounded-md px-4 py-2 text-sm font-semibold capitalize transition-all",
+                filterWf === wf
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-brand-purple",
+              )}
+            >
+              {wf}
+            </AdminButton>
+          ))}
+        </div>
       </div>
+      <p className="mb-4 text-xs text-muted-foreground">
+        Each market has its own ceiling system. You are viewing the rows used
+        for visitors in {market}.
+      </p>
 
       {!showEditor && (
         <div className="space-y-3">
@@ -270,7 +504,7 @@ export default function AdminPopMaterials() {
             <StateMessage
               type="empty"
               title={t("No materials")}
-              message="Add materials for this workflow."
+              message={`No ${filterWf} materials for ${market} yet. Add materials for this market and workflow.`}
             />
           ) : (
             categories.map((cat) => {
@@ -282,84 +516,101 @@ export default function AdminPopMaterials() {
                     {cat.replace(/_/g, " ")}
                   </h3>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {catItems.map((mat) => (
-                      <div key={mat.id} className="card p-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <p className="truncate text-xs font-bold text-foreground dark:text-primary-foreground">
-                                {mat.name}
+                    {catItems.map((mat) => {
+                      const busy = busyIds.includes(mat.id);
+                      return (
+                        <div
+                          key={mat.id}
+                          className="card p-3"
+                          role="group"
+                          aria-label={mat.name}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <p className="truncate text-xs font-bold text-foreground dark:text-primary-foreground">
+                                  {mat.name}
+                                </p>
+                                {mat.is_optional && (
+                                  <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">
+                                    {t("Opt")}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-xs text-muted-foreground dark:text-muted-foreground">
+                                {mat.quantity_basis === "per_day" ? (
+                                  <>
+                                    {mat.per_day_rate ?? 0} {mat.package_unit}{" "}
+                                    per day ·{" "}
+                                    {formatByCode(mat.unit_price, getPopCurrency(mat))}{" "}
+                                    a day
+                                  </>
+                                ) : mat.quantity_basis === "per_worker" ? (
+                                  <>
+                                    {mat.per_worker_rate ?? 0} {mat.package_unit}{" "}
+                                    per worker ·{" "}
+                                    {formatByCode(mat.unit_price, getPopCurrency(mat))}
+                                    {mat.split_unit_price
+                                      ? ` (half ${formatByCode(mat.split_unit_price, getPopCurrency(mat))})`
+                                      : ""}
+                                  </>
+                                ) : (
+                                  <>
+                                    {mat.coverage_rate} {mat.coverage_unit} ·{" "}
+                                    {mat.package_size}
+                                    {mat.package_unit} ·{" "}
+                                    {formatByCode(mat.unit_price, getPopCurrency(mat))}
+                                  </>
+                                )}
                               </p>
-                              {mat.is_optional && (
-                                <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">
-                                  {t("Opt")}
-                                </span>
-                              )}
                             </div>
-                            <p className="mt-0.5 text-xs text-muted-foreground dark:text-muted-foreground">
-                              {mat.quantity_basis === "per_day" ? (
-                                <>
-                                  {mat.per_day_rate ?? 0} {mat.package_unit} per
-                                  day · {formatByCode(mat.unit_price, getPopCurrency(mat))} a day
-                                </>
-                              ) : mat.quantity_basis === "per_worker" ? (
-                                <>
-                                  {mat.per_worker_rate ?? 0} {mat.package_unit}{" "}
-                                  per worker · {formatByCode(mat.unit_price, getPopCurrency(mat))}
-                                  {mat.split_unit_price
-                                    ? ` (half ${formatByCode(mat.split_unit_price, getPopCurrency(mat))})`
-                                    : ""}
-                                </>
-                              ) : (
-                                <>
-                                  {mat.coverage_rate} {mat.coverage_unit} ·{" "}
-                                  {mat.package_size}
-                                  {mat.package_unit} · {formatByCode(mat.unit_price, getPopCurrency(mat))}
-                                </>
+                            <span
+                              className={classNames(
+                                "rounded-full px-1.5 py-0.5 text-xs font-semibold",
+                                mat.is_active
+                                  ? "bg-accent-green/15 text-accent-green"
+                                  : "bg-muted text-muted-foreground",
                               )}
-                            </p>
+                            >
+                              {mat.is_active ? "On" : "Off"}
+                            </span>
                           </div>
-                          <span
-                            className={classNames(
-                              "rounded-full px-1.5 py-0.5 text-xs font-semibold",
-                              mat.is_active
-                                ? "bg-accent-green/15 text-accent-green"
-                                : "bg-muted text-muted-foreground",
-                            )}
-                          >
-                            {mat.is_active ? "On" : "Off"}
-                          </span>
-                        </div>
-                        <div className="mt-2 flex items-center justify-between border-t border-border/50 pt-2 dark:border-white/5">
-                          <Toggle
-                            srLabel="{`Active: ${mat.name}`}"
-                            checked={mat.is_active}
-                            onChange={() => handleToggleActive(mat)}
-                          />
-                          <div className="flex items-center gap-0.5">
-                            <AdminIconButton
-                              aria-label={`Edit ${mat.name}`}
-                              variant="ghost"
-                              type="button"
-                              onClick={() => {
-                                setEditing(mat);
-                                setShowEditor(true);
-                              }}
-                            >
-                              <Pencil className="h-3 w-3" />
-                            </AdminIconButton>
-                            <AdminIconButton
-                              aria-label={`Delete ${mat.name}`}
-                              variant="danger"
-                              type="button"
-                              onClick={() => handleDelete(mat.id)}
-                            >
-                              <Trash2 aria-hidden="true" className="h-3 w-3" />
-                            </AdminIconButton>
+                          <div className="mt-2 flex items-center justify-between border-t border-border/50 pt-2 dark:border-white/5">
+                            <Toggle
+                              srLabel={`Active: ${mat.name}`}
+                              checked={mat.is_active}
+                              disabled={busy}
+                              onChange={() => handleToggleActive(mat)}
+                            />
+                            <div className="flex items-center gap-0.5">
+                              <AdminIconButton
+                                aria-label={`Edit ${mat.name}`}
+                                variant="ghost"
+                                type="button"
+                                disabled={busy}
+                                onClick={() => {
+                                  setEditing(mat);
+                                  setSaveError(null);
+                                  setNotice(null);
+                                  setShowEditor(true);
+                                }}
+                              >
+                                <Pencil className="h-3 w-3" />
+                              </AdminIconButton>
+                              <AdminIconButton
+                                aria-label={`Delete ${mat.name}`}
+                                variant="danger"
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleDelete(mat)}
+                              >
+                                <Trash2 aria-hidden="true" className="h-3 w-3" />
+                              </AdminIconButton>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               );
@@ -372,10 +623,13 @@ export default function AdminPopMaterials() {
         <MaterialEditor
           material={editing}
           defaultWorkflow={filterWf}
+          defaultMarket={market}
+          saving={saving}
           onSave={handleSave}
           onCancel={() => {
             setShowEditor(false);
             setEditing(null);
+            setSaveError(null);
           }}
         />
       )}
@@ -386,40 +640,48 @@ export default function AdminPopMaterials() {
 function MaterialEditor({
   material,
   defaultWorkflow,
+  defaultMarket,
+  saving,
   onSave,
   onCancel,
 }: {
   material: DbPopMaterial | null;
   defaultWorkflow: PopWorkflowType;
-  onSave: (data: Partial<DbPopMaterial>) => void;
+  defaultMarket: string;
+  saving: boolean;
+  onSave: (data: PopMaterialForm) => void;
   onCancel: () => void;
 }) {
   const { t } = useLanguage();
-  const [form, setForm] = useState({
+  const num = (v: number | null | undefined, blank = "") =>
+    v === null || v === undefined ? blank : String(v);
+  const [form, setForm] = useState<PopMaterialForm>({
     workflow: material?.workflow ?? defaultWorkflow,
+    market: material ? popRowMarket(material) : defaultMarket,
     category: material?.category ?? "primary",
     name: material?.name ?? "",
     unit: material?.unit ?? "bag",
-    coverage_rate: material?.coverage_rate ?? 1,
+    coverage_rate: num(material?.coverage_rate, "1"),
     coverage_unit: material?.coverage_unit ?? "m²",
     quantity_basis: (material?.quantity_basis ?? "area") as PopQuantityBasis,
-    per_worker_rate: material?.per_worker_rate ?? 0,
-    split_unit_price: material?.split_unit_price ?? 0,
-    per_day_rate: material?.per_day_rate ?? 0,
-    package_size: material?.package_size ?? 1,
+    per_worker_rate: num(material?.per_worker_rate),
+    split_unit_price: num(material?.split_unit_price),
+    per_day_rate: num(material?.per_day_rate),
+    package_size: num(material?.package_size, "1"),
     package_unit: material?.package_unit ?? "unit",
-    unit_price: material?.unit_price ?? 0,
-    labour_rate_per_sqm: material?.labour_rate_per_sqm ?? 0,
+    unit_price: num(material?.unit_price),
+    labour_rate_per_sqm: num(material?.labour_rate_per_sqm, "0"),
     is_optional: material?.is_optional ?? false,
     is_active: material?.is_active ?? true,
-    sort_order: material?.sort_order ?? 0,
+    sort_order: num(material?.sort_order, "0"),
   });
+  const currency = getPopCurrency(form);
 
   return (
     <AdminCard className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground dark:text-muted-foreground">
-          {material ? "Edit Material" : "New Material"}
+          {material ? "Edit Material" : "New Material"} · {form.market}
         </h2>
         <AdminIconButton
           variant="ghost"
@@ -514,22 +776,51 @@ function MaterialEditor({
             hint="One tower, one mixer. Price below is the day rate."
           >
             <AdminInput
-              type="number"
-              step="0.1"
-              value={form.per_day_rate ?? 0}
+              type="text"
+              inputMode="decimal"
+              value={form.per_day_rate}
               onChange={(e) =>
-                setForm({ ...form, per_day_rate: Number(e.target.value) })
+                setForm({ ...form, per_day_rate: e.target.value })
               }
             />
           </AdminField>
+        ) : form.quantity_basis === "per_worker" ? (
+          <>
+            <AdminField
+              label="Units per worker"
+              hint="Boards or sheets each worker needs, e.g. 0.5"
+            >
+              <AdminInput
+                type="text"
+                inputMode="decimal"
+                value={form.per_worker_rate}
+                onChange={(e) =>
+                  setForm({ ...form, per_worker_rate: e.target.value })
+                }
+              />
+            </AdminField>
+            <AdminField
+              label={`Half-unit price (${currency})`}
+              hint="Price of a cut half when the count is not whole. Blank charges whole units."
+            >
+              <AdminInput
+                type="text"
+            inputMode="decimal"
+                value={form.split_unit_price}
+                onChange={(e) =>
+                  setForm({ ...form, split_unit_price: e.target.value })
+                }
+              />
+            </AdminField>
+          </>
         ) : (
           <AdminField label="Coverage Rate">
             <AdminInput
-              type="number"
-              step="0.1"
+              type="text"
+              inputMode="decimal"
               value={form.coverage_rate}
               onChange={(e) =>
-                setForm({ ...form, coverage_rate: Number(e.target.value) })
+                setForm({ ...form, coverage_rate: e.target.value })
               }
             />
           </AdminField>
@@ -544,11 +835,12 @@ function MaterialEditor({
         </AdminField>
         <AdminField label="Package Size">
           <AdminInput
-            type="number"
+            type="text"
+            inputMode="decimal"
             step="0.1"
             value={form.package_size}
             onChange={(e) =>
-              setForm({ ...form, package_size: Number(e.target.value) })
+              setForm({ ...form, package_size: e.target.value })
             }
           />
         </AdminField>
@@ -561,21 +853,25 @@ function MaterialEditor({
             onChange={(e) => setForm({ ...form, package_unit: e.target.value })}
           />
         </AdminField>
-        <AdminField label={`Unit Price (${getPopCurrency(form)})`}>
+        <AdminField
+          label={`${form.quantity_basis === "per_day" ? "Day rate" : "Unit Price"} (${currency})`}
+        >
           <AdminInput
-            type="number"
+            type="text"
+            inputMode="decimal"
             value={form.unit_price}
             onChange={(e) =>
-              setForm({ ...form, unit_price: Number(e.target.value) })
+              setForm({ ...form, unit_price: e.target.value })
             }
           />
         </AdminField>
-        <AdminField label={`Labour Rate/m² (${getPopCurrency(form)})`}>
+        <AdminField label={`Labour Rate/m² (${currency})`}>
           <AdminInput
-            type="number"
+            type="text"
+            inputMode="decimal"
             value={form.labour_rate_per_sqm}
             onChange={(e) =>
-              setForm({ ...form, labour_rate_per_sqm: Number(e.target.value) })
+              setForm({ ...form, labour_rate_per_sqm: e.target.value })
             }
           />
         </AdminField>
@@ -584,10 +880,11 @@ function MaterialEditor({
       <div className="grid gap-4 sm:grid-cols-3">
         <AdminField label="Sort Order">
           <AdminInput
-            type="number"
+            type="text"
+            inputMode="decimal"
             value={form.sort_order}
             onChange={(e) =>
-              setForm({ ...form, sort_order: Number(e.target.value) })
+              setForm({ ...form, sort_order: e.target.value })
             }
           />
         </AdminField>
@@ -615,8 +912,12 @@ function MaterialEditor({
 
       <div className="flex justify-end gap-3">
         <AdminButton onClick={onCancel}>{t("Cancel")}</AdminButton>
-        <AdminButton onClick={() => onSave(form)} disabled={!form.name.trim()}>
-          <Check aria-hidden="true" className="h-4 w-4" /> {t("Save")}
+        <AdminButton
+          onClick={() => onSave(form)}
+          disabled={!form.name.trim() || saving}
+        >
+          <Check aria-hidden="true" className="h-4 w-4" />{" "}
+          {saving ? t("Saving…") : t("Save")}
         </AdminButton>
       </div>
     </AdminCard>

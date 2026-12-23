@@ -66,6 +66,8 @@ export function AdminButton({
   className,
   title,
   "aria-label": ariaLabel,
+  "aria-pressed": ariaPressed,
+  "aria-expanded": ariaExpanded,
   icon: Icon,
   loading,
 }: {
@@ -78,6 +80,10 @@ export function AdminButton({
   className?: string;
   title?: string;
   "aria-label"?: string;
+  /** For toggle-style buttons (tabs, filters): which one is selected. */
+  "aria-pressed"?: boolean;
+  /** For buttons that open a panel in place. */
+  "aria-expanded"?: boolean;
   icon?: ElementType<{
     className?: string;
     "aria-hidden"?: boolean | "true" | "false";
@@ -106,6 +112,8 @@ export function AdminButton({
       disabled={disabled || loading}
       title={title}
       aria-label={ariaLabel}
+      aria-pressed={ariaPressed}
+      aria-expanded={ariaExpanded}
       className={classNames(
         base,
         variants[variant] || variants.primary,
