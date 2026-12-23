@@ -51,60 +51,68 @@ export default function MarketplaceLocationPage() {
     city: null,
   });
 
+  const [loadError, setLoadError] = useState(false);
+  const [moreError, setMoreError] = useState(false);
+  const [prosTotal, setProsTotal] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     if (!locationSlug) return;
+    // A slower answer for the location just left must not fill this one.
+    let alive = true;
     setLoading(true);
+    setNotFound(false);
+    setLoadError(false);
+    setMoreError(false);
+    setLocation(null);
+    setListings([]);
+    setListingsTotal(0);
+    setPros([]);
+    setProsTotal(0);
     (async () => {
-      const locations = await fetchLocations();
-      const loc = locations.find((l) => l.slug === locationSlug);
-      if (!loc) {
-        // Try matching by city name lowercased
-        const byCity = locations.find(
-          (l) =>
-            l.city.toLowerCase().replace(/[^a-z0-9]+/g, "-") === locationSlug,
-        );
-        if (!byCity) {
+      try {
+        const locations = await fetchLocations();
+        if (!alive) return;
+        const dbLoc =
+          locations.find((l) => l.slug === locationSlug) ||
+          locations.find(
+            (l) =>
+              l.city.toLowerCase().replace(/[^a-z0-9]+/g, "-") === locationSlug,
+          );
+        if (!dbLoc) {
           setNotFound(true);
-          setLoading(false);
           return;
         }
-        setLocation(byCity);
-      } else {
-        setLocation(loc);
-      }
+        setLocation(dbLoc);
 
-      const dbLoc =
-        loc ||
-        locations.find(
-          (l) =>
-            l.city.toLowerCase().replace(/[^a-z0-9]+/g, "-") === locationSlug,
+        // The city is part of the query, and the page knows how many there are.
+        listingScope.current = { state: dbLoc.state, city: dbLoc.city || null };
+        const [{ listings: listingData, total }, proResult] = await Promise.all(
+          [
+            fetchListings({
+              location_state: dbLoc.state,
+              location_city: dbLoc.city || undefined,
+              limit: 12,
+            }),
+            searchProfessionals({ state: dbLoc.state, pageSize: 20 }),
+          ],
         );
-      if (!dbLoc) return;
-
-      // Fetch listings in this location.
-      //
-      // The city used to be filtered in the browser after taking the first 30
-      // rows for the whole state, so a city whose listings sat past row 30
-      // showed "no listings" while they existed. The city is part of the query
-      // now, and the page knows how many there are.
-      listingScope.current = { state: dbLoc.state, city: dbLoc.city || null };
-      const { listings: listingData, total } = await fetchListings({
-        location_state: dbLoc.state,
-        location_city: dbLoc.city || undefined,
-        limit: 12,
-      });
-      setListings(listingData);
-      setListingsTotal(total);
-
-      // Fetch professionals in this location
-      const proResult = await searchProfessionals({
-        state: dbLoc.state,
-        pageSize: 20,
-      });
-      setPros(proResult.profiles);
-      setLoading(false);
+        if (!alive) return;
+        setListings(listingData);
+        setListingsTotal(total);
+        setPros(proResult.profiles);
+        setProsTotal(proResult.total ?? proResult.profiles.length);
+      } catch {
+        // Without this the spinner turned forever on a failed read.
+        if (alive) setLoadError(true);
+      } finally {
+        if (alive) setLoading(false);
+      }
     })();
-  }, [locationSlug]);
+    return () => {
+      alive = false;
+    };
+  }, [locationSlug, attempt]);
 
   const locationLabel = location
     ? [location.city, location.state].filter(Boolean).join(", ")
@@ -165,7 +173,11 @@ export default function MarketplaceLocationPage() {
         ]}
         eyebrow={t("Marketplace")}
         title={location ? `${locationLabel}` : "Loading..."}
-        subtitle={`Find construction professionals and job listings in ${locationLabel}.`}
+        subtitle={
+          location
+            ? `Find construction professionals and job listings in ${locationLabel}.`
+            : undefined
+        }
       >
         <div className="mt-4">
           <LocationPicker compact />
@@ -173,8 +185,25 @@ export default function MarketplaceLocationPage() {
       </PageHeader>
       {/* Content */}
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
+        {loadError ? (
+          <div className="rounded-xl border border-border/60 bg-card p-8 text-center dark:border-white/5 dark:bg-card">
+            <p role="alert" className="text-sm text-foreground">
+              {t("We could not load this location.")}
+            </p>
+            <button
+              type="button"
+              onClick={() => setAttempt((n) => n + 1)}
+              className="mt-4 inline-flex h-9 items-center rounded-lg border border-border px-4 text-sm font-semibold"
+            >
+              {t("Try again")}
+            </button>
+          </div>
+        ) : loading ? (
+          <div
+            role="status"
+            aria-label={t("Loading…")}
+            className="flex items-center justify-center py-20"
+          >
             <Loader2
               aria-hidden="true"
               className="h-6 w-6 animate-spin text-brand-purple"
@@ -188,7 +217,7 @@ export default function MarketplaceLocationPage() {
                 Job Listings in {locationLabel}
                 {listings.length > 0 && (
                   <span className="ml-2 text-sm font-normal text-muted-foreground">
-                    ({listings.length})
+                    ({Math.max(listingsTotal, listings.length)})
                   </span>
                 )}
               </h2>
@@ -241,6 +270,7 @@ export default function MarketplaceLocationPage() {
                     disabled={listingsLoadingMore}
                     onClick={async () => {
                       setListingsLoadingMore(true);
+                      setMoreError(false);
                       try {
                         const { listings: more } = await fetchListings({
                           location_state: listingScope.current.state,
@@ -251,6 +281,7 @@ export default function MarketplaceLocationPage() {
                         setListings((current) => [...current, ...more]);
                       } catch {
                         // Leave the button in place: pressing it again retries.
+                        setMoreError(true);
                       } finally {
                         setListingsLoadingMore(false);
                       }
@@ -261,6 +292,13 @@ export default function MarketplaceLocationPage() {
                       ? t("Loading…")
                       : `${t("Show more")} (${listingsTotal - listings.length})`}
                   </button>
+                  {moreError ? (
+                    <p role="alert" className="mt-2 text-xs text-destructive">
+                      {t(
+                        "Could not load more listings. Press Show more to try again.",
+                      )}
+                    </p>
+                  ) : null}
                 </div>
               )}
             </section>
@@ -268,10 +306,10 @@ export default function MarketplaceLocationPage() {
             {/* Professionals */}
             <section>
               <h2 className="mb-4 text-lg font-bold text-foreground dark:text-primary-foreground">
-                Professionals in {locationLabel}
+                Professionals in {location?.state || locationLabel}
                 {pros.length > 0 && (
                   <span className="ml-2 text-sm font-normal text-muted-foreground">
-                    ({pros.length})
+                    ({Math.max(prosTotal, pros.length)})
                   </span>
                 )}
               </h2>
