@@ -84,7 +84,7 @@ const types: StudioTemplate["document_type"][] = [
 
 export default function DocumentStudio() {
   const { t } = useLanguage();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const subscription = useSubscription();
   const [searchParams] = useSearchParams();
   const [templates, setTemplates] = useState<StudioTemplate[]>([]);
@@ -166,8 +166,9 @@ export default function DocumentStudio() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const canSave =
-    subscription.isActive &&
-    ["pro", "premium", "enterprise"].includes(subscription.plan);
+    isAdmin ||
+    (subscription.isActive &&
+      ["pro", "premium", "enterprise"].includes(subscription.plan));
   const [uploadingLogo, setUploadingLogo] = useState(false);
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -449,7 +450,7 @@ export default function DocumentStudio() {
     }
   };
   const download = async () => {
-    if (!canExportDocuments({ isPaid: subscription.isActive, isAdmin: false })) {
+    if (!canExportDocuments({ isPaid: subscription.isActive, isAdmin })) {
       setSubGateOpen(true);
       return;
     }
@@ -600,7 +601,7 @@ export default function DocumentStudio() {
                         size="sm"
                         aria-label={`Download ${document.file_name}`}
                         onClick={() => {
-                          if (!canExportDocuments({ isPaid: subscription.isActive, isAdmin: false })) {
+                          if (!canExportDocuments({ isPaid: subscription.isActive, isAdmin })) {
                             setSubGateOpen(true);
                             return;
                           }
@@ -1384,6 +1385,13 @@ export default function DocumentStudio() {
             </div>
           </DialogContent>
         </Dialog>
+
+        <DocumentSubscriptionGate
+          open={subGateOpen}
+          onOpenChange={setSubGateOpen}
+          featureName="Document Studio PDF Export"
+          documentTitle={name}
+        />
       </Container>
     </>
   );

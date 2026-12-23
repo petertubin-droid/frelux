@@ -166,7 +166,11 @@ export default function Dashboard() {
             if (res.status === "Confirmed" || res.activated) {
               await refreshProfile();
               if (user?.id) {
-                fetchUserCryptoInvoices(user.id).then(setCryptoInvoices);
+                fetchUserCryptoInvoices(user.id)
+                  .then((rows) => {
+                    if (active) setCryptoInvoices(rows);
+                  })
+                  .catch(() => {});
               }
               toast({
                 title: "Crypto payment confirmed!",

@@ -192,8 +192,11 @@ export default function MyProjects() {
       if (collRes.data && collRes.data.length > 0) {
         await Promise.all(
           collRes.data.map(async (c) => {
-            const { data } = await fetchCollectionColors(c.id);
-            collColors[c.id] = data;
+            const { data } = await fetchCollectionColors(c.id).catch(() => ({
+              data: [] as DbPaintColor[],
+              error: null,
+            }));
+            collColors[c.id] = data || [];
           }),
         );
       }
