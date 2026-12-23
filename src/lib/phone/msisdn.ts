@@ -41,6 +41,17 @@ export const DIAL_CODES: Record<string, string> = {
   TR: "90",
   AU: "61",
   NZ: "64",
+  AT: "43",
+  BE: "32",
+  DK: "45",
+  FI: "358",
+  IE: "353",
+  MY: "60",
+  NO: "47",
+  PH: "63",
+  PK: "92",
+  PT: "351",
+  TH: "66",
 };
 
 /**

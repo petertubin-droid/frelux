@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Store,
@@ -65,13 +65,17 @@ export default function SellerDashboard() {
   const { t, language } = useLanguage();
   // The profile has no country of its own: a local number is read against the
   // seller's market, the same one their listings default to.
-  const { marketCode } = useMarket();
+  const { marketCode, isLoading: marketLoading } = useMarket();
   const dateLocale = language === "en" ? undefined : language;
+  // A signed-in workspace, not a page for search: it is noindex, so the title
+  // and description can follow the visitor's language without changing what
+  // any search engine has indexed.
   useSeo({
-    title: "Seller Dashboard | FRELUX Marketplace",
-    description:
-      "Manage your seller profile, products, and sales on FRELUX Marketplace.",
+    title: t("Seller Dashboard | FRELUX Marketplace"),
+    // prettier-ignore
+    description: t("Manage your seller profile, products, and sales on FRELUX Marketplace."),
     canonicalPath: "/marketplace/seller-dashboard",
+    noIndex: true,
   });
 
   const navigate = useNavigate();
@@ -282,6 +286,41 @@ export default function SellerDashboard() {
   useEffect(() => {
     runProfileLoad();
   }, [runProfileLoad]);
+
+  // Profiles saved before phone numbers were normalised hold the number as it
+  // was typed ("0803 123 4567"). Buyers call and WhatsApp it, so once the
+  // seller's market is known it is rewritten once in international form, the
+  // same form a save produces. A number that cannot be read is left alone, and
+  // a failed write changes nothing: it is tried again on the next visit.
+  const phoneUpgradeTried = useRef<string | null>(null);
+  const editingRef = useRef(editing);
+  editingRef.current = editing;
+  useEffect(() => {
+    const stored = profile?.business_phone?.trim();
+    if (!profile?.id || !stored || marketLoading) return;
+    const e164 = toE164(stored, marketCode);
+    if (!e164) return;
+    const normalised = `+${e164}`;
+    if (normalised === profile.business_phone) return;
+    const key = `${profile.id}:${stored}`;
+    if (phoneUpgradeTried.current === key) return;
+    phoneUpgradeTried.current = key;
+    void Promise.resolve(
+      supabase
+        .from("marketplace_seller_profiles")
+        .update({ business_phone: normalised })
+        .eq("id", profile.id),
+    )
+      .then(({ error }) => {
+        if (error) return;
+        setProfile((p) =>
+          p && p.id === profile.id ? { ...p, business_phone: normalised } : p,
+        );
+        // Never overwrite what the seller is typing in the open editor.
+        if (!editingRef.current) setBusinessPhone(normalised);
+      })
+      .catch(() => undefined);
+  }, [profile, marketCode, marketLoading]);
 
   async function handleSaveProfile() {
     setSaveError("");

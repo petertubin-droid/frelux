@@ -91,7 +91,8 @@ vi.mock("@/lib/supabase", () => {
   };
 });
 
-vi.mock("@/lib/seo", () => ({ useSeo: () => undefined }));
+const useSeo = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/seo", () => ({ useSeo: (m: unknown) => useSeo(m) }));
 vi.mock("@/components/marketplace/InquiryThread", () => ({
   default: () => <div>thread</div>,
 }));
@@ -101,7 +102,7 @@ const PROFILE = {
   user_id: "seller-1",
   seller_type: "business",
   business_name: "Eze Building Materials",
-  business_phone: "+234 803 123 4567",
+  business_phone: "+2348031234567",
   business_address: "12 Ogba Road, Ikeja",
   default_delivery_available: true,
   default_pickup_available: true,
@@ -141,6 +142,7 @@ beforeEach(() => {
   db.active = 1;
   db.countError = null;
   db.writes = [];
+  useSeo.mockReset();
   fetchMyProducts.mockReset();
   fetchInquiriesForSeller.mockReset();
   updateInquiryStatus.mockReset();
@@ -366,5 +368,68 @@ describe("Seller dashboard follow-up (S16b)", () => {
     } finally {
       localStorage.removeItem("frelux_lang");
     }
+  });
+  describe("S16c: phones saved before normalisation, page title", () => {
+    it("rewrites a number saved as typed ('0803 123 4567') once, in international form, and shows it", async () => {
+      db.profile = { ...PROFILE, business_phone: "0803 123 4567" };
+      await renderPage();
+      await waitFor(() => expect(db.writes).toHaveLength(1));
+      expect(db.writes[0]).toEqual({ op: "update", payload: { business_phone: "+2348031234567" } });
+      expect(await screen.findByText("+2348031234567")).toBeInTheDocument();
+      expect(screen.queryByText("0803 123 4567")).not.toBeInTheDocument();
+      // It is written once, not on every render.
+      await new Promise((r) => setTimeout(r, 30));
+      expect(db.writes).toHaveLength(1);
+    });
+
+    it("a stored number already in international form is not written again", async () => {
+      await renderPage();
+      expect(await screen.findByText("+2348031234567")).toBeInTheDocument();
+      await new Promise((r) => setTimeout(r, 30));
+      expect(db.writes).toHaveLength(0);
+    });
+
+    it("a stored number that cannot be read is left exactly as the seller saved it", async () => {
+      db.profile = { ...PROFILE, business_phone: "12345" };
+      await renderPage();
+      expect(await screen.findByText("12345")).toBeInTheDocument();
+      await new Promise((r) => setTimeout(r, 30));
+      expect(db.writes).toHaveLength(0);
+    });
+
+    it("a refused rewrite shows no error and keeps the saved number", async () => {
+      db.profile = { ...PROFILE, business_phone: "0803 123 4567" };
+      db.writeError = new Error("rls");
+      await renderPage();
+      await waitFor(() => expect(db.writes).toHaveLength(1));
+      expect(await screen.findByText("0803 123 4567")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("the page title follows the visitor's language and the page is noindex", async () => {
+      localStorage.setItem("frelux_lang", "fr");
+      try {
+        const { LanguageProvider } = await import("@/lib/i18n");
+        const { default: Page } = await import("@/pages/marketplace/SellerDashboard");
+        render(
+          <LanguageProvider>
+            <MemoryRouter>
+              <Page />
+            </MemoryRouter>
+          </LanguageProvider>,
+        );
+        await screen.findByText("Nouvelles demandes");
+        const meta = useSeo.mock.calls[useSeo.mock.calls.length - 1][0];
+        expect(meta).toMatchObject({
+          title: "Tableau de bord du vendeur | FRELUX Marketplace",
+          description:
+            "Gérez votre profil de vendeur, vos produits et vos ventes sur FRELUX Marketplace.",
+          canonicalPath: "/marketplace/seller-dashboard",
+          noIndex: true,
+        });
+      } finally {
+        localStorage.removeItem("frelux_lang");
+      }
+    });
   });
 });
