@@ -12,6 +12,17 @@ import { isNotificationCategory, type NotificationInput } from "./centre";
 
 export const NOTIFICATION_EVENT = "frelux:notification";
 
+/**
+ * Posted by the centre when the visitor reads or dismisses lines that came
+ * from the server inbox; `ids` are `user_notifications` row ids.
+ */
+export const NOTIFICATION_SYNC_EVENT = "frelux:notification-sync";
+
+export interface NotificationSyncDetail {
+  type: "read" | "dismiss";
+  ids: string[];
+}
+
 /** Post one notification. Never throws: telling someone is not worth a crash. */
 export function emitNotification(input: NotificationInput): void {
   if (typeof window === "undefined") return;
@@ -41,5 +52,9 @@ export function notificationFromEvent(event: Event): NotificationInput | null {
     body: text(source.body),
     href: text(source.href),
     createdAt: text(source.createdAt),
+    sourceIds: Array.isArray(source.sourceIds)
+      ? source.sourceIds.filter((id): id is string => typeof id === "string")
+      : undefined,
+    owner: text(source.owner),
   };
 }

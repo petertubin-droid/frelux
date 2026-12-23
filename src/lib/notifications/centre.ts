@@ -58,6 +58,18 @@ export interface AppNotification {
   createdAt: string;
   /** ISO 8601 when read. Absent or null means unread. */
   readAt?: string | null;
+  /**
+   * The server inbox rows (`user_notifications.id`) this line stands for. Two
+   * messages in one conversation are one line here but two rows there, so
+   * reading the line has to read both rows, or one comes back next visit.
+   */
+  sourceIds?: string[];
+  /**
+   * The signed-in account this was recorded for, or absent for a visitor who
+   * was not signed in. The list lives in the browser, so without this the next
+   * person to sign in on the same machine would see the last one's messages.
+   */
+  owner?: string;
 }
 
 export interface NotificationPrefs {
@@ -70,6 +82,12 @@ export interface NotificationCentre {
   version: number;
   items: AppNotification[];
   prefs: NotificationPrefs;
+  /**
+   * Ids the visitor dismissed or cleared, with when. A release notice is
+   * delivered again on every visit and a server row can outlive a failed
+   * delete, so without this a cleared notice came straight back.
+   */
+  dismissed: Record<string, string>;
 }
 
 export interface NotificationInput {
@@ -80,7 +98,12 @@ export interface NotificationInput {
   body?: string;
   href?: string;
   createdAt?: string;
+  sourceIds?: string[];
+  owner?: string | null;
 }
+
+/** How many dismissals are remembered. Older ones are also aged out. */
+export const DISMISSED_LIMIT = 500;
 
 export const isNotificationCategory = (
   value: unknown,
@@ -106,7 +129,65 @@ export function emptyCentre(): NotificationCentre {
     version: NOTIFICATION_STORAGE_VERSION,
     items: [],
     prefs: defaultPrefs(),
+    dismissed: {},
   };
+}
+
+function cleanIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "string") continue;
+    const id = entry.trim();
+    if (id && id.length <= 200 && !out.includes(id)) out.push(id);
+  }
+  return out.slice(0, 50);
+}
+
+const union = (a: readonly string[] = [], b: readonly string[] = []) => {
+  const out = [...a];
+  for (const id of b) if (!out.includes(id)) out.push(id);
+  return out;
+};
+
+/** The ids a dismissal is remembered under: the line and every server row. */
+function tombstoneIds(item: AppNotification): string[] {
+  return [item.id, ...(item.sourceIds ?? []).map((id) => `srv:${id}`)];
+}
+
+function isDismissed(
+  centre: NotificationCentre,
+  item: AppNotification,
+): boolean {
+  const dismissed = centre.dismissed ?? {};
+  return tombstoneIds(item).some((id) => id in dismissed);
+}
+
+function remember(
+  dismissed: Record<string, string>,
+  items: readonly AppNotification[],
+  now: Date,
+): Record<string, string> {
+  const at = now.toISOString();
+  const next = { ...dismissed };
+  for (const item of items) for (const id of tombstoneIds(item)) next[id] = at;
+  return pruneDismissed(next, now);
+}
+
+/** Old dismissals go, and only the newest few hundred are kept. */
+export function pruneDismissed(
+  dismissed: Record<string, string>,
+  now: Date = new Date(),
+): Record<string, string> {
+  const cutoff = now.getTime() - NOTIFICATION_MAX_AGE_MS;
+  const entries = Object.entries(dismissed)
+    .filter(([, at]) => {
+      const time = new Date(at).getTime();
+      return Number.isFinite(time) && time >= cutoff;
+    })
+    .sort((a, b) => new Date(b[1]).getTime() - new Date(a[1]).getTime())
+    .slice(0, DISMISSED_LIMIT);
+  return Object.fromEntries(entries);
 }
 
 const iso = (value: Date | string | number): string | null => {
@@ -157,6 +238,11 @@ function normaliseItem(
       ? input.body.trim()
       : undefined;
   const href = safeHref(input.href);
+  const sourceIds = cleanIds(input.sourceIds);
+  const owner =
+    typeof input.owner === "string" && input.owner.trim()
+      ? input.owner.trim()
+      : undefined;
   return {
     id,
     key,
@@ -166,6 +252,8 @@ function normaliseItem(
     ...(href ? { href } : {}),
     createdAt,
     readAt: null,
+    ...(sourceIds.length ? { sourceIds } : {}),
+    ...(owner ? { owner } : {}),
   };
 }
 
@@ -191,6 +279,13 @@ export function pruneCentre(
  * grow. Once it has been read, the next one is a new notification, because the
  * visitor has already dealt with the first.
  */
+/**
+ * The same notice delivered a second time is not a new notice. Server rows are
+ * sent on every sign-in until the server hears they were read, and a release
+ * notice is sent on every visit, so a delivery that matches something already
+ * in the list (by id or by server row) settles into it instead of stacking,
+ * and one the visitor already read or dismissed stays read or dismissed.
+ */
 export function addNotification(
   centre: NotificationCentre,
   input: NotificationInput,
@@ -198,18 +293,145 @@ export function addNotification(
 ): NotificationCentre {
   const item = normaliseItem(input, centre.items.length, now);
   if (!item) return centre;
+  if (isDismissed(centre, item)) return centre;
+
+  const sources = item.sourceIds ?? [];
+  const same = centre.items.findIndex(
+    (entry) =>
+      entry.id === item.id ||
+      (sources.length > 0 &&
+        (entry.sourceIds ?? []).some((id) => sources.includes(id))),
+  );
+  if (same >= 0) {
+    const entry = centre.items[same];
+    // Already dealt with: a redelivery does not make it unread again.
+    if (entry.readAt) return centre;
+    return replaceAt(centre, same, item, now);
+  }
+
   const existing = centre.items.findIndex(
     (entry) => entry.key === item.key && !entry.readAt,
   );
-  const items =
-    existing >= 0
-      ? centre.items.map((entry, index) =>
-          index === existing
-            ? { ...item, id: entry.id, createdAt: item.createdAt }
-            : entry,
-        )
-      : [item, ...centre.items];
+  if (existing >= 0) {
+    const entry = centre.items[existing];
+    // The server's copy names the sender and is the one that can be marked
+    // read across devices; the page's own quicker guess adds nothing to it.
+    if ((entry.sourceIds ?? []).length > 0 && sources.length === 0) {
+      return centre;
+    }
+    return replaceAt(centre, existing, item, now);
+  }
+  return { ...centre, items: pruneCentre([item, ...centre.items], now) };
+}
+
+function replaceAt(
+  centre: NotificationCentre,
+  index: number,
+  item: AppNotification,
+  now: Date,
+): NotificationCentre {
+  const items = centre.items.map((entry, at) => {
+    if (at !== index) return entry;
+    const sourceIds = union(entry.sourceIds, item.sourceIds);
+    const owner = item.owner ?? entry.owner;
+    const createdAt =
+      new Date(item.createdAt).getTime() >= new Date(entry.createdAt).getTime()
+        ? item.createdAt
+        : entry.createdAt;
+    const next: AppNotification = { ...item, id: entry.id, createdAt };
+    if (sourceIds.length) next.sourceIds = sourceIds;
+    else delete next.sourceIds;
+    if (owner) next.owner = owner;
+    else delete next.owner;
+    return next;
+  });
   return { ...centre, items: pruneCentre(items, now) };
+}
+
+/** Everything recorded for another account goes; visitor history stays. */
+export function keepOwner(
+  centre: NotificationCentre,
+  owner: string | null,
+): NotificationCentre {
+  const items = centre.items.filter(
+    (item) => !item.owner || item.owner === owner,
+  );
+  return items.length === centre.items.length ? centre : { ...centre, items };
+}
+
+/**
+ * Bring the list in line with what the server says about its rows: read on
+ * another device, or deleted there. A line that stands for several rows only
+ * changes once all of them have; until then it stands for the rest.
+ */
+export function applyServerState(
+  centre: NotificationCentre,
+  state: { read?: readonly string[]; gone?: readonly string[] },
+  now: Date = new Date(),
+): NotificationCentre {
+  const read = new Set(state.read ?? []);
+  const gone = new Set(state.gone ?? []);
+  if (read.size === 0 && gone.size === 0) return centre;
+  const at = now.toISOString();
+  let changed = false;
+  const items: AppNotification[] = [];
+  for (const item of centre.items) {
+    const sources = item.sourceIds ?? [];
+    if (sources.length === 0) {
+      items.push(item);
+      continue;
+    }
+    if (sources.every((id) => gone.has(id))) {
+      changed = true;
+      continue;
+    }
+    const settled = sources.filter((id) => gone.has(id) || read.has(id));
+    if (!item.readAt && settled.length === sources.length) {
+      changed = true;
+      items.push({ ...item, readAt: at });
+      continue;
+    }
+    if (!item.readAt && settled.length > 0) {
+      // Some rows were read elsewhere: the line now stands for the rest.
+      changed = true;
+      items.push({
+        ...item,
+        sourceIds: sources.filter((id) => !settled.includes(id)),
+      });
+      continue;
+    }
+    items.push(item);
+  }
+  return changed ? { ...centre, items } : centre;
+}
+
+/** The server rows behind the given lines, for telling the server. */
+export function sourceIdsOf(
+  centre: NotificationCentre,
+  ids: Iterable<string>,
+): string[] {
+  const wanted = new Set(ids);
+  let out: string[] = [];
+  for (const item of centre.items) {
+    if (wanted.has(item.id)) out = union(out, item.sourceIds);
+  }
+  return out;
+}
+
+/** Unread lines that open this page: the visitor is now looking at them. */
+export function unreadIdsForHref(
+  centre: NotificationCentre,
+  href: string,
+): string[] {
+  const path = href.replace(/\/+$/, "") || "/";
+  return visibleItems(centre)
+    .filter(
+      (item) =>
+        !item.readAt &&
+        item.href !== undefined &&
+        (item.href.replace(/\/+$/, "") || "/") === path,
+    )
+    .map((item) => item.id);
 }
 
 export function markRead(
@@ -248,9 +470,15 @@ export function markAllRead(
 export function dismissNotification(
   centre: NotificationCentre,
   id: string,
+  now: Date = new Date(),
 ): NotificationCentre {
-  const items = centre.items.filter((item) => item.id !== id);
-  return items.length === centre.items.length ? centre : { ...centre, items };
+  const gone = centre.items.filter((item) => item.id === id);
+  if (gone.length === 0) return centre;
+  return {
+    ...centre,
+    items: centre.items.filter((item) => item.id !== id),
+    dismissed: remember(centre.dismissed ?? {}, gone, now),
+  };
 }
 
 /**
@@ -261,11 +489,19 @@ export function dismissNotification(
  * leaves the hidden ones alone. Clearing them too would delete history the
  * visitor could not see at the moment they pressed the button.
  */
-export function clearAll(centre: NotificationCentre): NotificationCentre {
-  const items = centre.items.filter(
-    (item) => centre.prefs.categories[item.category] === false,
-  );
-  return items.length === centre.items.length ? centre : { ...centre, items };
+export function clearAll(
+  centre: NotificationCentre,
+  now: Date = new Date(),
+): NotificationCentre {
+  const hidden = (item: AppNotification) =>
+    centre.prefs.categories[item.category] === false;
+  const gone = centre.items.filter((item) => !hidden(item));
+  if (gone.length === 0) return centre;
+  return {
+    ...centre,
+    items: centre.items.filter(hidden),
+    dismissed: remember(centre.dismissed ?? {}, gone, now),
+  };
 }
 
 export function setCategoryEnabled(
@@ -349,6 +585,11 @@ function parseItem(raw: unknown): AppNotification | null {
       : undefined;
   const href = safeHref(source.href);
   const readAt = typeof source.readAt === "string" ? iso(source.readAt) : null;
+  const sourceIds = cleanIds(source.sourceIds);
+  const owner =
+    typeof source.owner === "string" && source.owner.trim()
+      ? source.owner.trim()
+      : undefined;
   return {
     id,
     key,
@@ -358,7 +599,20 @@ function parseItem(raw: unknown): AppNotification | null {
     ...(href ? { href } : {}),
     createdAt,
     readAt: readAt ?? null,
+    ...(sourceIds.length ? { sourceIds } : {}),
+    ...(owner ? { owner } : {}),
   };
+}
+
+function parseDismissed(raw: unknown, now: Date): Record<string, string> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: Record<string, string> = {};
+  for (const [id, at] of Object.entries(raw as Record<string, unknown>)) {
+    if (!id || id.length > 200 || typeof at !== "string") continue;
+    const when = iso(at);
+    if (when) out[id] = when;
+  }
+  return pruneDismissed(out, now);
 }
 
 /**
@@ -402,6 +656,7 @@ export function parseCentre(
         : NOTIFICATION_STORAGE_VERSION,
     items: pruneCentre(items, now),
     prefs: parsePrefs(source.prefs),
+    dismissed: parseDismissed(source.dismissed, now),
   };
 }
 
@@ -410,6 +665,7 @@ export function serialiseCentre(centre: NotificationCentre): string {
     version: NOTIFICATION_STORAGE_VERSION,
     items: centre.items,
     prefs: centre.prefs,
+    dismissed: centre.dismissed ?? {},
   });
 }
 

@@ -13,7 +13,7 @@
  * opens and returns to the bell when it closes, each row is a list item with its
  * own dismiss control, and the unread count is announced politely.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BellOff,
@@ -21,6 +21,7 @@ import {
   CheckCheck,
   Info,
   MessagesSquare,
+  Settings2,
   ShoppingBag,
   Trash2,
   UserRound,
@@ -63,6 +64,11 @@ export function NotificationPanel({
     now,
   } = useNotifications();
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  // "Unread" is the list most people want after a while away; "All" is the
+  // history. The choice lasts while the panel is open.
+  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const shown =
+    filter === "unread" ? items.filter((item) => !item.readAt) : items;
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -99,6 +105,30 @@ export function NotificationPanel({
         </button>
       </div>
 
+      <div
+        role="group"
+        aria-label={t("Show")}
+        className="flex items-center gap-1 border-b border-border px-4 py-2 text-xs"
+      >
+        {(["all", "unread"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={filter === value}
+            onClick={() => setFilter(value)}
+            className={classNames(
+              "rounded-full px-3 py-1 font-medium transition",
+              filter === value
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            {value === "all" ? t("All") : t("Unread")}
+            {value === "unread" && unread > 0 ? ` (${unread})` : ""}
+          </button>
+        ))}
+      </div>
+
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2 text-xs">
         <button
           type="button"
@@ -120,7 +150,15 @@ export function NotificationPanel({
         </button>
       </div>
 
-      {items.length === 0 ? (
+      {items.length > 0 && shown.length === 0 ? (
+        <div className="px-4 py-8 text-center">
+          <CheckCheck
+            className="mx-auto h-6 w-6 text-muted-foreground"
+            aria-hidden
+          />
+          <p className="mt-2 text-sm font-medium">{t("Nothing unread")}</p>
+        </div>
+      ) : items.length === 0 ? (
         <div className="px-4 py-8 text-center">
           <BellOff
             className="mx-auto h-6 w-6 text-muted-foreground"
@@ -137,7 +175,7 @@ export function NotificationPanel({
         </div>
       ) : (
         <ul className="max-h-[22rem] divide-y divide-border overflow-y-auto">
-          {items.map((item) => {
+          {shown.map((item) => {
             const Icon = ICONS[item.category] ?? Info;
             const unreadItem = !item.readAt;
             return (
@@ -237,6 +275,14 @@ export function NotificationPanel({
             </label>
           ))}
         </div>
+        <Link
+          to="/settings/preferences#notifications"
+          onClick={onClose}
+          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+        >
+          <Settings2 className="h-3.5 w-3.5" aria-hidden />
+          {t("Notification settings")}
+        </Link>
       </fieldset>
     </div>
   );

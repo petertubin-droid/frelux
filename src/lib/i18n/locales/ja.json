@@ -4259,5 +4259,8 @@
   "{professionals} in {place}": "{place} の{professionals}",
   "{professionals} in {place}, FRELUX Pro Connect": "{place} の{professionals}、FRELUX Pro Connect",
   "{professionals}, FRELUX Pro Connect": "{professionals}、FRELUX Pro Connect",
-  "{rating} rating": "評価 {rating}"
+  "{rating} rating": "評価 {rating}",
+  "Show": "表示",
+  "Nothing unread": "未読はありません",
+  "Notification settings": "通知設定"
 }

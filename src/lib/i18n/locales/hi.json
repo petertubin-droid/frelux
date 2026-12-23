@@ -4259,5 +4259,8 @@
   "{professionals} in {place}": "{place} में {professionals}",
   "{professionals} in {place}, FRELUX Pro Connect": "{place} में {professionals}, FRELUX Pro Connect",
   "{professionals}, FRELUX Pro Connect": "{professionals}, FRELUX Pro Connect",
-  "{rating} rating": "रेटिंग {rating}"
+  "{rating} rating": "रेटिंग {rating}",
+  "Show": "दिखाएँ",
+  "Nothing unread": "कुछ भी अपठित नहीं",
+  "Notification settings": "सूचना सेटिंग्स"
 }

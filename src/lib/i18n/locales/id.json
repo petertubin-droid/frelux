@@ -4259,5 +4259,8 @@
   "{professionals} in {place}": "{professionals} di {place}",
   "{professionals} in {place}, FRELUX Pro Connect": "{professionals} di {place}, FRELUX Pro Connect",
   "{professionals}, FRELUX Pro Connect": "{professionals}, FRELUX Pro Connect",
-  "{rating} rating": "Penilaian {rating}"
+  "{rating} rating": "Penilaian {rating}",
+  "Show": "Tampilkan",
+  "Nothing unread": "Tidak ada yang belum dibaca",
+  "Notification settings": "Pengaturan notifikasi"
 }

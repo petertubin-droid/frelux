@@ -4259,5 +4259,8 @@
   "{professionals} in {place}": "{professionals} في {place}",
   "{professionals} in {place}, FRELUX Pro Connect": "{professionals} في {place}، FRELUX Pro Connect",
   "{professionals}, FRELUX Pro Connect": "{professionals}، FRELUX Pro Connect",
-  "{rating} rating": "التقييم {rating}"
+  "{rating} rating": "التقييم {rating}",
+  "Show": "إظهار",
+  "Nothing unread": "لا شيء غير مقروء",
+  "Notification settings": "إعدادات الإشعارات"
 }

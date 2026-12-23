@@ -37,6 +37,10 @@ vi.mock("@/lib/supabase", () => {
         filters.push([col, value]);
         return q;
       },
+      in: (col: string, values: unknown) => {
+        filters.push([col, values]);
+        return q;
+      },
       is: () => q,
       lte: () => q,
       gt: () => q,
@@ -226,8 +230,8 @@ describe("account notices on the bell", () => {
     const write = db.updates[db.updates.length - 1];
     expect(write?.values).toHaveProperty("read_at");
     expect(write?.filters).toEqual([
-      ["id", "row-77"],
       ["user_id", "me"],
+      ["id", ["row-77"]],
     ]);
   });
 
@@ -239,7 +243,11 @@ describe("account notices on the bell", () => {
     const panel = screen.getByRole("dialog", { name: "Notifications" });
     fireEvent.click(within(panel).getByRole("button", { name: "Clear all" }));
     await settle();
-    expect(db.deletes[db.deletes.length - 1]).toEqual([["user_id", "me"]]);
+    // Exactly the rows the panel showed, and only on my account.
+    expect(db.deletes[db.deletes.length - 1]).toEqual([
+      ["user_id", "me"],
+      ["id", ["n1"]],
+    ]);
   });
 
   it("a signed-out visitor opens no inbox subscription", async () => {

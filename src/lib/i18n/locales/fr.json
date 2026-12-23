@@ -4259,5 +4259,8 @@
   "{professionals} in {place}": "{professionals} à {place}",
   "{professionals} in {place}, FRELUX Pro Connect": "{professionals} à {place}, FRELUX Pro Connect",
   "{professionals}, FRELUX Pro Connect": "{professionals}, FRELUX Pro Connect",
-  "{rating} rating": "Note {rating}"
+  "{rating} rating": "Note {rating}",
+  "Show": "Afficher",
+  "Nothing unread": "Rien de non lu",
+  "Notification settings": "Paramètres des notifications"
 }

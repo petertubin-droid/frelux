@@ -24,6 +24,10 @@ import {
 import {
   NOTIFICATION_STORAGE_KEY,
   addNotification,
+  applyServerState as applyServerStateIn,
+  keepOwner,
+  sourceIdsOf,
+  unreadIdsForHref,
   clearAll as clearAllIn,
   dismissNotification,
   loadCentre,
@@ -41,7 +45,11 @@ import {
   type NotificationPrefs,
   type StorageLike,
 } from "./centre";
-import { NOTIFICATION_EVENT, notificationFromEvent } from "./bus";
+import {
+  NOTIFICATION_EVENT,
+  NOTIFICATION_SYNC_EVENT,
+  notificationFromEvent,
+} from "./bus";
 
 export interface NotificationsValue {
   centre: NotificationCentre;
@@ -55,6 +63,15 @@ export interface NotificationsValue {
   clearAll: () => void;
   setCategory: (category: NotificationCategory, enabled: boolean) => void;
   setAlerts: (enabled: boolean) => void;
+  /**
+   * Who is signed in. Lines recorded for anyone else are removed, and new
+   * lines are recorded for this account. Null is a signed-out visitor.
+   */
+  setOwner: (owner: string | null) => void;
+  /** The server says these rows were read elsewhere, or no longer exist. */
+  applyServerState: (state: { read?: string[]; gone?: string[] }) => void;
+  /** The visitor opened this page: unread lines that point here are read. */
+  markReadForHref: (href: string) => void;
   /** The clock ages are read against: the provider's, so a test can fix it. */
   now: () => Date;
 }
@@ -91,6 +108,11 @@ export function NotificationsProvider({
     loadCentre(store, clock()),
   );
   const written = useRef(false);
+  // The latest list, for the server ids behind a click. Updated on every
+  // change so a handler never reads the list as it was one render ago.
+  const centreRef = useRef(centre);
+  centreRef.current = centre;
+  const ownerRef = useRef<string | null>(null);
 
   useEffect(() => {
     // The first render is the value that came out of storage; writing it back
@@ -114,7 +136,14 @@ export function NotificationsProvider({
 
   const notify = useCallback(
     (input: NotificationInput) => {
-      setCentre((current) => addNotification(current, input, clock()));
+      const owner = input.owner === undefined ? ownerRef.current : input.owner;
+      setCentre((current) =>
+        addNotification(
+          current,
+          { ...input, owner: owner ?? undefined },
+          clock(),
+        ),
+      );
     },
     [clock],
   );
@@ -127,14 +156,20 @@ export function NotificationsProvider({
       if (input) notify(input);
     };
     window.addEventListener(NOTIFICATION_EVENT, onNotification);
-    return () =>
-      window.removeEventListener(NOTIFICATION_EVENT, onNotification);
+    return () => window.removeEventListener(NOTIFICATION_EVENT, onNotification);
   }, [notify]);
+  // Tell the server which of its rows changed. Only lines that came from the
+  // server have rows; the ids are worked out from the list as it is now, so
+  // "Mark all as read" reaches exactly the rows the visitor could see.
   const emitSync = useCallback(
-    (detail: { type: "read"; id: string } | { type: "read_all" } | { type: "dismiss"; id: string } | { type: "clear_all" }) => {
+    (type: "read" | "dismiss", lineIds: Iterable<string>) => {
       if (typeof window === "undefined") return;
+      const ids = sourceIdsOf(centreRef.current, lineIds);
+      if (ids.length === 0) return;
       try {
-        window.dispatchEvent(new CustomEvent("frelux:notification-sync", { detail }));
+        window.dispatchEvent(
+          new CustomEvent(NOTIFICATION_SYNC_EVENT, { detail: { type, ids } }),
+        );
       } catch {
         /* ignore in restricted environments */
       }
@@ -144,26 +179,53 @@ export function NotificationsProvider({
 
   const markRead = useCallback(
     (id: string) => {
+      emitSync("read", [id]);
       setCentre((current) => markReadIn(current, id, clock()));
-      if (id.startsWith("srv:")) emitSync({ type: "read", id });
     },
     [clock, emitSync],
   );
   const markAllRead = useCallback(() => {
+    const pending = visibleItems(centreRef.current)
+      .filter((item) => !item.readAt)
+      .map((item) => item.id);
+    emitSync("read", pending);
     setCentre((current) => markAllReadIn(current, clock()));
-    emitSync({ type: "read_all" });
   }, [clock, emitSync]);
   const dismiss = useCallback(
     (id: string) => {
-      setCentre((current) => dismissNotification(current, id));
-      if (id.startsWith("srv:")) emitSync({ type: "dismiss", id });
+      emitSync("dismiss", [id]);
+      setCentre((current) => dismissNotification(current, id, clock()));
     },
-    [emitSync],
+    [clock, emitSync],
   );
   const clearAll = useCallback(() => {
-    setCentre((current) => clearAllIn(current));
-    emitSync({ type: "clear_all" });
-  }, [emitSync]);
+    emitSync(
+      "dismiss",
+      visibleItems(centreRef.current).map((item) => item.id),
+    );
+    setCentre((current) => clearAllIn(current, clock()));
+  }, [clock, emitSync]);
+  const setOwner = useCallback((owner: string | null) => {
+    ownerRef.current = owner;
+    setCentre((current) => keepOwner(current, owner));
+  }, []);
+  const applyServerState = useCallback(
+    (state: { read?: string[]; gone?: string[] }) => {
+      setCentre((current) => applyServerStateIn(current, state, clock()));
+    },
+    [clock],
+  );
+  const markReadForHref = useCallback(
+    (href: string) => {
+      const ids = unreadIdsForHref(centreRef.current, href);
+      if (ids.length === 0) return;
+      emitSync("read", ids);
+      setCentre((current) =>
+        ids.reduce((next, id) => markReadIn(next, id, clock()), current),
+      );
+    },
+    [clock, emitSync],
+  );
   const setCategory = useCallback(
     (category: NotificationCategory, enabled: boolean) => {
       setCentre((current) => setCategoryEnabled(current, category, enabled));
@@ -187,6 +249,9 @@ export function NotificationsProvider({
       clearAll,
       setCategory,
       setAlerts,
+      setOwner,
+      applyServerState,
+      markReadForHref,
       now: clock,
     }),
     [
@@ -199,6 +264,9 @@ export function NotificationsProvider({
       clearAll,
       setCategory,
       setAlerts,
+      setOwner,
+      applyServerState,
+      markReadForHref,
     ],
   );
 
@@ -222,6 +290,7 @@ export function useNotifications(): NotificationsValue {
   const empty: NotificationCentre = {
     version: 1,
     items: [],
+    dismissed: {},
     prefs: {
       categories: {
         estimate: true,
@@ -239,6 +308,9 @@ export function useNotifications(): NotificationsValue {
     items: [],
     unread: 0,
     prefs: empty.prefs,
+    setOwner: () => {},
+    applyServerState: () => {},
+    markReadForHref: () => {},
     notify: () => {},
     markRead: () => {},
     markAllRead: () => {},

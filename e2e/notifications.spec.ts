@@ -215,7 +215,9 @@ test("a javascript: link edited into storage is never rendered as a link", async
   await bell(page).click();
   const dialog = page.getByRole("dialog", { name: "Notifications" });
   await expect(dialog.getByText("Click me")).toBeVisible();
-  await expect(dialog.locator("a")).toHaveCount(0);
+  // The panel's own settings link is the only link; the hostile one is text.
+  await expect(dialog.getByRole("link", { name: "Click me" })).toHaveCount(0);
+  await expect(dialog.locator('a[href^="javascript"]')).toHaveCount(0);
 });
 
 test("in Arabic the page is right to left, the bell speaks Arabic and the panel still fits", async ({
@@ -278,4 +280,94 @@ test("a save or a reply posted from outside the page's own code reaches the bell
     localStorage.getItem("frelux:notifications"),
   );
   expect(stored).toContain("Fence, Owerri");
+});
+
+test("Unread hides what was read, and the settings link opens Notifications in Settings", async ({
+  page,
+}) => {
+  await seed(
+    page,
+    centre([
+      {
+        id: "a",
+        category: "estimate",
+        title: "Estimate saved",
+        createdAt: now(),
+      },
+      {
+        id: "b",
+        category: "system",
+        title: "Prices updated",
+        createdAt: now(),
+        readAt: now(),
+      },
+    ]),
+  );
+  await page.goto("/");
+  await bell(page).click();
+  const dialog = page.getByRole("dialog", { name: "Notifications" });
+  await dialog.getByRole("button", { name: /^Unread/ }).click();
+  await expect(dialog.getByText("Prices updated")).toBeHidden();
+  await expect(dialog.getByText("Estimate saved")).toBeVisible();
+  await dialog.getByRole("link", { name: "Notification settings" }).click();
+  await expect(page).toHaveURL(/\/settings\/preferences#notifications$/);
+  await expect(
+    page.getByRole("heading", { name: "Notifications", level: 2 }),
+  ).toBeInViewport();
+});
+
+test("a dismissed notice stays dismissed when it is delivered again", async ({
+  page,
+}) => {
+  await seed(
+    page,
+    centre([
+      {
+        id: "release:v9",
+        key: "release:v9",
+        category: "system",
+        title: "Undo in Plan Studio",
+        createdAt: now(),
+      },
+    ]),
+  );
+  await page.goto("/");
+  await bell(page).click();
+  await page
+    .getByRole("button", { name: "Dismiss notification: Undo in Plan Studio" })
+    .click();
+  await page.reload();
+  // The same release notice, delivered on the next visit as it would be.
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new CustomEvent("frelux:notification", {
+        detail: {
+          id: "release:v9",
+          key: "release:v9",
+          category: "system",
+          title: "Undo in Plan Studio",
+        },
+      }),
+    ),
+  );
+  await expect(bell(page)).toHaveAttribute("aria-label", "Notifications");
+  await bell(page).click();
+  await expect(page.getByText("No notifications yet")).toBeVisible();
+});
+
+test("opening the page a notice points to reads it", async ({ page }) => {
+  await seed(
+    page,
+    centre([
+      {
+        id: "a",
+        category: "estimate",
+        title: "Estimate saved",
+        href: "/timber-frame",
+        createdAt: now(),
+      },
+    ]),
+  );
+  await page.goto("/timber-frame");
+  await expect(bell(page)).toHaveAttribute("aria-label", "Notifications");
 });

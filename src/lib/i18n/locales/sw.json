@@ -4259,5 +4259,8 @@
   "{professionals} in {place}": "{professionals} huko {place}",
   "{professionals} in {place}, FRELUX Pro Connect": "{professionals} huko {place}, FRELUX Pro Connect",
   "{professionals}, FRELUX Pro Connect": "{professionals}, FRELUX Pro Connect",
-  "{rating} rating": "Ukadiriaji {rating}"
+  "{rating} rating": "Ukadiriaji {rating}",
+  "Show": "Onyesha",
+  "Nothing unread": "Hakuna ambacho hakijasomwa",
+  "Notification settings": "Mipangilio ya arifa"
 }

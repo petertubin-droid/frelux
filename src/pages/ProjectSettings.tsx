@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
+import NotificationSettings from "@/components/NotificationSettings";
 import {
   Check,
   Globe2,
@@ -108,6 +110,17 @@ export default function ProjectSettings() {
     isLoading,
   } = useGlobalSettings();
   const [draft, setDraft] = useState<SettingsOverrides>(overrides);
+  const location = useLocation();
+  // The bell links here; the router does not scroll to a #section on its own.
+  useEffect(() => {
+    if (location.hash !== "#notifications") return;
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById("notifications")
+        ?.scrollIntoView?.({ block: "start" });
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [location.hash]);
   const [status, setStatus] = useState<{
     tone: "ok" | "error";
     text: string;
@@ -601,6 +614,28 @@ export default function ProjectSettings() {
               </span>
             )}
           </div>
+
+          <section
+            id="notifications"
+            aria-labelledby="notifications-heading"
+            className="scroll-mt-24"
+          >
+            <h2
+              id="notifications-heading"
+              className="mb-3 text-base font-semibold text-foreground"
+            >
+              Notifications
+            </h2>
+            {isGuest ? (
+              <p className={classNames(PANEL, "text-sm text-muted-foreground")}>
+                The bell in the header keeps a list on this device. Sign in to
+                get Pro Connect replies, price updates and account notices on
+                your phone or desktop, even with FRELUX closed.
+              </p>
+            ) : (
+              <NotificationSettings />
+            )}
+          </section>
         </div>
       </Container>
     </div>

@@ -154,7 +154,7 @@ describe("the panel", () => {
     expect(
       within(dialog).getByText("Concrete takeoff saved to your project."),
     ).toBeInTheDocument();
-    expect(within(dialog).getByText(/Unread/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Unread ·/)).toBeInTheDocument();
   });
 
   it("offers an honest empty state rather than a blank box", () => {

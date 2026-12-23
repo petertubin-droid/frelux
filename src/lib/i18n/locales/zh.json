@@ -4259,5 +4259,8 @@
   "{professionals} in {place}": "{place} 的{professionals}",
   "{professionals} in {place}, FRELUX Pro Connect": "{place} 的{professionals},FRELUX Pro Connect",
   "{professionals}, FRELUX Pro Connect": "{professionals},FRELUX Pro Connect",
-  "{rating} rating": "评分 {rating}"
+  "{rating} rating": "评分 {rating}",
+  "Show": "显示",
+  "Nothing unread": "没有未读通知",
+  "Notification settings": "通知设置"
 }
