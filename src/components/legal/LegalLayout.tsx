@@ -12,6 +12,7 @@ import { useLegalPage } from "@/lib/useLegalPage";
 import { useBreadcrumbJsonLd } from "@/lib/seo";
 import { classNames } from "@/lib/utils";
 import Container from "@/components/ui/Container";
+import { formatLegalDate } from "@/components/legal/format-legal-date";
 import { useLanguage } from "@/lib/i18n";
 
 /** Public routes, so the crumb points at the indexed URL, not the slug. */
@@ -68,6 +69,15 @@ export default function LegalLayout({
   }, [loading, published, sections]);
 
   const slugify = (s: string) => s.replace(/\s+/g, "-").toLowerCase();
+  // A published page without a stored date shows none, rather than
+  // claiming it was updated today.
+  const updatedLabel = published
+    ? page!.updated_at
+      ? formatLegalDate(page!.updated_at)
+      : null
+    : updated
+      ? formatLegalDate(updated)
+      : null;
 
   return (
     <>
@@ -103,30 +113,15 @@ export default function LegalLayout({
           <h1 className="mt-4 font-display text-3xl font-bold leading-tight sm:text-4xl">
             {published ? page!.title : title}
           </h1>
-          {(updated || published) && (
+          {updatedLabel && (
             <p className="mt-3 text-sm text-primary-foreground/50">
-              Last updated{" "}
-              {published
-                ? new Date(
-                    page!.updated_at ?? new Date().toISOString(),
-                  ).toLocaleDateString("en-US", {
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  })
-                : new Date(
-                    updated ?? new Date().toISOString(),
-                  ).toLocaleDateString("en-US", {
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  })}
+              Last updated {updatedLabel}
             </p>
           )}
           {intro && !loading && !published && (
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-primary-foreground/60">
+            <div className="mt-4 max-w-2xl text-base leading-relaxed text-primary-foreground/60">
               {intro}
-            </p>
+            </div>
           )}
         </Container>
       </section>
@@ -183,14 +178,6 @@ export default function LegalLayout({
 
             {/* Main Content */}
             <div className="min-w-0">
-              {intro && (
-                <div className="mb-8 rounded-2xl border border-brand-purple/15 bg-primary/5 p-5 dark:border-brand-purple/20 dark:bg-primary/10">
-                  <p className="text-sm leading-relaxed text-card-foreground dark:text-muted-foreground/60">
-                    {intro}
-                  </p>
-                </div>
-              )}
-
               <div className="space-y-6">
                 {sections.map((s) => (
                   <section

@@ -1,7 +1,12 @@
+import { Link } from "react-router-dom";
 import LegalLayout from "@/components/legal/LegalLayout";
+import { siteConfig } from "@/config/site";
 import { useSeo } from "@/lib/seo";
 import { SITE_URL } from "@/lib/seo";
 import { useLanguage } from "@/lib/i18n";
+
+const LINK =
+  "font-medium text-brand-purple underline-offset-2 hover:underline dark:text-brand-purple-lighter";
 
 export default function About() {
   const { t } = useLanguage();
@@ -309,9 +314,28 @@ export default function About() {
               <br />
               <br />
               You can reach our engineering and operations desk directly on
-              WhatsApp at +234 906 361 2439, by email at freluxtools@gmail.com,
-              or through our contact page for partnerships, enterprise
-              calibrations, and enquiries. We read every message and respond
+              WhatsApp at{" "}
+              <a
+                href={siteConfig.supportContact.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={LINK}
+              >
+                {siteConfig.supportContact.whatsappDisplay}
+              </a>
+              , by email at{" "}
+              <a href={`mailto:${siteConfig.email}`} className={LINK}>
+                {siteConfig.email}
+              </a>
+              , or through our{" "}
+              <Link to="/contact" className={LINK}>
+                contact page
+              </Link>{" "}
+              (or the{" "}
+              <Link to="/partners" className={LINK}>
+                partnerships page
+              </Link>
+              ) for partnerships, enterprise calibrations, and enquiries. We read every message and respond
               promptly.
             </p>
           ),
@@ -322,8 +346,20 @@ export default function About() {
             <p>
               We are always happy to hear from our users, whether you have a
               question, a suggestion, or feedback on a calculator. Reach us
-              through our contact page or via WhatsApp, and we will respond as
-              soon as practical.
+              through our{" "}
+              <Link to="/contact" className={LINK}>
+                contact page
+              </Link>{" "}
+              or via{" "}
+              <a
+                href={siteConfig.supportContact.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={LINK}
+              >
+                WhatsApp
+              </a>
+              , and we will respond as soon as practical.
             </p>
           ),
         },
