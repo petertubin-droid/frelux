@@ -89,6 +89,7 @@ function order(over: Record<string, unknown> = {}) {
     listing: { title: "Repaint 3-bed flat", project_type: "painting" },
     pro_profile: {
       id: "pp1",
+      user_id: PRO,
       display_name: "Ade Paints",
       business_name: "Ade Paints Ltd",
       slug: "ade",
@@ -315,6 +316,44 @@ describe("Marketplace order, as the client and the professional use it", () => {
       4,
       "Paid on time",
     );
+  });
+
+  it("someone who is neither the client nor the professional (an admin, say) can view the order but is offered no actions", async () => {
+    auth.current = { user: { id: "admin-9" } };
+    mk.fetchOrder.mockResolvedValue(order({ status: "pending_start" }));
+    mk.fetchMilestones.mockResolvedValue([ms({ status: "pending" })]);
+    renderPage();
+    expect(
+      await screen.findByText(
+        "You can view this order, but only the client and the professional on it can change it.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("Prime walls")).toBeTruthy();
+    for (const name of [
+      "Start work",
+      "Start",
+      "Add milestone",
+      "Approve",
+      "Fund with escrow",
+    ])
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /report a problem/i }),
+    ).toBeNull();
+  });
+
+  it("the professional is recognised by their own account, not by not being the client", async () => {
+    auth.current = { user: { id: PRO } };
+    mk.fetchOrder.mockResolvedValue(order({ status: "pending_start" }));
+    renderPage();
+    expect(
+      await screen.findByRole("button", { name: "Start work" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText(
+        "You can view this order, but only the client and the professional on it can change it.",
+      ),
+    ).toBeNull();
   });
 
   it("an order that cannot be read is explained with Try again instead of a silent bounce to the marketplace", async () => {

@@ -126,6 +126,8 @@ export interface DbMarketplaceOrder {
   listing?: DbMarketplaceListing;
   pro_profile?: {
     id: string;
+    /** The professional's account; decides who may act as the professional. */
+    user_id?: string | null;
     display_name: string;
     business_name: string | null;
     slug: string;

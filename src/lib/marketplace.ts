@@ -272,7 +272,7 @@ export async function fetchOrder(id: string) {
       *,
       listing:marketplace_listings(*),
       pro_profile:pro_profiles(
-        id, display_name, business_name, slug,
+        id, user_id, display_name, business_name, slug,
         profile_image_url, verification_status,
         rating_avg, project_count
       )

@@ -162,11 +162,18 @@ export default function OrderDetail() {
 
   const paymentSummary = summariseOrderPayments(payments);
   const isClient = order?.client_id === user.id;
-  const isPro = !isClient;
+  // Only the professional's own account acts as the professional. Anyone
+  // else who can read the order (an admin, say) used to be treated as the
+  // professional and offered "Start work", milestones and the pro review.
+  const isPro =
+    !isClient &&
+    Boolean(order?.pro_profile?.user_id) &&
+    order?.pro_profile?.user_id === user.id;
+  const isParticipant = isClient || isPro;
   // The next move this side is allowed to make, if any. A pending_start order is
   // the professional's to start; a submitted one is the client's to accept.
   const nextStatus = (() => {
-    if (!order) return undefined;
+    if (!order || !isParticipant) return undefined;
     const flow = isClient ? CLIENT_FLOW : PRO_FLOW;
     const at = flow.indexOf(order.status as OrderStatus);
     return at === -1 ? undefined : flow[at + 1];
@@ -542,7 +549,18 @@ export default function OrderDetail() {
           </div>
         )}
 
-        {order && (
+        {!isParticipant && (
+          <p
+            role="status"
+            className="mt-6 rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground dark:border-white/5"
+          >
+            {t(
+              "You can view this order, but only the client and the professional on it can change it.",
+            )}
+          </p>
+        )}
+
+        {order && isParticipant && (
           <OrderDisputePanel
             orderId={order.id}
             status={order.status}
@@ -732,14 +750,16 @@ export default function OrderDetail() {
                         )}
                       </div>
                     )}
-                    {m.status !== "approved" && m.status !== "rejected" && (
-                      <MilestoneSafetyActions
-                        orderId={order.id}
-                        milestoneId={m.id}
-                        role={isClient ? "client" : "pro"}
-                        onDone={load}
-                      />
-                    )}
+                    {isParticipant &&
+                      m.status !== "approved" &&
+                      m.status !== "rejected" && (
+                        <MilestoneSafetyActions
+                          orderId={order.id}
+                          milestoneId={m.id}
+                          role={isClient ? "client" : "pro"}
+                          onDone={load}
+                        />
+                      )}
                     {m.status === "approved" && (
                       <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                         ✓ Done
