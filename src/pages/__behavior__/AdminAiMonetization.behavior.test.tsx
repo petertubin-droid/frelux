@@ -10,7 +10,9 @@ type Row = Record<string, unknown>;
 const state = vi.hoisted(() => ({
   row: null as Row | null,
   loadError: null as null | { message: string },
+  loadThrows: false,
   updateError: null as null | { message: string },
+  updateThrows: false,
   updates: [] as { payload: Row; id: unknown }[],
   pendingUpdate: null as null | ((result: { error: { message: string } | null }) => void),
 }));
@@ -43,10 +45,13 @@ vi.mock("@/lib/supabase", () => ({
       return {
         select: () => ({
           limit: () => ({
-            maybeSingle: async () => ({
-              data: state.row ? { ...state.row } : null,
-              error: state.loadError,
-            }),
+            maybeSingle: async () => {
+              if (state.loadThrows) throw new Error("Network offline");
+              return {
+                data: state.row ? { ...state.row } : null,
+                error: state.loadError,
+              };
+            },
           }),
         }),
         update: (payload: Row) => ({
@@ -57,6 +62,7 @@ vi.mock("@/lib/supabase", () => ({
                 state.pendingUpdate = resolve;
               });
             }
+            if (state.updateThrows) throw new Error("Save network drop");
             if (state.updateError) return { error: state.updateError };
             if (state.row && state.row.id === id) {
               state.row = { ...state.row, ...payload };
@@ -85,7 +91,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.row = baseRow();
   state.loadError = null;
+  state.loadThrows = false;
   state.updateError = null;
+  state.updateThrows = false;
   state.updates = [];
   state.pendingUpdate = null;
 });
@@ -175,6 +183,8 @@ describe("Admin AI monetization", () => {
         "Cannot enable Paid access, no payment provider is configured. Connect a payment provider first.",
       ),
     ).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load settings")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Save changes/i })).toBeInTheDocument();
     expect(state.updates).toHaveLength(0);
   });
 
@@ -287,6 +297,8 @@ describe("Admin AI monetization", () => {
 
     await user.click(await screen.findByRole("button", { name: /Save changes/i }));
     expect(await screen.findByText("Database rejected update")).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load settings")).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Daily free AI uses/i)).toBeInTheDocument();
     expect(screen.queryByText("AI settings saved.")).not.toBeInTheDocument();
   });
 
@@ -308,5 +320,48 @@ describe("Admin AI monetization", () => {
     await waitFor(() =>
       expect(state.updates[0]?.payload.ai_access_mode).toBe("disabled"),
     );
+  });
+
+  it("refuses out-of-range daily uses and negative paid prices before saving", async () => {
+    const user = userEvent.setup();
+    state.row = baseRow({
+      ai_access_mode: "paid",
+      payment_provider_configured: true,
+      ai_daily_free_uses: 3,
+      ai_paid_price: 10,
+    });
+    openPage();
+
+    const freeUses = await screen.findByLabelText(/Daily free AI uses/i);
+    fireEvent.change(freeUses, { target: { value: "101" } });
+    await user.click(screen.getByRole("button", { name: /Save changes/i }));
+    expect(
+      await screen.findByText("Daily free AI uses must be a whole number between 0 and 100."),
+    ).toBeInTheDocument();
+    expect(state.updates).toHaveLength(0);
+
+    fireEvent.change(freeUses, { target: { value: "5" } });
+    const priceInput = screen.getByLabelText(/Price/i);
+    fireEvent.change(priceInput, { target: { value: "-2" } });
+    await user.click(screen.getByRole("button", { name: /Save changes/i }));
+    expect(await screen.findByText("Paid price must be 0 or greater.")).toBeInTheDocument();
+    expect(state.updates).toHaveLength(0);
+  });
+
+  it("handles dropped network connections on load and save without getting stuck", async () => {
+    state.loadThrows = true;
+    const { unmount } = openPage();
+    expect(await screen.findByText("Couldn't load settings")).toBeInTheDocument();
+    expect(screen.getByText("Network offline")).toBeInTheDocument();
+    unmount();
+
+    state.loadThrows = false;
+    state.updateThrows = true;
+    openPage();
+    const saveBtn = await screen.findByRole("button", { name: /Save changes/i });
+    fireEvent.click(saveBtn);
+    expect(await screen.findByText("Save network drop")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Save changes/i })).toBeEnabled();
+    expect(screen.queryByText("Couldn't load settings")).not.toBeInTheDocument();
   });
 });

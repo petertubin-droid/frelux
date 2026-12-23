@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Save,
   CheckCircle2,
@@ -90,31 +90,55 @@ export default function AdminAiMonetization() {
   const { t } = useLanguage();
   const [settings, setSettings] = useState<DbSiteSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const savedTimerRef = useRef<number | null>(null);
   const paymentProviderConfigured = checkPaymentProviderConfigured(settings);
 
   useEffect(() => {
+    let active = true;
     async function load() {
       setLoading(true);
+      setLoadError(null);
       setError(null);
-      const { data, error } = await supabase
-        .from("site_settings")
-        .select("*")
-        .limit(1)
-        .maybeSingle();
-      if (error) setError(error.message);
-      setSettings(data as DbSiteSettings | null);
-      setLoading(false);
+      try {
+        const { data, error } = await supabase
+          .from("site_settings")
+          .select("*")
+          .limit(1)
+          .maybeSingle();
+        if (!active) return;
+        if (error) setLoadError(error.message);
+        setSettings(data as DbSiteSettings | null);
+      } catch (err) {
+        if (!active) return;
+        setLoadError(
+          err instanceof Error && err.message
+            ? err.message
+            : "Could not load AI monetization settings.",
+        );
+        setSettings(null);
+      } finally {
+        if (active) setLoading(false);
+      }
     }
-    load();
+    void load();
+    return () => {
+      active = false;
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current);
+        savedTimerRef.current = null;
+      }
+    };
   }, []);
 
   function update<K extends keyof DbSiteSettings>(
     key: K,
     value: DbSiteSettings[K],
   ) {
+    setError(null);
     setSettings((s) => (s ? { ...s, [key]: value } : s));
   }
 
@@ -135,31 +159,65 @@ export default function AdminAiMonetization() {
       );
       return;
     }
-    setSaving(true);
-    setError(null);
-    const { error } = await supabase
-      .from("site_settings")
-      .update({
-        ai_enabled: settings.ai_enabled,
-        ai_access_mode: settings.ai_access_mode,
-        ai_daily_free_uses: settings.ai_daily_free_uses,
-        ai_rewarded_enabled: settings.ai_rewarded_enabled,
-        ai_paid_enabled: settings.ai_paid_enabled,
-        ai_paid_price: settings.ai_paid_price,
-        ai_paid_currency: settings.ai_paid_currency,
-        ai_reset_period: settings.ai_reset_period,
-        ai_admin_override: settings.ai_admin_override,
-        payment_gateway: settings.payment_gateway ?? "paystack",
-        payment_provider_configured: paymentProviderConfigured,
-      })
-      .eq("id", settings.id);
-    setSaving(false);
-    if (error) {
-      setError(error.message);
+    if (
+      !Number.isInteger(settings.ai_daily_free_uses) ||
+      settings.ai_daily_free_uses < 0 ||
+      settings.ai_daily_free_uses > 100
+    ) {
+      setSavedAt(null);
+      setError("Daily free AI uses must be a whole number between 0 and 100.");
       return;
     }
-    setSavedAt(Date.now());
-    window.setTimeout(() => setSavedAt(null), 3000);
+    if (
+      settings.ai_paid_price !== undefined &&
+      settings.ai_paid_price !== null &&
+      (!Number.isFinite(settings.ai_paid_price) || settings.ai_paid_price < 0)
+    ) {
+      setSavedAt(null);
+      setError("Paid price must be 0 or greater.");
+      return;
+    }
+    setSaving(true);
+    setSavedAt(null);
+    setError(null);
+    try {
+      const { error } = await supabase
+        .from("site_settings")
+        .update({
+          ai_enabled: settings.ai_enabled,
+          ai_access_mode: settings.ai_access_mode,
+          ai_daily_free_uses: settings.ai_daily_free_uses,
+          ai_rewarded_enabled: settings.ai_rewarded_enabled,
+          ai_paid_enabled: settings.ai_paid_enabled,
+          ai_paid_price: settings.ai_paid_price,
+          ai_paid_currency: settings.ai_paid_currency,
+          ai_reset_period: settings.ai_reset_period,
+          ai_admin_override: settings.ai_admin_override,
+          payment_gateway: settings.payment_gateway ?? "paystack",
+          payment_provider_configured: paymentProviderConfigured,
+        })
+        .eq("id", settings.id);
+      if (error) {
+        setError(error.message);
+        return;
+      }
+      setSavedAt(Date.now());
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current);
+      }
+      savedTimerRef.current = window.setTimeout(() => {
+        savedTimerRef.current = null;
+        setSavedAt(null);
+      }, 3000);
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Could not save AI monetization settings.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   if (loading)
@@ -178,7 +236,7 @@ export default function AdminAiMonetization() {
         />
       </>
     );
-  if (error || !settings)
+  if (loadError || !settings)
     return (
       <>
         <AdminHeader
@@ -190,7 +248,7 @@ export default function AdminAiMonetization() {
         <StateMessage
           type="error"
           title={t("Couldn't load settings")}
-          message={error ?? "No settings row found."}
+          message={loadError ?? "No settings row found."}
         />
       </>
     );

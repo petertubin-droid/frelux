@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, type FormEvent } from "react";
+import { useEffect, useState, useCallback, useRef, type FormEvent } from "react";
 import { supabase, getFunctionErrorMessage } from "@/lib/supabase";
 import { maskIdentityNumber } from "@/lib/identity/mask";
 import {
@@ -70,7 +70,11 @@ export default function AdminUsers() {
   const { t } = useLanguage();
   const [users, setUsers] = useState<UserWithPaid[]>([]);
   const [status, setStatus] = useState<Status>("loading");
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const loadSeq = useRef(0);
+  const editSeq = useRef(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editPlan, setEditPlan] = useState("pro");
   const [editDays, setEditDays] = useState("30");
@@ -113,7 +117,8 @@ export default function AdminUsers() {
   const [stateReason, setStateReason] = useState("");
 
   const load = useCallback(async () => {
-    setStatus("loading");
+    const seq = ++loadSeq.current;
+    setRefreshing(true);
     let profileQuery = supabase
       .from("profiles")
       .select("*", { count: "exact" });
@@ -140,9 +145,11 @@ export default function AdminUsers() {
       .range(page * pageSize, page * pageSize + pageSize - 1);
     const profileError = profilesRes.error;
     const profiles = profilesRes.data;
+    if (seq !== loadSeq.current) return;
     if (profileError) {
       setError(profileError.message);
-      setStatus("error");
+      setRefreshing(false);
+      setStatus((prev) => (prev === "ready" ? "ready" : "error"));
       return;
     }
 
@@ -167,8 +174,11 @@ export default function AdminUsers() {
       paid_status: paidMap.get(p.id) ?? null,
     }));
 
+    if (seq !== loadSeq.current) return;
     setUsers(merged);
     setTotal(profilesRes.count ?? 0);
+    setHasLoaded(true);
+    setRefreshing(false);
     setStatus("ready");
   }, [page, pageSize, search, kind, stateFilter, countryFilter]);
 
@@ -241,6 +251,7 @@ export default function AdminUsers() {
   }
 
   function openCreate() {
+    editSeq.current += 1;
     setEditingUser(null);
     setForm({
       email: "",
@@ -264,6 +275,7 @@ export default function AdminUsers() {
   }
 
   async function openEdit(user: UserWithPaid) {
+    const seq = ++editSeq.current;
     setEditingUser(user);
     setForm({
       email: user.email ?? "",
@@ -294,6 +306,7 @@ export default function AdminUsers() {
         .eq("user_id", user.id)
         .maybeSingle();
 
+      if (seq !== editSeq.current) return;
       if (pro) {
         setForm((prev) => ({
           ...prev,
@@ -371,7 +384,10 @@ export default function AdminUsers() {
     );
     setActionBusy(false);
     if (fnError || data?.error) {
-      setError(data?.error || fnError?.message || "Could not delete user.");
+      const msg = fnError
+        ? await getFunctionErrorMessage(fnError)
+        : data?.error;
+      setError(msg || "Could not delete user.");
       return;
     }
     if (users.length === 1 && page > 0) setPage(page - 1);
@@ -418,7 +434,7 @@ export default function AdminUsers() {
     setEditDays("30");
   }
 
-  if (status === "loading")
+  if (status === "loading" && !hasLoaded)
     return (
       <>
         <AdminHeader
@@ -432,7 +448,7 @@ export default function AdminUsers() {
         />
       </>
     );
-  if (status === "error")
+  if (status === "error" && !hasLoaded)
     return (
       <>
         <AdminHeader
@@ -525,7 +541,7 @@ export default function AdminUsers() {
             className="ml-2 px-2 py-1"
             title="Refresh users"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className={classNames("h-4 w-4", refreshing && "animate-spin")} />
           </AdminButton>
         </div>
       </div>
@@ -534,7 +550,7 @@ export default function AdminUsers() {
           {error}
         </div>
       )}
-      <AdminCard>
+      <AdminCard aria-busy={refreshing}>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
@@ -941,7 +957,10 @@ export default function AdminUsers() {
       </AdminCard>
       <AdminModal
         open={editorOpen}
-        onClose={() => setEditorOpen(false)}
+        onClose={() => {
+          editSeq.current += 1;
+          setEditorOpen(false);
+        }}
         title={editingUser ? "Edit user" : "Invite user"}
         description="Manage basic user profile details."
         maxWidth="max-w-xl"

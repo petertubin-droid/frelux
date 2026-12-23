@@ -44,3 +44,11 @@ validated by `ensuiteIssues` in `src/lib/templates/room-schedule.ts`.
 - No unintended em dashes in user facing content.
 
 Full detail: `docs/CHAIN.md`.
+
+## Behavioural tests
+
+- When adding or running behavioural tests, fix the real bugs and errors
+  discovered along the way rather than documenting them and moving on or
+  weakening assertions to match broken behaviour.
+- Keep existing unit and behavioural tests green (and verify strict TypeScript
+  plus ESLint) before pushing.

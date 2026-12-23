@@ -36,6 +36,7 @@ const state = vi.hoisted(() => ({
       }>),
   functionErrorMessage: "Edge function failed",
   totalOverride: null as number | null,
+  proRead: null as null | ((userId: string) => Promise<unknown>),
 }));
 
 function makeProfile(over: Row = {}): Row {
@@ -164,10 +165,13 @@ vi.mock("@/lib/supabase", () => ({
         return {
           select: () => ({
             eq: (_col: string, userId: string) => ({
-              maybeSingle: async () => ({
-                data: state.proProfiles.get(userId) ?? null,
-                error: null,
-              }),
+              maybeSingle: async () =>
+                state.proRead
+                  ? state.proRead(userId)
+                  : {
+                      data: state.proProfiles.get(userId) ?? null,
+                      error: null,
+                    },
             }),
           }),
         };
@@ -253,6 +257,7 @@ beforeEach(() => {
   state.fnHandler = null;
   state.functionErrorMessage = "Edge function failed";
   state.totalOverride = null;
+  state.proRead = null;
 });
 
 afterEach(() => {
@@ -648,5 +653,99 @@ describe("Admin user management", () => {
 
     await user.selectOptions(screen.getByLabelText("Rows per page"), "25");
     await waitFor(() => expect(state.lastProfileQuery?.range).toEqual([0, 24]));
+  });
+
+  it("keeps the search box and filters mounted while reloading and shows inline errors on later failures", async () => {
+    const user = userEvent.setup();
+    openPage();
+    await screen.findByText("ada@example.com");
+
+    const searchInput = screen.getByLabelText("Search users");
+    await user.type(searchInput, "sarah");
+    expect(screen.getByLabelText("Search users")).toBe(searchInput);
+    expect(screen.queryByText("Fetching users.")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(state.lastProfileQuery?.or).toContain("sarah");
+      expect(screen.getByText("sarah@example.com")).toBeInTheDocument();
+    });
+
+    state.profileError = { message: "temporary outage" };
+    await user.selectOptions(screen.getByLabelText("Filter by country"), "US");
+    expect(await screen.findByText("temporary outage")).toBeInTheDocument();
+    expect(screen.getByLabelText("Search users")).toBe(searchInput);
+  });
+
+  it("shows the edge function error message when delete fails", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
+    state.fnHandler = async () => ({
+      data: null,
+      error: new Error("Edge Function returned a non-2xx status code"),
+    });
+    state.functionErrorMessage = "Cannot delete user with open escrow";
+
+    openPage();
+    await screen.findByText("ada@example.com");
+    await user.click(
+      within(rowFor("ada@example.com")).getByRole("button", { name: "Delete user" }),
+    );
+    expect(
+      await screen.findByText("Cannot delete user with open escrow"),
+    ).toBeInTheDocument();
+  });
+
+  it("ignores a late pro_profiles read after switching the edited user", async () => {
+    const user = userEvent.setup();
+    state.profiles = [
+      makeProfile({ id: "u-a", full_name: "Alpha Pro", email: "alpha@example.com", account_type: "pro_worker" }),
+      makeProfile({ id: "u-b", full_name: "Beta Pro", email: "beta@example.com", account_type: "pro_worker" }),
+    ];
+    state.paid = [];
+    let releaseAlpha!: (value: unknown) => void;
+    state.proProfiles.set("u-b", {
+      display_name: "Beta Studio",
+      business_name: "Beta Build Ltd",
+      years_experience: 4,
+      availability: "available",
+      is_listed: true,
+    });
+    state.proRead = (userId: string) => {
+      if (userId === "u-a") {
+        return new Promise((resolve) => {
+          releaseAlpha = resolve;
+        });
+      }
+      return Promise.resolve({
+        data: state.proProfiles.get(userId) ?? null,
+        error: null,
+      });
+    };
+
+    openPage();
+    await screen.findByText("alpha@example.com");
+    await user.click(within(rowFor("alpha@example.com")).getByRole("button", { name: "Edit user" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
+
+    await user.click(within(rowFor("beta@example.com")).getByRole("button", { name: "Edit user" }));
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText(/Business name/i)).toHaveValue("Beta Build Ltd"),
+    );
+
+    await user.click(within(dialog).getByLabelText(/Business name/i));
+    releaseAlpha({
+      data: {
+        display_name: "Alpha Old",
+        business_name: "STALE ALPHA CO",
+        years_experience: 99,
+        availability: "unavailable",
+        is_listed: false,
+      },
+      error: null,
+    });
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText(/Business name/i)).toHaveValue("Beta Build Ltd"),
+    );
+    expect(within(dialog).queryByDisplayValue("STALE ALPHA CO")).not.toBeInTheDocument();
   });
 });

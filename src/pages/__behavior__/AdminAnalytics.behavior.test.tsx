@@ -409,4 +409,23 @@ describe("Admin analytics", () => {
     expect(container.innerHTML).not.toContain("NaN%");
     expect(screen.getByText("Desktop")).toBeInTheDocument();
   });
+
+  it("recovers from a rejected traffic report request without hanging on loading", async () => {
+    s.traffic.mockRejectedValue(new Error("Traffic RPC dropped"));
+    openPage();
+
+    expect(await screen.findByText("Traffic report unavailable")).toBeInTheDocument();
+    expect(screen.getByText(/The traffic summary could not be read\./)).toBeInTheDocument();
+    expect(screen.queryByText("Loading analytics")).not.toBeInTheDocument();
+    expect(within(tile("AI successes")).getByText("1")).toBeInTheDocument();
+  });
+
+  it("recovers from a rejected GA4 configuration request without hanging on loading", async () => {
+    s.ga4Config.mockRejectedValue(new Error("GA4 settings unreachable"));
+    openPage();
+
+    expect(await screen.findByText("400")).toBeInTheDocument();
+    expect(screen.queryByText("Loading analytics")).not.toBeInTheDocument();
+    expect(within(tile("AI successes")).getByText("1")).toBeInTheDocument();
+  });
 });

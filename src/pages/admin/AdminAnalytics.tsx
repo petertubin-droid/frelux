@@ -254,12 +254,23 @@ export default function AdminAnalytics() {
   const trafficSeq = useRef(0);
   const loadTraffic = useCallback(async (period: number) => {
     const seq = ++trafficSeq.current;
-    const { report: nextReport, error: nextError } =
-      await fetchTrafficReport(period);
-    if (seq !== trafficSeq.current) return;
-    setReport(nextReport);
-    setTrafficError(nextError);
-    setUpdatedAt(new Date());
+    try {
+      const { report: nextReport, error: nextError } =
+        await fetchTrafficReport(period);
+      if (seq !== trafficSeq.current) return;
+      setReport(nextReport);
+      setTrafficError(nextError);
+      setUpdatedAt(new Date());
+    } catch (err) {
+      if (seq !== trafficSeq.current) return;
+      setReport(null);
+      setTrafficError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Traffic report could not be read.",
+      );
+      setUpdatedAt(new Date());
+    }
   }, []);
 
   useEffect(() => {
@@ -303,16 +314,23 @@ export default function AdminAnalytics() {
       await loadTraffic(days);
       if (!active) return;
 
-      const configuration = await fetchGa4Configuration();
-      if (!active) return;
-      setGa4(configuration);
-      const summary = configuration.measurementId
-        ? await fetchGa4Summary(days)
-        : null;
-      if (!active) return;
-      setGa4Summary(summary);
-      setGa4Status(summary ? null : await fetchGa4Status());
-      if (!active) return;
+      try {
+        const configuration = await fetchGa4Configuration();
+        if (!active) return;
+        setGa4(configuration);
+        const summary = configuration.measurementId
+          ? await fetchGa4Summary(days)
+          : null;
+        if (!active) return;
+        setGa4Summary(summary);
+        setGa4Status(summary ? null : await fetchGa4Status());
+        if (!active) return;
+      } catch {
+        if (!active) return;
+        setGa4(null);
+        setGa4Summary(null);
+        setGa4Status(null);
+      }
 
       if (active) setLoading(false);
     }
