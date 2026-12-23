@@ -25,7 +25,7 @@ type Row = Record<string, unknown>;
 const db = vi.hoisted(() => ({
   tables: {} as Record<string, Row[]>,
   readErrors: [] as ({ message: string } | null)[],
-  writeError: null as { message: string } | null,
+  writeError: null as { message: string; code?: string } | null,
   writes: [] as { table: string; payload: Row }[],
   reads: 0,
   gate: null as null | Promise<unknown>,
@@ -353,5 +353,28 @@ describe("Supplier registration (behaviour, batch S24)", () => {
       "a second one was not created",
     );
     expect(createButton()).toBeDisabled();
+  });
+
+  it("a duplicate refused by the database rule is explained in plain words (batch S24c)", async () => {
+    // The pre-insert check passed, but another tab won the race and the
+    // one-profile-per-account-per-market index refused the insert.
+    db.writeError = {
+      code: "23505",
+      message:
+        'duplicate key value violates unique constraint "supplier_profiles_user_market_key"',
+    };
+    renderPage();
+    await ready();
+    fillValid();
+    await act(async () => {
+      fireEvent.click(createButton());
+    });
+    await ready();
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(
+      "already has a supplier profile in this market",
+    );
+    expect(alert).not.toHaveTextContent("duplicate key");
+    expect(db.writes).toHaveLength(1);
   });
 });

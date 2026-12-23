@@ -10,6 +10,7 @@
 
 import { supabase } from "@/lib/supabase";
 import { buildSearchResult, splitAndSort, type SplitResults } from "./ranking";
+import { describeSupplierWriteError } from "./write-errors";
 import type {
   MaterialRequest,
   SupplierDeliveryZone,
@@ -470,7 +471,7 @@ export async function registerSupplier(
     .single();
   return {
     supplier: (data as SupplierProfile | null) ?? null,
-    error: error?.message ?? null,
+    error: error ? describeSupplierWriteError(error) : null,
   };
 }
 

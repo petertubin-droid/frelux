@@ -7,6 +7,7 @@
  */
 
 import { getSupabase } from "@/lib/supabase-lazy";
+import { describeSupplierWriteError } from "@/lib/suppliers/write-errors";
 import type {
   SupplierProfile,
   SupplierInventoryItem,
@@ -504,7 +505,11 @@ export async function saveSupplierProfile(
   const { data, error } = write;
 
   if (error || !data)
-    throw new Error(error?.message || "Supplier profile was not saved.");
+    throw new Error(
+      error
+        ? describeSupplierWriteError(error)
+        : "Supplier profile was not saved.",
+    );
 
   return data as SupplierProfile;
 }
