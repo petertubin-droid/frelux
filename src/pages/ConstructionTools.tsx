@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Link,
   useNavigate,
@@ -141,8 +141,13 @@ export default function ConstructionTools() {
   const routedCategory = TOOL_CATEGORIES.find(
     (category) => category.id === categorySlug,
   );
+  // ?category= is the older link form; an unknown value there must not empty
+  // the page, so only a real trade is honoured.
+  const queryCategory = TOOL_CATEGORIES.find(
+    (category) => category.id === searchParams.get("category"),
+  );
   const activeCategory = (routedCategory?.id ??
-    searchParams.get("category") ??
+    queryCategory?.id ??
     "all") as ToolCategoryId | "all";
   const activeCategoryDetails = TOOL_CATEGORIES.find(
     (category) => category.id === activeCategory,
@@ -157,7 +162,21 @@ export default function ConstructionTools() {
   // from the homepage opens the library on one audience.
   const activeAudienceDetails = audienceById(searchParams.get("audience"));
   const activeAudience = activeAudienceDetails?.id ?? "all";
-  const [query, setQuery] = useState(searchParams.get("q") ?? "");
+  const urlQuery = searchParams.get("q") ?? "";
+  const [query, setQuery] = useState(urlQuery);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  // Back/forward and links change ?q= without typing; keep the box in step so
+  // it always shows the search the list is filtered by.
+  useEffect(() => {
+    setQuery((current) => (current === urlQuery ? current : urlQuery));
+  }, [urlQuery]);
+  const clearSearch = () => {
+    setQuery("");
+    const next = new URLSearchParams(searchParams);
+    next.delete("q");
+    setSearchParams(next, { replace: true });
+    searchInputRef.current?.focus();
+  };
   const [recent, setRecent] = useState<string[]>([]);
 
   useBreadcrumbJsonLd([
@@ -418,6 +437,7 @@ export default function ConstructionTools() {
                 aria-hidden="true"
               />
               <input
+                ref={searchInputRef}
                 type="search"
                 value={query}
                 onChange={(e) => {
@@ -440,7 +460,8 @@ export default function ConstructionTools() {
               />
               {query && (
                 <button
-                  onClick={() => setQuery("")}
+                  type="button"
+                  onClick={clearSearch}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label={t("Clear search")}
                 >
@@ -512,14 +533,14 @@ export default function ConstructionTools() {
                   <Link
                     key={tool.slug}
                     to={tool.to}
-                    onClick={() => rememberTool(tool.slug)}
+                    onClick={() => openTool(tool)}
                     className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:border-brand-purple/40 hover:text-brand-purple dark:border-white/10 dark:text-primary-foreground"
                   >
                     <Icon
                       className="h-4 w-4 text-brand-purple"
                       aria-hidden="true"
                     />
-                    {tool.title}
+                    {getMarketToolCopy(tool.slug, marketCode, tool).title}
                   </Link>
                 );
               })}
@@ -534,12 +555,25 @@ export default function ConstructionTools() {
           <section className="mt-8" aria-live="polite">
             <div className="card p-10 text-center">
               <p className="text-lg font-semibold text-foreground dark:text-primary-foreground">
-                No tools match “{query}”
+                {query.trim()
+                  ? `No tools match “${query.trim()}”`
+                  : t("No tools match these filters")}
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
-                Try a material (paint, tile, block), a trade (plumbing,
-                electrical) or a goal (budget, timeline).
+                {query.trim()
+                  ? "Try a material (paint, tile, block), a trade (plumbing, electrical) or a goal (budget, timeline)."
+                  : t("Try a different trade, domain or audience.")}
               </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  navigate("/construction-tools");
+                }}
+                className="mt-4 inline-flex items-center rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted dark:border-white/10 dark:text-primary-foreground"
+              >
+                {t("Show all tools")}
+              </button>
             </div>
           </section>
         ) : (
