@@ -20,7 +20,7 @@ import { AdminEngineReconciliation } from "@/components/admin/AdminEngineReconci
  * Uses the existing Supabase structure and auth.
  */
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   Loader2,
   Plus,
@@ -137,6 +137,7 @@ export default function AdminEngineConfig() {
           <Button
             variant="ghost"
             key={key}
+            aria-pressed={tab === key}
             onClick={() => setTab(key)}
             className={classNames(
               "flex items-center gap-2 px-3 py-2.5 text-sm font-medium transition-colors",
@@ -171,17 +172,21 @@ export default function AdminEngineConfig() {
 function MaterialsTab() {
   const { t } = useLanguage();
   const { user } = useAuth();
+  const { error: notifyError } = useToast();
   const [items, setItems] = useState<EmMaterialProfile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [editing, setEditing] = useState<EmMaterialProfile | null>(null);
   const [showForm, setShowForm] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       setItems(await fetchMaterialProfiles());
     } catch (e) {
       console.error(e);
+      setLoadError(errorMessage(e, "Failed to load material profiles."));
     }
     setLoading(false);
   }, []);
@@ -193,18 +198,20 @@ function MaterialsTab() {
   async function handleApprove(id: string) {
     try {
       await approveMaterialProfile(id, user?.id ?? "");
-      load();
+      await load();
     } catch (e) {
       console.error(e);
+      notifyError(errorMessage(e, "Failed to approve material profile."));
     }
   }
 
   async function handleToggle(id: string, active: boolean) {
     try {
       await toggleMaterialProfileActive(id, active);
-      load();
+      await load();
     } catch (e) {
       console.error(e);
+      notifyError(errorMessage(e, "Failed to update material profile status."));
     }
   }
 
@@ -212,9 +219,10 @@ function MaterialsTab() {
     if (!confirm("Delete this material profile?")) return;
     try {
       await deleteMaterialProfile(id);
-      load();
+      await load();
     } catch (e) {
       console.error(e);
+      notifyError(errorMessage(e, "Failed to delete material profile."));
     }
   }
 
@@ -223,6 +231,7 @@ function MaterialsTab() {
 
   return (
     <div>
+      {loadError && <TabErrorBanner message={loadError} onRetry={load} />}
       <div className="mb-4 flex justify-end">
         <Button
           variant="ghost"
@@ -238,6 +247,7 @@ function MaterialsTab() {
 
       {showForm && (
         <MaterialProfileForm
+          key={editing?.id ?? "new"}
           existing={editing}
           onClose={() => {
             setShowForm(false);
@@ -335,7 +345,7 @@ function MaterialsTab() {
                 </td>
               </tr>
             ))}
-            {items.length === 0 && (
+            {!loadError && items.length === 0 && (
               <tr>
                 <td
                   colSpan={8}
@@ -381,21 +391,62 @@ function MaterialProfileForm({
   });
   const [saving, setSaving] = useState(false);
 
+  const [formError, setFormError] = useState<string | null>(null);
+
   async function handleSave() {
+    const materialKey = form.material_key.trim();
+    const productName = form.product_name.trim();
+    const marketCode = form.market_code.trim().toUpperCase();
+    const coverageValue = Number(form.coverage_value);
+    const coverageCoats = Number(form.coverage_coats);
+    const packageSize = Number(form.package_size);
+    const wastePercent = Number(form.default_waste_percent);
+
+    if (!materialKey || !productName) {
+      setFormError("Material Key and Product Name are required.");
+      return;
+    }
+    if (!Number.isFinite(coverageValue) || coverageValue <= 0) {
+      setFormError("Coverage Value must be greater than 0.");
+      return;
+    }
+    if (!Number.isInteger(coverageCoats) || coverageCoats < 1) {
+      setFormError("Coats must be a whole number of at least 1.");
+      return;
+    }
+    if (!Number.isFinite(packageSize) || packageSize <= 0) {
+      setFormError("Package Size must be greater than 0.");
+      return;
+    }
+    if (!Number.isFinite(wastePercent) || wastePercent < 0 || wastePercent > 100) {
+      setFormError("Waste % must be between 0 and 100.");
+      return;
+    }
+    if (!marketCode) {
+      setFormError("Market is required.");
+      return;
+    }
+
+    setFormError(null);
     setSaving(true);
     try {
       await upsertMaterialProfile({
+        ...(existing?.id ? { id: existing.id } : {}),
         ...form,
-        brand: form.brand || null,
-        coverage_value: Number(form.coverage_value),
-        coverage_coats: Number(form.coverage_coats),
-        package_size: Number(form.package_size),
-        default_waste_percent: Number(form.default_waste_percent),
-        notes: form.notes || null,
+        material_key: materialKey,
+        product_name: productName,
+        market_code: marketCode,
+        brand: form.brand.trim() || null,
+        coverage_value: coverageValue,
+        coverage_coats: coverageCoats,
+        package_size: packageSize,
+        default_waste_percent: wastePercent,
+        notes: form.notes.trim() || null,
       });
       onSaved();
     } catch (e) {
       console.error(e);
+      setFormError(errorMessage(e, "Failed to save"));
       notifyError("Failed to save");
     }
     setSaving(false);
@@ -411,6 +462,14 @@ function MaterialProfileForm({
           <X aria-hidden="true" className="h-4 w-4" />
         </Button>
       </div>
+      {formError && (
+        <div
+          role="alert"
+          className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-900/20 dark:text-red-300"
+        >
+          {formError}
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <Input
           label="Material Key"
@@ -526,10 +585,12 @@ function RoofTab() {
   const [materials, setMaterials] = useState<EmRoofMaterial[]>([]);
   const [sections, setSections] = useState<EmRoofSection[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [subTab, setSubTab] = useState<"materials" | "sections">("materials");
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [m, s] = await Promise.all([
         fetchRoofMaterials(),
@@ -539,6 +600,7 @@ function RoofTab() {
       setSections(s);
     } catch (e) {
       console.error(e);
+      setLoadError(errorMessage(e, "Failed to load roof specifications."));
     }
     setLoading(false);
   }, []);
@@ -552,6 +614,7 @@ function RoofTab() {
 
   return (
     <div>
+      {loadError && <TabErrorBanner message={loadError} onRetry={load} />}
       <div className="mb-4 flex gap-1">
         <Button
           variant="ghost"
@@ -621,7 +684,7 @@ function RoofTab() {
                   </td>
                 </tr>
               ))}
-              {materials.length === 0 && (
+              {!loadError && materials.length === 0 && (
                 <tr>
                   <td
                     colSpan={7}
@@ -671,7 +734,7 @@ function RoofTab() {
                   <td className="px-3 py-2">{s.area_factor}</td>
                 </tr>
               ))}
-              {sections.length === 0 && (
+              {!loadError && sections.length === 0 && (
                 <tr>
                   <td
                     colSpan={7}
@@ -697,13 +760,16 @@ function WasteTab() {
   const { t } = useLanguage();
   const [configs, setConfigs] = useState<EmWasteConfig[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       setConfigs(await fetchWasteConfigs());
     } catch (e) {
       console.error(e);
+      setLoadError(errorMessage(e, "Failed to load waste configurations."));
     }
     setLoading(false);
   }, []);
@@ -717,6 +783,7 @@ function WasteTab() {
 
   return (
     <div>
+      {loadError && <TabErrorBanner message={loadError} onRetry={load} />}
       <div className="mb-4 rounded-md bg-blue-50 px-4 py-2 text-sm text-blue-800 dark:bg-blue-900/20 dark:text-blue-300">
         Waste is resolved by hierarchy: Global → Country → Market → Category →
         Rule. More specific scopes override less specific ones.
@@ -762,7 +829,7 @@ function WasteTab() {
                 <td className="px-3 py-2">{c.description || ""}</td>
               </tr>
             ))}
-            {configs.length === 0 && (
+            {!loadError && configs.length === 0 && (
               <tr>
                 <td
                   colSpan={8}
@@ -786,18 +853,27 @@ function WasteTab() {
 function AiTab() {
   const { t } = useLanguage();
   const { user } = useAuth();
+  const { error: notifyError } = useToast();
   const [items, setItems] = useState<EmAiVerificationState[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [filter, setFilter] = useState<AiVerificationState | "">("");
+  const loadSeq = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
+    setLoadError(null);
     try {
-      setItems(await fetchAiVerifications(filter || undefined));
+      const next = await fetchAiVerifications(filter || undefined);
+      if (seq !== loadSeq.current) return;
+      setItems(next);
     } catch (e) {
+      if (seq !== loadSeq.current) return;
       console.error(e);
+      setLoadError(errorMessage(e, "Failed to load AI verifications."));
     }
-    setLoading(false);
+    if (seq === loadSeq.current) setLoading(false);
   }, [filter]);
 
   useEffect(() => {
@@ -807,9 +883,10 @@ function AiTab() {
   async function handleStateChange(id: string, newState: AiVerificationState) {
     try {
       await updateAiVerificationState(id, newState, user?.id ?? "");
-      load();
+      await load();
     } catch (e) {
       console.error(e);
+      notifyError(errorMessage(e, "Failed to update AI verification state."));
     }
   }
 
@@ -818,6 +895,7 @@ function AiTab() {
 
   return (
     <div>
+      {loadError && <TabErrorBanner message={loadError} onRetry={load} />}
       <div className="mb-4 flex gap-2">
         <select
           aria-label="Filter AI verification state"
@@ -874,7 +952,9 @@ function AiTab() {
                   </span>
                 </td>
                 <td className="px-3 py-2">
-                  {item.ai_confidence ? `${item.ai_confidence}%` : ""}
+                  {item.ai_confidence !== null && item.ai_confidence !== undefined
+                    ? `${item.ai_confidence}%`
+                    : ""}
                 </td>
                 <td className="px-3 py-2">{item.ai_flags?.join(", ") || ""}</td>
                 <td className="px-3 py-2">
@@ -915,7 +995,7 @@ function AiTab() {
                 </td>
               </tr>
             ))}
-            {items.length === 0 && (
+            {!loadError && items.length === 0 && (
               <tr>
                 <td
                   colSpan={7}
@@ -939,15 +1019,19 @@ function AiTab() {
 function RulesTab() {
   const { t } = useLanguage();
   const { user } = useAuth();
+  const { error: notifyError } = useToast();
   const [items, setItems] = useState<EmRuleMetadata[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       setItems(await fetchRuleMetadata());
     } catch (e) {
       console.error(e);
+      setLoadError(errorMessage(e, "Failed to load rule metadata."));
     }
     setLoading(false);
   }, []);
@@ -959,9 +1043,10 @@ function RulesTab() {
   async function handleVerify(id: string) {
     try {
       await verifyRuleMetadata(id, user?.id ?? "");
-      load();
+      await load();
     } catch (e) {
       console.error(e);
+      notifyError(errorMessage(e, "Failed to verify rule metadata."));
     }
   }
 
@@ -969,9 +1054,10 @@ function RulesTab() {
     if (!confirm("Delete this rule metadata?")) return;
     try {
       await deleteRuleMetadata(id);
-      load();
+      await load();
     } catch (e) {
       console.error(e);
+      notifyError(errorMessage(e, "Failed to delete rule metadata."));
     }
   }
 
@@ -979,7 +1065,9 @@ function RulesTab() {
     return <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />;
 
   return (
-    <div className="overflow-x-auto">
+    <div>
+      {loadError && <TabErrorBanner message={loadError} onRetry={load} />}
+      <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border dark:border-white/10 text-left">
@@ -1044,7 +1132,7 @@ function RulesTab() {
               </td>
             </tr>
           ))}
-          {items.length === 0 && (
+          {!loadError && items.length === 0 && (
             <tr>
               <td
                 colSpan={7}
@@ -1056,6 +1144,7 @@ function RulesTab() {
           )}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
@@ -1069,14 +1158,17 @@ function SettingsTab() {
   const { t } = useLanguage();
   const [items, setItems] = useState<EmEngineSetting[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       setItems(await fetchEngineSettings());
     } catch (e) {
       console.error(e);
+      setLoadError(errorMessage(e, "Failed to load engine settings."));
     }
     setLoading(false);
   }, []);
@@ -1095,19 +1187,33 @@ function SettingsTab() {
         /* keep as string */
       }
       await updateEngineSetting(key, parsed);
-      setEditing({ ...editing, [key]: "" });
-      load();
+      setEditing((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      await load();
     } catch (e) {
       console.error(e);
       notifyError("Failed to save");
     }
   }
 
+  function handleCancel(key: string) {
+    setEditing((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }
+
   if (loading)
     return <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />;
 
   return (
-    <div className="overflow-x-auto">
+    <div>
+      {loadError && <TabErrorBanner message={loadError} onRetry={load} />}
+      <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border dark:border-white/10 text-left">
@@ -1138,10 +1244,10 @@ function SettingsTab() {
                     type="text"
                     value={editing[item.setting_key]}
                     onChange={(e) =>
-                      setEditing({
-                        ...editing,
+                      setEditing((prev) => ({
+                        ...prev,
                         [item.setting_key]: e.target.value,
-                      })
+                      }))
                     }
                     className="w-full rounded border border-border px-2 py-0.5 text-sm dark:border-white/10 dark:bg-background"
                   />
@@ -1163,25 +1269,35 @@ function SettingsTab() {
               <td className="px-3 py-2">
                 {item.is_editable &&
                   (editing[item.setting_key] !== undefined ? (
-                    <Button
-                      aria-label={`Save ${item.setting_key}`}
-                      variant="ghost"
-                      onClick={() => handleSave(item.setting_key)}
-                      className="rounded p-1 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20"
-                    >
-                      <Save aria-hidden="true" className="h-4 w-4" />
-                    </Button>
+                    <div className="flex gap-1">
+                      <Button
+                        aria-label={`Save ${item.setting_key}`}
+                        variant="ghost"
+                        onClick={() => handleSave(item.setting_key)}
+                        className="rounded p-1 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20"
+                      >
+                        <Save aria-hidden="true" className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        aria-label={`Cancel ${item.setting_key}`}
+                        variant="ghost"
+                        onClick={() => handleCancel(item.setting_key)}
+                        className="rounded p-1 text-muted-foreground hover:bg-muted dark:hover:bg-card-foreground/90"
+                      >
+                        <X aria-hidden="true" className="h-4 w-4" />
+                      </Button>
+                    </div>
                   ) : (
                     <Button
                       aria-label={`Edit ${item.setting_key}`}
                       variant="ghost"
                       onClick={() =>
-                        setEditing({
-                          ...editing,
+                        setEditing((prev) => ({
+                          ...prev,
                           [item.setting_key]: JSON.stringify(
                             item.setting_value,
                           ),
-                        })
+                        }))
                       }
                       className="rounded p-1 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20"
                     >
@@ -1191,8 +1307,19 @@ function SettingsTab() {
               </td>
             </tr>
           ))}
+          {!loadError && items.length === 0 && (
+            <tr>
+              <td
+                colSpan={6}
+                className="px-3 py-8 text-center text-muted-foreground"
+              >
+                {t("No engine settings configured")}
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
@@ -1203,17 +1330,21 @@ function SettingsTab() {
 
 function MarketsTab() {
   const { t } = useLanguage();
+  const { error: notifyError } = useToast();
   const [markets, setMarkets] = useState<
     { country_code: string; country_name: string; status: string }[]
   >([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       setMarkets(await fetchMarketActivationStatus());
     } catch (e) {
       console.error(e);
+      setLoadError(errorMessage(e, "Failed to load market status."));
     }
     setLoading(false);
   }, []);
@@ -1237,9 +1368,10 @@ function MarketsTab() {
         code,
         newStatus as "active" | "coming_soon" | "unsupported" | "test_only",
       );
-      load();
+      await load();
     } catch (e) {
       console.error(e);
+      notifyError(errorMessage(e, `Failed to update market ${code}.`));
     }
   }
 
@@ -1248,6 +1380,7 @@ function MarketsTab() {
 
   return (
     <div>
+      {loadError && <TabErrorBanner message={loadError} onRetry={load} />}
       <div className="mb-4 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
         ⚠️ Activating a market requires fully configured and approved rules,
         material profiles, and pricing data. Do NOT activate international
@@ -1303,7 +1436,7 @@ function MarketsTab() {
                 </td>
               </tr>
             ))}
-            {markets.length === 0 && (
+            {!loadError && markets.length === 0 && (
               <tr>
                 <td
                   colSpan={4}
@@ -1379,6 +1512,34 @@ function Select({
           </option>
         ))}
       </select>
+    </div>
+  );
+}
+
+function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
+function TabErrorBanner({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div
+      role="alert"
+      className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:border-red-900 dark:bg-red-900/20 dark:text-red-300"
+    >
+      <span>{message}</span>
+      <Button
+        variant="ghost"
+        onClick={onRetry}
+        className="rounded-md px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 dark:text-red-200 dark:hover:bg-red-900/40"
+      >
+        Try again
+      </Button>
     </div>
   );
 }
