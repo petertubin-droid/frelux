@@ -23,7 +23,9 @@ import {
 import PageHeader from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/shadcn/button";
 import { useSeo } from "@/lib/seo";
+import { LANGUAGE_LOCALE_TAGS, useLanguage } from "@/lib/i18n";
 import {
+  currentUserId,
   decideExpense,
   decideMilestone,
   fetchActivity,
@@ -42,7 +44,11 @@ import {
 } from "@/lib/diaspora/queries";
 import {
   can,
+  canFileEvidence,
   deliveryDiscrepancy,
+  evidenceProblem,
+  evidenceTypes,
+  type EvidenceKind,
   DENIAL_REASONS,
   formatMoney,
   ROLE_LABELS,
@@ -52,6 +58,40 @@ import {
   readNumber,
   type ProjectRole,
 } from "@/lib/diaspora/permissions";
+import {
+  ACTIVITY_LABELS,
+  EVIDENCE_KIND_LABELS,
+  EXPENSE_CATEGORY_LABELS,
+  EXPENSE_STATUS_LABELS,
+  MILESTONE_STATUS_LABELS,
+  PAYMENT_METHODS,
+  REPORT_STATUS_LABELS,
+  fill,
+  formatDay,
+  formatMoment,
+  labelFor,
+} from "@/lib/diaspora/display";
+
+const EVIDENCE_KINDS: EvidenceKind[] = [
+  "progress",
+  "material",
+  "inspection",
+  "receipt",
+  "video",
+];
+
+/** The device's position, or null when refused, unavailable or too slow. */
+function currentPosition(): Promise<{ lat: number; lon: number } | null> {
+  if (typeof navigator === "undefined" || !navigator.geolocation)
+    return Promise.resolve(null);
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    );
+  });
+}
 
 type Tab =
   "overview" | "reports" | "expenses" | "materials" | "milestones" | "team";
@@ -66,18 +106,28 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 function Denied({ permission }: { permission: Permission }) {
+  const { t } = useLanguage();
   const reason = DENIAL_REASONS[permission];
   if (!reason) return null;
   return (
     <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
       <ShieldAlert aria-hidden="true" className="h-3.5 w-3.5" />
-      {reason}
+      {t(reason)}
     </p>
   );
 }
 
 export default function DiasporaProject() {
   const { projectId = "" } = useParams();
+  const { t, language } = useLanguage();
+  const localeTag = LANGUAGE_LOCALE_TAGS[language] ?? "en-GB";
+  // English keeps the naira style the tracker was written for (₦25,000,000);
+  // other languages group and place the symbol their own way.
+  const moneyLocale = language === "en" ? "en-NG" : localeTag;
+  const money = (amount: number | null, code: string) =>
+    amount == null ? t("Not set") : formatMoney(amount, code, moneyLocale);
+  const day = (value: unknown) => formatDay(value, localeTag);
+  const moment = (value: unknown) => formatMoment(value, localeTag);
 
   const [tab, setTab] = useState<Tab>("overview");
   const [loading, setLoading] = useState(true);
@@ -98,6 +148,7 @@ export default function DiasporaProject() {
   // a double tap used to submit the same expense or report twice.
   const running = useRef(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
 
   const [reportForm, setReportForm] = useState({
     date: new Date().toISOString().slice(0, 10),
@@ -125,6 +176,15 @@ export default function DiasporaProject() {
     date: new Date().toISOString().slice(0, 10),
     unitPrice: "",
   });
+  const [evidenceForm, setEvidenceForm] = useState({
+    kind: "progress" as EvidenceKind,
+    description: "",
+    withLocation: true,
+  });
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
+  // A new key empties the file input after a successful upload.
+  const [evidenceInputKey, setEvidenceInputKey] = useState(0);
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [inviteForm, setInviteForm] = useState({
     email: "",
     role: "site_manager" as ProjectRole,
@@ -173,6 +233,13 @@ export default function DiasporaProject() {
       });
       if (rpcError) throw rpcError;
       setMyRole((data as ProjectRole) ?? null);
+      // Who uploaded what decides who may remove it; a failed lookup only
+      // hides Remove on the viewer's own files, so it is not an error.
+      try {
+        setUserId((await currentUserId()) ?? null);
+      } catch {
+        setUserId(null);
+      }
     } catch {
       setMyRole(null);
       setRoleError(true);
@@ -203,6 +270,8 @@ export default function DiasporaProject() {
     [budget, expenses, currency],
   );
 
+  const overBudget = summary.remaining != null && summary.remaining < 0;
+
   const outstanding = useMemo(
     () => expenses.filter((e) => e.status === "submitted").length,
     [expenses],
@@ -218,7 +287,7 @@ export default function DiasporaProject() {
 
   async function act(
     fn: () => Promise<{ error?: string }>,
-    success: string,
+    success: string | (() => string),
     onDone?: () => void,
   ) {
     if (running.current) return;
@@ -229,14 +298,16 @@ export default function DiasporaProject() {
     try {
       const result = await fn();
       if (result.error) {
-        setError(result.error);
+        setError(t(result.error));
         return;
       }
       onDone?.();
-      setNotice(success);
+      setNotice(typeof success === "function" ? success() : success);
       await load();
     } catch {
-      setError("That did not go through. Check your connection and try again.");
+      setError(
+        t("That did not go through. Check your connection and try again."),
+      );
     } finally {
       running.current = false;
       setBusy(false);
@@ -246,16 +317,17 @@ export default function DiasporaProject() {
   const reportWorkers = readNumber(reportForm.workers);
   const reportProblem =
     reportWorkers == null || !Number.isInteger(reportWorkers)
-      ? "Enter the workers present as a whole number (0 if none)."
+      ? t("Enter the workers present as a whole number (0 if none).")
       : null;
 
   const expenseAmount = readNumber(expenseForm.amount);
   const expenseProblem = !expenseForm.amount.trim()
     ? null
     : expenseAmount == null || expenseAmount <= 0
-      ? `Enter the amount as a number above 0, in ${
-          typeof project?.currency === "string" ? project.currency : "NGN"
-        }.`
+      ? fill(t("Enter the amount as a number above 0, in {currency}."), {
+          currency:
+            typeof project?.currency === "string" ? project.currency : "NGN",
+        })
       : null;
 
   const ordered = readNumber(deliveryForm.ordered);
@@ -267,17 +339,25 @@ export default function DiasporaProject() {
   const deliveryProblem = !deliveryForm.description.trim()
     ? null
     : ordered == null || delivered == null || accepted == null
-      ? "Enter the quantity ordered, delivered and accepted (0 if none)."
+      ? t("Enter the quantity ordered, delivered and accepted (0 if none).")
       : accepted > delivered
-        ? "Accepted cannot be more than was delivered."
+        ? t("Accepted cannot be more than was delivered.")
         : deliveryForm.unitPrice.trim() && unitPrice == null
-          ? "Enter the unit price as a number, or leave it empty."
+          ? t("Enter the unit price as a number, or leave it empty.")
           : null;
+
+  const evidenceIssue = evidenceProblem(evidenceForm.kind, evidenceFile);
+  const evidenceKinds = EVIDENCE_KINDS.filter((k) =>
+    canFileEvidence(myRole, k),
+  );
+  const canRemove = (a: Record<string, unknown>) =>
+    myRole === "owner" || (userId != null && a.uploaded_by === userId);
 
   if (loading) {
     return (
       <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading project…
+        <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />{" "}
+        {t("Loading project…")}
       </div>
     );
   }
@@ -286,10 +366,10 @@ export default function DiasporaProject() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-sm">
         <p role="alert" className="text-destructive">
-          {loadError}
+          {t(loadError)}
         </p>
         <Button className="mt-4" size="sm" onClick={() => load()}>
-          Try again
+          {t("Try again")}
         </Button>
       </div>
     );
@@ -299,12 +379,12 @@ export default function DiasporaProject() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-sm">
         <p>
-          This project is not available to you. If you were invited, ask the
-          owner to check the invitation email used, or to issue a new
-          invitation.
+          {t(
+            "This project is not available to you. If you were invited, ask the owner to check the invitation email used, or to issue a new invitation.",
+          )}
         </p>
         <Link to="/diaspora-tracker" className="mt-4 inline-block underline">
-          Back to your projects
+          {t("Back to your projects")}
         </Link>
       </div>
     );
@@ -314,27 +394,39 @@ export default function DiasporaProject() {
     <>
       <PageHeader
         variant="tool"
-        eyebrow={myRole ? ROLE_LABELS[myRole] : "Viewer"}
+        eyebrow={myRole ? t(ROLE_LABELS[myRole]) : t("Viewer")}
         title={String(project.name ?? "Project")}
-        subtitle={`${String(project.project_type ?? "Project")} · ${currency} tracking${outstanding ? ` · ${outstanding} expense${outstanding === 1 ? "" : "s"} awaiting approval` : ""}`}
+        subtitle={[
+          String(project.project_type ?? t("Project")),
+          fill(t("{currency} tracking"), { currency }),
+          outstanding === 1
+            ? t("1 expense awaiting approval")
+            : outstanding > 1
+              ? fill(t("{count} expenses awaiting approval"), {
+                  count: outstanding,
+                })
+              : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         breadcrumbs={[
-          { label: "Home", path: "/" },
-          { label: "Diaspora Site Tracker", path: "/diaspora-tracker" },
+          { label: t("Home"), path: "/" },
+          { label: t("Diaspora Site Tracker"), path: "/diaspora-tracker" },
           { label: String(project.name ?? "Project") },
         ]}
       />
 
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap gap-2">
-          {TABS.map((t) => (
+          {TABS.map((item) => (
             <Button
-              key={t.key}
+              key={item.key}
               size="sm"
-              variant={tab === t.key ? "default" : "outline"}
-              aria-pressed={tab === t.key}
-              onClick={() => setTab(t.key)}
+              variant={tab === item.key ? "default" : "outline"}
+              aria-pressed={tab === item.key}
+              onClick={() => setTab(item.key)}
             >
-              {t.label}
+              {t(item.label)}
             </Button>
           ))}
         </div>
@@ -344,10 +436,11 @@ export default function DiasporaProject() {
             role="alert"
             className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-sm text-amber-800 dark:text-amber-300"
           >
-            We could not check your role on this project, so actions are hidden
-            for now.
+            {t(
+              "We could not check your role on this project, so actions are hidden for now.",
+            )}
             <Button size="sm" variant="outline" onClick={() => loadRole()}>
-              Try again
+              {t("Try again")}
             </Button>
           </p>
         )}
@@ -373,25 +466,26 @@ export default function DiasporaProject() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 {
-                  label: "Budget",
-                  value: formatMoney(summary.budget, currency),
+                  label: t("Budget"),
+                  value: money(summary.budget, currency),
                 },
                 {
-                  label: "Approved spend",
-                  value: formatMoney(summary.approved, currency),
+                  label: t("Approved spend"),
+                  value: money(summary.approved, currency),
                 },
                 {
-                  label: "Pending approval",
-                  value: formatMoney(summary.pending, currency),
+                  label: t("Pending approval"),
+                  value: money(summary.pending, currency),
                 },
                 {
-                  label:
-                    summary.variance != null && summary.variance < 0
-                      ? "Over budget"
-                      : "Remaining",
-                  value: formatMoney(
-                    summary.variance != null && summary.variance < 0
-                      ? Math.abs(summary.variance)
+                  // Approved spend only, the same basis as the progress bar:
+                  // the tile used to say "Over budget" as soon as approved
+                  // plus pending passed the budget while showing "Remaining"
+                  // from approved spend, so one tile mixed two figures.
+                  label: overBudget ? t("Over budget") : t("Remaining"),
+                  value: money(
+                    overBudget && summary.remaining != null
+                      ? Math.abs(summary.remaining)
                       : summary.remaining,
                     currency,
                   ),
@@ -410,35 +504,193 @@ export default function DiasporaProject() {
             {summary.excluded_currencies.length > 0 && (
               <p className="flex items-center gap-2 text-xs text-muted-foreground">
                 <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5" />
-                Expenses in {summary.excluded_currencies.join(", ")} are listed
-                but not added to this total: FRELUX does not invent an exchange
-                rate.
+                {fill(
+                  t(
+                    "Expenses in {currencies} are listed but not added to this total: FRELUX does not invent an exchange rate.",
+                  ),
+                  { currencies: summary.excluded_currencies.join(", ") },
+                )}
               </p>
             )}
 
             {summary.budget != null && (
               <div className="rounded-xl border border-border/70 bg-card p-4">
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>Approved spend against budget</span>
+                  <span>{t("Approved spend against budget")}</span>
                   <span>{summary.committed_percent}%</span>
                 </div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full rounded-full bg-primary"
+                    className={`h-full rounded-full ${overBudget ? "bg-destructive" : "bg-primary"}`}
                     style={{ width: `${summary.committed_percent}%` }}
                   />
                 </div>
+                {summary.pending > 0 && summary.variance != null && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {summary.variance >= 0
+                      ? fill(
+                          t(
+                            "If every pending expense is approved, {amount} of the budget will remain.",
+                          ),
+                          { amount: money(summary.variance, currency) },
+                        )
+                      : fill(
+                          t(
+                            "If every pending expense is approved, the project will be {amount} over budget.",
+                          ),
+                          {
+                            amount: money(Math.abs(summary.variance), currency),
+                          },
+                        )}
+                  </p>
+                )}
               </div>
             )}
 
-            <section className="space-y-2">
-              <h3 className="flex items-center gap-2 text-sm font-semibold">
-                <Camera aria-hidden="true" className="h-4 w-4" /> Recent
-                evidence
+            <section className="space-y-2" aria-labelledby="evidence-heading">
+              <h3
+                id="evidence-heading"
+                className="flex items-center gap-2 text-sm font-semibold"
+              >
+                <Camera aria-hidden="true" className="h-4 w-4" />{" "}
+                {t("Recent evidence")}
               </h3>
+              {evidenceKinds.length > 0 && (
+                <div className="grid gap-3 rounded-xl border border-border/70 bg-card p-4 sm:grid-cols-3">
+                  <label className="text-xs">
+                    <span className="text-muted-foreground">
+                      {t("Kind of evidence")}
+                    </span>
+                    <select
+                      value={evidenceForm.kind}
+                      onChange={(e) =>
+                        setEvidenceForm((f) => ({
+                          ...f,
+                          kind: e.target.value as EvidenceKind,
+                        }))
+                      }
+                      className="mt-1 h-9 w-full rounded-md border border-border/70 bg-background px-2 text-sm"
+                    >
+                      {evidenceKinds.map((k) => (
+                        <option key={k} value={k}>
+                          {t(EVIDENCE_KIND_LABELS[k])}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="text-xs sm:col-span-2">
+                    <span className="text-muted-foreground">
+                      {t("Photo, video or document")}
+                    </span>
+                    <input
+                      key={evidenceInputKey}
+                      type="file"
+                      accept={evidenceTypes(evidenceForm.kind).join(",")}
+                      capture={
+                        evidenceForm.kind === "receipt"
+                          ? undefined
+                          : "environment"
+                      }
+                      onChange={(e) =>
+                        setEvidenceFile(e.target.files?.[0] ?? null)
+                      }
+                      className="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-border/70 file:bg-background file:px-3 file:py-1.5"
+                    />
+                  </label>
+                  <label className="text-xs sm:col-span-2">
+                    <span className="text-muted-foreground">
+                      {t("What it shows (optional)")}
+                    </span>
+                    <input
+                      value={evidenceForm.description}
+                      onChange={(e) =>
+                        setEvidenceForm((f) => ({
+                          ...f,
+                          description: e.target.value,
+                        }))
+                      }
+                      maxLength={500}
+                      className="mt-1 h-9 w-full rounded-md border border-border/70 bg-background px-2 text-sm"
+                    />
+                  </label>
+                  <label className="flex items-center gap-2 self-end text-xs">
+                    <input
+                      type="checkbox"
+                      checked={evidenceForm.withLocation}
+                      onChange={(e) =>
+                        setEvidenceForm((f) => ({
+                          ...f,
+                          withLocation: e.target.checked,
+                        }))
+                      }
+                    />
+                    {t("Record where I am (GPS)")}
+                  </label>
+                  {evidenceIssue && (
+                    <p
+                      role="alert"
+                      className="text-xs text-destructive sm:col-span-3"
+                    >
+                      {t(evidenceIssue)}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
+                    <Button
+                      disabled={busy || !evidenceFile || evidenceIssue != null}
+                      onClick={() => {
+                        const file = evidenceFile;
+                        if (!file) return;
+                        let located = false;
+                        void act(
+                          async () => {
+                            const gps = evidenceForm.withLocation
+                              ? await currentPosition()
+                              : null;
+                            located = gps != null;
+                            const { error: uploadError } = await uploadEvidence(
+                              {
+                                projectId,
+                                file,
+                                kind: evidenceForm.kind,
+                                description:
+                                  evidenceForm.description.trim() || undefined,
+                                gps,
+                                deviceMeta: {
+                                  source: "web",
+                                  file_last_modified: file.lastModified,
+                                },
+                              },
+                            );
+                            return uploadError ? { error: uploadError } : {};
+                          },
+                          () =>
+                            evidenceForm.withLocation && !located
+                              ? t(
+                                  "Evidence uploaded. Your location was not available, so it was saved without GPS.",
+                                )
+                              : t("Evidence uploaded."),
+                          () => {
+                            setEvidenceFile(null);
+                            setEvidenceInputKey((k) => k + 1);
+                            setEvidenceForm((f) => ({ ...f, description: "" }));
+                          },
+                        );
+                      }}
+                    >
+                      <Upload aria-hidden="true" className="mr-1 h-4 w-4" />{" "}
+                      {t("Upload evidence")}
+                    </Button>
+                    <p className="text-xs text-muted-foreground">
+                      {t(
+                        "Photos and videos up to 60 MB. Receipts as PDF, JPEG or PNG.",
+                      )}
+                    </p>
+                  </div>
+                </div>
+              )}
               {attachments.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No photographs or documents yet.
+                  {t("No photographs or documents yet.")}
                 </p>
               ) : (
                 <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -449,33 +701,97 @@ export default function DiasporaProject() {
                     >
                       <button
                         className="w-full truncate text-left text-xs underline"
+                        aria-label={fill(t("Open {file}"), {
+                          file: String(a.file_name),
+                        })}
                         onClick={async () => {
                           const url = await signedEvidenceUrl(String(a.id));
                           if (url)
                             window.open(url, "_blank", "noopener,noreferrer");
-                          else setError("That file could not be opened.");
+                          else setError(t("That file could not be opened."));
                         }}
                       >
                         {String(a.file_name)}
                       </button>
+                      {a.description ? (
+                        <p className="mt-1 line-clamp-2 text-xs">
+                          {String(a.description)}
+                        </p>
+                      ) : null}
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {String(a.kind)}
-                        {a.gps_lat != null ? " · GPS captured" : " · no GPS"}
+                        {t(labelFor(EVIDENCE_KIND_LABELS, a.kind))}
+                        {" · "}
+                        {a.gps_lat != null ? t("GPS captured") : t("no GPS")}
+                        {a.captured_at || a.created_at
+                          ? ` · ${moment(a.captured_at ?? a.created_at)}`
+                          : ""}
                       </p>
+                      {canRemove(a) &&
+                        (confirmRemove === String(a.id) ? (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              disabled={busy}
+                              aria-label={fill(t("Yes, remove {file}"), {
+                                file: String(a.file_name),
+                              })}
+                              onClick={() =>
+                                act(
+                                  () =>
+                                    removeAttachment({
+                                      id: String(a.id),
+                                      projectId,
+                                    }),
+                                  t("Evidence removed."),
+                                  () => setConfirmRemove(null),
+                                )
+                              }
+                            >
+                              {t("Yes, remove")}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setConfirmRemove(null)}
+                            >
+                              {t("Keep")}
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="mt-1 h-7 px-2 text-xs"
+                            aria-label={fill(t("Remove {file}"), {
+                              file: String(a.file_name),
+                            })}
+                            onClick={() => setConfirmRemove(String(a.id))}
+                          >
+                            {t("Remove")}
+                          </Button>
+                        ))}
                     </li>
                   ))}
                 </ul>
+              )}
+              {attachments.length > 8 && (
+                <p className="text-xs text-muted-foreground">
+                  {fill(t("Showing the latest 8 of {count} files."), {
+                    count: attachments.length,
+                  })}
+                </p>
               )}
             </section>
 
             <section className="space-y-2">
               <h3 className="flex items-center gap-2 text-sm font-semibold">
-                <ClipboardList aria-hidden="true" className="h-4 w-4" /> Latest
-                site reports
+                <ClipboardList aria-hidden="true" className="h-4 w-4" />{" "}
+                {t("Latest site reports")}
               </h3>
               {reports.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No daily reports yet.
+                  {t("No daily reports yet.")}
                 </p>
               ) : (
                 <ul className="space-y-2">
@@ -485,15 +801,19 @@ export default function DiasporaProject() {
                       className="rounded-lg border border-border/70 bg-card p-3 text-sm"
                     >
                       <p className="font-medium">
-                        {String(r.log_date)} ·{" "}
-                        {String(r.weather_condition ?? "weather not stated")}
+                        {day(r.log_date)} ·{" "}
+                        {r.weather_condition
+                          ? String(r.weather_condition)
+                          : t("weather not stated")}
                       </p>
                       <p className="mt-1 text-muted-foreground">
                         {String(r.work_performed ?? "")}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {String(r.workers_count ?? 0)} workers · reported{" "}
-                        {new Date(String(r.created_at)).toLocaleString()}
+                        {fill(t("{count} workers · reported {time}"), {
+                          count: String(r.workers_count ?? 0),
+                          time: moment(r.created_at),
+                        })}
                       </p>
                     </li>
                   ))}
@@ -503,14 +823,17 @@ export default function DiasporaProject() {
 
             <section className="space-y-2">
               <h3 className="flex items-center gap-2 text-sm font-semibold">
-                <Receipt aria-hidden="true" className="h-4 w-4" /> Activity
+                <Receipt aria-hidden="true" className="h-4 w-4" />{" "}
+                {t("Activity")}
               </h3>
               <ul className="space-y-1 text-xs text-muted-foreground">
-                {activity.length === 0 && <li>No activity recorded yet.</li>}
+                {activity.length === 0 && (
+                  <li>{t("No activity recorded yet.")}</li>
+                )}
                 {activity.slice(0, 12).map((a) => (
                   <li key={String(a.id)}>
-                    {new Date(String(a.created_at)).toLocaleString()} ·{" "}
-                    {String(a.action).replace(/_/g, " ")}
+                    {moment(a.created_at)} ·{" "}
+                    {t(labelFor(ACTIVITY_LABELS, a.action))}
                   </li>
                 ))}
               </ul>
@@ -523,7 +846,9 @@ export default function DiasporaProject() {
             {can(myRole, "submit_daily_report") ? (
               <div className="grid gap-3 rounded-xl border border-border/70 bg-card p-4 sm:grid-cols-2">
                 <label className="text-xs">
-                  <span className="text-muted-foreground">Report date</span>
+                  <span className="text-muted-foreground">
+                    {t("Report date")}
+                  </span>
                   <input
                     type="date"
                     value={reportForm.date}
@@ -534,7 +859,7 @@ export default function DiasporaProject() {
                   />
                 </label>
                 <label className="text-xs">
-                  <span className="text-muted-foreground">Weather</span>
+                  <span className="text-muted-foreground">{t("Weather")}</span>
                   <input
                     value={reportForm.weather}
                     onChange={(e) =>
@@ -544,7 +869,9 @@ export default function DiasporaProject() {
                   />
                 </label>
                 <label className="text-xs">
-                  <span className="text-muted-foreground">Workers present</span>
+                  <span className="text-muted-foreground">
+                    {t("Workers present")}
+                  </span>
                   <input
                     value={reportForm.workers}
                     onChange={(e) =>
@@ -556,7 +883,7 @@ export default function DiasporaProject() {
                 </label>
                 <label className="text-xs">
                   <span className="text-muted-foreground">
-                    Next day activities
+                    {t("Next day activities")}
                   </span>
                   <input
                     value={reportForm.next}
@@ -567,7 +894,9 @@ export default function DiasporaProject() {
                   />
                 </label>
                 <label className="text-xs sm:col-span-2">
-                  <span className="text-muted-foreground">Work completed</span>
+                  <span className="text-muted-foreground">
+                    {t("Work completed")}
+                  </span>
                   <textarea
                     value={reportForm.work}
                     onChange={(e) =>
@@ -579,7 +908,7 @@ export default function DiasporaProject() {
                 </label>
                 <label className="text-xs sm:col-span-2">
                   <span className="text-muted-foreground">
-                    Delays and issues
+                    {t("Delays and issues")}
                   </span>
                   <input
                     value={reportForm.delays}
@@ -613,7 +942,7 @@ export default function DiasporaProject() {
                             delays: reportForm.delays.trim(),
                             nextDay: reportForm.next.trim(),
                           }),
-                        "Report submitted.",
+                        t("Report submitted."),
                         () =>
                           setReportForm((f) => ({
                             ...f,
@@ -626,9 +955,12 @@ export default function DiasporaProject() {
                     }
                   >
                     {busy ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2
+                        aria-hidden="true"
+                        className="h-4 w-4 animate-spin"
+                      />
                     ) : (
-                      "Submit daily report"
+                      t("Submit daily report")
                     )}
                   </Button>
                 </div>
@@ -644,20 +976,26 @@ export default function DiasporaProject() {
                   className="rounded-lg border border-border/70 bg-card p-3 text-sm"
                 >
                   <div className="flex items-center justify-between">
-                    <p className="font-medium">{String(r.log_date)}</p>
+                    <p className="font-medium">{day(r.log_date)}</p>
                     <span className="text-xs text-muted-foreground">
-                      {String(r.status ?? "submitted")}
+                      {t(
+                        labelFor(REPORT_STATUS_LABELS, r.status ?? "submitted"),
+                      )}
                     </span>
                   </div>
                   <p className="mt-1">{String(r.work_performed ?? "")}</p>
                   {r.next_day_activities ? (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Next: {String(r.next_day_activities)}
+                      {fill(t("Next: {text}"), {
+                        text: String(r.next_day_activities),
+                      })}
                     </p>
                   ) : null}
                   {r.delays_issues ? (
                     <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
-                      Issues: {String(r.delays_issues)}
+                      {fill(t("Issues: {text}"), {
+                        text: String(r.delays_issues),
+                      })}
                     </p>
                   ) : null}
                 </li>
@@ -671,7 +1009,7 @@ export default function DiasporaProject() {
             {can(myRole, "submit_expense") && (
               <div className="grid gap-3 rounded-xl border border-border/70 bg-card p-4 sm:grid-cols-3">
                 <label className="text-xs">
-                  <span className="text-muted-foreground">Category</span>
+                  <span className="text-muted-foreground">{t("Category")}</span>
                   <select
                     value={expenseForm.category}
                     onChange={(e) =>
@@ -693,13 +1031,15 @@ export default function DiasporaProject() {
                       "misc",
                     ].map((c) => (
                       <option key={c} value={c}>
-                        {c}
+                        {t(labelFor(EXPENSE_CATEGORY_LABELS, c))}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label className="text-xs">
-                  <span className="text-muted-foreground">Description</span>
+                  <span className="text-muted-foreground">
+                    {t("Description")}
+                  </span>
                   <input
                     value={expenseForm.name}
                     onChange={(e) =>
@@ -710,7 +1050,7 @@ export default function DiasporaProject() {
                 </label>
                 <label className="text-xs">
                   <span className="text-muted-foreground">
-                    Amount ({currency})
+                    {fill(t("Amount ({currency})"), { currency })}
                   </span>
                   <input
                     value={expenseForm.amount}
@@ -722,7 +1062,9 @@ export default function DiasporaProject() {
                   />
                 </label>
                 <label className="text-xs">
-                  <span className="text-muted-foreground">Recipient</span>
+                  <span className="text-muted-foreground">
+                    {t("Recipient")}
+                  </span>
                   <input
                     value={expenseForm.recipient}
                     onChange={(e) =>
@@ -735,7 +1077,9 @@ export default function DiasporaProject() {
                   />
                 </label>
                 <label className="text-xs">
-                  <span className="text-muted-foreground">Payment date</span>
+                  <span className="text-muted-foreground">
+                    {t("Payment date")}
+                  </span>
                   <input
                     type="date"
                     value={expenseForm.date}
@@ -744,6 +1088,24 @@ export default function DiasporaProject() {
                     }
                     className="mt-1 h-9 w-full rounded-md border border-border/70 bg-background px-2 text-sm"
                   />
+                </label>
+                <label className="text-xs">
+                  <span className="text-muted-foreground">
+                    {t("Payment method")}
+                  </span>
+                  <select
+                    value={expenseForm.method}
+                    onChange={(e) =>
+                      setExpenseForm((f) => ({ ...f, method: e.target.value }))
+                    }
+                    className="mt-1 h-9 w-full rounded-md border border-border/70 bg-background px-2 text-sm"
+                  >
+                    {PAYMENT_METHODS.map((m) => (
+                      <option key={m} value={m}>
+                        {t(m)}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 {expenseProblem && (
                   <p
@@ -775,7 +1137,7 @@ export default function DiasporaProject() {
                               expenseForm.recipient.trim() || undefined,
                             paymentMethod: expenseForm.method,
                           }),
-                        "Expense submitted for approval.",
+                        t("Expense submitted for approval."),
                         () =>
                           setExpenseForm((f) => ({
                             ...f,
@@ -786,7 +1148,7 @@ export default function DiasporaProject() {
                       )
                     }
                   >
-                    Submit expense
+                    {t("Submit expense")}
                   </Button>
                 </div>
               </div>
@@ -799,12 +1161,12 @@ export default function DiasporaProject() {
               <table className="w-full min-w-[720px] text-sm">
                 <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Date</th>
-                    <th className="px-3 py-2 font-medium">Item</th>
-                    <th className="px-3 py-2 font-medium">Category</th>
-                    <th className="px-3 py-2 font-medium">Amount</th>
-                    <th className="px-3 py-2 font-medium">State</th>
-                    <th className="px-3 py-2 font-medium">Decision</th>
+                    <th className="px-3 py-2 font-medium">{t("Date")}</th>
+                    <th className="px-3 py-2 font-medium">{t("Item")}</th>
+                    <th className="px-3 py-2 font-medium">{t("Category")}</th>
+                    <th className="px-3 py-2 font-medium">{t("Amount")}</th>
+                    <th className="px-3 py-2 font-medium">{t("State")}</th>
+                    <th className="px-3 py-2 font-medium">{t("Decision")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
@@ -814,26 +1176,30 @@ export default function DiasporaProject() {
                         colSpan={6}
                         className="px-3 py-6 text-center text-muted-foreground"
                       >
-                        No expenditure recorded yet.
+                        {t("No expenditure recorded yet.")}
                       </td>
                     </tr>
                   )}
                   {expenses.map((e) => (
                     <tr key={e.id}>
-                      <td className="px-3 py-2 text-xs">{e.spent_at}</td>
+                      <td className="px-3 py-2 text-xs">{day(e.spent_at)}</td>
                       <td className="px-3 py-2">
                         {e.name}
                         {e.receipt_path ? (
                           <span className="ml-2 text-xs text-muted-foreground">
-                            receipt attached
+                            {t("receipt attached")}
                           </span>
                         ) : null}
                       </td>
-                      <td className="px-3 py-2 text-xs">{e.category}</td>
-                      <td className="px-3 py-2">
-                        {formatMoney(Number(e.amount), e.currency)}
+                      <td className="px-3 py-2 text-xs">
+                        {t(labelFor(EXPENSE_CATEGORY_LABELS, e.category))}
                       </td>
-                      <td className="px-3 py-2 text-xs">{e.status}</td>
+                      <td className="px-3 py-2">
+                        {money(Number(e.amount), e.currency)}
+                      </td>
+                      <td className="px-3 py-2 text-xs">
+                        {t(labelFor(EXPENSE_STATUS_LABELS, e.status))}
+                      </td>
                       <td className="px-3 py-2">
                         {e.status === "submitted" &&
                         can(myRole, "approve_expense") ? (
@@ -842,7 +1208,9 @@ export default function DiasporaProject() {
                               size="sm"
                               variant="outline"
                               disabled={busy}
-                              aria-label={`Approve ${e.name}`}
+                              aria-label={fill(t("Approve {name}"), {
+                                name: e.name,
+                              })}
                               onClick={() =>
                                 act(
                                   () =>
@@ -851,17 +1219,23 @@ export default function DiasporaProject() {
                                       projectId,
                                       decision: "approved",
                                     }),
-                                  "Expense approved.",
+                                  t("Expense approved."),
                                 )
                               }
                             >
-                              <CheckCircle2 className="mr-1 h-3 w-3" /> Approve
+                              <CheckCircle2
+                                aria-hidden="true"
+                                className="mr-1 h-3 w-3"
+                              />{" "}
+                              {t("Approve")}
                             </Button>
                             <Button
                               size="sm"
                               variant="ghost"
                               disabled={busy}
-                              aria-label={`Reject ${e.name}`}
+                              aria-label={fill(t("Reject {name}"), {
+                                name: e.name,
+                              })}
                               onClick={() =>
                                 act(
                                   () =>
@@ -870,11 +1244,11 @@ export default function DiasporaProject() {
                                       projectId,
                                       decision: "rejected",
                                     }),
-                                  "Expense rejected.",
+                                  t("Expense rejected."),
                                 )
                               }
                             >
-                              Reject
+                              {t("Reject")}
                             </Button>
                           </div>
                         ) : (
@@ -896,7 +1270,7 @@ export default function DiasporaProject() {
             {can(myRole, "record_materials") && (
               <div className="grid gap-3 rounded-xl border border-border/70 bg-card p-4 sm:grid-cols-4">
                 <label className="text-xs sm:col-span-2">
-                  <span className="text-muted-foreground">Material</span>
+                  <span className="text-muted-foreground">{t("Material")}</span>
                   <input
                     value={deliveryForm.description}
                     onChange={(e) =>
@@ -909,7 +1283,7 @@ export default function DiasporaProject() {
                   />
                 </label>
                 <label className="text-xs">
-                  <span className="text-muted-foreground">Ordered</span>
+                  <span className="text-muted-foreground">{t("Ordered")}</span>
                   <input
                     value={deliveryForm.ordered}
                     onChange={(e) =>
@@ -923,7 +1297,9 @@ export default function DiasporaProject() {
                   />
                 </label>
                 <label className="text-xs">
-                  <span className="text-muted-foreground">Delivered</span>
+                  <span className="text-muted-foreground">
+                    {t("Delivered")}
+                  </span>
                   <input
                     value={deliveryForm.delivered}
                     onChange={(e) =>
@@ -937,7 +1313,7 @@ export default function DiasporaProject() {
                   />
                 </label>
                 <label className="text-xs">
-                  <span className="text-muted-foreground">Accepted</span>
+                  <span className="text-muted-foreground">{t("Accepted")}</span>
                   <input
                     value={deliveryForm.accepted}
                     onChange={(e) =>
@@ -951,7 +1327,7 @@ export default function DiasporaProject() {
                   />
                 </label>
                 <label className="text-xs">
-                  <span className="text-muted-foreground">Supplier</span>
+                  <span className="text-muted-foreground">{t("Supplier")}</span>
                   <input
                     value={deliveryForm.supplier}
                     onChange={(e) =>
@@ -965,7 +1341,20 @@ export default function DiasporaProject() {
                 </label>
                 <label className="text-xs">
                   <span className="text-muted-foreground">
-                    Unit price (optional)
+                    {t("Delivery date")}
+                  </span>
+                  <input
+                    type="date"
+                    value={deliveryForm.date}
+                    onChange={(e) =>
+                      setDeliveryForm((f) => ({ ...f, date: e.target.value }))
+                    }
+                    className="mt-1 h-9 w-full rounded-md border border-border/70 bg-background px-2 text-sm"
+                  />
+                </label>
+                <label className="text-xs">
+                  <span className="text-muted-foreground">
+                    {t("Unit price (optional)")}
                   </span>
                   <input
                     value={deliveryForm.unitPrice}
@@ -1007,7 +1396,7 @@ export default function DiasporaProject() {
                             deliveryDate: deliveryForm.date,
                             unitPrice,
                           }),
-                        "Delivery recorded.",
+                        t("Delivery recorded."),
                         () =>
                           setDeliveryForm((f) => ({
                             ...f,
@@ -1021,7 +1410,8 @@ export default function DiasporaProject() {
                       )
                     }
                   >
-                    <PackageCheck className="mr-1 h-4 w-4" /> Record delivery
+                    <PackageCheck aria-hidden="true" className="mr-1 h-4 w-4" />{" "}
+                    {t("Record delivery")}
                   </Button>
                 </div>
               </div>
@@ -1031,11 +1421,13 @@ export default function DiasporaProject() {
               <table className="w-full min-w-[640px] text-sm">
                 <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Delivery</th>
-                    <th className="px-3 py-2 font-medium">Ordered</th>
-                    <th className="px-3 py-2 font-medium">Delivered</th>
-                    <th className="px-3 py-2 font-medium">Accepted</th>
-                    <th className="px-3 py-2 font-medium">Discrepancy</th>
+                    <th className="px-3 py-2 font-medium">{t("Delivery")}</th>
+                    <th className="px-3 py-2 font-medium">{t("Ordered")}</th>
+                    <th className="px-3 py-2 font-medium">{t("Delivered")}</th>
+                    <th className="px-3 py-2 font-medium">{t("Accepted")}</th>
+                    <th className="px-3 py-2 font-medium">
+                      {t("Discrepancy")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
@@ -1045,7 +1437,7 @@ export default function DiasporaProject() {
                         colSpan={5}
                         className="px-3 py-6 text-center text-muted-foreground"
                       >
-                        No deliveries recorded yet.
+                        {t("No deliveries recorded yet.")}
                       </td>
                     </tr>
                   )}
@@ -1060,8 +1452,10 @@ export default function DiasporaProject() {
                         <td className="px-3 py-2">
                           {String(d.description)}
                           <span className="block text-xs text-muted-foreground">
-                            {String(d.delivery_date)} ·{" "}
-                            {String(d.supplier ?? "supplier not stated")}
+                            {day(d.delivery_date)} ·{" "}
+                            {d.supplier
+                              ? String(d.supplier)
+                              : t("supplier not stated")}
                           </span>
                         </td>
                         <td className="px-3 py-2">
@@ -1077,17 +1471,23 @@ export default function DiasporaProject() {
                           {check.has_issue ? (
                             <span className="text-amber-700 dark:text-amber-400">
                               {check.shortfall > 0
-                                ? `${check.shortfall} short`
+                                ? fill(t("{count} short"), {
+                                    count: check.shortfall,
+                                  })
                                 : ""}
                               {check.shortfall > 0 && check.rejected > 0
                                 ? ", "
                                 : ""}
                               {check.rejected > 0
-                                ? `${check.rejected} rejected`
+                                ? fill(t("{count} rejected"), {
+                                    count: check.rejected,
+                                  })
                                 : ""}
                             </span>
                           ) : (
-                            <span className="text-muted-foreground">None</span>
+                            <span className="text-muted-foreground">
+                              {t("None")}
+                            </span>
                           )}
                         </td>
                       </tr>
@@ -1103,7 +1503,7 @@ export default function DiasporaProject() {
           <ul className="space-y-2">
             {stages.length === 0 && (
               <li className="rounded-lg border border-dashed border-border/70 p-6 text-sm text-muted-foreground">
-                This project has no milestones defined yet.
+                {t("This project has no milestones defined yet.")}
               </li>
             )}
             {stages.map((s) => {
@@ -1119,7 +1519,7 @@ export default function DiasporaProject() {
                     <div>
                       <p className="font-medium">{String(s.stage_name)}</p>
                       <p className="text-xs text-muted-foreground">
-                        {status === "pending" ? "Not submitted" : status}
+                        {t(labelFor(MILESTONE_STATUS_LABELS, status))}
                       </p>
                     </div>
                     <div className="flex gap-1">
@@ -1137,11 +1537,11 @@ export default function DiasporaProject() {
                                     projectId,
                                     decision: "submitted",
                                   }),
-                                "Milestone submitted for a decision.",
+                                t("Milestone submitted for a decision."),
                               )
                             }
                           >
-                            Mark submitted
+                            {t("Mark submitted")}
                           </Button>
                         )}
                       {can(myRole, "decide_milestone") &&
@@ -1158,11 +1558,11 @@ export default function DiasporaProject() {
                                       projectId,
                                       decision: "approved",
                                     }),
-                                  "Milestone approved.",
+                                  t("Milestone approved."),
                                 )
                               }
                             >
-                              Approve
+                              {t("Approve")}
                             </Button>
                             <Button
                               size="sm"
@@ -1176,11 +1576,11 @@ export default function DiasporaProject() {
                                       projectId,
                                       decision: "disputed",
                                     }),
-                                  "Milestone disputed.",
+                                  t("Milestone disputed."),
                                 )
                               }
                             >
-                              Dispute
+                              {t("Dispute")}
                             </Button>
                           </>
                         )}
@@ -1191,8 +1591,11 @@ export default function DiasporaProject() {
             })}
             {awaitingDecision > 0 && can(myRole, "decide_milestone") && (
               <li className="text-xs text-muted-foreground">
-                {awaitingDecision} milestone
-                {awaitingDecision === 1 ? "" : "s"} awaiting your decision.
+                {awaitingDecision === 1
+                  ? t("1 milestone awaiting your decision.")
+                  : fill(t("{count} milestones awaiting your decision."), {
+                      count: awaitingDecision,
+                    })}
               </li>
             )}
           </ul>
@@ -1203,7 +1606,7 @@ export default function DiasporaProject() {
             <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/70 bg-card">
               {members.length === 0 && (
                 <li className="p-4 text-sm text-muted-foreground">
-                  No participants recorded yet.
+                  {t("No participants recorded yet.")}
                 </li>
               )}
               {members.map((m) => (
@@ -1215,8 +1618,9 @@ export default function DiasporaProject() {
                     {String(m.user_id)}
                   </span>
                   <span className="rounded-full border border-border px-2 py-0.5 text-xs">
-                    {ROLE_LABELS[String(m.role) as ProjectRole] ??
-                      String(m.role)}
+                    {ROLE_LABELS[String(m.role) as ProjectRole]
+                      ? t(ROLE_LABELS[String(m.role) as ProjectRole])
+                      : String(m.role)}
                   </span>
                 </li>
               ))}
@@ -1226,7 +1630,7 @@ export default function DiasporaProject() {
               <div className="grid gap-3 rounded-xl border border-border/70 bg-card p-4 sm:grid-cols-3">
                 <label className="text-xs sm:col-span-2">
                   <span className="text-muted-foreground">
-                    Email of the person you are inviting
+                    {t("Email of the person you are inviting")}
                   </span>
                   <input
                     value={inviteForm.email}
@@ -1238,7 +1642,7 @@ export default function DiasporaProject() {
                 </label>
                 <label className="text-xs">
                   <span className="text-muted-foreground">
-                    Role on this project
+                    {t("Role on this project")}
                   </span>
                   <select
                     value={inviteForm.role}
@@ -1250,10 +1654,10 @@ export default function DiasporaProject() {
                     }
                     className="mt-1 h-9 w-full rounded-md border border-border/70 bg-background px-2 text-sm"
                   >
-                    <option value="site_manager">Site manager</option>
-                    <option value="contractor">Contractor</option>
-                    <option value="inspector">Inspector</option>
-                    <option value="owner">Co-owner</option>
+                    <option value="site_manager">{t("Site manager")}</option>
+                    <option value="contractor">{t("Contractor")}</option>
+                    <option value="inspector">{t("Inspector")}</option>
+                    <option value="owner">{t("Co-owner")}</option>
                   </select>
                 </label>
                 <div className="sm:col-span-3">
@@ -1278,25 +1682,27 @@ export default function DiasporaProject() {
                             return {
                               error:
                                 inviteError ??
-                                "The invitation could not be created.",
+                                t("The invitation could not be created."),
                             };
                           }
                           setInviteLink(link);
                           return {};
                         },
-                        "Invitation created. It expires in 72 hours.",
+                        t("Invitation created. It expires in 72 hours."),
                         () => setInviteForm((f) => ({ ...f, email: "" })),
                       );
                     }}
                   >
-                    <Users className="mr-1 h-4 w-4" /> Create invitation
+                    <Users aria-hidden="true" className="mr-1 h-4 w-4" />{" "}
+                    {t("Create invitation")}
                   </Button>
                 </div>
                 {inviteLink && (
                   <div className="sm:col-span-3">
                     <p className="text-xs text-muted-foreground">
-                      Share this link privately. It can be used once, by the
-                      invited email address, and expires in 72 hours.
+                      {t(
+                        "Share this link privately. It can be used once, by the invited email address, and expires in 72 hours.",
+                      )}
                     </p>
                     <code className="mt-1 block overflow-x-auto rounded bg-muted p-2 text-xs">
                       {inviteLink}
@@ -1313,8 +1719,9 @@ export default function DiasporaProject() {
         {attachments.length > 0 && tab === "overview" && (
           <p className="text-xs text-muted-foreground">
             <Upload aria-hidden="true" className="mr-1 inline h-3 w-3" />
-            Evidence is private. Opening a file generates a link valid for five
-            minutes.
+            {t(
+              "Evidence is private. Opening a file generates a link valid for five minutes.",
+            )}
           </p>
         )}
       </div>

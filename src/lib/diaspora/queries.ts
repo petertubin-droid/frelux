@@ -7,7 +7,11 @@
  * through short-lived signed links.
  */
 import { supabase } from "@/lib/supabase";
-import type { ProjectRole } from "./permissions";
+import {
+  evidenceProblem,
+  type EvidenceKind,
+  type ProjectRole,
+} from "./permissions";
 
 export interface TrackedProject {
   id: string;
@@ -27,10 +31,6 @@ export interface TrackedProject {
 }
 
 const EVIDENCE_BUCKET = "project-evidence";
-const MAX_EVIDENCE_BYTES = 60 * 1024 * 1024;
-const ALLOWED_IMAGE = ["image/jpeg", "image/png", "image/webp", "image/heic"];
-const ALLOWED_VIDEO = ["video/mp4", "video/quicktime", "video/webm"];
-const ALLOWED_DOCS = ["application/pdf", "image/jpeg", "image/png"];
 
 export async function currentUserId(): Promise<string | null> {
   const { data } = await supabase.auth.getUser();
@@ -367,7 +367,7 @@ export async function logActivity(
 export async function uploadEvidence(input: {
   projectId: string;
   file: File;
-  kind: "progress" | "material" | "inspection" | "receipt" | "video";
+  kind: EvidenceKind;
   description?: string;
   gps?: { lat: number; lon: number } | null;
   deviceMeta?: Record<string, unknown>;
@@ -375,21 +375,8 @@ export async function uploadEvidence(input: {
   const userId = await currentUserId();
   if (!userId)
     return { attachmentId: null, error: "Sign in to upload evidence." };
-  if (input.file.size > MAX_EVIDENCE_BYTES) {
-    return { attachmentId: null, error: "Each file must be 60 MB or smaller." };
-  }
-  const allowed =
-    input.kind === "video"
-      ? [...ALLOWED_VIDEO, ...ALLOWED_IMAGE]
-      : input.kind === "receipt"
-        ? ALLOWED_DOCS
-        : [...ALLOWED_IMAGE, ...ALLOWED_VIDEO];
-  if (!allowed.includes(input.file.type)) {
-    return {
-      attachmentId: null,
-      error: "That file type is not accepted for this evidence kind.",
-    };
-  }
+  const problem = evidenceProblem(input.kind, input.file);
+  if (problem) return { attachmentId: null, error: problem };
 
   const safeName = input.file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-90);
   // Unguessable folder segment: storage signing is not gated by row policies in
@@ -446,7 +433,7 @@ export async function fetchAttachments(projectId: string, limit = 24) {
   const { data, error } = await supabase
     .from("project_attachments")
     .select(
-      "id,file_name,storage_path,mime_type,description,kind,captured_at,gps_lat,gps_lon,deleted_at,created_at",
+      "id,file_name,storage_path,mime_type,description,kind,captured_at,gps_lat,gps_lon,uploaded_by,deleted_at,created_at",
     )
     .eq("project_id", projectId)
     .is("deleted_at", null)
@@ -481,11 +468,20 @@ export async function removeAttachment(input: {
 }) {
   const userId = await currentUserId();
   if (!userId) return { error: "Sign in to remove evidence." };
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("project_attachments")
     .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-    .eq("id", input.id);
+    .eq("id", input.id)
+    .is("deleted_at", null)
+    .select("id");
   if (error) return { error: error.message };
+  // Refused by row-level security (not the uploader or the owner) or already
+  // removed: no row comes back and nothing changed.
+  if (!data || data.length === 0)
+    return {
+      error:
+        "This was not removed: only the person who added it or the project owner can remove evidence. Reload to see the current state.",
+    };
   await logActivity(
     input.projectId,
     "evidence_removed",

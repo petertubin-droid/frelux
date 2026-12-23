@@ -183,10 +183,14 @@ export function deliveryDiscrepancy(d: {
   return { shortfall, rejected, has_issue: shortfall > 0 || rejected > 0 };
 }
 
-export function formatMoney(amount: number | null, currency = "NGN"): string {
+export function formatMoney(
+  amount: number | null,
+  currency = "NGN",
+  localeTag = "en-NG",
+): string {
   if (amount == null) return "Not set";
   try {
-    return new Intl.NumberFormat("en-NG", {
+    return new Intl.NumberFormat(localeTag, {
       style: "currency",
       currency,
       maximumFractionDigits: 0,
@@ -205,4 +209,49 @@ export function readNumber(raw: string): number | null {
   const cleaned = raw.trim().replace(/[\s,]/g, "");
   if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
   return Number(cleaned);
+}
+
+export type EvidenceKind =
+  "progress" | "material" | "inspection" | "receipt" | "video";
+
+export const MAX_EVIDENCE_BYTES = 60 * 1024 * 1024;
+const EVIDENCE_IMAGE = ["image/jpeg", "image/png", "image/webp", "image/heic"];
+const EVIDENCE_VIDEO = ["video/mp4", "video/quicktime", "video/webm"];
+const EVIDENCE_DOCS = ["application/pdf", "image/jpeg", "image/png"];
+
+/** File types accepted for each kind of evidence. */
+export function evidenceTypes(kind: EvidenceKind): string[] {
+  if (kind === "receipt") return EVIDENCE_DOCS;
+  if (kind === "video") return [...EVIDENCE_VIDEO, ...EVIDENCE_IMAGE];
+  return [...EVIDENCE_IMAGE, ...EVIDENCE_VIDEO];
+}
+
+/**
+ * Why a file cannot be filed as this kind of evidence, or null when it can.
+ * Checked before the upload starts, so a 200 MB video or a Word file is
+ * refused at once instead of after minutes on a site connection.
+ */
+export function evidenceProblem(
+  kind: EvidenceKind,
+  file: { size: number; type: string } | null,
+): string | null {
+  if (!file) return null;
+  if (file.size === 0) return "That file is empty.";
+  if (file.size > MAX_EVIDENCE_BYTES)
+    return "Each file must be 60 MB or smaller.";
+  if (!evidenceTypes(kind).includes(file.type))
+    return kind === "receipt"
+      ? "Receipts must be a PDF, JPEG or PNG file."
+      : "Evidence must be a photo (JPEG, PNG, WebP or HEIC) or a video (MP4, MOV or WebM).";
+  return null;
+}
+
+/** The roles that may file a receipt, matching the database rule. */
+export function canFileEvidence(
+  role: ProjectRole | null | undefined,
+  kind: EvidenceKind,
+): boolean {
+  return kind === "receipt"
+    ? can(role, "upload_invoice")
+    : can(role, "upload_photos");
 }

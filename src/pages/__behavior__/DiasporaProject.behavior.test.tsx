@@ -18,6 +18,7 @@ import DiasporaProject from "../DiasporaProject";
 import { readNumber } from "@/lib/diaspora/permissions";
 
 const q = vi.hoisted(() => ({
+  currentUserId: vi.fn(),
   decideExpense: vi.fn(),
   decideMilestone: vi.fn(),
   fetchActivity: vi.fn(),
@@ -82,6 +83,7 @@ function setRole(role: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   setRole("owner");
+  q.currentUserId.mockResolvedValue("u-owner");
   q.fetchProjectMeta.mockResolvedValue({ project, stages, members: [] });
   q.fetchDailyReports.mockResolvedValue([]);
   q.fetchExpenses.mockResolvedValue(expenses);
