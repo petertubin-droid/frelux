@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Save, RotateCcw } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n";
@@ -57,18 +57,43 @@ const toDraft = (row: SurfaceConditionRow): Draft => ({
   sort_order: String(row.sort_order ?? 0),
 });
 
+/**
+ * What a factor does to the litres, in words. The engine multiplies coverage
+ * by the factor, so litres scale by 1 / factor: 0.80 covers 20% less per litre
+ * and needs 25% more paint (1 / 0.8 = 1.25), not 20% more.
+ */
+export function coverageFactorEffect(raw: string): string | null {
+  const factor = Number(raw);
+  if (
+    raw.trim() === "" ||
+    !Number.isFinite(factor) ||
+    factor < 0.1 ||
+    factor > 2
+  ) {
+    return null;
+  }
+  const change = Math.round((1 / factor - 1) * 100);
+  if (change === 0) return "Full coverage: the estimate is unchanged.";
+  return change > 0
+    ? `This surface needs ${change}% more paint.`
+    : `This surface needs ${-change}% less paint.`;
+}
+
 export default function AdminSurfaceConditions() {
   const { t } = useLanguage();
   const [rows, setRows] = useState<SurfaceConditionRow[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [savingId, setSavingId] = useState<string | null>(null);
+  const [savingIds, setSavingIds] = useState<Set<string>>(() => new Set());
+  const inFlight = useRef(new Set<string>());
   const [notice, setNotice] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
+    setLoadFailed(false);
     try {
       const { data, error: loadError } = await supabase
         .from("estimation_surface_conditions")
@@ -83,9 +108,11 @@ export default function AdminSurfaceConditions() {
       setRows(list);
       setDrafts(Object.fromEntries(list.map((row) => [row.id, toDraft(row)])));
     } catch {
+      setRows([]);
       setError(
         "Could not load surface conditions. Check your connection and try again.",
       );
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -109,14 +136,16 @@ export default function AdminSurfaceConditions() {
 
   const save = async (row: SurfaceConditionRow) => {
     const draft = drafts[row.id];
-    if (!draft) return;
+    if (!draft || inFlight.current.has(row.id)) return;
     if (!draft.name.trim()) {
       setError("Give the condition a name before saving.");
       return;
     }
     const sortOrder = Number(draft.sort_order);
-    if (!Number.isFinite(sortOrder)) {
-      setError("Sort order must be a number.");
+    // sort_order is a whole-number column: 2.5 used to pass here and fail in
+    // the database as "Could not save".
+    if (draft.sort_order.trim() === "" || !Number.isInteger(sortOrder)) {
+      setError(`${draft.name.trim()}: Sort order must be a whole number.`);
       return;
     }
     const coverage = Number(draft.coverage_adjustment_factor);
@@ -127,16 +156,17 @@ export default function AdminSurfaceConditions() {
       coverage > 2
     ) {
       setError(
-        "Coverage factor must be between 0.10 and 2.00. Use 1.00 for full coverage.",
+        `${draft.name.trim()}: Coverage factor must be between 0.10 and 2.00. Use 1.00 for full coverage.`,
       );
       return;
     }
 
-    setSavingId(row.id);
+    inFlight.current.add(row.id);
+    setSavingIds((prev) => new Set(prev).add(row.id));
     setError("");
     setNotice("");
     try {
-      const { error: saveError } = await supabase
+      const { data: savedRows, error: saveError } = await supabase
         .from("estimation_surface_conditions")
         .update({
           name: draft.name.trim(),
@@ -148,9 +178,18 @@ export default function AdminSurfaceConditions() {
           sort_order: sortOrder,
           updated_at: new Date().toISOString(),
         })
-        .eq("id", row.id);
+        .eq("id", row.id)
+        .select("id");
 
       if (saveError) throw saveError;
+      // Row-level security refuses an update with no error and no rows; that
+      // used to be announced as "Saved".
+      if (Array.isArray(savedRows) && savedRows.length === 0) {
+        setError(
+          `${draft.name.trim()} was not saved: no row was changed. Your account may not be allowed to edit surface conditions.`,
+        );
+        return;
+      }
 
       setRows((prev) =>
         prev
@@ -186,7 +225,12 @@ export default function AdminSurfaceConditions() {
     } catch {
       setError(`Could not save ${draft.name.trim()}. Nothing was changed.`);
     } finally {
-      setSavingId(null);
+      inFlight.current.delete(row.id);
+      setSavingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(row.id);
+        return next;
+      });
     }
   };
 
@@ -222,6 +266,8 @@ export default function AdminSurfaceConditions() {
           title="Loading surface conditions…"
           message="Fetching the rows the estimators use."
         />
+      ) : loadFailed ? (
+        <AdminButton onClick={() => void load()}>Try again</AdminButton>
       ) : rows.length === 0 ? (
         <StateMessage
           type="empty"
@@ -239,116 +285,134 @@ export default function AdminSurfaceConditions() {
             {rows.map((row) => {
               const draft = drafts[row.id] ?? toDraft(row);
               const isDirty = dirty(row);
+              const isSaving = savingIds.has(row.id);
+              const effect = coverageFactorEffect(
+                draft.coverage_adjustment_factor,
+              );
               return (
-                <AdminCard key={row.id} className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="max-w-full break-all rounded-full bg-muted px-2.5 py-1 font-mono text-xs text-muted-foreground dark:bg-white/10">
-                        {row.condition_key}
-                      </span>
-                      {!row.is_active && (
-                        <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                          Hidden from users
+                <section
+                  key={row.id}
+                  aria-label={`Surface condition ${row.condition_key}`}
+                >
+                  <AdminCard className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="max-w-full break-all rounded-full bg-muted px-2.5 py-1 font-mono text-xs text-muted-foreground dark:bg-white/10">
+                          {row.condition_key}
                         </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <AdminIconButton
-                        aria-label={`Reset unsaved changes to ${row.name}`}
-                        title="Reset"
-                        onClick={() => patchDraft(row.id, toDraft(row))}
-                        disabled={!isDirty || savingId === row.id}
-                      >
-                        <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                      </AdminIconButton>
-                      <AdminButton
-                        onClick={() => void save(row)}
-                        disabled={!isDirty || savingId === row.id}
-                      >
-                        {savingId === row.id ? (
-                          <Loader2
-                            className="h-4 w-4 animate-spin"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <Save className="h-4 w-4" aria-hidden="true" />
+                        {!row.is_active && (
+                          <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                            Hidden from users
+                          </span>
                         )}
-                        Save
-                      </AdminButton>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <AdminIconButton
+                          aria-label={`Reset unsaved changes to ${row.name}`}
+                          title="Reset"
+                          onClick={() => patchDraft(row.id, toDraft(row))}
+                          disabled={!isDirty || isSaving}
+                        >
+                          <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                        </AdminIconButton>
+                        <AdminButton
+                          onClick={() => void save(row)}
+                          disabled={!isDirty || isSaving}
+                        >
+                          {isSaving ? (
+                            <Loader2
+                              className="h-4 w-4 animate-spin"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Save className="h-4 w-4" aria-hidden="true" />
+                          )}
+                          Save
+                        </AdminButton>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem]">
-                    <AdminField label="Name">
-                      <AdminInput
-                        value={draft.name}
-                        onChange={(event) =>
-                          patchDraft(row.id, { name: event.target.value })
-                        }
-                      />
-                    </AdminField>
-                    <AdminField label="Sort order">
+                    <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem]">
+                      <AdminField label="Name">
+                        <AdminInput
+                          value={draft.name}
+                          onChange={(event) =>
+                            patchDraft(row.id, { name: event.target.value })
+                          }
+                        />
+                      </AdminField>
+                      <AdminField label="Sort order">
+                        <AdminInput
+                          type="number"
+                          value={draft.sort_order}
+                          onChange={(event) =>
+                            patchDraft(row.id, {
+                              sort_order: event.target.value,
+                            })
+                          }
+                        />
+                      </AdminField>
+                    </div>
+
+                    <AdminField
+                      label="Coverage factor"
+                      hint="1.00 = full coverage. 0.80 means each litre covers 20% less, so the surface needs 25% more paint. This is the number that changes the estimate."
+                    >
                       <AdminInput
                         type="number"
-                        value={draft.sort_order}
+                        min={0.1}
+                        max={2}
+                        step={0.01}
+                        value={draft.coverage_adjustment_factor}
                         onChange={(event) =>
-                          patchDraft(row.id, { sort_order: event.target.value })
+                          patchDraft(row.id, {
+                            coverage_adjustment_factor: event.target.value,
+                          })
                         }
                       />
                     </AdminField>
-                  </div>
+                    {effect && (
+                      <p className="-mt-1 text-xs font-medium text-foreground">
+                        {effect}
+                      </p>
+                    )}
 
-                  <AdminField
-                    label="Coverage factor"
-                    hint="1.00 = full coverage. 0.80 means the surface needs 20% more paint. This is the number that changes the estimate."
-                  >
-                    <AdminInput
-                      type="number"
-                      min={0.1}
-                      max={2}
-                      step={0.01}
-                      value={draft.coverage_adjustment_factor}
-                      onChange={(event) =>
-                        patchDraft(row.id, {
-                          coverage_adjustment_factor: event.target.value,
-                        })
-                      }
-                    />
-                  </AdminField>
+                    <AdminField label="Description">
+                      <AdminInput
+                        value={draft.description}
+                        onChange={(event) =>
+                          patchDraft(row.id, {
+                            description: event.target.value,
+                          })
+                        }
+                      />
+                    </AdminField>
 
-                  <AdminField label="Description">
-                    <AdminInput
-                      value={draft.description}
-                      onChange={(event) =>
-                        patchDraft(row.id, { description: event.target.value })
-                      }
-                    />
-                  </AdminField>
-
-                  <div className="flex flex-wrap gap-x-6 gap-y-2">
-                    <Toggle
-                      checked={draft.requires_preparation}
-                      onChange={(value) =>
-                        patchDraft(row.id, { requires_preparation: value })
-                      }
-                      label="Requires preparation"
-                    />
-                    <Toggle
-                      checked={draft.primer_recommended}
-                      onChange={(value) =>
-                        patchDraft(row.id, { primer_recommended: value })
-                      }
-                      label="Primer recommended"
-                    />
-                    <Toggle
-                      checked={draft.is_active}
-                      onChange={(value) =>
-                        patchDraft(row.id, { is_active: value })
-                      }
-                      label="Active"
-                    />
-                  </div>
-                </AdminCard>
+                    <div className="flex flex-wrap gap-x-6 gap-y-2">
+                      <Toggle
+                        checked={draft.requires_preparation}
+                        onChange={(value) =>
+                          patchDraft(row.id, { requires_preparation: value })
+                        }
+                        label="Requires preparation"
+                      />
+                      <Toggle
+                        checked={draft.primer_recommended}
+                        onChange={(value) =>
+                          patchDraft(row.id, { primer_recommended: value })
+                        }
+                        label="Primer recommended"
+                      />
+                      <Toggle
+                        checked={draft.is_active}
+                        onChange={(value) =>
+                          patchDraft(row.id, { is_active: value })
+                        }
+                        label="Active"
+                      />
+                    </div>
+                  </AdminCard>
+                </section>
               );
             })}
           </div>

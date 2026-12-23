@@ -43,7 +43,9 @@ beforeEach(() => {
   mocks.update.mockReturnValue({ eq: mocks.eq });
   mocks.from.mockReturnValue({ select: mocks.select, update: mocks.update });
   mocks.order.mockResolvedValue({ data: ROWS, error: null });
-  mocks.eq.mockResolvedValue({ error: null });
+  mocks.eq.mockReturnValue({
+    select: vi.fn().mockResolvedValue({ data: [{ id: "row" }], error: null }),
+  });
 });
 
 async function renderPage() {
