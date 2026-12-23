@@ -181,3 +181,54 @@ describe("runScenario", () => {
     expect(result.cost?.subtotal).toBeNull();
   });
 });
+
+describe("costScenario market and input guards (batch E3)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    priceQueries.fetchListings.mockResolvedValue({ listings: [], error: null });
+  });
+
+  it("does not borrow Nigerian index prices for another market, and keeps the visitor's currency", async () => {
+    const cost = await costScenario({
+      quantities: { ...emptyQuantities(), concrete_m3: 10, pile_metres: 96 },
+      marketCode: "US",
+      currencyCode: "USD",
+      pileRate: 300,
+    });
+    expect(priceQueries.fetchListings).not.toHaveBeenCalled();
+    expect(cost.currency).toBe("USD");
+    expect(cost.lines.find((l) => l.key === "piling")?.amount).toBe(28800);
+    expect(cost.lines.find((l) => l.key === "cement")?.price_note).toMatch(
+      /no material price index for this market/,
+    );
+    expect(cost.subtotal).toBeNull();
+  });
+
+  it("reads the whole market so the resolver can fall back to the national median", async () => {
+    await costScenario({
+      quantities: { ...emptyQuantities(), concrete_m3: 1 },
+      citySlug: "lagos",
+      marketCode: "NG",
+    });
+    expect(priceQueries.fetchListings).toHaveBeenCalledWith({
+      marketCode: "NG",
+      limit: 500,
+    });
+  });
+
+  it("refuses a missing depth, a negative load and a fractional pile count", () => {
+    expect(() =>
+      computeQuantities("strip", { ...baseAssumptions, depth_m: Number.NaN }),
+    ).toThrow(ScenarioInputError);
+    expect(() =>
+      computeQuantities("strip", { ...baseAssumptions, wall_load_kn_m: -5 }),
+    ).toThrow(/wall load/);
+    expect(() =>
+      computeQuantities("pile", {
+        ...baseAssumptions,
+        pile_count: 2.5,
+        pile_depth_m: 12,
+      }),
+    ).toThrow(/pile count and depth/);
+  });
+});

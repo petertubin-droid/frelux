@@ -9,7 +9,7 @@
  * Nothing here sizes a foundation from a city, a coordinate or a soil name: a
  * scenario runs only on a bearing capacity the user types or a reviewer verified.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   FileCheck2,
@@ -32,6 +32,7 @@ import { supabase } from "@/lib/supabase";
 import { buildScreening, slopeBand } from "@/lib/site-intelligence/screening";
 import { SoilTestClassifier } from "@/components/site-intelligence/SoilTestClassifier";
 import {
+  COST_MATERIALS_MARKET,
   runScenario,
   ScenarioInputError,
 } from "@/lib/site-intelligence/foundation";
@@ -68,11 +69,31 @@ const FOUNDATION_TYPES: { key: FoundationType; label: string }[] = [
   { key: "ground_improvement", label: "Ground improvement" },
 ];
 
-// Naira figures keep their minor units and the site's display locale. The
-// hardcoded "en-US" formatter rounded every subtotal to whole naira, which
-// misstates a cost carried at kobo precision.
-const nairaAmount = (amount: number) =>
-  formatByCode(amount, "NGN", { decimals: "native" });
+// Amounts keep their minor units and the site's display locale, in the
+// currency the scenario was priced in (naira for the index market, the
+// visitor's own currency for rates they typed elsewhere).
+const moneyAmount = (amount: number, currency: string) =>
+  currency
+    ? formatByCode(amount, currency, { decimals: "native" })
+    : amount.toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+/**
+ * Read a typed number. Blank gives null, anything that is not a number gives
+ * NaN; thousands separators ("1,500") are accepted.
+ */
+function readNumber(raw: string): number | null {
+  const text = raw.replace(/[,\s]/g, "");
+  if (!text) return null;
+  const value = Number(text);
+  return Number.isFinite(value) ? value : Number.NaN;
+}
+
+type ScenarioRow = {
+  type: FoundationType;
+  result: FoundationScenarioResult | null;
+  /** Why this option was not compared (missing inputs for it). */
+  skipped: string | null;
+};
 
 function ConfidenceChip({ level }: { level: string }) {
   const styles: Record<string, string> = {
@@ -186,7 +207,11 @@ function ScreeningRow({
 }
 
 export default function SiteIntelligence() {
-  const { marketCode } = useMarket();
+  const { marketCode, market } = useMarket();
+  const currencyCode = market?.currencyCode ?? "";
+  // The material lines are costed from the Nigerian price index; elsewhere
+  // they are stated as unpriced rather than quoted in another country's money.
+  const indexPriced = marketCode === COST_MATERIALS_MARKET;
   const { citySlug } = useProjectCity();
 
   useSeo({
@@ -204,6 +229,11 @@ export default function SiteIntelligence() {
   const [searching, setSearching] = useState(false);
   const [screening, setScreening] = useState<SiteScreening | null>(null);
   const [screeningBusy, setScreeningBusy] = useState(false);
+  const [screeningFailed, setScreeningFailed] = useState(false);
+  const [screeningAttempt, setScreeningAttempt] = useState(0);
+  const searchSeq = useRef(0);
+  /** The saved site on screen; reports attach to it and only its reports show. */
+  const [siteId, setSiteId] = useState<string | null>(null);
   const [soilSlug, setSoilSlug] = useState("");
   const [sites, setSites] = useState<ProjectSite[]>([]);
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
@@ -213,18 +243,22 @@ export default function SiteIntelligence() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Scenario assumptions, all user supplied.
+  // Scenario assumptions, all user supplied. The starting figures describe the
+  // same small building in either unit: they used to be metric numbers shown
+  // under feet labels, so a US visitor began with a 1 ft founding depth and a
+  // 20 × 12 ft building.
+  const imperial = useMarketAreaUnit() === "sqft";
   const [bearing, setBearing] = useState("");
   const [bearingSource, setBearingSource] =
     useState<BearingSource>("user_assumption");
-  const [depth, setDepth] = useState("1.0");
+  const [depth, setDepth] = useState(imperial ? "3" : "1.0");
   const [wallLoad, setWallLoad] = useState("40");
   const [columnLoad, setColumnLoad] = useState("600");
-  const [length, setLength] = useState("20");
-  const [width, setWidth] = useState("12");
+  const [length, setLength] = useState(imperial ? "65" : "20");
+  const [width, setWidth] = useState(imperial ? "40" : "12");
   const [pileCount, setPileCount] = useState("8");
-  const [pileDepth, setPileDepth] = useState("12");
-  const [improveArea, setImproveArea] = useState("150");
+  const [pileDepth, setPileDepth] = useState(imperial ? "40" : "12");
+  const [improveArea, setImproveArea] = useState(imperial ? "1600" : "150");
   const [pileRate, setPileRate] = useState("");
   const [improveRate, setImproveRate] = useState("");
   const [dewatering, setDewatering] = useState("");
@@ -232,22 +266,12 @@ export default function SiteIntelligence() {
   // metres and square metres, and rates are converted with them so a per-foot
   // rate cannot be multiplied by a metre depth.
   const areaUnit = useAreaUnit(useMarketAreaUnit());
-  const lengthUnit = useLengthUnit(
-    useMarketAreaUnit() === "sqft" ? "feet" : "meters",
-  );
-  const perMetre = (rate: string) => {
-    const value = Number(rate);
-    if (!Number.isFinite(value) || value <= 0) return null;
-    return value / lengthUnit.toMetres(1);
-  };
-  const perSquareMetre = (rate: string) => {
-    const value = Number(rate);
-    if (!Number.isFinite(value) || value <= 0) return null;
-    return value / areaUnit.toSqm(1);
-  };
-  const [scenarios, setScenarios] = useState<
-    { type: FoundationType; result: FoundationScenarioResult }[]
-  >([]);
+  const lengthUnit = useLengthUnit(imperial ? "feet" : "meters");
+  const perMetre = (value: number | null) =>
+    value == null ? null : value / lengthUnit.toMetres(1);
+  const perSquareMetre = (value: number | null) =>
+    value == null ? null : value / areaUnit.toSqm(1);
+  const [scenarios, setScenarios] = useState<ScenarioRow[]>([]);
   const [running, setRunning] = useState(false);
 
   // Reports
@@ -258,20 +282,47 @@ export default function SiteIntelligence() {
   const [reportPreparedBy, setReportPreparedBy] = useState("");
   const [reportBearing, setReportBearing] = useState("");
   const [reportFile, setReportFile] = useState<File | null>(null);
+  const [fileInputKey, setFileInputKey] = useState(0);
   const [uploading, setUploading] = useState(false);
+
+  const fail = (text: string) => {
+    setMessage(null);
+    setError(text);
+  };
+  const succeed = (text: string) => {
+    setError(null);
+    setMessage(text);
+  };
 
   useEffect(() => {
     fetchSoilClassifications().then(setClasses);
     fetchSites().then(setSites);
-    fetchReports().then(setReports);
     fetchMyProjects().then(setProjects);
     supabase.auth.getUser().then(({ data }) => setSignedIn(Boolean(data.user)));
   }, []);
+
+  // Reports belong to one site. The page used to load every report the
+  // account owns, so another plot's verified bearing capacity was offered here.
+  useEffect(() => {
+    if (!siteId) {
+      setReports([]);
+      return;
+    }
+    let cancelled = false;
+    fetchReports(siteId).then((rows) => {
+      if (!cancelled)
+        setReports(rows.filter((r) => r.project_site_id === siteId));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [siteId]);
 
   useEffect(() => {
     if (!point) return;
     let cancelled = false;
     setScreeningBusy(true);
+    setScreeningFailed(false);
     buildScreening({
       lat: point.lat,
       lon: point.lon,
@@ -282,7 +333,10 @@ export default function SiteIntelligence() {
         if (!cancelled) setScreening(result);
       })
       .catch(() => {
-        if (!cancelled) setScreening(null);
+        if (!cancelled) {
+          setScreening(null);
+          setScreeningFailed(true);
+        }
       })
       .finally(() => {
         if (!cancelled) setScreeningBusy(false);
@@ -290,7 +344,7 @@ export default function SiteIntelligence() {
     return () => {
       cancelled = true;
     };
-  }, [point, marketCode, citySlug]);
+  }, [point, marketCode, citySlug, screeningAttempt]);
 
   const selectedClass = useMemo(
     () => classes.find((c) => c.slug === soilSlug) ?? null,
@@ -308,37 +362,69 @@ export default function SiteIntelligence() {
     async (term?: string) => {
       const text = (term ?? query).trim();
       if (text.length < 3) return;
+      // Only the latest search may fill the list: a slow answer for an older
+      // term used to replace the results of the newer one.
+      const seq = ++searchSeq.current;
       setSearching(true);
       setError(null);
       try {
         const found = await searchPlaces(text);
+        if (seq !== searchSeq.current) return;
         setResults(found.slice(0, 6));
-        if (!found.length) setError("No place matched that search.");
+        if (!found.length) fail("No place matched that search.");
       } catch {
-        setError("The place search is unavailable right now.");
+        if (seq !== searchSeq.current) return;
+        fail("The place search is unavailable right now.");
       } finally {
-        setSearching(false);
+        if (seq === searchSeq.current) setSearching(false);
       }
     },
     [query],
   );
 
   const choose = (coords: { lat: number; lon: number }, label?: string) => {
+    searchSeq.current += 1;
+    setSearching(false);
     setPoint(coords);
     setScreening(null);
+    // A new point is a new, unsaved site: reports must not attach to the
+    // previous one, and the old comparison no longer describes this ground.
+    setSiteId(null);
+    setScenarios([]);
+    setError(null);
+    setMessage(null);
     if (label) setAddress(label);
     setResults([]);
   };
 
+  function openSite(id: string) {
+    const site = sites.find((s) => s.id === id);
+    if (!site) return;
+    searchSeq.current += 1;
+    setResults([]);
+    setPoint({ lat: Number(site.latitude), lon: Number(site.longitude) });
+    setScreening(null);
+    setAddress(site.address || site.label);
+    setProjectId(site.project_id ?? "");
+    setSoilSlug(
+      classes.find((c) => c.id === site.soil_classification_id)?.slug ?? "",
+    );
+    setScenarios([]);
+    setSiteId(site.id);
+    setError(null);
+    setMessage(null);
+  }
+
   async function handleSaveSite() {
     if (!point) return;
     if (!signedIn) {
-      setError("Sign in to save a site to your projects.");
+      fail("Sign in to save a site to your projects.");
       return;
     }
     setSaving(true);
     setError(null);
     const { site, error: saveError } = await saveSite({
+      ...(siteId ? { id: siteId } : {}),
       label:
         address || `Site at ${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`,
       latitude: point.lat,
@@ -352,69 +438,147 @@ export default function SiteIntelligence() {
       screening: (screening ?? {}) as unknown as Record<string, unknown>,
     });
     setSaving(false);
-    if (saveError) {
-      setError(saveError);
+    if (saveError || !site) {
+      fail(saveError ?? "The site could not be saved.");
       return;
     }
-    setMessage("Site saved. Reports and scenarios attach to it.");
-    setSites((prev) => (site ? [site, ...prev] : prev));
+    succeed(
+      siteId
+        ? "Site updated."
+        : "Site saved. Reports and scenarios attach to it.",
+    );
+    setSites((prev) => [site, ...prev.filter((s) => s.id !== site.id)]);
+    setSiteId(site.id);
   }
 
+  // "Verified report" is only true when the number in the box is the one a
+  // reviewer accepted for this site; picking the option alone proves nothing.
+  const effectiveBearingSource: BearingSource =
+    bearingSource === "report_verified" &&
+    verifiedBearing != null &&
+    readNumber(bearing) === Number(verifiedBearing)
+      ? "report_verified"
+      : "user_assumption";
+
   async function handleCompare() {
-    const bearingValue = Number(bearing);
-    if (!Number.isFinite(bearingValue) || bearingValue <= 0) {
-      setError("Enter the allowable bearing capacity you want to compare on.");
+    const bearingValue = readNumber(bearing);
+    if (bearingValue == null || !(bearingValue > 0)) {
+      fail("Enter the allowable bearing capacity you want to compare on.");
+      return;
+    }
+    const problems: string[] = [];
+    const required = (label: string, raw: string, allowZero = false) => {
+      const value = readNumber(raw);
+      if (
+        value == null ||
+        Number.isNaN(value) ||
+        value < 0 ||
+        (!allowZero && value === 0)
+      ) {
+        problems.push(label);
+        return Number.NaN;
+      }
+      return value;
+    };
+    const optional = (
+      label: string,
+      raw: string,
+      opts: { integer?: boolean } = {},
+    ) => {
+      const value = readNumber(raw);
+      if (value == null) return null;
+      if (
+        Number.isNaN(value) ||
+        value <= 0 ||
+        (opts.integer && !Number.isInteger(value))
+      ) {
+        problems.push(label);
+        return null;
+      }
+      return value;
+    };
+    const depthValue = required("Founding depth", depth);
+    const wallValue = required("Wall load", wallLoad, true);
+    const columnValue = required("Column load", columnLoad, true);
+    const lengthValue = required("Building length", length);
+    const widthValue = required("Building width", width);
+    const pileCountValue = optional("Pile count", pileCount, { integer: true });
+    const pileDepthValue = optional("Pile depth", pileDepth);
+    const improveValue = optional("Area to improve", improveArea);
+    const pileRateValue = optional("Piling rate", pileRate);
+    const improveRateValue = optional("Ground improvement rate", improveRate);
+    const dewateringValue = optional("Dewatering allowance", dewatering);
+    if (problems.length) {
+      fail(
+        `Check ${problems.length === 1 ? "this box" : "these boxes"}: ${problems.join(", ")}. Use a number above 0 (loads may be 0, pile count a whole number).`,
+      );
       return;
     }
     setRunning(true);
     setError(null);
-    try {
-      const assumptions = {
-        bearing_capacity_kpa: bearingValue,
-        bearing_source: bearingSource,
-        depth_m: lengthUnit.toMetres(depth) || 1,
-        wall_load_kn_m: Number(wallLoad) || 0,
-        column_load_kn: Number(columnLoad) || 0,
-        building_length_m: lengthUnit.toMetres(length) || undefined,
-        building_width_m: lengthUnit.toMetres(width) || undefined,
-        pile_count: Number(pileCount) || undefined,
-        pile_depth_m: lengthUnit.toMetres(pileDepth) || undefined,
-        ground_improvement_area_m2: areaUnit.toSqm(improveArea) || undefined,
-        dewatering_allowance: dewatering ? Number(dewatering) : undefined,
-      };
-      const results = await Promise.all(
-        FOUNDATION_TYPES.map(async (t) => ({
-          type: t.key,
-          result: await runScenario({
+    const assumptions = {
+      bearing_capacity_kpa: bearingValue,
+      bearing_source: effectiveBearingSource,
+      depth_m: lengthUnit.toMetres(depthValue),
+      wall_load_kn_m: wallValue,
+      column_load_kn: columnValue,
+      building_length_m: lengthUnit.toMetres(lengthValue),
+      building_width_m: lengthUnit.toMetres(widthValue),
+      pile_count: pileCountValue ?? undefined,
+      pile_depth_m:
+        pileDepthValue == null
+          ? undefined
+          : lengthUnit.toMetres(pileDepthValue),
+      ground_improvement_area_m2:
+        improveValue == null ? undefined : areaUnit.toSqm(improveValue),
+      dewatering_allowance: dewateringValue ?? undefined,
+    };
+    // Each option runs on its own: a blank pile count used to throw inside
+    // Promise.all and blank the strip, pad and raft rows with it.
+    const rows = await Promise.all(
+      FOUNDATION_TYPES.map(async (t): Promise<ScenarioRow> => {
+        try {
+          const result = await runScenario({
             type: t.key,
             assumptions,
             citySlug,
-            pileRate: perMetre(pileRate),
-            groundImprovementRate: perSquareMetre(improveRate),
-            dewateringRate: dewatering ? 1 : null,
-          }),
-        })),
-      );
-      setScenarios(results);
-    } catch (e) {
-      setError(
-        e instanceof ScenarioInputError
-          ? e.message
-          : "The comparison could not run.",
-      );
-    } finally {
-      setRunning(false);
-    }
+            marketCode,
+            currencyCode,
+            pileRate: perMetre(pileRateValue),
+            groundImprovementRate: perSquareMetre(improveRateValue),
+            dewateringRate: dewateringValue != null ? 1 : null,
+          });
+          return { type: t.key, result, skipped: null };
+        } catch (e) {
+          return {
+            type: t.key,
+            result: null,
+            skipped:
+              e instanceof ScenarioInputError
+                ? e.message
+                : "This option could not be compared.",
+          };
+        }
+      }),
+    );
+    setScenarios(rows);
+    setRunning(false);
   }
 
   async function handleUpload() {
-    const siteId = sites[0]?.id;
     if (!siteId) {
-      setError("Save this site first, then attach the report to it.");
+      fail("Save this site first, then attach the report to it.");
       return;
     }
     if (!reportFile) {
-      setError("Choose a file to attach.");
+      fail("Choose a file to attach.");
+      return;
+    }
+    const stated = readNumber(reportBearing);
+    if (stated != null && !(stated > 0)) {
+      fail(
+        "The bearing capacity stated in the report must be a number above 0, or left blank.",
+      );
       return;
     }
     setUploading(true);
@@ -423,20 +587,21 @@ export default function SiteIntelligence() {
       siteId,
       file: reportFile,
       reportType,
-      title: reportTitle || reportFile.name,
-      preparedBy: reportPreparedBy,
-      bearingCapacityKpa: reportBearing ? Number(reportBearing) : null,
+      title: reportTitle.trim() || reportFile.name,
+      preparedBy: reportPreparedBy.trim(),
+      bearingCapacityKpa: stated,
     });
     setUploading(false);
     if (uploadError || !report) {
-      setError(uploadError ?? "The report could not be attached.");
+      fail(uploadError ?? "The report could not be attached.");
       return;
     }
     setReports((prev) => [report, ...prev]);
-    setMessage(
+    succeed(
       "Report attached as unverified. A reviewer must confirm its findings.",
     );
     setReportFile(null);
+    setFileInputKey((k) => k + 1);
     setReportTitle("");
     setReportBearing("");
   }
@@ -444,8 +609,16 @@ export default function SiteIntelligence() {
   async function openReport(path: string) {
     const link = await signedReportUrl(path);
     if (link) window.open(link, "_blank", "noopener,noreferrer");
-    else setError("That document could not be opened.");
+    else fail("That document could not be opened.");
   }
+
+  const currentSite = siteId
+    ? (sites.find((s) => s.id === siteId) ?? null)
+    : null;
+  const depthMetres = (() => {
+    const value = readNumber(depth);
+    return value != null && value > 0 ? lengthUnit.toMetres(value) : null;
+  })();
 
   return (
     <>
@@ -518,30 +691,51 @@ export default function SiteIntelligence() {
             </Button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted-foreground">
-              Common starting points:
-            </span>
-            {PLACE_SHORTCUTS.map((place) => (
-              <button
-                key={place}
-                type="button"
-                onClick={() => {
-                  setQuery(place);
-                  void handleSearch(place);
-                }}
-                className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-brand-purple/40 hover:text-foreground"
+          {sites.length > 0 && (
+            <label className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-muted-foreground">Open a saved site:</span>
+              <select
+                value={siteId ?? ""}
+                onChange={(e) => e.target.value && openSite(e.target.value)}
+                className="h-9 rounded-md border border-border/70 bg-card px-2 text-sm"
               >
-                {place}
-              </button>
-            ))}
-          </div>
+                <option value="">Choose a saved site</option>
+                {sites.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {marketCode === "NG" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-muted-foreground">
+                Common starting points:
+              </span>
+              {PLACE_SHORTCUTS.map((place) => (
+                <button
+                  key={place}
+                  type="button"
+                  onClick={() => {
+                    setQuery(place);
+                    void handleSearch(place);
+                  }}
+                  className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-brand-purple/40 hover:text-foreground"
+                >
+                  {place}
+                </button>
+              ))}
+            </div>
+          )}
 
           {results.length > 0 && (
             <ul className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border/70 bg-card text-sm">
               {results.map((r) => (
                 <li key={`${r.lat}-${r.lon}-${r.label}`}>
                   <button
+                    type="button"
                     className="w-full px-3 py-2 text-left hover:bg-accent"
                     onClick={() => choose({ lat: r.lat, lon: r.lon }, r.label)}
                   >
@@ -609,10 +803,17 @@ export default function SiteIntelligence() {
               >
                 {saving ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
+                ) : siteId ? (
+                  "Update this site"
                 ) : (
                   "Save this site"
                 )}
               </Button>
+              <span className="text-xs text-muted-foreground">
+                {currentSite
+                  ? `Saved as “${currentSite.label}”`
+                  : "Not saved yet"}
+              </span>
             </div>
           )}
         </section>
@@ -670,7 +871,7 @@ export default function SiteIntelligence() {
           <SoilTestClassifier
             regional={screening?.regional_soil ?? null}
             userSelectionSlug={soilSlug || null}
-            foundationDepthM={Number.isFinite(Number(depth)) ? Number(depth) : null}
+            foundationDepthM={depthMetres}
             onApplyClass={(slug) => {
               if (classes.some((c) => c.slug === slug)) setSoilSlug(slug);
             }}
@@ -694,6 +895,21 @@ export default function SiteIntelligence() {
             <p className="text-sm text-muted-foreground">
               Choose a location to see screening information.
             </p>
+          )}
+          {point && screeningFailed && !screeningBusy && !screening && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+            >
+              Screening could not load for this location.
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setScreeningAttempt((n) => n + 1)}
+              >
+                Try again
+              </Button>
+            </div>
           )}
           {screening && (
             <div className="rounded-lg border border-border bg-card p-4">
@@ -820,7 +1036,12 @@ export default function SiteIntelligence() {
               </span>
               <input
                 value={bearing}
-                onChange={(e) => setBearing(e.target.value)}
+                onChange={(e) => {
+                  setBearing(e.target.value);
+                  // Editing the number makes it the visitor's own assumption.
+                  if (bearingSource === "report_verified")
+                    setBearingSource("user_assumption");
+                }}
                 inputMode="decimal"
                 placeholder="e.g. 150"
                 className="mt-1 h-9 w-full rounded-md border border-border/70 bg-card px-2 text-sm"
@@ -831,14 +1052,24 @@ export default function SiteIntelligence() {
                 Where the value came from
               </span>
               <select
-                value={bearingSource}
-                onChange={(e) =>
-                  setBearingSource(e.target.value as BearingSource)
-                }
+                value={effectiveBearingSource}
+                onChange={(e) => {
+                  const next = e.target.value as BearingSource;
+                  setBearingSource(next);
+                  if (next === "report_verified" && verifiedBearing != null)
+                    setBearing(String(verifiedBearing));
+                }}
                 className="mt-1 h-9 w-full rounded-md border border-border/70 bg-card px-2 text-sm"
               >
                 <option value="user_assumption">My own assumption</option>
-                <option value="report_verified">Verified report</option>
+                <option
+                  value="report_verified"
+                  disabled={verifiedBearing == null}
+                >
+                  {verifiedBearing != null
+                    ? `Verified report for this site (${verifiedBearing} kN/m²)`
+                    : "Verified report (none for this site)"}
+                </option>
               </select>
             </label>
             <label className="text-xs">
@@ -925,7 +1156,8 @@ export default function SiteIntelligence() {
             </label>
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Piling rate (currency per {lengthUnit.label})
+                Piling rate ({currencyCode || "currency"} per {lengthUnit.label}
+                )
               </span>
               <input
                 value={pileRate}
@@ -937,7 +1169,8 @@ export default function SiteIntelligence() {
             </label>
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Ground improvement rate (per {areaUnit.label})
+                Ground improvement rate ({currencyCode || "currency"} per{" "}
+                {areaUnit.label})
               </span>
               <input
                 value={improveRate}
@@ -949,7 +1182,7 @@ export default function SiteIntelligence() {
             </label>
             <label className="text-xs">
               <span className="text-muted-foreground">
-                Dewatering allowance (amount)
+                Dewatering allowance ({currencyCode || "amount"})
               </span>
               <input
                 value={dewatering}
@@ -961,7 +1194,7 @@ export default function SiteIntelligence() {
             </label>
           </div>
 
-          {verifiedBearing && (
+          {verifiedBearing != null && (
             <p className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
               <ShieldCheck aria-hidden="true" className="h-4 w-4" />A reviewed
               report gives {verifiedBearing} kN/m². Use it here if it applies to
@@ -990,31 +1223,48 @@ export default function SiteIntelligence() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
-                  {scenarios.map(({ type, result }) => (
+                  {scenarios.map(({ type, result, skipped }) => (
                     <tr key={type}>
-                      <td className="px-3 py-2 font-medium">
+                      <th
+                        scope="row"
+                        className="px-3 py-2 text-left font-medium"
+                      >
                         {FOUNDATION_TYPES.find((f) => f.key === type)?.label}
-                      </td>
-                      <td className="px-3 py-2">
-                        {result.quantities.excavation_m3} m³
-                      </td>
-                      <td className="px-3 py-2">
-                        {result.quantities.concrete_m3} m³
-                      </td>
-                      <td className="px-3 py-2">
-                        {result.quantities.reinforcement_kg} kg
-                      </td>
-                      <td className="px-3 py-2">
-                        {result.cost?.subtotal != null ? (
-                          nairaAmount(result.cost.subtotal)
-                        ) : (
-                          <span className="text-muted-foreground">
-                            Incomplete:{" "}
-                            {result.cost?.unpriced.join(", ") ||
-                              "no priced lines"}
-                          </span>
-                        )}
-                      </td>
+                      </th>
+                      {result ? (
+                        <>
+                          <td className="px-3 py-2">
+                            {result.quantities.excavation_m3} m³
+                          </td>
+                          <td className="px-3 py-2">
+                            {result.quantities.concrete_m3} m³
+                          </td>
+                          <td className="px-3 py-2">
+                            {result.quantities.reinforcement_kg} kg
+                          </td>
+                          <td className="px-3 py-2">
+                            {result.cost?.subtotal != null ? (
+                              moneyAmount(
+                                result.cost.subtotal,
+                                result.cost.currency,
+                              )
+                            ) : (
+                              <span className="text-muted-foreground">
+                                Incomplete:{" "}
+                                {result.cost?.unpriced.join(", ") ||
+                                  "no priced lines"}
+                              </span>
+                            )}
+                          </td>
+                        </>
+                      ) : (
+                        <td
+                          colSpan={4}
+                          className="px-3 py-2 text-muted-foreground"
+                        >
+                          Not compared: {skipped}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -1022,7 +1272,7 @@ export default function SiteIntelligence() {
             </div>
           )}
 
-          {scenarios.some((s) => s.result.warnings.length) && (
+          {scenarios.some((s) => s.result?.warnings.length) && (
             <div className="space-y-2 rounded-xl border border-border/70 bg-card p-4 text-xs">
               <p className="flex items-center gap-2 font-medium">
                 <AlertTriangle
@@ -1033,16 +1283,26 @@ export default function SiteIntelligence() {
               </p>
               <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
                 {Array.from(
-                  new Set(scenarios.flatMap((s) => s.result.warnings)),
+                  new Set(scenarios.flatMap((s) => s.result?.warnings ?? [])),
                 ).map((w) => (
                   <li key={w}>{w}</li>
                 ))}
                 <li>
-                  Material lines use the FRELUX Material Price Index
-                  {citySlug
-                    ? ` for ${citySlug.replace(/-/g, " ")}`
-                    : " at the national median"}
-                  . Labour, plant and margin are excluded.
+                  {indexPriced ? (
+                    <>
+                      Material lines use the FRELUX Material Price Index
+                      {citySlug
+                        ? ` for ${citySlug.replace(/-/g, " ")} (national median where the city has too few prices)`
+                        : " at the national median"}
+                      .
+                    </>
+                  ) : (
+                    <>
+                      FRELUX has no material price index for this market yet, so
+                      cement, sand, granite and reinforcement are unpriced.
+                    </>
+                  )}{" "}
+                  Labour, plant and margin are excluded.
                 </li>
               </ul>
             </div>
@@ -1116,12 +1376,18 @@ export default function SiteIntelligence() {
                 Document (PDF, image or Word, max 25 MB)
               </span>
               <input
+                key={fileInputKey}
                 type="file"
                 accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                 onChange={(e) => setReportFile(e.target.files?.[0] ?? null)}
                 className="mt-1 block w-full text-sm"
               />
             </label>
+            <p className="text-xs text-muted-foreground sm:col-span-2">
+              {currentSite
+                ? `Reports attach to “${currentSite.label}”.`
+                : "Save or open a site above to attach reports to it."}
+            </p>
             <div className="sm:col-span-2">
               <Button onClick={handleUpload} disabled={uploading || !signedIn}>
                 {uploading ? (
@@ -1187,12 +1453,18 @@ export default function SiteIntelligence() {
         </section>
 
         {error && (
-          <p className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          <p
+            role="alert"
+            className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+          >
             {error}
           </p>
         )}
         {message && (
-          <p className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400">
+          <p
+            role="status"
+            className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
+          >
             {message}
           </p>
         )}

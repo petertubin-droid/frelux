@@ -30,7 +30,11 @@ vi.mock("@/lib/site-intelligence/screening", () => screening);
 
 const foundation = vi.hoisted(() => {
   class ScenarioInputError extends Error {}
-  return { runScenario: vi.fn(), ScenarioInputError };
+  return {
+    runScenario: vi.fn(),
+    ScenarioInputError,
+    COST_MATERIALS_MARKET: "NG",
+  };
 });
 vi.mock("@/lib/site-intelligence/foundation", () => foundation);
 

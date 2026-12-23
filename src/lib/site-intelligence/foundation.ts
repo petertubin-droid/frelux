@@ -42,6 +42,9 @@ export const COST_MATERIALS = {
   rebar: "ng-rebar-12mm-12m",
 } as const;
 
+/** The market the COST_MATERIALS above are indexed in (the price index INDEX_COUNTRY). */
+export const COST_MATERIALS_MARKET = "NG";
+
 const REBAR_KG_PER_BAR = 10.66; // 12 mm bar, 12 m, 0.888 kg/m
 
 export class ScenarioInputError extends Error {}
@@ -63,7 +66,11 @@ export function emptyQuantities(): ScenarioQuantities {
 export function computeQuantities(
   type: FoundationType,
   a: ScenarioAssumptions,
-): { quantities: ScenarioQuantities; warnings: string[]; design: FoundationScenarioResult["design"] } {
+): {
+  quantities: ScenarioQuantities;
+  warnings: string[];
+  design: FoundationScenarioResult["design"];
+} {
   const warnings: string[] = [];
   if (!Number.isFinite(a.bearing_capacity_kpa) || a.bearing_capacity_kpa <= 0) {
     throw new ScenarioInputError(
@@ -73,8 +80,31 @@ export function computeQuantities(
   if (!a.bearing_source) {
     throw new ScenarioInputError("State where the bearing capacity came from.");
   }
+  // A blank or mistyped box must never become a silent 0 or 1 m: the old page
+  // passed `Number(x) || 0`, so a cleared wall load priced a footing for no load.
+  if (!Number.isFinite(a.depth_m) || a.depth_m <= 0) {
+    throw new ScenarioInputError("Enter a founding depth above 0.");
+  }
+  for (const [label, value] of [
+    ["wall load", a.wall_load_kn_m],
+    ["column load", a.column_load_kn],
+    ["building length", a.building_length_m],
+    ["building width", a.building_width_m],
+    ["pile count", a.pile_count],
+    ["pile depth", a.pile_depth_m],
+    ["area to improve", a.ground_improvement_area_m2],
+    ["dewatering allowance", a.dewatering_allowance],
+  ] as const) {
+    if (value != null && (!Number.isFinite(value) || value < 0)) {
+      throw new ScenarioInputError(
+        `The ${label} must be a number of 0 or more.`,
+      );
+    }
+  }
   if (a.bearing_source === "report_verified") {
-    warnings.push("Bearing capacity taken from a report marked verified by a reviewer.");
+    warnings.push(
+      "Bearing capacity taken from a report marked verified by a reviewer.",
+    );
   } else {
     warnings.push(
       "Bearing capacity is an unverified assumption entered by the user. Treat the comparison as illustrative until a report is reviewed.",
@@ -122,8 +152,10 @@ export function computeQuantities(
   if (type === "pile") {
     const count = a.pile_count ?? 0;
     const depth = a.pile_depth_m ?? 0;
-    if (count <= 0 || depth <= 0) {
-      throw new ScenarioInputError("Enter a pile count and depth you are willing to cost.");
+    if (count <= 0 || depth <= 0 || !Number.isInteger(count)) {
+      throw new ScenarioInputError(
+        "Enter a pile count and depth you are willing to cost.",
+      );
     }
     quantities.pile_metres = round(count * depth, 2);
     quantities.concrete_m3 = round(count * Math.PI * 0.225 * 0.225 * depth, 2);
@@ -145,7 +177,8 @@ export function computeQuantities(
   }
 
   const intensity =
-    a.reinforcement_kg_per_m3 ?? (type === "raft" ? 90 : DEFAULT_REINFORCEMENT_KG_PER_M3);
+    a.reinforcement_kg_per_m3 ??
+    (type === "raft" ? 90 : DEFAULT_REINFORCEMENT_KG_PER_M3);
   quantities.reinforcement_kg = round(quantities.concrete_m3 * intensity, 1);
   if (a.reinforcement_kg_per_m3 == null && quantities.concrete_m3 > 0) {
     warnings.push(
@@ -172,20 +205,39 @@ export function round(value: number, dp = 2): number {
 export async function costScenario(params: {
   quantities: ScenarioQuantities;
   citySlug?: string | null;
+  /**
+   * Market of the site. The material lines use Nigerian index materials, so
+   * outside the index market they stay unpriced instead of borrowing naira.
+   */
+  marketCode?: string | null;
+  /** Currency the visitor's own rates are typed in. */
+  currencyCode?: string | null;
   groundImprovementRate?: number | null;
   pileRate?: number | null;
   dewateringRate?: number | null;
   mix?: typeof DEFAULT_CONCRETE_MIX;
 }): Promise<ScenarioCost> {
-  const { quantities, citySlug, groundImprovementRate, pileRate, dewateringRate } = params;
+  const {
+    quantities,
+    citySlug,
+    groundImprovementRate,
+    pileRate,
+    dewateringRate,
+  } = params;
   const mix = params.mix ?? DEFAULT_CONCRETE_MIX;
 
-  // Fetch without a material filter, then resolve each wanted material by its
-  // real id: the resolver matches on id, never on a slug it was handed.
-  const { listings } = await fetchListings({
-    citySlug: citySlug ?? null,
-    limit: 500,
-  });
+  const indexed =
+    !params.marketCode ||
+    params.marketCode.toUpperCase() === COST_MATERIALS_MARKET;
+
+  // Fetch the whole market without a material or city filter, then resolve
+  // each wanted material by its real id: the resolver matches on id, never on
+  // a slug it was handed, and picks the city median or falls back to the
+  // national one itself. Filtering the read by city (as before) left the
+  // resolver only city rows, so its national fallback could never happen.
+  const { listings } = indexed
+    ? await fetchListings({ marketCode: COST_MATERIALS_MARKET, limit: 500 })
+    : { listings: [] as Awaited<ReturnType<typeof fetchListings>>["listings"] };
 
   const priceFor = (slug: string) => {
     const sample = listings.find((l) => l.slug === slug);
@@ -233,8 +285,9 @@ export async function costScenario(params: {
         unit_price: null,
         amount: null,
         material_slug: slug,
-        price_note:
-          "No qualifying market price yet, so this line is unpriced rather than estimated.",
+        price_note: indexed
+          ? "No qualifying market price yet, so this line is unpriced rather than estimated."
+          : "FRELUX has no material price index for this market yet, so this line is unpriced.",
       });
       return;
     }
@@ -260,7 +313,13 @@ export async function costScenario(params: {
   push("cement", "Cement", cementBags, "50 kg bag", COST_MATERIALS.cement);
   push("sand", "Sharp sand", sandM3, "m³", COST_MATERIALS.sand);
   push("granite", "Granite (3/4)", graniteM3, "m³", COST_MATERIALS.granite);
-  push("rebar", "Reinforcement, 12 mm", rebarBars, "12 m bar", COST_MATERIALS.rebar);
+  push(
+    "rebar",
+    "Reinforcement, 12 mm",
+    rebarBars,
+    "12 m bar",
+    COST_MATERIALS.rebar,
+  );
 
   if (quantities.ground_improvement_m2 > 0) {
     const rate = groundImprovementRate ?? null;
@@ -270,7 +329,8 @@ export async function costScenario(params: {
       quantity: quantities.ground_improvement_m2,
       unit: "m²",
       unit_price: rate,
-      amount: rate == null ? null : round(rate * quantities.ground_improvement_m2, 2),
+      amount:
+        rate == null ? null : round(rate * quantities.ground_improvement_m2, 2),
       price_note:
         rate == null
           ? "Enter a rate from your contractor: no market rate is published for this."
@@ -301,7 +361,10 @@ export async function costScenario(params: {
       quantity: quantities.dewatering_allowance,
       unit: "allowance",
       unit_price: dewateringRate ?? null,
-      amount: dewateringRate == null ? null : round(quantities.dewatering_allowance * dewateringRate, 2),
+      amount:
+        dewateringRate == null
+          ? null
+          : round(quantities.dewatering_allowance * dewateringRate, 2),
       price_note:
         dewateringRate == null
           ? "An allowance you entered. FRELUX does not infer dewatering from map data."
@@ -312,23 +375,29 @@ export async function costScenario(params: {
   const priced = lines.filter((l) => l.amount != null);
   const unpriced = lines.filter((l) => l.amount == null).map((l) => l.label);
   const subtotal = lines.length
-    ? round(priced.reduce((sum, l) => sum + (l.amount ?? 0), 0), 2)
+    ? round(
+        priced.reduce((sum, l) => sum + (l.amount ?? 0), 0),
+        2,
+      )
     : null;
 
   const withPrices = lines.filter((l) => l.material_slug);
-  const verifiedCount = withPrices.filter((l) =>
-    (l.price_note ?? "").includes("verified") && !(l.price_note ?? "").includes("unverified"),
+  const verifiedCount = withPrices.filter(
+    (l) =>
+      (l.price_note ?? "").includes("verified") &&
+      !(l.price_note ?? "").includes("unverified"),
   ).length;
 
   return {
-    currency: "NGN",
+    currency: indexed ? "NGN" : (params.currencyCode ?? ""),
     lines,
     subtotal: unpriced.length ? null : subtotal,
     unpriced,
     price_basis: {
       city_slug: citySlug ?? null,
       representative_date: withPrices.length
-        ? (listings.find((l) => l.slug === COST_MATERIALS.cement)?.effective_date ?? null)
+        ? (listings.find((l) => l.slug === COST_MATERIALS.cement)
+            ?.effective_date ?? null)
         : null,
       sample_size: withPrices.length ? withPrices.length : null,
       verification:
@@ -339,8 +408,9 @@ export async function costScenario(params: {
             : verifiedCount === 0
               ? "reported"
               : "mixed",
-      note:
-        "Material lines are priced from the FRELUX Material Price Index for this market. Labour, plant and contractor margin are not included.",
+      note: indexed
+        ? "Material lines are priced from the FRELUX Material Price Index for this market. Labour, plant and contractor margin are not included."
+        : "FRELUX has no material price index for this market yet, so material lines are unpriced. Labour, plant and contractor margin are not included.",
     },
   };
 }
@@ -349,14 +419,21 @@ export async function runScenario(params: {
   type: FoundationType;
   assumptions: ScenarioAssumptions;
   citySlug?: string | null;
+  marketCode?: string | null;
+  currencyCode?: string | null;
   groundImprovementRate?: number | null;
   pileRate?: number | null;
   dewateringRate?: number | null;
 }): Promise<FoundationScenarioResult> {
-  const { quantities, warnings, design } = computeQuantities(params.type, params.assumptions);
+  const { quantities, warnings, design } = computeQuantities(
+    params.type,
+    params.assumptions,
+  );
   const cost = await costScenario({
     quantities,
     citySlug: params.citySlug ?? null,
+    marketCode: params.marketCode ?? null,
+    currencyCode: params.currencyCode ?? null,
     groundImprovementRate: params.groundImprovementRate,
     pileRate: params.pileRate,
     dewateringRate: params.dewateringRate,
