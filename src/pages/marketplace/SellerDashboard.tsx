@@ -47,13 +47,26 @@ import { PRODUCT_STATUS_LABELS } from "@/types/marketplace-products";
 import { Button } from "@/components/ui/shadcn/button";
 import { formatByCode } from "@/lib/international/currency-format";
 import { useLanguage } from "@/lib/i18n";
+import { useMarket } from "@/lib/international/market-context";
+import { dialCodePlaceholder, toE164 } from "@/lib/phone/msisdn";
 import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
 
 const PAGE_SIZE = 10;
 
+const INQUIRY_STATUS_LABELS: Record<string, string> = {
+  pending: "Pending",
+  responded: "Responded",
+  closed: "Closed",
+  spam: "Spam",
+};
+
 export default function SellerDashboard() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  // The profile has no country of its own: a local number is read against the
+  // seller's market, the same one their listings default to.
+  const { marketCode } = useMarket();
+  const dateLocale = language === "en" ? undefined : language;
   useSeo({
     title: "Seller Dashboard | FRELUX Marketplace",
     description:
@@ -71,11 +84,12 @@ export default function SellerDashboard() {
   const [sellerId, setSellerId] = useState<string | null>(null);
   const [productsLoading, setProductsLoading] = useState(true);
   const [inquiriesLoading, setInquiriesLoading] = useState(true);
-  const [activeProducts, setActiveProducts] = useState(0);
+  // null: the count could not be read. A failed count must not read as 0.
+  const [activeProducts, setActiveProducts] = useState<number | null>(0);
   const [inquiries, setInquiries] = useState<DbProductInquiry[]>([]);
   const [inquiryTotal, setInquiryTotal] = useState(0);
   const [inquiryPage, setInquiryPage] = useState(0);
-  const [pendingInquiries, setPendingInquiries] = useState(0);
+  const [pendingInquiries, setPendingInquiries] = useState<number | null>(0);
   const [inquiryBusyId, setInquiryBusyId] = useState<string | null>(null);
   // Which inquiry's thread is open. Replying used to link to the Pro Connect
   // inbox, which never holds a marketplace inquiry, so the seller landed in an
@@ -173,9 +187,14 @@ export default function SellerDashboard() {
       })
       .eq("product.seller_id", sellerId)
       .eq("status", "pending")
-      .then(({ count }) => {
-        if (alive) setPendingInquiries(count ?? 0);
-      });
+      .then(
+        ({ count, error }) => {
+          if (alive) setPendingInquiries(error ? null : (count ?? 0));
+        },
+        () => {
+          if (alive) setPendingInquiries(null);
+        },
+      );
     return () => {
       alive = false;
     };
@@ -208,9 +227,14 @@ export default function SellerDashboard() {
       .select("id", { count: "exact", head: true })
       .eq("seller_id", sellerId)
       .eq("status", "active")
-      .then(({ count }) => {
-        if (alive) setActiveProducts(count ?? 0);
-      });
+      .then(
+        ({ count, error }) => {
+          if (alive) setActiveProducts(error ? null : (count ?? 0));
+        },
+        () => {
+          if (alive) setActiveProducts(null);
+        },
+      );
     return () => {
       alive = false;
     };
@@ -233,13 +257,14 @@ export default function SellerDashboard() {
       );
       // The "New Inquiries" card counts pending enquiries: one answered or
       // closed is no longer new.
-      if (wasPending) setPendingInquiries((n) => Math.max(0, n - 1));
+      if (wasPending)
+        setPendingInquiries((n) => (n == null ? n : Math.max(0, n - 1)));
     } catch {
       // The row stays as it was, and the seller is told why.
       setInquiryError(
         status === "closed"
-          ? "Could not close the enquiry. Try again."
-          : "Could not mark the enquiry as answered. Try again.",
+          ? t("Could not close the enquiry. Try again.")
+          : t("Could not mark the enquiry as answered. Try again."),
       );
     } finally {
       setInquiryBusyId(null);
@@ -259,9 +284,25 @@ export default function SellerDashboard() {
   }, [runProfileLoad]);
 
   async function handleSaveProfile() {
-    setSaving(true);
     setSaveError("");
     setSaveNotice("");
+    // Buyers call and WhatsApp this number, so it is stored in international
+    // form. A number that cannot be read is refused rather than saved as typed.
+    const typedPhone = businessPhone.trim();
+    let phone: string | null = null;
+    if (typedPhone) {
+      const e164 = toE164(typedPhone, marketCode);
+      if (!e164) {
+        setSaveError(
+          t(
+            "We could not read that phone number. Check it, or enter it with its country code, for example {example}.",
+          ).replace("{example}", dialCodePlaceholder(marketCode)),
+        );
+        return;
+      }
+      phone = `+${e164}`;
+    }
+    setSaving(true);
     try {
       const {
         data: { user },
@@ -280,7 +321,7 @@ export default function SellerDashboard() {
         user_id: user.id,
         seller_type: sellerType,
         business_name: businessName.trim() || null,
-        business_phone: businessPhone.trim() || null,
+        business_phone: phone,
         business_address: businessAddress.trim() || null,
         default_delivery_available: deliveryAvailable,
         default_pickup_available: pickupAvailable,
@@ -299,11 +340,13 @@ export default function SellerDashboard() {
         if (error) throw error;
       }
       setEditing(false);
-      setSaveNotice("Profile saved.");
+      setSaveNotice(t("Profile saved."));
       await loadProfile().catch(() => setProfileError(true));
     } catch {
       // The editor stays open with everything the seller typed.
-      setSaveError("Could not save your profile. Check your connection and try again.");
+      setSaveError(
+        t("Could not save your profile. Check your connection and try again."),
+      );
     } finally {
       setSaving(false);
     }
@@ -330,10 +373,10 @@ export default function SellerDashboard() {
     return (
       <Container className="max-w-5xl py-16 text-center">
         <p role="alert" className="text-sm text-muted-foreground">
-          We could not load your seller profile.
+          {t("We could not load your seller profile.")}
         </p>
         <AdminButton variant="primary" onClick={runProfileLoad}>
-          Try again
+          {t("Try again")}
         </AdminButton>
       </Container>
     );
@@ -344,7 +387,7 @@ export default function SellerDashboard() {
       <PageHeader
         variant="data"
         breadcrumbs={[
-          { label: "Home", path: "/" },
+          { label: t("Home"), path: "/" },
           { label: t("Marketplace"), path: "/marketplace" },
           { label: t("Seller Dashboard") },
         ]}
@@ -367,32 +410,34 @@ export default function SellerDashboard() {
         <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
           <StatCard
             icon={<Package aria-hidden="true" className="h-5 w-5" />}
-            label="Active Products"
+            label={t("Active Products")}
             value={activeProducts}
+            failedLabel={t("Could not load")}
           />
           <StatCard
             icon={<TrendingUp aria-hidden="true" className="h-5 w-5" />}
-            label="Total Products"
+            label={t("Total Products")}
             value={productTotal}
           />
           <StatCard
             icon={null}
-            label="Rating"
+            label={t("Rating")}
             value={
               profile && profile.rating_count > 0
                 ? `${Number(profile.rating_avg ?? 0).toFixed(1)} (${profile.rating_count})`
-                : "No ratings yet"
+                : t("No ratings yet")
             }
           />
           <StatCard
             icon={<DollarSign aria-hidden="true" className="h-5 w-5" />}
-            label="Total Sales"
+            label={t("Total Sales")}
             value={profile?.total_sales ?? 0}
           />
           <StatCard
             icon={<MessageSquare aria-hidden="true" className="h-5 w-5" />}
-            label="New Inquiries"
+            label={t("New Inquiries")}
             value={pendingInquiries}
+            failedLabel={t("Could not load")}
           />
         </div>
 
@@ -406,7 +451,7 @@ export default function SellerDashboard() {
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="text-lg font-bold text-foreground dark:text-primary-foreground">
-                    {businessName || "Individual Seller"}
+                    {businessName || t("Individual Seller")}
                   </h2>
                   {profile?.verification_status === "verified" && (
                     <BadgeCheck
@@ -416,9 +461,9 @@ export default function SellerDashboard() {
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {SELLER_TYPE_LABELS[sellerType]}
+                  {t(SELLER_TYPE_LABELS[sellerType])}
                   {profile &&
-                    ` · ${SELLER_VERIFICATION_LABELS[profile.verification_status]}`}
+                    ` · ${t(SELLER_VERIFICATION_LABELS[profile.verification_status])}`}
                 </p>
               </div>
             </div>
@@ -452,11 +497,11 @@ export default function SellerDashboard() {
               )}
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Truck className="h-4 w-4" />{" "}
-                {deliveryAvailable ? "Delivery available" : "No delivery"}
+                {deliveryAvailable ? t("Delivery available") : t("No delivery")}
               </div>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <CheckCircle2 className="h-4 w-4" />{" "}
-                {pickupAvailable ? "Pickup available" : "No pickup"}
+                {pickupAvailable ? t("Pickup available") : t("No pickup")}
               </div>
             </div>
           ) : (
@@ -476,7 +521,7 @@ export default function SellerDashboard() {
                   >
                     {Object.entries(SELLER_TYPE_LABELS).map(([v, l]) => (
                       <option key={v} value={v}>
-                        {l}
+                        {t(l)}
                       </option>
                     ))}
                   </AdminSelect>
@@ -500,10 +545,12 @@ export default function SellerDashboard() {
                   </label>
                   <AdminInput
                     aria-label={t("Business Phone")}
-                    type="text"
                     value={businessPhone}
                     onChange={(e) => setBusinessPhone(e.target.value)}
-                    placeholder={t("e.g. +1 555 123 4567 (with country code)")}
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder={dialCodePlaceholder(marketCode)}
                     className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
                   />
                 </div>
@@ -524,22 +571,23 @@ export default function SellerDashboard() {
               <div className="flex items-center gap-4">
                 <label className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground/80">
                   <input
-                    aria-label="Delivery available"
+                    aria-label={t("Delivery available")}
                     type="checkbox"
                     checked={deliveryAvailable}
                     onChange={(e) => setDeliveryAvailable(e.target.checked)}
                     className="rounded"
                   />{" "}
-                  Delivery available
+                  {t("Delivery available")}
                 </label>
                 <label className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground/80">
                   <input
+                    aria-label={t("Pickup available")}
                     type="checkbox"
                     checked={pickupAvailable}
                     onChange={(e) => setPickupAvailable(e.target.checked)}
                     className="rounded"
                   />{" "}
-                  Pickup available
+                  {t("Pickup available")}
                 </label>
               </div>
               {saveError && (
@@ -561,7 +609,7 @@ export default function SellerDashboard() {
                   ) : (
                     <CheckCircle2 className="h-4 w-4" />
                   )}{" "}
-                  Save Profile
+                  {t("Save Profile")}
                 </AdminButton>
                 <AdminButton variant="secondary" onClick={cancelEditing}>
                   {t("Cancel")}
@@ -579,8 +627,9 @@ export default function SellerDashboard() {
           {profile?.verification_status === "unverified" && (
             <div className="mt-4 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
               <Clock className="h-4 w-4" />
-              Your seller profile is unverified. Submit verification documents
-              to get a verified badge.
+              {t(
+                "Your seller profile is unverified. Submit verification documents to get a verified badge.",
+              )}
             </div>
           )}
         </div>
@@ -592,7 +641,12 @@ export default function SellerDashboard() {
               {t("Buyer Inquiries")}
             </h2>
             <span className="text-xs text-muted-foreground">
-              {inquiryTotal} {inquiryTotal === 1 ? "enquiry" : "enquiries"}
+              {inquiryTotal === 1
+                ? t("1 enquiry")
+                : t("{count} enquiries").replace(
+                    "{count}",
+                    inquiryTotal.toLocaleString(dateLocale),
+                  )}
             </span>
           </div>
           {inquiryError && (
@@ -602,13 +656,13 @@ export default function SellerDashboard() {
           )}
           {inquiriesError ? (
             <div className="py-10 text-center text-sm text-muted-foreground">
-              <p role="alert">We could not load your buyer enquiries.</p>
+              <p role="alert">{t("We could not load your buyer enquiries.")}</p>
               <Button
                 variant="ghost"
                 onClick={() => setInquiriesReload((n) => n + 1)}
                 className="mt-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
               >
-                Try again
+                {t("Try again")}
               </Button>
             </div>
           ) : inquiries.length === 0 ? (
@@ -658,10 +712,10 @@ export default function SellerDashboard() {
                           </span>
                         )}
                         <span>
-                          {new Date(inquiry.created_at).toLocaleDateString()}
+                          {new Date(inquiry.created_at).toLocaleDateString(dateLocale)}
                         </span>
-                        <span className="rounded-full bg-muted px-2 py-0.5 font-medium capitalize">
-                          {inquiry.status}
+                        <span className="rounded-full bg-muted px-2 py-0.5 font-medium">
+                          {t(INQUIRY_STATUS_LABELS[inquiry.status] ?? inquiry.status)}
                         </span>
                       </div>
                     </div>
@@ -742,13 +796,13 @@ export default function SellerDashboard() {
           </div>
           {productsError ? (
             <div className="py-12 text-center text-sm text-muted-foreground">
-              <p role="alert">We could not load your products.</p>
+              <p role="alert">{t("We could not load your products.")}</p>
               <Button
                 variant="ghost"
                 onClick={() => setProductsReload((n) => n + 1)}
                 className="mt-2 rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
               >
-                Try again
+                {t("Try again")}
               </Button>
             </div>
           ) : products.length === 0 ? (
@@ -764,8 +818,8 @@ export default function SellerDashboard() {
                 to="/marketplace/products/post/"
                 className="mt-3 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
               >
-                <Plus aria-hidden="true" className="h-4 w-4" /> List Your First
-                Product
+                <Plus aria-hidden="true" className="h-4 w-4" />{" "}
+                {t("List Your First Product")}
               </Link>
             </div>
           ) : (
@@ -804,19 +858,21 @@ export default function SellerDashboard() {
                         {prod.title as string}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {PRODUCT_STATUS_LABELS[
-                          prod.status as keyof typeof PRODUCT_STATUS_LABELS
-                        ] || (prod.status as string)}{" "}
+                        {t(
+                          PRODUCT_STATUS_LABELS[
+                            prod.status as keyof typeof PRODUCT_STATUS_LABELS
+                          ] || (prod.status as string),
+                        )}{" "}
                         ·{" "}
                         {new Date(
                           prod.created_at as string,
-                        ).toLocaleDateString()}
+                        ).toLocaleDateString(dateLocale)}
                       </p>
                     </div>
                     {/* A shop has no single price: it is not "₦0". */}
                     <p className="text-sm font-semibold text-brand-purple">
                       {prod.listing_kind === "shop" || prod.price == null
-                        ? "Shop"
+                        ? t("Shop")
                         : formatByCode(
                             Number(prod.price),
                             prod.currency as string,
@@ -848,10 +904,13 @@ function StatCard({
   icon,
   label,
   value,
+  failedLabel,
 }: {
   icon: React.ReactNode;
   label: string;
-  value: number | string;
+  /** null: the figure could not be read, so it shows a dash, never 0. */
+  value: number | string | null;
+  failedLabel?: string;
 }) {
   return (
     <div className="rounded-xl border border-border p-4 dark:border-white/10">
@@ -859,9 +918,19 @@ function StatCard({
         {icon}
         <span className="text-xs font-medium">{label}</span>
       </div>
-      <p className="mt-2 text-xl font-bold text-foreground dark:text-primary-foreground">
-        {value}
-      </p>
+      {value == null ? (
+        <p
+          className="mt-2 text-xl font-bold text-muted-foreground"
+          title={failedLabel}
+        >
+          <span aria-hidden="true">–</span>
+          <span className="sr-only">{failedLabel}</span>
+        </p>
+      ) : (
+        <p className="mt-2 text-xl font-bold text-foreground dark:text-primary-foreground">
+          {value}
+        </p>
+      )}
     </div>
   );
 }

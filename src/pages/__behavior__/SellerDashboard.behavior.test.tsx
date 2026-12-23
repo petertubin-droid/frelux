@@ -32,6 +32,7 @@ const db = vi.hoisted(() => ({
   writeError: null as unknown,
   pending: 0,
   active: 0,
+  countError: null as unknown,
   writes: [] as { op: string; payload: unknown }[],
 }));
 
@@ -68,10 +69,13 @@ vi.mock("@/lib/supabase", () => {
       let v: unknown = { data: null, error: null };
       if (op === "update") v = { error: db.writeError };
       else if (head)
-        v = {
-          count:
-            table === "marketplace_product_inquiries" ? db.pending : db.active,
-        };
+        v = db.countError
+          ? { count: null, error: db.countError }
+          : {
+              count:
+                table === "marketplace_product_inquiries" ? db.pending : db.active,
+              error: null,
+            };
       return Promise.resolve(v).then(res, rej);
     };
     return b;
@@ -135,6 +139,7 @@ beforeEach(() => {
   db.writeError = null;
   db.pending = 2;
   db.active = 1;
+  db.countError = null;
   db.writes = [];
   fetchMyProducts.mockReset();
   fetchInquiriesForSeller.mockReset();
@@ -177,12 +182,12 @@ describe("Seller dashboard (S16)", () => {
     fireEvent.click(within(rows[0]).getByRole("button", { name: "Mark answered" }));
     await waitFor(() => expect(stat("New Inquiries")).toHaveTextContent("1"));
     expect(updateInquiryStatus).toHaveBeenCalledWith("i1", "responded");
-    expect(within(rows[0]).getByText("responded")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("Responded")).toBeInTheDocument();
 
     updateInquiryStatus.mockRejectedValueOnce(new Error("rls"));
     fireEvent.click(within(rows[1]).getByRole("button", { name: "Close" }));
     expect(await screen.findByText("Could not close the enquiry. Try again.")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("pending")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("Pending")).toBeInTheDocument();
     expect(stat("New Inquiries")).toHaveTextContent("1");
   });
 
@@ -251,9 +256,115 @@ describe("Seller dashboard (S16)", () => {
       op: "update",
       payload: {
         business_name: "Eze & Sons",
-        business_phone: "+234 803 123 4567",
+        // Stored in the international form buyers' Call and WhatsApp links use.
+        business_phone: "+2348031234567",
         default_delivery_available: false,
       },
     });
+  });
+});
+
+describe("Seller dashboard follow-up (S16b)", () => {
+  async function openEditor() {
+    await renderPage();
+    await screen.findByRole("heading", { name: "Eze Building Materials" });
+    fireEvent.click(screen.getByRole("button", { name: /edit/i }));
+  }
+
+  it("reads a local number against the seller's market and stores it with its country code", async () => {
+    await openEditor();
+    // No market chosen: the default market is Nigeria, so 0803 is +234 803.
+    expect(screen.getByLabelText("Business Phone")).toHaveAttribute(
+      "placeholder",
+      "+234 800 123 4567",
+    );
+    fireEvent.change(screen.getByLabelText("Business Phone"), {
+      target: { value: " 0803 123 4567 " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save profile/i }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Profile saved.");
+    expect(db.writes[0].payload).toMatchObject({ business_phone: "+2348031234567" });
+  });
+
+  it("keeps a number typed with another country's code, and an empty phone stays empty", async () => {
+    await openEditor();
+    fireEvent.change(screen.getByLabelText("Business Phone"), {
+      target: { value: "+44 20 7946 0958" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save profile/i }));
+    await screen.findByRole("status");
+    expect(db.writes[0].payload).toMatchObject({ business_phone: "+442079460958" });
+
+    db.writes = [];
+    fireEvent.click(screen.getByRole("button", { name: /edit/i }));
+    fireEvent.change(screen.getByLabelText("Business Phone"), { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: /save profile/i }));
+    await screen.findByRole("status");
+    expect(db.writes[0].payload).toMatchObject({ business_phone: null });
+  });
+
+  it("refuses a number it cannot read, says how to write it, and saves nothing", async () => {
+    await openEditor();
+    fireEvent.change(screen.getByLabelText("Business Phone"), { target: { value: "12345" } });
+    fireEvent.click(screen.getByRole("button", { name: /save profile/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We could not read that phone number. Check it, or enter it with its country code, for example +234 800 123 4567.",
+    );
+    expect(db.writes).toHaveLength(0);
+    // The editor stays open with what was typed.
+    expect(screen.getByLabelText("Business Phone")).toHaveValue("12345");
+  });
+
+  it("a failed count shows a dash and 'Could not load', not 0, and answering an enquiry does not invent one", async () => {
+    db.countError = new Error("down");
+    fetchInquiriesForSeller.mockResolvedValue({ inquiries: [inquiry("i1")], total: 1 });
+    await renderPage();
+    await waitFor(() => expect(stat("New Inquiries")).toHaveTextContent("Could not load"));
+    expect(stat("New Inquiries")).not.toHaveTextContent("0");
+    expect(stat("Active Products")).toHaveTextContent("Could not load");
+    const [row] = await screen.findAllByRole("listitem");
+    fireEvent.click(within(row).getByRole("button", { name: "Mark answered" }));
+    await waitFor(() => expect(within(row).getByText("Responded")).toBeInTheDocument());
+    expect(stat("New Inquiries")).toHaveTextContent("Could not load");
+    // A count that reads 0 still says 0.
+    db.countError = null;
+    db.pending = 0;
+  });
+
+  it("names the pickup checkbox for screen readers", async () => {
+    await openEditor();
+    expect(screen.getByRole("checkbox", { name: "Pickup available" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Delivery available" })).toBeChecked();
+  });
+
+  it("shows the page in the visitor's language (French)", async () => {
+    localStorage.setItem("frelux_lang", "fr");
+    try {
+      const { LanguageProvider } = await import("@/lib/i18n");
+      const { default: Page } = await import("@/pages/marketplace/SellerDashboard");
+      const fr = (await import("@/lib/i18n/locales/fr.json")).default as Record<string, string>;
+      fetchMyProducts.mockResolvedValue({
+        products: [
+          { id: "p2", title: "Eze, Ogba", status: "active", price: null, currency: "NGN", images: [], created_at: "2026-12-20T10:00:00Z", listing_kind: "shop" },
+        ],
+        total: 1,
+      });
+      fetchInquiriesForSeller.mockResolvedValue({ inquiries: [inquiry("i1")], total: 1 });
+      render(
+        <LanguageProvider>
+          <MemoryRouter>
+            <Page />
+          </MemoryRouter>
+        </LanguageProvider>,
+      );
+      expect(await screen.findByText("Nouvelles demandes")).toBeInTheDocument();
+      expect(screen.getByText("Produits actifs")).toBeInTheDocument();
+      expect(await screen.findByText("1 demande")).toBeInTheDocument();
+      expect(screen.getByText("Eze, Ogba").closest("a")!).toHaveTextContent("Boutique");
+      expect(screen.getByText(fr["Pending"])).toBeInTheDocument();
+      expect(screen.queryByText("Total Sales")).not.toBeInTheDocument();
+    } finally {
+      localStorage.removeItem("frelux_lang");
+    }
   });
 });
