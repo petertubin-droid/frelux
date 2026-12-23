@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Loader2, Save, Store } from "lucide-react";
 
@@ -11,6 +11,7 @@ import { useSeo } from "@/lib/seo";
 import { getSafeError } from "@/lib/safeError";
 import { supabase } from "@/lib/supabase";
 import { fetchProduct, updateProduct } from "@/lib/marketplace-products";
+import { toE164 } from "@/lib/phone/msisdn";
 import type { DbMarketplaceProduct } from "@/types/marketplace-products";
 
 /**
@@ -31,6 +32,12 @@ export default function EditShop() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
+  // Only a failed read is worth retrying; "not yours" or "a material" is not.
+  const [retryable, setRetryable] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  // One save at a time: a double tap must not send two updates.
+  const savingRef = useRef(false);
 
   const [businessName, setBusinessName] = useState("");
   const [title, setTitle] = useState("");
@@ -50,6 +57,10 @@ export default function EditShop() {
 
   useEffect(() => {
     let alive = true;
+    setLoading(true);
+    setError("");
+    setSignedOut(false);
+    setRetryable(false);
     (async () => {
       try {
         const found = await fetchProduct(id);
@@ -61,7 +72,15 @@ export default function EditShop() {
         const {
           data: { user },
         } = await supabase.auth.getUser();
-        if (!user || found.seller_id !== user.id) {
+        if (!alive) return;
+        if (!user) {
+          // Signed out is not "someone else's shop": ask them to sign in
+          // and bring them back here.
+          setSignedOut(true);
+          setError("Sign in to edit your shop.");
+          return;
+        }
+        if (found.seller_id !== user.id) {
           setError("This shop belongs to another account.");
           return;
         }
@@ -81,7 +100,10 @@ export default function EditShop() {
         setCity(found.location_city ?? "");
         setImages(found.images ?? []);
       } catch (err) {
-        if (alive) setError(getSafeError(err, "Could not load this shop."));
+        if (alive) {
+          setError(getSafeError(err, "Could not load this shop."));
+          setRetryable(true);
+        }
       } finally {
         if (alive) setLoading(false);
       }
@@ -89,11 +111,20 @@ export default function EditShop() {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, loadAttempt]);
+
+  // Any edit after a save means the "Saved" line no longer describes the form.
+  function edit(setter: (v: string) => void) {
+    return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setter(e.target.value);
+      setSaved(false);
+    };
+  }
 
   async function handleSave(event: React.FormEvent) {
     event.preventDefault();
-    if (!product) return;
+    if (!product || savingRef.current) return;
+    setSaved(false);
     if (!businessName.trim()) {
       setError("Enter the shop's name.");
       return;
@@ -106,6 +137,20 @@ export default function EditShop() {
       setError("Enter the phone number a customer should call.");
       return;
     }
+    // The shop page dials this number in international form for Call and
+    // WhatsApp, read against the listing's country, exactly as when the shop
+    // was posted. A number that cannot be read would leave a shop nobody
+    // can reach.
+    const country = product.location_country?.toUpperCase() || null;
+    if (!toE164(contactPhone, country)) {
+      setError(
+        country
+          ? "We could not read that phone number. Check it, or enter it with its country code."
+          : "Enter the phone number with its country code, for example +233 24 123 4567.",
+      );
+      return;
+    }
+    savingRef.current = true;
     setSaving(true);
     setError("");
     setSaved(false);
@@ -124,6 +169,7 @@ export default function EditShop() {
     } catch (err) {
       setError(getSafeError(err, "Could not save this shop."));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
@@ -155,7 +201,27 @@ export default function EditShop() {
           </p>
         ) : !product ? (
           <div className="rounded-xl border border-border p-6 dark:border-white/10">
-            <p className="text-sm text-foreground">{error}</p>
+            <p role="alert" className="text-sm text-foreground">
+              {error}
+            </p>
+            {signedOut ? (
+              <Link
+                to={`/login?redirect=${encodeURIComponent(`/marketplace/shops/${id}/edit/`)}`}
+                className="mt-3 mr-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-purple"
+              >
+                {tr("Sign in")}
+              </Link>
+            ) : null}
+            {retryable ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-3 mr-4"
+                onClick={() => setLoadAttempt((n) => n + 1)}
+              >
+                {tr("Try again")}
+              </Button>
+            ) : null}
             <Link
               to="/marketplace/my-products/"
               className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-purple"
@@ -185,7 +251,7 @@ export default function EditShop() {
                 <input
                   id="shop-name"
                   value={businessName}
-                  onChange={(e) => setBusinessName(e.target.value)}
+                  onChange={edit(setBusinessName)}
                   className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background"
                 />
               </div>
@@ -199,7 +265,7 @@ export default function EditShop() {
                 <input
                   id="shop-hours"
                   value={openingHours}
-                  onChange={(e) => setOpeningHours(e.target.value)}
+                  onChange={edit(setOpeningHours)}
                   placeholder="Mon to Sat, 8am to 6pm"
                   className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background"
                 />
@@ -215,7 +281,7 @@ export default function EditShop() {
                   id="shop-phone"
                   inputMode="tel"
                   value={contactPhone}
-                  onChange={(e) => setContactPhone(e.target.value)}
+                  onChange={edit(setContactPhone)}
                   className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background"
                 />
               </div>
@@ -229,7 +295,7 @@ export default function EditShop() {
                 <input
                   id="shop-city"
                   value={city}
-                  onChange={(e) => setCity(e.target.value)}
+                  onChange={edit(setCity)}
                   className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background"
                 />
               </div>
@@ -245,7 +311,7 @@ export default function EditShop() {
               <input
                 id="shop-address"
                 value={address}
-                onChange={(e) => setAddress(e.target.value)}
+                onChange={edit(setAddress)}
                 placeholder="12 Aba Road, Port Harcourt"
                 className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background"
               />
@@ -261,7 +327,7 @@ export default function EditShop() {
               <input
                 id="shop-headline"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={edit(setTitle)}
                 placeholder="Paints, tiles and plumbing fittings"
                 className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background"
               />
@@ -278,7 +344,7 @@ export default function EditShop() {
                 id="shop-description"
                 rows={4}
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={edit(setDescription)}
                 placeholder="Brands stocked, delivery, who to ask for when you arrive."
                 className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background"
               />
@@ -286,7 +352,10 @@ export default function EditShop() {
 
             <ImageUploadField
               value={images}
-              onChange={setImages}
+              onChange={(next) => {
+                setImages(next);
+                setSaved(false);
+              }}
               max={8}
               label={tr("Shop photographs")}
               hint={tr(
