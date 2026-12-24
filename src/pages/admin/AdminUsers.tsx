@@ -1,4 +1,10 @@
-import { useEffect, useState, useCallback, useRef, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+  type FormEvent,
+} from "react";
 import { supabase, getFunctionErrorMessage } from "@/lib/supabase";
 import { maskIdentityNumber } from "@/lib/identity/mask";
 import {
@@ -66,6 +72,36 @@ const DURATION_OPTIONS = [
   { value: "0", label: "Lifetime (no expiry)" },
 ];
 
+/** PostgREST errors are plain objects; a thrown fetch is an Error. */
+function messageOf(err: unknown): string {
+  if (err && typeof err === "object" && "message" in err) {
+    const m = (err as { message?: unknown }).message;
+    if (typeof m === "string" && m) return m;
+  }
+  return "Unknown error";
+}
+
+/** Problems with the editor form, checked before anything is sent. */
+function editorProblem(form: {
+  country_code: string;
+  nin_number: string;
+  account_type: string;
+  years_experience: string;
+}): string | null {
+  if (
+    form.country_code === "NG" &&
+    form.nin_number &&
+    form.nin_number.length !== 11
+  )
+    return "A NIN has 11 digits. Complete it or leave it blank.";
+  if (form.account_type === "pro_worker") {
+    const years = form.years_experience.trim();
+    if (years && (!/^\d+$/.test(years) || Number(years) > 80))
+      return "Years of experience must be a whole number from 0 to 80.";
+  }
+  return null;
+}
+
 export default function AdminUsers() {
   const { t } = useLanguage();
   const [users, setUsers] = useState<UserWithPaid[]>([]);
@@ -73,6 +109,14 @@ export default function AdminUsers() {
   const [hasLoaded, setHasLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  // Subscriptions are read separately; when that read fails nobody's status is
+  // known, so the table must not call them Free or invite a blind Grant.
+  const [paidUnknown, setPaidUnknown] = useState(false);
+  const [editorError, setEditorError] = useState("");
+  const [stateError, setStateError] = useState("");
+  // Synchronous guards: a second click can land before React re-renders the
+  // disabled button.
+  const inFlight = useRef(false);
   const loadSeq = useRef(0);
   const editSeq = useRef(0);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -119,139 +163,189 @@ export default function AdminUsers() {
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
     setRefreshing(true);
-    let profileQuery = supabase
-      .from("profiles")
-      .select("*", { count: "exact" });
-    const safeSearch = search
-      .trim()
-      .replace(/[%,().]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (safeSearch)
-      profileQuery = profileQuery.or(
-        `email.ilike.%${safeSearch}%,full_name.ilike.%${safeSearch}%,phone.ilike.%${safeSearch}%,location.ilike.%${safeSearch}%,nin_number.ilike.%${safeSearch}%,government_id_number.ilike.%${safeSearch}%`,
-      );
-    if (kind !== "all")
-      profileQuery = profileQuery.eq(
-        "account_type",
-        kind === "pro" ? "pro_worker" : "client",
-      );
-    if (stateFilter !== "all")
-      profileQuery = profileQuery.eq("account_state", stateFilter);
-    if (countryFilter !== "all")
-      profileQuery = profileQuery.eq("country_code", countryFilter);
-    const profilesRes = await profileQuery
-      .order("created_at", { ascending: false })
-      .range(page * pageSize, page * pageSize + pageSize - 1);
-    const profileError = profilesRes.error;
-    const profiles = profilesRes.data;
-    if (seq !== loadSeq.current) return;
-    if (profileError) {
-      setError(profileError.message);
+    try {
+      let profileQuery = supabase
+        .from("profiles")
+        .select("*", { count: "exact" });
+      const safeSearch = search
+        .trim()
+        .replace(/[%,().]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (safeSearch)
+        profileQuery = profileQuery.or(
+          `email.ilike.%${safeSearch}%,full_name.ilike.%${safeSearch}%,phone.ilike.%${safeSearch}%,location.ilike.%${safeSearch}%,nin_number.ilike.%${safeSearch}%,government_id_number.ilike.%${safeSearch}%`,
+        );
+      if (kind !== "all")
+        profileQuery = profileQuery.eq(
+          "account_type",
+          kind === "pro" ? "pro_worker" : "client",
+        );
+      if (stateFilter !== "all")
+        profileQuery = profileQuery.eq("account_state", stateFilter);
+      if (countryFilter !== "all")
+        profileQuery = profileQuery.eq("country_code", countryFilter);
+      const profilesRes = await profileQuery
+        .order("created_at", { ascending: false })
+        .range(page * pageSize, page * pageSize + pageSize - 1);
+      const profileError = profilesRes.error;
+      const profiles = profilesRes.data;
+      if (seq !== loadSeq.current) return;
+      if (profileError) {
+        setError(profileError.message);
+        setRefreshing(false);
+        setStatus((prev) => (prev === "ready" ? "ready" : "error"));
+        return;
+      }
+
+      // Also load paid statuses, admin can read all (RLS policy added in Phase 2a)
+      const profileIds = (profiles ?? []).map((profile) => profile.id);
+      const { data: paidData, error: paidError } = profileIds.length
+        ? await supabase
+            .from("user_paid_status")
+            .select("*")
+            .in("user_id", profileIds)
+        : { data: [], error: null };
+      const paidMap = new Map<string, DbUserPaidStatus>();
+      setPaidUnknown(Boolean(paidError));
+      if (!paidError && paidData) {
+        for (const p of paidData as DbUserPaidStatus[]) {
+          paidMap.set(p.user_id, p);
+        }
+      }
+
+      const merged = (profiles ?? []).map((p: DbProfile) => ({
+        ...p,
+        paid_status: paidMap.get(p.id) ?? null,
+      }));
+
+      if (seq !== loadSeq.current) return;
+      setUsers(merged);
+      setTotal(profilesRes.count ?? 0);
+      setHasLoaded(true);
+      setRefreshing(false);
+      setStatus("ready");
+    } catch (err) {
+      if (seq !== loadSeq.current) return;
+      setError(`Could not load users: ${messageOf(err)}`);
       setRefreshing(false);
       setStatus((prev) => (prev === "ready" ? "ready" : "error"));
-      return;
     }
-
-    // Also load paid statuses, admin can read all (RLS policy added in Phase 2a)
-    const profileIds = (profiles ?? []).map((profile) => profile.id);
-    const { data: paidData, error: paidError } = profileIds.length
-      ? await supabase
-          .from("user_paid_status")
-          .select("*")
-          .in("user_id", profileIds)
-      : { data: [], error: null };
-    // paidError is OK, table might be empty or RLS might not grant admin yet
-    const paidMap = new Map<string, DbUserPaidStatus>();
-    if (!paidError && paidData) {
-      for (const p of paidData as DbUserPaidStatus[]) {
-        paidMap.set(p.user_id, p);
-      }
-    }
-
-    const merged = (profiles ?? []).map((p: DbProfile) => ({
-      ...p,
-      paid_status: paidMap.get(p.id) ?? null,
-    }));
-
-    if (seq !== loadSeq.current) return;
-    setUsers(merged);
-    setTotal(profilesRes.count ?? 0);
-    setHasLoaded(true);
-    setRefreshing(false);
-    setStatus("ready");
   }, [page, pageSize, search, kind, stateFilter, countryFilter]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  async function saveSubscription(userId: string) {
-    setSaving(true);
+  async function saveSubscription(user: UserWithPaid) {
+    if (inFlight.current) return;
+    const userId = user.id;
     const days = parseInt(editDays, 10);
-    const paidUntil =
-      days > 0
-        ? new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
-        : null; // null = lifetime
-
-    // Write to user_paid_status using admin upsert
-    // Note: this requires the admin to have INSERT/UPDATE access via RLS
-    const { error: upsertError } = await supabase
-      .from("user_paid_status")
-      .upsert(
-        {
-          user_id: userId,
-          is_paid: true,
-          plan: editPlan,
-          paid_until: paidUntil,
-          payment_provider: "admin_grant",
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id" },
+    const current = user.paid_status;
+    const isLifetime = Boolean(current?.is_paid && !current.paid_until);
+    if (isLifetime && days > 0) {
+      setError(
+        "This subscription is lifetime. Choose Lifetime to change the plan, or revoke it first to set a fixed term.",
       );
-
-    if (upsertError) {
-      setError(`Failed to update subscription: ${upsertError.message}`);
-      setSaving(false);
       return;
     }
+    // Extending adds the term to what is left; granting starts today.
+    const currentUntil =
+      current?.is_paid && current.paid_until
+        ? Date.parse(current.paid_until)
+        : NaN;
+    const base =
+      Number.isFinite(currentUntil) && currentUntil > Date.now()
+        ? currentUntil
+        : Date.now();
+    const paidUntil =
+      days > 0
+        ? new Date(base + days * 24 * 60 * 60 * 1000).toISOString()
+        : null; // null = lifetime
 
-    setEditingId(null);
-    setSaving(false);
-    await load(); // refresh
+    inFlight.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      const { data, error: upsertError } = await supabase
+        .from("user_paid_status")
+        .upsert(
+          {
+            user_id: userId,
+            is_paid: true,
+            plan: editPlan,
+            paid_until: paidUntil,
+            payment_provider: "admin_grant",
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id" },
+        )
+        .select("user_id");
+      if (upsertError) {
+        setError(`Subscription not saved: ${upsertError.message}`);
+        return;
+      }
+      if (!data || data.length === 0) {
+        setError(
+          "Subscription not saved: the database did not change this account. Check the admin policy on user_paid_status.",
+        );
+        return;
+      }
+      setEditingId(null);
+      await load(); // refresh
+    } catch (err) {
+      setError(`Subscription not saved: ${messageOf(err)}`);
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
   }
 
   async function revokeSubscription(userId: string) {
+    if (inFlight.current) return;
     if (
       !confirm(
         "Revoke this user's subscription? They will lose access to all premium features.",
       )
     )
       return;
+    inFlight.current = true;
     setSaving(true);
-    const { error: updateError } = await supabase
-      .from("user_paid_status")
-      .upsert(
-        {
-          user_id: userId,
-          is_paid: false,
-          plan: null,
-          paid_until: null,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id" },
-      );
-
-    if (updateError) {
-      setError(`Failed to revoke: ${updateError.message}`);
-    } else {
-      await load();
+    setError("");
+    try {
+      const { data, error: updateError } = await supabase
+        .from("user_paid_status")
+        .upsert(
+          {
+            user_id: userId,
+            is_paid: false,
+            plan: null,
+            paid_until: null,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id" },
+        )
+        .select("user_id");
+      if (updateError) {
+        setError(`Subscription not revoked: ${updateError.message}`);
+      } else if (!data || data.length === 0) {
+        setError(
+          "Subscription not revoked: the database did not change this account.",
+        );
+      } else {
+        await load();
+      }
+    } catch (err) {
+      setError(`Subscription not revoked: ${messageOf(err)}`);
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
     }
-    setSaving(false);
   }
 
   function openCreate() {
     editSeq.current += 1;
+    setEditorError("");
     setEditingUser(null);
     setForm({
       email: "",
@@ -276,6 +370,7 @@ export default function AdminUsers() {
 
   async function openEdit(user: UserWithPaid) {
     const seq = ++editSeq.current;
+    setEditorError("");
     setEditingUser(user);
     setForm({
       email: user.email ?? "",
@@ -325,44 +420,58 @@ export default function AdminUsers() {
 
   async function saveUser(event: FormEvent) {
     event.preventDefault();
-    setActionBusy(true);
-    setError("");
-    const { data, error: fnError } = await supabase.functions.invoke(
-      "admin-user-management",
-      {
-        body: {
-          action: editingUser ? "update" : "invite",
-          userId: editingUser?.id,
-          ...form,
-          // Only the admin endpoint can stamp a credential verified; the server
-          // clears the stamp whenever the stated suffix changes.
-          credential_suffix: form.credential_suffix,
-          credential_verified: form.credential_verified,
-          // Professional details live on pro_profiles; the whitelist in
-          // admin_update_pro_profile decides what may be written.
-          pro:
-            form.account_type === "pro_worker" && editingUser
-              ? {
-                  display_name: form.display_name,
-                  business_name: form.business_name,
-                  years_experience: form.years_experience || undefined,
-                  availability: form.availability,
-                  is_listed: form.is_listed,
-                }
-              : undefined,
-        },
-      },
-    );
-    setActionBusy(false);
-    if (fnError || data?.error) {
-      const msg = fnError
-        ? await getFunctionErrorMessage(fnError)
-        : data?.error;
-      setError(msg || "Could not save user.");
+    if (inFlight.current) return;
+    const problem = editorProblem(form);
+    if (problem) {
+      setEditorError(problem);
       return;
     }
-    setEditorOpen(false);
-    await load();
+    inFlight.current = true;
+    setActionBusy(true);
+    setEditorError("");
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke(
+        "admin-user-management",
+        {
+          body: {
+            action: editingUser ? "update" : "invite",
+            userId: editingUser?.id,
+            ...form,
+            // Only the admin endpoint can stamp a credential verified; the server
+            // clears the stamp whenever the stated suffix changes.
+            credential_suffix: form.credential_suffix,
+            credential_verified: form.credential_verified,
+            // Professional details live on pro_profiles; the whitelist in
+            // admin_update_pro_profile decides what may be written.
+            pro:
+              form.account_type === "pro_worker" && editingUser
+                ? {
+                    display_name: form.display_name,
+                    business_name: form.business_name,
+                    years_experience: form.years_experience.trim() || undefined,
+                    availability: form.availability,
+                    is_listed: form.is_listed,
+                  }
+                : undefined,
+          },
+        },
+      );
+      if (fnError || data?.error) {
+        const msg = fnError
+          ? await getFunctionErrorMessage(fnError)
+          : data?.error;
+        // Shown in the editor: the page banner sits behind the modal.
+        setEditorError(msg || "Could not save user.");
+        return;
+      }
+      setEditorOpen(false);
+      await load();
+    } catch (err) {
+      setEditorError(`Could not save user: ${messageOf(err)}`);
+    } finally {
+      inFlight.current = false;
+      setActionBusy(false);
+    }
   }
 
   async function deleteUser(user: UserWithPaid) {
@@ -376,13 +485,25 @@ export default function AdminUsers() {
       )
     )
       return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setActionBusy(true);
     setError("");
-    const { data, error: fnError } = await supabase.functions.invoke(
-      "admin-user-management",
-      { body: { action: "delete", userId: user.id } },
-    );
-    setActionBusy(false);
+    let data: { error?: string } | null = null;
+    let fnError: unknown = null;
+    try {
+      const res = await supabase.functions.invoke("admin-user-management", {
+        body: { action: "delete", userId: user.id },
+      });
+      data = res.data;
+      fnError = res.error;
+    } catch (err) {
+      fnError = null;
+      data = { error: `Could not delete user: ${messageOf(err)}` };
+    } finally {
+      inFlight.current = false;
+      setActionBusy(false);
+    }
     if (fnError || data?.error) {
       const msg = fnError
         ? await getFunctionErrorMessage(fnError)
@@ -395,37 +516,45 @@ export default function AdminUsers() {
   }
 
   async function applyState() {
-    if (!stateTarget) return;
+    if (!stateTarget || inFlight.current) return;
+    inFlight.current = true;
     setActionBusy(true);
-    setError("");
-    const action =
-      stateTarget.state === "active"
-        ? "restore"
-        : stateTarget.state === "suspended"
-          ? "suspend"
-          : "revoke";
-    const { data, error: fnError } = await supabase.functions.invoke(
-      "admin-user-management",
-      {
-        body: {
-          action,
-          userId: stateTarget.user.id,
-          reason: stateReason,
+    setStateError("");
+    try {
+      const action =
+        stateTarget.state === "active"
+          ? "restore"
+          : stateTarget.state === "suspended"
+            ? "suspend"
+            : "revoke";
+      const { data, error: fnError } = await supabase.functions.invoke(
+        "admin-user-management",
+        {
+          body: {
+            action,
+            userId: stateTarget.user.id,
+            reason: stateReason,
+          },
         },
-      },
-    );
-    setActionBusy(false);
-    if (fnError || data?.error) {
-      const msg = fnError
-        ? await getFunctionErrorMessage(fnError)
-        : data?.error;
-      setError(msg || "Could not change the state.");
-      return;
+      );
+      if (fnError || data?.error) {
+        const msg = fnError
+          ? await getFunctionErrorMessage(fnError)
+          : data?.error;
+        // Shown in the dialog, which stays open with the reason kept.
+        setStateError(msg || "Could not change the state.");
+        return;
+      }
+      setError(data?.warning ? data.warning : "");
+      setStateTarget(null);
+      setStateReason("");
+      await load();
+    } catch (err) {
+      setStateError(`Could not change the state: ${messageOf(err)}`);
+    } finally {
+      inFlight.current = false;
+      setActionBusy(false);
     }
-    if (data?.warning) setError(data.warning);
-    setStateTarget(null);
-    setStateReason("");
-    await load();
   }
 
   function startEdit(u: UserWithPaid) {
@@ -455,7 +584,22 @@ export default function AdminUsers() {
           title={t("User Management")}
           subtitle={t("View and manage user accounts & subscriptions.")}
         />
-        <StateMessage type="error" title={t("Error")} message={error} />
+        <StateMessage
+          type="error"
+          title={t("Error")}
+          message={error}
+          action={
+            <AdminButton
+              variant="secondary"
+              onClick={() => {
+                setError("");
+                void load();
+              }}
+            >
+              {t("Try again")}
+            </AdminButton>
+          }
+        />
       </>
     );
 
@@ -533,7 +677,14 @@ export default function AdminUsers() {
           <span className="font-semibold tabular-nums">
             {total.toLocaleString()}
           </span>
-          <span className="text-muted-foreground">registered users</span>
+          <span className="text-muted-foreground">
+            {search.trim() ||
+            kind !== "all" ||
+            stateFilter !== "all" ||
+            countryFilter !== "all"
+              ? "users match"
+              : "registered users"}
+          </span>
           <AdminButton
             variant="secondary"
             onClick={() => void load()}
@@ -541,13 +692,27 @@ export default function AdminUsers() {
             className="ml-2 px-2 py-1"
             title="Refresh users"
           >
-            <RefreshCw className={classNames("h-4 w-4", refreshing && "animate-spin")} />
+            <RefreshCw
+              className={classNames("h-4 w-4", refreshing && "animate-spin")}
+            />
           </AdminButton>
         </div>
       </div>
       {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div
+          role="alert"
+          className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
           {error}
+        </div>
+      )}
+      {paidUnknown && (
+        <div
+          role="alert"
+          className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+        >
+          Subscriptions could not be read, so each user's plan is shown as
+          unknown and granting is paused. Refresh to try again.
         </div>
       )}
       <AdminCard aria-busy={refreshing}>
@@ -758,7 +923,11 @@ export default function AdminUsers() {
                         })()}
                       </td>
                       <td className="py-3 pr-4">
-                        {isActive ? (
+                        {paidUnknown ? (
+                          <span className="text-xs italic text-muted-foreground">
+                            Unknown
+                          </span>
+                        ) : isActive ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-accent-green/15 px-2 py-0.5 text-xs font-semibold text-accent-green">
                             <Check aria-hidden="true" className="h-3 w-3" />{" "}
                             Active
@@ -824,7 +993,7 @@ export default function AdminUsers() {
                         {isEditing ? (
                           <div className="flex items-center gap-2">
                             <AdminButton
-                              onClick={() => saveSubscription(u.id)}
+                              onClick={() => void saveSubscription(u)}
                               disabled={saving}
                               className="text-xs py-1"
                             >
@@ -843,6 +1012,8 @@ export default function AdminUsers() {
                             <AdminButton
                               variant="secondary"
                               onClick={() => startEdit(u)}
+                              disabled={paidUnknown}
+                              aria-label={`${isActive ? "Extend" : "Grant"} subscription: ${u.full_name || u.email}`}
                               className="text-xs py-1 text-brand-purple hover:bg-primary/5"
                             >
                               <PremiumBadge
@@ -863,14 +1034,20 @@ export default function AdminUsers() {
                                   : "Edit user"
                               }
                             >
-                              <Pencil className="h-3.5 w-3.5" />
-                              <span className="sr-only">Edit user</span>
+                              <Pencil
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                              <span className="sr-only">
+                                Edit {u.full_name || u.email}
+                              </span>
                             </AdminButton>
                             {(u.account_state ?? "active") === "active" && (
                               <AdminButton
                                 variant="secondary"
                                 onClick={() => {
                                   setStateReason("");
+                                  setStateError("");
                                   setStateTarget({
                                     user: u,
                                     state: "suspended",
@@ -891,6 +1068,7 @@ export default function AdminUsers() {
                                 variant="secondary"
                                 onClick={() => {
                                   setStateReason("");
+                                  setStateError("");
                                   setStateTarget({ user: u, state: "revoked" });
                                 }}
                                 disabled={actionBusy || u.role === "admin"}
@@ -908,6 +1086,7 @@ export default function AdminUsers() {
                                 variant="secondary"
                                 onClick={() => {
                                   setStateReason("");
+                                  setStateError("");
                                   setStateTarget({ user: u, state: "active" });
                                 }}
                                 disabled={actionBusy || u.role === "admin"}
@@ -931,14 +1110,20 @@ export default function AdminUsers() {
                                   : "Delete user"
                               }
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              <span className="sr-only">Delete user</span>
+                              <Trash2
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                              <span className="sr-only">
+                                Delete {u.full_name || u.email}
+                              </span>
                             </AdminButton>
                             {isActive && (
                               <AdminButton
                                 variant="danger"
-                                onClick={() => revokeSubscription(u.id)}
+                                onClick={() => void revokeSubscription(u.id)}
                                 disabled={saving}
+                                aria-label={`Revoke subscription: ${u.full_name || u.email}`}
                                 className="text-xs py-1"
                               >
                                 {t("Revoke")}
@@ -966,11 +1151,19 @@ export default function AdminUsers() {
         maxWidth="max-w-xl"
       >
         <form onSubmit={saveUser} className="space-y-4">
+          {editorError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+            >
+              {editorError}
+            </div>
+          )}
           <AdminField
             label="Email address"
             hint={
               editingUser
-                ? "Changing the email updates the account sign-in address."
+                ? "The sign-in email cannot be changed here."
                 : "The user will receive an invitation email."
             }
           >
@@ -1216,6 +1409,14 @@ export default function AdminUsers() {
           <p className="text-sm text-muted-foreground">
             {stateTarget?.user.full_name || stateTarget?.user.email}
           </p>
+          {stateError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+            >
+              {stateError}
+            </div>
+          )}
           {stateTarget?.state !== "active" && (
             <AdminField
               label="Reason"
