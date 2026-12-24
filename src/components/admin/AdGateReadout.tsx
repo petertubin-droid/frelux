@@ -18,7 +18,12 @@ import { hasAdvertisingConsent, hasAnyConsentChoice } from "@/lib/ad-consent";
 
 function tone(reason: AdGateReason): string {
   if (reason === "injected") return "bg-emerald-500/10 text-emerald-700";
-  if (reason === "no-consent") return "bg-amber-500/10 text-amber-700";
+  if (
+    reason === "no-consent" ||
+    reason === "consent-declined" ||
+    reason === "config-unavailable"
+  )
+    return "bg-amber-500/10 text-amber-700";
   return "bg-destructive/10 text-destructive";
 }
 

@@ -96,7 +96,12 @@ import { getSupabase } from "@/lib/supabase-lazy";
 import { useAuth } from "@/lib/auth";
 import { useMarket } from "@/lib/international/market-context";
 import { isCalculatorPath } from "@/lib/market-notice";
-import { hideAdContainers, purgeInjectedAdTags } from "@/lib/ad-entitlement";
+import {
+  hideAdContainers,
+  pauseAdsenseRequests,
+  purgeInjectedAdTags,
+  purgeThirdPartyAdTags,
+} from "@/lib/ad-entitlement";
 import { useLanguage } from "@/lib/i18n";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { lazyWithRetry } from "@/lib/lazy-retry";
@@ -372,7 +377,9 @@ export default function Layout() {
           }
         }
       } catch {
-        // Ad config unavailable, do not inject anything.
+        // Ad config unavailable, do not inject anything, but say so rather
+        // than leave the readout at "not run yet".
+        if (!cancelled) markAdGate("config-unavailable");
         return;
       }
       if (cancelled) return;
@@ -433,13 +440,18 @@ export default function Layout() {
           );
         }
         markAdGate("injected");
+      } else if (adsensePubId && explicitDecline && !cancelled) {
+        markAdGate("consent-declined");
       }
 
       // Adsterra site-wide scripts (Interstitial / Popunder / Social
       // Bar / In-Page Push / Skim): third-party switch + advertising consent.
+      // A "Reject" or a withdrawal after an earlier "Accept" also takes away
+      // the tags that accept put in, not only the ones still to come.
       if (!canServeProviderAds("adsterra")) {
         adsterraSiteWide = [];
         setAdsterraNative(null);
+        purgeThirdPartyAdTags("adsterra");
       }
       for (const a of adsterraSiteWide) {
         if (cancelled) return;
@@ -462,7 +474,10 @@ export default function Layout() {
       // Monetag admin-configured auto zones (Vignette / Interstitial /
       // Popunder), one tag per zone, deduped per format. Third-party switch
       // + advertising consent required.
-      if (!canServeProviderAds("monetag")) monetagAutoZones = [];
+      if (!canServeProviderAds("monetag")) {
+        monetagAutoZones = [];
+        purgeThirdPartyAdTags("monetag");
+      }
       for (const m of monetagAutoZones) {
         if (cancelled) return;
         if (document.querySelector(`script[data-monetag-auto="${m.format}"]`))
@@ -519,6 +534,7 @@ export default function Layout() {
     if (authLoading) return;
     if (!isPaid) return;
     purgeInjectedAdTags();
+    pauseAdsenseRequests();
     hideAdContainers();
     setAdsterraNative(null);
   }, [isPaid, authLoading]);

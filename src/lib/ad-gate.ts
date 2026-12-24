@@ -15,6 +15,8 @@ export type AdGateReason =
   | "entitlement-loading"
   | "paid"
   | "no-consent"
+  | "consent-declined"
+  | "config-unavailable"
   | "slow-network"
   | "no-provider"
   | "display-disabled"
@@ -28,6 +30,9 @@ export const AD_GATE_LABELS: Record<AdGateReason, string> = {
   "entitlement-loading": "Waiting for the sign-in state to resolve",
   paid: "The signed-in viewer is a paid subscriber",
   "no-consent": "The visitor has not answered the cookie banner (no longer blocks AdSense)",
+  "consent-declined":
+    "The visitor declined advertising cookies, so AdSense requests are paused",
+  "config-unavailable": "The ad settings could not be loaded, nothing injected",
   "slow-network": "Slow connection or Save-Data, SDKs skipped",
   "no-provider": "No active ad provider matched the config",
   "display-disabled": "Display ads are switched off for the AdSense provider",

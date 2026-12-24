@@ -68,6 +68,52 @@ export function purgeInjectedAdTags(doc?: Document): number {
 }
 
 /**
+ * Site-wide tags each third-party network gets from the layout. Removed when
+ * the visitor declines or withdraws advertising consent, so a tag injected
+ * after an "Accept" does not keep loading after a "Reject".
+ */
+export const THIRD_PARTY_SITEWIDE_TAG_SELECTORS: Record<
+  "monetag" | "adsterra",
+  readonly string[]
+> = {
+  monetag: ["script[data-monetag-auto]", 'script[data-monetag-sdk="true"]'],
+  adsterra: [
+    "script[data-adsterra-format]",
+    'script[data-adsterra-native-sitewide="true"]',
+  ],
+};
+
+/** Remove one network's site-wide tags. Returns the number removed. */
+export function purgeThirdPartyAdTags(
+  network: "monetag" | "adsterra",
+  doc?: Document,
+): number {
+  const target = doc ?? (typeof document === "undefined" ? null : document);
+  if (!target) return 0;
+  let removed = 0;
+  for (const selector of THIRD_PARTY_SITEWIDE_TAG_SELECTORS[network]) {
+    for (const el of Array.from(target.querySelectorAll(selector))) {
+      el.remove();
+      removed += 1;
+    }
+  }
+  return removed;
+}
+
+/**
+ * Stop AdSense from requesting more units on this page (anchor, vignette,
+ * in-slot refills). Used when the viewer turns out to be a paid subscriber.
+ */
+export function pauseAdsenseRequests(): void {
+  if (typeof window === "undefined") return;
+  const w = window as Window & {
+    adsbygoogle?: unknown[] & { pauseAdRequests?: number };
+  };
+  w.adsbygoogle = w.adsbygoogle ?? [];
+  w.adsbygoogle.pauseAdRequests = 1;
+}
+
+/**
  * Ad containers the page renders for site-wide units. They stay in the DOM
  * after the tag is purged, so they are hidden rather than left as empty boxes.
  */
