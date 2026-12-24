@@ -102,7 +102,12 @@ const PRODUCTS_PER_PAGE = 24;
 
 export default function MarketplaceHome() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = (searchParams.get("tab") as Tab) || "jobs";
+  // Listed materials and shops are what most visitors come for, so they are
+  // the default shelf: opening on an empty Jobs tab hid every listing behind
+  // a "Materials & shops 0" tab, and "All listings" (/marketplace/products/)
+  // landed on jobs too. Only an explicit ?tab=jobs opens the jobs board.
+  const initialTab: Tab =
+    searchParams.get("tab") === "jobs" ? "jobs" : "products";
   const [tab, setTab] = useState<Tab>(initialTab);
 
   useSeo({
@@ -276,7 +281,8 @@ export default function MarketplaceHome() {
           "We could not load these products just now. Check your connection and try again.",
         );
       } finally {
-        if (productRequests.current.isCurrent(requestId)) setProductsLoading(false);
+        if (productRequests.current.isCurrent(requestId))
+          setProductsLoading(false);
       }
     },
     [
@@ -295,6 +301,25 @@ export default function MarketplaceHome() {
   useEffect(() => {
     if (tab === "jobs") loadJobs(true);
   }, [tab, jobSearch, projectType, jobState, jobCountry, loadJobs]);
+
+  // Both tab badges and the hero's totals need both counts, not only the open
+  // tab's: the other one used to read 0 until it was opened. One request each
+  // on arrival; the open tab's own effect does the rest.
+  const otherCountLoaded = useRef(false);
+  useEffect(() => {
+    if (otherCountLoaded.current) return;
+    otherCountLoaded.current = true;
+    if (tab === "jobs") {
+      searchProducts({ limit: 1, offset: 0 })
+        .then(({ total }) => setProductsTotal(total))
+        .catch(() => {});
+    } else {
+      fetchListings({ limit: 1, offset: 0 })
+        .then((result) => setJobsTotal(result.total ?? 0))
+        .catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (tab === "products") loadProducts(true);

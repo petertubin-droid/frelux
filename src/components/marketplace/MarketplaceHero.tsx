@@ -161,7 +161,10 @@ export default function MarketplaceHero({
                   value={search}
                   onChange={(event) => onSearchChange(event.target.value)}
                   placeholder={t("Cement, paint, tiles, a shop name")}
-                  className="w-full bg-transparent text-sm text-white placeholder:text-white/40 focus:outline-none"
+                  // The site-wide field rule (white fill, black text) outranks
+                  // plain utilities, which turned this dark search box into an
+                  // empty white bar with an unreadable placeholder.
+                  className="w-full !bg-transparent text-sm !text-white !shadow-none placeholder:!text-white/50 focus:outline-none"
                 />
                 <button
                   type="submit"

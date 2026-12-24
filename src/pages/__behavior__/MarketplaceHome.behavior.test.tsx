@@ -81,27 +81,31 @@ beforeEach(() => {
 
 describe("Marketplace: jobs", () => {
   it("shows the job listings with their budget and place", async () => {
-    renderAt();
+    renderAt("/marketplace?tab=jobs");
     expect(await screen.findByText("Paint a duplex")).toBeTruthy();
     expect(screen.getByText("Tile a kitchen")).toBeTruthy();
     expect(screen.getByText("2 jobs found")).toBeTruthy();
     expect(screen.getAllByText("Budget negotiable").length).toBe(2);
     expect(screen.getAllByText(/Ikeja, Lagos/).length).toBeGreaterThan(0);
-    expect(searchProducts).not.toHaveBeenCalled();
+    // Products are asked for once, for the tab badge's count only.
+    expect(searchProducts).toHaveBeenCalledTimes(1);
+    expect(last(searchProducts)).toMatchObject({ limit: 1, offset: 0 });
   });
 
   it("formats a budget range", async () => {
     fetchListings.mockResolvedValue({
-      listings: [job("j1", "Paint a duplex", { budget_min: 50000, budget_max: 80000 })],
+      listings: [
+        job("j1", "Paint a duplex", { budget_min: 50000, budget_max: 80000 }),
+      ],
       total: 1,
     });
-    renderAt();
+    renderAt("/marketplace?tab=jobs");
     await screen.findByText("Paint a duplex");
     expect(screen.getByText(/50,000.*80,000/)).toBeTruthy();
   });
 
   it("searches jobs by the typed text", async () => {
-    renderAt();
+    renderAt("/marketplace?tab=jobs");
     await screen.findByText("Paint a duplex");
     fireEvent.change(screen.getByRole("textbox", { name: "Search jobs" }), {
       target: { value: "roof" },
@@ -111,19 +115,25 @@ describe("Marketplace: jobs", () => {
   });
 
   it("filters jobs by trade", async () => {
-    renderAt();
+    renderAt("/marketplace?tab=jobs");
     await screen.findByText("Paint a duplex");
     const trade = screen.queryByRole("combobox", { name: "Filter by trade" });
-    if (!trade) fireEvent.click(screen.getAllByRole("button", { name: /Filters/ })[0]);
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter by trade" }), {
-      target: { value: "tiling" },
-    });
-    await waitFor(() => expect(last(fetchListings).project_type).toBe("tiling"));
+    if (!trade)
+      fireEvent.click(screen.getAllByRole("button", { name: /Filters/ })[0]);
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Filter by trade" }),
+      {
+        target: { value: "tiling" },
+      },
+    );
+    await waitFor(() =>
+      expect(last(fetchListings).project_type).toBe("tiling"),
+    );
   });
 
   it("says so when no job matches", async () => {
     fetchListings.mockResolvedValue({ listings: [], total: 0 });
-    renderAt();
+    renderAt("/marketplace?tab=jobs");
     expect(await screen.findByText("No jobs found")).toBeTruthy();
     expect(screen.getByText(/Post a Job/)).toBeTruthy();
   });
@@ -132,9 +142,12 @@ describe("Marketplace: jobs", () => {
   // same jobs twice. It must ask for the jobs after the ones already shown.
   it("loads the next jobs after the ones already shown", async () => {
     fetchListings
-      .mockResolvedValueOnce({ listings: [job("j1", "Paint a duplex")], total: 2 })
+      .mockResolvedValueOnce({
+        listings: [job("j1", "Paint a duplex")],
+        total: 2,
+      })
       .mockResolvedValue({ listings: [job("j2", "Tile a kitchen")], total: 2 });
-    renderAt();
+    renderAt("/marketplace?tab=jobs");
     fireEvent.click(await screen.findByRole("button", { name: "Load More" }));
     expect(await screen.findByText("Tile a kitchen")).toBeTruthy();
     expect(screen.getByText("Paint a duplex")).toBeTruthy();
@@ -144,10 +157,10 @@ describe("Marketplace: jobs", () => {
 
   it("explains a failed load and retries on request", async () => {
     fetchListings.mockRejectedValueOnce(new Error("offline"));
-    renderAt();
-    expect(
-      (await screen.findByRole("alert")).textContent,
-    ).toMatch(/could not load the marketplace/);
+    renderAt("/marketplace?tab=jobs");
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /could not load the marketplace/,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Paint a duplex")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -156,21 +169,72 @@ describe("Marketplace: jobs", () => {
 
 describe("Marketplace: materials and shops", () => {
   it("switches to products from the tab and remembers it in the URL", async () => {
-    renderAt();
+    renderAt("/marketplace?tab=jobs");
     await screen.findByText("Paint a duplex");
     fireEvent.click(screen.getByRole("tab", { name: /Materials & shops/ }));
     expect(await screen.findByText("Dulux Weathershield 20L")).toBeTruthy();
     expect(
-      screen.getByRole("tab", { name: /Materials & shops/ }).getAttribute("aria-selected"),
+      screen
+        .getByRole("tab", { name: /Materials & shops/ })
+        .getAttribute("aria-selected"),
     ).toBe("true");
-    expect(last(searchProducts)).toMatchObject({ sort: "newest", offset: 0, limit: 24 });
+    expect(last(searchProducts)).toMatchObject({
+      sort: "newest",
+      offset: 0,
+      limit: 24,
+    });
   });
 
   it("opens on products from ?tab=products and counts the listings", async () => {
     renderAt("/marketplace?tab=products");
     expect(await screen.findByText("Dulux Weathershield 20L")).toBeTruthy();
     expect(screen.getByText(/1\s+listing\b/)).toBeTruthy();
-    expect(fetchListings).not.toHaveBeenCalled();
+    // Jobs are asked for once, for the Jobs badge's count only.
+    expect(fetchListings).toHaveBeenCalledTimes(1);
+    expect(last(fetchListings)).toMatchObject({ limit: 1, offset: 0 });
+  });
+
+  // A shop listed by its owner or by an admin was readable by everyone but sat
+  // behind a "Materials & shops 0" tab, because the marketplace opened on an
+  // empty Jobs board. It now opens on the listings.
+  it("opens on materials and shops by default", async () => {
+    renderAt("/marketplace");
+    expect(await screen.findByText("Dulux Weathershield 20L")).toBeTruthy();
+    expect(
+      screen
+        .getByRole("tab", { name: /Materials & shops/ })
+        .getAttribute("aria-selected"),
+    ).toBe("true");
+  });
+
+  it("lands on the listings from the All listings link", async () => {
+    renderAt("/marketplace/products/");
+    expect(await screen.findByText("Dulux Weathershield 20L")).toBeTruthy();
+    expect(screen.queryByText("Paint a duplex")).toBeNull();
+  });
+
+  it("counts both tabs without opening the other one", async () => {
+    renderAt("/marketplace");
+    await screen.findByText("Dulux Weathershield 20L");
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: /Jobs/ }).textContent).toContain(
+        "2",
+      ),
+    );
+    expect(
+      screen.getByRole("tab", { name: /Materials & shops/ }).textContent,
+    ).toContain("1");
+  });
+
+  it("keeps the dark hero search box dark with readable text", async () => {
+    renderAt("/marketplace");
+    const box = await screen.findByRole("textbox", {
+      name: "Search the marketplace",
+    });
+    // Important modifiers: the site-wide field rule (white fill, black text)
+    // otherwise outranks plain utilities and blanks the box out.
+    expect(box.className).toContain("!bg-transparent");
+    expect(box.className).toContain("!text-white");
   });
 
   it("sorts products by price", async () => {
@@ -186,7 +250,9 @@ describe("Marketplace: materials and shops", () => {
     renderAt("/marketplace?tab=products");
     await screen.findByText("Dulux Weathershield 20L");
     fireEvent.change(
-      screen.getByRole("textbox", { name: "Search products, brands, materials" }),
+      screen.getByRole("textbox", {
+        name: "Search products, brands, materials",
+      }),
       { target: { value: "cement" } },
     );
     await waitFor(() => expect(last(searchProducts).search).toBe("cement"));
@@ -209,8 +275,8 @@ describe("Marketplace: materials and shops", () => {
   it("explains a failed product load", async () => {
     searchProducts.mockRejectedValue(new Error("offline"));
     renderAt("/marketplace?tab=products");
-    expect(
-      (await screen.findByRole("alert")).textContent,
-    ).toMatch(/could not load these products/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /could not load these products/,
+    );
   });
 });
