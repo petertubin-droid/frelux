@@ -52,9 +52,8 @@ describe("CommunityProof", () => {
     const n = CONSTRUCTION_TOOLS.length;
     const label = calibratedCalculatorLabel();
     const claimed = Number(label.match(/^(\d+)\+/)?.[1]);
-    expect(claimed).toBeLessThanOrEqual(n);
-    expect(n - claimed).toBeLessThan(10);
-    expect(calibratedCalculatorLabel(104)).toBe("100+ Calibrated Calculators");
-    expect(calibratedCalculatorLabel(77)).toBe("70+ Calibrated Calculators");
+    expect(claimed).toBe(n);
+    expect(calibratedCalculatorLabel(104)).toBe("104+ Calibrated Calculators");
+    expect(calibratedCalculatorLabel(77)).toBe("77+ Calibrated Calculators");
   });
 });

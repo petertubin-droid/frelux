@@ -67,7 +67,7 @@ function SectionSkeleton({ minHeight }: { minHeight: number }) {
  * the static HTML. src/lib/__tests__/home-seo-parity.test.ts fails on any drift.
  */
 export const HOME_SEO_TITLE =
-  "FRELUXTOOLS: 110+ Free Construction Calculators & BOQ Engine";
+  "FRELUXTOOLS: 114+ Free Construction Calculators & BOQ Engine";
 export const HOME_SEO_DESCRIPTION =
   "Construction calculator for concrete, cement, blocks, rebar, roofing, paint and tiles in 30+ countries, plus a BOQ generator and house building cost estimator.";
 

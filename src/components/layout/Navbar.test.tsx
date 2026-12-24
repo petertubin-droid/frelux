@@ -135,7 +135,7 @@ describe("Navbar", () => {
     });
     fireEvent.change(search, { target: { value: "unit conv" } });
     const hit = await within(drawer).findByRole("link", {
-      name: /Unit Converter/i,
+      name: /^Unit Converter/i,
     });
     expect(hit).toHaveAttribute("href", "/unit-converter");
     // A page that does not match is gone rather than merely dimmed.

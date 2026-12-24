@@ -831,6 +831,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Cross section, volume, mass and mass per metre, the expression behind each figure, and inch, foot and pound conversions.",
     heading: "Steel Weight",
     to: "/steel-weight",
+    navVisible: true,
     lede: "What the piece weighs, so it can be priced, lifted and shipped, with mass per metre for the whole schedule.",
     seoTitle: "Steel Weight Calculator: Plate, Bar, Angle and Pipe",
     seoDescription:
@@ -848,6 +849,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Stress area, proof stress, preload in kilonewtons and torque in newton metres, with the expression behind each and the friction assumption stated.",
     heading: "Bolt Torque",
     to: "/bolt-torque",
+    navVisible: true,
     lede: "The torque a bolt actually takes, derived from its thread and class rather than copied from a chart.",
     seoTitle: "Bolt Torque Calculator: Preload from ISO 898 Stress Area",
     seoDescription:
@@ -865,6 +867,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Wall area, sheets across, rows, sheets before and after waste, and the effective sheet length each row is divided by.",
     heading: "Cladding Sheets",
     to: "/cladding",
+    navVisible: true,
     lede: "How many cladding sheets to order for a wall, counted sheet by sheet.",
     seoTitle: "Cladding Sheet Calculator: Sheets, Rows and Waste",
     seoDescription:
@@ -882,6 +885,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Deck area, rows and boards per row, boards to buy, joist count, joist timber length and the screw count, with each expression.",
     heading: "Decking Takeoff",
     to: "/decking",
+    navVisible: true,
     lede: "Boards, joists and fixings for a timber deck, counted from the deck itself.",
     seoTitle: "Decking Calculator: Boards, Joists and Screws",
     seoDescription:
@@ -899,6 +903,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Capacity in litres, the requirement, the surplus or shortfall, days covered and whether the tank is sufficient.",
     heading: "Water Tank Sizing",
     to: "/water-tank",
+    navVisible: true,
     lede: "Whether a tank is the right size for the household, in litres and days.",
     seoTitle: "Water Tank Size Calculator: Capacity and Days of Storage",
     seoDescription:
@@ -916,6 +921,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Every conversion on its exact definition, with the plate figure at 7,850 kg/m3 and the expression beside it.",
     heading: "Steel Unit Converter",
     to: "/steel-unit-converter",
+    navVisible: true,
     lede: "Metres, feet, kilograms and pounds, on the definitions rather than an approximation.",
     seoTitle: "Steel Unit Converter: kg/m, lb/ft, Plate Weight",
     seoDescription:
@@ -933,6 +939,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Direct cost, overheads, profit, the unit rate, the total for the quantity and the build-up line by line.",
     heading: "Rate Analysis",
     to: "/rate-analysis",
+    navVisible: true,
     lede: "A unit rate that shows its parts, so a client can audit it.",
     seoTitle: "Rate Analysis Calculator: Material, Labour, Overheads, Profit",
     seoDescription:
@@ -1063,6 +1070,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Area, I, Z and r, then the effective length factor, KL, slenderness, Euler critical load and whether the column yields before it buckles.",
     heading: "Section Properties and Column Buckling",
     to: "/section-properties",
+    navVisible: true,
     lede: "Section properties and the buckling check belong together: the radius of gyration that comes out of the section is the one the column check needs.",
     seoTitle: "Section Properties & Column Buckling Calculator",
     seoDescription:
@@ -1726,7 +1734,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     seoDescription:
       "Select your project country, building type and structural system to see the building code, edition and standards that govern concrete, reinforcement, loads, wind, snow, foundations, durability and materials, with unsupported regulations identified, never filled from another country.",
     to: "/code-reference",
-    navVisible: false,
+    navVisible: true,
   },
   {
     slug: "material-advisor",
@@ -2107,7 +2115,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     seoDescription:
       "Describe your room or upload a photo and get AI color recommendations tailored to your space, lighting, and furniture. Practical, specific paint color suggestions.",
     to: "/ai-color-assistant",
-    navVisible: false,
+    navVisible: true,
   },
   {
     slug: "color-preview",
@@ -2124,7 +2132,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     seoTitle: "Paint Color Visualizer: Preview Colors in a Room | FRELUX",
     lede: "Upload a photo of your room and see how different paint colors would transform it.",
     to: "/color-preview",
-    navVisible: false,
+    navVisible: true,
   },
   {
     slug: "surface-assessment",

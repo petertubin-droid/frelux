@@ -23,7 +23,7 @@ export const LISTING_COPY = {
   // applies this entry after hydration, so a different string here made the
   // homepage serve crawlers one title and swap to another once it loaded.
   "/": {
-    title: "FRELUXTOOLS: 110+ Free Construction Calculators & BOQ Engine",
+    title: "FRELUXTOOLS: 114+ Free Construction Calculators & BOQ Engine",
     description:
       "Construction calculator for concrete, cement, blocks, rebar, roofing, paint and tiles in 30+ countries, plus a BOQ generator and house building cost estimator.",
   },

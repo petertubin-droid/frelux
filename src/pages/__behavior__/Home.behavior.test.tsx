@@ -419,7 +419,7 @@ describe("Home structured data", () => {
   it("sets the approved title and the FAQ schema", async () => {
     await renderHome();
     await waitFor(() =>
-      expect(document.title).toContain("110+ Free Construction Calculators"),
+      expect(document.title).toContain("114+ Free Construction Calculators"),
     );
     await waitFor(() => expect(blockOfType("FAQPage")).toBeDefined());
     const faq = blockOfType("FAQPage")!;

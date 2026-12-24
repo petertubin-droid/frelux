@@ -1,15 +1,16 @@
 import { CONSTRUCTION_TOOLS } from "@/config/construction-tools";
 
 /**
- * The calculator count read from the tool registry, rounded down to the ten
- * ("104 tools" reads "100+"), so the band can never claim fewer tools than the
- * library holds, nor more. It was a typed "77+" that went stale as tools shipped.
+ * The calculator count read from the tool registry, stated as the registry's
+ * own number ("114 tools" reads "114+"). It used to be rounded down to the ten,
+ * so the band under the hero said "110+" while the hero copy, the page title
+ * and the tools menu said 114: one page, three numbers (owner report
+ * 2026-12-24). Every public count now states the registry's number.
  */
 export function calibratedCalculatorLabel(
   count = CONSTRUCTION_TOOLS.length,
 ): string {
-  const floored = count >= 10 ? Math.floor(count / 10) * 10 : count;
-  return `${floored}+ Calibrated Calculators`;
+  return `${count}+ Calibrated Calculators`;
 }
 
 /**

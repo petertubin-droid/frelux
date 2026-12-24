@@ -248,6 +248,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/cladding",
+        label: "Cladding Sheets",
+        benefit: "",
+      },
+      {
         to: "/roof-framing-calculator",
         label: "Roof Framing & Board Feet",
         benefit: "",
@@ -348,6 +353,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/decking",
+        label: "Decking Takeoff",
+        benefit: "",
+      },
+      {
         to: "/swimming-pool-calculator",
         label: "Swimming Pool Calculator",
         benefit: "",
@@ -365,6 +375,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/material-prices",
         label: "Material Prices",
+        benefit: "",
+      },
+      {
+        to: "/rate-analysis",
+        label: "Rate Analysis",
         benefit: "",
       },
       {
@@ -449,6 +464,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/water-tank",
+        label: "Water Tank Sizing",
+        benefit: "",
+      },
+      {
         to: "/air-conditioning-load-calculator",
         label: "Air Conditioning Load Calculator",
         benefit: "",
@@ -501,6 +521,16 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
       {
         to: "/flooring",
         label: "Flooring",
+        benefit: "",
+      },
+      {
+        to: "/ai-color-assistant",
+        label: "Smart Color Assistant",
+        benefit: "",
+      },
+      {
+        to: "/color-preview",
+        label: "AI Color Preview",
         benefit: "",
       },
       {
@@ -575,6 +605,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/code-reference",
+        label: "International Code Reference",
+        benefit: "",
+      },
+      {
         to: "/earthworks-cut-fill",
         label: "Earthworks Cut & Fill",
         benefit: "",
@@ -600,6 +635,21 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/steel-weight",
+        label: "Steel Weight & Units",
+        benefit: "",
+      },
+      {
+        to: "/bolt-torque",
+        label: "Bolt Torque",
+        benefit: "",
+      },
+      {
+        to: "/section-properties",
+        label: "Section Properties & Buckling",
+        benefit: "",
+      },
+      {
         to: "/beam-analysis",
         label: "Beam Analysis",
         benefit: "",
@@ -618,6 +668,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         to: "/tall-building-structure",
         label: "Tall Building Structure",
         benefit: "Wind , Seismic , Piles",
+      },
+      {
+        to: "/steel-unit-converter",
+        label: "Steel Unit Converter",
+        benefit: "",
       },
       {
         to: "/roof-geometry-editor",
