@@ -51,7 +51,6 @@ import {
   LayoutGrid,
   Minimize2,
   MonitorSmartphone,
-  TreePine,
   DoorOpen,
   AppWindow,
 } from "lucide-react";
@@ -255,6 +254,17 @@ import {
 import { WallInspector } from "@/components/plans/WallInspector";
 import { RoomWallPanel } from "@/components/plans/RoomWallPanel";
 import { moveRoomWall, roomWallsOnFloor } from "@/lib/plans/room-walls";
+import {
+  outdoorSpaceIcon,
+  quickSpaceIcon,
+} from "@/components/plans/studio/space-icons";
+
+/**
+ * On a narrow rail every tile shows its icon over a short caption, at a fixed
+ * width so the palette reads as an even grid of named buttons.
+ */
+const RAIL_CAPTION_TILES =
+  "[&_.studio-tool]:w-[4.75rem] [&_.studio-tool]:shrink-0 [&_.studio-tool]:flex-col [&_.studio-tool]:justify-center [&_.studio-tool]:gap-1 [&_.studio-tool]:px-1 [&_.studio-tool]:py-1.5";
 import {
   addWall,
   moveWall,
@@ -1413,6 +1423,12 @@ export default function PlanStudio() {
   const toggleGroup = (id: InspectorGroupId) =>
     setInspector((current) => toggleInspectorGroup(current, id));
   const railLabels = railShowsLabels(boardView.viewport, boardView.workspace);
+  // Group titles ("Rooms & spaces", "Outdoor spaces"…) stay visible on a
+  // phone's wrapping palette; only the one-row stacked workspace hides them.
+  const railTitles =
+    railLabels ||
+    !boardView.workspace ||
+    workspaceLayout(boardView.viewport) !== "stacked";
 
   return (
     <div className="min-h-screen bg-background pb-16">
@@ -1708,16 +1724,17 @@ export default function PlanStudio() {
               <nav
                 aria-label="Drafting tools"
                 data-studio-rail
-                className={
+                data-rail-captions={railLabels ? undefined : ""}
+                className={`${
                   boardView.workspace &&
                   workspaceLayout(boardView.viewport) === "columns"
                     ? "studio-rail min-h-0 space-y-5 overflow-y-auto border-r border-border p-2"
                     : boardView.workspace
                       ? "studio-rail flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-border px-2 py-1.5 [&>[role=group]>div]:flex-nowrap [&>[role=group]]:shrink-0 [&>[role=group]]:space-y-0"
                       : "studio-rail flex flex-wrap gap-4 border-b border-border p-3 lg:block lg:space-y-5 lg:border-b-0 lg:border-r"
-                }
+                } ${railLabels ? "" : RAIL_CAPTION_TILES}`}
               >
-                <ToolGroup title="Drafting tools" showTitle={railLabels}>
+                <ToolGroup title="Drafting tools" showTitle={railTitles}>
                   <div className="flex flex-wrap gap-1 lg:flex-col">
                     <button
                       type="button"
@@ -1727,7 +1744,9 @@ export default function PlanStudio() {
                       className={toolTileClass(true)}
                     >
                       <Plus className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels}>Add room</ToolLabel>
+                      <ToolLabel show={railLabels} caption="Room">
+                        Add room
+                      </ToolLabel>
                     </button>
                     <button
                       type="button"
@@ -1736,7 +1755,9 @@ export default function PlanStudio() {
                       className={toolTileClass()}
                     >
                       <Footprints className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels}>Add staircase</ToolLabel>
+                      <ToolLabel show={railLabels} caption="Stairs">
+                        Add staircase
+                      </ToolLabel>
                     </button>
                     <button
                       type="button"
@@ -1757,35 +1778,42 @@ export default function PlanStudio() {
                       className={toolTileClass()}
                     >
                       <Grid2x2 className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels}>New blank preset</ToolLabel>
+                      <ToolLabel show={railLabels} caption="Blank plan">
+                        New blank preset
+                      </ToolLabel>
                     </button>
                   </div>
                 </ToolGroup>
                 {/* The spaces a house is made of, one press each, already
                   named: no adding a room and renaming it a toilet. */}
-                <ToolGroup title="Rooms & spaces" showTitle={railLabels}>
+                <ToolGroup title="Rooms & spaces" showTitle={railTitles}>
                   <div
                     role="group"
                     aria-label="Add a room or space"
                     className="flex flex-wrap gap-1 lg:flex-col"
                   >
-                    {QUICK_SPACES.map((space) => (
-                      <button
-                        key={space.key}
-                        type="button"
-                        data-quick-space={space.key}
-                        onClick={() => addQuickSpaceAndSelect(space)}
-                        aria-label={`Add a ${space.label.toLowerCase()}`}
-                        title={`Add a ${space.label.toLowerCase()}`}
-                        className={toolTileClass()}
-                      >
-                        <Plus className="h-4 w-4 shrink-0" aria-hidden />
-                        <ToolLabel show={railLabels}>+ {space.label}</ToolLabel>
-                      </button>
-                    ))}
+                    {QUICK_SPACES.map((space) => {
+                      const SpaceIcon = quickSpaceIcon(space.key);
+                      return (
+                        <button
+                          key={space.key}
+                          type="button"
+                          data-quick-space={space.key}
+                          onClick={() => addQuickSpaceAndSelect(space)}
+                          aria-label={`Add a ${space.label.toLowerCase()}`}
+                          title={`Add a ${space.label.toLowerCase()}`}
+                          className={toolTileClass()}
+                        >
+                          <SpaceIcon className="h-4 w-4 shrink-0" aria-hidden />
+                          <ToolLabel show={railLabels} caption={space.label}>
+                            + {space.label}
+                          </ToolLabel>
+                        </button>
+                      );
+                    })}
                   </div>
                 </ToolGroup>
-                <ToolGroup title="Doors & windows" showTitle={railLabels}>
+                <ToolGroup title="Doors & windows" showTitle={railTitles}>
                   <div
                     role="group"
                     aria-label="Put a door or window on the chosen room"
@@ -1798,7 +1826,9 @@ export default function PlanStudio() {
                       className={toolTileClass()}
                     >
                       <DoorOpen className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels}>Door on a wall</ToolLabel>
+                      <ToolLabel show={railLabels} caption="Door">
+                        Door on a wall
+                      </ToolLabel>
                     </button>
                     <button
                       type="button"
@@ -1807,36 +1837,47 @@ export default function PlanStudio() {
                       className={toolTileClass()}
                     >
                       <AppWindow className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels}>Window on a wall</ToolLabel>
+                      <ToolLabel show={railLabels} caption="Window">
+                        Window on a wall
+                      </ToolLabel>
                     </button>
                   </div>
                 </ToolGroup>
                 {/* The spaces outside the walls, one press each: a sit-out or a
                   balcony is what most plans need next. */}
-                <ToolGroup title="Outdoor spaces" showTitle={railLabels}>
+                <ToolGroup title="Outdoor spaces" showTitle={railTitles}>
                   <div
                     role="group"
                     aria-label="Add an outdoor space"
                     className="flex flex-wrap gap-1 lg:flex-col"
                   >
-                    {OUTDOOR_SPACE_TYPES.map((type) => (
-                      <button
-                        key={type}
-                        type="button"
-                        onClick={() => addOutdoorSpaceAndSelect(type)}
-                        aria-label={`Add a ${SPACE_TYPE_LABELS[type].toLowerCase()}`}
-                        title={`Add a ${SPACE_TYPE_LABELS[type].toLowerCase()}`}
-                        className={toolTileClass()}
-                      >
-                        <TreePine className="h-4 w-4 shrink-0" aria-hidden />
-                        <ToolLabel show={railLabels}>
-                          + {SPACE_TYPE_LABELS[type]}
-                        </ToolLabel>
-                      </button>
-                    ))}
+                    {OUTDOOR_SPACE_TYPES.map((type) => {
+                      const OutdoorIcon = outdoorSpaceIcon(type);
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          onClick={() => addOutdoorSpaceAndSelect(type)}
+                          aria-label={`Add a ${SPACE_TYPE_LABELS[type].toLowerCase()}`}
+                          title={`Add a ${SPACE_TYPE_LABELS[type].toLowerCase()}`}
+                          className={toolTileClass()}
+                        >
+                          <OutdoorIcon
+                            className="h-4 w-4 shrink-0"
+                            aria-hidden
+                          />
+                          <ToolLabel
+                            show={railLabels}
+                            caption={SPACE_TYPE_LABELS[type]}
+                          >
+                            + {SPACE_TYPE_LABELS[type]}
+                          </ToolLabel>
+                        </button>
+                      );
+                    })}
                   </div>
                 </ToolGroup>
-                <ToolGroup title="Guides" showTitle={railLabels}>
+                <ToolGroup title="Guides" showTitle={railTitles}>
                   <div className="flex flex-wrap gap-1 lg:flex-col">
                     <button
                       type="button"
@@ -1855,7 +1896,9 @@ export default function PlanStudio() {
                       className={toolTileClass()}
                     >
                       <Camera className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels}>Read a plan photo</ToolLabel>
+                      <ToolLabel show={railLabels} caption="Read photo">
+                        Read a plan photo
+                      </ToolLabel>
                     </Link>
                     <Link
                       to="/design-plans"
@@ -1863,7 +1906,7 @@ export default function PlanStudio() {
                       className={toolTileClass()}
                     >
                       <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels}>
+                      <ToolLabel show={railLabels} caption="Browse plans">
                         Browse the published plans
                       </ToolLabel>
                     </Link>

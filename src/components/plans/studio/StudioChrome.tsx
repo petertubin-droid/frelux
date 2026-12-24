@@ -8,7 +8,6 @@ import { ChevronDown } from "lucide-react";
 
 import { rulerTicks } from "@/lib/plans/studio-layout";
 
-
 /** Three window lights, as on a desktop drafting app. Decorative. */
 export function WindowLights() {
   return (
@@ -46,14 +45,35 @@ export function ToolGroup({
   );
 }
 
+/**
+ * A palette tile's name. Beside the icon where the rail is wide; where it is
+ * narrow (a phone, the stacked workspace) a short caption under the icon, so
+ * no tile is ever an unnamed icon on a touch screen with no hover tooltip.
+ */
 export function ToolLabel({
   children,
   show,
+  caption,
 }: {
   children: ReactNode;
   show: boolean;
+  /** Shorter text for the narrow caption; defaults to the full name. */
+  caption?: ReactNode;
 }) {
-  return <span className={show ? "truncate" : "sr-only"}>{children}</span>;
+  if (show) return <span className="truncate">{children}</span>;
+  // The caption is for the eye; the full name stays the accessible name.
+  return (
+    <>
+      <span
+        aria-hidden
+        data-tool-caption
+        className="line-clamp-2 w-full text-center text-[10px] font-medium leading-tight text-muted-foreground"
+      >
+        {caption ?? children}
+      </span>
+      <span className="sr-only">{children}</span>
+    </>
+  );
 }
 
 /**
