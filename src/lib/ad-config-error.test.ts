@@ -31,24 +31,20 @@ vi.mock("@/lib/supabase-lazy", () => {
       };
     }
     return {
-      select: vi.fn(() => ({
-        eq: vi.fn(() => {
-          const res =
-            table === "ad_providers_public"
-              ? {
-                  data: [{ id: "p1", slug: "google_adsense", priority: 1 }],
-                  error: callState.current.providersError,
-                }
-              : {
-                  data: [{ id: "pl1", placement_key: "home_top" }],
-                  error: callState.current.placementsError,
-                };
-          // providers chain adds .order(), placements resolves directly
-          return table === "ad_providers_public"
-            ? { order: vi.fn(() => Promise.resolve(res)) }
-            : Promise.resolve(res);
-        }),
-      })),
+      select: vi.fn(() => {
+        if (table !== "ad_providers_public") {
+          // placements: every row is read (switched-off ones included)
+          return Promise.resolve({
+            data: [{ id: "pl1", placement_key: "home_top" }],
+            error: callState.current.placementsError,
+          });
+        }
+        const res = {
+          data: [{ id: "p1", slug: "google_adsense", priority: 1 }],
+          error: callState.current.providersError,
+        };
+        return { eq: vi.fn(() => ({ order: vi.fn(() => Promise.resolve(res)) })) };
+      }),
       insert: vi.fn(() => Promise.resolve({ error: null })),
     };
   });

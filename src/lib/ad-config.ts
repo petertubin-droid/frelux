@@ -97,7 +97,9 @@ export async function fetchAdConfig(force = false): Promise<AdConfigResult> {
       .select("*")
       .eq("is_active", true)
       .order("priority"),
-    supabase.from("ad_placements").select("*").eq("is_active", true),
+    // Every row, switched off ones included: a row an admin turned off must
+    // win over the code default for its key, or the Admin switch does nothing.
+    supabase.from("ad_placements").select("*"),
     readAdPolicy(supabase),
   ]);
 
@@ -137,21 +139,13 @@ export async function fetchAdConfig(force = false): Promise<AdConfigResult> {
     withCanonicalAdsensePublisher,
   );
   const dbPlacements = (placeRes.data as DbAdPlacement[]) ?? [];
-  // Ensure any audited placements from DB are marked is_active: true
-  const activatedDbPlacements = dbPlacements.map((pl) => {
-    if (
-      CODE_DEFINED_ACTIVE_PLACEMENT_KEYS.includes(
-        pl.placement_key as (typeof CODE_DEFINED_ACTIVE_PLACEMENT_KEYS)[number],
-      )
-    ) {
-      return { ...pl, is_active: true };
-    }
-    return pl;
-  });
   // Code-defined placements fill gaps only: any DB row with the same key wins.
-  const dbKeys = new Set(activatedDbPlacements.map((pl) => pl.placement_key));
+  // A row switched off in Admin -> Ads stays off (AdSlot and
+  // shouldDisplayPlacement both check is_active); code defaults are only for
+  // keys that have no row at all.
+  const dbKeys = new Set(dbPlacements.map((pl) => pl.placement_key));
   placementsCache = [
-    ...activatedDbPlacements,
+    ...dbPlacements,
     ...ADSENSE_ONLY_PLACEMENT_KEYS.filter((k) => !dbKeys.has(k)).map((k) =>
       adsenseOnlyPlacement(k),
     ),
@@ -416,6 +410,7 @@ export function getPlacement(
  */
 export function shouldDisplayPlacement(placement: DbAdPlacement): boolean {
   const isMobile = window.innerWidth < 768;
+  if (placement.is_active === false) return false;
   const rules = placement.display_rules;
   if (!rules) return true;
   if (isMobile && !rules.mobile) return false;
