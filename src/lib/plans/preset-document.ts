@@ -1366,7 +1366,15 @@ function traceOutline(rooms: PresetRoom[]): PresetOutline {
     islands,
     areaM2: clean(areaM2),
     perimeterM: clean(perimeterM),
-    segments: [outer, ...islands].flatMap((ring) => segmentsOf(ring)),
+    // Numbered across every ring, not per ring. Each ring used to start again
+    // at 0, so a plan with a detached block had two handles called 0, 1, 2...
+    // The board keys its handles by this number, and React, finding the same
+    // key twice, left the old handles on the board: teal dots where a room had
+    // been, each over a finger-wide invisible target that took a press meant
+    // for the room under it and dragged an outer wall instead.
+    segments: [outer, ...islands]
+      .flatMap((ring) => segmentsOf(ring))
+      .map((segment, index) => ({ ...segment, index })),
   };
 }
 
