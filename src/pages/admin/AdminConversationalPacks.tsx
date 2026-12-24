@@ -9,7 +9,7 @@
  * what customers actually ask and which packs need coverage.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { LANGUAGES } from "@/lib/i18n";
 import {
@@ -89,40 +89,79 @@ function formFromPack(p: ConversationalLanguagePackRow): PackForm {
   };
 }
 
+/** Trimmed keywords, each once (case-insensitive), in the order typed. */
+function packKeywords(raw: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const k of raw.split(",").map((x) => x.trim()).filter(Boolean)) {
+    const key = k.toLocaleLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(k);
+  }
+  return out;
+}
+
 function validate(f: PackForm): string | null {
   if (!f.keywords.trim()) return "Keywords are required (comma-separated).";
-  const kws = f.keywords
-    .split(",")
-    .map((k) => k.trim())
-    .filter(Boolean);
-  if (kws.length === 0) return "At least one keyword is required.";
-  const w = Number(f.weight);
-  if (!Number.isFinite(w) || w <= 0)
+  if (packKeywords(f.keywords).length === 0)
+    return "At least one keyword is required.";
+  const wRaw = f.weight.trim();
+  const w = Number(wRaw);
+  if (!wRaw || !Number.isFinite(w) || w <= 0)
     return "Weight must be a positive number: 1 for common words, higher for unambiguous markers.";
   if (!f.source_reference.trim())
     return "Source reference is required (phrase book or verified chat sample).";
+  const sRaw = f.sort_order.trim();
+  if (sRaw && !/^-?\d+$/.test(sRaw))
+    return "Sort order must be a whole number.";
   return null;
+}
+
+function packLabel(p: Pick<ConversationalLanguagePackRow, "language_code" | "category">) {
+  return `${p.language_code} ${p.category} pack`;
 }
 
 export default function AdminConversationalPacks() {
   const { t } = useLanguage();
   const [packs, setPacks] = useState<ConversationalLanguagePackRow[]>([]);
   const [logs, setLogs] = useState<ConversationalParseLogRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [logError, setLogError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ConversationalLanguagePackRow | null>(
     null,
   );
   const [form, setForm] = useState<PackForm>(emptyForm);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const deletingRef = useRef(new Set<string>());
+  const [deleting, setDeleting] = useState<string[]>([]);
 
   const load = useCallback(async () => {
-    setError(null);
-    const { data, error } = await fetchConversationalPacks();
-    if (error) setError(getSafeError(error, "Failed to load language packs."));
-    else setPacks(data);
-    const logResult = await fetchConversationalParseLog(50);
-    if (!logResult.error) setLogs(logResult.data);
+    setLoading(true);
+    setLoadError(null);
+    setLogError(null);
+    try {
+      const { data, error } = await fetchConversationalPacks();
+      if (error) setLoadError(getSafeError(error, "Failed to load language packs."));
+      else setPacks(data ?? []);
+    } catch (err) {
+      setLoadError(getSafeError(err, "Failed to load language packs."));
+    }
+    try {
+      const logResult = await fetchConversationalParseLog(50);
+      if (logResult.error)
+        setLogError(getSafeError(logResult.error, "Failed to load recent parses."));
+      else setLogs(logResult.data);
+    } catch (err) {
+      setLogError(getSafeError(err, "Failed to load recent parses."));
+    }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -135,63 +174,118 @@ export default function AdminConversationalPacks() {
   const openCreate = () => {
     setEditing(null);
     setForm(emptyForm);
+    setFormError(null);
+    setMessage(null);
+    setError(null);
     setModalOpen(true);
   };
 
   const openEdit = (p: ConversationalLanguagePackRow) => {
     setEditing(p);
     setForm(formFromPack(p));
+    setFormError(null);
+    setMessage(null);
+    setError(null);
     setModalOpen(true);
   };
 
+  const closeModal = () => {
+    if (savingRef.current) return;
+    setModalOpen(false);
+    setFormError(null);
+  };
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeModal();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   const save = async () => {
+    if (savingRef.current) return;
+    // Errors are shown inside the dialog: the page banner sat behind the
+    // overlay, so a refused save looked like a button that did nothing.
     const v = validate(form);
     if (v) {
-      setError(v);
+      setFormError(v);
       return;
     }
-    setError(null);
+    setFormError(null);
     const payload = {
       language_code: form.language_code,
       category: form.category,
-      keywords: form.keywords
-        .split(",")
-        .map((k) => k.trim())
-        .filter(Boolean),
-      weight: Number(form.weight),
-      description: form.description.trim() || undefined,
+      keywords: packKeywords(form.keywords),
+      weight: Number(form.weight.trim()),
+      // null, not undefined: an emptied description must be cleared, and
+      // undefined is dropped from the update so the old text stayed.
+      description: form.description.trim() || null,
       source_reference: form.source_reference.trim(),
       is_active: form.is_active,
-      sort_order: Number(form.sort_order) || 0,
+      sort_order: form.sort_order.trim() ? Number(form.sort_order.trim()) : 0,
     };
-    const { error } = editing
-      ? await updateConversationalPack(editing.id, payload)
-      : await createConversationalPack(payload);
-    if (error)
-      setError(getSafeError(error, "Failed to save the language pack."));
-    else {
+    const label = packLabel(payload);
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      const { error, saved } = editing
+        ? await updateConversationalPack(editing.id, payload)
+        : await createConversationalPack(payload);
+      if (error) {
+        setFormError(getSafeError(error, "Failed to save the language pack."));
+        return;
+      }
+      if (!saved) {
+        setFormError(
+          `The ${label} was not saved. Your account may not be allowed to change language packs.`,
+        );
+        return;
+      }
+      savingRef.current = false;
       setModalOpen(false);
-      setMessage(editing ? "Language pack updated." : "Language pack created.");
+      setMessage(editing ? `The ${label} was updated.` : `The ${label} was created.`);
       load();
+    } catch (err) {
+      setFormError(getSafeError(err, "Failed to save the language pack."));
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
   const remove = async (p: ConversationalLanguagePackRow) => {
+    if (deletingRef.current.has(p.id)) return;
     if (
       !window.confirm(
         `Delete the ${p.language_code}/${p.category} pack (${p.keywords.slice(0, 3).join(", ")}…)? The engine falls back to its built-in defaults for that category.`,
       )
     )
       return;
-    const { error } = await deleteConversationalPack(p.id);
-    if (error)
-      setError(getSafeError(error, "Failed to delete the language pack."));
-    else {
-      setMessage("Language pack deleted.");
-      load();
+    setMessage(null);
+    setError(null);
+    deletingRef.current.add(p.id);
+    setDeleting([...deletingRef.current]);
+    try {
+      const { error, deleted } = await deleteConversationalPack(p.id);
+      if (error) setError(getSafeError(error, "Failed to delete the language pack."));
+      else if (!deleted)
+        setError(
+          `The ${packLabel(p)} was not deleted. Your account may not be allowed to change language packs.`,
+        );
+      else {
+        setPacks((prev) => prev.filter((x) => x.id !== p.id));
+        setMessage(`The ${packLabel(p)} was deleted.`);
+        load();
+      }
+    } catch (err) {
+      setError(getSafeError(err, "Failed to delete the language pack."));
+    } finally {
+      deletingRef.current.delete(p.id);
+      setDeleting([...deletingRef.current]);
     }
   };
-
   return (
     <div className="space-y-4">
       <AdminHeader
@@ -204,11 +298,25 @@ export default function AdminConversationalPacks() {
         }
       />
 
+      {loadError && (
+        <div role="alert">
+          <StateMessage
+            type="error"
+            title={t("Could not load language packs")}
+            message={loadError}
+            action={<AdminButton onClick={() => load()}>{t("Try again")}</AdminButton>}
+          />
+        </div>
+      )}
       {error && (
-        <StateMessage type="error" title={t("Error")} message={error} />
+        <div role="alert">
+          <StateMessage type="error" title={t("Error")} message={error} />
+        </div>
       )}
       {message && !error && (
-        <StateMessage type="empty" title={t("Saved")} message={message} />
+        <div role="status">
+          <StateMessage type="empty" title={t("Done")} message={message} />
+        </div>
       )}
 
       <div className="overflow-x-auto rounded-lg border border-border">
@@ -225,7 +333,20 @@ export default function AdminConversationalPacks() {
             </tr>
           </thead>
           <tbody>
-            {packs.length === 0 ? (
+            {loading && packs.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="p-6 text-center text-muted-foreground">
+                  {t("Loading language packs…")}
+                </td>
+              </tr>
+            ) : loadError && packs.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="p-6 text-center text-muted-foreground">
+                  The packs could not be read, so this table cannot say what
+                  the estimator uses.
+                </td>
+              </tr>
+            ) : packs.length === 0 ? (
               <tr>
                 <td
                   colSpan={7}
@@ -262,14 +383,15 @@ export default function AdminConversationalPacks() {
                   <td className="p-3">
                     <div className="flex justify-end gap-1">
                       <AdminIconButton
-                        aria-label={`Edit ${p.language_code}`}
+                        aria-label={`Edit ${packLabel(p)}`}
                         onClick={() => openEdit(p)}
                         title={t("Edit")}
                       >
                         <Pencil className="h-4 w-4" />
                       </AdminIconButton>
                       <AdminIconButton
-                        aria-label={`Delete ${p.language_code}`}
+                        aria-label={`Delete ${packLabel(p)}`}
+                        disabled={deleting.includes(p.id)}
                         onClick={() => remove(p)}
                         title={t("Delete")}
                         variant="danger"
@@ -304,13 +426,19 @@ export default function AdminConversationalPacks() {
             </tr>
           </thead>
           <tbody>
-            {logs.length === 0 ? (
+            {logError ? (
+              <tr>
+                <td colSpan={5} className="p-6 text-center text-red-600" role="alert">
+                  Recent parses could not be loaded: {logError}
+                </td>
+              </tr>
+            ) : logs.length === 0 ? (
               <tr>
                 <td
                   colSpan={5}
                   className="p-6 text-center text-muted-foreground"
                 >
-                  {t("No parses logged yet.")}
+                  {loading ? t("Loading…") : t("No parses logged yet.")}
                 </td>
               </tr>
             ) : (
@@ -344,10 +472,23 @@ export default function AdminConversationalPacks() {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-lg bg-background p-4 shadow-lg">
-            <h2 className="mb-3 text-lg font-semibold">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pack-dialog-title"
+            className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-lg bg-background p-4 shadow-lg"
+          >
+            <h2 id="pack-dialog-title" className="mb-3 text-lg font-semibold">
               {editing ? "Edit language pack" : "Add language pack"}
             </h2>
+            {formError && (
+              <div
+                role="alert"
+                className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
+              >
+                {formError}
+              </div>
+            )}
             <div className="grid gap-3">
               <AdminField label="Language">
                 <select
@@ -384,9 +525,8 @@ export default function AdminConversationalPacks() {
               </AdminField>
               <AdminField label="Weight (positive number)">
                 <AdminInput
-                  type="number"
-                  step="1"
-                  min="1"
+                  type="text"
+                  inputMode="decimal"
                   value={form.weight}
                   onChange={(e) => set("weight", e.target.value)}
                 />
@@ -405,7 +545,8 @@ export default function AdminConversationalPacks() {
               </AdminField>
               <AdminField label="Sort order">
                 <AdminInput
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   value={form.sort_order}
                   onChange={(e) => set("sort_order", e.target.value)}
                 />
@@ -422,12 +563,13 @@ export default function AdminConversationalPacks() {
             <div className="mt-4 flex justify-end gap-2">
               <AdminButton
                 variant="secondary"
-                onClick={() => setModalOpen(false)}
+                onClick={closeModal}
+                disabled={saving}
               >
                 {t("Cancel")}
               </AdminButton>
-              <AdminButton onClick={save}>
-                {editing ? "Save changes" : "Create pack"}
+              <AdminButton onClick={save} disabled={saving}>
+                {saving ? t("Saving…") : editing ? "Save changes" : "Create pack"}
               </AdminButton>
             </div>
           </div>

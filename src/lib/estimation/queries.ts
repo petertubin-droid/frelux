@@ -1968,29 +1968,34 @@ export async function fetchConversationalPacks(activeOnly = false) {
 export async function createConversationalPack(
   data: Partial<ConversationalLanguagePackRow>,
 ) {
-  const { error } = await supabase
+  // Ask for the row back: row-level security refuses a write without an
+  // error, and the admin must not be told "created" when nothing was.
+  const { data: rows, error } = await supabase
     .from("conversational_language_packs")
-    .insert(data);
-  return { error };
+    .insert(data)
+    .select("id");
+  return { error, saved: !error && Array.isArray(rows) && rows.length > 0 };
 }
 
 export async function updateConversationalPack(
   id: string,
   data: Partial<ConversationalLanguagePackRow>,
 ) {
-  const { error } = await supabase
+  const { data: rows, error } = await supabase
     .from("conversational_language_packs")
     .update(data)
-    .eq("id", id);
-  return { error };
+    .eq("id", id)
+    .select("id");
+  return { error, saved: !error && Array.isArray(rows) && rows.length > 0 };
 }
 
 export async function deleteConversationalPack(id: string) {
-  const { error } = await supabase
+  const { data: rows, error } = await supabase
     .from("conversational_language_packs")
     .delete()
-    .eq("id", id);
-  return { error };
+    .eq("id", id)
+    .select("id");
+  return { error, deleted: !error && Array.isArray(rows) && rows.length > 0 };
 }
 
 export async function insertConversationalParseLog(
