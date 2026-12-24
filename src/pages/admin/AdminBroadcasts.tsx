@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Mail,
   Send,
@@ -92,16 +92,65 @@ function formatCountdown(targetDate: string): {
   };
 }
 
+/** Only plain web links may go into an email button or the preview. */
+function isSafeHttpUrl(value: string | null | undefined): boolean {
+  if (!value) return false;
+  try {
+    const u = new URL(value.trim());
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+/** One CSV cell: quoted, inner quotes doubled, spreadsheet formulas defused. */
+function csvCell(value: string): string {
+  const v = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${v.replace(/"/g, '""')}"`;
+}
+
+function describeSend(res: {
+  total: number;
+  successful: number;
+  failed: number;
+}): { text: string; ok: boolean } {
+  if (res.total === 0 && res.successful === 0 && res.failed === 0) {
+    return {
+      text: "There were no active subscribers, so nothing was sent.",
+      ok: false,
+    };
+  }
+  if (res.failed > 0) {
+    return {
+      text: `Delivered to ${res.successful} of ${res.total} subscribers; ${res.failed} failed.`,
+      ok: false,
+    };
+  }
+  return {
+    text: `Broadcast delivered to ${res.successful} subscriber${res.successful === 1 ? "" : "s"}.`,
+    ok: true,
+  };
+}
+
+const EXPORT_PAGE_SIZE = 500;
+
 export default function AdminBroadcasts() {
   const { user } = useAuth();
   const { success: showSuccess, error: showError } = useToast();
 
   const [campaigns, setCampaigns] = useState<NewsletterCampaign[]>([]);
-  const [stats, setStats] = useState<SubscriberStats>({
-    total: 0,
-    active: 0,
-    unsubscribed: 0,
-  });
+  // null = the count could not be read; never pretend it is zero.
+  const [stats, setStats] = useState<SubscriberStats | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [subscribersError, setSubscribersError] = useState<string | null>(null);
+  const [subscribersReload, setSubscribersReload] = useState(0);
+  const [isExporting, setIsExporting] = useState(false);
+  // Campaign ids with a send/cancel/delete in flight (ref blocks double clicks
+  // before React re-renders; state drives the disabled buttons).
+  const busyRef = useRef(new Set<string>());
+  const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+  const savingRef = useRef(false);
+  const [composerError, setComposerError] = useState<string | null>(null);
   const [dynamicData, setDynamicData] = useState<DynamicPreviewData | null>(
     null,
   );
@@ -112,13 +161,6 @@ export default function AdminBroadcasts() {
   const [activeTab, setActiveTab] = useState<
     "campaigns" | "subscribers" | "templates"
   >("campaigns");
-
-  // Timer tick for real-time countdown
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => setTick((t) => t + 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   // Composer Modal State
   const [isComposerOpen, setIsComposerOpen] = useState(false);
@@ -160,24 +202,29 @@ export default function AdminBroadcasts() {
 
   // Load Data
   const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [cList, sStats, dynData] = await Promise.all([
-        fetchCampaigns(),
-        fetchSubscriberStats(),
-        fetchDynamicPreviewData().catch(() => null),
-      ]);
-      setCampaigns(cList);
-      setStats(sStats);
-      if (dynData) setDynamicData(dynData);
-    } catch (err) {
-      showError(
-        err instanceof Error ? err.message : "Failed to load broadcast data",
+    setLoading(true);
+    // Each source stands alone: a failed subscriber count must not hide the
+    // campaign history, and vice versa.
+    const [cList, sStats, dynData] = await Promise.allSettled([
+      fetchCampaigns(),
+      fetchSubscriberStats(),
+      fetchDynamicPreviewData(),
+    ]);
+    if (cList.status === "fulfilled") {
+      setCampaigns(cList.value);
+      setLoadError(null);
+    } else {
+      const reason = cList.reason;
+      setLoadError(
+        reason instanceof Error ? reason.message : "Failed to load broadcasts",
       );
-    } finally {
-      setLoading(false);
     }
-  }, [showError]);
+    setStats(sStats.status === "fulfilled" ? sStats.value : null);
+    if (dynData.status === "fulfilled" && dynData.value) {
+      setDynamicData(dynData.value);
+    }
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -185,19 +232,56 @@ export default function AdminBroadcasts() {
 
   // Load Subscribers when tab switched
   useEffect(() => {
-    if (activeTab === "subscribers") {
-      setSubscribersLoading(true);
-      fetchSubscribers(0, 100, undefined, subscriberSearch)
-        .then(({ subscribers }) => setSubscribers(subscribers))
-        .catch((e) => showError(e.message))
-        .finally(() => setSubscribersLoading(false));
-    }
-  }, [activeTab, subscriberSearch, showError]);
+    if (activeTab !== "subscribers") return;
+    // Searches fire per keystroke; only the latest one may update the table.
+    let current = true;
+    setSubscribersLoading(true);
+    setSubscribersError(null);
+    fetchSubscribers(0, 100, undefined, subscriberSearch)
+      .then(({ subscribers }) => {
+        if (current) setSubscribers(subscribers);
+      })
+      .catch((e) => {
+        if (!current) return;
+        setSubscribers([]);
+        setSubscribersError(
+          e instanceof Error ? e.message : "Failed to load subscribers",
+        );
+      })
+      .finally(() => {
+        if (current) setSubscribersLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [activeTab, subscriberSearch, subscribersReload]);
 
   // Scheduled Campaigns list
   const scheduledCampaigns = useMemo(() => {
     return campaigns.filter((c) => c.status === "scheduled" && c.scheduled_for);
   }, [campaigns]);
+
+  // Tick once a second only while a countdown is on screen.
+  const [, setTick] = useState(0);
+  const needsTick =
+    scheduledCampaigns.length > 0 ||
+    (isComposerOpen && dispatchTiming === "scheduled");
+  useEffect(() => {
+    if (!needsTick) return;
+    const timer = setInterval(() => setTick((t) => t + 1), 1000);
+    return () => clearInterval(timer);
+  }, [needsTick]);
+
+  const markBusy = (id: string, on: boolean) => {
+    if (on) busyRef.current.add(id);
+    else busyRef.current.delete(id);
+    setBusyIds(new Set(busyRef.current));
+  };
+
+  const audienceLabel =
+    stats === null
+      ? "all active subscribers"
+      : `all ${stats.active} active subscriber${stats.active === 1 ? "" : "s"}`;
 
   // Open Composer with Template Pre-fill
   const openComposerWithTemplate = (type: CampaignType) => {
@@ -263,6 +347,7 @@ export default function AdminBroadcasts() {
 
     setDispatchTiming("immediate");
     setScheduledDateTime("");
+    setComposerError(null);
     setIsComposerOpen(true);
   };
 
@@ -293,17 +378,37 @@ export default function AdminBroadcasts() {
       setScheduledDateTime("");
     }
 
+    setComposerError(null);
     setIsComposerOpen(true);
+  };
+
+  const checkCta = (): string | null => {
+    const label = ctaLabel.trim();
+    const url = ctaUrl.trim();
+    if (!label && !url) return null;
+    if (!label || !url) {
+      return "Give the call-to-action button both a label and a link, or leave both empty.";
+    }
+    if (!isSafeHttpUrl(url)) {
+      return "The call-to-action link must be a full web address starting with https:// or http://.";
+    }
+    return null;
   };
 
   // Send Test Email
   const handleSendTest = async () => {
-    if (!testEmailAddress.trim() || !testEmailAddress.includes("@")) {
-      showError("Please provide a valid test recipient email address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testEmailAddress.trim())) {
+      setComposerError("Please provide a valid test recipient email address.");
+      return;
+    }
+    const ctaProblem = checkCta();
+    if (ctaProblem) {
+      setComposerError(ctaProblem);
       return;
     }
 
     try {
+      setComposerError(null);
       setIsSendingTest(true);
       await sendTestEmail({
         test_email: testEmailAddress.trim(),
@@ -321,7 +426,7 @@ export default function AdminBroadcasts() {
         `Test preview sent to ${testEmailAddress.trim()}! Check your inbox.`,
       );
     } catch (err) {
-      showError(
+      setComposerError(
         err instanceof Error ? err.message : "Failed to send test email",
       );
     } finally {
@@ -331,27 +436,40 @@ export default function AdminBroadcasts() {
 
   // Save / Dispatch Campaign
   const handleSaveCampaign = async () => {
+    if (savingRef.current) return;
     if (!title.trim() || !subject.trim() || !contentText.trim()) {
-      showError("Please fill in the title, subject line, and message content.");
+      setComposerError(
+        "Please fill in the title, subject line, and message content.",
+      );
+      return;
+    }
+    const ctaProblem = checkCta();
+    if (ctaProblem) {
+      setComposerError(ctaProblem);
       return;
     }
 
     if (dispatchTiming === "scheduled") {
       if (!scheduledDateTime) {
-        showError(
+        setComposerError(
           "Please choose a target date and time for the scheduled broadcast.",
         );
         return;
       }
       const targetTime = new Date(scheduledDateTime).getTime();
-      if (targetTime <= Date.now() + 60000) {
-        showError("Scheduled time must be at least 1 minute in the future.");
+      if (!Number.isFinite(targetTime) || targetTime <= Date.now() + 60000) {
+        setComposerError(
+          "Scheduled time must be at least 1 minute in the future.",
+        );
         return;
       }
     }
 
+    savingRef.current = true;
+    setIsSaving(true);
+    setComposerError(null);
+    let saved: NewsletterCampaign | null = null;
     try {
-      setIsSaving(true);
       const payload: CreateCampaignInput = {
         title: title.trim(),
         subject: subject.trim(),
@@ -368,120 +486,194 @@ export default function AdminBroadcasts() {
             : null,
       };
 
-      let saved: NewsletterCampaign;
       if (composerMode === "edit" && editingCampaignId) {
         saved = await updateCampaign(editingCampaignId, {
           ...payload,
+          // Clearing a field must clear it in the database too.
+          preview_text: previewText.trim(),
+          cta_label: ctaLabel.trim(),
+          cta_url: ctaUrl.trim(),
           status: dispatchTiming === "scheduled" ? "scheduled" : "draft",
         });
-        showSuccess("Campaign updated successfully.");
       } else {
         saved = await createCampaign(payload);
-        showSuccess(
-          dispatchTiming === "scheduled"
-            ? "Broadcast scheduled successfully with automated timer!"
-            : "Broadcast draft created.",
-        );
+        // From here on this composer edits the row it just made, so a retry
+        // after a failed send can't create a duplicate campaign.
+        setComposerMode("edit");
+        setEditingCampaignId(saved.id);
       }
 
-      // If immediate dispatch chosen, execute now!
-      if (dispatchTiming === "immediate") {
-        const confirmSend = window.confirm(
-          `Are you sure you want to broadcast "${subject}" to all ${stats.active} active subscribers now?`,
+      if (dispatchTiming === "scheduled") {
+        showSuccess(
+          composerMode === "edit"
+            ? "Campaign updated and scheduled."
+            : "Broadcast scheduled successfully with automated timer!",
         );
-        if (confirmSend) {
+      } else if (stats !== null && stats.active === 0) {
+        showSuccess(
+          "Draft saved. There are no active subscribers yet, so nothing was sent.",
+        );
+      } else {
+        const confirmSend = window.confirm(
+          `Are you sure you want to broadcast "${subject.trim()}" to ${audienceLabel} now?`,
+        );
+        if (!confirmSend) {
+          showSuccess("Draft saved. It has not been sent.");
+        } else {
           const res = await sendCampaignNow(saved.id);
-          showSuccess(`Broadcast sent to ${res.successful} subscribers!`);
+          const outcome = describeSend(res);
+          if (outcome.ok) showSuccess(outcome.text);
+          else showError(outcome.text);
         }
       }
 
       setIsComposerOpen(false);
       await loadData();
     } catch (err) {
-      showError(err instanceof Error ? err.message : "Failed to save campaign");
+      const message =
+        err instanceof Error ? err.message : "Failed to save campaign";
+      setComposerError(
+        saved
+          ? `The broadcast was saved as a draft but not sent: ${message}`
+          : message,
+      );
+      if (saved) await loadData();
     } finally {
+      savingRef.current = false;
       setIsSaving(false);
     }
   };
 
   // Immediate send from history table
   const handleSendNow = async (campaign: NewsletterCampaign) => {
-    const confirmSend = window.confirm(
-      `Send "${campaign.subject}" immediately to all ${stats.active} active subscribers?`,
-    );
-    if (!confirmSend) return;
-
+    if (busyRef.current.has(campaign.id)) return;
+    if (stats !== null && stats.active === 0) {
+      showError("There are no active subscribers to send to yet.");
+      return;
+    }
+    markBusy(campaign.id, true);
     try {
-      const res = await sendCampaignNow(campaign.id);
-      showSuccess(
-        `Broadcast dispatched! Delivered to ${res.successful} subscribers.`,
+      const confirmSend = window.confirm(
+        `Send "${campaign.subject}" immediately to ${audienceLabel}?`,
       );
-      await loadData();
+      if (!confirmSend) return;
+      const res = await sendCampaignNow(campaign.id);
+      const outcome = describeSend(res);
+      if (outcome.ok) showSuccess(outcome.text);
+      else showError(outcome.text);
     } catch (err) {
       showError(
         err instanceof Error ? err.message : "Failed to dispatch broadcast",
       );
+    } finally {
+      markBusy(campaign.id, false);
     }
+    await loadData();
   };
 
   // Cancel scheduled campaign
   const handleCancelScheduled = async (campaign: NewsletterCampaign) => {
+    if (busyRef.current.has(campaign.id)) return;
+    if (
+      !window.confirm(
+        `Cancel the scheduled send of "${campaign.subject}"? It will be kept as a cancelled broadcast.`,
+      )
+    )
+      return;
+    markBusy(campaign.id, true);
     try {
       await updateCampaign(campaign.id, {
         status: "cancelled",
         scheduled_for: null,
       });
       showSuccess("Scheduled broadcast has been cancelled.");
-      await loadData();
     } catch (err) {
       showError(
         err instanceof Error ? err.message : "Failed to cancel schedule",
       );
+    } finally {
+      markBusy(campaign.id, false);
     }
+    await loadData();
   };
 
   // Delete Campaign
-  const handleDeleteCampaign = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this broadcast?"))
+  const handleDeleteCampaign = async (campaign: NewsletterCampaign) => {
+    if (busyRef.current.has(campaign.id)) return;
+    if (
+      !window.confirm(
+        `Are you sure you want to delete the broadcast "${campaign.subject}"?`,
+      )
+    )
       return;
+    markBusy(campaign.id, true);
     try {
-      await deleteCampaign(id);
+      await deleteCampaign(campaign.id);
       showSuccess("Broadcast deleted.");
-      await loadData();
     } catch (err) {
       showError(
         err instanceof Error ? err.message : "Failed to delete campaign",
       );
+    } finally {
+      markBusy(campaign.id, false);
     }
+    await loadData();
   };
 
-  // Export Subscribers to CSV
-  const handleExportSubscribers = () => {
-    if (subscribers.length === 0) {
-      showError("No subscribers to export.");
-      return;
+  // Export Subscribers to CSV: every row matching the search, not just the
+  // first page that the table shows.
+  const handleExportSubscribers = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      const all: NewsletterSubscriber[] = [];
+      for (let page = 0; ; page++) {
+        const { subscribers: batch } = await fetchSubscribers(
+          page,
+          EXPORT_PAGE_SIZE,
+          undefined,
+          subscriberSearch,
+        );
+        all.push(...batch);
+        if (batch.length < EXPORT_PAGE_SIZE) break;
+      }
+      if (all.length === 0) {
+        showError("No subscribers to export.");
+        return;
+      }
+      const lines = ["Email,Status,Source,Joined At"].concat(
+        all.map((s) =>
+          [
+            s.email,
+            s.status,
+            s.source || "organic",
+            new Date(s.created_at).toISOString(),
+          ]
+            .map(csvCell)
+            .join(","),
+        ),
+      );
+      const blob = new Blob([lines.join("\n") + "\n"], {
+        type: "text/csv;charset=utf-8",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `frelux_subscribers_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showSuccess(
+        `Exported ${all.length} subscriber${all.length === 1 ? "" : "s"} to CSV.`,
+      );
+    } catch (err) {
+      showError(
+        err instanceof Error ? err.message : "Failed to export subscribers",
+      );
+    } finally {
+      setIsExporting(false);
     }
-    const csvContent =
-      "data:text/csv;charset=utf-8," +
-      ["Email,Status,Source,Joined At"]
-        .concat(
-          subscribers.map(
-            (s) =>
-              `"${s.email}","${s.status}","${s.source || "organic"}","${new Date(s.created_at).toISOString()}"`,
-          ),
-        )
-        .join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute(
-      "download",
-      `frelux_subscribers_${new Date().toISOString().slice(0, 10)}.csv`,
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showSuccess("Exported subscribers to CSV.");
   };
 
   const statusBadgeVariant = (st: CampaignStatus) => {
@@ -538,12 +730,21 @@ export default function AdminBroadcasts() {
               <p className="text-xs font-medium text-muted-foreground">
                 Active Subscribers
               </p>
-              <h3 className="text-xl font-bold text-foreground">
-                {stats.active.toLocaleString()}
-                <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                  / {stats.total.toLocaleString()} total
-                </span>
-              </h3>
+              {stats ? (
+                <h3 className="text-xl font-bold text-foreground">
+                  {stats.active.toLocaleString()}
+                  <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                    / {stats.total.toLocaleString()} total
+                  </span>
+                </h3>
+              ) : (
+                <h3 className="text-xl font-bold text-foreground">
+                  —
+                  <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                    {loading ? "loading…" : "subscriber count unavailable"}
+                  </span>
+                </h3>
+              )}
             </div>
           </div>
         </AdminCard>
@@ -663,14 +864,18 @@ export default function AdminBroadcasts() {
                     <button
                       type="button"
                       onClick={() => handleCancelScheduled(sc)}
-                      className="rounded px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-muted"
+                      disabled={busyIds.has(sc.id)}
+                      aria-label={`Cancel schedule for "${sc.subject}"`}
+                      className="rounded px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-50"
                     >
                       Cancel Schedule
                     </button>
                     <button
                       type="button"
                       onClick={() => handleEditCampaign(sc)}
-                      className="rounded px-2.5 py-1 text-xs font-medium text-brand-purple hover:bg-brand-purple/10"
+                      disabled={busyIds.has(sc.id)}
+                      aria-label={`Edit scheduled "${sc.subject}"`}
+                      className="rounded px-2.5 py-1 text-xs font-medium text-brand-purple hover:bg-brand-purple/10 disabled:opacity-50"
                     >
                       Edit
                     </button>
@@ -679,6 +884,8 @@ export default function AdminBroadcasts() {
                       onClick={() => handleSendNow(sc)}
                       icon={Play}
                       className="text-xs"
+                      loading={busyIds.has(sc.id)}
+                      aria-label={`Send scheduled "${sc.subject}" now`}
                     >
                       Send Now
                     </AdminButton>
@@ -726,18 +933,34 @@ export default function AdminBroadcasts() {
           }`}
         >
           <Users className="h-4 w-4" />
-          Subscribers Directory ({stats.total})
+          Subscribers Directory ({stats ? stats.total : "—"})
         </button>
       </div>
 
       {/* TAB 1: CAMPAIGNS HISTORY */}
       {activeTab === "campaigns" && (
         <AdminCard>
-          {loading ? (
+          {loading && campaigns.length === 0 && !loadError ? (
             <StateMessage
               type="loading"
               title="Loading campaigns"
               message="Fetching email history..."
+            />
+          ) : loadError && campaigns.length === 0 ? (
+            <StateMessage
+              type="error"
+              title="Couldn't load broadcasts"
+              message={loadError}
+              action={
+                <AdminButton
+                  variant="secondary"
+                  onClick={loadData}
+                  icon={RefreshCw}
+                  loading={loading}
+                >
+                  Try again
+                </AdminButton>
+              }
             />
           ) : campaigns.length === 0 ? (
             <div className="py-12 text-center">
@@ -764,6 +987,15 @@ export default function AdminBroadcasts() {
             </div>
           ) : (
             <div className="overflow-x-auto">
+              {loadError && (
+                <p
+                  role="alert"
+                  className="mb-3 rounded-md border border-red-500/25 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300"
+                >
+                  Couldn&apos;t refresh the list, so it may be out of date:{" "}
+                  {loadError}
+                </p>
+              )}
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-muted/40 text-xs font-semibold uppercase text-muted-foreground">
                   <tr>
@@ -837,36 +1069,47 @@ export default function AdminBroadcasts() {
                             }}
                             className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                             title="Preview Email"
+                            aria-label={`Preview "${c.subject}"`}
                           >
-                            <Eye className="h-4 w-4" />
+                            <Eye className="h-4 w-4" aria-hidden="true" />
                           </button>
-                          {c.status !== "sent" && (
+                          {/* A sent or in-flight campaign can't be edited or sent again. */}
+                          {c.status !== "sent" && c.status !== "sending" && (
                             <button
                               type="button"
                               onClick={() => handleEditCampaign(c)}
-                              className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                              disabled={busyIds.has(c.id)}
+                              className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
                               title="Edit Campaign"
+                              aria-label={`Edit "${c.subject}"`}
                             >
-                              <FileText className="h-4 w-4" />
+                              <FileText
+                                className="h-4 w-4"
+                                aria-hidden="true"
+                              />
                             </button>
                           )}
-                          {c.status !== "sent" && (
+                          {c.status !== "sent" && c.status !== "sending" && (
                             <button
                               type="button"
                               onClick={() => handleSendNow(c)}
-                              className="rounded p-1 text-brand-purple hover:bg-brand-purple/10"
+                              disabled={busyIds.has(c.id)}
+                              className="rounded p-1 text-brand-purple hover:bg-brand-purple/10 disabled:opacity-50"
                               title="Send Immediately"
+                              aria-label={`Send "${c.subject}" now`}
                             >
-                              <Send className="h-4 w-4" />
+                              <Send className="h-4 w-4" aria-hidden="true" />
                             </button>
                           )}
                           <button
                             type="button"
-                            onClick={() => handleDeleteCampaign(c.id)}
-                            className="rounded p-1 text-destructive/80 hover:bg-destructive/10 hover:text-destructive"
+                            onClick={() => handleDeleteCampaign(c)}
+                            disabled={busyIds.has(c.id)}
+                            className="rounded p-1 text-destructive/80 hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                             title="Delete Campaign"
+                            aria-label={`Delete "${c.subject}"`}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
                         </div>
                       </td>
@@ -990,6 +1233,8 @@ export default function AdminBroadcasts() {
               variant="secondary"
               onClick={handleExportSubscribers}
               icon={Download}
+              loading={isExporting}
+              disabled={Boolean(subscribersError)}
             >
               Export CSV
             </AdminButton>
@@ -1000,6 +1245,21 @@ export default function AdminBroadcasts() {
               type="loading"
               title="Loading subscribers"
               message="Querying subscriber records..."
+            />
+          ) : subscribersError ? (
+            <StateMessage
+              type="error"
+              title="Couldn't load subscribers"
+              message={subscribersError}
+              action={
+                <AdminButton
+                  variant="secondary"
+                  onClick={() => setSubscribersReload((n) => n + 1)}
+                  icon={RefreshCw}
+                >
+                  Try again
+                </AdminButton>
+              }
             />
           ) : subscribers.length === 0 ? (
             <div className="py-8 text-center text-sm text-muted-foreground">
@@ -1057,6 +1317,14 @@ export default function AdminBroadcasts() {
         maxWidth="max-w-3xl"
       >
         <div className="space-y-4 max-h-[75vh] overflow-y-auto px-1">
+          {composerError && (
+            <p
+              role="alert"
+              className="rounded-md border border-red-500/25 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300"
+            >
+              {composerError}
+            </p>
+          )}
           {/* Basics */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
@@ -1367,19 +1635,20 @@ export default function AdminBroadcasts() {
                 {previewCampaign.content_text}
               </div>
 
-              {previewCampaign.cta_label && previewCampaign.cta_url && (
-                <div className="mt-6 text-center">
-                  <a
-                    href={previewCampaign.cta_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-md bg-brand-purple px-5 py-2.5 text-xs font-semibold text-white shadow hover:opacity-95"
-                  >
-                    {previewCampaign.cta_label}
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </div>
-              )}
+              {previewCampaign.cta_label &&
+                isSafeHttpUrl(previewCampaign.cta_url) && (
+                  <div className="mt-6 text-center">
+                    <a
+                      href={previewCampaign.cta_url ?? undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-brand-purple px-5 py-2.5 text-xs font-semibold text-white shadow hover:opacity-95"
+                    >
+                      {previewCampaign.cta_label}
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                )}
 
               <div className="mt-8 border-t border-border pt-4 text-center text-xs text-muted-foreground">
                 <p>Frelux Construction Intelligence • Estimator Suite</p>

@@ -109,9 +109,10 @@ export async function fetchSubscriberStats(): Promise<SubscriberStats> {
     .from("newsletter_subscribers")
     .select("status");
 
+  // A failed read must not look like "0 subscribers": the page uses this
+  // number to decide whether, and to how many people, a broadcast goes out.
   if (error) {
-    // Fallback if RLS or empty
-    return { total: 0, active: 0, unsubscribed: 0 };
+    throw new Error(error.message || "Could not count subscribers");
   }
 
   const subs = (data as Array<{ status: string }>) || [];
@@ -233,10 +234,16 @@ export async function updateCampaign(
     .update(payload)
     .eq("id", id)
     .select()
-    .single();
+    .maybeSingle();
 
   if (error) {
     throw new Error(error.message);
+  }
+  // Row-level security refuses an update by matching no rows, without error.
+  if (!data) {
+    throw new Error(
+      "The broadcast was not saved. It may have been deleted, or your account is not allowed to change it.",
+    );
   }
   return data as NewsletterCampaign;
 }
@@ -245,14 +252,39 @@ export async function updateCampaign(
  * Delete a draft or cancelled campaign
  */
 export async function deleteCampaign(id: string): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("newsletter_campaigns")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
 
   if (error) {
     throw new Error(error.message);
   }
+  if (!Array.isArray(data) || data.length === 0) {
+    throw new Error(
+      "The broadcast was not deleted. It may already be gone, or your account is not allowed to delete it.",
+    );
+  }
+}
+
+/** The edge function's own error text, which `invoke` hides behind a generic message on non-2xx replies. */
+async function readFunctionError(
+  error: unknown,
+  fallback: string,
+): Promise<string> {
+  const context = (error as { context?: { json?: () => Promise<unknown> } })
+    ?.context;
+  if (context?.json) {
+    try {
+      const body = (await context.json()) as { error?: string };
+      if (body?.error) return body.error;
+    } catch {
+      /* fall through */
+    }
+  }
+  const message = (error as { message?: string })?.message;
+  return message && !/non-2xx/i.test(message) ? message : fallback;
 }
 
 /**
@@ -280,7 +312,9 @@ export async function sendTestEmail(
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to send test email");
+    throw new Error(
+      await readFunctionError(error, "Failed to send test email"),
+    );
   }
   if (data?.error) {
     throw new Error(data.error);
@@ -305,12 +339,19 @@ export async function sendCampaignNow(
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to dispatch broadcast");
+    throw new Error(
+      await readFunctionError(error, "Failed to dispatch broadcast"),
+    );
   }
   if (data?.error) {
     throw new Error(data.error);
   }
-  return data;
+  // With no active subscribers the function answers { sent: 0, failed: 0 }
+  // rather than total/successful; normalise so callers always get numbers.
+  const successful = Number(data?.successful ?? data?.sent ?? 0) || 0;
+  const failed = Number(data?.failed ?? 0) || 0;
+  const total = Number(data?.total ?? successful + failed) || 0;
+  return { ok: data?.ok !== false, total, successful, failed };
 }
 
 /**

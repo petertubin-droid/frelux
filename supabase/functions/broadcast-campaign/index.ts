@@ -385,6 +385,12 @@ serveWithCors(async (req) => {
         { status: 400, headers: { "Content-Type": "application/json" } },
       );
     }
+    if (campaign.status === "sending") {
+      return new Response(
+        JSON.stringify({ error: "This campaign is already being sent." }),
+        { status: 409, headers: { "Content-Type": "application/json" } },
+      );
+    }
 
     const resendKey = await resolveResendKey();
     if (!resendKey) {
@@ -405,11 +411,23 @@ serveWithCors(async (req) => {
       );
     }
 
-    // Mark as sending
-    await supabase
+    // Claim the campaign: only one request (a double click, the scheduler and
+    // an admin at once) may move it to "sending"; the others get no row back.
+    const { data: claimed } = await supabase
       .from("newsletter_campaigns")
       .update({ status: "sending", updated_at: new Date().toISOString() })
-      .eq("id", campaignId);
+      .eq("id", campaignId)
+      .in("status", ["draft", "scheduled", "failed", "cancelled"])
+      .select("id");
+
+    if (!claimed || claimed.length === 0) {
+      return new Response(
+        JSON.stringify({
+          error: "This campaign is already being sent or has been sent.",
+        }),
+        { status: 409, headers: { "Content-Type": "application/json" } },
+      );
+    }
 
     // Fetch active subscribers
     const { data: subscribers, error: subErr } = await supabase
@@ -417,7 +435,26 @@ serveWithCors(async (req) => {
       .select("id,email,unsub_token,status")
       .eq("status", "active");
 
-    if (subErr || !subscribers || subscribers.length === 0) {
+    // A failed read is not "zero subscribers": leave the campaign sendable
+    // instead of marking it sent to nobody.
+    if (subErr) {
+      await supabase
+        .from("newsletter_campaigns")
+        .update({
+          status: "failed",
+          error_log: `Could not read subscribers: ${subErr.message}`,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", campaignId);
+      return new Response(
+        JSON.stringify({
+          error: "Could not read the subscriber list, so nothing was sent.",
+        }),
+        { status: 500, headers: { "Content-Type": "application/json" } },
+      );
+    }
+
+    if (!subscribers || subscribers.length === 0) {
       await supabase
         .from("newsletter_campaigns")
         .update({
@@ -434,6 +471,8 @@ serveWithCors(async (req) => {
       return new Response(
         JSON.stringify({
           ok: true,
+          total: 0,
+          successful: 0,
           sent: 0,
           failed: 0,
           message: "No active subscribers found.",
