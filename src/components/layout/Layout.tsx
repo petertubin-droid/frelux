@@ -786,11 +786,19 @@ export default function Layout() {
         .eq("id", user.id)
         .maybeSingle();
       if (profile?.account_type === "client" && !profile.onboarding_completed) {
-        navigate("/onboarding", { replace: true });
+        // Keep where the person was going so onboarding can return them
+        // there (for example /marketplace/post/) instead of the homepage.
+        const here = `${location.pathname}${location.search}`;
+        navigate(
+          here && here !== "/"
+            ? `/onboarding?next=${encodeURIComponent(here)}`
+            : "/onboarding",
+          { replace: true },
+        );
       }
       sessionStorage.setItem("frelux_onboarding_checked", "1");
     })();
-  }, [user, location.pathname, navigate]);
+  }, [user, location.pathname, location.search, navigate]);
 
   if (maintenance && !isAdmin) {
     return (

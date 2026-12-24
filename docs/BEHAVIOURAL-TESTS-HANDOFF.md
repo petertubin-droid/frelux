@@ -287,3 +287,10 @@ StructuralCalculator (Column batch 53, Beam and Slab batch 55, Wind batch 57; Co
 - Full suite last run (pre-merge Build-to-Roof branch): 5 failures in 4 files,
   names not recorded; earlier known unrelated failures were ColorPreview,
   ImageEstimator and QR verification.
+
+## Marketplace posting live E2E + onboarding return path (2026-12-24)
+
+- Live check on freluxtools.com with a temporary account (since deleted): user job post, user material post (with photo), user shop post, and admin "Add Supplier Listing" (material) all saved and were visible to signed-out visitors. Admin shop path confirmed by the real "Superb-pec chemicals" listing.
+- Bug fixed: a new client clicking Post a Job / Sell Materials was redirected to /onboarding and, on finishing, dumped on "/" so they never reached the form. Layout now sends `/onboarding?next=<path>`, Login sign-up forwards its `redirect` as `next`, and Onboarding returns clients to the safe `next` path (pro workers still go to /pro-connect/register). Unsafe or self-referencing `next` values fall back to "/".
+- Tests: 6 new cases in `src/pages/__behavior__/Onboarding.behavior.test.tsx`, 1 in `src/pages/__behavior__/Login.behavior.test.tsx`.
+- Follow-ups noticed, not fixed: admin Products tab shows the posting admin's profile name instead of the supplier/company name; a fresh sign-in auto-created 3 workspaces for one user.

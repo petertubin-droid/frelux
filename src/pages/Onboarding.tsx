@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { getSafeAuthRedirect } from "@/lib/auth-redirect";
 import {
   Check,
   ArrowRight,
@@ -50,6 +51,13 @@ const PROJECT_GOALS = [
 export default function Onboarding() {
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // Where the person was heading when onboarding interrupted them, for
+  // example the Post a Job or Sell Materials form. Finishing used to drop
+  // them on the homepage, so a new user never reached the form they clicked.
+  const nextRaw = searchParams.get("next");
+  const next = getSafeAuthRedirect(nextRaw, "/");
+  const nextPath = next.startsWith("/onboarding") ? "/" : next;
   const { user, loading: authLoading } = useAuth();
   const [step, setStep] = useState(1);
   const [accountType, setAccountType] = useState<
@@ -63,9 +71,15 @@ export default function Onboarding() {
 
   useEffect(() => {
     if (!authLoading && !user) {
-      navigate("/login?redirect=/onboarding");
+      navigate(
+        nextPath === "/"
+          ? "/login?redirect=/onboarding"
+          : `/login?redirect=${encodeURIComponent(
+              `/onboarding?next=${encodeURIComponent(nextPath)}`,
+            )}`,
+      );
     }
-  }, [user, authLoading, navigate]);
+  }, [user, authLoading, navigate, nextPath]);
 
   useEffect(() => {
     fetchLocations()
@@ -127,7 +141,7 @@ export default function Onboarding() {
     if (accountType === "pro_worker") {
       navigate("/pro-connect/register");
     } else {
-      navigate("/");
+      navigate(nextPath);
     }
   }
 

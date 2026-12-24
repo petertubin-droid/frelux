@@ -360,6 +360,29 @@ describe("Login page: reliability & regression guard rails", () => {
     ).toBeTruthy();
   });
 
+  it("a new client who signed up from a marketplace form is sent back to it after onboarding", async () => {
+    auth.signUp.mockResolvedValue({ error: null, needsConfirmation: false });
+    renderAt("/login?mode=signup&redirect=%2Fmarketplace%2Fpost%2F");
+    fireEvent.change(email(), { target: { value: "client@example.com" } });
+    fireEvent.change(password(), { target: { value: "secret123" } });
+    fireEvent.change(
+      screen.getByRole("combobox", { name: /country or region/i }),
+      { target: { value: "NG" } },
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: /mobile number/i }), {
+      target: { value: "08031234567" },
+    });
+    submit(/^Create account$/);
+
+    await screen.findByText("Account Created Successfully!");
+    expect(
+      screen.getByRole("link", { name: /Click here if not redirected/i }),
+    ).toHaveAttribute(
+      "href",
+      "/onboarding?next=" + encodeURIComponent("/marketplace/post/"),
+    );
+  });
+
   it("validates country and phone before calling Turnstile on signup", async () => {
     renderAt("/login?mode=signup");
     fireEvent.change(email(), { target: { value: "new@example.com" } });

@@ -395,7 +395,9 @@ export default function Login() {
           const postSignupRedirect =
             accountType === "pro_worker"
               ? "/pro-connect/register"
-              : "/onboarding";
+              : redirectTo !== "/dashboard"
+                ? `/onboarding?next=${encodeURIComponent(redirectTo)}`
+                : "/onboarding";
           setSuccessRedirect(postSignupRedirect);
           setShowSuccess(true);
         }

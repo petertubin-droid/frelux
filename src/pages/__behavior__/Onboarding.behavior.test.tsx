@@ -33,9 +33,9 @@ function Where() {
   return <div data-testid="where">{l.pathname + l.search}</div>;
 }
 
-function start() {
+function start(entry = "/onboarding") {
   render(
-    <MemoryRouter initialEntries={["/onboarding"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/onboarding" element={<Onboarding />} />
         <Route path="*" element={<Where />} />
@@ -210,5 +210,51 @@ describe("Onboarding: what a new user sees", () => {
     click(/Continue to Profile Setup/);
     expect((await screen.findByRole("alert")).textContent).toMatch(/couldn't save your choices/);
     expect(screen.queryByTestId("where")).toBeNull();
+  });
+  it("returns a new client to the marketplace form they clicked, not the homepage", async () => {
+    start("/onboarding?next=%2Fmarketplace%2Fpost%2F");
+    click(/I'm a Client/);
+    click(/Continue/);
+    click(/Skip for now/);
+    expect((await landed()).textContent).toBe("/marketplace/post/");
+  });
+
+  it("keeps the query string of the place they were going", async () => {
+    start("/onboarding?next=" + encodeURIComponent("/marketplace/products/new?kind=shop"));
+    click(/I'm a Client/);
+    click(/Continue/);
+    await screen.findByRole("option", { name: "Lagos" });
+    click(/Done/);
+    expect((await landed()).textContent).toBe("/marketplace/products/new?kind=shop");
+  });
+
+  it.each([
+    ["an outside site", "https://evil.example/phish"],
+    ["a protocol-relative link", "//evil.example"],
+    ["onboarding itself", "/onboarding"],
+    ["a non-path value", "javascript:alert(1)"],
+  ])("refuses %s as a destination and lands home", async (_label, next) => {
+    start("/onboarding?next=" + encodeURIComponent(next));
+    click(/I'm a Client/);
+    click(/Continue/);
+    click(/Skip for now/);
+    expect((await landed()).textContent).toBe("/");
+  });
+
+  it("a signed-out visitor keeps the destination through sign-in", async () => {
+    auth.user = null;
+    start("/onboarding?next=%2Fmarketplace%2Fpost%2F");
+    expect((await landed()).textContent).toBe(
+      "/login?redirect=" + encodeURIComponent("/onboarding?next=" + encodeURIComponent("/marketplace/post/")),
+    );
+  });
+
+  it("a pro worker still goes to registration even with a destination", async () => {
+    start("/onboarding?next=%2Fmarketplace%2Fpost%2F");
+    click(/I'm a Pro Worker/);
+    click(/^Continue/);
+    click(/^Continue/);
+    click(/Continue to Profile Setup/);
+    expect((await landed()).textContent).toBe("/pro-connect/register");
   });
 });
