@@ -105,4 +105,70 @@ describe("website SEO hook behavior and regressions", () => {
     expect(parsed.itemListElement[1].item).toBe("https://freluxtools.com/learn/");
     expect(parsed.itemListElement[2].item).toBe("https://freluxtools.com/learn/guides/");
   });
+  it("strips query strings, fragments and duplicate slashes from the canonical", () => {
+    const canonical = () =>
+      document.head.querySelector('link[rel="canonical"]')?.getAttribute("href");
+    const ogUrl = () =>
+      document.head.querySelector('meta[property="og:url"]')?.getAttribute("content");
+    const { rerender } = render(
+      <SeoProbe title="Paint" description="Desc" canonicalPath="/paint-calculator?market=ng" />,
+    );
+    expect(canonical()).toBe("https://freluxtools.com/paint-calculator/");
+    expect(ogUrl()).toBe("https://freluxtools.com/paint-calculator/");
+    rerender(<SeoProbe title="Paint" description="Desc" canonicalPath="/paint-calculator/#faq" />);
+    expect(canonical()).toBe("https://freluxtools.com/paint-calculator/");
+    rerender(<SeoProbe title="Paint" description="Desc" canonicalPath="//learn//guides/" />);
+    expect(canonical()).toBe("https://freluxtools.com/learn/guides/");
+    rerender(<SeoProbe title="Home" description="Desc" canonicalPath="/?ref=nav" />);
+    expect(canonical()).toBe("https://freluxtools.com/");
+  });
+
+  it("accepts an absolute canonical on the site host instead of nesting it in the path", () => {
+    render(
+      <SeoProbe
+        title="Paint"
+        description="Desc"
+        canonicalPath="https://freluxtools.com/paint-calculator"
+      />,
+    );
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(
+      "https://freluxtools.com/paint-calculator/",
+    );
+  });
+
+  it("declares og:locale for Japanese and Dutch pages instead of falling back to en_US", () => {
+    const ogLocale = () =>
+      document.head.querySelector('meta[property="og:locale"]')?.getAttribute("content");
+    window.history.replaceState({}, "", "/ja/pricing/");
+    const { unmount } = render(<SeoProbe title="Pricing" description="Desc" />);
+    expect(ogLocale()).toBe("ja_JP");
+    unmount();
+    window.history.replaceState({}, "", "/nl/pricing/");
+    render(<SeoProbe title="Pricing" description="Desc" />);
+    expect(ogLocale()).toBe("nl_NL");
+  });
+
+  it("writes hreflang alternates as absolute URLs and drops unusable ones", () => {
+    render(
+      <SeoProbe
+        title="Paint"
+        description="Desc"
+        canonicalPath="/paint-calculator/"
+        alternates={[
+          { hreflang: "en", href: "/paint-calculator/" },
+          { hreflang: "x-default", href: "https://freluxtools.com/paint-calculator/" },
+          { hreflang: "es", href: "javascript:alert(1)" },
+          { hreflang: "fr", href: "   " },
+        ]}
+      />,
+    );
+    const links = [...document.head.querySelectorAll('link[rel="alternate"][data-seo-alternate]')].map(
+      (l) => [l.getAttribute("hreflang"), l.getAttribute("href")],
+    );
+    expect(links).toEqual([
+      ["en", "https://freluxtools.com/paint-calculator/"],
+      ["x-default", "https://freluxtools.com/paint-calculator/"],
+    ]);
+  });
 });
+

@@ -122,6 +122,22 @@ function loadToolListingCopy() {
   return toolListingCopyPromise;
 }
 
+/**
+ * hreflang annotations must be absolute URLs (Google ignores relative ones).
+ * Resolve site-relative hrefs against the site and drop anything that is not
+ * an http(s) URL.
+ */
+function absoluteAlternateHref(href: string | undefined): string | null {
+  const raw = (href ?? "").trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw, `${SITE_URL}/`);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export function useSeo(meta: SeoMeta | null) {
   useEffect(() => {
     if (!meta) return;
@@ -139,7 +155,18 @@ export function useSeo(meta: SeoMeta | null) {
     // Netlify pretty URLs force-redirect /path to /path/ (301), so the
     // canonical URL must use the trailing-slash form to match what is
     // actually served and indexed.
-    const rawCanonicalPath = (meta.canonicalPath ?? "").trim();
+    // A canonical never carries a query string or fragment, and a full URL
+    // passed by mistake must not be nested inside the path. Duplicate
+    // slashes collapse so "//x" cannot become "https://host//x/".
+    let rawCanonicalPath = (meta.canonicalPath ?? "").trim();
+    if (/^https?:\/\//i.test(rawCanonicalPath)) {
+      try {
+        rawCanonicalPath = new URL(rawCanonicalPath).pathname || "/";
+      } catch {
+        rawCanonicalPath = "";
+      }
+    }
+    rawCanonicalPath = rawCanonicalPath.replace(/[?#].*$/, "").replace(/\/{2,}/g, "/");
     const trimmedCanonical = rawCanonicalPath.replace(/\/+$/, "");
     const canonicalPath =
       !rawCanonicalPath
@@ -189,6 +216,8 @@ export function useSeo(meta: SeoMeta | null) {
               ar: "ar_SA",
               hi: "hi_IN",
               zh: "zh_CN",
+              ja: "ja_JP",
+              nl: "nl_NL",
             } as Record<string, string>
           )[seoLocale] ?? "en_US")
         : "en_US",
@@ -215,11 +244,12 @@ export function useSeo(meta: SeoMeta | null) {
       .querySelectorAll('link[rel="alternate"][data-seo-alternate]')
       .forEach((el) => el.remove());
     for (const alt of meta.alternates ?? []) {
-      if (!alt?.hreflang || !alt?.href) continue;
+      const href = absoluteAlternateHref(alt?.href);
+      if (!alt?.hreflang || !href) continue;
       const link = document.createElement("link");
       link.setAttribute("rel", "alternate");
       link.setAttribute("hreflang", alt.hreflang);
-      link.setAttribute("href", alt.href);
+      link.setAttribute("href", href);
       link.setAttribute("data-seo-alternate", "true");
       document.head.appendChild(link);
     }
