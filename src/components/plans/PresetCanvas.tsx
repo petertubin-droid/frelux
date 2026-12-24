@@ -24,6 +24,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactElement,
   type ReactNode,
 } from "react";
 import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
@@ -1382,10 +1383,63 @@ export function PresetCanvas({
     ...rooms.filter((room) => room.id !== selectedId),
     ...rooms.filter((room) => room.id === selectedId),
   ];
+  /**
+   * While a drag is under way, only what it moves is drawn again (Plan Studio,
+   * 2026-12-24). Every pointer step re-drew every room's floor, walls, doors,
+   * windows and labels, though a drag changes one room: on a plan of twenty
+   * rooms that was most of each step, and on a low-end phone the room trailed
+   * the finger. A room the drag has not touched keeps the very drawing it had
+   * when the drag began, which React then skips without looking inside. The
+   * rooms a drag leaves alone keep their objects (setRoomRect copies only the
+   * moved one), and the board's frame and scale are held for the drag, so
+   * nothing else that drawing reads can change until the pointer lets go,
+   * when the store is emptied and every room is drawn fresh.
+   */
+  const heldLayers = useRef(
+    new Map<string, { inputs: readonly unknown[]; drawn: ReactElement }>(),
+  );
+  if (drag === null || drag.kind === "pan" || drag.kind === "page") {
+    heldLayers.current.clear();
+  }
   const roomLayer = (
     room: PresetRoom,
     pass: "body" | "openings" | "handles",
-  ) => {
+  ): ReactElement | null => {
+    if (drag === null || drag.kind === "pan" || drag.kind === "page") {
+      return drawRoomLayer(room, pass);
+    }
+    const inputs = [
+      room,
+      perPixel,
+      zoom,
+      selectedId,
+      selectedOpeningId,
+      errorRoomIds,
+      measurements,
+      focusRing,
+      formatLength,
+      marketCode,
+      openingCutM,
+      partitionM,
+    ];
+    const key = `${room.id}:${pass}`;
+    const held = heldLayers.current.get(key);
+    if (
+      held &&
+      held.inputs.length === inputs.length &&
+      held.inputs.every((value, index) => Object.is(value, inputs[index]))
+    ) {
+      return held.drawn;
+    }
+    const drawn = drawRoomLayer(room, pass);
+    if (drawn) heldLayers.current.set(key, { inputs, drawn });
+    else heldLayers.current.delete(key);
+    return drawn;
+  };
+  const drawRoomLayer = (
+    room: PresetRoom,
+    pass: "body" | "openings" | "handles",
+  ): ReactElement | null => {
     const selected = room.id === selectedId;
     const faulty = errorRoomIds?.has(room.id) ?? false;
     const angle = roomRotationDeg(room);
