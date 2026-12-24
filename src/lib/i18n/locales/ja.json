@@ -4345,5 +4345,10 @@
   "{count} year": "{count}年",
   "{count} years": "{count}年",
   "{file} could not be uploaded. Try again.": "{file}をアップロードできませんでした。もう一度お試しください。",
-  "{rating} out of 5 stars": "5つ星中{rating}"
+  "{rating} out of 5 stars": "5つ星中{rating}",
+  "your location": "現在地",
+  "Sorted by distance from your location.": "現在地からの距離順に並べています。",
+  "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "選択した場所には地図上の座標がないため、距離は表示されません。現在地を使うか、別の場所を選んでください。",
+  "Set your location to see how far each sample store is from you.": "現在地を設定すると、各サンプル店舗までの距離が表示されます。",
+  "{distance} km from {place}": "{place}から{distance} km"
 }

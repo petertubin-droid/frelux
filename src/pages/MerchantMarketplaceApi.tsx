@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import LocationPicker from "@/components/ui/LocationPicker";
+import type { UserLocation } from "@/lib/location";
 import { useSeo } from "@/lib/seo";
 import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
@@ -21,6 +23,7 @@ import {
 import {
   SAMPLE_PARTNER_MERCHANTS,
   findNearbyMerchantInventory,
+  usableCoordinates,
   type MerchantInventoryItem,
 } from "@/lib/integrations/merchant-webhooks";
 import { formatByCode } from "@/lib/international/currency-format";
@@ -37,21 +40,20 @@ export default function MerchantMarketplaceApi() {
 
   const [selectedCategory, setSelectedCategory] =
     useState<MerchantInventoryItem["materialCategory"]>("cement");
-  const [userLocation, setUserLocation] = useState<{
-    lat: number;
-    lng: number;
-  }>({
-    lat: 6.5244,
-    lng: 3.3792,
-  });
+  // The visitor's own location (GPS on request, a manual pick, or one saved
+  // earlier this session). There is no default: distances are measured from
+  // where the visitor is, never from a fixed city.
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
+  const coords = usableCoordinates(userLocation);
   const [webhookSimulated, setWebhookSimulated] = useState<boolean>(false);
   const [simulatedLogs, setSimulatedLogs] = useState<string[]>([]);
 
   const nearbyItems = findNearbyMerchantInventory({
     category: selectedCategory,
-    userLat: userLocation.lat,
-    userLng: userLocation.lng,
+    userLat: coords?.lat,
+    userLng: coords?.lng,
   });
+  const fromPlace = userLocation?.label?.trim() || t("your location");
 
   const handleSimulateWebhook = () => {
     setWebhookSimulated(true);
@@ -173,6 +175,26 @@ export default function MerchantMarketplaceApi() {
             </div>
           </div>
 
+          {/* Visitor location: distances are measured from here */}
+          <div className="space-y-2" data-testid="merchant-location">
+            <LocationPicker
+              compact={Boolean(userLocation)}
+              showRadius={false}
+              onLocationChange={setUserLocation}
+            />
+            <p className="text-xs text-muted-foreground" role="status">
+              {coords
+                ? t("Sorted by distance from your location.")
+                : userLocation
+                  ? t(
+                      "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.",
+                    )
+                  : t(
+                      "Set your location to see how far each sample store is from you.",
+                    )}
+            </p>
+          </div>
+
           {/* Matched Inventory Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {nearbyItems.map((item) => (
@@ -198,11 +220,15 @@ export default function MerchantMarketplaceApi() {
                 <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/40">
                   <span className="flex items-center gap-1 text-foreground/80">
                     <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
-                    {item.storeLocation.address} (
-                    {item.storeLocation.distanceKm
-                      ? `${item.storeLocation.distanceKm.toLocaleString()} km from Lagos`
-                      : "Local"}
-                    )
+                    {item.storeLocation.address}
+                    {coords && item.storeLocation.distanceKm !== undefined
+                      ? ` (${t("{distance} km from {place}")
+                          .replace(
+                            "{distance}",
+                            item.storeLocation.distanceKm.toLocaleString(),
+                          )
+                          .replace("{place}", fromPlace)})`
+                      : ""}
                   </span>
                   <span className="text-sm font-bold text-foreground">
                     {formatByCode(item.unitPrice, item.currency, {

@@ -4345,5 +4345,10 @@
   "{count} year": "Лет опыта: {count}",
   "{count} years": "Лет опыта: {count}",
   "{file} could not be uploaded. Try again.": "Не удалось загрузить {file}. Попробуйте ещё раз.",
-  "{rating} out of 5 stars": "{rating} из 5 звёзд"
+  "{rating} out of 5 stars": "{rating} из 5 звёзд",
+  "your location": "вашего местоположения",
+  "Sorted by distance from your location.": "Отсортировано по расстоянию от вашего местоположения.",
+  "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "У выбранного места нет координат на карте, поэтому расстояния не показаны. Используйте своё местоположение или выберите другое место.",
+  "Set your location to see how far each sample store is from you.": "Укажите своё местоположение, чтобы увидеть, как далеко от вас каждый пример магазина.",
+  "{distance} km from {place}": "{distance} км от {place}"
 }

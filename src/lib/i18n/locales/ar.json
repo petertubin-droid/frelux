@@ -4345,5 +4345,10 @@
   "{count} year": "{count} سنة",
   "{count} years": "{count} سنوات",
   "{file} could not be uploaded. Try again.": "تعذّر رفع {file}. حاول مرة أخرى.",
-  "{rating} out of 5 stars": "{rating} من 5 نجوم"
+  "{rating} out of 5 stars": "{rating} من 5 نجوم",
+  "your location": "موقعك",
+  "Sorted by distance from your location.": "مرتبة حسب المسافة من موقعك.",
+  "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "المكان الذي اخترته ليست له إحداثيات على الخريطة، لذلك لا تظهر المسافات. استخدم موقعك أو اختر مكانًا آخر.",
+  "Set your location to see how far each sample store is from you.": "حدد موقعك لترى بُعد كل متجر تجريبي عنك.",
+  "{distance} km from {place}": "{distance} كم من {place}"
 }

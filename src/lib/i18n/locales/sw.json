@@ -4345,5 +4345,10 @@
   "{count} year": "Mwaka {count}",
   "{count} years": "Miaka {count}",
   "{file} could not be uploaded. Try again.": "{file} haikuweza kupakiwa. Jaribu tena.",
-  "{rating} out of 5 stars": "Nyota {rating} kati ya 5"
+  "{rating} out of 5 stars": "Nyota {rating} kati ya 5",
+  "your location": "eneo lako",
+  "Sorted by distance from your location.": "Imepangwa kwa umbali kutoka eneo lako.",
+  "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "Mahali ulipochagua hapana viwianishi vya ramani, kwa hivyo umbali hauonyeshwi. Tumia eneo lako au chagua mahali pengine.",
+  "Set your location to see how far each sample store is from you.": "Weka eneo lako ili uone kila duka la mfano liko umbali gani kutoka kwako.",
+  "{distance} km from {place}": "km {distance} kutoka {place}"
 }

@@ -4345,5 +4345,10 @@
   "{count} year": "{count} año",
   "{count} years": "{count} años",
   "{file} could not be uploaded. Try again.": "No se pudo subir {file}. Inténtalo de nuevo.",
-  "{rating} out of 5 stars": "{rating} de 5 estrellas"
+  "{rating} out of 5 stars": "{rating} de 5 estrellas",
+  "your location": "tu ubicación",
+  "Sorted by distance from your location.": "Ordenado por distancia desde tu ubicación.",
+  "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "El lugar que elegiste no tiene coordenadas en el mapa, así que no se muestran distancias. Usa tu ubicación o elige otro lugar.",
+  "Set your location to see how far each sample store is from you.": "Indica tu ubicación para ver a qué distancia está cada tienda de ejemplo.",
+  "{distance} km from {place}": "a {distance} km de {place}"
 }

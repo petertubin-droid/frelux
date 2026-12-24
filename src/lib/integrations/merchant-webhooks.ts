@@ -202,3 +202,20 @@ export function findNearbyMerchantInventory(params: {
 
   return matched;
 }
+
+/**
+ * Coordinates to measure from, or null when the location has none. The shared
+ * LocationPicker stores 0, 0 for a manual pick whose place has no coordinates;
+ * that point is open ocean, so it is treated as "no coordinates" rather than
+ * measured from.
+ */
+export function usableCoordinates(
+  loc: { latitude: number; longitude: number } | null | undefined,
+): { lat: number; lng: number } | null {
+  if (!loc) return null;
+  const { latitude, longitude } = loc;
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
+  if (latitude === 0 && longitude === 0) return null;
+  return { lat: latitude, lng: longitude };
+}

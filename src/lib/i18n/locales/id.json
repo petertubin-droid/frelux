@@ -4345,5 +4345,10 @@
   "{count} year": "{count} tahun",
   "{count} years": "{count} tahun",
   "{file} could not be uploaded. Try again.": "{file} tidak dapat diunggah. Coba lagi.",
-  "{rating} out of 5 stars": "{rating} dari 5 bintang"
+  "{rating} out of 5 stars": "{rating} dari 5 bintang",
+  "your location": "lokasi Anda",
+  "Sorted by distance from your location.": "Diurutkan menurut jarak dari lokasi Anda.",
+  "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "Tempat yang Anda pilih tidak memiliki koordinat peta, jadi jarak tidak ditampilkan. Gunakan lokasi Anda atau pilih tempat lain.",
+  "Set your location to see how far each sample store is from you.": "Atur lokasi Anda untuk melihat seberapa jauh setiap toko contoh dari Anda.",
+  "{distance} km from {place}": "{distance} km dari {place}"
 }

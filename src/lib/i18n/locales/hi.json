@@ -4345,5 +4345,10 @@
   "{count} year": "{count} वर्ष",
   "{count} years": "{count} वर्ष",
   "{file} could not be uploaded. Try again.": "{file} अपलोड नहीं हो सका। फिर से प्रयास करें।",
-  "{rating} out of 5 stars": "5 में से {rating} स्टार"
+  "{rating} out of 5 stars": "5 में से {rating} स्टार",
+  "your location": "आपके स्थान",
+  "Sorted by distance from your location.": "आपके स्थान से दूरी के अनुसार क्रमबद्ध।",
+  "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "आपके चुने गए स्थान के मानचित्र निर्देशांक नहीं हैं, इसलिए दूरी नहीं दिखाई जाती। अपना स्थान इस्तेमाल करें या कोई दूसरा स्थान चुनें।",
+  "Set your location to see how far each sample store is from you.": "हर नमूना स्टोर आपसे कितनी दूर है, यह देखने के लिए अपना स्थान सेट करें।",
+  "{distance} km from {place}": "{place} से {distance} किमी"
 }

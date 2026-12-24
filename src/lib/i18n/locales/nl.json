@@ -4345,5 +4345,10 @@
   "{count} year": "{count} jaar",
   "{count} years": "{count} jaar",
   "{file} could not be uploaded. Try again.": "{file} kon niet worden geüpload. Probeer het opnieuw.",
-  "{rating} out of 5 stars": "{rating} van 5 sterren"
+  "{rating} out of 5 stars": "{rating} van 5 sterren",
+  "your location": "uw locatie",
+  "Sorted by distance from your location.": "Gesorteerd op afstand vanaf uw locatie.",
+  "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "De gekozen plaats heeft geen kaartcoördinaten, dus er worden geen afstanden getoond. Gebruik uw locatie of kies een andere plaats.",
+  "Set your location to see how far each sample store is from you.": "Stel uw locatie in om te zien hoe ver elke voorbeeldwinkel van u af ligt.",
+  "{distance} km from {place}": "{distance} km van {place}"
 }

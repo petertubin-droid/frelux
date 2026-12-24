@@ -4345,5 +4345,10 @@
   "{count} year": "{count} 年",
   "{count} years": "{count} 年",
   "{file} could not be uploaded. Try again.": "{file} 上传失败，请重试。",
-  "{rating} out of 5 stars": "{rating} 星（满分 5 星）"
+  "{rating} out of 5 stars": "{rating} 星（满分 5 星）",
+  "your location": "您的位置",
+  "Sorted by distance from your location.": "按与您所在位置的距离排序。",
+  "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "您选择的地点没有地图坐标，因此不显示距离。请使用您的位置或选择其他地点。",
+  "Set your location to see how far each sample store is from you.": "设置您的位置，即可查看每家示例商店与您的距离。",
+  "{distance} km from {place}": "距{place} {distance} 公里"
 }
