@@ -69,7 +69,14 @@ export default function CompanyProfile() {
       </div>
     );
   }
-  if (state.status === "error" || !company) {
+  if (state.status === "error") {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-muted-foreground">
+        Unavailable: {state.message}
+      </div>
+    );
+  }
+  if (!company) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-16">
         <h1 className="text-xl font-semibold text-foreground">
@@ -130,7 +137,11 @@ export default function CompanyProfile() {
         <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatTile
             label="Last price"
-            value={quote ? `${quote.price} ${quote.currency}` : "Unavailable"}
+            value={
+              quote?.price != null
+                ? `${quote.price} ${quote.currency ?? company.currency}`
+                : "Unavailable"
+            }
             hint={
               quote?.as_of
                 ? `As of ${new Date(quote.as_of).toLocaleString()}`
@@ -140,7 +151,13 @@ export default function CompanyProfile() {
           <StatTile
             label="Day change"
             value={formatPercent(quote?.change_pct ?? null)}
-            tone={(quote?.change_pct ?? 0) >= 0 ? "up" : "down"}
+            tone={
+              quote?.change_pct == null
+                ? "neutral"
+                : quote.change_pct >= 0
+                  ? "up"
+                  : "down"
+            }
             hint="Previous close comparison"
           />
           <StatTile

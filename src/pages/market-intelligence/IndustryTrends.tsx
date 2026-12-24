@@ -119,6 +119,14 @@ export default function IndustryTrends() {
 
         {state.status === "loading" ? (
           <p className="mt-8 text-sm text-muted-foreground">Loading series…</p>
+        ) : state.status === "error" ? (
+          <div className="mt-8">
+            <ProviderNotice
+              tone="warning"
+              title="Industry trends are unavailable"
+              message={state.message}
+            />
+          </div>
         ) : movements.length === 0 ? (
           <div className="mt-8">
             <ProviderNotice

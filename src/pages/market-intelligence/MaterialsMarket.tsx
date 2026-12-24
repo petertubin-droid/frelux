@@ -109,7 +109,10 @@ export default function MaterialsMarket() {
   }, [seriesRows]);
 
   const samples = (data?.samples ?? []).filter(
-    (s) => market === "all" || s.market === market,
+    (s) =>
+      (market === "all" || s.market === market) &&
+      (category === "all" ||
+        (s.material_slug ? s.material_slug.split("-")[0] === category : false)),
   );
 
   return (
@@ -175,6 +178,12 @@ export default function MaterialsMarket() {
           />
           {state.status === "loading" ? (
             <p className="text-sm text-muted-foreground">Loading series…</p>
+          ) : state.status === "error" ? (
+            <ProviderNotice
+              tone="warning"
+              title="Official price indices are unavailable"
+              message={state.message}
+            />
           ) : grouped.length === 0 ? (
             <ProviderNotice
               title="No official series match this filter"
@@ -235,6 +244,12 @@ export default function MaterialsMarket() {
             <p className="text-sm text-muted-foreground">
               Loading observations…
             </p>
+          ) : state.status === "error" ? (
+            <ProviderNotice
+              tone="warning"
+              title="Observed retailer prices are unavailable"
+              message={state.message}
+            />
           ) : samples.length === 0 ? (
             <ProviderNotice
               title="No observations for this market"

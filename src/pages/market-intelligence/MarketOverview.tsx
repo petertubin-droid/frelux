@@ -60,7 +60,7 @@ export default function MarketOverview() {
     byIndex.set(key, [...(byIndex.get(key) ?? []), row]);
   }
   const longest = [...byIndex.values()].sort((a, b) => b.length - a.length)[0] ?? [];
-  const chartRows = longest;
+  const chartRows = [...longest].sort((a, b) => a.period_start.localeCompare(b.period_start));
   const latest = chartRows[chartRows.length - 1];
   const first = chartRows[0];
   const changePct =

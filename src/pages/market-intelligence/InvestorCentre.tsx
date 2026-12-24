@@ -51,12 +51,16 @@ export default function InvestorCentre() {
         setHasAccess(true);
         return;
       }
-      const { data, error } = await supabase
-        .from("mi_investor_access")
-        .select("user_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (!cancelled) setHasAccess(!error && Boolean(data));
+      try {
+        const { data, error } = await supabase
+          .from("mi_investor_access")
+          .select("user_id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (!cancelled) setHasAccess(!error && Boolean(data));
+      } catch {
+        if (!cancelled) setHasAccess(false);
+      }
     }
     if (!loading) void check();
     return () => {
@@ -65,6 +69,7 @@ export default function InvestorCentre() {
   }, [user, isAdmin, loading]);
 
   const snapshot = useAsyncData(async () => {
+    if (hasAccess !== true) return null;
     const { data, error } = await supabase.rpc("mi_investor_snapshot");
     if (error) throw new Error(error.message);
     const docs = await supabase
@@ -123,17 +128,17 @@ export default function InvestorCentre() {
     );
   }
 
-  if (snapshot.status === "loading") {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-16 text-sm text-muted-foreground">
-        Loading investor metrics…
-      </div>
-    );
-  }
   if (snapshot.status === "error") {
     return (
       <div className="mx-auto max-w-6xl px-4 py-16 text-sm text-muted-foreground">
         Unavailable: {snapshot.message}
+      </div>
+    );
+  }
+  if (snapshot.status === "loading" || !snapshot.data) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-16 text-sm text-muted-foreground">
+        Loading investor metrics…
       </div>
     );
   }
