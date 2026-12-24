@@ -124,6 +124,9 @@ import {
   openingToolTarget,
   type QuickSpace,
 } from "@/lib/plans/space-palette";
+import { describeBoardSelection } from "@/lib/plans/board-selection";
+import { BoardSelectionBar } from "@/components/plans/studio/BoardSelectionBar";
+import { HeldWhileDragging } from "@/components/plans/studio/HeldWhileDragging";
 import {
   defaultInspectorState,
   effectiveInspectorState,
@@ -176,6 +179,7 @@ import {
   removeRoom,
   OUTDOOR_SPACE_SIZE_M,
   OUTDOOR_SPACE_TYPES,
+  removeOpening,
   roomOpenings,
   scaleFloorPlan,
   serializePreset,
@@ -1422,6 +1426,56 @@ export default function PlanStudio() {
   );
   const toggleGroup = (id: InspectorGroupId) =>
     setInspector((current) => toggleInspectorGroup(current, id));
+  // Held only once a drag has actually moved something: a press that has not
+  // moved yet (a tap, a click) never freezes the panels around the board.
+  const dragUnderWay = history.live && history.liveBase !== null;
+  const boardSelection = describeBoardSelection(document, floor, {
+    roomId: selectedId,
+    openingId: selectedOpeningId,
+    roomWallKey: selectedRoomWallKey,
+    wallId: selectedWallId,
+    roomWalls,
+  });
+  const clearBoardSelection = () => {
+    setSelectedOpeningId(null);
+    setSelectedRoomWallKey(null);
+    setSelectedWallId(null);
+  };
+  /** Bring the controls that edit what was tapped into view, opened. */
+  const editBoardSelection = () => {
+    if (!boardSelection) return;
+    const group = boardSelection.group;
+    if (!inspectorOpen[group]) toggleGroup(group);
+    window.requestAnimationFrame(() => {
+      const node = window.document.querySelector(
+        `[data-inspector-group="${group}"]`,
+      );
+      node?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    });
+  };
+  const deleteBoardSelection = () => {
+    if (!boardSelection?.deletable) return;
+    if (boardSelection.kind === "opening" && selectedId && selectedOpeningId) {
+      const roomId = selectedId;
+      const openingId = selectedOpeningId;
+      commit(
+        (current) => removeOpening(current, roomId, openingId),
+        undefined,
+        `delete ${boardSelection.title.toLowerCase()}`,
+      );
+      setSelectedOpeningId(null);
+      setStatus(`${boardSelection.title} deleted. Undo puts it back.`);
+    } else if (boardSelection.kind === "wall" && selectedWallId) {
+      const wallId = selectedWallId;
+      commit(
+        (current) => removeWall(current, wallId),
+        undefined,
+        "delete wall",
+      );
+      setSelectedWallId(null);
+      setStatus("Wall deleted. Undo puts it back.");
+    }
+  };
   const railLabels = railShowsLabels(boardView.viewport, boardView.workspace);
   // Group titles ("Rooms & spaces", "Outdoor spaces"…) stay visible on a
   // phone's wrapping palette; only the one-row stacked workspace hides them.
@@ -1734,184 +1788,192 @@ export default function PlanStudio() {
                       : "studio-rail flex flex-wrap gap-4 border-b border-border p-3 lg:block lg:space-y-5 lg:border-b-0 lg:border-r"
                 } ${railLabels ? "" : RAIL_CAPTION_TILES}`}
               >
-                <ToolGroup title="Drafting tools" showTitle={railTitles}>
-                  <div className="flex flex-wrap gap-1 lg:flex-col">
-                    <button
-                      type="button"
-                      onClick={addRoomAndSelect}
-                      data-tutorial="add-room"
-                      title="Add room"
-                      className={toolTileClass(true)}
-                    >
-                      <Plus className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels} caption="Room">
-                        Add room
-                      </ToolLabel>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={addStaircaseAndSelect}
-                      title="Add staircase"
-                      className={toolTileClass()}
-                    >
-                      <Footprints className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels} caption="Stairs">
-                        Add staircase
-                      </ToolLabel>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        commit(
-                          emptyPreset("Untitled plan", marketCode),
-                          undefined,
-                          "new blank plan",
-                        );
-                        setSelectedId(null);
-                        setSelectedOpeningId(null);
-                        setFloor(0);
-                        setStatus(
-                          "Started a blank plan. Undo brings the last one back.",
-                        );
-                      }}
-                      title="New blank preset"
-                      className={toolTileClass()}
-                    >
-                      <Grid2x2 className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels} caption="Blank plan">
-                        New blank preset
-                      </ToolLabel>
-                    </button>
-                  </div>
-                </ToolGroup>
-                {/* The spaces a house is made of, one press each, already
+                <HeldWhileDragging held={dragUnderWay}>
+                  <ToolGroup title="Drafting tools" showTitle={railTitles}>
+                    <div className="flex flex-wrap gap-1 lg:flex-col">
+                      <button
+                        type="button"
+                        onClick={addRoomAndSelect}
+                        data-tutorial="add-room"
+                        title="Add room"
+                        className={toolTileClass(true)}
+                      >
+                        <Plus className="h-4 w-4 shrink-0" aria-hidden />
+                        <ToolLabel show={railLabels} caption="Room">
+                          Add room
+                        </ToolLabel>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={addStaircaseAndSelect}
+                        title="Add staircase"
+                        className={toolTileClass()}
+                      >
+                        <Footprints className="h-4 w-4 shrink-0" aria-hidden />
+                        <ToolLabel show={railLabels} caption="Stairs">
+                          Add staircase
+                        </ToolLabel>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          commit(
+                            emptyPreset("Untitled plan", marketCode),
+                            undefined,
+                            "new blank plan",
+                          );
+                          setSelectedId(null);
+                          setSelectedOpeningId(null);
+                          setFloor(0);
+                          setStatus(
+                            "Started a blank plan. Undo brings the last one back.",
+                          );
+                        }}
+                        title="New blank preset"
+                        className={toolTileClass()}
+                      >
+                        <Grid2x2 className="h-4 w-4 shrink-0" aria-hidden />
+                        <ToolLabel show={railLabels} caption="Blank plan">
+                          New blank preset
+                        </ToolLabel>
+                      </button>
+                    </div>
+                  </ToolGroup>
+                  {/* The spaces a house is made of, one press each, already
                   named: no adding a room and renaming it a toilet. */}
-                <ToolGroup title="Rooms & spaces" showTitle={railTitles}>
-                  <div
-                    role="group"
-                    aria-label="Add a room or space"
-                    className="flex flex-wrap gap-1 lg:flex-col"
-                  >
-                    {QUICK_SPACES.map((space) => {
-                      const SpaceIcon = quickSpaceIcon(space.key);
-                      return (
-                        <button
-                          key={space.key}
-                          type="button"
-                          data-quick-space={space.key}
-                          onClick={() => addQuickSpaceAndSelect(space)}
-                          aria-label={`Add a ${space.label.toLowerCase()}`}
-                          title={`Add a ${space.label.toLowerCase()}`}
-                          className={toolTileClass()}
-                        >
-                          <SpaceIcon className="h-4 w-4 shrink-0" aria-hidden />
-                          <ToolLabel show={railLabels} caption={space.label}>
-                            + {space.label}
-                          </ToolLabel>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </ToolGroup>
-                <ToolGroup title="Doors & windows" showTitle={railTitles}>
-                  <div
-                    role="group"
-                    aria-label="Put a door or window on the chosen room"
-                    className="flex flex-wrap gap-1 lg:flex-col"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => placeOpeningOnWall("door")}
-                      title="Door on a wall of the chosen room"
-                      className={toolTileClass()}
+                  <ToolGroup title="Rooms & spaces" showTitle={railTitles}>
+                    <div
+                      role="group"
+                      aria-label="Add a room or space"
+                      className="flex flex-wrap gap-1 lg:flex-col"
                     >
-                      <DoorOpen className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels} caption="Door">
-                        Door on a wall
-                      </ToolLabel>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => placeOpeningOnWall("window")}
-                      title="Window on a wall of the chosen room"
-                      className={toolTileClass()}
-                    >
-                      <AppWindow className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels} caption="Window">
-                        Window on a wall
-                      </ToolLabel>
-                    </button>
-                  </div>
-                </ToolGroup>
-                {/* The spaces outside the walls, one press each: a sit-out or a
-                  balcony is what most plans need next. */}
-                <ToolGroup title="Outdoor spaces" showTitle={railTitles}>
-                  <div
-                    role="group"
-                    aria-label="Add an outdoor space"
-                    className="flex flex-wrap gap-1 lg:flex-col"
-                  >
-                    {OUTDOOR_SPACE_TYPES.map((type) => {
-                      const OutdoorIcon = outdoorSpaceIcon(type);
-                      return (
-                        <button
-                          key={type}
-                          type="button"
-                          onClick={() => addOutdoorSpaceAndSelect(type)}
-                          aria-label={`Add a ${SPACE_TYPE_LABELS[type].toLowerCase()}`}
-                          title={`Add a ${SPACE_TYPE_LABELS[type].toLowerCase()}`}
-                          className={toolTileClass()}
-                        >
-                          <OutdoorIcon
-                            className="h-4 w-4 shrink-0"
-                            aria-hidden
-                          />
-                          <ToolLabel
-                            show={railLabels}
-                            caption={SPACE_TYPE_LABELS[type]}
+                      {QUICK_SPACES.map((space) => {
+                        const SpaceIcon = quickSpaceIcon(space.key);
+                        return (
+                          <button
+                            key={space.key}
+                            type="button"
+                            data-quick-space={space.key}
+                            onClick={() => addQuickSpaceAndSelect(space)}
+                            aria-label={`Add ${/^[aeiou]/i.test(space.label) ? "an" : "a"} ${space.label.toLowerCase()}`}
+                            title={`Add ${/^[aeiou]/i.test(space.label) ? "an" : "a"} ${space.label.toLowerCase()}`}
+                            className={toolTileClass()}
                           >
-                            + {SPACE_TYPE_LABELS[type]}
-                          </ToolLabel>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </ToolGroup>
-                <ToolGroup title="Guides" showTitle={railTitles}>
-                  <div className="flex flex-wrap gap-1 lg:flex-col">
-                    <button
-                      type="button"
-                      onClick={() => openTutorial(0)}
-                      aria-haspopup="dialog"
-                      aria-label="Tutorial: open the step-by-step guide"
-                      title="Tutorial"
-                      className={toolTileClass()}
+                            <SpaceIcon
+                              className="h-4 w-4 shrink-0"
+                              aria-hidden
+                            />
+                            <ToolLabel show={railLabels} caption={space.label}>
+                              + {space.label}
+                            </ToolLabel>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </ToolGroup>
+                  <ToolGroup title="Doors & windows" showTitle={railTitles}>
+                    <div
+                      role="group"
+                      aria-label="Put a door or window on the chosen room"
+                      className="flex flex-wrap gap-1 lg:flex-col"
                     >
-                      <GraduationCap className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels}>Tutorial</ToolLabel>
-                    </button>
-                    <Link
-                      to={FLOOR_PLAN_OCR_PATH}
-                      title="Read a plan photo"
-                      className={toolTileClass()}
+                      <button
+                        type="button"
+                        onClick={() => placeOpeningOnWall("door")}
+                        title="Door on a wall of the chosen room"
+                        className={toolTileClass()}
+                      >
+                        <DoorOpen className="h-4 w-4 shrink-0" aria-hidden />
+                        <ToolLabel show={railLabels} caption="Door">
+                          Door on a wall
+                        </ToolLabel>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => placeOpeningOnWall("window")}
+                        title="Window on a wall of the chosen room"
+                        className={toolTileClass()}
+                      >
+                        <AppWindow className="h-4 w-4 shrink-0" aria-hidden />
+                        <ToolLabel show={railLabels} caption="Window">
+                          Window on a wall
+                        </ToolLabel>
+                      </button>
+                    </div>
+                  </ToolGroup>
+                  {/* The spaces outside the walls, one press each: a sit-out or a
+                  balcony is what most plans need next. */}
+                  <ToolGroup title="Outdoor spaces" showTitle={railTitles}>
+                    <div
+                      role="group"
+                      aria-label="Add an outdoor space"
+                      className="flex flex-wrap gap-1 lg:flex-col"
                     >
-                      <Camera className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels} caption="Read photo">
-                        Read a plan photo
-                      </ToolLabel>
-                    </Link>
-                    <Link
-                      to="/design-plans"
-                      title="Browse the published plans"
-                      className={toolTileClass()}
-                    >
-                      <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden />
-                      <ToolLabel show={railLabels} caption="Browse plans">
-                        Browse the published plans
-                      </ToolLabel>
-                    </Link>
-                  </div>
-                </ToolGroup>
+                      {OUTDOOR_SPACE_TYPES.map((type) => {
+                        const OutdoorIcon = outdoorSpaceIcon(type);
+                        return (
+                          <button
+                            key={type}
+                            type="button"
+                            onClick={() => addOutdoorSpaceAndSelect(type)}
+                            aria-label={`Add a ${SPACE_TYPE_LABELS[type].toLowerCase()}`}
+                            title={`Add a ${SPACE_TYPE_LABELS[type].toLowerCase()}`}
+                            className={toolTileClass()}
+                          >
+                            <OutdoorIcon
+                              className="h-4 w-4 shrink-0"
+                              aria-hidden
+                            />
+                            <ToolLabel
+                              show={railLabels}
+                              caption={SPACE_TYPE_LABELS[type]}
+                            >
+                              + {SPACE_TYPE_LABELS[type]}
+                            </ToolLabel>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </ToolGroup>
+                  <ToolGroup title="Guides" showTitle={railTitles}>
+                    <div className="flex flex-wrap gap-1 lg:flex-col">
+                      <button
+                        type="button"
+                        onClick={() => openTutorial(0)}
+                        aria-haspopup="dialog"
+                        aria-label="Tutorial: open the step-by-step guide"
+                        title="Tutorial"
+                        className={toolTileClass()}
+                      >
+                        <GraduationCap
+                          className="h-4 w-4 shrink-0"
+                          aria-hidden
+                        />
+                        <ToolLabel show={railLabels}>Tutorial</ToolLabel>
+                      </button>
+                      <Link
+                        to={FLOOR_PLAN_OCR_PATH}
+                        title="Read a plan photo"
+                        className={toolTileClass()}
+                      >
+                        <Camera className="h-4 w-4 shrink-0" aria-hidden />
+                        <ToolLabel show={railLabels} caption="Read photo">
+                          Read a plan photo
+                        </ToolLabel>
+                      </Link>
+                      <Link
+                        to="/design-plans"
+                        title="Browse the published plans"
+                        className={toolTileClass()}
+                      >
+                        <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden />
+                        <ToolLabel show={railLabels} caption="Browse plans">
+                          Browse the published plans
+                        </ToolLabel>
+                      </Link>
+                    </div>
+                  </ToolGroup>
+                </HeldWhileDragging>
               </nav>
 
               {/* The board */}
@@ -2213,6 +2275,15 @@ export default function PlanStudio() {
                         >
                           Back to page
                         </button>
+                      ) : null}
+                      {boardSelection ? (
+                        <BoardSelectionBar
+                          selection={boardSelection}
+                          length={lengthReadout(boardSelection.lengthM)}
+                          onEdit={editBoardSelection}
+                          onDelete={deleteBoardSelection}
+                          onClear={clearBoardSelection}
+                        />
                       ) : null}
                       {boardView.landscape && !boardView.fullscreen ? (
                         <button
@@ -2878,12 +2949,14 @@ export default function PlanStudio() {
                 </dl>
 
                 {/* What the drawing costs, from the engine that prices a building */}
-                <LiveCostSection
-                  cost={cost}
-                  document={document}
-                  market={market}
-                  marketCode={marketCode}
-                />
+                <HeldWhileDragging held={dragUnderWay}>
+                  <LiveCostSection
+                    cost={cost}
+                    document={document}
+                    market={market}
+                    marketCode={marketCode}
+                  />
+                </HeldWhileDragging>
 
                 {engineTotals && (
                   <p className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">
@@ -2981,27 +3054,29 @@ export default function PlanStudio() {
                     commit={(next, label) => commit(next, undefined, label)}
                   />
                 </InspectorGroup>
-                <InspectorGroup
-                  id="plot"
-                  title="Plot & setbacks"
-                  open={inspectorOpen.plot}
-                  onToggle={() => toggleGroup("plot")}
-                >
-                  <PlotSection
-                    boardView={boardView}
-                    buildable={buildable}
-                    choosePlot={choosePlot}
-                    document={document}
-                    fit={fit}
-                    plot={plot}
-                    plotPresets={plotPresets}
-                    setPlotField={setPlotField}
-                    setWallThickness={setWallThickness}
-                    unitLabel={unitLabel}
-                    unitSystem={unitSystem}
-                    walls={walls}
-                  />
-                </InspectorGroup>
+                <HeldWhileDragging held={dragUnderWay}>
+                  <InspectorGroup
+                    id="plot"
+                    title="Plot & setbacks"
+                    open={inspectorOpen.plot}
+                    onToggle={() => toggleGroup("plot")}
+                  >
+                    <PlotSection
+                      boardView={boardView}
+                      buildable={buildable}
+                      choosePlot={choosePlot}
+                      document={document}
+                      fit={fit}
+                      plot={plot}
+                      plotPresets={plotPresets}
+                      setPlotField={setPlotField}
+                      setWallThickness={setWallThickness}
+                      unitLabel={unitLabel}
+                      unitSystem={unitSystem}
+                      walls={walls}
+                    />
+                  </InspectorGroup>
+                </HeldWhileDragging>
                 <InspectorGroup
                   id="rooms"
                   title="Rooms & openings"
@@ -3042,86 +3117,90 @@ export default function PlanStudio() {
                     setStatus={setStatus}
                   />
                 </InspectorGroup>
-                <InspectorGroup
-                  id="checks"
-                  title="Checks"
-                  open={inspectorOpen.checks}
-                  onToggle={() => toggleGroup("checks")}
-                >
-                  <ChecksSection
-                    boardView={boardView}
-                    errors={errors}
-                    issues={issues}
-                  />
-                </InspectorGroup>
-                <InspectorGroup
-                  id="library"
-                  title="Start, read & library"
-                  open={inspectorOpen.library}
-                  onToggle={() => toggleGroup("library")}
-                >
-                  <StartFromSection
-                    boardView={boardView}
-                    startFromType={startFromType}
-                  />
-
-                  {/* Reading a drawing the visitor already has: the plan comes in as
-                rooms and sizes, and the studio draws the rest. */}
-                  <OcrReaderSection
-                    boardView={boardView}
-                    commit={commit}
-                    marketCode={marketCode}
-                    setSelectedId={setSelectedId}
-                    setStatus={setStatus}
-                  />
-
-                  {/* The account library. The browser save above is the guest path;
-                this one follows the account to any device. */}
-                  <AccountLibrarySection
-                    accountBusy={accountBusy}
-                    accountCursor={accountCursor}
-                    accountLoadingMore={accountLoadingMore}
-                    accountPresetId={accountPresetId}
-                    accountPresets={accountPresets}
-                    boardView={boardView}
-                    document={document}
-                    drawingGeneration={drawingGeneration}
-                    loadDrawing={loadDrawing}
-                    loadMoreAccountPresets={loadMoreAccountPresets}
-                    setAccountBusy={setAccountBusy}
-                    setAccountPresetId={setAccountPresetId}
-                    setAccountPresets={setAccountPresets}
-                    setStatus={setStatus}
-                    user={user}
-                  />
-
-                  <BrowserLibrarySection
-                    boardView={boardView}
-                    library={library}
-                    loadDrawing={loadDrawing}
-                    setLibrary={setLibrary}
-                    setStatus={setStatus}
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      commit(
-                        emptyPreset("Untitled plan", marketCode),
-                        undefined,
-                        "clear the board",
-                      );
-                      setSelectedId(null);
-                      setSelectedOpeningId(null);
-                      setFloor(0);
-                      setStatus("Board cleared. Undo brings the plan back.");
-                    }}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent"
+                <HeldWhileDragging held={dragUnderWay}>
+                  <InspectorGroup
+                    id="checks"
+                    title="Checks"
+                    open={inspectorOpen.checks}
+                    onToggle={() => toggleGroup("checks")}
                   >
-                    <RotateCcw className="h-4 w-4" aria-hidden /> Clear the
-                    board
-                  </button>
-                </InspectorGroup>
+                    <ChecksSection
+                      boardView={boardView}
+                      errors={errors}
+                      issues={issues}
+                    />
+                  </InspectorGroup>
+                </HeldWhileDragging>
+                <HeldWhileDragging held={dragUnderWay}>
+                  <InspectorGroup
+                    id="library"
+                    title="Start, read & library"
+                    open={inspectorOpen.library}
+                    onToggle={() => toggleGroup("library")}
+                  >
+                    <StartFromSection
+                      boardView={boardView}
+                      startFromType={startFromType}
+                    />
+
+                    {/* Reading a drawing the visitor already has: the plan comes in as
+                rooms and sizes, and the studio draws the rest. */}
+                    <OcrReaderSection
+                      boardView={boardView}
+                      commit={commit}
+                      marketCode={marketCode}
+                      setSelectedId={setSelectedId}
+                      setStatus={setStatus}
+                    />
+
+                    {/* The account library. The browser save above is the guest path;
+                this one follows the account to any device. */}
+                    <AccountLibrarySection
+                      accountBusy={accountBusy}
+                      accountCursor={accountCursor}
+                      accountLoadingMore={accountLoadingMore}
+                      accountPresetId={accountPresetId}
+                      accountPresets={accountPresets}
+                      boardView={boardView}
+                      document={document}
+                      drawingGeneration={drawingGeneration}
+                      loadDrawing={loadDrawing}
+                      loadMoreAccountPresets={loadMoreAccountPresets}
+                      setAccountBusy={setAccountBusy}
+                      setAccountPresetId={setAccountPresetId}
+                      setAccountPresets={setAccountPresets}
+                      setStatus={setStatus}
+                      user={user}
+                    />
+
+                    <BrowserLibrarySection
+                      boardView={boardView}
+                      library={library}
+                      loadDrawing={loadDrawing}
+                      setLibrary={setLibrary}
+                      setStatus={setStatus}
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        commit(
+                          emptyPreset("Untitled plan", marketCode),
+                          undefined,
+                          "clear the board",
+                        );
+                        setSelectedId(null);
+                        setSelectedOpeningId(null);
+                        setFloor(0);
+                        setStatus("Board cleared. Undo brings the plan back.");
+                      }}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent"
+                    >
+                      <RotateCcw className="h-4 w-4" aria-hidden /> Clear the
+                      board
+                    </button>
+                  </InspectorGroup>
+                </HeldWhileDragging>
               </aside>
             </div>
           </div>

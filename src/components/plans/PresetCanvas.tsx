@@ -535,6 +535,7 @@ export function PresetCanvas({
    * whole plan and on a desktop zoomed into one corner. Never so wide that two
    * different alignments are both in reach.
    */
+  const openingGrip = Math.min(1.2, Math.max(0.4, perPixel * fingerPx));
   const magnetM = Math.min(0.4, Math.max(0.05, perPixel * 12));
   const magnetMm = Math.round(magnetM * 1000);
 
@@ -956,6 +957,20 @@ export function PresetCanvas({
     );
   };
 
+  /**
+   * The last place a drag step sent a room, resize or piece of furniture to.
+   * The pointer reports a position every few pixels, and on the 50 mm grid
+   * most of those land on the step already drawn; each one still redrew the
+   * whole studio around the board, which is what made a dragged room trail
+   * behind the finger on a phone. A step that changes nothing is not sent.
+   */
+  const lastStep = useRef("");
+  const sendStep = (key: string, send: () => void) => {
+    if (key === lastStep.current) return;
+    lastStep.current = key;
+    send();
+  };
+
   const onPointerMove = (event: React.PointerEvent) => {
     if (touches.current.has(event.pointerId)) {
       touches.current.set(event.pointerId, {
@@ -991,11 +1006,10 @@ export function PresetCanvas({
 
     if (drag.kind === "furniture" && drag.furnitureId) {
       // From where it was picked up, on the 50 mm grid, like a room.
-      onMoveFurniture?.(
-        drag.furnitureId,
-        drag.start.x + snapDelta(point.x - drag.originX),
-        drag.start.y + snapDelta(point.y - drag.originY),
-      );
+      const x = drag.start.x + snapDelta(point.x - drag.originX);
+      const y = drag.start.y + snapDelta(point.y - drag.originY);
+      const id = drag.furnitureId;
+      sendStep(`furniture:${id}:${x}:${y}`, () => onMoveFurniture?.(id, x, y));
       return;
     }
 
@@ -1009,9 +1023,12 @@ export function PresetCanvas({
       // plan's top or left edge.
       const gridX = snapSigned(drag.start.x + dx);
       const gridY = snapSigned(drag.start.y + dy);
+      const roomId = drag.roomId;
       if (!magnet) {
         setHeldGuides([]);
-        onMoveRoom(drag.roomId, gridX, gridY);
+        sendStep(`room:${roomId}:${gridX}:${gridY}`, () =>
+          onMoveRoom(roomId, gridX, gridY),
+        );
         return;
       }
       // The grid puts the room on a 50 mm step; the magnet is what makes it
@@ -1022,7 +1039,9 @@ export function PresetCanvas({
         magnetM,
       );
       setHeldGuides(aligned.guides);
-      onMoveRoom(drag.roomId, aligned.x, aligned.y);
+      sendStep(`room:${roomId}:${aligned.x}:${aligned.y}`, () =>
+        onMoveRoom(roomId, aligned.x, aligned.y),
+      );
       return;
     }
 
@@ -1178,18 +1197,19 @@ export function PresetCanvas({
       }
       const dx = snapDelta(rawX);
       const dy = snapDelta(rawY);
-      onResizeRoom(
-        drag.roomId,
-        resizeFromHandle(
-          drag.start,
-          drag.handle,
-          dx,
-          dy,
-          minSideForRoom(room ?? {}),
-          undefined,
-          undefined,
-          true,
-        ),
+      const rect = resizeFromHandle(
+        drag.start,
+        drag.handle,
+        dx,
+        dy,
+        minSideForRoom(room ?? {}),
+        undefined,
+        undefined,
+        true,
+      );
+      const roomId = drag.roomId;
+      sendStep(`resize:${roomId}:${rect.x}:${rect.y}:${rect.w}:${rect.h}`, () =>
+        onResizeRoom(roomId, rect),
       );
       return;
     }
@@ -1232,6 +1252,7 @@ export function PresetCanvas({
   const endDrag = () => {
     if (!dragging.current) return;
     dragging.current = false;
+    lastStep.current = "";
     const wasPan = drag?.kind === "pan" || drag?.kind === "page";
     if (drag?.kind === "drawWall") {
       const draft = wallDraftRef.current;
@@ -1263,6 +1284,7 @@ export function PresetCanvas({
   const cancelDrag = () => {
     if (!dragging.current || !drag) return;
     dragging.current = false;
+    lastStep.current = "";
     // Put back what the first finger had begun to move: a pinch is a look,
     // not an edit.
     if (drag.kind === "room" && drag.roomId) {
@@ -1488,7 +1510,10 @@ export function PresetCanvas({
                   {...line}
                   data-opening-grip
                   stroke="transparent"
-                  strokeWidth={0.4}
+                  // A fingertip wide on screen at any zoom, never less than
+                  // the 0.4 m it always was: at a phone's whole-plan view,
+                  // 0.4 m is about seven pixels, too thin to tap.
+                  strokeWidth={openingGrip}
                   strokeLinecap="butt"
                   pointerEvents="stroke"
                 />

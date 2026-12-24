@@ -3,7 +3,7 @@
  * the tool palette's groups and buttons, the inspector's collapsible groups and
  * the board's rulers. Presentation only; every action stays in PlanStudio.
  */
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
 import { rulerTicks } from "@/lib/plans/studio-layout";
@@ -123,7 +123,11 @@ export function InspectorGroup({
 }
 
 /** A ruler strip along the top or left of the board. Decorative. */
-export function BoardRuler({
+/**
+ * Memoised: its two props never change, yet it was redrawn, 240 tick lines,
+ * on every pointer step of every drag because the studio re-renders then.
+ */
+export const BoardRuler = memo(function BoardRuler({
   orientation,
   length,
 }: {
@@ -171,4 +175,4 @@ export function BoardRuler({
       )}
     </svg>
   );
-}
+});

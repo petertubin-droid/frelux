@@ -75,6 +75,18 @@ export const QUICK_SPACES: readonly QuickSpace[] = [
     doors: 0,
     windows: 0,
   },
+  // The small lobby between a bedroom (or a master suite) and the corridor,
+  // or before a living room off the front door: a door in, a door on to the
+  // room it serves, no window. Priced as circulation, which is what it is.
+  {
+    key: "ante-room",
+    label: "Ante room",
+    spaceType: "corridor",
+    w: 1.8,
+    h: 1.5,
+    doors: 2,
+    windows: 0,
+  },
   {
     key: "living-room",
     label: "Living room",
