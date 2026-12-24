@@ -585,6 +585,55 @@ function adminReadFailed(what: string, error: { message?: string }): never {
   throw new Error(`Could not read ${what}: ${error.message ?? "unknown error"}`);
 }
 
+/** Exact overview totals, summed over every row on the server. */
+export interface CreditOverviewTotals {
+  walletCount: number;
+  totalIssued: number;
+  totalConsumed: number;
+  adsCompleted: number;
+  creditsFromAds: number;
+}
+
+/** PostgREST / Postgres codes for "this function does not exist here". */
+const MISSING_FUNCTION_CODES = new Set(["PGRST202", "42883"]);
+
+/**
+ * Admin: exact Credits & Ads overview totals from
+ * `admin_credit_overview_totals()`. Returns `null` only when that function is
+ * not deployed yet (the page then falls back to the latest rows and says
+ * so); any other failure throws, so a refused read never shows as zero.
+ */
+export async function adminGetCreditOverviewTotals(): Promise<CreditOverviewTotals | null> {
+  if (!isSupabaseConfigured) return null;
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.rpc("admin_credit_overview_totals");
+  if (error) {
+    const code = (error as { code?: string }).code;
+    if (code && MISSING_FUNCTION_CODES.has(code)) return null;
+    if (code === "42501")
+      throw new Error("Could not read credit totals: admin access required");
+    adminReadFailed("credit totals", error);
+  }
+  const row = (Array.isArray(data) ? data[0] : data) as
+    | Record<string, unknown>
+    | null
+    | undefined;
+  if (!row) adminReadFailed("credit totals", { message: "no totals returned" });
+  const num = (key: string): number => {
+    const n = Number(row[key]);
+    if (!Number.isFinite(n))
+      adminReadFailed("credit totals", { message: `${key} is not a number` });
+    return n;
+  };
+  return {
+    walletCount: num("wallet_count"),
+    totalIssued: num("total_issued"),
+    totalConsumed: num("total_consumed"),
+    adsCompleted: num("ads_completed"),
+    creditsFromAds: num("credits_from_ads"),
+  };
+}
+
 export async function adminGetAllWallets(limit = 50): Promise<CreditWallet[]> {
   if (!isSupabaseConfigured) return [];
   const supabase = await getSupabase();

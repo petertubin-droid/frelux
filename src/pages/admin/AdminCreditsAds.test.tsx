@@ -26,6 +26,7 @@ vi.mock("@/lib/credits", () => ({
   adminGetAllFeatureCosts: vi.fn().mockResolvedValue([{ id: "feat-1", feature_name: "Floor Plan AI", feature_key: "floor_plan", is_enabled: true, credit_cost: 5 }]),
   adminGetAllAdCreditEvents: vi.fn().mockResolvedValue([]),
   adminGetAllAiFeatureUsage: vi.fn().mockResolvedValue([]),
+  adminGetCreditOverviewTotals: vi.fn().mockResolvedValue(null),
   adminGetRewardedAdConfig: vi.fn().mockResolvedValue({ id: "cfg-1", credits_per_ad: 5, daily_earn_limit: 10, is_enabled: true }),
   adminAdjustCredits: vi.fn().mockResolvedValue({ error: null }),
   adminAdjustCreditsV2: vi.fn().mockResolvedValue({ error: null }),

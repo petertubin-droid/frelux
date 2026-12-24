@@ -39,6 +39,8 @@ import {
   adminGetAllAdCreditEvents,
   adminGetAllAiFeatureUsage,
   adminAdjustCreditsV2,
+  adminGetCreditOverviewTotals,
+  type CreditOverviewTotals,
   type CreditWallet,
   type CreditTransaction,
   type AiFeatureCost,
@@ -86,6 +88,9 @@ export default function AdminCreditsAds() {
   const [features, setFeatures] = useState<AiFeatureCost[]>([]);
   const [adConfig, setAdConfig] = useState<RewardedAdCreditConfig | null>(null);
   const [adEvents, setAdEvents] = useState<RewardedAdCreditEvent[]>([]);
+  // Exact totals from the server; null while that function is not deployed.
+  const [serverTotals, setServerTotals] =
+    useState<CreditOverviewTotals | null>(null);
   const [aiUsage, setAiUsage] = useState<
     Array<{
       id: string;
@@ -136,6 +141,7 @@ export default function AdminCreditsAds() {
         adminGetTokenPurchaseConfig(),
         adminGetTokenPurchases(LIST_LIMIT),
         adminGetTokenPrices(),
+        adminGetCreditOverviewTotals(),
       ]);
     } catch (err) {
       // A thrown read used to leave the spinner up forever, and a refused
@@ -147,8 +153,19 @@ export default function AdminCreditsAds() {
       setLoading(false);
       return;
     }
-    const [w, tx, feat, cfg, adEvt, usage, tokenCfg, purchases, tokenPrices] =
-      results;
+    const [
+      w,
+      tx,
+      feat,
+      cfg,
+      adEvt,
+      usage,
+      tokenCfg,
+      purchases,
+      tokenPrices,
+      totals,
+    ] = results;
+    setServerTotals(totals);
     setWallets(w);
     setTransactions(tx);
     setFeatures(feat);
@@ -186,15 +203,18 @@ export default function AdminCreditsAds() {
     load();
   }, [load]);
 
-  // Stats
-  const totalIssued = wallets.reduce((s, w) => s + (w.total_earned ?? 0), 0);
-  const totalConsumed = wallets.reduce((s, w) => s + (w.total_spent ?? 0), 0);
-  const totalAdsCompleted = adEvents.filter(
-    (e) => e.status === "completed",
-  ).length;
-  const totalCreditsFromAds = adEvents
-    .filter((e) => e.status === "completed")
-    .reduce((s, e) => s + e.credits_awarded, 0);
+  // Stats: exact server totals when available; otherwise the loaded rows.
+  const completedAds = adEvents.filter((e) => e.status === "completed");
+  const totalIssued =
+    serverTotals?.totalIssued ??
+    wallets.reduce((s, w) => s + (w.total_earned ?? 0), 0);
+  const totalConsumed =
+    serverTotals?.totalConsumed ??
+    wallets.reduce((s, w) => s + (w.total_spent ?? 0), 0);
+  const totalAdsCompleted = serverTotals?.adsCompleted ?? completedAds.length;
+  const totalCreditsFromAds =
+    serverTotals?.creditsFromAds ??
+    completedAds.reduce((s, e) => s + e.credits_awarded, 0);
 
   async function handleSaveFeature(id: string) {
     const f = features.find((x) => x.id === id);
@@ -460,7 +480,8 @@ export default function AdminCreditsAds() {
   }
 
   const partialStats =
-    wallets.length >= LIST_LIMIT || adEvents.length >= LIST_LIMIT;
+    !serverTotals &&
+    (wallets.length >= LIST_LIMIT || adEvents.length >= LIST_LIMIT);
 
   const tabs: [Tab, string][] = [
     ["overview", "Overview"],
@@ -515,6 +536,14 @@ export default function AdminCreditsAds() {
           value={totalCreditsFromAds}
         />
       </div>
+
+      {serverTotals && (
+        <p className="text-xs text-muted-foreground">
+          {`Totals across all ${serverTotals.walletCount.toLocaleString()} ${
+            serverTotals.walletCount === 1 ? "wallet" : "wallets"
+          } and every completed ad.`}
+        </p>
+      )}
 
       {partialStats && (
         <p className="text-xs text-amber-700 dark:text-amber-400">

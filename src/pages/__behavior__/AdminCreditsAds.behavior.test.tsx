@@ -27,6 +27,7 @@ const m = vi.hoisted(() => ({
   purchases: vi.fn(),
   prices: vi.fn(),
   savePrice: vi.fn(),
+  totals: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -43,6 +44,7 @@ vi.mock("@/lib/credits", async (importOriginal) => ({
   adminUpdateFeatureCost: m.updateFeature,
   adminUpdateAdConfig: m.updateAd,
   adminAdjustCreditsV2: m.adjust,
+  adminGetCreditOverviewTotals: m.totals,
 }));
 vi.mock("@/lib/token-purchase", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -97,6 +99,8 @@ beforeEach(() => {
   m.purchases.mockResolvedValue([]);
   m.prices.mockResolvedValue([]);
   m.savePrice.mockResolvedValue(true);
+  // Default: the totals function is not deployed, so the page sums rows.
+  m.totals.mockResolvedValue(null);
 });
 
 async function renderPage() {
@@ -160,6 +164,126 @@ describe("AdminCreditsAds — loading", () => {
     await renderPage();
     await screen.findByText("Total Issued");
     expect(screen.queryByText(/most recently updated wallets only/)).toBeNull();
+  });
+});
+
+function statValue(label: string): string {
+  const card = screen.getByText(label).closest("div")?.parentElement;
+  return card?.querySelector("p")?.textContent ?? "";
+}
+
+function fullPage<T>(make: (i: number) => T): T[] {
+  return Array.from({ length: 100 }, (_, i) => make(i));
+}
+
+describe("AdminCreditsAds — exact overview totals", () => {
+  // 100 loaded rows of each kind; the platform really has 2,431 wallets.
+  const loadedWallets = fullPage((i) => ({
+    id: `w${i}`,
+    user_id: `u${i}`,
+    balance: 1,
+    total_earned: 2,
+    total_spent: 1,
+  }));
+  const loadedAds = fullPage((i) => ({
+    id: `e${i}`,
+    user_id: `u${i}`,
+    ad_provider: "admob",
+    ad_event_id: `ad${i}`,
+    credits_awarded: 3,
+    status: "completed",
+    created_at: "2026-12-24T08:00:00Z",
+  }));
+  const TOTALS = {
+    walletCount: 2431,
+    totalIssued: 1_250_400,
+    totalConsumed: 987_650,
+    adsCompleted: 18_204,
+    creditsFromAds: 54_612,
+  };
+
+  it("shows the server totals for every wallet and ad, not the latest 100", async () => {
+    m.wallets.mockResolvedValue(loadedWallets);
+    m.adEvents.mockResolvedValue(loadedAds);
+    m.totals.mockResolvedValue(TOTALS);
+    await renderPage();
+    await screen.findByText("Total Issued");
+    // Summing the loaded rows would give 200 / 100 / 100 / 300.
+    expect(statValue("Total Issued")).toBe((1_250_400).toLocaleString());
+    expect(statValue("Total Consumed")).toBe((987_650).toLocaleString());
+    expect(statValue("Ads Completed")).toBe((18_204).toLocaleString());
+    expect(statValue("Credits from Ads")).toBe((54_612).toLocaleString());
+    expect(
+      screen.getByText(
+        `Totals across all ${(2431).toLocaleString()} wallets and every completed ad.`,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/most recently updated wallets only/)).toBeNull();
+    expect(screen.queryByText(/latest 100 ad events only/)).toBeNull();
+  });
+
+  it("server zeros are shown as zeros, not replaced by row sums", async () => {
+    m.wallets.mockResolvedValue([
+      { id: "w1", user_id: "u1", balance: 5, total_earned: 9, total_spent: 4 },
+    ]);
+    m.totals.mockResolvedValue({
+      walletCount: 1,
+      totalIssued: 0,
+      totalConsumed: 0,
+      adsCompleted: 0,
+      creditsFromAds: 0,
+    });
+    await renderPage();
+    await screen.findByText("Total Issued");
+    expect(statValue("Total Issued")).toBe("0");
+    expect(screen.getByText("Totals across all 1 wallet and every completed ad.")).toBeInTheDocument();
+  });
+
+  it("without the database function, sums the loaded rows and says they are partial", async () => {
+    m.wallets.mockResolvedValue(loadedWallets);
+    m.adEvents.mockResolvedValue(loadedAds);
+    await renderPage();
+    await screen.findByText("Total Issued");
+    expect(statValue("Total Issued")).toBe("200");
+    expect(statValue("Credits from Ads")).toBe("300");
+    expect(screen.getByText(/latest 100 ad events only/)).toBeInTheDocument();
+    expect(screen.queryByText(/Totals across all/)).toBeNull();
+  });
+
+  it("a failed totals read shows the error with Try again, never zero totals", async () => {
+    const user = userEvent.setup();
+    m.totals.mockRejectedValueOnce(
+      new Error("Could not read credit totals: admin access required"),
+    );
+    await renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not read credit totals: admin access required",
+    );
+    expect(screen.queryByText("Total Issued")).toBeNull();
+    m.totals.mockResolvedValueOnce(TOTALS);
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Total Issued");
+    expect(statValue("Total Issued")).toBe((1_250_400).toLocaleString());
+  });
+
+  it("totals are read again after a manual credit adjustment", async () => {
+    const user = userEvent.setup();
+    m.totals.mockResolvedValue(TOTALS);
+    await renderPage();
+    await screen.findByText("Total Issued");
+    const before = m.totals.mock.calls.length;
+    m.totals.mockResolvedValue({ ...TOTALS, totalIssued: 1_250_450 });
+    await openTab(user, "User Balances");
+    await retype(user, screen.getByLabelText("User ID (UUID)"), USER);
+    await retype(user, screen.getByLabelText("Amount (+/-)"), "50");
+    await retype(user, screen.getByLabelText("Reason (required)"), "Goodwill");
+    await user.click(screen.getByRole("button", { name: /Adjust Credits/i }));
+    await screen.findByText("Credits adjusted. New balance: 40");
+    await waitFor(() => expect(m.totals.mock.calls.length).toBeGreaterThan(before));
+    await openTab(user, "Overview");
+    await waitFor(() =>
+      expect(statValue("Total Issued")).toBe((1_250_450).toLocaleString()),
+    );
   });
 });
 
