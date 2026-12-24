@@ -146,7 +146,7 @@ describe("SiteTab — M4 licensed imagery", () => {
     });
     render(<SiteTab projectId="p1" />);
     expect(
-      await screen.findByText(/Site flyover 2026-09-30/),
+      (await screen.findAllByText(/Site flyover 2026-09-30/))[0],
     ).toBeInTheDocument();
     expect(
       screen.getByText(/Captured 2026-09-30/),
@@ -268,7 +268,8 @@ describe("SiteTab — M4 licensed imagery", () => {
         expect.objectContaining({ provider_id: "custom" }),
       );
     });
-    expect(await screen.findByText(/Flyover A/)).toBeInTheDocument();
+    // The set is listed and (being complete) also offered as a basemap.
+    expect((await screen.findAllByText(/Flyover A/)).length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByText(/registered with its license record/i),
     ).toBeInTheDocument();

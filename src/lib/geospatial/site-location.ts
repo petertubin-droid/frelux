@@ -126,7 +126,7 @@ export async function saveSiteLocation(
   return { ok: true };
 }
 
-/** Reads the site location row for a project (null when absent). */
+/** Reads the site location row for a project (null when absent; throws when the read fails). */
 export async function getSiteLocation(
   projectId: string,
 ): Promise<PreparedSiteLocation & { project_id: string } | null> {
@@ -135,7 +135,13 @@ export async function getSiteLocation(
     .select("*")
     .eq("project_id", projectId)
     .maybeSingle();
-  if (error || !data) {
+  // A failed read is not "no site on file": throwing lets the page say
+  // so instead of offering an empty form that would overwrite the stored
+  // location on save (the save is an upsert).
+  if (error) {
+    throw new Error(`Site location could not be loaded: ${error.message}`);
+  }
+  if (!data) {
     return null;
   }
   return {

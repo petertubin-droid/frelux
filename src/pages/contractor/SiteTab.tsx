@@ -18,7 +18,7 @@
  * carries its source/date/coverage disclosure.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MapPin, Satellite, Trash2, ShieldCheck, Plus } from "lucide-react";
 import SiteMap from "@/components/contractor/SiteMap";
 import {
@@ -27,6 +27,7 @@ import {
   type SiteLocationInput,
 } from "@/lib/geospatial/site-location";
 import {
+  CUSTOM_PROVIDER_ID,
   IMAGERY_PROVIDERS,
   checkImageryLicense,
   deleteImageryRecord,
@@ -39,6 +40,16 @@ import type { LatLon } from "@/lib/geospatial/geodesy";
 import { useLanguage } from "@/lib/i18n";
 import { formatNumber } from "@/lib/utils";
 import { useAreaUnit, useMarketAreaUnit } from "@/lib/use-length-unit";
+
+/** Strict decimal-degree parse: blank or non-numeric text is refused (never read as 0). */
+function parseDegrees(text: string): number | null {
+  const v = text.trim();
+  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(v)) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+const CUSTOM_BASEMAP_PREFIX = "record:";
 
 function parseBoundary(text: string): { a: number; b: number }[] | null {
   const lines = text
@@ -53,9 +64,9 @@ function parseBoundary(text: string): { a: number; b: number }[] | null {
         `Each boundary line must be "lat, lon" (received: "${l}").`,
       );
     }
-    const a = Number(parts[0]);
-    const b = Number(parts[1]);
-    if (!Number.isFinite(a) || !Number.isFinite(b)) {
+    const a = parseDegrees(parts[0]);
+    const b = parseDegrees(parts[1]);
+    if (a === null || b === null) {
       throw new Error(`Boundary line "${l}" is not numeric.`);
     }
     return { a, b };
@@ -79,6 +90,8 @@ export function SiteTab({ projectId }: { projectId: string }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [siteReload, setSiteReload] = useState(0);
 
   // ── M4: licensed imagery state ──
   const [imagery, setImagery] = useState<ImageryRecord[]>([]);
@@ -94,9 +107,35 @@ export function SiteTab({ projectId }: { projectId: string }) {
   const [droneSaving, setDroneSaving] = useState(false);
   const [imageryError, setImageryError] = useState<string | null>(null);
   const [imageryNote, setImageryNote] = useState<string | null>(null);
+  const [imageryLoadError, setImageryLoadError] = useState<string | null>(
+    null,
+  );
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  // Answers for a project the user has already left are ignored.
+  const projectRef = useRef(projectId);
+  projectRef.current = projectId;
+
+  // Each project starts from a clean form: nothing typed for, or saved
+  // to, another project carries over.
+  useEffect(() => {
+    setSite(null);
+    setLat("");
+    setLon("");
+    setBoundary("");
+    setError(null);
+    setSaved(false);
+    setLoadError(null);
+    setImagery([]);
+    setBasemap("osm-standard");
+    setImageryError(null);
+    setImageryNote(null);
+    setImageryLoadError(null);
+  }, [projectId]);
 
   useEffect(() => {
     let alive = true;
+    setLoading(true);
+    setLoadError(null);
     getSiteLocation(projectId)
       .then((s) => {
         if (!alive) return;
@@ -104,30 +143,62 @@ export function SiteTab({ projectId }: { projectId: string }) {
         if (s) {
           setLat(String(s.lat));
           setLon(String(s.lon));
-          if (s.polygon && s.polygon.length > 0) {
-            setBoundary(s.polygon.map((v) => `${v.lat}, ${v.lon}`).join("\n"));
-          }
+          setBoundary(
+            s.polygon && s.polygon.length > 0
+              ? s.polygon.map((v) => `${v.lat}, ${v.lon}`).join("\n")
+              : "",
+          );
         }
       })
-      .finally(() => alive && setLoading(false));
-    fetchImageryRecords(projectId)
-      .then((r) => {
-        if (alive && r.ok) setImagery(r.records);
+      .catch((e) => {
+        if (!alive) return;
+        setLoadError(
+          e instanceof Error
+            ? e.message
+            : "The site location could not be loaded.",
+        );
       })
-      .catch(() => {
-        /* imagery is optional; the panel shows its own error state */
-      });
+      .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
+  }, [projectId, siteReload]);
+
+  const loadImagery = useCallback(async () => {
+    const forProject = projectId;
+    try {
+      const r = await fetchImageryRecords(forProject);
+      if (projectRef.current !== forProject) return;
+      if (r.ok) {
+        setImagery(r.records);
+        setImageryLoadError(null);
+      } else {
+        setImageryLoadError(r.error);
+      }
+    } catch (e) {
+      if (projectRef.current !== forProject) return;
+      setImageryLoadError(
+        e instanceof Error ? e.message : "Imagery records could not be loaded.",
+      );
+    }
   }, [projectId]);
+
+  useEffect(() => {
+    void loadImagery();
+  }, [loadImagery]);
 
   const onSave = async () => {
     setError(null);
     setSaved(false);
-    const a = Number(lat);
-    const b = Number(lon);
-    if (!Number.isFinite(a) || !Number.isFinite(b)) {
+    if (loadError) {
+      setError(
+        "The stored site location could not be loaded, so saving now could overwrite it. Try loading it again first.",
+      );
+      return;
+    }
+    const a = parseDegrees(lat);
+    const b = parseDegrees(lon);
+    if (a === null || b === null) {
       setError("Latitude and longitude must be decimal degrees (WGS-84).");
       return;
     }
@@ -148,16 +219,26 @@ export function SiteTab({ projectId }: { projectId: string }) {
       ...(polygon ? { polygon } : {}),
     };
     setSaving(true);
+    const forProject = projectId;
     try {
       const result = await saveSiteLocation(input);
+      if (projectRef.current !== forProject) return;
       if (!result.ok) {
         setError(result.error ?? "The site location could not be saved.");
         return;
       }
-      const fresh = await getSiteLocation(projectId);
-      setSite(fresh);
       setSaved(true);
+      try {
+        const fresh = await getSiteLocation(forProject);
+        if (projectRef.current !== forProject) return;
+        setSite(fresh);
+      } catch {
+        setError(
+          "Saved, but the map could not be refreshed. Reload the tab to see it.",
+        );
+      }
     } catch (e) {
+      if (projectRef.current !== forProject) return;
       setError(
         e instanceof Error
           ? e.message
@@ -169,19 +250,16 @@ export function SiteTab({ projectId }: { projectId: string }) {
   };
 
   // ── M4: imagery actions ──
-  const refreshImagery = async () => {
-    const r = await fetchImageryRecords(projectId);
-    if (r.ok) setImagery(r.records);
-  };
-
   const registerDrone = async () => {
+    if (droneSaving) return;
     setImageryError(null);
     setImageryNote(null);
     setDroneSaving(true);
+    const forProject = projectId;
     try {
       const result = await saveImageryRecord({
-        project_id: projectId,
-        provider_id: "custom",
+        project_id: forProject,
+        provider_id: CUSTOM_PROVIDER_ID,
         name: droneForm.name,
         license_name: droneForm.license_name,
         license_url: droneForm.license_url || null,
@@ -189,6 +267,7 @@ export function SiteTab({ projectId }: { projectId: string }) {
         coverage_note: droneForm.coverage_note || null,
         tile_url_template: droneForm.tile_url_template || null,
       });
+      if (projectRef.current !== forProject) return;
       if (!result.ok) {
         setImageryError(result.error);
         return;
@@ -201,35 +280,96 @@ export function SiteTab({ projectId }: { projectId: string }) {
         coverage_note: "",
         tile_url_template: "",
       });
-      await refreshImagery();
+      setImagery((list) =>
+        list.some((r) => r.id === result.record.id)
+          ? list
+          : [result.record, ...list],
+      );
+      await loadImagery();
       setImageryNote("Drone imagery registered with its license record.");
+    } catch (e) {
+      setImageryError(
+        e instanceof Error ? e.message : "The imagery record could not be saved.",
+      );
     } finally {
       setDroneSaving(false);
     }
   };
 
-  const removeRecord = async (id: string) => {
+  const removeRecord = async (record: ImageryRecord) => {
+    if (removingId) return;
+    if (
+      typeof window !== "undefined" &&
+      typeof window.confirm === "function" &&
+      !window.confirm(
+        `Remove the imagery record "${record.name}"? Its license record is deleted and the imagery stops rendering on this project.`,
+      )
+    ) {
+      return;
+    }
     setImageryError(null);
-    const r = await deleteImageryRecord(id);
-    if (!r.ok) setImageryError(r.error);
-    else await refreshImagery();
+    setImageryNote(null);
+    setRemovingId(record.id);
+    try {
+      const r = await deleteImageryRecord(record.id);
+      if (!r.ok) {
+        setImageryError(r.error);
+        return;
+      }
+      setImagery((list) => list.filter((x) => x.id !== record.id));
+      if (basemap === `${CUSTOM_BASEMAP_PREFIX}${record.id}`) {
+        setBasemap("osm-standard");
+      }
+      await loadImagery();
+    } catch (e) {
+      setImageryError(
+        e instanceof Error ? e.message : "The imagery record could not be removed.",
+      );
+    } finally {
+      setRemovingId(null);
+    }
   };
 
   const polygonForMap: LatLon[] | null =
     site?.polygon && site.polygon.length >= 3 ? site.polygon : null;
 
-  const selectedRecord =
-    basemap === "osm-standard"
-      ? null
-      : (imagery.find((r) => r.provider_id === basemap) ?? null);
+  // Drone/hosted sets with a complete, unexpired license record can be
+  // chosen as the basemap; incomplete ones stay listed with their reason.
+  const customBasemaps = imagery.filter(
+    (r) =>
+      r.provider_id === CUSTOM_PROVIDER_ID &&
+      checkImageryLicense(CUSTOM_PROVIDER_ID, r).usable,
+  );
+  const selectedCustom = basemap.startsWith(CUSTOM_BASEMAP_PREFIX)
+    ? (customBasemaps.find(
+        (r) => `${CUSTOM_BASEMAP_PREFIX}${r.id}` === basemap,
+      ) ?? null)
+    : null;
 
-  const satelliteRecord = imagery.find(
+  // Any usable satellite record unlocks the basemap (an expired one
+  // listed first must not hide a renewed one).
+  const satelliteRecords = imagery.filter(
     (r) => r.provider_id === "esri-world-imagery",
   );
+  const satelliteRecord =
+    satelliteRecords.find(
+      (r) => checkImageryLicense("esri-world-imagery", r).usable,
+    ) ?? satelliteRecords[0];
   const satelliteCheck = checkImageryLicense(
     "esri-world-imagery",
     satelliteRecord ?? null,
   );
+
+  const mapProviderId = selectedCustom
+    ? CUSTOM_PROVIDER_ID
+    : basemap === "esri-world-imagery" && satelliteCheck.usable
+      ? "esri-world-imagery"
+      : "osm-standard";
+  const mapRecord = selectedCustom
+    ? selectedCustom
+    : mapProviderId === "esri-world-imagery"
+      ? (satelliteRecord ?? null)
+      : null;
 
   return (
     <div className="space-y-4">
@@ -269,6 +409,35 @@ export function SiteTab({ projectId }: { projectId: string }) {
           )}
         </div>
 
+        {loading && (
+          <p role="status" className="mt-3 text-xs text-muted-foreground">
+            Loading the stored site location…
+          </p>
+        )}
+        {loadError && (
+          <div
+            role="alert"
+            className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+          >
+            <span>
+              {loadError} Saving is paused so the stored location is not
+              overwritten.
+            </span>
+            <button
+              type="button"
+              onClick={() => setSiteReload((n) => n + 1)}
+              className="rounded-md border border-border bg-background px-3 py-1 text-xs font-medium text-foreground hover:bg-muted"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+        {!loading && !loadError && !site && (
+          <p className="mt-3 text-xs text-muted-foreground">
+            No site location saved for this project yet.
+          </p>
+        )}
+
         {site && (
           <div className="mt-3">
             {/* ── Basemap switcher (M4) ── */}
@@ -276,11 +445,16 @@ export function SiteTab({ projectId }: { projectId: string }) {
               <span className="text-xs font-medium text-muted-foreground">
                 Basemap:
               </span>
-              <div className="flex overflow-hidden rounded-lg border border-border">
+              <div
+                role="group"
+                aria-label="Basemap"
+                className="flex flex-wrap overflow-hidden rounded-lg border border-border"
+              >
                 {IMAGERY_PROVIDERS.map((p) => (
                   <button
                     key={p.id}
                     type="button"
+                    aria-pressed={basemap === p.id}
                     onClick={() => setBasemap(p.id)}
                     className={`px-3 py-1.5 text-xs font-medium transition-colors ${
                       basemap === p.id
@@ -291,12 +465,32 @@ export function SiteTab({ projectId }: { projectId: string }) {
                     {p.name}
                   </button>
                 ))}
+                {customBasemaps.map((r) => {
+                  const id = `${CUSTOM_BASEMAP_PREFIX}${r.id}`;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={basemap === id}
+                      onClick={() => setBasemap(id)}
+                      className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+                        basemap === id
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-card text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {r.name}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {/* Satellite license gate notice */}
             {basemap === "esri-world-imagery" && !satelliteCheck.usable && (
-              <div className="mb-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-snug text-amber-700 dark:text-amber-400">
+              <div
+                role="status"
+                className="mb-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-snug text-amber-700 dark:text-amber-400">
                 {satelliteCheck.reason} Until then the satellite basemap stays
                 on the street map below.
               </div>
@@ -306,16 +500,8 @@ export function SiteTab({ projectId }: { projectId: string }) {
               lat={site.lat}
               lon={site.lon}
               polygon={polygonForMap}
-              providerId={
-                basemap === "esri-world-imagery" && !satelliteCheck.usable
-                  ? "osm-standard"
-                  : basemap
-              }
-              imageryRecord={
-                basemap === "esri-world-imagery" && satelliteCheck.usable
-                  ? satelliteRecord
-                  : selectedRecord
-              }
+              providerId={mapProviderId}
+              imageryRecord={mapRecord}
             />
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <p className="text-xs text-muted-foreground">
@@ -340,7 +526,10 @@ export function SiteTab({ projectId }: { projectId: string }) {
             {t("Latitude (decimal degrees)")}
             <input
               value={lat}
-              onChange={(e) => setLat(e.target.value)}
+              onChange={(e) => {
+                setLat(e.target.value);
+                setSaved(false);
+              }}
               placeholder="e.g. 6.5244"
               inputMode="decimal"
               className="rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal"
@@ -350,7 +539,10 @@ export function SiteTab({ projectId }: { projectId: string }) {
             {t("Longitude (decimal degrees)")}
             <input
               value={lon}
-              onChange={(e) => setLon(e.target.value)}
+              onChange={(e) => {
+                setLon(e.target.value);
+                setSaved(false);
+              }}
               placeholder="e.g. 3.3792"
               inputMode="decimal"
               className="rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal"
@@ -361,7 +553,10 @@ export function SiteTab({ projectId }: { projectId: string }) {
           Optional site boundary (one "lat, lon" per line, at least 3 lines)
           <textarea
             value={boundary}
-            onChange={(e) => setBoundary(e.target.value)}
+            onChange={(e) => {
+              setBoundary(e.target.value);
+              setSaved(false);
+            }}
             rows={3}
             placeholder={"6.5244, 3.3792\n6.5260, 3.3792\n6.5260, 3.3810"}
             className="rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal"
@@ -371,18 +566,25 @@ export function SiteTab({ projectId }: { projectId: string }) {
           <button
             type="button"
             onClick={onSave}
-            disabled={saving || loading}
+            disabled={saving || loading || Boolean(loadError)}
             className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save site location"}
           </button>
           {saved && (
-            <span className="text-xs text-emerald-600 dark:text-emerald-400">
+            <span
+              role="status"
+              className="text-xs text-emerald-600 dark:text-emerald-400"
+            >
               {t("Saved.")}
             </span>
           )}
         </div>
-        {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
+        {error && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
       </div>
 
       {/* ── M4: imagery license records ── */}
@@ -399,7 +601,26 @@ export function SiteTab({ projectId }: { projectId: string }) {
           )}
         </div>
 
-        {imagery.length === 0 ? (
+        {imageryLoadError && (
+          <div
+            role="alert"
+            className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+          >
+            <span>
+              Imagery records could not be loaded ({imageryLoadError}). The
+              satellite basemap stays locked until they load.
+            </span>
+            <button
+              type="button"
+              onClick={() => void loadImagery()}
+              className="rounded-md border border-border bg-background px-3 py-1 text-xs font-medium text-foreground hover:bg-muted"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {imageryLoadError ? null : imagery.length === 0 ? (
           <p className="mt-2 text-xs text-muted-foreground">
             No imagery registered for this project yet. The street basemap needs
             no record; the satellite basemap and drone imagery register their
@@ -433,8 +654,9 @@ export function SiteTab({ projectId }: { projectId: string }) {
                   <button
                     type="button"
                     aria-label={`Remove imagery record ${r.name}`}
-                    onClick={() => removeRecord(r.id)}
-                    className="rounded-md border border-border p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => void removeRecord(r)}
+                    disabled={removingId !== null}
+                    className="rounded-md border border-border p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                   >
                     <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                   </button>
@@ -533,15 +755,19 @@ export function SiteTab({ projectId }: { projectId: string }) {
               {droneSaving ? "Registering…" : "Register imagery record"}
             </button>
             {imageryNote && (
-              <span className="text-xs text-emerald-600 dark:text-emerald-400">
+              <span
+                role="status"
+                className="text-xs text-emerald-600 dark:text-emerald-400">
                 {imageryNote}
               </span>
             )}
           </div>
-          {imageryError && (
-            <p className="mt-2 text-sm text-destructive">{imageryError}</p>
-          )}
         </details>
+        {imageryError && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {imageryError}
+          </p>
+        )}
       </div>
     </div>
   );
