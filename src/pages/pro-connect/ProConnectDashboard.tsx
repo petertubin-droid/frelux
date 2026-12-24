@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   MessageSquare,
@@ -13,6 +13,7 @@ import {
   ShoppingBag,
   Clock,
   ArrowRight,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import {
@@ -27,6 +28,8 @@ import {
   getUnreadCount,
   getMyVerificationRequests,
   createVerificationRequest,
+  respondToReview,
+  checkProLevelEligibility,
 } from "@/lib/pro-connect";
 import type {
   DbProProfile,
@@ -35,6 +38,7 @@ import type {
   DbProPortfolioItem,
   DbProReview,
   DbProConversation,
+  DbProVerificationRequest,
 } from "@/types/pro-connect";
 import { supabase } from "@/lib/supabase";
 import { fetchMyBids, fetchMyOrders } from "@/lib/marketplace";
@@ -44,8 +48,6 @@ import type {
   DbMarketplaceOrder,
 } from "@/types/marketplace";
 import { classNames } from "@/lib/utils";
-import { checkProLevelEligibility } from "@/lib/pro-connect";
-import type { DbProVerificationRequest } from "@/types/pro-connect";
 import { Button } from "@/components/ui/shadcn/button";
 import { ProCredentialManager } from "@/components/pro-connect/ProCredentialManager";
 import { formatByCode } from "@/lib/international/currency-format";
@@ -53,97 +55,214 @@ import { useLanguage } from "@/lib/i18n";
 import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
 import { proConnectCountryName } from "@/pages/pro-connect/coverage";
-
 import WorkerSafetyNotice from "@/components/pro-connect/WorkerSafetyNotice";
+
+type Translate = (s: string) => string;
+
+/** Fills `{name}` slots in an already-translated phrase. */
+function fill(text: string, values: Record<string, string | number>): string {
+  return text.replace(/\{(\w+)\}/g, (m, k: string) =>
+    k in values ? String(values[k]) : m,
+  );
+}
+
+/** Dates in the visitor's language; English keeps day-month-year. */
+function dateLocale(language: string): string {
+  return language === "en" ? "en-GB" : language;
+}
+
+type Section =
+  | "services"
+  | "portfolio"
+  | "reviews"
+  | "conversations"
+  | "verification"
+  | "marketplace";
+
+const SECTION_LABELS: Record<Section, string> = {
+  services: "Services and service areas",
+  portfolio: "Portfolio",
+  reviews: "Reviews",
+  conversations: "Conversations",
+  verification: "Verification",
+  marketplace: "Marketplace",
+};
+
+const PROFILE_STATUS_LABELS: Record<string, string> = {
+  unverified: "Unverified",
+  pending: "Pending review",
+  verified: "Verified",
+  rejected: "Rejected",
+  more_info: "More information needed",
+  suspended: "Suspended",
+};
+
+const AVAILABILITY_LABELS: Record<string, string> = {
+  available: "Available",
+  busy: "Busy",
+  unavailable: "Unavailable",
+};
+
+const BID_STATUS_LABELS: Record<string, string> = {
+  pending: "Pending",
+  accepted: "Accepted",
+  rejected: "Rejected",
+  withdrawn: "Withdrawn",
+};
+
+const ORDER_STATUS_LABELS: Record<string, string> = {
+  pending_start: "Pending start",
+  in_progress: "In progress",
+  client_review: "Client review",
+  disputed: "Disputed",
+};
+
+const MAX_YEARS = 80;
+type Bid = DbMarketplaceBid & { listing: DbMarketplaceListing };
+
+function SectionError({ t }: { t: Translate }) {
+  return (
+    <p
+      role="alert"
+      className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400"
+    >
+      {t("This section could not load. Try again above.")}
+    </p>
+  );
+}
+
 export default function ProConnectDashboard() {
-  const { t } = useLanguage();
-  const { user } = useAuth();
+  const { t, language } = useLanguage();
+  const { user, loading: authLoading } = useAuth();
+  const userId = user?.id ?? null;
+  const locale = dateLocale(language);
+  const formatDate = (iso: string, opts?: Intl.DateTimeFormatOptions) =>
+    new Date(iso).toLocaleDateString(locale, opts);
+
+  const [status, setStatus] = useState<"loading" | "error" | "ready">(
+    "loading",
+  );
   const [profile, setProfile] = useState<DbProProfile | null>(null);
+  const [failed, setFailed] = useState<Set<Section>>(new Set());
   const [services, setServices] = useState<DbProService[]>([]);
   const [locations, setLocations] = useState<DbProLocation[]>([]);
   const [portfolio, setPortfolio] = useState<DbProPortfolioItem[]>([]);
   const [reviews, setReviews] = useState<DbProReview[]>([]);
   const [conversations, setConversations] = useState<DbProConversation[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [showPortfolioForm, setShowPortfolioForm] = useState(false);
   const [verificationRequests, setVerificationRequests] = useState<
     DbProVerificationRequest[]
   >([]);
   const [proLevelEligible, setProLevelEligible] = useState(false);
-  const [showVerificationForm, setShowVerificationForm] = useState(false);
-  // Verification form state
-  const [verifType, setVerifType] = useState<"contact" | "identity">("contact");
-  const [verifName, setVerifName] = useState("");
-  const [verifBusiness, setVerifBusiness] = useState("");
-  const [verifYears, setVerifYears] = useState("");
-  const [verifIdType, setVerifIdType] = useState("national_id");
-  const [verifIdNumber, setVerifIdNumber] = useState("");
-  const [verifSubmitting, setVerifSubmitting] = useState(false);
-  const [verifError, setVerifError] = useState("");
-  const [verifSuccess, setVerifSuccess] = useState(false);
-  const [myBids, setMyBids] = useState<
-    (DbMarketplaceBid & { listing: DbMarketplaceListing })[]
-  >([]);
+  const [myBids, setMyBids] = useState<Bid[]>([]);
   const [myOrders, setMyOrders] = useState<DbMarketplaceOrder[]>([]);
+  const [showPortfolioForm, setShowPortfolioForm] = useState(false);
+  const [portfolioError, setPortfolioError] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [showVerificationForm, setShowVerificationForm] = useState(false);
+  const [verifSuccess, setVerifSuccess] = useState(false);
+
+  // Every load gets a number; an answer for an older load (another account,
+  // an earlier Try again) is dropped instead of filling the page.
+  const generation = useRef(0);
+  useEffect(
+    () => () => {
+      generation.current += 1;
+    },
+    [],
+  );
+
+  const load = useCallback(async () => {
+    if (!userId) return;
+    const gen = ++generation.current;
+    const current = () => gen === generation.current;
+    setStatus("loading");
+    setFailed(new Set());
+    let p: DbProProfile | null;
+    try {
+      p = await getMyProProfile(userId, { throwOnError: true });
+    } catch {
+      if (current()) setStatus("error");
+      return;
+    }
+    if (!current()) return;
+    setProfile(p);
+    if (!p) {
+      setStatus("ready");
+      return;
+    }
+    const strict = { throwOnError: true };
+    const [svc, loc, port, rev, convos, unread, verif, eligible, bids, orders] =
+      await Promise.allSettled([
+        getProProfileServices(p.id, strict),
+        getProProfileLocations(p.id, strict),
+        getProPortfolio(p.id, strict),
+        getProReviews(p.id, strict),
+        getMyConversations(),
+        getUnreadCount(),
+        getMyVerificationRequests(p.id, strict),
+        checkProLevelEligibility(p.id),
+        fetchMyBids(p.id),
+        fetchMyOrders(userId, "pro"),
+      ]);
+    if (!current()) return;
+    const bad = new Set<Section>();
+    if (svc.status === "fulfilled")
+      setServices(
+        svc.value.map((s) => s.service).filter(Boolean) as DbProService[],
+      );
+    else bad.add("services");
+    if (loc.status === "fulfilled")
+      setLocations(
+        loc.value.map((l) => l.location).filter(Boolean) as DbProLocation[],
+      );
+    else bad.add("services");
+    if (port.status === "fulfilled") setPortfolio(port.value);
+    else bad.add("portfolio");
+    if (rev.status === "fulfilled") setReviews(rev.value);
+    else bad.add("reviews");
+    if (convos.status === "fulfilled") setConversations(convos.value);
+    else bad.add("conversations");
+    setUnreadCount(unread.status === "fulfilled" ? unread.value : 0);
+    if (verif.status === "fulfilled") setVerificationRequests(verif.value);
+    else bad.add("verification");
+    setProLevelEligible(eligible.status === "fulfilled" && eligible.value);
+    if (bids.status === "fulfilled") setMyBids(bids.value);
+    else bad.add("marketplace");
+    if (orders.status === "fulfilled") setMyOrders(orders.value);
+    else bad.add("marketplace");
+    setFailed(bad);
+    setStatus("ready");
+  }, [userId]);
 
   useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      try {
-        const p = await getMyProProfile(user.id);
-        if (cancelled) return;
-        if (!p) return;
-        setProfile(p);
-        const [svc, loc, port, rev, convos, unread] = await Promise.all([
-          getProProfileServices(p.id).catch(() => []),
-          getProProfileLocations(p.id).catch(() => []),
-          getProPortfolio(p.id).catch(() => []),
-          getProReviews(p.id).catch(() => []),
-          getMyConversations().catch(() => []),
-          getUnreadCount().catch(() => 0),
-        ]);
-        if (cancelled) return;
-        setServices(svc.map((s) => s.service).filter(Boolean) as DbProService[]);
-        setLocations(
-          loc.map((l) => l.location).filter(Boolean) as DbProLocation[],
-        );
-        setPortfolio(port);
-        setReviews(rev);
-        setConversations(convos);
-        setUnreadCount(unread);
-        const [verifReqs, eligible] = await Promise.all([
-          getMyVerificationRequests(p.id).catch(() => []),
-          checkProLevelEligibility(p.id).catch(() => false),
-        ]);
-        if (cancelled) return;
-        setVerificationRequests(verifReqs);
-        setProLevelEligible(eligible);
+    // A different account must never see the previous one's dashboard.
+    setProfile(null);
+    setShowPortfolioForm(false);
+    setShowVerificationForm(false);
+    setVerifSuccess(false);
+    setPortfolioError("");
+    void load();
+  }, [load]);
 
-        // Fetch marketplace data
-        try {
-          const [bids, orders] = await Promise.all([
-            fetchMyBids(p.id).catch(() => []),
-            fetchMyOrders(user.id, "pro").catch(() => []),
-          ]);
-          if (cancelled) return;
-          setMyBids(bids);
-          setMyOrders(orders);
-        } catch {
-          /* marketplace not yet set up */
-        }
-      } catch {
-        if (!cancelled) setProfile(null);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
+  async function refreshPortfolio(profileId: string) {
+    const gen = generation.current;
+    try {
+      const port = await getProPortfolio(profileId, { throwOnError: true });
+      if (gen === generation.current) setPortfolio(port);
+    } catch {
+      /* the list on screen stays; the change itself already succeeded */
+    }
+  }
+
+  if (authLoading) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-8" role="status">
+        <span className="sr-only">{t("Loading your dashboard…")}</span>
+        <div className="h-32 animate-pulse rounded-xl bg-muted dark:bg-card" />
+      </div>
+    );
+  }
 
   if (!user) {
     return (
@@ -152,7 +271,7 @@ export default function ProConnectDashboard() {
           {t("Sign in to access your dashboard")}
         </h1>
         <Link
-          to="/login/?redirect=/pro-connect/dashboard"
+          to={`/login/?redirect=${encodeURIComponent("/pro-connect/dashboard")}`}
           className="mt-4 inline-block text-brand-purple dark:text-brand-purple-lighter"
         >
           {t("Sign in")}
@@ -161,10 +280,29 @@ export default function ProConnectDashboard() {
     );
   }
 
-  if (loading) {
+  if (status === "loading") {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-8">
+      <div className="mx-auto max-w-4xl px-4 py-8" role="status">
+        <span className="sr-only">{t("Loading your dashboard…")}</span>
         <div className="h-32 animate-pulse rounded-xl bg-muted dark:bg-card" />
+      </div>
+    );
+  }
+
+  if (status === "error") {
+    // A failed read is not "you have no profile": sending a professional to
+    // create a second profile during an outage would split their reviews.
+    return (
+      <div role="alert" className="mx-auto max-w-2xl px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold text-foreground dark:text-primary-foreground">
+          {t("We could not load your dashboard.")}
+        </h1>
+        <p className="mt-2 text-muted-foreground">
+          {t("Check your connection and try again.")}
+        </p>
+        <Button className="mt-6" onClick={() => void load()}>
+          {t("Try again")}
+        </Button>
       </div>
     );
   }
@@ -188,12 +326,76 @@ export default function ProConnectDashboard() {
     );
   }
 
+  const currentProfile = profile;
+  const latestRequest = verificationRequests[0];
+  const awaitingReview =
+    latestRequest?.status === "pending" ||
+    currentProfile.verification_status === "pending";
+  const canRequestVerification =
+    !awaitingReview &&
+    !failed.has("verification") &&
+    (currentProfile.verification_status === "unverified" ||
+      currentProfile.verification_status === "rejected" ||
+      currentProfile.verification_status === "more_info");
+  const activeOrders = myOrders.filter(
+    (o) => o.status !== "completed" && o.status !== "cancelled",
+  );
+  const years = currentProfile.years_experience ?? 0;
+  const statusLabel = t(
+    PROFILE_STATUS_LABELS[currentProfile.verification_status] ??
+      currentProfile.verification_status,
+  );
+
+  async function handleDelete(item: DbProPortfolioItem) {
+    if (
+      !window.confirm(
+        fill(t("Delete “{title}” from your portfolio?"), { title: item.title }),
+      )
+    )
+      return;
+    setDeletingId(item.id);
+    setPortfolioError("");
+    const ok = await deletePortfolioItem(item.id);
+    setDeletingId(null);
+    if (!ok) {
+      setPortfolioError(
+        fill(t("We could not delete “{title}”. Try again."), {
+          title: item.title,
+        }),
+      );
+      return;
+    }
+    setPortfolio((items) => items.filter((i) => i.id !== item.id));
+    void refreshPortfolio(currentProfile.id);
+  }
+
+  async function refreshAfterVerification() {
+    const gen = generation.current;
+    try {
+      const [reqs, p] = await Promise.all([
+        getMyVerificationRequests(currentProfile.id, { throwOnError: true }),
+        getMyProProfile(user!.id, { throwOnError: true }),
+      ]);
+      if (gen !== generation.current) return;
+      setVerificationRequests(reqs);
+      if (p) setProfile(p);
+    } catch {
+      /* the request went in; the badges catch up on the next visit */
+    }
+  }
+
+  const failedLabels = [...failed].map((s) => t(SECTION_LABELS[s]));
+  const reviewsLabel =
+    currentProfile.rating_count === 1
+      ? t("{count} review")
+      : t("{count} reviews");
+
   return (
     <>
       <PageHeader
         variant="data"
         breadcrumbs={[
-          { label: "Home", path: "/" },
+          { label: t("Home"), path: "/" },
           { label: t("Pro Connect"), path: "/pro-connect" },
           { label: t("Professional Dashboard") },
         ]}
@@ -202,7 +404,7 @@ export default function ProConnectDashboard() {
         subtitle={t("Manage your profile, portfolio, and conversations")}
         actions={
           <Link
-            to={`/pro-connect/${profile.slug}/`}
+            to={`/pro-connect/${currentProfile.slug}/`}
             className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-card-foreground dark:border-white/10 dark:text-muted-foreground/60"
           >
             <Eye aria-hidden="true" className="h-4 w-4" />
@@ -212,13 +414,29 @@ export default function ProConnectDashboard() {
       />
 
       <Container className="max-w-4xl pb-12 pt-6">
+        {failed.size > 0 && (
+          <div
+            role="alert"
+            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300"
+          >
+            <p>
+              {fill(t("Some sections could not load: {sections}."), {
+                sections: failedLabels.join(", "),
+              })}
+            </p>
+            <Button variant="outline" size="sm" onClick={() => void load()}>
+              {t("Try again")}
+            </Button>
+          </div>
+        )}
+
         {/* Quick Links */}
         <div className="mb-6 flex flex-wrap gap-2">
           <Link
             to="/worker-channels/"
             className="inline-flex items-center gap-1.5 rounded-lg border border-brand-purple/20 bg-primary/5 px-3 py-1.5 text-sm font-medium text-brand-purple transition-colors hover:bg-primary/10"
           >
-            <Hash className="h-4 w-4" />
+            <Hash aria-hidden="true" className="h-4 w-4" />
             {t("Worker Channels")}
           </Link>
           <Link
@@ -238,81 +456,94 @@ export default function ProConnectDashboard() {
         </div>
 
         {/* Stats */}
-        <div className="mb-8 grid grid-cols-1 sm:grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="rounded-xl border border-border bg-card p-4 dark:border-white/5 dark:bg-card">
-            <div className="flex items-center gap-2 text-muted-foreground dark:text-muted-foreground">
-              <Award className="h-4 w-4" />
-              <span className="text-xs">{t("Rating")}</span>
-            </div>
-            <p className="mt-2 text-2xl font-bold text-foreground dark:text-primary-foreground">
-              {(profile.rating_avg ?? 0).toFixed(1)}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {profile.rating_count ?? 0} reviews
-            </p>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-4 dark:border-white/5 dark:bg-card">
-            <div className="flex items-center gap-2 text-muted-foreground dark:text-muted-foreground">
-              <MessageSquare aria-hidden="true" className="h-4 w-4" />
-              <span className="text-xs">{t("Messages")}</span>
-            </div>
-            <p className="mt-2 text-2xl font-bold text-foreground dark:text-primary-foreground">
-              {unreadCount > 0 ? unreadCount : conversations.length}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {unreadCount > 0 ? "unread" : "conversations"}
-            </p>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-4 dark:border-white/5 dark:bg-card">
-            <div className="flex items-center gap-2 text-muted-foreground dark:text-muted-foreground">
-              <Eye aria-hidden="true" className="h-4 w-4" />
-              <span className="text-xs">{t("Listed")}</span>
-            </div>
-            <p className="mt-2 text-2xl font-bold text-foreground dark:text-primary-foreground">
-              {profile.is_listed ? "Yes" : "No"}
-            </p>
-            <p className="text-xs text-muted-foreground capitalize">
-              {profile.verification_status}
-            </p>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-4 dark:border-white/5 dark:bg-card">
-            <div className="flex items-center gap-2 text-muted-foreground dark:text-muted-foreground">
-              <Briefcase aria-hidden="true" className="h-4 w-4" />
-              <span className="text-xs">{t("Experience")}</span>
-            </div>
-            <p className="mt-2 text-2xl font-bold text-foreground dark:text-primary-foreground">
-              {profile.years_experience || 0} yrs
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {portfolio.length} portfolio items
-            </p>
-          </div>
+        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            icon={<Award aria-hidden="true" className="h-4 w-4" />}
+            label={t("Rating")}
+            value={Number(currentProfile.rating_avg ?? 0).toLocaleString(
+              locale,
+              {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              },
+            )}
+            note={fill(reviewsLabel, {
+              count: (currentProfile.rating_count ?? 0).toLocaleString(locale),
+            })}
+          />
+          <StatCard
+            icon={<MessageSquare aria-hidden="true" className="h-4 w-4" />}
+            label={t("Messages")}
+            value={
+              failed.has("conversations")
+                ? "–"
+                : (unreadCount > 0
+                    ? unreadCount
+                    : conversations.length
+                  ).toLocaleString(locale)
+            }
+            note={
+              failed.has("conversations")
+                ? t("Could not load")
+                : unreadCount > 0
+                  ? t("unread")
+                  : conversations.length === 1
+                    ? t("conversation")
+                    : t("conversations")
+            }
+          />
+          <StatCard
+            icon={<Eye aria-hidden="true" className="h-4 w-4" />}
+            label={t("Listed")}
+            value={currentProfile.is_listed ? t("Yes") : t("No")}
+            note={statusLabel}
+          />
+          <StatCard
+            icon={<Briefcase aria-hidden="true" className="h-4 w-4" />}
+            label={t("Experience")}
+            value={fill(years === 1 ? t("{count} year") : t("{count} years"), {
+              count: years.toLocaleString(locale),
+            })}
+            note={
+              failed.has("portfolio")
+                ? t("Could not load")
+                : fill(
+                    portfolio.length === 1
+                      ? t("{count} portfolio item")
+                      : t("{count} portfolio items"),
+                    { count: portfolio.length.toLocaleString(locale) },
+                  )
+            }
+          />
         </div>
 
         {/* Profile status */}
         <div className="mb-8 rounded-xl border border-border bg-card p-5 dark:border-white/5 dark:bg-card">
-          <div className="flex items-start justify-between">
+          <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-foreground dark:text-primary-foreground">
-                {profile.display_name}
+                {currentProfile.display_name}
               </h2>
               <p className="text-sm text-muted-foreground dark:text-muted-foreground">
-                {profile.business_name || "No business name set"}
+                {currentProfile.business_name || t("No business name set")}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <span
                   className={classNames(
-                    "rounded-full px-2.5 py-0.5 text-xs font-medium capitalize",
-                    profile.availability === "available"
+                    "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                    currentProfile.availability === "available"
                       ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"
-                      : profile.availability === "busy"
+                      : currentProfile.availability === "busy"
                         ? "bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400"
                         : "bg-muted text-muted-foreground dark:bg-white/5 dark:text-muted-foreground",
                   )}
                 >
-                  {profile.availability}
+                  {t(
+                    AVAILABILITY_LABELS[currentProfile.availability] ??
+                      currentProfile.availability,
+                  )}
                 </span>
-                {profile.verification_status === "verified" && (
+                {currentProfile.verification_status === "verified" && (
                   <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
                     {t("Verified")}
                   </span>
@@ -321,54 +552,61 @@ export default function ProConnectDashboard() {
             </div>
             <Link
               to="/pro-connect/register/"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground hover:border-brand-purple hover:text-brand-purple dark:border-white/10 dark:text-muted-foreground/80"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground hover:border-brand-purple hover:text-brand-purple dark:border-white/10 dark:text-muted-foreground/80"
             >
               <Settings aria-hidden="true" className="h-4 w-4" />
               {t("Edit Profile")}
             </Link>
           </div>
 
-          {/* Services */}
+          {failed.has("services") && (
+            <p
+              role="alert"
+              className="mt-4 text-sm text-red-600 dark:text-red-400"
+            >
+              {t("Your services and service areas could not load.")}
+            </p>
+          )}
+
           {services.length > 0 && (
             <div className="mt-4">
               <p className="mb-2 text-xs font-medium text-muted-foreground dark:text-muted-foreground">
                 {t("Services")}
               </p>
-              <div className="flex flex-wrap gap-1.5">
+              <ul className="flex flex-wrap gap-1.5">
                 {services.map((s) => (
-                  <span
+                  <li
                     key={s.id}
                     className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground dark:bg-white/5 dark:text-muted-foreground/80"
                   >
                     {s.name}
-                  </span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
 
-          {/* Locations */}
           {(locations.length > 0 ||
-            profile.service_area_text ||
-            profile.country) && (
+            currentProfile.service_area_text ||
+            currentProfile.country) && (
             <div className="mt-3">
               <p className="mb-2 text-xs font-medium text-muted-foreground dark:text-muted-foreground">
                 {t("Service Areas")}
               </p>
-              <div className="flex flex-wrap gap-1.5">
-                {profile.service_area_text && (
-                  <span className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
-                    {profile.service_area_text}
-                  </span>
+              <ul className="flex flex-wrap gap-1.5">
+                {currentProfile.service_area_text && (
+                  <li className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
+                    {currentProfile.service_area_text}
+                  </li>
                 )}
-                {profile.country && (
-                  <span className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
-                    {proConnectCountryName(profile.country)}
-                  </span>
+                {currentProfile.country && (
+                  <li className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
+                    {proConnectCountryName(currentProfile.country)}
+                  </li>
                 )}
-                {locations.map((l, i) => (
-                  <span
-                    key={i}
+                {locations.map((l) => (
+                  <li
+                    key={l.id}
                     className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground dark:bg-white/5 dark:text-muted-foreground/80"
                   >
                     <MapPin
@@ -376,458 +614,232 @@ export default function ProConnectDashboard() {
                       className="mr-1 inline h-3 w-3"
                     />
                     {[l.area, l.city, l.state].filter(Boolean).join(", ")}
-                  </span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
         </div>
 
         {/* Verification Status */}
-        <div className="mb-8 rounded-xl border border-border bg-card p-5 dark:border-white/5 dark:bg-card">
-          <h2 className="mb-4 text-base font-semibold text-foreground dark:text-primary-foreground">
+        <section
+          aria-labelledby="verification-heading"
+          className="mb-8 rounded-xl border border-border bg-card p-5 dark:border-white/5 dark:bg-card"
+        >
+          <h2
+            id="verification-heading"
+            className="mb-4 text-base font-semibold text-foreground dark:text-primary-foreground"
+          >
             {t("Verification Status")}
           </h2>
-          <div className="flex flex-wrap items-start gap-4">
-            {/* Contact Verified */}
-            <div
-              className={classNames(
-                "flex items-center gap-2 rounded-lg px-3 py-2",
-                profile.contact_verified_at
-                  ? "bg-emerald-50 dark:bg-emerald-500/10"
-                  : "bg-muted/50 dark:bg-white/5",
-              )}
-            >
-              <div
-                className={classNames(
-                  "flex h-8 w-8 items-center justify-center rounded-full",
-                  profile.contact_verified_at
-                    ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400"
-                    : "bg-muted text-muted-foreground dark:bg-white/5",
-                )}
-              >
-                <span className="text-xs font-bold">
-                  {profile.contact_verified_at ? "✓" : "1"}
-                </span>
-              </div>
-              <div>
-                <p
-                  className={classNames(
-                    "text-sm font-medium",
-                    profile.contact_verified_at
-                      ? "text-emerald-700 dark:text-emerald-400"
-                      : "text-muted-foreground dark:text-muted-foreground",
-                  )}
-                >
-                  {t("Contact Verified")}
-                </p>
-                <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-                  {profile.contact_verified_at
-                    ? "Verified " +
-                      new Date(profile.contact_verified_at).toLocaleDateString(
-                        "en-GB",
-                      )
-                    : "Email & phone confirmation"}
-                </p>
-              </div>
-            </div>
+          <ol className="flex flex-wrap items-start gap-4">
+            <VerificationStep
+              step={1}
+              done={!!currentProfile.contact_verified_at}
+              tone="emerald"
+              title={t("Contact Verified")}
+              note={
+                currentProfile.contact_verified_at
+                  ? fill(t("Verified {date}"), {
+                      date: formatDate(currentProfile.contact_verified_at),
+                    })
+                  : t("Email & phone confirmation")
+              }
+              t={t}
+            />
+            <VerificationStep
+              step={2}
+              done={!!currentProfile.identity_verified_at}
+              tone="blue"
+              title={t("FRELUX Verified")}
+              note={
+                currentProfile.identity_verified_at
+                  ? t("Identity verified")
+                  : t("Identity & profile review")
+              }
+              t={t}
+            />
+            <VerificationStep
+              step={3}
+              done={!!currentProfile.pro_level}
+              tone="amber"
+              title={t("FRELUX Pro")}
+              note={
+                currentProfile.pro_level
+                  ? t("Top professional")
+                  : proLevelEligible
+                    ? t("Eligible, contact support")
+                    : t("Build your reputation")
+              }
+              t={t}
+            />
+          </ol>
 
-            {/* FRELUX Verified */}
-            <div
-              className={classNames(
-                "flex items-center gap-2 rounded-lg px-3 py-2",
-                profile.identity_verified_at
-                  ? "bg-blue-50 dark:bg-blue-500/10"
-                  : "bg-muted/50 dark:bg-white/5",
-              )}
-            >
-              <div
-                className={classNames(
-                  "flex h-8 w-8 items-center justify-center rounded-full",
-                  profile.identity_verified_at
-                    ? "bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400"
-                    : "bg-muted text-muted-foreground dark:bg-white/5",
-                )}
-              >
-                <span className="text-xs font-bold">
-                  {profile.identity_verified_at ? "✓" : "2"}
-                </span>
-              </div>
-              <div>
-                <p
-                  className={classNames(
-                    "text-sm font-medium",
-                    profile.identity_verified_at
-                      ? "text-blue-700 dark:text-blue-400"
-                      : "text-muted-foreground dark:text-muted-foreground",
-                  )}
-                >
-                  {t("FRELUX Verified")}
-                </p>
-                <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-                  {profile.identity_verified_at
-                    ? "Identity verified"
-                    : "Identity & profile review"}
-                </p>
-              </div>
-            </div>
-
-            {/* FRELUX Pro */}
-            <div
-              className={classNames(
-                "flex items-center gap-2 rounded-lg px-3 py-2",
-                profile.pro_level
-                  ? "bg-amber-50 dark:bg-amber-500/10"
-                  : "bg-muted/50 dark:bg-white/5",
-              )}
-            >
-              <div
-                className={classNames(
-                  "flex h-8 w-8 items-center justify-center rounded-full",
-                  profile.pro_level
-                    ? "bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400"
-                    : "bg-muted text-muted-foreground dark:bg-white/5",
-                )}
-              >
-                <span className="text-xs font-bold">
-                  {profile.pro_level ? "✓" : "3"}
-                </span>
-              </div>
-              <div>
-                <p
-                  className={classNames(
-                    "text-sm font-medium",
-                    profile.pro_level
-                      ? "text-amber-700 dark:text-amber-400"
-                      : "text-muted-foreground dark:text-muted-foreground",
-                  )}
-                >
-                  {t("FRELUX Pro")}
-                </p>
-                <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-                  {profile.pro_level
-                    ? "Top professional"
-                    : proLevelEligible
-                      ? "Eligible, contact support"
-                      : "Build your reputation"}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Verification status message */}
           <div className="mt-4">
             <p className="text-sm text-muted-foreground dark:text-muted-foreground">
-              Status:{" "}
+              {t("Status:")}{" "}
               <span
                 className={classNames(
-                  "font-medium capitalize",
-                  profile.verification_status === "verified"
+                  "font-medium",
+                  currentProfile.verification_status === "verified"
                     ? "text-emerald-600 dark:text-emerald-400"
-                    : profile.verification_status === "pending"
+                    : currentProfile.verification_status === "pending"
                       ? "text-amber-600 dark:text-amber-400"
-                      : profile.verification_status === "rejected"
+                      : currentProfile.verification_status === "rejected" ||
+                          currentProfile.verification_status === "suspended"
                         ? "text-red-600 dark:text-red-400"
-                        : profile.verification_status === "more_info"
+                        : currentProfile.verification_status === "more_info"
                           ? "text-blue-600 dark:text-blue-400"
-                          : profile.verification_status === "suspended"
-                            ? "text-red-600 dark:text-red-400"
-                            : "text-muted-foreground",
+                          : "text-muted-foreground",
                 )}
               >
-                {profile.verification_status.replace("_", " ")}
+                {statusLabel}
               </span>
             </p>
-            {profile.verification_status === "more_info" &&
-              verificationRequests[0]?.more_info_request && (
+            {failed.has("verification") && (
+              <p
+                role="alert"
+                className="mt-2 text-sm text-red-600 dark:text-red-400"
+              >
+                {t(
+                  "Your verification requests could not load. Try again above before sending a new one.",
+                )}
+              </p>
+            )}
+            {currentProfile.verification_status === "more_info" &&
+              latestRequest?.more_info_request && (
                 <div className="mt-2 rounded-lg bg-blue-50 p-3 dark:bg-blue-500/10">
                   <p className="text-sm text-blue-700 dark:text-blue-400">
-                    <strong>Action needed:</strong>{" "}
-                    {verificationRequests[0].more_info_request}
+                    <strong>{t("Action needed:")}</strong>{" "}
+                    {latestRequest.more_info_request}
                   </p>
                 </div>
               )}
-            {profile.verification_status === "rejected" &&
-              verificationRequests[0]?.rejection_reason && (
+            {currentProfile.verification_status === "rejected" &&
+              latestRequest?.rejection_reason && (
                 <div className="mt-2 rounded-lg bg-red-50 p-3 dark:bg-red-500/10">
                   <p className="text-sm text-red-700 dark:text-red-400">
-                    <strong>Reason:</strong>{" "}
-                    {verificationRequests[0].rejection_reason}
+                    <strong>{t("Reason:")}</strong>{" "}
+                    {latestRequest.rejection_reason}
                   </p>
                 </div>
               )}
+            {awaitingReview && !verifSuccess && (
+              <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">
+                {t(
+                  "Your verification request is waiting for an admin to review it.",
+                )}
+              </p>
+            )}
           </div>
 
-          {/* Request verification button */}
-          {(profile.verification_status === "unverified" ||
-            profile.verification_status === "rejected" ||
-            profile.verification_status === "more_info") && (
+          {canRequestVerification && (
             <Button
               variant="ghost"
+              aria-expanded={showVerificationForm}
               onClick={() => {
-                setShowVerificationForm(!showVerificationForm);
+                setShowVerificationForm((v) => !v);
                 setVerifSuccess(false);
-                setVerifError("");
               }}
               className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
             >
-              {showVerificationForm ? "Cancel" : "Request Verification"}
+              {showVerificationForm ? t("Cancel") : t("Request Verification")}
             </Button>
           )}
 
-          {/* Verification submission form */}
-          {showVerificationForm && !verifSuccess && (
-            <div className="mt-4 rounded-xl border border-border bg-card p-5 dark:border-white/5 dark:bg-card">
-              <h3 className="mb-4 text-base font-semibold text-foreground dark:text-primary-foreground">
-                {t("Request Verification")}
-              </h3>
-
-              {/* Verification type selector */}
-              <div className="mb-4">
-                <label className="mb-2 block text-sm font-medium text-card-foreground dark:text-muted-foreground/60">
-                  {t("Verification Type")}
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    variant="ghost"
-                    onClick={() => setVerifType("contact")}
-                    className={classNames(
-                      "min-w-0 rounded-lg border p-3 text-left text-sm transition-colors",
-                      verifType === "contact"
-                        ? "border-brand-purple bg-primary/5 text-brand-purple"
-                        : "border-border text-muted-foreground hover:border-border dark:border-white/10 dark:text-muted-foreground",
-                    )}
-                  >
-                    <span className="block whitespace-normal break-words font-semibold">
-                      Level 1: Contact
-                    </span>
-                    <span className="block whitespace-normal break-words text-xs">
-                      Verify your contact info &amp; profile
-                    </span>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    onClick={() => setVerifType("identity")}
-                    className={classNames(
-                      "min-w-0 rounded-lg border p-3 text-left text-sm transition-colors",
-                      verifType === "identity"
-                        ? "border-brand-purple bg-primary/5 text-brand-purple"
-                        : "border-border text-muted-foreground hover:border-border dark:border-white/10 dark:text-muted-foreground",
-                    )}
-                  >
-                    <span className="block whitespace-normal break-words font-semibold">
-                      Level 2: Identity
-                    </span>
-                    <span className="block whitespace-normal break-words text-xs">
-                      {t("Verify your identity (NIN/ID)")}
-                    </span>
-                  </Button>
-                </div>
-              </div>
-
-              {/* Common fields */}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted-foreground dark:text-muted-foreground/80">
-                    Professional Name *
-                  </label>
-                  <input
-                    aria-label="Professional Name *"
-                    type="text"
-                    value={verifName}
-                    onChange={(e) => setVerifName(e.target.value)}
-                    placeholder={t("Your full name")}
-                    className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted-foreground dark:text-muted-foreground/80">
-                    {t("Business Name")}
-                  </label>
-                  <input
-                    aria-label={t("Business Name")}
-                    type="text"
-                    value={verifBusiness}
-                    onChange={(e) => setVerifBusiness(e.target.value)}
-                    placeholder={t("Optional")}
-                    className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background"
-                  />
-                </div>
-              </div>
-
-              <div className="mt-3">
-                <label className="mb-1 block text-xs font-medium text-muted-foreground dark:text-muted-foreground/80">
-                  {t("Years of Experience")}
-                </label>
-                <input
-                  aria-label={t("Years of Experience")}
-                  type="number"
-                  value={verifYears}
-                  min="0"
-                  max="50"
-                  onChange={(e) => setVerifYears(e.target.value)}
-                  placeholder="e.g. 5"
-                  className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background"
-                />
-              </div>
-
-              {/* Identity verification fields */}
-              {verifType === "identity" && (
-                <div className="mt-3 space-y-3 rounded-lg bg-muted/50 p-3 dark:bg-white/5">
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-muted-foreground dark:text-muted-foreground/80">
-                      ID Document Type *
-                    </label>
-                    <select
-                      aria-label="ID Document Type *"
-                      value={verifIdType}
-                      onChange={(e) => setVerifIdType(e.target.value)}
-                      className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background"
-                    >
-                      <option value="national_id">{t("National ID")}</option>
-                      <option value="drivers_license">
-                        {t("Driver's License")}
-                      </option>
-                      <option value="international_passport">
-                        {t("International Passport")}
-                      </option>
-                      <option value="voters_card">{t("Voter's Card")}</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-muted-foreground dark:text-muted-foreground/80">
-                      ID Document Number *
-                    </label>
-                    <input
-                      aria-label="ID Document Number *"
-                      type="text"
-                      value={verifIdNumber}
-                      onChange={(e) => setVerifIdNumber(e.target.value)}
-                      placeholder={t("Enter your ID number")}
-                      className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background"
-                    />
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Your ID number is stored securely and only visible to
-                      FRELUX administrators.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {verifError && (
-                <p className="mt-3 flex items-center gap-1.5 text-sm text-red-500">
-                  {verifError}
-                </p>
-              )}
-
-              <Button
-                variant="ghost"
-                onClick={async () => {
-                  if (!verifName.trim()) {
-                    setVerifError("Please enter your professional name.");
-                    return;
-                  }
-                  if (verifType === "identity" && !verifIdNumber.trim()) {
-                    setVerifError("Please enter your ID document number.");
-                    return;
-                  }
-                  setVerifSubmitting(true);
-                  setVerifError("");
-                  const req = await createVerificationRequest(profile.id, {
-                    request_type: verifType,
-                    professional_name: verifName,
-                    business_name: verifBusiness || undefined,
-                    years_experience: verifYears
-                      ? parseInt(verifYears)
-                      : undefined,
-                    identity_document_type:
-                      verifType === "identity" ? verifIdType : undefined,
-                    identity_document_number:
-                      verifType === "identity" ? verifIdNumber : undefined,
-                    category_id: profile.category_id || undefined,
-                  });
-                  setVerifSubmitting(false);
-                  if (req) {
-                    setVerifSuccess(true);
-                    setShowVerificationForm(false);
-                    const verifReqs = await getMyVerificationRequests(
-                      profile.id,
-                    );
-                    setVerificationRequests(verifReqs);
-                    const p = await getMyProProfile(user!.id);
-                    if (p) setProfile(p);
-                  } else {
-                    setVerifError(
-                      "Failed to submit verification request. Please try again.",
-                    );
-                  }
-                }}
-                disabled={verifSubmitting}
-                className="mt-4 w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-              >
-                {verifSubmitting
-                  ? "Submitting…"
-                  : "Submit Verification Request"}
-              </Button>
-            </div>
-          )}
-
-          {/* Verification success message */}
-          {verifSuccess && (
-            <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/10">
-              <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
-                ✓ Verification request submitted! An admin will review your
-                request shortly.
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Professional credentials (Phase 2 auditable verification) */}
-        <ProCredentialManager profileId={profile.id} />
-
-        {/* Portfolio management */}
-        <div className="mb-8">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-foreground dark:text-primary-foreground">
-              {t("Portfolio")}
-            </h2>
-            <Button
-              variant="ghost"
-              onClick={() => setShowPortfolioForm(!showPortfolioForm)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
-            >
-              <Plus aria-hidden="true" className="h-4 w-4" />
-              {t("Add Item")}
-            </Button>
-          </div>
-
-          {showPortfolioForm && (
-            <PortfolioForm
-              profileId={profile.id}
-              onAdded={() => {
-                setShowPortfolioForm(false);
-                (async () => {
-                  const port = await getProPortfolio(profile.id);
-                  setPortfolio(port);
-                })();
+          {showVerificationForm && canRequestVerification && (
+            <VerificationForm
+              profile={currentProfile}
+              t={t}
+              onSubmitted={() => {
+                setShowVerificationForm(false);
+                setVerifSuccess(true);
+                setVerificationRequests((reqs) => [
+                  { status: "pending" } as DbProVerificationRequest,
+                  ...reqs,
+                ]);
+                void refreshAfterVerification();
               }}
             />
           )}
 
-          {portfolio.length === 0 ? (
+          {verifSuccess && (
+            <div
+              role="status"
+              className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/10"
+            >
+              <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                {t(
+                  "Verification request submitted! An admin will review your request shortly.",
+                )}
+              </p>
+            </div>
+          )}
+        </section>
+
+        <ProCredentialManager profileId={currentProfile.id} />
+
+        {/* Portfolio management */}
+        <section aria-labelledby="portfolio-heading" className="mb-8">
+          <div className="mb-4 flex items-center justify-between">
+            <h2
+              id="portfolio-heading"
+              className="text-lg font-semibold text-foreground dark:text-primary-foreground"
+            >
+              {t("Portfolio")}
+            </h2>
+            {!failed.has("portfolio") && (
+              <Button
+                variant="ghost"
+                aria-expanded={showPortfolioForm}
+                onClick={() => setShowPortfolioForm((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
+              >
+                {showPortfolioForm ? (
+                  <X aria-hidden="true" className="h-4 w-4" />
+                ) : (
+                  <Plus aria-hidden="true" className="h-4 w-4" />
+                )}
+                {showPortfolioForm ? t("Close") : t("Add Item")}
+              </Button>
+            )}
+          </div>
+
+          {showPortfolioForm && (
+            <PortfolioForm
+              profileId={currentProfile.id}
+              onAdded={() => {
+                setShowPortfolioForm(false);
+                void refreshPortfolio(currentProfile.id);
+              }}
+            />
+          )}
+
+          {portfolioError && (
+            <p
+              role="alert"
+              className="mb-3 text-sm text-red-600 dark:text-red-400"
+            >
+              {portfolioError}
+            </p>
+          )}
+
+          {failed.has("portfolio") ? (
+            <SectionError t={t} />
+          ) : portfolio.length === 0 ? (
             <p className="rounded-xl border border-border bg-card py-8 text-center text-sm text-muted-foreground dark:border-white/5 dark:bg-card dark:text-muted-foreground">
-              No portfolio items yet. Add your first project to showcase your
-              work.
+              {t(
+                "No portfolio items yet. Add your first project to showcase your work.",
+              )}
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               {portfolio.map((item) => (
-                <div
+                <li
                   key={item.id}
                   className="group relative overflow-hidden rounded-xl border border-border dark:border-white/5"
                 >
-                  {item.image_urls[0] && (
+                  {item.image_urls?.[0] && (
                     <img
                       src={item.image_urls[0]}
                       alt={item.title}
@@ -840,148 +852,140 @@ export default function ProConnectDashboard() {
                     <p className="truncate text-sm font-medium text-foreground dark:text-primary-foreground">
                       {item.title}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {item.category}
-                    </p>
+                    {item.category && (
+                      <p className="truncate text-xs text-muted-foreground">
+                        {item.category}
+                      </p>
+                    )}
                   </div>
                   <Button
                     variant="ghost"
-                    onClick={async () => {
-                      await deletePortfolioItem(item.id);
-                      const port = await getProPortfolio(profile.id);
-                      setPortfolio(port);
-                    }}
-                    className="absolute right-2 top-2 rounded-lg bg-white/80 p-1.5 text-red-500 opacity-0 transition-opacity group-hover:opacity-100 dark:bg-background/80"
+                    aria-label={fill(t("Delete {title}"), {
+                      title: item.title,
+                    })}
+                    disabled={deletingId === item.id}
+                    onClick={() => void handleDelete(item)}
+                    className="absolute right-2 top-2 rounded-lg bg-white/80 p-1.5 text-red-500 transition-opacity focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 dark:bg-background/80"
                   >
                     <Trash2 aria-hidden="true" className="h-4 w-4" />
                   </Button>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </div>
+        </section>
 
         {/* Recent conversations */}
-        <div className="mb-8">
-          <h2 className="mb-4 text-lg font-semibold text-foreground dark:text-primary-foreground">
+        <section aria-labelledby="conversations-heading" className="mb-8">
+          <h2
+            id="conversations-heading"
+            className="mb-4 text-lg font-semibold text-foreground dark:text-primary-foreground"
+          >
             {t("Recent Conversations")}
           </h2>
-          {conversations.length === 0 ? (
+          {failed.has("conversations") ? (
+            <SectionError t={t} />
+          ) : conversations.length === 0 ? (
             <p className="rounded-xl border border-border bg-card py-8 text-center text-sm text-muted-foreground dark:border-white/5 dark:bg-card dark:text-muted-foreground">
-              No conversations yet. When customers message you, they'll appear
-              here.
+              {t(
+                "No conversations yet. When customers message you, they'll appear here.",
+              )}
             </p>
           ) : (
-            <div className="space-y-2">
+            <ul className="space-y-2">
               {conversations.slice(0, 5).map((convo) => (
-                <Link
-                  key={convo.id}
-                  to={`/messages/${convo.id}/`}
-                  className="flex items-center justify-between rounded-xl border border-border bg-card p-4 transition-colors hover:border-brand-purple/30 dark:border-white/5 dark:bg-card"
-                >
-                  <div>
-                    <p className="text-sm font-medium text-foreground dark:text-primary-foreground">
-                      {convo.other_party?.display_name || convo.professional?.display_name || "Customer"}
-                    </p>
-                    <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-                      {convo.last_message || (convo.last_message_at
-                        ? new Date(convo.last_message_at).toLocaleDateString(
-                            "en-GB",
-                            { day: "numeric", month: "short" },
-                          )
-                        : "No messages yet")}
-                    </p>
-                  </div>
-                  <MessageSquare
-                    aria-hidden="true"
-                    className="h-5 w-5 text-muted-foreground"
-                  />
-                </Link>
+                <li key={convo.id}>
+                  <Link
+                    to={`/messages/${convo.id}/`}
+                    className="flex items-center justify-between rounded-xl border border-border bg-card p-4 transition-colors hover:border-brand-purple/30 dark:border-white/5 dark:bg-card"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground dark:text-primary-foreground">
+                        {convo.other_party?.display_name ||
+                          convo.professional?.display_name ||
+                          t("Customer")}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground dark:text-muted-foreground">
+                        {convo.last_message ||
+                          (convo.last_message_at
+                            ? formatDate(convo.last_message_at, {
+                                day: "numeric",
+                                month: "short",
+                              })
+                            : t("No messages yet"))}
+                      </p>
+                    </div>
+                    {(convo.unread_count ?? 0) > 0 && (
+                      <span className="ml-2 shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                        {fill(t("{count} unread"), {
+                          count: (convo.unread_count ?? 0).toLocaleString(
+                            locale,
+                          ),
+                        })}
+                      </span>
+                    )}
+                    <MessageSquare
+                      aria-hidden="true"
+                      className="ml-2 h-5 w-5 shrink-0 text-muted-foreground"
+                    />
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </div>
+        </section>
 
         {/* Reviews */}
-        <div>
-          <h2 className="mb-4 text-lg font-semibold text-foreground dark:text-primary-foreground">
+        <section aria-labelledby="reviews-heading" className="mb-8">
+          <h2
+            id="reviews-heading"
+            className="mb-4 text-lg font-semibold text-foreground dark:text-primary-foreground"
+          >
             {t("Reviews About You")}
           </h2>
-          {reviews.length === 0 ? (
+          {failed.has("reviews") ? (
+            <SectionError t={t} />
+          ) : reviews.length === 0 ? (
             <p className="rounded-xl border border-border bg-card py-8 text-center text-sm text-muted-foreground dark:border-white/5 dark:bg-card dark:text-muted-foreground">
               {t(
                 "No reviews yet. Reviews appear after customers work with you.",
               )}
             </p>
           ) : (
-            <div className="space-y-3">
+            <ul className="space-y-3">
               {reviews.map((review) => (
-                <div
+                <ReviewCard
                   key={review.id}
-                  className="rounded-xl border border-border bg-card p-4 dark:border-white/5 dark:bg-card"
-                >
-                  <div className="flex items-center gap-2">
-                    {[1, 2, 3, 4, 5].map((s: number) => (
-                      <span
-                        key={s}
-                        className={
-                          s <= review.rating
-                            ? "text-amber-400"
-                            : "text-muted-foreground/60 dark:text-card-foreground"
-                        }
-                      >
-                        ●
-                      </span>
-                    ))}
-                    <span className="text-xs text-muted-foreground">
-                      {new Date(review.created_at).toLocaleDateString("en-GB")}
-                    </span>
-                  </div>
-                  {review.review_text && (
-                    <p className="mt-2 text-sm text-muted-foreground dark:text-muted-foreground/80">
-                      {review.review_text}
-                    </p>
-                  )}
-                  {!review.professional_response && (
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        const response = prompt("Type your response:");
-                        if (response) {
-                          (async () => {
-                            const { respondToReview } =
-                              await import("@/lib/pro-connect");
-                            await respondToReview(review.id, response);
-                            const rev = await getProReviews(profile.id);
-                            setReviews(rev);
-                          })();
-                        }
-                      }}
-                      className="mt-2 text-xs text-brand-purple dark:text-brand-purple-lighter"
-                    >
-                      {t("Respond to this review")}
-                    </Button>
-                  )}
-                  {review.professional_response && (
-                    <div className="mt-3 rounded-lg bg-muted/50 p-3 dark:bg-white/5">
-                      <p className="text-xs text-muted-foreground">
-                        Your response:
-                      </p>
-                      <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground/80">
-                        {review.professional_response}
-                      </p>
-                    </div>
-                  )}
-                </div>
+                  review={review}
+                  t={t}
+                  formatDate={formatDate}
+                  onResponded={(text) =>
+                    setReviews((rs) =>
+                      rs.map((r) =>
+                        r.id === review.id
+                          ? {
+                              ...r,
+                              professional_response: text,
+                              professional_response_at:
+                                new Date().toISOString(),
+                            }
+                          : r,
+                      ),
+                    )
+                  }
+                />
               ))}
-            </div>
+            </ul>
           )}
-        </div>
+        </section>
 
         {/* Marketplace, My Bids */}
-        <div className="mb-8">
+        <section aria-labelledby="bids-heading" className="mb-8">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground dark:text-primary-foreground">
+            <h2
+              id="bids-heading"
+              className="flex items-center gap-2 text-lg font-semibold text-foreground dark:text-primary-foreground"
+            >
               <ShoppingBag
                 aria-hidden="true"
                 className="h-5 w-5 text-brand-purple"
@@ -992,11 +996,13 @@ export default function ProConnectDashboard() {
               to="/marketplace/"
               className="inline-flex items-center gap-1 text-sm font-medium text-brand-purple hover:text-brand-purple-dark"
             >
-              Browse Jobs{" "}
+              {t("Browse Jobs")}
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
             </Link>
           </div>
-          {myBids.length === 0 ? (
+          {failed.has("marketplace") ? (
+            <SectionError t={t} />
+          ) : myBids.length === 0 ? (
             <div className="rounded-xl border border-border bg-card p-6 text-center dark:border-white/5 dark:bg-card">
               <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                 {t("You haven't placed any bids yet.")}
@@ -1005,74 +1011,74 @@ export default function ProConnectDashboard() {
                 to="/marketplace/"
                 className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-brand-purple hover:text-brand-purple-dark"
               >
-                <ShoppingBag aria-hidden="true" className="h-4 w-4" /> Browse
-                open jobs
+                <ShoppingBag aria-hidden="true" className="h-4 w-4" />
+                {t("Browse open jobs")}
               </Link>
             </div>
           ) : (
-            <div className="space-y-2">
+            <ul className="space-y-2">
               {myBids.slice(0, 5).map((bid) => (
-                <Link
-                  key={bid.id}
-                  to={`/marketplace/${bid.listing_id}/`}
-                  className="flex items-center justify-between rounded-lg border border-border bg-card p-3 transition-colors hover:border-brand-purple/30 dark:border-white/5 dark:bg-card"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-foreground dark:text-primary-foreground">
-                      {bid.listing?.title || "Untitled job"}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Bid:{" "}
-                      {formatByCode(
-                        bid.proposed_price,
-                        bid.listing?.currency || "NGN",
-                      )}{" "}
-                      · {new Date(bid.created_at).toLocaleDateString()}
-                    </p>
-                  </div>
-                  <span
-                    className={classNames(
-                      "ml-2 shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold",
-                      bid.status === "accepted"
-                        ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"
-                        : bid.status === "rejected"
-                          ? "bg-red-50 text-red-500 dark:bg-red-500/10 dark:text-red-400"
-                          : "bg-muted text-muted-foreground dark:bg-white/5 dark:text-muted-foreground",
-                    )}
+                <li key={bid.id}>
+                  <Link
+                    to={`/marketplace/${bid.listing_id}/`}
+                    className="flex items-center justify-between rounded-lg border border-border bg-card p-3 transition-colors hover:border-brand-purple/30 dark:border-white/5 dark:bg-card"
                   >
-                    {bid.status}
-                  </span>
-                </Link>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-foreground dark:text-primary-foreground">
+                        {bid.listing?.title || t("Untitled job")}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {fill(t("Bid: {amount} · {date}"), {
+                          amount: formatByCode(
+                            bid.proposed_price,
+                            bid.listing?.currency || "NGN",
+                          ),
+                          date: formatDate(bid.created_at),
+                        })}
+                      </p>
+                    </div>
+                    <span
+                      className={classNames(
+                        "ml-2 shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold",
+                        bid.status === "accepted"
+                          ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"
+                          : bid.status === "rejected"
+                            ? "bg-red-50 text-red-500 dark:bg-red-500/10 dark:text-red-400"
+                            : "bg-muted text-muted-foreground dark:bg-white/5 dark:text-muted-foreground",
+                      )}
+                    >
+                      {t(BID_STATUS_LABELS[bid.status] ?? bid.status)}
+                    </span>
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </div>
+        </section>
 
-        {/* Marketplace, Active Orders */}
-        {myOrders.length > 0 && (
-          <div className="mb-8">
-            <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-foreground dark:text-primary-foreground">
+        {/* Marketplace, Active Orders: only when some order is still open. */}
+        {!failed.has("marketplace") && activeOrders.length > 0 && (
+          <section aria-labelledby="orders-heading" className="mb-8">
+            <h2
+              id="orders-heading"
+              className="mb-4 flex items-center gap-2 text-lg font-semibold text-foreground dark:text-primary-foreground"
+            >
               <Briefcase
                 aria-hidden="true"
                 className="h-5 w-5 text-brand-purple"
               />
               {t("Active Orders")}
             </h2>
-            <div className="space-y-2">
-              {myOrders
-                .filter(
-                  (o) => o.status !== "completed" && o.status !== "cancelled",
-                )
-                .slice(0, 5)
-                .map((order) => (
+            <ul className="space-y-2">
+              {activeOrders.slice(0, 5).map((order) => (
+                <li key={order.id}>
                   <Link
-                    key={order.id}
                     to={`/marketplace/orders/${order.id}/`}
                     className="flex items-center justify-between rounded-lg border border-border bg-card p-3 transition-colors hover:border-brand-purple/30 dark:border-white/5 dark:bg-card"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-foreground dark:text-primary-foreground">
-                        {order.listing?.title || "Untitled job"}
+                        {order.listing?.title || t("Untitled job")}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {order.order_number} ·{" "}
@@ -1081,7 +1087,7 @@ export default function ProConnectDashboard() {
                     </div>
                     <span
                       className={classNames(
-                        "ml-2 shrink-0 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold",
+                        "ml-2 inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold",
                         order.status === "in_progress"
                           ? "bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400"
                           : order.status === "pending_start"
@@ -1090,17 +1096,460 @@ export default function ProConnectDashboard() {
                       )}
                     >
                       {order.status === "in_progress" && (
-                        <Clock className="h-3 w-3" />
+                        <Clock aria-hidden="true" className="h-3 w-3" />
                       )}
-                      {order.status.replace("_", " ")}
+                      {t(
+                        ORDER_STATUS_LABELS[order.status] ??
+                          order.status.replace(/_/g, " "),
+                      )}
                     </span>
                   </Link>
-                ))}
-            </div>
-          </div>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </Container>
     </>
+  );
+}
+
+function StatCard({
+  icon,
+  label,
+  value,
+  note,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  note: string;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-4 dark:border-white/5 dark:bg-card">
+      <div className="flex items-center gap-2 text-muted-foreground">
+        {icon}
+        <span className="text-xs">{label}</span>
+      </div>
+      <p className="mt-2 text-2xl font-bold text-foreground dark:text-primary-foreground">
+        {value}
+      </p>
+      <p className="text-xs text-muted-foreground">{note}</p>
+    </div>
+  );
+}
+
+const STEP_TONES = {
+  emerald:
+    "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400",
+  blue: "bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400",
+  amber: "bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400",
+} as const;
+
+function VerificationStep({
+  step,
+  done,
+  tone,
+  title,
+  note,
+  t,
+}: {
+  step: number;
+  done: boolean;
+  tone: keyof typeof STEP_TONES;
+  title: string;
+  note: string;
+  t: Translate;
+}) {
+  return (
+    <li className="flex items-center gap-2">
+      <span
+        aria-hidden="true"
+        className={classNames(
+          "flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold",
+          done
+            ? STEP_TONES[tone]
+            : "bg-muted text-muted-foreground dark:bg-white/5",
+        )}
+      >
+        {done ? "✓" : step}
+      </span>
+      <div>
+        <p className="text-sm font-medium text-foreground dark:text-primary-foreground">
+          {title}
+          <span className="sr-only"> ({done ? t("done") : t("not yet")})</span>
+        </p>
+        <p className="text-xs text-muted-foreground">{note}</p>
+      </div>
+    </li>
+  );
+}
+
+function VerificationForm({
+  profile,
+  t,
+  onSubmitted,
+}: {
+  profile: DbProProfile;
+  t: Translate;
+  onSubmitted: () => void;
+}) {
+  const isNigeria = (profile.country ?? "").toUpperCase() === "NG";
+  const [type, setType] = useState<"contact" | "identity">("contact");
+  const [name, setName] = useState(profile.display_name ?? "");
+  const [business, setBusiness] = useState(profile.business_name ?? "");
+  const [years, setYears] = useState(
+    profile.years_experience != null ? String(profile.years_experience) : "",
+  );
+  const [idType, setIdType] = useState(isNigeria ? "nin" : "national_id");
+  const [idNumber, setIdNumber] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const sending = useRef(false);
+
+  async function submit() {
+    if (sending.current) return;
+    const cleanName = name.trim();
+    if (!cleanName) return setError(t("Please enter your professional name."));
+    const yearsText = years.trim();
+    let yearsValue: number | undefined;
+    if (yearsText) {
+      const n = Number(yearsText);
+      if (!/^\d+$/.test(yearsText) || n > MAX_YEARS)
+        return setError(
+          fill(
+            t("Years of experience must be a whole number from 0 to {max}."),
+            { max: MAX_YEARS },
+          ),
+        );
+      yearsValue = n;
+    }
+    const cleanId = idNumber.replace(/[\s-]/g, "");
+    if (type === "identity") {
+      if (!cleanId) return setError(t("Please enter your ID document number."));
+      if (idType === "nin" && !/^\d{11}$/.test(cleanId))
+        return setError(t("A Nigerian NIN is 11 digits."));
+    }
+    sending.current = true;
+    setSubmitting(true);
+    setError("");
+    let req: DbProVerificationRequest | null = null;
+    try {
+      req = await createVerificationRequest(profile.id, {
+        request_type: type,
+        professional_name: cleanName,
+        business_name: business.trim() || undefined,
+        years_experience: yearsValue,
+        identity_document_type: type === "identity" ? idType : undefined,
+        identity_document_number: type === "identity" ? cleanId : undefined,
+        category_id: profile.category_id || undefined,
+      });
+    } catch {
+      req = null;
+    }
+    sending.current = false;
+    setSubmitting(false);
+    if (req) onSubmitted();
+    else
+      setError(t("Failed to submit verification request. Please try again."));
+  }
+
+  const field =
+    "w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background";
+  const labelCls =
+    "mb-1 block text-xs font-medium text-muted-foreground dark:text-muted-foreground/80";
+  const typeButton = (
+    value: "contact" | "identity",
+    title: string,
+    note: string,
+  ) => (
+    <Button
+      type="button"
+      variant="ghost"
+      aria-pressed={type === value}
+      onClick={() => setType(value)}
+      className={classNames(
+        "h-auto min-w-0 flex-col items-start rounded-lg border p-3 text-left text-sm transition-colors",
+        type === value
+          ? "border-brand-purple bg-primary/5 text-brand-purple"
+          : "border-border text-muted-foreground dark:border-white/10",
+      )}
+    >
+      <span className="block whitespace-normal break-words font-semibold">
+        {title}
+      </span>
+      <span className="block whitespace-normal break-words text-xs">
+        {note}
+      </span>
+    </Button>
+  );
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+      className="mt-4 rounded-xl border border-border bg-card p-5 dark:border-white/5 dark:bg-card"
+    >
+      <h3 className="mb-4 text-base font-semibold text-foreground dark:text-primary-foreground">
+        {t("Request Verification")}
+      </h3>
+      <fieldset className="mb-4">
+        <legend className="mb-2 block text-sm font-medium text-card-foreground dark:text-muted-foreground/60">
+          {t("Verification Type")}
+        </legend>
+        <div className="grid grid-cols-2 gap-2">
+          {typeButton(
+            "contact",
+            t("Level 1: Contact"),
+            t("Verify your contact info & profile"),
+          )}
+          {typeButton(
+            "identity",
+            t("Level 2: Identity"),
+            t("Verify your identity (NIN/ID)"),
+          )}
+        </div>
+      </fieldset>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="verif-name" className={labelCls}>
+            {t("Professional Name *")}
+          </label>
+          <input
+            id="verif-name"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t("Your full name")}
+            className={field}
+          />
+        </div>
+        <div>
+          <label htmlFor="verif-business" className={labelCls}>
+            {t("Business Name")}
+          </label>
+          <input
+            id="verif-business"
+            type="text"
+            value={business}
+            onChange={(e) => setBusiness(e.target.value)}
+            placeholder={t("Optional")}
+            className={field}
+          />
+        </div>
+      </div>
+
+      <div className="mt-3">
+        <label htmlFor="verif-years" className={labelCls}>
+          {t("Years of Experience")}
+        </label>
+        <input
+          id="verif-years"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={MAX_YEARS}
+          step={1}
+          value={years}
+          onChange={(e) => setYears(e.target.value)}
+          placeholder={t("e.g. 5")}
+          className={field}
+        />
+      </div>
+
+      {type === "identity" && (
+        <div className="mt-3 space-y-3 rounded-lg bg-muted/50 p-3 dark:bg-white/5">
+          <div>
+            <label htmlFor="verif-id-type" className={labelCls}>
+              {t("ID Document Type *")}
+            </label>
+            <select
+              id="verif-id-type"
+              value={idType}
+              onChange={(e) => setIdType(e.target.value)}
+              className={field}
+            >
+              {isNigeria && (
+                <option value="nin">{t("National ID (NIN)")}</option>
+              )}
+              <option value="national_id">{t("National ID")}</option>
+              <option value="drivers_license">{t("Driver's License")}</option>
+              <option value="international_passport">
+                {t("International Passport")}
+              </option>
+              <option value="voters_card">{t("Voter's Card")}</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="verif-id-number" className={labelCls}>
+              {t("ID Document Number *")}
+            </label>
+            <input
+              id="verif-id-number"
+              type="text"
+              autoComplete="off"
+              inputMode={idType === "nin" ? "numeric" : undefined}
+              value={idNumber}
+              onChange={(e) => setIdNumber(e.target.value)}
+              placeholder={t("Enter your ID number")}
+              aria-describedby="verif-id-note"
+              className={field}
+            />
+            <p
+              id="verif-id-note"
+              className="mt-1 text-xs text-muted-foreground"
+            >
+              {t(
+                "Your ID number is stored securely and only visible to FRELUX administrators.",
+              )}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
+          {error}
+        </p>
+      )}
+
+      <Button
+        type="submit"
+        variant="ghost"
+        disabled={submitting}
+        className="mt-4 w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+      >
+        {submitting ? t("Submitting…") : t("Submit Verification Request")}
+      </Button>
+    </form>
+  );
+}
+
+function ReviewCard({
+  review,
+  t,
+  formatDate,
+  onResponded,
+}: {
+  review: DbProReview;
+  t: Translate;
+  formatDate: (iso: string) => string;
+  onResponded: (text: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [reply, setReply] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const boxId = `review-reply-${review.id}`;
+
+  async function post() {
+    const text = reply.trim();
+    if (!text) return setError(t("Write a response first."));
+    setSaving(true);
+    setError("");
+    let ok = false;
+    try {
+      ok = await respondToReview(review.id, text);
+    } catch {
+      ok = false;
+    }
+    setSaving(false);
+    if (!ok) return setError(t("We could not save your response. Try again."));
+    setOpen(false);
+    onResponded(text);
+  }
+
+  return (
+    <li className="rounded-xl border border-border bg-card p-4 dark:border-white/5 dark:bg-card">
+      <div className="flex items-center gap-2">
+        <span
+          role="img"
+          aria-label={fill(t("{rating} out of 5 stars"), {
+            rating: review.rating,
+          })}
+          className="flex gap-0.5"
+        >
+          {[1, 2, 3, 4, 5].map((s) => (
+            <span
+              key={s}
+              aria-hidden="true"
+              className={
+                s <= review.rating
+                  ? "text-amber-400"
+                  : "text-muted-foreground/60 dark:text-card-foreground"
+              }
+            >
+              ●
+            </span>
+          ))}
+        </span>
+        <span className="text-xs text-muted-foreground">
+          {formatDate(review.created_at)}
+        </span>
+      </div>
+      {review.review_text && (
+        <p className="mt-2 text-sm text-muted-foreground dark:text-muted-foreground/80">
+          {review.review_text}
+        </p>
+      )}
+      {review.professional_response ? (
+        <div className="mt-3 rounded-lg bg-muted/50 p-3 dark:bg-white/5">
+          <p className="text-xs text-muted-foreground">{t("Your response:")}</p>
+          <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground/80">
+            {review.professional_response}
+          </p>
+        </div>
+      ) : open ? (
+        <div className="mt-3 space-y-2">
+          <label
+            htmlFor={boxId}
+            className="block text-xs font-medium text-muted-foreground"
+          >
+            {t("Your response")}
+          </label>
+          <textarea
+            id={boxId}
+            rows={3}
+            value={reply}
+            onChange={(e) => setReply(e.target.value)}
+            className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background"
+          />
+          {error && (
+            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+              {error}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <Button size="sm" disabled={saving} onClick={() => void post()}>
+              {saving ? t("Saving…") : t("Post response")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={saving}
+              onClick={() => {
+                setOpen(false);
+                setError("");
+              }}
+            >
+              {t("Cancel")}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          variant="ghost"
+          onClick={() => setOpen(true)}
+          className="mt-2 text-xs text-brand-purple dark:text-brand-purple-lighter"
+        >
+          {t("Respond to this review")}
+        </Button>
+      )}
+    </li>
   );
 }
 
@@ -1117,41 +1566,58 @@ function PortfolioForm({
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
   const [imageUrls, setImageUrls] = useState<string[]>([]);
-  const [uploading, setUploading] = useState(false);
+  // Several photos upload at once; count them so the first to finish does
+  // not switch "Uploading…" off while the others are still going.
+  const [uploads, setUploads] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   async function handleUpload(file: File) {
-    if (!file) return;
-    setUploading(true);
+    setUploads((n) => n + 1);
     const fileExt = file.name.split(".").pop();
     const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
     const filePath = `${profileId}/${fileName}`;
-
-    const { error } = await supabase.storage
-      .from("pro-portfolio")
-      .upload(filePath, file);
-
-    if (!error) {
+    try {
+      const { error: upErr } = await supabase.storage
+        .from("pro-portfolio")
+        .upload(filePath, file);
+      if (upErr) throw upErr;
       const { data } = supabase.storage
         .from("pro-portfolio")
         .getPublicUrl(filePath);
-      setImageUrls([...imageUrls, data.publicUrl]);
-    } else {
-      if (import.meta.env.DEV) console.error("Upload error:", error.message);
+      setImageUrls((urls) => [...urls, data.publicUrl]);
+    } catch {
+      setError(
+        fill(t("{file} could not be uploaded. Try again."), {
+          file: file.name,
+        }),
+      );
+    } finally {
+      setUploads((n) => n - 1);
     }
-    setUploading(false);
   }
 
   async function handleSubmit() {
-    if (!title.trim() || imageUrls.length === 0) return;
+    if (!title.trim() || imageUrls.length === 0 || uploads > 0) return;
     setSaving(true);
-    await addPortfolioItem(profileId, {
-      title,
-      description: description || undefined,
-      category: category || undefined,
-      image_urls: imageUrls,
-    });
+    setError("");
+    let ok = false;
+    try {
+      ok = await addPortfolioItem(profileId, {
+        title: title.trim(),
+        description: description.trim() || undefined,
+        category: category.trim() || undefined,
+        image_urls: imageUrls,
+      });
+    } catch {
+      ok = false;
+    }
     setSaving(false);
+    if (!ok) {
+      // Keep everything typed and uploaded so Try again is one click.
+      setError(t("We could not add this project. Try again."));
+      return;
+    }
     setTitle("");
     setDescription("");
     setCategory("");
@@ -1159,71 +1625,97 @@ function PortfolioForm({
     onAdded();
   }
 
+  const field =
+    "w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background";
+
   return (
     <div className="mb-4 rounded-xl border border-border bg-muted/50 p-4 dark:border-white/5 dark:bg-white/5">
+      <h3 className="mb-3 text-sm font-semibold text-foreground dark:text-primary-foreground">
+        {t("Add a portfolio project")}
+      </h3>
       <WorkerSafetyNotice variant="full" className="mb-4" />
       <div className="space-y-3">
         <input
           type="text"
+          aria-label={t("Project title *")}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={t("Project title *")}
-          className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background"
+          className={field}
         />
         <textarea
+          aria-label={t("Project description")}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder={t("Project description")}
           rows={2}
-          className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background"
+          className={field}
         />
         <input
           type="text"
+          aria-label={t("Category (e.g. Painting, Tiling)")}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           placeholder={t("Category (e.g. Painting, Tiling)")}
-          className="w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background"
+          className={field}
         />
         <div>
-          <label className="block">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground focus-within:ring-2 focus-within:ring-brand-purple dark:border-white/10">
             <input
               type="file"
               accept="image/*"
               multiple
               onChange={(e) => {
-                if (e.target.files) {
-                  Array.from(e.target.files).forEach(handleUpload);
-                }
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = "";
+                setError("");
+                files.forEach((f) => void handleUpload(f));
               }}
-              className="hidden"
+              className="sr-only"
             />
-            <span className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground dark:border-white/10 dark:text-muted-foreground">
-              <Plus aria-hidden="true" className="h-4 w-4" />
-              {uploading ? "Uploading..." : "Upload images"}
-            </span>
+            <Plus aria-hidden="true" className="h-4 w-4" />
+            {uploads > 0 ? t("Uploading…") : t("Upload images")}
           </label>
           {imageUrls.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <ul className="mt-3 flex flex-wrap gap-2">
               {imageUrls.map((url, i) => (
-                <img
-                  key={i}
-                  src={url}
-                  alt={t("Preview")}
-                  className="h-16 w-16 rounded-lg object-cover"
-                  loading="lazy"
-                  decoding="async"
-                />
+                <li key={url} className="relative">
+                  <img
+                    src={url}
+                    alt={fill(t("Photo {n}"), { n: i + 1 })}
+                    className="h-16 w-16 rounded-lg object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <button
+                    type="button"
+                    aria-label={fill(t("Remove photo {n}"), { n: i + 1 })}
+                    onClick={() =>
+                      setImageUrls((urls) => urls.filter((u) => u !== url))
+                    }
+                    className="absolute -right-1.5 -top-1.5 rounded-full bg-background p-0.5 text-muted-foreground shadow"
+                  >
+                    <X aria-hidden="true" className="h-3 w-3" />
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </div>
+        {error && (
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            {error}
+          </p>
+        )}
         <Button
           variant="default"
-          onClick={handleSubmit}
-          disabled={!title.trim() || imageUrls.length === 0 || saving}
+          onClick={() => void handleSubmit()}
+          disabled={
+            !title.trim() || imageUrls.length === 0 || saving || uploads > 0
+          }
           className="w-full rounded-lg py-2.5 text-sm font-semibold disabled:opacity-50"
         >
-          {saving ? "Saving..." : "Add to portfolio"}
+          {saving ? t("Saving…") : t("Add to portfolio")}
         </Button>
       </div>
     </div>

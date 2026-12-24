@@ -151,6 +151,7 @@ export async function fetchCitiesByState(state: string): Promise<string[]> {
 
 export async function getMyProProfile(
   userId: string,
+  options: LookupOptions = {},
 ): Promise<DbProProfile | null> {
   if (!isSupabaseConfigured) return null;
   const { data, error } = await supabase
@@ -161,6 +162,7 @@ export async function getMyProProfile(
     .eq("user_id", userId)
     .maybeSingle();
   if (error) {
+    if (options.throwOnError) throw new Error(error.message);
     if (import.meta.env.DEV)
       console.error("[pro-connect] getMyProProfile:", error.message);
     return null;
@@ -200,6 +202,7 @@ export async function getProProfileBySlug(
 
 export async function getProProfileServices(
   profileId: string,
+  options: LookupOptions = {},
 ): Promise<DbProProfileService[]> {
   if (!isSupabaseConfigured) return [];
   const { data, error } = await supabase
@@ -207,6 +210,7 @@ export async function getProProfileServices(
     .select("*, service:pro_services(*)")
     .eq("profile_id", profileId);
   if (error) {
+    if (options.throwOnError) throw new Error(error.message);
     if (import.meta.env.DEV)
       console.error("[pro-connect] getProProfileServices:", error.message);
     return [];
@@ -247,6 +251,7 @@ export async function getProProfileCoverageForEdit(profileId: string): Promise<{
 
 export async function getProProfileLocations(
   profileId: string,
+  options: LookupOptions = {},
 ): Promise<DbProProfileLocation[]> {
   if (!isSupabaseConfigured) return [];
   const { data, error } = await supabase
@@ -254,6 +259,7 @@ export async function getProProfileLocations(
     .select("*, location:pro_locations(*)")
     .eq("profile_id", profileId);
   if (error) {
+    if (options.throwOnError) throw new Error(error.message);
     if (import.meta.env.DEV)
       console.error("[pro-connect] getProProfileLocations:", error.message);
     return [];
@@ -263,6 +269,7 @@ export async function getProProfileLocations(
 
 export async function getProPortfolio(
   profileId: string,
+  options: LookupOptions = {},
 ): Promise<DbProPortfolioItem[]> {
   if (!isSupabaseConfigured) return [];
   const { data, error } = await supabase
@@ -271,6 +278,7 @@ export async function getProPortfolio(
     .eq("profile_id", profileId)
     .order("sort_order, created_at DESC");
   if (error) {
+    if (options.throwOnError) throw new Error(error.message);
     if (import.meta.env.DEV)
       console.error("[pro-connect] getProPortfolio:", error.message);
     return [];
@@ -280,6 +288,7 @@ export async function getProPortfolio(
 
 export async function getProReviews(
   professionalId: string,
+  options: LookupOptions = {},
 ): Promise<DbProReview[]> {
   if (!isSupabaseConfigured) return [];
   const { data, error } = await supabase
@@ -289,6 +298,7 @@ export async function getProReviews(
     .eq("is_hidden", false)
     .order("created_at", { ascending: false });
   if (error) {
+    if (options.throwOnError) throw new Error(error.message);
     if (import.meta.env.DEV)
       console.error("[pro-connect] getProReviews:", error.message);
     return [];
@@ -477,7 +487,9 @@ export async function searchProfessionals(
       ? `category_id.in.(${params.categoryIds.join(",")})`
       : null;
     query = query.or(
-      tradeClause ? [tradeClause, ...textClauses].join(",") : textClauses.join(","),
+      tradeClause
+        ? [tradeClause, ...textClauses].join(",")
+        : textClauses.join(","),
     );
   }
 
@@ -887,10 +899,12 @@ export async function getOrCreateConversation(
     try {
       let query = supabase
         .from("pro_conversations")
-        .select(`
+        .select(
+          `
           id, customer_id, professional_id, project_ref, project_context, status, last_message_at, created_at, updated_at,
           professional:pro_profiles(id, user_id, category_id, business_name, display_name, slug, profile_image_url)
-        `)
+        `,
+        )
         .eq("customer_id", currentUser.id)
         .eq("professional_id", professionalId);
 
@@ -917,7 +931,8 @@ export async function getOrCreateConversation(
       const { data: fallbackData } = await fallbackQuery.maybeSingle();
       if (fallbackData) return fallbackData as unknown as DbProConversation;
     } catch (err) {
-      if (import.meta.env.DEV) console.error("[pro-connect] findExisting error:", err);
+      if (import.meta.env.DEV)
+        console.error("[pro-connect] findExisting error:", err);
     }
     return null;
   };
@@ -937,10 +952,12 @@ export async function getOrCreateConversation(
   const { data, error } = await supabase
     .from("pro_conversations")
     .insert(insertPayload)
-    .select(`
+    .select(
+      `
       id, customer_id, professional_id, project_ref, project_context, status, last_message_at, created_at, updated_at,
       professional:pro_profiles(id, user_id, category_id, business_name, display_name, slug, profile_image_url)
-    `)
+    `,
+    )
     .single();
 
   if (!error && data) {
@@ -992,14 +1009,18 @@ export async function getConversationById(
 ): Promise<DbProConversation | null> {
   if (!isSupabaseConfigured) return null;
   try {
-    const { data: rows, error: listError } = await supabase.rpc("get_my_pro_conversations");
+    const { data: rows, error: listError } = await supabase.rpc(
+      "get_my_pro_conversations",
+    );
     if (!listError && Array.isArray(rows)) {
-      const row = (rows as Array<{
-        conversation: DbProConversation;
-        other_party: DbProConversation["other_party"];
-        last_message_body: string | null;
-        unread_count: number | string;
-      }>).find((item) => item.conversation?.id === conversationId);
+      const row = (
+        rows as Array<{
+          conversation: DbProConversation;
+          other_party: DbProConversation["other_party"];
+          last_message_body: string | null;
+          unread_count: number | string;
+        }>
+      ).find((item) => item.conversation?.id === conversationId);
       if (row) {
         return {
           ...row.conversation,
@@ -1017,10 +1038,12 @@ export async function getConversationById(
   try {
     const { data: row, error } = await supabase
       .from("pro_conversations")
-      .select(`
+      .select(
+        `
         *,
         professional:pro_profiles(id, user_id, category_id, business_name, display_name, slug, profile_image_url)
-      `)
+      `,
+      )
       .eq("id", conversationId)
       .maybeSingle();
 
@@ -1030,7 +1053,10 @@ export async function getConversationById(
         conv.other_party = {
           id: conv.professional.id,
           user_id: conv.professional.user_id,
-          display_name: conv.professional.display_name || conv.professional.business_name || "Professional",
+          display_name:
+            conv.professional.display_name ||
+            conv.professional.business_name ||
+            "Professional",
           business_name: conv.professional.business_name,
           avatar_url: conv.professional.profile_image_url,
           slug: conv.professional.slug,
@@ -1040,7 +1066,8 @@ export async function getConversationById(
       return conv;
     }
   } catch (err) {
-    if (import.meta.env.DEV) console.error("[pro-connect] getConversationById fallback:", err);
+    if (import.meta.env.DEV)
+      console.error("[pro-connect] getConversationById fallback:", err);
   }
 
   return null;
@@ -1051,12 +1078,14 @@ export async function getMyConversations(): Promise<DbProConversation[]> {
   try {
     const { data, error } = await supabase.rpc("get_my_pro_conversations");
     if (!error && Array.isArray(data)) {
-      return ((data || []) as Array<{
-        conversation: DbProConversation;
-        other_party: DbProConversation["other_party"];
-        last_message_body: string | null;
-        unread_count: number | string;
-      }>).map((row) => ({
+      return (
+        (data || []) as Array<{
+          conversation: DbProConversation;
+          other_party: DbProConversation["other_party"];
+          last_message_body: string | null;
+          unread_count: number | string;
+        }>
+      ).map((row) => ({
         ...row.conversation,
         other_party: row.other_party,
         last_message: row.last_message_body || undefined,
@@ -1064,17 +1093,20 @@ export async function getMyConversations(): Promise<DbProConversation[]> {
       }));
     }
   } catch (err) {
-    if (import.meta.env.DEV) console.error("[pro-connect] getMyConversations RPC error:", err);
+    if (import.meta.env.DEV)
+      console.error("[pro-connect] getMyConversations RPC error:", err);
   }
 
   // Direct table query fallback
   try {
     const { data: rows, error } = await supabase
       .from("pro_conversations")
-      .select(`
+      .select(
+        `
         *,
         professional:pro_profiles(id, user_id, category_id, business_name, display_name, slug, profile_image_url)
-      `)
+      `,
+      )
       .order("last_message_at", { ascending: false, nullsFirst: false });
 
     if (!error && Array.isArray(rows)) {
@@ -1084,7 +1116,10 @@ export async function getMyConversations(): Promise<DbProConversation[]> {
           conv.other_party = {
             id: conv.professional.id,
             user_id: conv.professional.user_id,
-            display_name: conv.professional.display_name || conv.professional.business_name || "Professional",
+            display_name:
+              conv.professional.display_name ||
+              conv.professional.business_name ||
+              "Professional",
             business_name: conv.professional.business_name,
             avatar_url: conv.professional.profile_image_url,
             slug: conv.professional.slug,
@@ -1095,7 +1130,8 @@ export async function getMyConversations(): Promise<DbProConversation[]> {
       });
     }
   } catch (err) {
-    if (import.meta.env.DEV) console.error("[pro-connect] getMyConversations fallback error:", err);
+    if (import.meta.env.DEV)
+      console.error("[pro-connect] getMyConversations fallback error:", err);
   }
 
   return [];
@@ -1138,7 +1174,9 @@ export async function getMessages(
  */
 export async function getMessagesChecked(
   conversationId: string,
-): Promise<{ ok: true; messages: DbProMessage[] } | { ok: false; messages: [] }> {
+): Promise<
+  { ok: true; messages: DbProMessage[] } | { ok: false; messages: [] }
+> {
   if (!isSupabaseConfigured) return { ok: false, messages: [] };
   const { data, error } = await supabase
     .from("pro_messages")
@@ -1158,8 +1196,19 @@ export async function sendMessage(
   body: string,
   attachmentUrl?: string,
 ): Promise<
-  | { id: string; body: string; sender_id: string; conversation_id: string; created_at: string }
-  | { error: string; code?: string; requiredCredits?: number; currentBalance?: number }
+  | {
+      id: string;
+      body: string;
+      sender_id: string;
+      conversation_id: string;
+      created_at: string;
+    }
+  | {
+      error: string;
+      code?: string;
+      requiredCredits?: number;
+      currentBalance?: number;
+    }
   | null
   | false
 > {
@@ -1171,17 +1220,21 @@ export async function sendMessage(
   }
   if (!user) return false;
 
-  const idempotencyKey = globalThis.crypto?.randomUUID?.() ||
+  const idempotencyKey =
+    globalThis.crypto?.randomUUID?.() ||
     `msg_${Date.now()}_${Math.random().toString(36).slice(2, 14)}`;
 
   let rpcFailed = false;
   try {
-    const { data, error } = await supabase.rpc("send_pro_message_with_credits", {
-      p_conversation_id: conversationId,
-      p_body: body.trim(),
-      p_attachment_url: attachmentUrl || null,
-      p_idempotency_key: idempotencyKey,
-    });
+    const { data, error } = await supabase.rpc(
+      "send_pro_message_with_credits",
+      {
+        p_conversation_id: conversationId,
+        p_body: body.trim(),
+        p_attachment_url: attachmentUrl || null,
+        p_idempotency_key: idempotencyKey,
+      },
+    );
 
     if (!error && data) {
       const result = data as {
@@ -1190,7 +1243,13 @@ export async function sendMessage(
         error?: string;
         required_credits?: number;
         current_balance?: number;
-        message?: { id: string; body: string; sender_id: string; conversation_id: string; created_at: string };
+        message?: {
+          id: string;
+          body: string;
+          sender_id: string;
+          conversation_id: string;
+          created_at: string;
+        };
       };
 
       if (result.success && result.message) {
@@ -1198,11 +1257,20 @@ export async function sendMessage(
         return result.message;
       }
 
-      if (result.code === "INSUFFICIENT_CREDITS" || result.code === "CREDIT_SPEND_FAILED") {
-        const message = result.code === "INSUFFICIENT_CREDITS"
-          ? `Not enough FRELUX Credits. Sending costs ${result.required_credits ?? 5} credits${result.current_balance == null ? "." : `; you have ${result.current_balance}.`}`
-          : result.error || "Could not charge credits for message.";
-        return { error: message, code: result.code, requiredCredits: result.required_credits, currentBalance: result.current_balance };
+      if (
+        result.code === "INSUFFICIENT_CREDITS" ||
+        result.code === "CREDIT_SPEND_FAILED"
+      ) {
+        const message =
+          result.code === "INSUFFICIENT_CREDITS"
+            ? `Not enough FRELUX Credits. Sending costs ${result.required_credits ?? 5} credits${result.current_balance == null ? "." : `; you have ${result.current_balance}.`}`
+            : result.error || "Could not charge credits for message.";
+        return {
+          error: message,
+          code: result.code,
+          requiredCredits: result.required_credits,
+          currentBalance: result.current_balance,
+        };
       }
 
       if (result.error) {
@@ -1211,12 +1279,18 @@ export async function sendMessage(
     } else if (error) {
       rpcFailed = true;
       if (import.meta.env.DEV)
-        console.warn("[pro-connect] send_pro_message_with_credits error, attempting direct insert fallback:", error.message);
+        console.warn(
+          "[pro-connect] send_pro_message_with_credits error, attempting direct insert fallback:",
+          error.message,
+        );
     }
   } catch (err) {
     rpcFailed = true;
     if (import.meta.env.DEV)
-      console.warn("[pro-connect] send_pro_message_with_credits exception:", err);
+      console.warn(
+        "[pro-connect] send_pro_message_with_credits exception:",
+        err,
+      );
   }
 
   // Fallback: direct table insert to ensure delivery is never blocked by RPC unavailability
@@ -1237,21 +1311,32 @@ export async function sendMessage(
       if (!directError && directMsg) {
         await supabase
           .from("pro_conversations")
-          .update({ last_message_at: directMsg.created_at, updated_at: new Date().toISOString() })
+          .update({
+            last_message_at: directMsg.created_at,
+            updated_at: new Date().toISOString(),
+          })
           .eq("id", conversationId);
 
         sendPushNotification(conversationId, directMsg.id).catch(() => {});
         return directMsg;
       }
       if (directError) {
-        if (import.meta.env.DEV) console.error("[pro-connect] direct insert fallback error:", directError.message);
+        if (import.meta.env.DEV)
+          console.error(
+            "[pro-connect] direct insert fallback error:",
+            directError.message,
+          );
       }
     } catch (fallbackErr) {
-      if (import.meta.env.DEV) console.error("[pro-connect] direct insert exception:", fallbackErr);
+      if (import.meta.env.DEV)
+        console.error("[pro-connect] direct insert exception:", fallbackErr);
     }
   }
 
-  return { error: "Message could not be sent. Please try again.", code: "SEND_FAILED" };
+  return {
+    error: "Message could not be sent. Please try again.",
+    code: "SEND_FAILED",
+  };
 }
 
 async function sendPushNotification(conversationId: string, messageId: string) {
@@ -1553,6 +1638,7 @@ export async function createVerificationRequest(
 
 export async function getMyVerificationRequests(
   profileId: string,
+  options: LookupOptions = {},
 ): Promise<DbProVerificationRequest[]> {
   if (!isSupabaseConfigured) return [];
   const { data, error } = await supabase
@@ -1561,6 +1647,7 @@ export async function getMyVerificationRequests(
     .eq("profile_id", profileId)
     .order("created_at", { ascending: false });
   if (error) {
+    if (options.throwOnError) throw new Error(error.message);
     if (import.meta.env.DEV)
       console.error("[pro-connect] getMyVerificationRequests:", error.message);
     return [];

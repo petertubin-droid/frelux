@@ -60,7 +60,8 @@ describe("ProConnectDashboard page behavior", () => {
   });
 
   async function renderPage() {
-    const Comp = (await import("@/pages/pro-connect/ProConnectDashboard")).default;
+    const Comp = (await import("@/pages/pro-connect/ProConnectDashboard"))
+      .default;
     return render(
       <MemoryRouter>
         <ToastProvider>
@@ -73,20 +74,48 @@ describe("ProConnectDashboard page behavior", () => {
   it("prompts signed-out users to sign in", async () => {
     mockUseAuth.mockReturnValue({ user: null, loading: false });
     await renderPage();
-    expect(screen.getByText(/Sign in to access your dashboard/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Sign in to access your dashboard/i),
+    ).toBeInTheDocument();
   });
 
-  it("shows empty profile CTA if user has no pro profile or fetch rejects (regression)", async () => {
-    mockUseAuth.mockReturnValue({ user: { id: "u1", email: "u@test.com" }, loading: false });
-    mockGetMyProProfile.mockRejectedValue(new Error("transient outage"));
+  it("shows the create-profile CTA only when the user has no pro profile", async () => {
+    mockUseAuth.mockReturnValue({
+      user: { id: "u1", email: "u@test.com" },
+      loading: false,
+    });
+    mockGetMyProProfile.mockResolvedValue(null);
     await renderPage();
     await waitFor(() => {
-      expect(screen.getByText(/No professional profile found/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/No professional profile found/i),
+      ).toBeInTheDocument();
     });
   });
 
+  it("treats a rejected profile fetch as an outage with Try again, not a missing profile (regression)", async () => {
+    mockUseAuth.mockReturnValue({
+      user: { id: "u1", email: "u@test.com" },
+      loading: false,
+    });
+    mockGetMyProProfile.mockRejectedValue(new Error("transient outage"));
+    await renderPage();
+    await waitFor(() => {
+      expect(
+        screen.getByText(/We could not load your dashboard/i),
+      ).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/No professional profile found/i)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /Try again/i }),
+    ).toBeInTheDocument();
+  });
+
   it("loads pro dashboard resiliently when secondary fetches fail and toggles verification form", async () => {
-    mockUseAuth.mockReturnValue({ user: { id: "u1", email: "pro@test.com" }, loading: false });
+    mockUseAuth.mockReturnValue({
+      user: { id: "u1", email: "pro@test.com" },
+      loading: false,
+    });
     mockGetMyProProfile.mockResolvedValue({
       id: "pro-1",
       user_id: "u1",
@@ -104,11 +133,15 @@ describe("ProConnectDashboard page behavior", () => {
 
     await renderPage();
     await waitFor(() => {
-      expect(screen.getAllByText("Swift Builders Ltd").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("Swift Builders Ltd").length).toBeGreaterThan(
+        0,
+      );
     });
 
     const btn = screen.getByRole("button", { name: /Request Verification/i });
     fireEvent.click(btn);
-    expect(screen.getByRole("button", { name: /^Cancel$/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Cancel$/i }),
+    ).toBeInTheDocument();
   });
 });
