@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { useRef, useState } from "react";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { LogIn, AlertCircle, Lock, Mail, UserPlus } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
@@ -8,6 +8,23 @@ import { useSeo } from "@/lib/seo";
 import { AdminButton, AdminInput } from "@/components/admin/AdminUi";
 import { Button } from "@/components/ui/shadcn/button";
 import { useLanguage } from "@/lib/i18n";
+import { getSafeAuthRedirect } from "@/lib/auth-redirect";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Where an admin goes after signing in: an /admin path only. */
+function adminTarget(pathname: string, redirect: string | null): string {
+  // RequireAdmin renders this form in place on a deep admin link
+  // (/admin/users): stay there. On /admin/login, honour a safe ?redirect.
+  const here = pathname.replace(/\/+$/, "");
+  const candidate =
+    here && here !== "/admin" && here !== "/admin/login" && here.startsWith("/admin")
+      ? pathname
+      : getSafeAuthRedirect(redirect, "/admin/");
+  return candidate.startsWith("/admin") && !candidate.startsWith("/admin/login")
+    ? candidate
+    : "/admin/";
+}
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -40,58 +57,104 @@ function GoogleIcon({ className }: { className?: string }) {
 
 export default function AdminLogin() {
   const { t } = useLanguage();
-  const { signIn, signInWithGoogle, user, isAdmin, configured } = useAuth();
+  const { signIn, signInWithGoogle, signOut, user, isAdmin, configured, loading: authLoading } =
+    useAuth();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const target = adminTarget(location.pathname, searchParams.get("redirect"));
   useSeo({ title: "FRELUX", description: "FRELUX", noIndex: true });
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [signedUpEmail, setSignedUpEmail] = useState<string | null>(null);
+  const [signedUp, setSignedUp] = useState<{ email: string; confirm: boolean } | null>(null);
+  const busy = useRef(false);
 
-  if (user && isAdmin) return <Navigate to="/admin/" replace />;
+  if (user && isAdmin) return <Navigate to={target} replace />;
+
+  function check(): boolean {
+    const next: { email?: string; password?: string } = {};
+    const e = email.trim();
+    if (!e) next.email = "Enter your email address.";
+    else if (!EMAIL_RE.test(e)) next.email = "Enter a valid email address.";
+    if (!password) next.password = "Enter your password.";
+    else if (mode === "signup" && password.length < 6)
+      next.password = "Use at least 6 characters.";
+    setFieldErrors(next);
+    const first = next.email ? "admin-email" : next.password ? "admin-password" : null;
+    if (first) document.getElementById(first)?.focus();
+    return !next.email && !next.password;
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy.current) return;
     setError(null);
+    if (!check()) return;
+    busy.current = true;
     setLoading(true);
-    if (mode === "signup") {
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-      });
-      setLoading(false);
-      if (error) {
-        setError(error.message);
+    try {
+      if (mode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+        });
+        if (error) {
+          setError(error.message);
+          return;
+        }
+        // With email confirmation on, Supabase answers an existing address
+        // with a user that has no identities instead of an error.
+        if (!data.user || (Array.isArray(data.user.identities) && data.user.identities.length === 0)) {
+          setError("An account with this email already exists. Sign in instead.");
+          return;
+        }
+        setPassword("");
+        setSignedUp({ email: email.trim(), confirm: !data.session });
         return;
       }
-      if (data.user) setSignedUpEmail(email.trim());
-      return;
-    }
-    const { error: signInError, isAdmin: adminOk } = await signIn(
-      email.trim(),
-      password,
-    );
-    setLoading(false);
-    if (signInError) {
-      setError(signInError);
-      return;
-    }
-    if (!adminOk) {
-      setError(
-        "Your account doesn't have admin access. Contact an administrator if you believe this is a mistake.",
+      const { error: signInError, isAdmin: adminOk } = await signIn(
+        email.trim(),
+        password,
       );
+      if (signInError) {
+        setError(signInError);
+        return;
+      }
+      if (!adminOk) {
+        setPassword("");
+        setError(
+          "Your account doesn't have admin access. Contact an administrator if you believe this is a mistake.",
+        );
+      }
+    } catch {
+      setError("We could not reach the sign-in service. Check your connection and try again.");
+    } finally {
+      busy.current = false;
+      setLoading(false);
     }
   }
 
   async function handleGoogleSignIn() {
+    if (busy.current) return;
     setError(null);
+    busy.current = true;
     setGoogleLoading(true);
-    const { error } = await signInWithGoogle();
-    if (error) {
-      setError(error);
+    try {
+      // Without a target, Google sign-in returned admins to /dashboard.
+      const { error } = await signInWithGoogle(undefined, target);
+      if (error) {
+        setError(error);
+        setGoogleLoading(false);
+        busy.current = false;
+      }
+    } catch {
+      setError("We could not start Google sign-in. Try again.");
       setGoogleLoading(false);
+      busy.current = false;
     }
   }
 
@@ -119,7 +182,27 @@ export default function AdminLogin() {
               </p>
             </div>
           )}
-          {signedUpEmail ? (
+          {user && !isAdmin && !authLoading && !error && !signedUp && (
+            <div
+              role="status"
+              className="mt-4 rounded-lg border border-accent-yellow/30 bg-accent-yellow/10 p-3 text-sm text-card-foreground"
+            >
+              <p>
+                You are signed in as{" "}
+                <span className="font-semibold">{user.email}</span>, which does
+                not have admin access.
+              </p>
+              <AdminButton
+                variant="link"
+                type="button"
+                onClick={() => signOut()}
+                className="mt-1 text-xs font-semibold"
+              >
+                {t("Sign out")}
+              </AdminButton>
+            </div>
+          )}
+          {signedUp ? (
             <div className="mt-6 space-y-4">
               <div className="rounded-lg border border-accent-green/30 bg-accent-green/10 p-4 text-sm text-card-foreground dark:text-muted-foreground/60">
                 <p className="font-semibold text-accent-green">
@@ -127,17 +210,22 @@ export default function AdminLogin() {
                 </p>
                 <p className="mt-1">
                   Your account{" "}
-                  <span className="font-semibold">{signedUpEmail}</span> has
+                  <span className="font-semibold">{signedUp.email}</span> has
                   been registered. New accounts start as a regular user. To get
                   admin access, an existing admin needs to update your role to{" "}
                   <span className="font-semibold">admin</span> in the profiles
                   table.
                 </p>
+                {signedUp.confirm && (
+                  <p className="mt-2">
+                    Check your inbox and confirm your email before signing in.
+                  </p>
+                )}
               </div>
               <AdminButton
                 variant="secondary"
                 onClick={() => {
-                  setSignedUpEmail(null);
+                  setSignedUp(null);
                   setMode("signin");
                 }}
                 className="w-full px-5 py-2.5"
@@ -152,7 +240,7 @@ export default function AdminLogin() {
                 variant="ghost"
                 type="button"
                 onClick={handleGoogleSignIn}
-                disabled={googleLoading || !configured}
+                disabled={googleLoading || loading || !configured}
                 className="mt-6 flex w-full items-center justify-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold text-card-foreground shadow-sm transition-all hover:bg-muted/50 hover:shadow-md active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed dark:border-white/10 dark:bg-background dark:text-muted-foreground/60 dark:hover:bg-white/5"
               >
                 <GoogleIcon />
@@ -176,9 +264,15 @@ export default function AdminLogin() {
                   <div className="relative mt-1.5">
                     <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <AdminInput
+                      id="admin-email"
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (fieldErrors.email) setFieldErrors((f) => ({ ...f, email: undefined }));
+                      }}
+                      aria-invalid={fieldErrors.email ? true : undefined}
+                      aria-describedby={fieldErrors.email ? "admin-email-error" : undefined}
                       className="pl-9"
                       placeholder="admin@example.com"
                       autoComplete="email"
@@ -186,6 +280,11 @@ export default function AdminLogin() {
                     />
                   </div>
                 </label>
+                {fieldErrors.email && (
+                  <p id="admin-email-error" role="alert" className="-mt-2 text-xs text-red-600">
+                    {fieldErrors.email}
+                  </p>
+                )}
                 <label className="block">
                   <span className="block text-sm font-semibold text-card-foreground dark:text-muted-foreground/60">
                     {t("Password")}
@@ -193,9 +292,15 @@ export default function AdminLogin() {
                   <div className="relative mt-1.5">
                     <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <AdminInput
+                      id="admin-password"
                       type="password"
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (fieldErrors.password) setFieldErrors((f) => ({ ...f, password: undefined }));
+                      }}
+                      aria-invalid={fieldErrors.password ? true : undefined}
+                      aria-describedby={fieldErrors.password ? "admin-password-error" : undefined}
                       className="pl-9"
                       placeholder="--------"
                       autoComplete={
@@ -206,15 +311,20 @@ export default function AdminLogin() {
                     />
                   </div>
                 </label>
+                {fieldErrors.password && (
+                  <p id="admin-password-error" role="alert" className="-mt-2 text-xs text-red-600">
+                    {fieldErrors.password}
+                  </p>
+                )}
                 {error && (
-                  <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+                  <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                     <p>{error}</p>
                   </div>
                 )}
                 <AdminButton
                   type="submit"
-                  disabled={loading || !configured}
+                  disabled={loading || googleLoading || !configured}
                   className="w-full px-5 py-2.5"
                 >
                   {mode === "signin" ? (
@@ -235,6 +345,7 @@ export default function AdminLogin() {
                     onClick={() => {
                       setMode(mode === "signin" ? "signup" : "signin");
                       setError(null);
+                      setFieldErrors({});
                     }}
                     className="text-xs font-semibold"
                   >
