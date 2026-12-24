@@ -859,7 +859,7 @@ function ProviderForm({
                 {field.type === "boolean" ? (
                   <div className="pt-2">
                     <Toggle
-                      srLabel={`Enable ${field.key}`}
+                      srLabel={field.label}
                       checked={
                         (settings[field.key] as boolean) ??
                         (field.default as boolean)

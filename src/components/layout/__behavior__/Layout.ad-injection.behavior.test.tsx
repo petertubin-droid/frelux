@@ -316,6 +316,60 @@ describe("third-party networks (Monetag)", () => {
   });
 });
 
+describe("Adsterra site-wide Native Banner (ADS-3 switch)", () => {
+  const KEY = "0123456789abcdef0123456789abcdef";
+  function adsterra(settings: Record<string, unknown>) {
+    return {
+      slug: "adsterra",
+      is_active: true,
+      priority: 3,
+      settings,
+      credentials: { key: "zone123", native_banner_key: KEY },
+    } as unknown as DbAdProvider;
+  }
+  const container = () => document.getElementById(`container-${KEY}`);
+  const tag = () => document.querySelector('script[data-adsterra-native-sitewide="true"]') as HTMLScriptElement | null;
+
+  beforeEach(() => {
+    setThirdPartyNetworksForTests(true);
+    acceptAll();
+  });
+
+  it("stays off while the admin switch is off (the default)", async () => {
+    h.providers = [adsense(), adsterra({})];
+    await renderAt();
+    await waitFor(() => expect(readAdGate()).toBe("injected"));
+    expect(container()).toBeNull();
+    expect(tag()).toBeNull();
+  });
+
+  it("renders one container and one zone tag on a public page when the switch is on", async () => {
+    h.providers = [adsense(), adsterra({ native_banner_sitewide: true })];
+    await renderAt();
+    await waitFor(() => expect(tag()).not.toBeNull());
+    expect(container()).not.toBeNull();
+    expect(tag()!.src).toBe(`https://www.highperformanceformat.com/${KEY}/native.js`);
+    expect(document.querySelectorAll('script[data-adsterra-native-sitewide="true"]').length).toBe(1);
+  });
+
+  it("is not shown to a paid subscriber, even with the switch on", async () => {
+    h.providers = [adsense(), adsterra({ native_banner_sitewide: true })];
+    h.auth = { isPaid: true, loading: false };
+    await renderAt();
+    expect(container()).toBeNull();
+    expect(tag()).toBeNull();
+  });
+
+  it("is not shown to a visitor who declined advertising, even with the switch on", async () => {
+    h.providers = [adsense(), adsterra({ native_banner_sitewide: true })];
+    rejectAll("settings");
+    await renderAt();
+    await waitFor(() => expect(readAdGate()).not.toBeNull());
+    expect(container()).toBeNull();
+    expect(tag()).toBeNull();
+  });
+});
+
 describe("admin routes", () => {
   it("never load ad SDKs", async () => {
     await renderAt("/admin/ads");

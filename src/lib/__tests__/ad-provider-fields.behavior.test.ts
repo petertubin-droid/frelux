@@ -71,12 +71,12 @@ describe("Adsterra formats the layout injects", () => {
     expect(credentials.has("serve_domain")).toBe(true);
   });
 
-  // Known gap, pinned so it cannot be forgotten: Layout renders the Adsterra
-  // native banner site-wide only when settings.native_banner_sitewide === true,
-  // but the admin form has no field for it. Adding the switch is an admin
-  // provider-form change awaiting the owner's approval; when it is added,
-  // flip this expectation.
-  it("site-wide native banner switch is NOT yet offered in the admin form", () => {
-    expect(settings.has("native_banner_sitewide")).toBe(false);
+  // Layout renders the Adsterra native banner site-wide only when
+  // settings.native_banner_sitewide === true; the admin form offers that switch,
+  // off by default, so it is never on for an account that did not choose it.
+  it("site-wide native banner switch is an on/off setting, off by default", () => {
+    const f = settings.get("native_banner_sitewide");
+    expect(f?.type).toBe("boolean");
+    expect(f?.default).toBe(false);
   });
 });

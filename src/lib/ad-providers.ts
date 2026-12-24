@@ -385,6 +385,13 @@ export const BUILTIN_PROVIDERS: AdProviderSchema[] = [
     ],
     setting_fields: [
       { key: "format", label: "Ad Format", type: "text", default: "banner" },
+      {
+        key: "native_banner_sitewide",
+        label: "Show Native Banner on every page",
+        type: "boolean",
+        default: false,
+        help: "Off by default. When on, the Native Banner zone above shows one unit just above the footer of every page, only to visitors who are not paid subscribers and have allowed advertising. Needs the Native Banner Zone Key. Ad slots mapped to the same zone then stop rendering it, so it never appears twice on a page.",
+      },
     ],
   },
   {
