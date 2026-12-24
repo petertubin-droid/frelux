@@ -1161,6 +1161,18 @@ export function shiftToOrigin(document: PresetDocument): PresetDocument {
   const minY = Math.min(...document.rooms.map((room) => room.y));
   const dx = minX < -1e-9 ? -minX : 0;
   const dy = minY < -1e-9 ? -minY : 0;
+  return translatePlan(document, dx, dy);
+}
+
+/**
+ * Move every room, piece of furniture and hand-drawn wall on every floor by
+ * the same distance, so the plan keeps its shape and its floors stay lined up.
+ */
+export function translatePlan(
+  document: PresetDocument,
+  dx: number,
+  dy: number,
+): PresetDocument {
   if (dx === 0 && dy === 0) return document;
   return {
     ...document,
@@ -1944,6 +1956,42 @@ export function segmentsOf(cycle: Point[]): OutlineSegment[] {
  * collapse a room stops at the minimum instead of producing a drawing that
  * cannot be built.
  */
+/**
+ * Move one outer wall a set distance, as the bar over the board does: out
+ * (the building grows) or in. A north or west wall on the plan's edge cannot
+ * go past the origin, so to move it out the whole plan first steps the other
+ * way by the same distance; the wall then has room, and nothing else moves
+ * relative to anything else.
+ */
+export function nudgeOutlineSegment(
+  document: PresetDocument,
+  segment: OutlineSegment,
+  deltaM: number,
+  floor?: number,
+): PresetDocument {
+  if (Math.abs(deltaM) < 1e-9) return document;
+  if (segment.at + deltaM >= -1e-9) {
+    return moveOutlineSegment(document, segment, deltaM, floor);
+  }
+  const room = -deltaM;
+  const shifted =
+    segment.axis === "vertical"
+      ? translatePlan(document, room, 0)
+      : translatePlan(document, 0, room);
+  const along =
+    segment.axis === "vertical" ? { x: room, y: 0 } : { x: 0, y: room };
+  const moved: OutlineSegment = {
+    ...segment,
+    at: segment.at + room,
+    start: segment.start + (segment.axis === "vertical" ? along.y : along.x),
+    end: segment.end + (segment.axis === "vertical" ? along.y : along.x),
+    from: { x: segment.from.x + along.x, y: segment.from.y + along.y },
+    to: { x: segment.to.x + along.x, y: segment.to.y + along.y },
+  };
+  const next = moveOutlineSegment(shifted, moved, deltaM, floor);
+  return next === shifted ? document : next;
+}
+
 export function moveOutlineSegment(
   document: PresetDocument,
   segment: OutlineSegment,

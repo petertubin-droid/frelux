@@ -8,11 +8,17 @@
  * its size, and offers Edit (which brings its controls into view) and, for
  * things that can be deleted on their own, Delete.
  */
-import { roomOpenings, type PresetDocument } from "./preset-document";
+import {
+  roomOpenings,
+  type OutlineSegment,
+  type PresetDocument,
+  type PresetRoom,
+} from "./preset-document";
+import { outwardSide } from "./board-handles";
 import type { RoomWall } from "./room-walls";
 import { wallLengthM, wallsOnFloor } from "./partition-walls";
 
-export type BoardSelectionKind = "opening" | "roomWall" | "wall";
+export type BoardSelectionKind = "opening" | "roomWall" | "wall" | "outerWall";
 
 export interface BoardSelection {
   kind: BoardSelectionKind;
@@ -21,9 +27,31 @@ export interface BoardSelection {
   /** Where it is and how big, in plan metres for the caller to format. */
   where?: string;
   lengthM: number;
-  /** The inspector group whose controls edit it. */
-  group: "rooms" | "walls";
+  /**
+   * The inspector group whose controls edit it. An outer wall has none: it is
+   * the edge of the rooms behind it, so the bar moves it in or out itself.
+   */
+  group: "rooms" | "walls" | null;
   deletable: boolean;
+  /** For an outer wall: which way is out, along its axis (+1 or -1). */
+  outward?: 1 | -1;
+}
+
+/** The side of the building an outer wall faces; north is up the drawing. */
+export function outerWallFacing(
+  segment: OutlineSegment,
+  rooms: PresetRoom[],
+): { side: "north" | "east" | "south" | "west"; outward: 1 | -1 } {
+  const outward = outwardSide(segment, rooms);
+  const side =
+    segment.axis === "vertical"
+      ? outward > 0
+        ? "east"
+        : "west"
+      : outward > 0
+        ? "south"
+        : "north";
+  return { side, outward };
 }
 
 const OPENING_TITLES: Record<string, string> = {
@@ -44,6 +72,9 @@ export function describeBoardSelection(
     roomWallKey: string | null;
     wallId: string | null;
     roomWalls: readonly RoomWall[];
+    /** The outer wall tapped, from the outline of this floor's rooms. */
+    segment?: OutlineSegment | null;
+    floorRooms?: PresetRoom[];
   },
 ): BoardSelection | null {
   if (ids.openingId && ids.roomId) {
@@ -95,6 +126,18 @@ export function describeBoardSelection(
         deletable: true,
       };
     }
+  }
+  if (ids.segment && ids.floorRooms) {
+    const { side, outward } = outerWallFacing(ids.segment, ids.floorRooms);
+    return {
+      kind: "outerWall",
+      title: "Outer wall",
+      where: `${side} side`,
+      lengthM: ids.segment.lengthM,
+      group: null,
+      deletable: false,
+      outward,
+    };
   }
   return null;
 }

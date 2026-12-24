@@ -172,6 +172,8 @@ import {
   measuresOf,
   measuresOfFloor,
   moveOutlineSegment,
+  nudgeOutlineSegment,
+  outlineOf,
   parsePreset,
   plotFit,
   plotOf,
@@ -341,6 +343,25 @@ export default function PlanStudio() {
     () => roomWallsOnFloor(document, floor),
     [document, floor],
   );
+  /**
+   * The outer wall a tap on its handle chose, by its place in this floor's
+   * outline: the same outline, from the same rooms, the board numbers its
+   * handles from, so the two agree on which wall is which.
+   */
+  const [selectedSegmentIndex, setSelectedSegmentIndex] = useState<
+    number | null
+  >(null);
+  const floorRooms = useMemo(
+    () => document.rooms.filter((room) => floorOf(room) === floor),
+    [document.rooms, floor],
+  );
+  const floorOutline = useMemo(() => outlineOf(floorRooms), [floorRooms]);
+  const selectedSegment =
+    selectedSegmentIndex === null
+      ? null
+      : (floorOutline.segments.find(
+          (segment) => segment.index === selectedSegmentIndex,
+        ) ?? null);
   /**
    * The 3D shell is a second view of the same drawing, opened on demand. It is
    * lazy-loaded and off by default, so a visitor who only wants the numbers
@@ -1185,6 +1206,11 @@ export default function PlanStudio() {
     return next;
   }, [issues]);
 
+  /** An outer wall chosen on one floor is let go on another. */
+  useEffect(() => {
+    setSelectedSegmentIndex(null);
+  }, [floor]);
+
   /** A selection that undo or a floor change removed is let go. */
   useEffect(() => {
     if (selectedId && !document.rooms.some((room) => room.id === selectedId)) {
@@ -1496,8 +1522,11 @@ export default function PlanStudio() {
     roomWallKey: selectedRoomWallKey,
     wallId: selectedWallId,
     roomWalls,
+    segment: selectedSegment,
+    floorRooms,
   });
   const clearBoardSelection = () => {
+    setSelectedSegmentIndex(null);
     setSelectedOpeningId(null);
     setSelectedRoomWallKey(null);
     setSelectedWallId(null);
@@ -1506,6 +1535,7 @@ export default function PlanStudio() {
   const editBoardSelection = () => {
     if (!boardSelection) return;
     const group = boardSelection.group;
+    if (!group) return;
     if (!inspectorOpen[group]) toggleGroup(group);
     window.requestAnimationFrame(() => {
       const node = window.document.querySelector(
@@ -1513,6 +1543,22 @@ export default function PlanStudio() {
       );
       node?.scrollIntoView?.({ behavior: "smooth", block: "start" });
     });
+  };
+  /** One step out or in for the outer wall in the bar, as one undo. */
+  const nudgeStepM =
+    presetGridFor(getStoredUnitSystem()) === PRESET_GRID_M ? 0.1 : 0.1016;
+  const nudgeBoardSelection = (direction: "out" | "in") => {
+    if (boardSelection?.kind !== "outerWall" || !selectedSegment) return;
+    const outward = boardSelection.outward ?? 1;
+    const delta = (direction === "out" ? outward : -outward) * nudgeStepM;
+    const segment = selectedSegment;
+    const before = document;
+    const next = nudgeOutlineSegment(document, segment, delta, floor);
+    if (next === before) return;
+    commit(() => next, undefined, `move outer wall ${direction}`);
+    setStatus(
+      `${boardSelection.where ? `The ${boardSelection.where} wall` : "The outer wall"} moved ${direction} ${lengthReadout(nudgeStepM)}. Undo puts it back.`,
+    );
   };
   const deleteBoardSelection = () => {
     if (!boardSelection?.deletable) return;
@@ -2344,6 +2390,8 @@ export default function PlanStudio() {
                           onEdit={editBoardSelection}
                           onDelete={deleteBoardSelection}
                           onClear={clearBoardSelection}
+                          onNudge={nudgeBoardSelection}
+                          step={lengthReadout(nudgeStepM)}
                         />
                       ) : null}
                       {boardView.landscape && !boardView.fullscreen ? (
@@ -2363,6 +2411,7 @@ export default function PlanStudio() {
                         marketCode={marketCode}
                         selectedFurnitureId={selectedFurnitureId}
                         onSelectFurniture={(id) => {
+                          setSelectedSegmentIndex(null);
                           setSelectedFurnitureId(id);
                           if (id) {
                             setSelectedId(null);
@@ -2403,6 +2452,7 @@ export default function PlanStudio() {
                         onSelectRoomWall={(key) => {
                           setSelectedRoomWallKey(key);
                           if (key) {
+                            setSelectedSegmentIndex(null);
                             setSelectedId(null);
                             setSelectedWallId(null);
                             setSelectedOpeningId(null);
@@ -2418,6 +2468,7 @@ export default function PlanStudio() {
                         walls={wallsOnFloor(document, floor)}
                         selectedWallId={selectedWallId}
                         onSelectWall={(wallId) => {
+                          setSelectedSegmentIndex(null);
                           setSelectedWallId(wallId);
                           if (wallId) {
                             setSelectedRoomWallKey(null);
@@ -2459,6 +2510,7 @@ export default function PlanStudio() {
                         }
                         selectedOpeningId={selectedOpeningId}
                         onSelectOpening={(roomId, openingId) => {
+                          setSelectedSegmentIndex(null);
                           setSelectedId(roomId);
                           setSelectedOpeningId(openingId);
                         }}
@@ -2475,6 +2527,7 @@ export default function PlanStudio() {
                         selectedId={selectedId}
                         onSelect={(roomId) => {
                           setSelectedId(roomId);
+                          setSelectedSegmentIndex(null);
                           setSelectedOpeningId(null);
                           setSelectedFurnitureId(null);
                           setSelectedWallId(null);
@@ -2519,6 +2572,16 @@ export default function PlanStudio() {
                             `rotate ${roomLabel(document.rooms.find((room) => room.id === roomId))}`,
                           )
                         }
+                        selectedSegmentIndex={selectedSegmentIndex}
+                        onSelectSegment={(index) => {
+                          setSelectedSegmentIndex(index);
+                          if (index !== null) {
+                            setSelectedOpeningId(null);
+                            setSelectedRoomWallKey(null);
+                            setSelectedWallId(null);
+                            setSelectedFurnitureId(null);
+                          }
+                        }}
                         onMoveSegment={(segment, delta) =>
                           liveEdit(
                             (current) =>
@@ -3080,6 +3143,7 @@ export default function PlanStudio() {
                     drawingWall={drawingWall}
                     onToggleDrawWall={() => setDrawingWall((on) => !on)}
                     onSelectWall={(wallId) => {
+                      setSelectedSegmentIndex(null);
                       setSelectedWallId(wallId);
                       if (wallId) {
                         setSelectedId(null);

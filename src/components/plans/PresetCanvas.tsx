@@ -278,6 +278,12 @@ export interface PresetCanvasProps {
   roomWalls?: RoomWall[];
   selectedRoomWallKey?: string | null;
   onSelectRoomWall?: (key: string | null) => void;
+  /**
+   * The outer wall chosen by a tap on its handle, by its place in the outline,
+   * so the studio can name it in the bar over the board and move it.
+   */
+  selectedSegmentIndex?: number | null;
+  onSelectSegment?: (index: number | null) => void;
   onMoveRoomWallTo?: (key: string, at: number) => void;
   /**
    * "clean" writes only each room's name and floor area (the chosen room keeps
@@ -351,6 +357,8 @@ export function PresetCanvas({
   roomWalls = [],
   selectedRoomWallKey = null,
   onSelectRoomWall,
+  selectedSegmentIndex = null,
+  onSelectSegment,
   onMoveRoomWallTo,
   onSelectFurniture,
   onMoveFurniture,
@@ -851,6 +859,7 @@ export function PresetCanvas({
   ) => {
     event.stopPropagation();
     (event.target as Element).setPointerCapture?.(event.pointerId);
+    onSelectSegment?.(segment.index);
     const frame = captureFrame();
     const point = toPlan(event.clientX, event.clientY, frame);
     onDragStart?.();
@@ -2483,6 +2492,20 @@ export function PresetCanvas({
             // made of coordinates changed on every step of a drag, so React
             // threw away and rebuilt every wall's handle and label each time.
             <g key={segment.index}>
+              {segment.index === selectedSegmentIndex && (
+                <line
+                  data-segment-selected={segment.index}
+                  x1={segment.from.x}
+                  y1={segment.from.y}
+                  x2={segment.to.x}
+                  y2={segment.to.y}
+                  stroke="#f59e0b"
+                  strokeWidth={perPixel * 5}
+                  strokeLinecap="round"
+                  strokeOpacity={0.85}
+                  className="pointer-events-none"
+                />
+              )}
               {handleAt && (
                 <>
                   <circle
