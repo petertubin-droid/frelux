@@ -58,9 +58,9 @@ vi.mock("@/lib/estimation/queries", () => ({
   fetchConversationalParseLog: vi
     .fn()
     .mockResolvedValue({ data: logFixture, error: null }),
-  createConversationalPack: vi.fn().mockResolvedValue({ error: null }),
-  updateConversationalPack: vi.fn().mockResolvedValue({ error: null }),
-  deleteConversationalPack: vi.fn().mockResolvedValue({ error: null }),
+  createConversationalPack: vi.fn().mockResolvedValue({ error: null, saved: true }),
+  updateConversationalPack: vi.fn().mockResolvedValue({ error: null, saved: true }),
+  deleteConversationalPack: vi.fn().mockResolvedValue({ error: null, deleted: true }),
 }));
 
 beforeEach(() => {
