@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import AdminRewards from "./AdminRewards";
+import * as credits from "@/lib/credits";
 
 const {
   mockWallets,
@@ -234,5 +235,22 @@ describe("AdminRewards", () => {
     expect(
       await screen.findByText(/Flagged Transactions/i),
     ).toBeInTheDocument();
+  });
+
+  it("a refused wallet read shows an error and Try again, not 0 credits", async () => {
+    vi.mocked(credits.adminGetAllWallets).mockRejectedValueOnce(
+      new Error("Could not read credit wallets: permission denied"),
+    );
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load credits and rewards data (Could not read credit wallets: permission denied).",
+    );
+    expect(screen.queryByText("Total Credits in Circulation")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByText("Total Credits in Circulation"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

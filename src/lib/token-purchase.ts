@@ -508,8 +508,11 @@ export async function adminGetTokenPurchaseConfig(): Promise<TokenPurchaseConfig
     .select("*")
     .eq("id", 1)
     .maybeSingle();
-  if (error || !data) return null;
-  return data as TokenPurchaseConfig;
+  // A failed read throws; only a genuinely missing row is null.
+  if (error) {
+    throw new Error(`Could not read the token pack config: ${error.message}`);
+  }
+  return (data ?? null) as TokenPurchaseConfig | null;
 }
 
 export async function adminUpdateTokenPurchaseConfig(
@@ -551,14 +554,24 @@ export async function adminGetTokenPrices(): Promise<TokenPriceRow[]> {
   const { data, error } = await supabase
     .from("token_purchase_prices")
     .select("pack_id, currency_code, price_minor, is_active, updated_at");
-  if (error || !data) return [];
-  return data as TokenPriceRow[];
+  if (error) {
+    throw new Error(`Could not read token prices: ${error.message}`);
+  }
+  return (data ?? []) as TokenPriceRow[];
 }
 
 /**
  * Upsert one currency price (priceMajor is in the currency's major
  * unit, e.g. dollars). A zero/negative price deactivates the row.
  */
+function isMissingPackIdColumn(error: { code?: string; message?: string }) {
+  return (
+    error.code === "42703" ||
+    error.code === "PGRST204" ||
+    /pack_id/i.test(error.message ?? "")
+  );
+}
+
 export async function adminSaveTokenPrice(
   currency: string,
   priceMajor: number,
@@ -571,12 +584,22 @@ export async function adminSaveTokenPrice(
   }
   const supabase = await getSupabase();
   if (!Number.isFinite(priceMajor) || priceMajor <= 0) {
-    // Deactivate instead of storing junk
+    // Deactivate instead of storing junk: this pack's row only, so
+    // switching off USD on the Starter pack leaves other packs selling.
+    const patch = { is_active: false, updated_at: new Date().toISOString() };
     const { error } = await supabase
       .from("token_purchase_prices")
-      .update({ is_active: false, updated_at: new Date().toISOString() })
+      .update(patch)
+      .eq("pack_id", packId)
       .eq("currency_code", code);
-    return !error;
+    if (!error) return true;
+    // Older databases have no pack_id column and one row per currency.
+    if (!isMissingPackIdColumn(error)) return false;
+    const { error: legacyError } = await supabase
+      .from("token_purchase_prices")
+      .update(patch)
+      .eq("currency_code", code);
+    return !legacyError;
   }
   const priceMinor = Math.round(
     priceMajor * Math.pow(10, currencyMinorUnits(code)),
@@ -632,7 +655,9 @@ export async function adminGetTokenPurchases(limit = 50): Promise<
     )
     .order("created_at", { ascending: false })
     .limit(limit);
-  if (error) return [];
+  if (error) {
+    throw new Error(`Could not read token purchases: ${error.message}`);
+  }
   return (data ?? []) as Array<{
     id: string;
     user_id: string;

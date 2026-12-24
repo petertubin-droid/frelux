@@ -129,7 +129,7 @@ describe("AdminCreditsAds — loading", () => {
     m.wallets.mockRejectedValueOnce(new Error("network down"));
     await renderPage();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not load credits and ads data.",
+      "Could not load credits and ads data (network down).",
     );
     expect(screen.queryByText("Total Issued")).toBeNull();
 
@@ -309,7 +309,7 @@ describe("AdminCreditsAds — international token prices", () => {
     await retype(user, priceBox("USD"), "12.5");
     await user.click(save("USD"));
     expect(await screen.findByText("USD price saved.")).toBeInTheDocument();
-    expect(m.savePrice).toHaveBeenCalledWith("USD", 12.5);
+    expect(m.savePrice).toHaveBeenCalledWith("USD", 12.5, 1);
   });
 
   it("refuses more decimals than the currency has", async () => {
@@ -355,7 +355,33 @@ describe("AdminCreditsAds — international token prices", () => {
     expect(
       await screen.findByText("GBP price deactivated."),
     ).toBeInTheDocument();
-    expect(m.savePrice).toHaveBeenCalledWith("GBP", 0);
+    expect(m.savePrice).toHaveBeenCalledWith("GBP", 0, 1);
+  });
+
+  it("shows and edits only the Starter pack's prices, not another pack's", async () => {
+    const user = userEvent.setup();
+    m.prices.mockResolvedValue([
+      { pack_id: 2, currency_code: "USD", price_minor: 4900, is_active: true },
+      { pack_id: 1, currency_code: "USD", price_minor: 1500, is_active: true },
+      { pack_id: 2, currency_code: "EUR", price_minor: 4500, is_active: true },
+    ]);
+    await renderPage();
+    await openTab(user, "Token Shop");
+    // Pack 2's $49 must not overwrite the Starter pack's $15 in the box,
+    // and pack 2's EUR price must not appear as if the Starter pack had one.
+    expect(priceBox("USD")).toHaveValue(15);
+    expect(priceBox("EUR")).toHaveValue(null);
+  });
+
+  it("a refused price read shows an error instead of empty price boxes", async () => {
+    m.prices.mockRejectedValueOnce(
+      new Error("Could not read token prices: permission denied"),
+    );
+    await renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "permission denied",
+    );
+    expect(screen.queryByRole("tab", { name: "Token Shop" })).toBeNull();
   });
 
   it("a refused token shop save is reported as not saved", async () => {

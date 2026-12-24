@@ -577,6 +577,14 @@ export async function adminSeedRewards(): Promise<{
   }
 }
 
+/**
+ * Admin list readers throw instead of returning an empty list: a refused or
+ * failed read must not look like "no wallets" or "0 credits issued".
+ */
+function adminReadFailed(what: string, error: { message?: string }): never {
+  throw new Error(`Could not read ${what}: ${error.message ?? "unknown error"}`);
+}
+
 export async function adminGetAllWallets(limit = 50): Promise<CreditWallet[]> {
   if (!isSupabaseConfigured) return [];
   const supabase = await getSupabase();
@@ -585,7 +593,7 @@ export async function adminGetAllWallets(limit = 50): Promise<CreditWallet[]> {
     .select("*")
     .order("updated_at", { ascending: false })
     .limit(limit);
-  if (error) return [];
+  if (error) adminReadFailed("credit wallets", error);
   return (data ?? []) as CreditWallet[];
 }
 
@@ -600,7 +608,7 @@ export async function adminGetAllTransactions(
     .select("*")
     .order("created_at", { ascending: false })
     .limit(limit);
-  if (error) return [];
+  if (error) adminReadFailed("credit transactions", error);
   return (data ?? []) as CreditTransaction[];
 }
 
@@ -934,7 +942,7 @@ export async function adminGetAllFeatureCosts(): Promise<AiFeatureCost[]> {
     .from("ai_feature_costs")
     .select("*")
     .order("sort_order", { ascending: true });
-  if (error) return [];
+  if (error) adminReadFailed("AI feature costs", error);
   return (data ?? []) as AiFeatureCost[];
 }
 
@@ -999,15 +1007,31 @@ export async function adminUpdateAdConfig(
 }
 
 export async function adminGetRewardedAdConfig(): Promise<RewardedAdCreditConfig | null> {
-  // Same row the user-side helper reads; admin callers are still gated by
-  // RLS policies on rewarded_ad_credit_config.
-  return getRewardedAdConfig();
+  // Same row the user-side helper reads, but a failed read throws: the
+  // user helper's null means "no row" and "could not read" alike.
+  if (!isSupabaseConfigured) return null;
+  const supabase = await getSupabase();
+  const { data, error } = await supabase
+    .from("rewarded_ad_credit_config")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+  if (error) adminReadFailed("the rewarded ad config", error);
+  return (data ?? null) as RewardedAdCreditConfig | null;
 }
+
 export async function adminGetAllAdCreditEvents(
   limit = 50,
 ): Promise<RewardedAdCreditEvent[]> {
-  // Same table/query as the user history helper with FRELUX default limit.
-  return getRewardedAdHistory(limit);
+  if (!isSupabaseConfigured) return [];
+  const supabase = await getSupabase();
+  const { data, error } = await supabase
+    .from("rewarded_ad_credit_events")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) adminReadFailed("rewarded ad events", error);
+  return (data ?? []) as RewardedAdCreditEvent[];
 }
 
 export async function adminGetAllAiFeatureUsage(limit = 50): Promise<
@@ -1027,7 +1051,7 @@ export async function adminGetAllAiFeatureUsage(limit = 50): Promise<
     .select("*")
     .order("created_at", { ascending: false })
     .limit(limit);
-  if (error) return [];
+  if (error) adminReadFailed("AI feature usage", error);
   return (data ?? []) as unknown as {
     id: string;
     user_id: string;

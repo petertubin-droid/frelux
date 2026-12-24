@@ -52,6 +52,8 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { NumericInput } from "@/components/ui/NumericInput";
 
 /** Rows each list loads; stats over a full page cover only that page. */
+/** Token pack whose prices this page edits (1 = Starter). */
+const STARTER_PACK_ID = 1;
 const LIST_LIMIT = 100;
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -135,10 +137,12 @@ export default function AdminCreditsAds() {
         adminGetTokenPurchases(LIST_LIMIT),
         adminGetTokenPrices(),
       ]);
-    } catch {
-      // A thrown read used to leave the spinner up forever.
+    } catch (err) {
+      // A thrown read used to leave the spinner up forever, and a refused
+      // read used to come back as an empty list that looked like real data.
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : "";
       setLoadError(
-        "Could not load credits and ads data. Nothing is shown so empty lists and zero totals are not mistaken for the real figures.",
+        `Could not load credits and ads data${detail}. Nothing is shown so empty lists and zero totals are not mistaken for the real figures.`,
       );
       setLoading(false);
       return;
@@ -154,10 +158,15 @@ export default function AdminCreditsAds() {
     setAiUsage(usage);
     setTokenConfigDraft(tokenCfg);
     setTokenPurchases(purchases);
-    setTokenPrices(tokenPrices);
+    // This page edits the Starter pack's prices; rows for other packs must
+    // not show up (or be overwritten) in these boxes.
+    const starterPrices = tokenPrices.filter(
+      (r) => (r.pack_id ?? STARTER_PACK_ID) === STARTER_PACK_ID,
+    );
+    setTokenPrices(starterPrices);
     setTokenPriceDrafts(
       Object.fromEntries(
-        tokenPrices
+        starterPrices
           .filter((r) => r.is_active)
           .map((r) => [
             r.currency_code,
@@ -359,7 +368,7 @@ export default function AdminCreditsAds() {
     }
     setSavingTokenPrice(code);
     try {
-      const ok = await adminSaveTokenPrice(code, major);
+      const ok = await adminSaveTokenPrice(code, major, STARTER_PACK_ID);
       if (ok) {
         toast({
           type: "success",

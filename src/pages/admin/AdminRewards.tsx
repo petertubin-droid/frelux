@@ -44,6 +44,7 @@ export default function AdminRewards() {
   const [rewards, setRewards] = useState<RewardItem[]>([]);
   const [_settings, setSettings] = useState<RSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [editingReward, setEditingReward] = useState<
     Record<
       string,
@@ -66,12 +67,27 @@ export default function AdminRewards() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [w, tx, rwd, s] = await Promise.all([
-      adminGetAllWallets(50),
-      adminGetAllTransactions(50),
-      getRewardCatalogue(),
-      getRewardSettings(),
-    ]);
+    setLoadError(null);
+    let results;
+    try {
+      results = await Promise.all([
+        adminGetAllWallets(50),
+        adminGetAllTransactions(50),
+        getRewardCatalogue(),
+        getRewardSettings(),
+      ]);
+    } catch (err) {
+      // Wallet/transaction reads throw when refused, rather than looking
+      // like "0 credits in circulation".
+      const detail =
+        err instanceof Error && err.message ? ` (${err.message})` : "";
+      setLoadError(
+        `Could not load credits and rewards data${detail}. Nothing is shown so empty lists and zero totals are not mistaken for the real figures.`,
+      );
+      setLoading(false);
+      return;
+    }
+    const [w, tx, rwd, s] = results;
     setWallets(w);
     setTransactions(tx);
     setRewards(rwd);
@@ -210,6 +226,23 @@ export default function AdminRewards() {
           aria-hidden="true"
           className="h-8 w-8 animate-spin text-brand-purple"
         />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="space-y-4">
+        <AdminPageHeader title={tr("FRELUX Credits & Rewards")} />
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
+          {loadError}
+        </div>
+        <Button type="button" onClick={() => load()}>
+          Try again
+        </Button>
       </div>
     );
   }
