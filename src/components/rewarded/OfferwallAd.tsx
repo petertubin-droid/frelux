@@ -33,6 +33,26 @@ interface OfferwallAdProps {
 const FALLBACK_WALL_URL =
   "https://offerwall.ad/wall/1b50ede6cf94ed6dbeedb6274efc2b6d";
 
+/**
+ * Adds the member's id to the wall URL. A saved wall URL that already has a
+ * query string used to become `...?a=1?uid=...`, which the wall reads as no
+ * uid at all; a bad saved URL falls back to the default wall.
+ */
+export function buildOfferwallUrl(
+  wallUrl: string | null | undefined,
+  userId: string,
+): string {
+  let url: URL;
+  try {
+    url = new URL(wallUrl || FALLBACK_WALL_URL);
+    if (url.protocol !== "https:") throw new Error("not https");
+  } catch {
+    url = new URL(FALLBACK_WALL_URL);
+  }
+  url.searchParams.set("uid", userId);
+  return url.toString();
+}
+
 export function OfferwallAd({ userId, onBack }: OfferwallAdProps) {
   const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
@@ -55,16 +75,13 @@ export function OfferwallAd({ userId, onBack }: OfferwallAdProps) {
           .eq("is_active", true)
           .maybeSingle();
 
-        const wallUrl = data?.credentials?.wall_url || FALLBACK_WALL_URL;
-        if (!cancelled) {
-          setOfferwallUrl(`${wallUrl}?uid=${encodeURIComponent(userId)}`);
-        }
-      } catch {
         if (!cancelled) {
           setOfferwallUrl(
-            `${FALLBACK_WALL_URL}?uid=${encodeURIComponent(userId)}`,
+            buildOfferwallUrl(data?.credentials?.wall_url, userId),
           );
         }
+      } catch {
+        if (!cancelled) setOfferwallUrl(buildOfferwallUrl(null, userId));
       }
     })();
     return () => {
@@ -112,17 +129,30 @@ export function OfferwallAd({ userId, onBack }: OfferwallAdProps) {
             </p>
           </div>
         </div>
-        {onBack && (
-          <Button
-            variant="ghost"
-            type="button"
-            onClick={onBack}
-            className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-card-foreground dark:hover:bg-white/10 dark:hover:text-primary-foreground"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            {t("Back to Rewards")}
-          </Button>
-        )}
+        <div className="flex shrink-0 items-center gap-1">
+          {offerwallUrl && (
+            <a
+              href={offerwallUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-brand-purple transition-colors hover:bg-primary/10"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              {t("Open offers in a new tab")}
+            </a>
+          )}
+          {onBack && (
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={onBack}
+              className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-card-foreground dark:hover:bg-white/10 dark:hover:text-primary-foreground"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {t("Back to Rewards")}
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Iframe container, responsive, no horizontal scroll */}
@@ -175,7 +205,6 @@ export function OfferwallAd({ userId, onBack }: OfferwallAdProps) {
               maxHeight: "900px",
               maxWidth: "100%",
             }}
-            loading="lazy"
             allow="clipboard-write"
             onLoad={handleLoad}
             onError={handleError}
@@ -183,6 +212,25 @@ export function OfferwallAd({ userId, onBack }: OfferwallAdProps) {
           />
         )}
       </div>
+
+      {/* The wall's provider decides which sites may show it inside a page.
+          When this site is not on its list the browser shows an empty or
+          refused panel and gives the page no way to tell, so the new-tab
+          link is always offered. */}
+      {offerwallUrl && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          {t("Offers not showing?")}{" "}
+          <a
+            href={offerwallUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-brand-purple underline underline-offset-2"
+          >
+            {t("Open them in a new tab")}
+          </a>
+          . {t("Credits still go to your account.")}
+        </p>
+      )}
 
       {/* Info footer */}
       <div className="mt-3 flex items-start gap-2 rounded-lg bg-muted/50 p-3 dark:bg-white/5">
