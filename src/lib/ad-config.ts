@@ -1,5 +1,28 @@
 import { getSupabase } from "@/lib/supabase-lazy";
 import type { DbAdProvider, DbAdPlacement } from "@/types/database";
+import { toPublisherId } from "@/lib/ad-sellers";
+
+/**
+ * The AdSense publisher ID as the ad code needs it: `ca-pub-<digits>`.
+ *
+ * Admins paste it in whatever form they have to hand: `pub-…` from ads.txt,
+ * with stray spaces, or the bare digits. Sent as typed, `client=pub-…` loads
+ * a library that serves nothing. A value carrying no account number (a left
+ * placeholder such as `ca-pub-XXXX`) is cleared, so the slot reads as
+ * unconfigured instead of requesting ads for an account that does not exist.
+ */
+function withCanonicalAdsensePublisher(provider: DbAdProvider): DbAdProvider {
+  if (provider.slug !== "google_adsense") return provider;
+  const creds = (provider.credentials ?? {}) as Record<string, unknown>;
+  const fix = (raw: unknown) =>
+    typeof raw === "string" ? toPublisherId(raw) : raw;
+  if (creds.publisher_id === undefined && creds.client_id === undefined)
+    return provider;
+  const next: Record<string, unknown> = { ...creds };
+  if (creds.publisher_id !== undefined) next.publisher_id = fix(creds.publisher_id);
+  if (creds.client_id !== undefined) next.client_id = fix(creds.client_id);
+  return { ...provider, credentials: next } as DbAdProvider;
+}
 
 // Module-level cache for ad config
 let providersCache: DbAdProvider[] | null = null;
@@ -110,7 +133,9 @@ export async function fetchAdConfig(force = false): Promise<AdConfigResult> {
     };
   }
 
-  providersCache = (provRes.data as DbAdProvider[]) ?? [];
+  providersCache = ((provRes.data as DbAdProvider[]) ?? []).map(
+    withCanonicalAdsensePublisher,
+  );
   const dbPlacements = (placeRes.data as DbAdPlacement[]) ?? [];
   // Ensure any audited placements from DB are marked is_active: true
   const activatedDbPlacements = dbPlacements.map((pl) => {
