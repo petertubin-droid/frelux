@@ -46,14 +46,14 @@ vi.mock("@/lib/supabase", () => ({
         };
       }),
       update: vi.fn().mockImplementation((payload) => ({
-        eq: updateEqMock.mockImplementation(() =>
-          Promise.resolve({ error: null }),
-        ),
+        eq: updateEqMock.mockImplementation((_k: string, id: string) => ({
+          select: () => Promise.resolve({ data: [{ id }], error: null }),
+        })),
       })),
       delete: vi.fn().mockReturnValue({
-        eq: deleteEqMock.mockImplementation(() =>
-          Promise.resolve({ error: null }),
-        ),
+        eq: deleteEqMock.mockImplementation((_k: string, id: string) => ({
+          select: () => Promise.resolve({ data: [{ id }], error: null }),
+        })),
       }),
     })),
   },
@@ -170,7 +170,7 @@ describe("AdminContactMessages", () => {
     renderPage();
 
     expect(
-      await screen.findByText("Failed to connect to inbox"),
+      await screen.findByText(/Failed to connect to inbox/),
     ).toBeInTheDocument();
   });
 });
