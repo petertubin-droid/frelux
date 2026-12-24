@@ -287,6 +287,13 @@ import {
 
 const PresetShell3D = lazy(() => import("@/components/plans/PresetShell3D"));
 
+/**
+ * How often the cost, plot and checks catch up with the drawing while a drag
+ * runs: often enough to read as live, rarely enough that working them out
+ * does not hold the board back on a phone.
+ */
+const DRAG_READOUT_MS = 250;
+
 export default function PlanStudio() {
   const { market } = useMarket();
   const marketCode = market?.marketCode ?? "NG";
@@ -585,8 +592,51 @@ export default function PlanStudio() {
   // it was picked up and are worked out once, when it is let go. A deferred
   // copy alone still re-ran all three between pointer samples, which is most of
   // what made a large plan trail the finger on a phone.
+  //
+  // Held for the whole drag, they said nothing until the pointer let go: a
+  // visitor dragging a room past a setback, or onto another room, only found
+  // out afterwards (2026-12-24). Now, while the drag runs, they catch up with
+  // the drawing a few times a second (a readout tick), and the board, which
+  // redraws only the moved room, stays with the finger between ticks.
+  const dragging = history.live && history.liveBase !== null;
+  const [readout, setReadout] = useState<{
+    value: PresetDocument;
+    tick: number;
+  } | null>(null);
+  const latestDocument = useRef(document);
+  latestDocument.current = document;
+  const readoutTimer = useRef<number | null>(null);
+  useEffect(() => {
+    if (!dragging) {
+      if (readoutTimer.current !== null) {
+        window.clearTimeout(readoutTimer.current);
+        readoutTimer.current = null;
+      }
+      setReadout(null);
+      return;
+    }
+    // One tick at a time: a change while one is pending is picked up by it.
+    if (readoutTimer.current !== null) return;
+    readoutTimer.current = window.setTimeout(() => {
+      readoutTimer.current = null;
+      setReadout((previous) => ({
+        value: latestDocument.current,
+        tick: (previous?.tick ?? 0) + 1,
+      }));
+    }, DRAG_READOUT_MS);
+  }, [dragging, document]);
+  useEffect(
+    () => () => {
+      if (readoutTimer.current !== null)
+        window.clearTimeout(readoutTimer.current);
+    },
+    [],
+  );
+  const readoutTick = readout?.tick ?? 0;
   const settled =
-    history.live && history.liveBase ? history.liveBase.value : deferred;
+    dragging && history.liveBase
+      ? (readout?.value ?? history.liveBase.value)
+      : deferred;
   // The whole-plan total only shows on a multi-floor plan's readout; it is held
   // with the costing while a drag runs, so a frame re-traces only the floor
   // under the pointer (audit item 5).
@@ -1122,7 +1172,18 @@ export default function PlanStudio() {
   }, [floor, floors]);
 
   /** The rooms an error names, outlined in red on the board. */
-  const errorRoomIds = useMemo(() => roomsWithErrors(issues), [issues]);
+  // The same rooms keep the same set, so a readout tick during a drag that
+  // finds the same faults leaves the board's held room drawings alone.
+  const lastErrorRoomIds = useRef<ReadonlySet<string>>(new Set());
+  const errorRoomIds = useMemo(() => {
+    const next = roomsWithErrors(issues);
+    const last = lastErrorRoomIds.current;
+    if (next.size === last.size && [...next].every((id) => last.has(id))) {
+      return last;
+    }
+    lastErrorRoomIds.current = next;
+    return next;
+  }, [issues]);
 
   /** A selection that undo or a floor change removed is let go. */
   useEffect(() => {
@@ -2949,7 +3010,7 @@ export default function PlanStudio() {
                 </dl>
 
                 {/* What the drawing costs, from the engine that prices a building */}
-                <HeldWhileDragging held={dragUnderWay}>
+                <HeldWhileDragging held={dragUnderWay} version={readoutTick}>
                   <LiveCostSection
                     cost={cost}
                     document={document}
@@ -3054,7 +3115,7 @@ export default function PlanStudio() {
                     commit={(next, label) => commit(next, undefined, label)}
                   />
                 </InspectorGroup>
-                <HeldWhileDragging held={dragUnderWay}>
+                <HeldWhileDragging held={dragUnderWay} version={readoutTick}>
                   <InspectorGroup
                     id="plot"
                     title="Plot & setbacks"
@@ -3117,7 +3178,7 @@ export default function PlanStudio() {
                     setStatus={setStatus}
                   />
                 </InspectorGroup>
-                <HeldWhileDragging held={dragUnderWay}>
+                <HeldWhileDragging held={dragUnderWay} version={readoutTick}>
                   <InspectorGroup
                     id="checks"
                     title="Checks"
