@@ -103,15 +103,21 @@ export default function Colors() {
 
   useEffect(() => {
     async function loadInitial() {
-      const [famRes, catRes] = await Promise.all([
-        fetchColorFamilies(),
-        fetchColorCategories(),
-      ]);
-      setFamilies(famRes.data);
-      setCategories(catRes.data);
-      if (user) {
-        const { ids } = await fetchFavoriteColorIds();
-        setFavIds(ids);
+      try {
+        const [famRes, catRes] = await Promise.all([
+          fetchColorFamilies().catch(() => ({ data: [] })),
+          fetchColorCategories().catch(() => ({ data: [] })),
+        ]);
+        setFamilies(famRes.data ?? []);
+        setCategories(catRes.data ?? []);
+        if (user) {
+          const { ids } = await fetchFavoriteColorIds().catch(() => ({
+            ids: [] as string[],
+          }));
+          setFavIds(ids);
+        }
+      } catch {
+        // Keep page usable even if filter metadata cannot be loaded.
       }
     }
     loadInitial();

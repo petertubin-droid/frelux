@@ -35,6 +35,7 @@ export default function DataResidencyCenter() {
     title: "Data Residency Planning Prototype | FRELUX",
     description:
       "Explore illustrative regional data boundaries and cross-border transfer questions. A planning prototype: it does not route production data or establish legal compliance.",
+    noIndex: true,
   });
 
   const [profile, setProfile] = useState(getActiveResidencyProfile);

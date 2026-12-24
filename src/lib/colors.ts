@@ -11,7 +11,8 @@ export function isValidHexColor(
   return HEX_RE.test(value.trim()) || HEX_RE_3.test(value.trim());
 }
 
-export function normalizeHex(value: string): string {
+export function normalizeHex(value: string | undefined | null): string {
+  if (!value || typeof value !== "string") return "#CCCCCC";
   const trimmed = value.trim();
   const m6 = trimmed.match(HEX_RE);
   if (m6) return `#${m6[1].toUpperCase()}`;

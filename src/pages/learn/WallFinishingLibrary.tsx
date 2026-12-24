@@ -80,13 +80,20 @@ export default function WallFinishingLibrary() {
       .eq("editorial_review_status", "approved")
       .eq("wall_market_code", activeMarket.code)
       .order("published_at", { ascending: false })
-      .then(({ data, error: queryError }) => {
-        if (!alive) return;
-        if (queryError)
+      .then(
+        ({ data, error: queryError }) => {
+          if (!alive) return;
+          if (queryError)
+            setError("The knowledge library is temporarily unavailable.");
+          else setArticles((data ?? []) as Article[]);
+          setLoading(false);
+        },
+        () => {
+          if (!alive) return;
           setError("The knowledge library is temporarily unavailable.");
-        else setArticles((data ?? []) as Article[]);
-        setLoading(false);
-      });
+          setLoading(false);
+        },
+      );
     return () => {
       alive = false;
     };
@@ -111,6 +118,7 @@ export default function WallFinishingLibrary() {
           .includes(search.toLowerCase())),
   );
   const changeMarket = (code: string) => {
+    setLanguage("");
     void setMarket(code);
     navigate(`/learn/wall-finishing/${code.toLowerCase()}/`);
   };

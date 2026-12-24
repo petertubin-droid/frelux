@@ -107,14 +107,20 @@ export default function ExploreMap() {
     const controller = new AbortController();
     setSearchingPlace(true);
     const timer = window.setTimeout(async () => {
-      const results = await searchPlaces(term, {
-        language: language === "en" ? "en" : language,
-        signal: controller.signal,
-        limit: 5,
-      });
-      if (controller.signal.aborted) return;
-      setPlaces(results);
-      setSearchingPlace(false);
+      try {
+        const results = await searchPlaces(term, {
+          language: language === "en" ? "en" : language,
+          signal: controller.signal,
+          limit: 5,
+        });
+        if (controller.signal.aborted) return;
+        setPlaces(results);
+      } catch {
+        if (controller.signal.aborted) return;
+        setPlaces([]);
+      } finally {
+        if (!controller.signal.aborted) setSearchingPlace(false);
+      }
     }, 420);
 
     return () => {
