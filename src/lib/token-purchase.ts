@@ -519,11 +519,13 @@ export async function adminUpdateTokenPurchaseConfig(
 ): Promise<boolean> {
   if (!isSupabaseConfigured) return false;
   const supabase = await getSupabase();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("token_purchase_config")
     .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq("id", 1);
-  if (error) return false;
+    .eq("id", 1)
+    .select("id");
+  // RLS refusals come back as "no error, no row": that is not a save.
+  if (error || !Array.isArray(data) || data.length === 0) return false;
   // Packs (2026-10-16): checkout prices read token_purchase_packs first,
   // so keep pack 1 (the single plan) in sync. Best-effort — on databases
   // without the packs table yet, the config row above remains the source.

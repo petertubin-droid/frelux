@@ -957,11 +957,13 @@ export async function adminUpdateFeatureCost(
 ): Promise<boolean> {
   if (!isSupabaseConfigured) return false;
   const supabase = await getSupabase();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("ai_feature_costs")
     .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq("id", featureId);
-  return !error;
+    .eq("id", featureId)
+    .select("id");
+  // RLS refusals come back as "no error, no row": that is not a save.
+  return !error && Array.isArray(data) && data.length > 0;
 }
 
 export async function adminCreateFeatureCost(
@@ -987,11 +989,13 @@ export async function adminUpdateAdConfig(
 ): Promise<boolean> {
   if (!isSupabaseConfigured) return false;
   const supabase = await getSupabase();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("rewarded_ad_credit_config")
     .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq("id", 1);
-  return !error;
+    .eq("id", 1)
+    .select("id");
+  // RLS refusals come back as "no error, no row": that is not a save.
+  return !error && Array.isArray(data) && data.length > 0;
 }
 
 export async function adminGetRewardedAdConfig(): Promise<RewardedAdCreditConfig | null> {

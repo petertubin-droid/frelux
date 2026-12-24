@@ -12,7 +12,10 @@ import {
   type TokenPriceRow,
 } from "@/lib/token-purchase";
 import { DISPLAY_CURRENCIES } from "@/lib/international/fx-display";
-import { minorToMajor } from "@/lib/international/currency-units";
+import {
+  currencyMinorUnits,
+  minorToMajor,
+} from "@/lib/international/currency-units";
 import { useState, useEffect, useCallback } from "react";
 import {
   Coins,
@@ -47,6 +50,20 @@ import { StatusBadge } from "@/components/admin/AdminUi";
 import { useLanguage } from "@/lib/i18n";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { NumericInput } from "@/components/ui/NumericInput";
+
+/** Rows each list loads; stats over a full page cover only that page. */
+const LIST_LIMIT = 100;
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const isWhole = (n: unknown, min: number): n is number =>
+  typeof n === "number" && Number.isInteger(n) && n >= min;
+
+/** Decimal places typed, e.g. "12.345" → 3. */
+function decimalsTyped(raw: string): number {
+  const dot = raw.indexOf(".");
+  return dot === -1 ? 0 : raw.length - dot - 1;
+}
 
 type Tab =
   | "overview"
@@ -100,21 +117,34 @@ export default function AdminCreditsAds() {
   const [adjustAmount, setAdjustAmount] = useState(0);
   const [adjustReason, setAdjustReason] = useState("");
   const [adjusting, setAdjusting] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [w, tx, feat, cfg, adEvt, usage, tokenCfg, purchases, tokenPrices] =
-      await Promise.all([
-        adminGetAllWallets(100),
-        adminGetAllTransactions(100),
+    setLoadError(null);
+    let results;
+    try {
+      results = await Promise.all([
+        adminGetAllWallets(LIST_LIMIT),
+        adminGetAllTransactions(LIST_LIMIT),
         adminGetAllFeatureCosts(),
         adminGetRewardedAdConfig(),
-        adminGetAllAdCreditEvents(100),
-        adminGetAllAiFeatureUsage(100),
+        adminGetAllAdCreditEvents(LIST_LIMIT),
+        adminGetAllAiFeatureUsage(LIST_LIMIT),
         adminGetTokenPurchaseConfig(),
-        adminGetTokenPurchases(100),
+        adminGetTokenPurchases(LIST_LIMIT),
         adminGetTokenPrices(),
       ]);
+    } catch {
+      // A thrown read used to leave the spinner up forever.
+      setLoadError(
+        "Could not load credits and ads data. Nothing is shown so empty lists and zero totals are not mistaken for the real figures.",
+      );
+      setLoading(false);
+      return;
+    }
+    const [w, tx, feat, cfg, adEvt, usage, tokenCfg, purchases, tokenPrices] =
+      results;
     setWallets(w);
     setTransactions(tx);
     setFeatures(feat);
@@ -158,122 +188,238 @@ export default function AdminCreditsAds() {
     .reduce((s, e) => s + e.credits_awarded, 0);
 
   async function handleSaveFeature(id: string) {
-    setSavingFeature(id);
+    const f = features.find((x) => x.id === id);
     const draft = editingFeature[id];
-    if (!draft) {
-      setSavingFeature(null);
+    if (!f || !draft) return;
+    const name = (draft.feature_name ?? f.feature_name ?? "").trim();
+    const cost = draft.credit_cost ?? f.credit_cost;
+    const limit = draft.daily_usage_limit ?? f.daily_usage_limit;
+    const problem = !name
+      ? "Enter a feature name."
+      : !isWhole(cost, 0)
+        ? "Credit cost must be a whole number of credits, 0 or more."
+        : !isWhole(limit, 0)
+          ? "Daily usage limit must be a whole number, 0 or more (0 = unlimited)."
+          : null;
+    if (problem) {
+      toast({
+        type: "error",
+        title: `${name || "Feature"} not saved`,
+        message: problem,
+      });
       return;
     }
-    const ok = await adminUpdateFeatureCost(id, draft);
-    if (ok) {
-      toast({ type: "success", title: "Feature cost updated" });
-      await load();
-    } else {
-      toast({ type: "error", title: "Failed to update" });
+    setSavingFeature(id);
+    try {
+      // Only the editable columns: the draft also carries id, key and dates.
+      const ok = await adminUpdateFeatureCost(id, {
+        feature_name: name,
+        description: (draft.description ?? f.description ?? "").trim() || null,
+        credit_cost: cost,
+        daily_usage_limit: limit,
+        requires_credits: draft.requires_credits ?? f.requires_credits,
+        ad_unlock_enabled: draft.ad_unlock_enabled ?? f.ad_unlock_enabled,
+        is_enabled: draft.is_enabled ?? f.is_enabled,
+      });
+      if (ok) {
+        toast({ type: "success", title: "Feature cost updated" });
+        await load();
+      } else {
+        toast({
+          type: "error",
+          title: "Failed to update",
+          message:
+            "Nothing was saved. Your account may not be allowed to change feature costs.",
+        });
+      }
+    } catch {
+      toast({
+        type: "error",
+        title: "Failed to update",
+        message: "Please try again.",
+      });
+    } finally {
+      setSavingFeature(null);
     }
-    setSavingFeature(null);
   }
 
   async function handleSaveAdConfig() {
     if (!adConfigDraft) return;
-    setSavingAdConfig(true);
-    const ok = await adminUpdateAdConfig({
-      credits_per_ad: adConfigDraft.credits_per_ad,
-      daily_earn_limit: adConfigDraft.daily_earn_limit,
-      cooldown_seconds: adConfigDraft.cooldown_seconds,
-      min_interval_seconds: adConfigDraft.min_interval_seconds,
-      is_enabled: adConfigDraft.is_enabled,
-    });
-    if (ok) {
-      toast({ type: "success", title: "Ad config updated" });
-      await load();
-    } else {
-      toast({ type: "error", title: "Failed to update config" });
+    const d = adConfigDraft;
+    const problem = !isWhole(d.credits_per_ad, 1)
+      ? "Credits per ad must be a whole number, at least 1."
+      : !isWhole(d.daily_earn_limit, 1)
+        ? "Daily earn limit must be a whole number, at least 1."
+        : !isWhole(d.cooldown_seconds, 0)
+          ? "Cooldown must be a whole number of seconds, 0 or more."
+          : !isWhole(d.min_interval_seconds, 0)
+            ? "Minimum interval must be a whole number of seconds, 0 or more."
+            : null;
+    if (problem) {
+      toast({ type: "error", title: "Ad config not saved", message: problem });
+      return;
     }
-    setSavingAdConfig(false);
+    setSavingAdConfig(true);
+    try {
+      const ok = await adminUpdateAdConfig({
+        credits_per_ad: d.credits_per_ad,
+        daily_earn_limit: d.daily_earn_limit,
+        cooldown_seconds: d.cooldown_seconds,
+        min_interval_seconds: d.min_interval_seconds,
+        is_enabled: d.is_enabled,
+      });
+      if (ok) {
+        toast({ type: "success", title: "Ad config updated" });
+        await load();
+      } else {
+        toast({
+          type: "error",
+          title: "Failed to update config",
+          message:
+            "Nothing was saved. Your account may not be allowed to change it.",
+        });
+      }
+    } catch {
+      toast({
+        type: "error",
+        title: "Failed to update config",
+        message: "Please try again.",
+      });
+    } finally {
+      setSavingAdConfig(false);
+    }
   }
 
   async function handleSaveTokenConfig() {
     if (!tokenConfigDraft) return;
     if (
-      !Number.isFinite(tokenConfigDraft.token_amount) ||
-      tokenConfigDraft.token_amount <= 0 ||
+      !isWhole(tokenConfigDraft.token_amount, 1) ||
       !Number.isFinite(tokenConfigDraft.price_kobo) ||
       tokenConfigDraft.price_kobo < 10000
     ) {
       toast({
         type: "error",
         title: "Invalid configuration",
-        message: "Token amount must be > 0 and price at least ₦100.",
+        message:
+          "Tokens per pack must be a whole number above 0 and the price at least ₦100.",
       });
       return;
     }
     setSavingTokenConfig(true);
-    const ok = await adminUpdateTokenPurchaseConfig({
-      token_amount: tokenConfigDraft.token_amount,
-      price_kobo: tokenConfigDraft.price_kobo,
-      is_enabled: tokenConfigDraft.is_enabled,
-    });
-    if (ok) {
-      toast({ type: "success", title: "Token shop updated" });
-      await load();
-    } else {
-      toast({ type: "error", title: "Failed to update token shop" });
+    try {
+      const ok = await adminUpdateTokenPurchaseConfig({
+        token_amount: tokenConfigDraft.token_amount,
+        price_kobo: tokenConfigDraft.price_kobo,
+        is_enabled: tokenConfigDraft.is_enabled,
+      });
+      if (ok) {
+        toast({ type: "success", title: "Token shop updated" });
+        await load();
+      } else {
+        toast({
+          type: "error",
+          title: "Failed to update token shop",
+          message:
+            "Nothing was saved. Your account may not be allowed to change it.",
+        });
+      }
+    } catch {
+      toast({
+        type: "error",
+        title: "Failed to update token shop",
+        message: "Please try again.",
+      });
+    } finally {
+      setSavingTokenConfig(false);
     }
-    setSavingTokenConfig(false);
   }
 
   async function handleSaveTokenPrice(code: string) {
-    const raw = tokenPriceDrafts[code] ?? "";
-    const major = parseFloat(raw);
-    setSavingTokenPrice(code);
-    const ok = await adminSaveTokenPrice(
-      code,
-      Number.isFinite(major) ? major : 0,
-    );
-    if (ok) {
+    const raw = (tokenPriceDrafts[code] ?? "").trim();
+    // Blank or 0 deliberately switches the currency back to the naira
+    // conversion. Anything else must be a real, positive price.
+    const major = raw === "" ? 0 : Number(raw);
+    const units = currencyMinorUnits(code);
+    const problem = !Number.isFinite(major)
+      ? `${code} price must be a number.`
+      : major < 0
+        ? `${code} price cannot be negative. Leave it empty or 0 to stop selling in ${code}.`
+        : major > 0 && decimalsTyped(raw) > units
+          ? units === 0
+            ? `${code} has no minor units: enter a whole amount.`
+            : `${code} allows at most ${units} decimal places.`
+          : null;
+    if (problem) {
       toast({
-        type: "success",
-        title: "Token price updated",
-        message:
-          Number.isFinite(major) && major > 0
-            ? `${code} price saved.`
-            : `${code} price deactivated.`,
+        type: "error",
+        title: `${code} price not saved`,
+        message: problem,
       });
-      await load();
-    } else {
-      toast({ type: "error", title: `Failed to update ${code} price` });
+      return;
     }
-    setSavingTokenPrice(null);
+    setSavingTokenPrice(code);
+    try {
+      const ok = await adminSaveTokenPrice(code, major);
+      if (ok) {
+        toast({
+          type: "success",
+          title: "Token price updated",
+          message:
+            major > 0 ? `${code} price saved.` : `${code} price deactivated.`,
+        });
+        await load();
+      } else {
+        toast({ type: "error", title: `Failed to update ${code} price` });
+      }
+    } catch {
+      toast({
+        type: "error",
+        title: `Failed to update ${code} price`,
+        message: "Please try again.",
+      });
+    } finally {
+      setSavingTokenPrice(null);
+    }
   }
 
   async function handleAdjust() {
-    if (!adjustUserId || !adjustReason.trim()) {
-      toast({ type: "error", title: "User ID and reason are required" });
+    const userId = adjustUserId.trim();
+    const reason = adjustReason.trim();
+    const problem =
+      !userId || !reason
+        ? "User ID and reason are required"
+        : !UUID_RE.test(userId)
+          ? "User ID must be the user's UUID"
+          : !Number.isInteger(adjustAmount) || adjustAmount === 0
+            ? "Amount must be a whole number of credits, not 0"
+            : null;
+    if (problem) {
+      toast({ type: "error", title: problem });
       return;
     }
     setAdjusting(true);
-    const result = await adminAdjustCreditsV2(
-      adjustUserId,
-      adjustAmount,
-      adjustReason,
-    );
-    if (result.success) {
-      toast({
-        type: "success",
-        title: `Credits adjusted. New balance: ${result.newBalance}`,
-      });
-      setAdjustUserId("");
-      setAdjustAmount(0);
-      setAdjustReason("");
-      await load();
-    } else {
-      toast({
-        type: "error",
-        title: result.error ?? "Failed to adjust credits",
-      });
+    try {
+      const result = await adminAdjustCreditsV2(userId, adjustAmount, reason);
+      if (result.success) {
+        toast({
+          type: "success",
+          title: `Credits adjusted. New balance: ${result.newBalance}`,
+        });
+        setAdjustUserId("");
+        setAdjustAmount(0);
+        setAdjustReason("");
+        await load();
+      } else {
+        toast({
+          type: "error",
+          title: result.error ?? "Failed to adjust credits",
+        });
+      }
+    } catch {
+      toast({ type: "error", title: "Failed to adjust credits" });
+    } finally {
+      setAdjusting(false);
     }
-    setAdjusting(false);
   }
 
   if (loading) {
@@ -286,6 +432,26 @@ export default function AdminCreditsAds() {
       </div>
     );
   }
+
+  if (loadError) {
+    return (
+      <div className="space-y-4">
+        <AdminPageHeader title={t("Credits & Rewarded Ads")} />
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
+          {loadError}
+        </div>
+        <Button type="button" onClick={() => load()}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
+  const partialStats =
+    wallets.length >= LIST_LIMIT || adEvents.length >= LIST_LIMIT;
 
   const tabs: [Tab, string][] = [
     ["overview", "Overview"],
@@ -340,6 +506,17 @@ export default function AdminCreditsAds() {
           value={totalCreditsFromAds}
         />
       </div>
+
+      {partialStats && (
+        <p className="text-xs text-amber-700 dark:text-amber-400">
+          {wallets.length >= LIST_LIMIT
+            ? `Issued and consumed totals cover the ${LIST_LIMIT} most recently updated wallets only. `
+            : ""}
+          {adEvents.length >= LIST_LIMIT
+            ? `Ad totals cover the latest ${LIST_LIMIT} ad events only.`
+            : ""}
+        </p>
+      )}
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-1 rounded-xl border border-border p-1 dark:border-white/10">
@@ -618,14 +795,17 @@ export default function AdminCreditsAds() {
               <label className="text-xs font-semibold text-muted-foreground">
                 {t("Credits per Ad")}
               </label>
-              <input
+              {/* NumericInput: the old box snapped a cleared value to 1, so
+                  clearing and typing 5 saved 15. */}
+              <NumericInput
                 aria-label={t("Credits per Ad")}
-                type="number"
+                min={1}
+                step={1}
                 value={adConfigDraft.credits_per_ad}
-                onChange={(e) =>
+                onValueChange={(n) =>
                   setAdConfigDraft({
                     ...adConfigDraft,
-                    credits_per_ad: parseInt(e.target.value) || 1,
+                    credits_per_ad: n,
                   })
                 }
                 className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
@@ -635,14 +815,17 @@ export default function AdminCreditsAds() {
               <label className="text-xs font-semibold text-muted-foreground">
                 {t("Daily Earn Limit")}
               </label>
-              <input
+              {/* NumericInput: the old box snapped a cleared value to 1, so
+                  clearing and typing 5 saved 15. */}
+              <NumericInput
                 aria-label={t("Daily Earn Limit")}
-                type="number"
+                min={1}
+                step={1}
                 value={adConfigDraft.daily_earn_limit}
-                onChange={(e) =>
+                onValueChange={(n) =>
                   setAdConfigDraft({
                     ...adConfigDraft,
-                    daily_earn_limit: parseInt(e.target.value) || 1,
+                    daily_earn_limit: n,
                   })
                 }
                 className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
@@ -684,7 +867,6 @@ export default function AdminCreditsAds() {
           <div className="mt-3">
             <label className="flex items-center gap-2 text-xs text-muted-foreground dark:text-muted-foreground/80">
               <input
-                aria-label={t("Min Interval Between Ads (seconds)")}
                 type="checkbox"
                 checked={adConfigDraft.is_enabled}
                 onChange={(e) =>
@@ -716,6 +898,28 @@ export default function AdminCreditsAds() {
             Save Configuration
           </Button>
         </div>
+      )}
+
+      {tab === "ad_config" && !adConfigDraft && (
+        <p
+          role="alert"
+          className="rounded-xl border border-border p-4 text-sm text-red-600 dark:border-white/10"
+        >
+          The rewarded ad configuration could not be read, so there is nothing
+          safe to edit. Check that the config row exists and that your account
+          can read it.
+        </p>
+      )}
+
+      {tab === "token_shop" && !tokenConfigDraft && (
+        <p
+          role="alert"
+          className="rounded-xl border border-border p-4 text-sm text-red-600 dark:border-white/10"
+        >
+          The token shop configuration could not be read, so there is nothing
+          safe to edit. Check that the config row exists and that your account
+          can read it.
+        </p>
       )}
 
       {/* Token Shop, Paystack token purchase configuration */}
@@ -842,7 +1046,7 @@ export default function AdminCreditsAds() {
                     </div>
                     <div className="mt-1.5 flex items-center gap-2">
                       <input
-                        aria-label="Token price"
+                        aria-label={`Token price (${c.code})`}
                         type="number"
                         min={0}
                         step="0.01"
@@ -859,6 +1063,7 @@ export default function AdminCreditsAds() {
                       <Button
                         variant="ghost"
                         type="button"
+                        aria-label={`Save ${c.code} price`}
                         onClick={() => handleSaveTokenPrice(c.code)}
                         disabled={savingTokenPrice === c.code}
                         className="shrink-0 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary/90"
@@ -978,6 +1183,8 @@ export default function AdminCreditsAds() {
                 className="rounded-lg border border-border px-3 py-2 text-xs dark:border-white/10 dark:bg-background dark:text-primary-foreground"
               />
               <NumericInput
+                aria-label={t("Amount (+/-)")}
+                step={1}
                 value={adjustAmount}
                 placeholder={t("Amount (+/-)")}
                 onValueChange={setAdjustAmount}

@@ -483,6 +483,7 @@ describe("admin token purchase config", () => {
 
   it("adminUpdateTokenPurchaseConfig returns true when the update succeeds", async () => {
     _state.error = null;
+    _state.data = [{ id: 1 }];
     const ok = await adminUpdateTokenPurchaseConfig({
       token_amount: 100,
       price_kobo: 250000,
@@ -492,6 +493,13 @@ describe("admin token purchase config", () => {
 
   it("adminUpdateTokenPurchaseConfig returns false on error", async () => {
     _state.error = new Error("rls denied");
+    const ok = await adminUpdateTokenPurchaseConfig({ token_amount: 10 });
+    expect(ok).toBe(false);
+  });
+
+  it("adminUpdateTokenPurchaseConfig returns false when RLS changed no row", async () => {
+    _state.error = null;
+    _state.data = [];
     const ok = await adminUpdateTokenPurchaseConfig({ token_amount: 10 });
     expect(ok).toBe(false);
   });
