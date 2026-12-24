@@ -4350,5 +4350,12 @@
   "Sorted by distance from your location.": "Ordenado por distancia desde tu ubicación.",
   "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "El lugar que elegiste no tiene coordenadas en el mapa, así que no se muestran distancias. Usa tu ubicación o elige otro lugar.",
   "Set your location to see how far each sample store is from you.": "Indica tu ubicación para ver a qué distancia está cada tienda de ejemplo.",
-  "{distance} km from {place}": "a {distance} km de {place}"
+  "{distance} km from {place}": "a {distance} km de {place}",
+  "Why this ad?": "¿Por qué este anuncio?",
+  "Visit site": "Visitar sitio",
+  "Visit {site}": "Visitar {site}",
+  "Read more": "Leer más",
+  "Read more on {site}": "Leer más en {site}",
+  "Heartsyncx is a sister site from the team behind FRELUX. This is our own promotion, not an ad from Google or another network.": "Heartsyncx es un sitio hermano del equipo de FRELUX. Es nuestra propia promoción, no un anuncio de Google ni de otra red.",
+  "Paid promotion by {owner}. FRELUX does not check or endorse the advertiser's site.": "Promoción pagada por {owner}. FRELUX no revisa ni respalda el sitio del anunciante."
 }

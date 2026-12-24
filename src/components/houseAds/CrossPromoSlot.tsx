@@ -1,32 +1,26 @@
 /**
- * Cross-site house-ad system: Heartsyncx promoted across Frelux.
+ * Cross-site house promos: Heartsyncx (FRELUX's sister site) and external
+ * partner promos, configured in Admin > Network Hub > House Promos.
  *
- * ONE admin-configurable unit (Admin > Ads > House Promos) rendered in
- * the visual language of real programmatic ad networks (AdSense display,
- * AdSense link units, Adsterra native, content-recommendation widgets)
- * so visitors cannot tell house ads apart from network inventory:
- *  - 'display'      single real-logo image ad, one destination (default)
- *  - 'card'         content-recommendation widget ("Recommended for you")
- *  - 'banner'       responsive display ad + link-unit row
- *  - 'native'       native ad with thumbnail, headline, body and CTA
- *  - 'interstitial' full-screen overlay ad, once per browser session
+ * Formats: 'display' (single logo unit, default), 'card' (three tiles),
+ * 'banner' (featured line + link row), 'native' (thumbnail + text),
+ * 'interstitial' (one overlay per browser session).
  *
- * Every unit carries standard ad chrome: the "Ad" badge, an AdChoices
- * info glyph, blue headline link, green display URL, neutral ad
- * container and a pill CTA. Slots rotate destinations (by slotIndex)
- * so two units on one page advertise different parts of Heartsyncx.
- *
- * The rotation also carries external partner promos sold to outside
- * advertisers (Network Hub → House Promos), and every link goes through
- * FRELUX-configurable Heartsyncx base URL - one edit re-points the
- * whole system when the custom domain goes live. Clicks are tracked as
- * cross_promo_click. First-party unit: no consent gate, cannot be
- * blocked by ad blockers.
+ * These are FRELUX's own promotions, not network ads, and say so:
+ *  - every unit is labelled "Sponsored" and has a "Why this ad?" button
+ *    that tells the visitor who is behind it (no copied AdChoices mark,
+ *    no network styling, so nobody mistakes it for Google inventory);
+ *  - destinations are real links (open in a new tab, rel="sponsored
+ *    noopener noreferrer"), so they work with middle-click, keyboard and
+ *    screen readers, and pass no ranking credit;
+ *  - admin-typed addresses must be http(s); anything else is dropped;
+ *  - paid subscribers, and viewers whose paid status is still loading,
+ *    see none (the same rule as the ad networks, `adsAllowedForViewer`).
+ * Clicks are tracked as cross_promo_click.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
-  Info,
   Heart,
   Tag,
   Lock,
@@ -36,13 +30,14 @@ import {
   X,
 } from "lucide-react";
 import { track } from "@/lib/analytics";
+import { useAuthSafe } from "@/lib/auth";
+import { adsAllowedForViewer } from "@/lib/ad-entitlement";
 import { useLanguage } from "@/lib/i18n";
 import {
   useHousePromoSettings,
   normalizeBaseUrl,
+  safeHttpUrl,
   type HousePromoSettings,
-  type ExternalPromo,
-  DEFAULT_CROSS_PROMO_BASE_URL,
 } from "@/lib/house-promo";
 
 const INTERSTITIAL_FLAG = "frelux_cross_promo_interstitial_shown";
@@ -148,17 +143,10 @@ export function buildPromoItems(settings: HousePromoSettings): PromoItem[] {
     creative: DEST_CREATIVES[i % DEST_CREATIVES.length],
   }));
   const external: PromoItem[] = settings.externalPromos
-    .filter((p) => p.enabled && p.url.trim() && p.label.trim())
+    .filter((p) => p.enabled && p.label.trim() && safeHttpUrl(p.url))
     .map((p) => {
-      const url = /^https?:\/\//i.test(p.url.trim())
-        ? p.url.trim()
-        : `https://${p.url.trim()}`;
-      let host = url;
-      try {
-        host = new URL(url).host;
-      } catch {
-        /* keep raw */
-      }
+      const url = safeHttpUrl(p.url) as string;
+      const host = new URL(url).host;
       return {
         label: p.label.trim(),
         path: url,
@@ -202,17 +190,10 @@ export function buildDisplayPromoItems(
     logo: `${base}${HEARTSYNCX_SITE.logoPath}`,
   };
   const external: PromoItem[] = settings.externalPromos
-    .filter((p) => p.enabled && p.url.trim() && p.label.trim())
+    .filter((p) => p.enabled && p.label.trim() && safeHttpUrl(p.url))
     .map((p) => {
-      const url = /^https?:\/\//i.test(p.url.trim())
-        ? p.url.trim()
-        : `https://${p.url.trim()}`;
-      let host = url;
-      try {
-        host = new URL(url).host;
-      } catch {
-        /* keep raw */
-      }
+      const url = safeHttpUrl(p.url) as string;
+      const host = new URL(url).host;
       return {
         label: p.label.trim(),
         path: url,
@@ -222,85 +203,125 @@ export function buildDisplayPromoItems(
         site: "external" as const,
         owner: p.owner_name.trim() || host,
         creative: EXTERNAL_CREATIVE,
-        logo: p.logo_url?.trim() || undefined,
+        logo: safeHttpUrl(p.logo_url) ?? undefined,
       };
     });
   return [sisterSite, ...external];
 }
 
-/* Standard programmatic-ad chrome colors (AdSense conventions). */
-const HEADLINE = "text-[#1a0dab] dark:text-[#8ab4f8]";
-const DISPLAY_URL = "text-[#006629]/90 dark:text-[#7ee787]/80";
-const AD_CONTAINER =
-  "bg-white dark:bg-[#202124] border border-[#dadce0] dark:border-[#3c4043] rounded-lg";
-const AD_BODY = "text-[#3c4043] dark:text-[#9aa0a6]";
+/* FRELUX's own theme, deliberately not network ad chrome. */
+const UNIT = "rounded-lg border border-border bg-card text-card-foreground";
+const HEADLINE = "text-primary";
+const MUTED = "text-muted-foreground";
 
-function go(dest: PromoItem, source: string) {
-  track("cross_promo_click", {
-    target_site: dest.site === "sister" ? "heartsyncx" : dest.domain,
-    target_url: dest.url,
-    promo_slot: source,
-  });
-  window.open(dest.url, "_blank", "noopener,noreferrer");
+/** Safe index into the rotation for any slotIndex (negative, fractional, NaN). */
+function pick<T>(items: T[], slotIndex: number): number {
+  const n = items.length;
+  const i = Number.isFinite(slotIndex) ? Math.trunc(slotIndex) : 0;
+  return ((i % n) + n) % n;
 }
 
-/** AdSense-style "Ad" badge with AdChoices info glyph. */
-function AdBadge({ className = "" }: { className?: string }) {
-  const { t } = useLanguage();
-  return (
-    <span
-      title={t("Ads by Heartsyncx · Sponsored")}
-      className={`inline-flex items-center gap-0.5 cursor-help rounded bg-[#f1f3f4] px-1 py-px text-xs font-bold leading-none text-[#5f6368] dark:bg-[#3c4043] dark:text-[#9aa0a6] ${className}`}
-    >
-      {t("Ad")}
-      <Info aria-hidden="true" className="h-2 w-2" />
-    </span>
-  );
+function fill(text: string, vars: Record<string, string>): string {
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
 }
 
-/** Standalone AdChoices glyph (top-right corner of a unit). */
-function AdChoices({ className = "" }: { className?: string }) {
-  const { t } = useLanguage();
-  return (
-    <span
-      title={t("Why this ad? Ads by Heartsyncx")}
-      className={`inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full text-[#5f6368] hover:bg-[#f1f3f4] dark:text-[#9aa0a6] dark:hover:bg-[#3c4043] ${className}`}
-    >
-      <Info aria-hidden="true" className="h-2.5 w-2.5" />
-    </span>
-  );
-}
-
-/** Pill CTA button, network-ad style. */
-function CtaButton({
+/** A promo destination: a real link to the advertised site. */
+function PromoLink({
   dest,
   source,
-  label = "Visit site",
-  big = false,
+  className = "",
+  label,
+  children,
 }: {
   dest: PromoItem;
   source: string;
+  className?: string;
   label?: string;
-  big?: boolean;
+  children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      onClick={() => go(dest, source)}
-      className={`shrink-0 cursor-pointer rounded-full bg-[#1a73e8] font-bold text-white shadow-sm transition-colors hover:bg-[#1765cc] ${
-        big ? "px-6 py-2.5 text-sm" : "px-4 py-1.5 text-xs"
-      }`}
+    <a
+      href={dest.url}
+      target="_blank"
+      rel="sponsored noopener noreferrer"
+      aria-label={label}
+      onClick={() =>
+        track("cross_promo_click", {
+          target_site: dest.site === "sister" ? "heartsyncx" : dest.domain,
+          target_url: dest.url,
+          promo_slot: source,
+        })
+      }
+      className={`cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}
     >
-      {label}
-    </button>
+      {children}
+    </a>
   );
 }
 
-/** Display: a single, honest image-style ad unit - small
- *  "Advertisement" label, one real logo/creative image, one headline +
- *  real description, one CTA. No grid, no rotating link rows: exactly
- *  ONE destination per render, matching how a real AdSense/Adsterra
- *  image ad looks. */
+/** Who is behind the promo, in plain words. */
+function useWhoText(dest: PromoItem): string {
+  const { t } = useLanguage();
+  return dest.site === "sister"
+    ? t(
+        "Heartsyncx is a sister site from the team behind FRELUX. This is our own promotion, not an ad from Google or another network.",
+      )
+    : fill(
+        t(
+          "Paid promotion by {owner}. FRELUX does not check or endorse the advertiser's site.",
+        ),
+        { owner: dest.owner },
+      );
+}
+
+/** "Sponsored" label with a "Why this ad?" button that explains it. */
+function SponsorLabel({ dest }: { dest: PromoItem }) {
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const id = `promo-why-${useId().replace(/:/g, "")}`;
+  const who = useWhoText(dest);
+  return (
+    <div className="px-4 pt-2 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <span className={`font-semibold uppercase tracking-wide ${MUTED}`}>
+          {t("Sponsored")}
+        </span>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((v) => !v)}
+          className={`rounded px-1 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${MUTED}`}
+        >
+          {t("Why this ad?")}
+        </button>
+      </div>
+      <p id={id} hidden={!open} className={`mt-1 ${MUTED}`}>
+        {who}
+      </p>
+    </div>
+  );
+}
+
+function Thumb({
+  dest,
+  className = "",
+}: {
+  dest: PromoItem;
+  className?: string;
+}) {
+  const Icon = dest.creative.icon;
+  return (
+    <span
+      aria-hidden="true"
+      className={`relative flex items-center justify-center overflow-hidden rounded-md bg-gradient-to-br ${dest.creative.gradient} ${className}`}
+    >
+      <Icon className="h-7 w-7 text-white/90" />
+    </span>
+  );
+}
+
+/** Display: one destination, its logo, headline, description and CTA. */
 function DisplayAd({
   slotIndex,
   source,
@@ -311,61 +332,83 @@ function DisplayAd({
   items: PromoItem[];
 }) {
   const { t } = useLanguage();
-  const d = items[slotIndex % items.length];
+  const d = items[pick(items, slotIndex)];
   const [logoFailed, setLogoFailed] = useState(false);
   const showLogo = Boolean(d.logo) && !logoFailed;
   return (
-    <div className={`my-6 overflow-hidden ${AD_CONTAINER}`}>
-      <div className="flex items-center justify-center gap-1.5 pt-2 pb-1.5">
-        <span className="text-xs font-bold uppercase tracking-widest text-[#5f6368] dark:text-[#9aa0a6]">
-          {t("Advertisement")}
-        </span>
-        <AdChoices />
-      </div>
-      <button
-        type="button"
-        onClick={() => go(d, source)}
-        aria-label={d.label}
-        className={`relative flex h-36 w-full cursor-pointer items-center justify-center sm:h-44 ${
-          showLogo
-            ? "bg-zinc-50 dark:bg-zinc-950"
-            : `bg-gradient-to-br ${d.creative.gradient}`
+    <aside
+      aria-label={t("Sponsored")}
+      data-cross-promo={source}
+      className={`my-6 overflow-hidden ${UNIT}`}
+    >
+      <SponsorLabel dest={d} />
+      <PromoLink
+        dest={d}
+        source={source}
+        label={d.label}
+        className={`mt-2 flex h-36 w-full items-center justify-center sm:h-44 ${
+          showLogo ? "bg-muted" : `bg-gradient-to-br ${d.creative.gradient}`
         }`}
       >
         {showLogo ? (
           <img
             src={d.logo}
-            alt={d.label}
+            alt=""
             loading="lazy"
+            decoding="async"
             onError={() => setLogoFailed(true)}
-            className="max-h-16 w-auto max-w-[70%] object-contain sm:max-h-20" decoding="async" />
+            className="max-h-16 w-auto max-w-[70%] object-contain sm:max-h-20"
+          />
         ) : (
           <d.creative.icon
             aria-hidden="true"
             className="h-10 w-10 text-white/90"
           />
         )}
-        <AdBadge className="absolute top-2 right-2" />
-      </button>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#dadce0] px-4 py-3 dark:border-[#3c4043]">
+      </PromoLink>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3">
         <div className="min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={() => go(d, source)}
-            className={`block cursor-pointer text-left text-sm font-bold hover:underline sm:text-base ${HEADLINE}`}
+          <PromoLink
+            dest={d}
+            source={source}
+            className={`block text-sm font-bold hover:underline sm:text-base ${HEADLINE}`}
           >
             {d.label}
-          </button>
-          <span className={`text-xs ${DISPLAY_URL}`}>{d.domain}</span>
-          <p className={`mt-0.5 line-clamp-2 text-xs ${AD_BODY}`}>{d.blurb}</p>
+          </PromoLink>
+          <span className={`text-xs ${MUTED}`}>{d.domain}</span>
+          <p className={`mt-0.5 line-clamp-2 text-xs ${MUTED}`}>{d.blurb}</p>
         </div>
-        <CtaButton dest={d} source={source} />
+        <Cta dest={d} source={source} />
       </div>
-    </div>
+    </aside>
   );
 }
 
-/** Banner: responsive display ad with an AdSense-style link-unit row. */
+function Cta({
+  dest,
+  source,
+  big = false,
+}: {
+  dest: PromoItem;
+  source: string;
+  big?: boolean;
+}) {
+  const { t } = useLanguage();
+  return (
+    <PromoLink
+      dest={dest}
+      source={source}
+      label={fill(t("Visit {site}"), { site: dest.label })}
+      className={`shrink-0 rounded-full bg-primary font-bold text-primary-foreground shadow-sm hover:opacity-90 ${
+        big ? "px-6 py-2.5 text-sm" : "px-4 py-1.5 text-xs"
+      }`}
+    >
+      {t("Visit site")}
+    </PromoLink>
+  );
+}
+
+/** Banner: featured destination plus a row of up to three more. */
 function Banner({
   slotIndex,
   source,
@@ -375,63 +418,58 @@ function Banner({
   source: string;
   items: PromoItem[];
 }) {
-  const featured = items[slotIndex % items.length];
-  const links = items
-    .filter((_, i) => i !== slotIndex % items.length)
-    .slice(0, 3);
+  const { t } = useLanguage();
+  const at = pick(items, slotIndex);
+  const featured = items[at];
+  const links = items.filter((_, i) => i !== at).slice(0, 3);
   return (
-    <div className={`my-6 overflow-hidden ${AD_CONTAINER}`}>
-      <div className="flex items-start justify-between px-4 pt-2">
-        <AdBadge />
-        <AdChoices />
-      </div>
+    <aside
+      aria-label={t("Sponsored")}
+      data-cross-promo={source}
+      className={`my-6 overflow-hidden ${UNIT}`}
+    >
+      <SponsorLabel dest={featured} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-3 pt-1.5">
         <div className="min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={() => go(featured, source)}
-            className={`block cursor-pointer text-left text-sm font-bold hover:underline sm:text-base ${HEADLINE}`}
+          <PromoLink
+            dest={featured}
+            source={source}
+            className={`block text-sm font-bold hover:underline sm:text-base ${HEADLINE}`}
           >
             {featured.label}
-            {featured.site === "sister" &&
-              ": relationship insight that hits home"}
-          </button>
-          <span className={`text-xs ${DISPLAY_URL}`}>
-            {featured.domain}
-            {featured.site === "sister" ? featured.path : ""}
-          </span>
-          <p className={`mt-0.5 truncate text-xs ${AD_BODY}`}>
-            {featured.site === "sister"
-              ? `${featured.blurb}. From the team behind FRELUX.`
-              : featured.blurb}
-          </p>
+          </PromoLink>
+          <span className={`text-xs ${MUTED}`}>{featured.domain}</span>
+          <p className={`mt-0.5 truncate text-xs ${MUTED}`}>{featured.blurb}</p>
         </div>
-        <CtaButton dest={featured} source={source} />
+        <Cta dest={featured} source={source} />
       </div>
-      {/* Link-unit row (AdSense link ads style) */}
-      <div className="grid grid-cols-1 divide-y border-t border-[#dadce0] dark:border-[#3c4043] sm:grid-cols-3 sm:divide-x sm:divide-y-0 divide-[#dadce0] dark:divide-[#3c4043]">
-        {links.map((d) => (
-          <button
-            key={d.path}
-            type="button"
-            onClick={() => go(d, source)}
-            className="cursor-pointer px-4 py-2.5 text-left hover:bg-[#f8f9fa] dark:hover:bg-[#292a2d]"
-          >
-            <span className={`block truncate text-xs font-bold ${HEADLINE}`}>
-              {d.label}
-            </span>
-            <span className={`block truncate text-xs ${DISPLAY_URL}`}>
-              {d.domain}
-            </span>
-          </button>
-        ))}
-      </div>
-    </div>
+      {links.length > 0 && (
+        <ul className="grid grid-cols-1 divide-y divide-border border-t border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {links.map((d) => (
+            <li key={d.path}>
+              <PromoLink
+                dest={d}
+                source={source}
+                className="block px-4 py-2.5 hover:bg-muted"
+              >
+                <span
+                  className={`block truncate text-xs font-bold ${HEADLINE}`}
+                >
+                  {d.label}
+                </span>
+                <span className={`block truncate text-xs ${MUTED}`}>
+                  {d.domain}
+                </span>
+              </PromoLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </aside>
   );
 }
 
-/** Native: Adsterra/AdSense native unit - thumbnail, headline, body,
- *  domain line and inline CTA. */
+/** Native: thumbnail, headline, description, domain and "Read more". */
 function NativeUnit({
   slotIndex,
   source,
@@ -441,63 +479,53 @@ function NativeUnit({
   source: string;
   items: PromoItem[];
 }) {
-  const d = items[slotIndex % items.length];
-  const creative = d.creative;
+  const { t } = useLanguage();
+  const d = items[pick(items, slotIndex)];
   return (
-    <div className={`my-6 flex items-stretch gap-3 p-3 ${AD_CONTAINER}`}>
-      <button
-        type="button"
-        onClick={() => go(d, source)}
-        aria-label={d.label}
-        className={`relative h-20 w-24 shrink-0 cursor-pointer overflow-hidden rounded-md bg-gradient-to-br sm:h-[5.5rem] sm:w-28 ${creative.gradient}`}
-      >
-        <creative.icon
-          aria-hidden="true"
-          className="absolute inset-0 m-auto h-8 w-8 text-white/90"
-        />
-        <span className="absolute bottom-1 left-1.5 text-xs font-black uppercase tracking-widest text-white/80">
-          {d.site === "sister" ? "Heartsyncx" : d.owner.slice(0, 12)}
-        </span>
-        <AdBadge className="absolute right-1 top-1 !bg-black/30 !text-white" />
-      </button>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-start justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => go(d, source)}
-            className={`line-clamp-2 cursor-pointer text-left text-sm font-bold leading-snug hover:underline ${HEADLINE}`}
+    <aside
+      aria-label={t("Sponsored")}
+      data-cross-promo={source}
+      className={`my-6 overflow-hidden ${UNIT}`}
+    >
+      <SponsorLabel dest={d} />
+      <div className="flex items-stretch gap-3 p-3">
+        <PromoLink
+          dest={d}
+          source={source}
+          label={d.label}
+          className="shrink-0"
+        >
+          <Thumb dest={d} className="h-20 w-24 sm:h-[5.5rem] sm:w-28" />
+        </PromoLink>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <PromoLink
+            dest={d}
+            source={source}
+            className={`line-clamp-2 text-sm font-bold leading-snug hover:underline ${HEADLINE}`}
           >
-            {d.site === "sister" ? `${d.label}: ${d.blurb}` : d.label}
-          </button>
-          <AdChoices className="-mt-0.5" />
-        </div>
-        <p className={`mt-1 line-clamp-2 text-xs leading-relaxed ${AD_BODY}`}>
-          {d.site === "sister"
-            ? "Articles, AI-powered insights and interactive tools for love, healing and communication."
-            : `${d.blurb} Sponsored by ${d.owner}.`}
-        </p>
-        <div className="mt-auto flex items-center gap-2 pt-1">
-          <button
-            type="button"
-            onClick={() => go(d, source)}
-            className={`cursor-pointer truncate text-xs font-bold hover:underline ${DISPLAY_URL}`}
-          >
-            {d.domain}
-          </button>
-          <button
-            type="button"
-            onClick={() => go(d, source)}
-            className="ml-auto cursor-pointer text-xs font-bold text-[#1a73e8] hover:underline dark:text-[#8ab4f8]"
-          >
-            Read more »
-          </button>
+            {d.label}
+          </PromoLink>
+          <p className={`mt-1 line-clamp-2 text-xs leading-relaxed ${MUTED}`}>
+            {d.blurb}
+          </p>
+          <div className="mt-auto flex items-center gap-2 pt-1">
+            <span className={`truncate text-xs ${MUTED}`}>{d.domain}</span>
+            <PromoLink
+              dest={d}
+              source={source}
+              label={fill(t("Read more on {site}"), { site: d.domain })}
+              className={`ml-auto text-xs font-bold hover:underline ${HEADLINE}`}
+            >
+              {t("Read more")}
+            </PromoLink>
+          </div>
         </div>
       </div>
-    </div>
+    </aside>
   );
 }
 
-/** Card: content-recommendation widget - rotating sponsored tiles. */
+/** Card: three sponsored tiles, rotated by slot. */
 function RecCard({
   slotIndex,
   source,
@@ -508,57 +536,52 @@ function RecCard({
   items: PromoItem[];
 }) {
   const { t } = useLanguage();
-  const rotated = items.map((_, i) => items[(i + slotIndex) % items.length]);
+  const at = pick(items, slotIndex);
+  const rotated = items
+    .map((_, i) => items[(i + at) % items.length])
+    .slice(0, 3);
   return (
-    <div className={`my-8 overflow-hidden ${AD_CONTAINER}`}>
-      <div className="flex items-center justify-between border-b border-[#dadce0] px-4 py-2.5 dark:border-[#3c4043]">
-        <span
-          className={`text-xs font-bold uppercase tracking-wide ${AD_BODY}`}
-        >
-          {t("Recommended for you")}
-        </span>
-        <AdChoices />
-      </div>
-      <div className="grid grid-cols-1 divide-y divide-[#dadce0] sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#3c4043]">
-        {rotated.slice(0, 3).map((d, i) => {
-          const creative = d.creative;
-          return (
-            <button
-              key={d.path}
-              type="button"
-              onClick={() => go(d, source)}
-              className="group flex cursor-pointer items-stretch gap-3 p-3 text-left hover:bg-[#f8f9fa] dark:hover:bg-[#292a2d]"
+    <aside
+      aria-label={t("Sponsored")}
+      data-cross-promo={source}
+      className={`my-8 overflow-hidden ${UNIT}`}
+    >
+      <SponsorLabel dest={rotated[0]} />
+      <ul className="mt-2 grid grid-cols-1 divide-y divide-border border-t border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        {rotated.map((d) => (
+          <li key={d.path}>
+            <PromoLink
+              dest={d}
+              source={source}
+              className="flex items-stretch gap-3 p-3 hover:bg-muted"
             >
-              <span
-                className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-md bg-gradient-to-br ${creative.gradient}`}
-              >
-                <creative.icon
-                  aria-hidden="true"
-                  className="absolute inset-0 m-auto h-6 w-6 text-white/90"
-                />
-              </span>
+              <Thumb dest={d} className="h-14 w-20 shrink-0" />
               <span className="min-w-0">
                 <span
                   className={`line-clamp-2 block text-xs font-bold leading-snug ${HEADLINE}`}
                 >
                   {d.label}
                 </span>
-                <span className={`mt-1 block truncate text-xs ${DISPLAY_URL}`}>
+                <span className={`mt-1 block truncate text-xs ${MUTED}`}>
                   {d.domain}
                 </span>
-                <span className="mt-0.5 block text-xs text-[#5f6368] dark:text-[#9aa0a6]">
-                  {t("Sponsored")}
-                </span>
               </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
+            </PromoLink>
+          </li>
+        ))}
+      </ul>
+    </aside>
   );
 }
 
-/** Interstitial overlay ad: standard chrome, once per browser session. */
+/** One interstitial per page view, however many slots ask for it. */
+let interstitialClaimed = false;
+/** Test hook: forget that an interstitial was claimed this page view. */
+export function __resetCrossPromoInterstitial(): void {
+  interstitialClaimed = false;
+}
+
+/** Interstitial: a labelled dialog, once per browser session, after 5 s. */
 function Interstitial({
   source,
   items,
@@ -568,14 +591,18 @@ function Interstitial({
 }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
   const featured = items[0];
   useEffect(() => {
+    if (interstitialClaimed) return;
     try {
       if (sessionStorage.getItem(INTERSTITIAL_FLAG) === "1") return;
     } catch {
-      /* storage unavailable - still show, degrade gracefully */
+      /* storage unavailable: the page-view guard still limits it to one */
     }
-    const t = setTimeout(() => {
+    interstitialClaimed = true;
+    const timer = setTimeout(() => {
       setOpen(true);
       try {
         sessionStorage.setItem(INTERSTITIAL_FLAG, "1");
@@ -583,8 +610,24 @@ function Interstitial({
         /* ignore */
       }
     }, 5000);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(timer);
+      interstitialClaimed = false;
+    };
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      previous?.focus?.();
+    };
+  }, [open]);
   if (!open) return null;
   return createPortal(
     <div
@@ -592,70 +635,68 @@ function Interstitial({
       onClick={() => setOpen(false)}
     >
       <div
-        className={`w-full max-w-md shadow-2xl ${AD_CONTAINER}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className={`w-full max-w-md shadow-2xl ${UNIT}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-4 pt-2">
-          <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#5f6368] dark:text-[#9aa0a6]">
-            {t("Advertisement")} <AdBadge />
-          </span>
-          <div className="flex items-center gap-1">
-            <AdChoices />
-            <button
-              type="button"
-              aria-label={t("Close ad")}
-              onClick={() => setOpen(false)}
-              className="cursor-pointer rounded-full p-1 text-[#5f6368] hover:bg-[#f1f3f4] dark:text-[#9aa0a6] dark:hover:bg-[#3c4043]"
-            >
-              <X aria-hidden="true" className="h-3.5 w-3.5" />
-            </button>
+        <div className="flex items-start justify-between">
+          <div className="min-w-0 flex-1">
+            <SponsorLabel dest={featured} />
           </div>
+          <button
+            ref={closeRef}
+            type="button"
+            aria-label={t("Close ad")}
+            onClick={() => setOpen(false)}
+            className={`m-1 rounded-full p-1 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${MUTED}`}
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+          </button>
         </div>
         <div className="p-4">
-          <button
-            type="button"
-            onClick={() => go(featured, source)}
-            className={`block cursor-pointer text-left text-lg font-bold leading-snug hover:underline ${HEADLINE}`}
+          <h2
+            id={titleId}
+            className={`text-lg font-bold leading-snug ${HEADLINE}`}
           >
-            {featured.site === "sister"
-              ? "Relationship insight that actually hits home"
-              : featured.label}
-          </button>
-          <span className={`text-xs ${DISPLAY_URL}`}>{featured.domain}</span>
-          <p className={`mt-2 text-sm leading-relaxed ${AD_BODY}`}>
-            {featured.site === "sister"
-              ? "Articles, AI-powered insights and interactive tools for love, healing and communication. From the team behind FRELUX."
-              : `${featured.blurb} Sponsored by ${featured.owner}.`}
+            {featured.label}
+          </h2>
+          <span className={`text-xs ${MUTED}`}>{featured.domain}</span>
+          <p className={`mt-2 text-sm leading-relaxed ${MUTED}`}>
+            {featured.blurb}
           </p>
           <div className="mt-4">
-            <CtaButton big dest={featured} source={source} label="Visit site" />
+            <Cta big dest={featured} source={source} />
           </div>
-          <div className="mt-4 space-y-1.5 border-t border-[#dadce0] pt-3 dark:border-[#3c4043]">
-            {items.slice(1, 4).map((d) => (
-              <button
-                key={d.path}
-                type="button"
-                onClick={() => go(d, source)}
-                className="group flex w-full cursor-pointer items-center justify-between gap-2 text-left"
-              >
-                <span className="min-w-0">
-                  <span
-                    className={`block truncate text-xs font-bold group-hover:underline ${HEADLINE}`}
+          {items.length > 1 && (
+            <ul className="mt-4 space-y-1.5 border-t border-border pt-3">
+              {items.slice(1, 4).map((d) => (
+                <li key={d.path}>
+                  <PromoLink
+                    dest={d}
+                    source={source}
+                    className="group flex w-full items-center justify-between gap-2"
                   >
-                    {d.label}
-                  </span>
-                  <span className={`block truncate text-xs ${DISPLAY_URL}`}>
-                    {d.domain}
-                    {d.site === "sister" ? d.path : ""}
-                  </span>
-                </span>
-                <ExternalLink
-                  aria-hidden="true"
-                  className="h-3 w-3 shrink-0 text-[#5f6368] opacity-0 group-hover:opacity-100 dark:text-[#9aa0a6]"
-                />
-              </button>
-            ))}
-          </div>
+                    <span className="min-w-0">
+                      <span
+                        className={`block truncate text-xs font-bold group-hover:underline ${HEADLINE}`}
+                      >
+                        {d.label}
+                      </span>
+                      <span className={`block truncate text-xs ${MUTED}`}>
+                        {d.domain}
+                      </span>
+                    </span>
+                    <ExternalLink
+                      aria-hidden="true"
+                      className={`h-3 w-3 shrink-0 ${MUTED}`}
+                    />
+                  </PromoLink>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </div>,
@@ -672,16 +713,18 @@ export default function CrossPromoSlot({
   source?: string;
 }) {
   const settings = useHousePromoSettings();
-  if (settings.format === "display" && settings.enabled) {
+  const { isPaid, loading } = useAuthSafe();
+  if (!settings.enabled) return null;
+  // Same rule as the ad networks: paid means no ads of any kind, and
+  // "not known yet" means none rather than a flash for a subscriber.
+  if (!adsAllowedForViewer({ isPaid, loading })) return null;
+  if (settings.format === "display") {
     const displayItems = buildDisplayPromoItems(settings);
-    if (displayItems.length) {
-      return (
-        <DisplayAd slotIndex={slotIndex} source={source} items={displayItems} />
-      );
-    }
-    return null;
+    return displayItems.length ? (
+      <DisplayAd slotIndex={slotIndex} source={source} items={displayItems} />
+    ) : null;
   }
-  const items = settings.enabled ? buildPromoItems(settings) : [];
+  const items = buildPromoItems(settings);
   if (!items.length) return null;
   if (settings.format === "interstitial")
     return <Interstitial source={source} items={items} />;

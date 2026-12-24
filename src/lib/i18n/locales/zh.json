@@ -4350,5 +4350,12 @@
   "Sorted by distance from your location.": "按与您所在位置的距离排序。",
   "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "您选择的地点没有地图坐标，因此不显示距离。请使用您的位置或选择其他地点。",
   "Set your location to see how far each sample store is from you.": "设置您的位置，即可查看每家示例商店与您的距离。",
-  "{distance} km from {place}": "距{place} {distance} 公里"
+  "{distance} km from {place}": "距{place} {distance} 公里",
+  "Why this ad?": "为什么显示此广告？",
+  "Visit site": "访问网站",
+  "Visit {site}": "访问 {site}",
+  "Read more": "阅读更多",
+  "Read more on {site}": "在 {site} 上阅读更多",
+  "Heartsyncx is a sister site from the team behind FRELUX. This is our own promotion, not an ad from Google or another network.": "Heartsyncx 是 FRELUX 团队旗下的姊妹网站。这是我们自己的推广，而不是来自 Google 或其他广告网络的广告。",
+  "Paid promotion by {owner}. FRELUX does not check or endorse the advertiser's site.": "由 {owner} 付费推广。FRELUX 不审核也不认可广告主的网站。"
 }

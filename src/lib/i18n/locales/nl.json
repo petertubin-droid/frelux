@@ -4350,5 +4350,12 @@
   "Sorted by distance from your location.": "Gesorteerd op afstand vanaf uw locatie.",
   "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "De gekozen plaats heeft geen kaartcoördinaten, dus er worden geen afstanden getoond. Gebruik uw locatie of kies een andere plaats.",
   "Set your location to see how far each sample store is from you.": "Stel uw locatie in om te zien hoe ver elke voorbeeldwinkel van u af ligt.",
-  "{distance} km from {place}": "{distance} km van {place}"
+  "{distance} km from {place}": "{distance} km van {place}",
+  "Why this ad?": "Waarom deze advertentie?",
+  "Visit site": "Site bezoeken",
+  "Visit {site}": "{site} bezoeken",
+  "Read more": "Lees meer",
+  "Read more on {site}": "Lees meer op {site}",
+  "Heartsyncx is a sister site from the team behind FRELUX. This is our own promotion, not an ad from Google or another network.": "Heartsyncx is een zustersite van het team achter FRELUX. Dit is onze eigen promotie, geen advertentie van Google of een ander netwerk.",
+  "Paid promotion by {owner}. FRELUX does not check or endorse the advertiser's site.": "Betaalde promotie van {owner}. FRELUX controleert of onderschrijft de site van de adverteerder niet."
 }

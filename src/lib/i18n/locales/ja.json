@@ -4350,5 +4350,12 @@
   "Sorted by distance from your location.": "現在地からの距離順に並べています。",
   "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "選択した場所には地図上の座標がないため、距離は表示されません。現在地を使うか、別の場所を選んでください。",
   "Set your location to see how far each sample store is from you.": "現在地を設定すると、各サンプル店舗までの距離が表示されます。",
-  "{distance} km from {place}": "{place}から{distance} km"
+  "{distance} km from {place}": "{place}から{distance} km",
+  "Why this ad?": "この広告について",
+  "Visit site": "サイトを見る",
+  "Visit {site}": "{site} を見る",
+  "Read more": "続きを読む",
+  "Read more on {site}": "{site} で続きを読む",
+  "Heartsyncx is a sister site from the team behind FRELUX. This is our own promotion, not an ad from Google or another network.": "Heartsyncx は FRELUX のチームが運営する姉妹サイトです。これは当社自身のプロモーションであり、Google や他のネットワークの広告ではありません。",
+  "Paid promotion by {owner}. FRELUX does not check or endorse the advertiser's site.": "{owner} による有料プロモーションです。FRELUX は広告主のサイトを確認・推奨していません。"
 }

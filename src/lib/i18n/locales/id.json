@@ -4350,5 +4350,12 @@
   "Sorted by distance from your location.": "Diurutkan menurut jarak dari lokasi Anda.",
   "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "Tempat yang Anda pilih tidak memiliki koordinat peta, jadi jarak tidak ditampilkan. Gunakan lokasi Anda atau pilih tempat lain.",
   "Set your location to see how far each sample store is from you.": "Atur lokasi Anda untuk melihat seberapa jauh setiap toko contoh dari Anda.",
-  "{distance} km from {place}": "{distance} km dari {place}"
+  "{distance} km from {place}": "{distance} km dari {place}",
+  "Why this ad?": "Mengapa iklan ini?",
+  "Visit site": "Kunjungi situs",
+  "Visit {site}": "Kunjungi {site}",
+  "Read more": "Baca selengkapnya",
+  "Read more on {site}": "Baca selengkapnya di {site}",
+  "Heartsyncx is a sister site from the team behind FRELUX. This is our own promotion, not an ad from Google or another network.": "Heartsyncx adalah situs saudara dari tim di balik FRELUX. Ini promosi kami sendiri, bukan iklan dari Google atau jaringan lain.",
+  "Paid promotion by {owner}. FRELUX does not check or endorse the advertiser's site.": "Promosi berbayar oleh {owner}. FRELUX tidak memeriksa atau mendukung situs pengiklan."
 }

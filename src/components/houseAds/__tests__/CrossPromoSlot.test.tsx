@@ -63,6 +63,10 @@ function activeSettings(
   };
 }
 
+// Promo links open real sites; keep the test DOM from navigating.
+const stopNavigation = (e: Event) => e.preventDefault();
+document.addEventListener("click", stopNavigation);
+
 beforeEach(() => {
   mockedFetch.mockReset();
   mockedTrack.mockReset();
@@ -277,8 +281,8 @@ describe("CrossPromoSlot", () => {
     });
     render(<CrossPromoSlot slotIndex={0} source="home_1" />);
 
-    const headline = await screen.findByRole("button", {
-      name: /relationship insight that hits home/i,
+    const headline = await screen.findByRole("link", {
+      name: /^Relationship articles$/i,
     });
     expect(
       screen.getAllByText(/heartsyncx\.custom\.com/i).length,
@@ -289,11 +293,11 @@ describe("CrossPromoSlot", () => {
       target_url: expect.stringMatching(/^https:\/\/heartsyncx\.custom\.com\//),
       promo_slot: "home_1",
     });
-    expect(window.open).toHaveBeenCalledWith(
-      expect.stringMatching(/^https:\/\/heartsyncx\.custom\.com\//),
-      "_blank",
-      "noopener,noreferrer",
+    expect(headline.getAttribute("href")).toMatch(
+      /^https:\/\/heartsyncx\.custom\.com\/articles$/,
     );
+    expect(headline.getAttribute("target")).toBe("_blank");
+    expect(headline.getAttribute("rel")).toBe("sponsored noopener noreferrer");
   });
 
   it("features an external partner promo in the rotation and opens its URL", async () => {
@@ -320,8 +324,8 @@ describe("CrossPromoSlot", () => {
     // 5 sister destinations + 1 external → index 5 lands on the partner
     render(<CrossPromoSlot slotIndex={5} source="home_2" />);
 
-    const headline = await screen.findByRole("button", {
-      name: /Buy building materials online/i,
+    const headline = await screen.findByRole("link", {
+      name: /^Buy building materials online$/i,
     });
     expect(screen.getByText(/Cement delivered same-day/i)).toBeTruthy();
     headline.click();
@@ -330,11 +334,8 @@ describe("CrossPromoSlot", () => {
       target_url: "https://buildmart.example.com",
       promo_slot: "home_2",
     });
-    expect(window.open).toHaveBeenCalledWith(
-      "https://buildmart.example.com",
-      "_blank",
-      "noopener,noreferrer",
-    );
+    expect(headline.getAttribute("href")).toBe("https://buildmart.example.com");
+    expect(headline.getAttribute("rel")).toBe("sponsored noopener noreferrer");
   });
 
   it("renders the Display format as a SINGLE real-logo unit, not a feature grid", async () => {
@@ -348,8 +349,8 @@ describe("CrossPromoSlot", () => {
     });
     render(<CrossPromoSlot slotIndex={0} source="home_3" />);
 
-    // The single-unit "Advertisement" label appears.
-    expect(await screen.findByText(/advertisement/i)).toBeTruthy();
+    // The unit is labelled as sponsored.
+    expect(await screen.findByText(/^sponsored$/i)).toBeTruthy();
     // The real Heartsyncx logo is rendered as an image.
     const img = document.querySelector("img");
     expect(img).not.toBeNull();
@@ -362,7 +363,7 @@ describe("CrossPromoSlot", () => {
     ).toBeTruthy();
     // No multi-tile grid: exactly one headline button for the one unit.
     expect(
-      screen.getAllByRole("button", { name: /Heartsyncx/i }).length,
+      screen.getAllByRole("link", { name: /^Heartsyncx$/i }).length,
     ).toBeGreaterThan(0);
   });
 

@@ -4350,5 +4350,12 @@
   "Sorted by distance from your location.": "आपके स्थान से दूरी के अनुसार क्रमबद्ध।",
   "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "आपके चुने गए स्थान के मानचित्र निर्देशांक नहीं हैं, इसलिए दूरी नहीं दिखाई जाती। अपना स्थान इस्तेमाल करें या कोई दूसरा स्थान चुनें।",
   "Set your location to see how far each sample store is from you.": "हर नमूना स्टोर आपसे कितनी दूर है, यह देखने के लिए अपना स्थान सेट करें।",
-  "{distance} km from {place}": "{place} से {distance} किमी"
+  "{distance} km from {place}": "{place} से {distance} किमी",
+  "Why this ad?": "यह विज्ञापन क्यों?",
+  "Visit site": "साइट पर जाएँ",
+  "Visit {site}": "{site} पर जाएँ",
+  "Read more": "और पढ़ें",
+  "Read more on {site}": "{site} पर और पढ़ें",
+  "Heartsyncx is a sister site from the team behind FRELUX. This is our own promotion, not an ad from Google or another network.": "Heartsyncx, FRELUX बनाने वाली टीम की एक सहयोगी साइट है। यह हमारा अपना प्रचार है, Google या किसी अन्य नेटवर्क का विज्ञापन नहीं।",
+  "Paid promotion by {owner}. FRELUX does not check or endorse the advertiser's site.": "{owner} द्वारा भुगतान किया गया प्रचार। FRELUX विज्ञापनदाता की साइट की जाँच या समर्थन नहीं करता।"
 }

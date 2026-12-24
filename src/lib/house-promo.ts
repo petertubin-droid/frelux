@@ -8,7 +8,9 @@
  * master switch or editing the Heartsyncx base URL (e.g. when the custom
  * domain goes live) updates every visitor, every slot, instantly.
  *
- * A first-party unit: no consent gate, cannot be blocked by ad blockers.
+ * A first-party unit: no consent gate. It is still advertising, so it is
+ * labelled "Sponsored", links carry rel="sponsored", and it follows the
+ * same ad-free rule as the networks (paid subscribers see none).
  */
 import { useEffect, useState } from "react";
 import { fetchAdConfig } from "@/lib/ad-config";
@@ -49,22 +51,39 @@ const DEFAULTS: HousePromoSettings = {
   externalPromos: [],
 };
 
-/** Accepts bare domains, adds https:// when missing, trims trailing slashes. */
-export function normalizeBaseUrl(raw: string | undefined): string {
+/**
+ * Reads an admin-typed address as a safe http(s) link, or null.
+ * Bare domains get https://; anything that is not http(s) after that
+ * (javascript:, data:, mailto:), has no dotted host, or does not parse
+ * is refused, so a typo can never put a script link in a promo.
+ */
+export function safeHttpUrl(raw: string | undefined | null): string | null {
   const trimmed = (raw ?? "").trim();
-  if (!trimmed) return DEFAULT_CROSS_PROMO_BASE_URL;
+  if (!trimmed) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) && !/^https?:\/\//i.test(trimmed)) {
+    return null;
+  }
   const withScheme = /^https?:\/\//i.test(trimmed)
     ? trimmed
     : `https://${trimmed}`;
-  return withScheme.replace(/\/+$/, "");
+  try {
+    const url = new URL(withScheme);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (!url.hostname.includes(".") || url.hostname.startsWith("."))
+      return null;
+    if (url.username || url.password) return null;
+    return withScheme;
+  } catch {
+    return null;
+  }
 }
 
-function hostOf(url: string): string {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
-  }
+/** Accepts bare domains, adds https:// when missing, trims trailing slashes.
+ *  An address that is not a safe http(s) link falls back to the default. */
+export function normalizeBaseUrl(raw: string | undefined): string {
+  const safe = safeHttpUrl(raw);
+  if (!safe) return DEFAULT_CROSS_PROMO_BASE_URL;
+  return safe.replace(/[?#].*$/, "").replace(/\/+$/, "");
 }
 
 /** Extract the house-promo config from ad_providers rows (public settings). */

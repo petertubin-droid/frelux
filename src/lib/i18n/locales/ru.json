@@ -4350,5 +4350,12 @@
   "Sorted by distance from your location.": "Отсортировано по расстоянию от вашего местоположения.",
   "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "У выбранного места нет координат на карте, поэтому расстояния не показаны. Используйте своё местоположение или выберите другое место.",
   "Set your location to see how far each sample store is from you.": "Укажите своё местоположение, чтобы увидеть, как далеко от вас каждый пример магазина.",
-  "{distance} km from {place}": "{distance} км от {place}"
+  "{distance} km from {place}": "{distance} км от {place}",
+  "Why this ad?": "Почему эта реклама?",
+  "Visit site": "Перейти на сайт",
+  "Visit {site}": "Перейти на {site}",
+  "Read more": "Читать далее",
+  "Read more on {site}": "Читать далее на {site}",
+  "Heartsyncx is a sister site from the team behind FRELUX. This is our own promotion, not an ad from Google or another network.": "Heartsyncx является родственным сайтом команды FRELUX. Это наша собственная реклама, а не объявление Google или другой сети.",
+  "Paid promotion by {owner}. FRELUX does not check or endorse the advertiser's site.": "Платная реклама от {owner}. FRELUX не проверяет и не рекомендует сайт рекламодателя."
 }

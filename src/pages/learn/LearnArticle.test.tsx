@@ -5,6 +5,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 
 vi.mock("@/lib/auth", () => ({
   useAuth: vi.fn(() => ({ user: null, loading: false })),
+  useAuthSafe: vi.fn(() => ({ user: null, loading: false, isPaid: false })),
 }));
 vi.mock("@/lib/credits", () => ({
   getCreditWallet: vi.fn().mockResolvedValue(null),

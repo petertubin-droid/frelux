@@ -4350,5 +4350,12 @@
   "Sorted by distance from your location.": "Imepangwa kwa umbali kutoka eneo lako.",
   "The place you picked has no map coordinates, so distances are not shown. Use your location or pick another place.": "Mahali ulipochagua hapana viwianishi vya ramani, kwa hivyo umbali hauonyeshwi. Tumia eneo lako au chagua mahali pengine.",
   "Set your location to see how far each sample store is from you.": "Weka eneo lako ili uone kila duka la mfano liko umbali gani kutoka kwako.",
-  "{distance} km from {place}": "km {distance} kutoka {place}"
+  "{distance} km from {place}": "km {distance} kutoka {place}",
+  "Why this ad?": "Kwa nini tangazo hili?",
+  "Visit site": "Tembelea tovuti",
+  "Visit {site}": "Tembelea {site}",
+  "Read more": "Soma zaidi",
+  "Read more on {site}": "Soma zaidi kwenye {site}",
+  "Heartsyncx is a sister site from the team behind FRELUX. This is our own promotion, not an ad from Google or another network.": "Heartsyncx ni tovuti dada ya timu iliyo nyuma ya FRELUX. Hili ni tangazo letu wenyewe, si tangazo kutoka Google au mtandao mwingine.",
+  "Paid promotion by {owner}. FRELUX does not check or endorse the advertiser's site.": "Tangazo la kulipiwa na {owner}. FRELUX haikagui wala kuidhinisha tovuti ya mtangazaji."
 }
