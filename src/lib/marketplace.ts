@@ -548,6 +548,58 @@ export async function adminRemoveListing(id: string, notes: string) {
   });
 }
 
+/** Thrown when an admin delete matched no row (already gone, or not permitted). */
+export const ADMIN_DELETE_NOT_APPLIED =
+  "Nothing was deleted. The item may already be gone, or your account is not allowed to delete it.";
+
+export type AdminDeleteListingResult =
+  | { deleted: true }
+  /** The job has orders; deleting it would erase them, so it was hidden instead. */
+  | { deleted: false; hidden: true; orderCount: number };
+
+/**
+ * Permanently delete a job listing as an admin.
+ *
+ * Bids, favourites, reviews and reports are removed with it (ON DELETE CASCADE).
+ * Orders also cascade, so a job that already has orders is never hard-deleted:
+ * it is hidden from the marketplace instead, keeping the order records intact.
+ */
+export async function adminDeleteListing(
+  id: string,
+): Promise<AdminDeleteListingResult> {
+  const { count, error: countError } = await supabase
+    .from("marketplace_orders")
+    .select("id", { count: "exact", head: true })
+    .eq("listing_id", id);
+  if (countError) throw countError;
+  if ((count ?? 0) > 0) {
+    await adminRemoveListing(id, "Deleted by admin (kept hidden: has orders)");
+    return { deleted: false, hidden: true, orderCount: count ?? 0 };
+  }
+  const { data, error } = await supabase
+    .from("marketplace_listings")
+    .delete()
+    .eq("id", id)
+    .select("id");
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error(ADMIN_DELETE_NOT_APPLIED);
+  return { deleted: true };
+}
+
+/**
+ * Permanently delete a materials/shop product as an admin. Inquiries,
+ * favourites, reviews, reports and promotions cascade with it.
+ */
+export async function adminDeleteProduct(id: string): Promise<void> {
+  const { data, error } = await supabase
+    .from("marketplace_products")
+    .delete()
+    .eq("id", id)
+    .select("id");
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error(ADMIN_DELETE_NOT_APPLIED);
+}
+
 export async function adminFetchAllOrders(params: {
   status?: string;
   limit?: number;

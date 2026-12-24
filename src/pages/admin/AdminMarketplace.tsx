@@ -24,7 +24,8 @@ import {
   adminFetchAllOrders,
   adminFetchDisputes,
   adminToggleListingFeatured,
-  adminRemoveListing,
+  adminDeleteListing,
+  adminDeleteProduct,
   adminResolveDispute,
 } from "@/lib/marketplace";
 import type {
@@ -162,6 +163,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 function ListingsTab() {
   const { t } = useLanguage();
+  const { error: notifyError, success: notifySuccess } = useToast();
   const [listings, setListings] = useState<DbMarketplaceListing[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -204,14 +206,29 @@ function ListingsTab() {
     }
   }
 
-  async function handleRemove(id: string) {
-    const reason = prompt("Reason for removal?");
-    if (!reason) return;
+  async function handleRemove(id: string, title: string) {
+    if (
+      !confirm(
+        `Delete "${title}" permanently? Its bids, favourites and reports are deleted too. This cannot be undone.`,
+      )
+    )
+      return;
     try {
-      await adminRemoveListing(id, reason);
-      load();
-    } catch {
-      /* ignore */
+      const result = await adminDeleteListing(id);
+      if (result.deleted) {
+        setListings((prev) => prev.filter((l) => l.id !== id));
+        setTotal((n) => Math.max(0, n - 1));
+        notifySuccess(`Deleted "${title}".`);
+      } else {
+        notifyError(
+          `"${title}" has ${result.orderCount} order${result.orderCount === 1 ? "" : "s"}, so it was hidden from the marketplace instead of deleted to keep the order records.`,
+        );
+        load();
+      }
+    } catch (err) {
+      notifyError(
+        err instanceof Error ? err.message : "Could not delete the listing.",
+      );
     }
   }
 
@@ -265,7 +282,9 @@ function ListingsTab() {
                 {PROJECT_TYPE_LABELS[l.project_type]}
               </span>
               <span className="text-xs font-semibold text-muted-foreground">
-                {LISTING_STATUS_LABELS[l.status]}
+                {l.admin_removed
+                  ? t("Hidden by admin")
+                  : LISTING_STATUS_LABELS[l.status]}
               </span>
             </div>
             <Link
@@ -313,10 +332,10 @@ function ListingsTab() {
               <AdminIconButton
                 aria-label={`Delete ${l.title}`}
                 variant="ghost"
-                onClick={() => handleRemove(l.id)}
+                onClick={() => handleRemove(l.id, l.title)}
                 className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground hover:text-red-500"
               >
-                <Trash2 aria-hidden="true" className="h-3 w-3" /> {t("Remove")}
+                <Trash2 aria-hidden="true" className="h-3 w-3" /> {t("Delete")}
               </AdminIconButton>
             </div>
           </div>
@@ -404,17 +423,23 @@ function ProductsTab({ onAddListing }: { onAddListing?: () => void } = {}) {
     );
   }
 
-  async function adminRemoveProduct(id: string) {
-    if (!confirm("Remove this product from marketplace?")) return;
-    const { error } = await supabase
-      .from("marketplace_products")
-      .update({ admin_removed: true, status: "removed" })
-      .eq("id", id);
-    if (error) {
-      notifyError(error.message);
+  async function adminRemoveProduct(id: string, title: string) {
+    if (
+      !confirm(
+        `Delete "${title}" permanently? Its inquiries, favourites and promotions are deleted too. This cannot be undone.`,
+      )
+    )
+      return;
+    try {
+      await adminDeleteProduct(id);
+    } catch (err) {
+      notifyError(
+        err instanceof Error ? err.message : "Could not delete the product.",
+      );
       return;
     }
-    setProducts(products.filter((p) => p.id !== id));
+    setProducts((prev) => prev.filter((p) => p.id !== id));
+    setTotal((n) => Math.max(0, n - 1));
   }
 
   return (
@@ -524,8 +549,8 @@ function ProductsTab({ onAddListing }: { onAddListing?: () => void } = {}) {
                 <AdminIconButton
                   aria-label={`Delete ${p.title}`}
                   variant="danger"
-                  onClick={() => adminRemoveProduct(p.id)}
-                  title={t("Remove")}
+                  onClick={() => adminRemoveProduct(p.id, p.title)}
+                  title={t("Delete")}
                 >
                   <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                 </AdminIconButton>

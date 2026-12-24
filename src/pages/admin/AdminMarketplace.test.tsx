@@ -8,7 +8,8 @@ const {
   mockProducts,
   mockOrders,
   adminToggleListingFeaturedMock,
-  adminRemoveListingMock,
+  adminDeleteListingMock,
+  adminDeleteProductMock,
   adminFetchAllListingsMock,
   adminFetchAllOrdersMock,
 } = vi.hoisted(() => {
@@ -59,7 +60,8 @@ const {
     mockProducts,
     mockOrders,
     adminToggleListingFeaturedMock: vi.fn().mockResolvedValue(true),
-    adminRemoveListingMock: vi.fn().mockResolvedValue(true),
+    adminDeleteListingMock: vi.fn().mockResolvedValue({ deleted: true }),
+    adminDeleteProductMock: vi.fn().mockResolvedValue(undefined),
     adminFetchAllListingsMock: vi.fn().mockResolvedValue({
       listings: mockListings,
       total: 1,
@@ -71,10 +73,13 @@ const {
   };
 });
 
+const notifyErrorMock = vi.hoisted(() => vi.fn());
+
 vi.mock("@/components/ui/Toast", () => ({
   useToast: vi.fn().mockReturnValue({
     toast: vi.fn(),
-    error: vi.fn(),
+    error: notifyErrorMock,
+    success: vi.fn(),
   }),
 }));
 
@@ -83,7 +88,8 @@ vi.mock("@/lib/marketplace", () => ({
   adminFetchAllOrders: adminFetchAllOrdersMock,
   adminFetchDisputes: vi.fn().mockResolvedValue({ disputes: [], total: 0 }),
   adminToggleListingFeatured: adminToggleListingFeaturedMock,
-  adminRemoveListing: adminRemoveListingMock,
+  adminDeleteListing: adminDeleteListingMock,
+  adminDeleteProduct: adminDeleteProductMock,
   adminResolveDispute: vi.fn().mockResolvedValue(true),
 }));
 
@@ -187,22 +193,103 @@ describe("AdminMarketplace", () => {
     });
   });
 
-  it("removes a listing with reason prompt", async () => {
+  it("permanently deletes a listing after confirmation and drops it from the list", async () => {
     renderPage();
 
     await screen.findByText("Duplex Interior Painting Project");
-    const removeBtn = screen.getByLabelText(
-      "Delete Duplex Interior Painting Project",
+    fireEvent.click(
+      screen.getByLabelText("Delete Duplex Interior Painting Project"),
     );
-    fireEvent.click(removeBtn);
 
     await waitFor(() => {
-      expect(window.prompt).toHaveBeenCalledWith("Reason for removal?");
-      expect(adminRemoveListingMock).toHaveBeenCalledWith(
-        "list-1",
-        "Violates platform terms",
+      expect(adminDeleteListingMock).toHaveBeenCalledWith("list-1");
+    });
+    expect(window.confirm).toHaveBeenCalledWith(
+      expect.stringContaining("permanently"),
+    );
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Duplex Interior Painting Project"),
+      ).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("0 total listings")).toBeInTheDocument();
+  });
+
+  it("does nothing when the admin cancels the delete", async () => {
+    (window.confirm as ReturnType<typeof vi.fn>).mockReturnValue(false);
+    renderPage();
+
+    await screen.findByText("Duplex Interior Painting Project");
+    fireEvent.click(
+      screen.getByLabelText("Delete Duplex Interior Painting Project"),
+    );
+
+    expect(adminDeleteListingMock).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Duplex Interior Painting Project"),
+    ).toBeInTheDocument();
+  });
+
+  it("explains when a job with orders is hidden instead of deleted", async () => {
+    adminDeleteListingMock.mockResolvedValueOnce({
+      deleted: false,
+      hidden: true,
+      orderCount: 2,
+    });
+    renderPage();
+
+    await screen.findByText("Duplex Interior Painting Project");
+    fireEvent.click(
+      screen.getByLabelText("Delete Duplex Interior Painting Project"),
+    );
+
+    await waitFor(() => {
+      expect(notifyErrorMock).toHaveBeenCalledWith(
+        expect.stringContaining("has 2 orders"),
       );
     });
+  });
+
+  it("permanently deletes a product so it does not come back as Removed", async () => {
+    renderPage();
+
+    await screen.findByText("Duplex Interior Painting Project");
+    fireEvent.click(screen.getByRole("button", { name: "Products" }));
+    await screen.findByText("Commercial Airless Paint Sprayer");
+
+    fireEvent.click(
+      screen.getByLabelText("Delete Commercial Airless Paint Sprayer"),
+    );
+
+    await waitFor(() => {
+      expect(adminDeleteProductMock).toHaveBeenCalledWith("prod-1");
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Commercial Airless Paint Sprayer"),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("keeps the product and shows the error when the delete fails", async () => {
+    adminDeleteProductMock.mockRejectedValueOnce(
+      new Error("Nothing was deleted."),
+    );
+    renderPage();
+
+    await screen.findByText("Duplex Interior Painting Project");
+    fireEvent.click(screen.getByRole("button", { name: "Products" }));
+    await screen.findByText("Commercial Airless Paint Sprayer");
+    fireEvent.click(
+      screen.getByLabelText("Delete Commercial Airless Paint Sprayer"),
+    );
+
+    await waitFor(() => {
+      expect(notifyErrorMock).toHaveBeenCalledWith("Nothing was deleted.");
+    });
+    expect(
+      screen.getByText("Commercial Airless Paint Sprayer"),
+    ).toBeInTheDocument();
   });
 
   it("switches to Products tab and displays products", async () => {
