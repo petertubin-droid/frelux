@@ -13,6 +13,10 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import UnitConverter from "@/pages/UnitConverter";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+import { vi } from "vitest";
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 function openTab(name: RegExp) {
   render(
     <MemoryRouter>

@@ -3,6 +3,9 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Excavation from "@/pages/Excavation";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 /**
  * Defaults are a 10 m trench, 0.6 m wide, 1.2 m deep, 0.3 m working space each
  * side, common earth at 25% bulking, 60% backfilled, 8 m3 tippers:

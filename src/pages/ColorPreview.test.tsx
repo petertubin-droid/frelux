@@ -3,6 +3,9 @@ import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ToastProvider } from "@/components/ui/Toast";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 // Record what the page tells search engines while still running the real hook,
 // so the shell keeps the page's own decision not to be indexed.
 const pageMocks = vi.hoisted(() => ({

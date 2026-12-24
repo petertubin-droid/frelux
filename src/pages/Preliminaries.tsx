@@ -3,6 +3,7 @@ import Container from "@/components/ui/Container";
 import ToolShell from "@/components/tools/ToolShell";
 import { useDisplayCurrency } from "@/lib/international/currency-context";
 import { preliminaries } from "@/lib/engineering/preliminaries";
+import AdSlot from "@/components/ui/AdSlot";
 
 /**
  * Preliminaries built up from a programme: time-related items costed by the
@@ -332,6 +333,11 @@ export default function Preliminaries() {
           </section>
         </div>
       </Container>
+      {/* One in-content ad after the tool (hidden for paid subscribers). */}
+      <AdSlot
+        slotKey="calculator_native"
+        className="mx-auto mt-8 w-full max-w-5xl px-4 sm:px-6"
+      />
     </ToolShell>
   );
 }

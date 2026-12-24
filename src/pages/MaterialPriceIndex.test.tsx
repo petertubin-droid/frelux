@@ -42,6 +42,9 @@ vi.mock("@/components/ui/Toast", () => ({
 
 import MaterialPriceIndex from "./MaterialPriceIndex";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 const city = (slug: string, name: string) => ({
   slug,
   country_code: "NG",

@@ -3,6 +3,9 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Mobilisation from "@/pages/Mobilisation";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 /**
  * Defaults are a 25,000,000 contract, 45 km one way, 6 round trips at 2,500 per
  * km, 2.5% establishment, no floor:

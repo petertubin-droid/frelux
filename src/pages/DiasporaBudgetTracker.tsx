@@ -26,6 +26,7 @@ import { Link } from "react-router-dom";
 import ToolShell from "@/components/tools/ToolShell";
 import BuildExpenseTrackerComponent from "@/components/diaspora/BuildExpenseTrackerComponent";
 import { Receipt, TrendingUp } from "lucide-react";
+import AdSlot from "@/components/ui/AdSlot";
 
 type AmountParse =
   | { ok: true; value: number }
@@ -777,6 +778,11 @@ export default function DiasporaBudgetTracker() {
           )}
         </Container>
       </div>
+      {/* One in-content ad after the tool (hidden for paid subscribers). */}
+      <AdSlot
+        slotKey="calculator_native"
+        className="mx-auto mt-8 w-full max-w-5xl px-4 sm:px-6"
+      />
     </ToolShell>
   );
 }

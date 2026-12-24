@@ -55,6 +55,9 @@ vi.mock("@/components/map/GlobeMap", () => ({
 import MaterialAdvisor from "./MaterialAdvisor";
 import type { EnvironmentalDataResult } from "@/lib/climate/types";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 function okResult(): EnvironmentalDataResult {
   return {
     status: "ok",

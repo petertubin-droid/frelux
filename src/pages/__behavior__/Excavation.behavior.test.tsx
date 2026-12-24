@@ -15,14 +15,23 @@ import Excavation from "@/pages/Excavation";
 vi.mock("@/lib/auth", () => ({
   useAuth: vi.fn(() => ({ user: null, loading: false })),
 }));
-vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+// A marker, so the page's own ad placement can be seen (ADS-6).
+vi.mock("@/components/ui/AdSlot", () => ({
+  default: ({ slotKey }: { slotKey: string }) => (
+    <div data-testid="ad-slot" data-slot={slotKey} />
+  ),
+}));
 
 const where = vi.hoisted(() => ({ length: "meters" as "meters" | "feet" }));
 vi.mock("@/lib/international/market-context", async (orig) => {
-  const actual = await orig<typeof import("@/lib/international/market-context")>();
+  const actual =
+    await orig<typeof import("@/lib/international/market-context")>();
   return {
     ...actual,
-    useMarket: () => ({ ...actual.useMarket(), preferredLengthUnit: where.length }),
+    useMarket: () => ({
+      ...actual.useMarket(),
+      preferredLengthUnit: where.length,
+    }),
   };
 });
 afterEach(() => {
@@ -40,11 +49,25 @@ const field = (label: RegExp) => screen.getByLabelText(label);
 const set = (label: RegExp, value: string) =>
   fireEvent.change(field(label), { target: { value } });
 const value = (label: string) => {
-  const card = screen.getByText(label, { selector: "p" }).parentElement as HTMLElement;
+  const card = screen.getByText(label, { selector: "p" })
+    .parentElement as HTMLElement;
   return within(card).getAllByText(/./)[1].textContent ?? "";
 };
 
 describe("Excavation, as an estimator uses it", () => {
+  it("places one in-content ad after the tool, since the layout adds none here", () => {
+    open();
+    const slots = screen.getAllByTestId("ad-slot");
+    expect(slots).toHaveLength(1);
+    expect(slots[0]).toHaveAttribute("data-slot", "calculator_native");
+    // after the results, not ahead of them
+    const result = screen.getByText("Dug volume (bank)", { selector: "p" });
+    expect(
+      result.compareDocumentPosition(slots[0]) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("shows the default 10 m trench worked by hand", () => {
     open();
     // 10 x (0.6 + 0.6) x 1.2 = 14.40; x 1.25 = 18.00; x 0.6 = 8.64;

@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/shadcn/button";
 import { useLanguage } from "@/lib/i18n";
 import ToolShell from "@/components/tools/ToolShell";
+import AdSlot from "@/components/ui/AdSlot";
 
 const CONDITIONS = [
   {
@@ -275,6 +276,11 @@ export default function SurfaceAssessment() {
           <style>{`@keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }`}</style>
         </div>
       </div>
+      {/* One in-content ad after the tool (hidden for paid subscribers). */}
+      <AdSlot
+        slotKey="calculator_native"
+        className="mx-auto mt-8 w-full max-w-5xl px-4 sm:px-6"
+      />
     </ToolShell>
   );
 }

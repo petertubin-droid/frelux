@@ -31,6 +31,9 @@ import {
 import { MemoryRouter } from "react-router-dom";
 import FourViewEnvelope from "@/pages/FourViewEnvelope";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 vi.mock("@/lib/seo", () => ({
   useSeo: vi.fn(),
   useBreadcrumbJsonLd: vi.fn(),

@@ -40,6 +40,7 @@ import {
 } from "@/lib/geometry/corner-detect";
 import { buildEnvelopeBoqLines } from "@/lib/geometry/envelope-boq";
 import type { SceneOpening } from "@/lib/geometry/envelope-scene";
+import AdSlot from "@/components/ui/AdSlot";
 
 /**
  * Four-view envelope and plan generator.
@@ -795,6 +796,11 @@ export default function FourViewEnvelope() {
             </li>
           </ol>
         </section>
+        {/* One in-content ad after the tool (hidden for paid subscribers). */}
+        <AdSlot
+          slotKey="calculator_native"
+          className="mx-auto mt-8 w-full max-w-5xl px-4 sm:px-6"
+        />
       </Container>
     </>
   );

@@ -15,6 +15,9 @@ import { MemoryRouter } from "react-router-dom";
 import { ToastProvider } from "@/components/ui/Toast";
 import MaterialPriceTracker from "../MaterialPriceTracker";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 const pi = vi.hoisted(() => ({
   fetchMaterialsWithPrices: vi.fn(),
   updateMaterialPrice: vi.fn(),

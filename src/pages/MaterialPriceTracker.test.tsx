@@ -3,6 +3,9 @@ import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ToastProvider } from "@/components/ui/Toast";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 const seoCalls: Array<Record<string, unknown>> = [];
 vi.mock("@/lib/seo", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/seo")>();

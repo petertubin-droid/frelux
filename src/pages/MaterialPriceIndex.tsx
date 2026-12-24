@@ -59,6 +59,7 @@ import type {
   MarketCity,
   PriceKind,
 } from "@/lib/price-index/types";
+import AdSlot from "@/components/ui/AdSlot";
 
 const NATIONAL = "__national__";
 
@@ -903,6 +904,11 @@ export default function MaterialPriceIndex() {
           </>
         ) : null}
       </PageBody>
+      {/* One in-content ad after the tool (hidden for paid subscribers). */}
+      <AdSlot
+        slotKey="calculator_native"
+        className="mx-auto mt-8 w-full max-w-5xl px-4 sm:px-6"
+      />
     </ToolShell>
   );
 }

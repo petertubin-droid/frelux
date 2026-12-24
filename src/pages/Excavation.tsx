@@ -11,6 +11,7 @@ import {
   type ExcavationShape,
   type SoilType,
 } from "@/lib/engineering/excavation";
+import AdSlot from "@/components/ui/AdSlot";
 
 /**
  * Excavation volumes: the hole, the spoil and what leaves site.
@@ -360,6 +361,11 @@ export default function Excavation() {
           </section>
         </div>
       </Container>
+      {/* One in-content ad after the tool (hidden for paid subscribers). */}
+      <AdSlot
+        slotKey="calculator_native"
+        className="mx-auto mt-8 w-full max-w-5xl px-4 sm:px-6"
+      />
     </ToolShell>
   );
 }

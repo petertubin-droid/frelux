@@ -33,6 +33,7 @@ import {
   Wind,
   MapPin,
 } from "lucide-react";
+import AdSlot from "@/components/ui/AdSlot";
 
 export default function ProjectTimeline() {
   const { t } = useLanguage();
@@ -540,6 +541,11 @@ export default function ProjectTimeline() {
           </div>
         )}
       </>
+      {/* One in-content ad after the tool (hidden for paid subscribers). */}
+      <AdSlot
+        slotKey="calculator_native"
+        className="mx-auto mt-8 w-full max-w-5xl px-4 sm:px-6"
+      />
     </ToolShell>
   );
 }

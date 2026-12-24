@@ -65,6 +65,7 @@ import {
   VOLUME_SHORT,
   MASS_SHORT,
 } from "@/lib/convert/units";
+import AdSlot from "@/components/ui/AdSlot";
 
 /**
  * Construction Measurement Converter.
@@ -337,6 +338,11 @@ export default function UnitConverter() {
           </section>
         </Container>
       </div>
+      {/* One in-content ad after the tool (hidden for paid subscribers). */}
+      <AdSlot
+        slotKey="calculator_native"
+        className="mx-auto mt-8 w-full max-w-5xl px-4 sm:px-6"
+      />
     </ToolShell>
   );
 }

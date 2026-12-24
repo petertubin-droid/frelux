@@ -37,6 +37,7 @@ import {
 
 import { useEscapeKey } from "@/lib/use-escape-key";
 import { useAuth } from "@/lib/auth";
+import AdSlot from "@/components/ui/AdSlot";
 
 const label = (category: string) => category.replace(/_/g, " ");
 
@@ -628,6 +629,11 @@ export default function MaterialPriceTracker() {
           </div>
         </div>
       )}
+      {/* One in-content ad after the tool (hidden for paid subscribers). */}
+      <AdSlot
+        slotKey="calculator_native"
+        className="mx-auto mt-8 w-full max-w-5xl px-4 sm:px-6"
+      />
     </ToolShell>
   );
 }

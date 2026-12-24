@@ -3,6 +3,10 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import UnitConverter from "./UnitConverter";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+import { vi } from "vitest";
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 /**
  * The converter is the bridge between a tape measure and the calculators, so
  * these tests guard the two things that would quietly break an estimate: the

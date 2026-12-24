@@ -18,6 +18,10 @@ import {
   unitShort,
 } from "@/lib/convert/units";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+import { vi } from "vitest";
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 function open() {
   render(
     <MemoryRouter>

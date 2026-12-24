@@ -3,6 +3,9 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Scaffolding from "@/pages/Scaffolding";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 /**
  * Defaults are a 48 m perimeter, 6 m high, 2.0 m lifts, 2.4 m bays, 4 boards
  * per bay, ties on a 4 m grid:

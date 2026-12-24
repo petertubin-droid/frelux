@@ -20,6 +20,9 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import DiasporaBudgetTracker from "../DiasporaBudgetTracker";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 vi.mock("@/components/tools/ToolShell", () => ({
   default: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));

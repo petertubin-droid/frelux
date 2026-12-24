@@ -10,6 +10,7 @@ import {
   DEFAULT_TIE_SPACING_M,
   scaffold,
 } from "@/lib/engineering/scaffolding";
+import AdSlot from "@/components/ui/AdSlot";
 
 /**
  * Scaffolding: the face area hire is charged on and the pieces the erector
@@ -393,6 +394,11 @@ export default function Scaffolding() {
           </section>
         </div>
       </Container>
+      {/* One in-content ad after the tool (hidden for paid subscribers). */}
+      <AdSlot
+        slotKey="calculator_native"
+        className="mx-auto mt-8 w-full max-w-5xl px-4 sm:px-6"
+      />
     </ToolShell>
   );
 }

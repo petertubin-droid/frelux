@@ -70,6 +70,9 @@ vi.mock("@/components/map/GlobeMap", () => ({
 import MaterialAdvisor from "../MaterialAdvisor";
 import { clearEnvironmentalCache } from "@/lib/climate/environmental-data";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 type Normals = {
   T2M: number;
   T2M_MIN: number;

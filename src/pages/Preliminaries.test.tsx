@@ -3,6 +3,9 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Preliminaries from "@/pages/Preliminaries";
 
+// The page now carries an in-content AdSlot (ADS-6); ads are not under test here.
+vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
+
 /**
  * Defaults are 25,000,000 of works over 24 weeks, 2 staff at 180,000 a week,
  * 45,000 a week facilities, 0.5% insurance, 250,000 handover:
