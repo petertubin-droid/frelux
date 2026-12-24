@@ -55,7 +55,7 @@ in small batches; each entry lists its commit.
 - ESLint: 0 errors.
 
 ## Known / not fixed
-- Admin pages with render-only tests: AdminAnalytics and AdminMacroTracker now have behavioural suites; AdminCoverageRates done 2026-12-23. AdminSurfaceConditions and AdminScreedingMaterials done 2026-12-23. AdminPopMaterials and AdminHeaderImages done 2026-12-23. Still without interaction tests: AdminCreditsAds, AdminBroadcasts, AdminMarkets, NetworkHub, AdminAds. Find any remaining ones with `grep -L fireEvent src/pages/admin/*.test.tsx`.
+- Admin pages with render-only tests: AdminAnalytics and AdminMacroTracker now have behavioural suites; AdminCoverageRates done 2026-12-23. AdminSurfaceConditions and AdminScreedingMaterials done 2026-12-23. AdminPopMaterials and AdminHeaderImages done 2026-12-23. AdminBroadcasts done 2026-12-24 (page suite + client failure tests; edge function now claims a campaign atomically before sending). Still without interaction tests: AdminCreditsAds, AdminMarkets, NetworkHub, AdminAds. Find any remaining ones with `grep -L fireEvent src/pages/admin/*.test.tsx`.
 - Prerender (`scripts/prerender.mjs`, market landers) emits a FAQPage with two questions that are not visible on `/market/:code`; Google treats hidden FAQ markup as a mismatch. Not changed.
 - Pricing engine (`fetchMarketElasticityRules` without `includeInactive`) falls back to the built-in rules when a market has no *active* rows, so an admin who disables every rule gets the defaults applied again. Product decision; not changed.
 - `AdminInput type="number"` drops string `min`/`max` (only numeric props pass through), so `min="0"` in admin forms is not enforced by the browser; pages must validate.
