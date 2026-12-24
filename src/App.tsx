@@ -795,6 +795,20 @@ function NotificationClickHandler() {
     return () =>
       navigator.serviceWorker?.removeEventListener("message", handler);
   }, [navigate]);
+  useEffect(() => {
+    // Devices subscribed with an outdated Web Push key never receive alerts;
+    // quietly move them onto the key the server signs with. No prompt: this
+    // only acts when permission is already granted and a subscription exists.
+    if (
+      typeof window === "undefined" ||
+      !("Notification" in window) ||
+      Notification.permission !== "granted"
+    )
+      return;
+    void import("@/lib/push-notifications")
+      .then(({ ensurePushKeyCurrent }) => ensurePushKeyCurrent())
+      .catch(() => {});
+  }, []);
   return null;
 }
 

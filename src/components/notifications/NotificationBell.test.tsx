@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { NotificationBell } from "./NotificationBell";
+import { NotificationCategoryPrefs } from "./NotificationCategoryPrefs";
 import { NotificationsProvider } from "@/lib/notifications/centre-context";
 import {
   NOTIFICATION_STORAGE_KEY,
@@ -61,6 +62,7 @@ function renderBell(storage: StorageLike) {
     <MemoryRouter>
       <NotificationsProvider storage={storage} now={() => new Date(NOW)}>
         <NotificationBell />
+        <NotificationCategoryPrefs />
       </NotificationsProvider>
     </MemoryRouter>,
   );
@@ -204,7 +206,18 @@ describe("the panel", () => {
     expect(screen.getByText("No notifications yet")).toBeInTheDocument();
   });
 
-  it("switches a category off and takes it out of the list and the badge", () => {
+  it("keeps the category switches out of the bell panel", () => {
+    renderBell(fakeStorage(stored([item()])));
+    fireEvent.click(bell());
+    const dialog = screen.getByRole("dialog", { name: "Notifications" });
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();
+    expect(within(dialog).queryByText("Show notifications about")).toBeNull();
+    expect(
+      within(dialog).getByRole("link", { name: "Notification settings" }),
+    ).toHaveAttribute("href", "/settings/preferences#notifications");
+  });
+
+  it("switches a category off in settings and takes it out of the list and the badge", () => {
     renderBell(
       fakeStorage(
         stored([

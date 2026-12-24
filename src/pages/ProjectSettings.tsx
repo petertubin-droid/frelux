@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { NotificationCategoryPrefs } from "@/components/notifications/NotificationCategoryPrefs";
 import NotificationSettings from "@/components/NotificationSettings";
 import {
   Check,
@@ -626,15 +627,20 @@ export default function ProjectSettings() {
             >
               Notifications
             </h2>
-            {isGuest ? (
-              <p className={classNames(PANEL, "text-sm text-muted-foreground")}>
-                The bell in the header keeps a list on this device. Sign in to
-                get Pro Connect replies, price updates and account notices on
-                your phone or desktop, even with FRELUX closed.
-              </p>
-            ) : (
-              <NotificationSettings />
-            )}
+            <div className="space-y-4">
+              {isGuest ? (
+                <p
+                  className={classNames(PANEL, "text-sm text-muted-foreground")}
+                >
+                  The bell in the header keeps a list on this device. Sign in to
+                  get Pro Connect replies, price updates and account notices on
+                  your phone or desktop, even with FRELUX closed.
+                </p>
+              ) : (
+                <NotificationSettings />
+              )}
+              <NotificationCategoryPrefs />
+            </div>
           </section>
         </div>
       </Container>

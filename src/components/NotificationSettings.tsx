@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { Bell, BellOff, Loader2, Check, AlertTriangle, Send } from "lucide-react";
+import {
+  Bell,
+  BellOff,
+  Loader2,
+  Check,
+  AlertTriangle,
+  Send,
+} from "lucide-react";
 import {
   isPushSupported,
   getNotificationPermission,
@@ -8,7 +15,8 @@ import {
   hasPushSubscription,
   loadNotificationPreferences,
   saveNotificationPreferences,
-  sendTestPush,
+  sendTestPushWithRepair,
+  ensurePushKeyCurrent,
   DEFAULT_NOTIFICATION_PREFS,
   type NotificationPreferenceSettings,
 } from "@/lib/push-notifications";
@@ -73,9 +81,14 @@ export default function NotificationSettings() {
     setPermission(getNotificationPermission());
     let active = true;
     (async () => {
+      // A device subscribed with an outdated key never receives anything;
+      // move it onto the key the server signs with before reporting status.
+      await ensurePushKeyCurrent().catch(() => false);
       const [has, loadedPrefs] = await Promise.all([
         hasPushSubscription(),
-        user ? loadNotificationPreferences() : Promise.resolve(DEFAULT_NOTIFICATION_PREFS),
+        user
+          ? loadNotificationPreferences()
+          : Promise.resolve(DEFAULT_NOTIFICATION_PREFS),
       ]);
       if (!active) return;
       setSubscribed(has);
@@ -156,26 +169,32 @@ export default function NotificationSettings() {
     setTesting(true);
     setMessage(null);
     try {
-      const res = await sendTestPush();
+      const res = await sendTestPushWithRepair();
       if (res.ok) {
+        setSubscribed(true);
         setMessage({
           type: "success",
-          text: `Test notification sent to ${res.sent} active ${res.sent === 1 ? "device" : "devices"}.`,
+          text: `Test notification sent to ${res.sent} active ${res.sent === 1 ? "device" : "devices"}.${res.repaired ? " This device's subscription was refreshed first." : ""}`,
         });
       } else if (res.reason === "not_configured") {
         setMessage({
           type: "error",
-          text: "Server Web Push keys are not configured yet.",
+          text: "Server Web Push keys are not configured yet. Ask an admin to add them in Integration Center.",
         });
       } else if (res.reason === "no_subscriptions") {
         setMessage({
           type: "error",
-          text: "No active push subscription found for this account yet.",
+          text: "This device isn't registered for push yet. Tap Disable, then Enable, and try the test again.",
+        });
+      } else if (res.reason === "rejected") {
+        setMessage({
+          type: "error",
+          text: "The browser's push service refused the test even after refreshing this device. Check that notifications are allowed for this site in your browser and phone settings, then tap Disable and Enable.",
         });
       } else {
         setMessage({
           type: "error",
-          text: "Could not deliver test notification. Try re-enabling push on this device.",
+          text: "Could not reach the notification service. Check your connection and try again.",
         });
       }
     } finally {
@@ -240,7 +259,10 @@ export default function NotificationSettings() {
                 className="gap-1.5 text-xs"
               >
                 {testing ? (
-                  <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 animate-spin"
+                  />
                 ) : (
                   <Send aria-hidden="true" className="h-3.5 w-3.5" />
                 )}

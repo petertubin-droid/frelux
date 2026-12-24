@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { NotificationBell } from "./NotificationBell";
+import { NotificationCategoryPrefs } from "./NotificationCategoryPrefs";
 import {
   NotificationsProvider,
   useNotifications,
@@ -64,6 +65,7 @@ function renderApp(storage: StorageLike, clock = () => NOW) {
     <MemoryRouter initialEntries={["/concrete-takeoff"]}>
       <NotificationsProvider storage={storage} now={clock}>
         <NotificationBell />
+        <NotificationCategoryPrefs />
         <Routes>
           <Route path="*" element={<SaveButton />} />
         </Routes>
@@ -180,9 +182,7 @@ describe("Notification centre: a visitor's path through it", () => {
     });
     renderApp(storage);
     fireEvent.click(bell());
-    fireEvent.click(
-      within(panel()).getByRole("checkbox", { name: "Marketplace" }),
-    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Marketplace" }));
     expect(
       within(panel()).queryByText("Supplier replied with a quote"),
     ).toBeNull();
@@ -190,9 +190,7 @@ describe("Notification centre: a visitor's path through it", () => {
     fireEvent.click(within(panel()).getByRole("button", { name: /Clear all/ }));
     expect(within(panel()).getByText("No notifications yet")).toBeTruthy();
 
-    fireEvent.click(
-      within(panel()).getByRole("checkbox", { name: "Marketplace" }),
-    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Marketplace" }));
     expect(
       within(panel()).getByText("Supplier replied with a quote"),
     ).toBeTruthy();

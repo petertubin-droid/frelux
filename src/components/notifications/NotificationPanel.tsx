@@ -5,8 +5,9 @@
  * around three honest states rather than one list: something is waiting, there
  * is nothing yet, and there is nothing because everything has been read. A
  * fourth state matters just as much: a category the visitor switched off is not
- * in the list and is not counted, and the switch that turns it back on is here
- * rather than buried in settings.
+ * in the list and is not counted. The switches for that live on the
+ * Notifications settings page (NotificationCategoryPrefs), linked at the foot
+ * of the panel, so the panel stays about reading what arrived.
  *
  * Accessibility is part of the behaviour, not a coat of paint: the panel is a
  * dialog with a name, Escape closes it, focus moves to the close button when it
@@ -28,10 +29,7 @@ import {
   X,
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import {
-  NOTIFICATION_CATEGORIES,
-  type NotificationCategory,
-} from "@/lib/notifications/centre";
+import type { NotificationCategory } from "@/lib/notifications/centre";
 import { useNotifications } from "@/lib/notifications/centre-context";
 import { absoluteTime, relativeTime } from "@/lib/notifications/format";
 import { classNames } from "@/lib/utils";
@@ -52,17 +50,8 @@ export function NotificationPanel({
   id?: string;
 }) {
   const { t, language } = useLanguage();
-  const {
-    items,
-    unread,
-    prefs,
-    markRead,
-    markAllRead,
-    dismiss,
-    clearAll,
-    setCategory,
-    now,
-  } = useNotifications();
+  const { items, unread, markRead, markAllRead, dismiss, clearAll, now } =
+    useNotifications();
   const closeRef = useRef<HTMLButtonElement | null>(null);
   // "Unread" is the list most people want after a while away; "All" is the
   // history. The choice lasts while the panel is open.
@@ -253,45 +242,16 @@ export function NotificationPanel({
         </ul>
       )}
 
-      <fieldset className="border-t border-border px-4 py-3">
-        <legend className="text-xs font-semibold text-muted-foreground">
-          {t("Show notifications about")}
-        </legend>
-        <div className="mt-2 grid grid-cols-2 gap-1.5">
-          {NOTIFICATION_CATEGORIES.map((category) => (
-            <label
-              key={category}
-              className="flex items-center gap-2 text-xs text-foreground"
-            >
-              <input
-                type="checkbox"
-                checked={prefs.categories[category] !== false}
-                onChange={(event) =>
-                  setCategory(category, event.target.checked)
-                }
-                className="h-3.5 w-3.5"
-              />
-              {t(CATEGORY_LABELS[category])}
-            </label>
-          ))}
-        </div>
+      <div className="border-t border-border px-4 py-3">
         <Link
           to="/settings/preferences#notifications"
           onClick={onClose}
-          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
         >
           <Settings2 className="h-3.5 w-3.5" aria-hidden />
           {t("Notification settings")}
         </Link>
-      </fieldset>
+      </div>
     </div>
   );
 }
-
-const CATEGORY_LABELS: Record<NotificationCategory, string> = {
-  estimate: "Estimates",
-  message: "Messages",
-  marketplace: "Marketplace",
-  account: "Account",
-  system: "System",
-};

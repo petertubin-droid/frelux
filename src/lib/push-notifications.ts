@@ -1,17 +1,31 @@
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { resolveClientProviderKey } from '@/lib/integrations/provider-keys';
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { resolveClientProviderKey } from "@/lib/integrations/provider-keys";
 
 const VAPID_PUBLIC_KEY_ENV = import.meta.env.VITE_VAPID_PUBLIC_KEY as
-  | string
-  | undefined;
+  string | undefined;
 
-export async function getPushPublicKey(): Promise<string | undefined> {
-  const key =
-    VAPID_PUBLIC_KEY_ENV ?? (await resolveClientProviderKey('web-push-public'));
-  return key && key.trim() ? key.trim() : undefined;
+/**
+ * Public VAPID keys this browser may subscribe with, best first.
+ *
+ * The Integration Center key comes first because the send-push-notification
+ * edge function signs with the Integration Center pair first. The key baked
+ * into the build is kept as a fallback for deployments where the server only
+ * has the env pair. A subscription made with the wrong one is rejected by the
+ * push service on every send, so the test button can retry with the other.
+ */
+export async function getPushPublicKeyCandidates(): Promise<string[]> {
+  const preferred = (await resolveClientProviderKey("web-push-public"))?.trim();
+  const fromBuild = VAPID_PUBLIC_KEY_ENV?.trim();
+  return Array.from(
+    new Set([preferred, fromBuild].filter((k): k is string => Boolean(k))),
+  );
 }
 
-const PUSH_SCOPE = '/sw-push.js';
+export async function getPushPublicKey(): Promise<string | undefined> {
+  return (await getPushPublicKeyCandidates())[0];
+}
+
+const PUSH_SCOPE = "/sw-push.js";
 
 async function waitForActiveWorker(
   reg: ServiceWorkerRegistration,
@@ -21,16 +35,16 @@ async function waitForActiveWorker(
   if (!pending) return reg;
   await new Promise<void>((resolve) => {
     const done = () => {
-      pending.removeEventListener('statechange', onState);
+      pending.removeEventListener("statechange", onState);
       resolve();
     };
     const onState = () => {
-      if (pending.state === 'activated' || pending.state === 'redundant') {
+      if (pending.state === "activated" || pending.state === "redundant") {
         done();
       }
     };
-    pending.addEventListener('statechange', onState);
-    if (pending.state === 'activated' || pending.state === 'redundant') {
+    pending.addEventListener("statechange", onState);
+    if (pending.state === "activated" || pending.state === "redundant") {
       done();
     }
     setTimeout(done, 5000);
@@ -47,16 +61,16 @@ async function pushRegistration(): Promise<ServiceWorkerRegistration> {
 
 export function isPushSupported(): boolean {
   return (
-    typeof window !== 'undefined' &&
-    'Notification' in window &&
-    'serviceWorker' in navigator &&
-    'PushManager' in window
+    typeof window !== "undefined" &&
+    "Notification" in window &&
+    "serviceWorker" in navigator &&
+    "PushManager" in window
   );
 }
 
 export function getNotificationPermission(): NotificationPermission {
-  if (typeof window === 'undefined' || !('Notification' in window)) {
-    return 'denied';
+  if (typeof window === "undefined" || !("Notification" in window)) {
+    return "denied";
   }
   return Notification.permission;
 }
@@ -66,12 +80,12 @@ export type PushSubscribeResult =
   | {
       ok: false;
       reason:
-        | 'unsupported'
-        | 'unauthenticated'
-        | 'missing_vapid_key'
-        | 'permission_denied'
-        | 'storage_failed'
-        | 'error';
+        | "unsupported"
+        | "unauthenticated"
+        | "missing_vapid_key"
+        | "permission_denied"
+        | "storage_failed"
+        | "error";
       message: string;
     };
 
@@ -112,7 +126,7 @@ async function persistSubscription(
   if (!subJSON.endpoint || !subJSON.keys?.p256dh || !subJSON.keys?.auth) {
     return false;
   }
-  const { error } = await supabase.from('push_subscriptions').upsert(
+  const { error } = await supabase.from("push_subscriptions").upsert(
     {
       user_id: userId,
       endpoint: subJSON.endpoint,
@@ -120,23 +134,103 @@ async function persistSubscription(
       auth_key: subJSON.keys.auth,
       is_active: true,
     },
-    { onConflict: 'endpoint' },
+    { onConflict: "endpoint" },
   );
   if (error) {
     if (import.meta.env.DEV) {
-      console.error('[push] Failed to store subscription:', error.message);
+      console.error("[push] Failed to store subscription:", error.message);
     }
     return false;
   }
   return true;
 }
 
+async function deactivateEndpoint(
+  userId: string,
+  endpoint: string,
+): Promise<void> {
+  await supabase
+    .from("push_subscriptions")
+    .update({ is_active: false })
+    .eq("user_id", userId)
+    .eq("endpoint", endpoint);
+}
+
+/**
+ * Replaces this browser's push subscription with one bound to `publicKey`
+ * and stores it, retiring the old endpoint so the server stops sending to a
+ * subscription the push service will reject. Needs notification permission
+ * to already be granted; never prompts.
+ */
+export async function resubscribeWithKey(publicKey: string): Promise<boolean> {
+  if (!isPushSupported() || !isSupabaseConfigured) return false;
+  if (getNotificationPermission() !== "granted") return false;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+  try {
+    const reg = await pushRegistration();
+    const existing = await reg.pushManager.getSubscription();
+    const oldEndpoint = existing?.endpoint ?? null;
+    if (existing) await existing.unsubscribe().catch(() => false);
+    const fresh = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource,
+    });
+    const json = fresh.toJSON();
+    const stored = await persistSubscription(user.id, json);
+    if (oldEndpoint && oldEndpoint !== json.endpoint) {
+      await deactivateEndpoint(user.id, oldEndpoint);
+    }
+    return stored;
+  } catch (err) {
+    if (import.meta.env.DEV) console.error("[push] Resubscribe error:", err);
+    return false;
+  }
+}
+
+/**
+ * Moves an existing subscription onto the preferred key when it was made with
+ * another one (for example an older build-time key). Silent: only runs when
+ * permission is already granted and this browser already has a subscription.
+ * Returns true when it re-subscribed.
+ */
+export async function ensurePushKeyCurrent(): Promise<boolean> {
+  if (!isPushSupported() || !isSupabaseConfigured) return false;
+  if (getNotificationPermission() !== "granted") return false;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration(PUSH_SCOPE);
+    const existing = await reg?.pushManager.getSubscription();
+    if (!existing) return false;
+    const preferred = await getPushPublicKey();
+    if (!preferred) return false;
+    if (keysMatch(existing, urlBase64ToUint8Array(preferred))) return false;
+    return resubscribeWithKey(preferred);
+  } catch {
+    return false;
+  }
+}
+
+async function currentSubscriptionMatches(publicKey: string): Promise<boolean> {
+  try {
+    const reg = await navigator.serviceWorker.getRegistration(PUSH_SCOPE);
+    const existing = await reg?.pushManager.getSubscription();
+    if (!existing) return false;
+    const current = existing.options?.applicationServerKey;
+    if (!current) return false;
+    return keysMatch(existing, urlBase64ToUint8Array(publicKey));
+  } catch {
+    return false;
+  }
+}
+
 export async function subscribeToPushDetailed(): Promise<PushSubscribeResult> {
   if (!isPushSupported() || !isSupabaseConfigured) {
     return {
       ok: false,
-      reason: 'unsupported',
-      message: 'Push notifications are not supported in this browser.',
+      reason: "unsupported",
+      message: "Push notifications are not supported in this browser.",
     };
   }
 
@@ -144,9 +238,9 @@ export async function subscribeToPushDetailed(): Promise<PushSubscribeResult> {
   if (!vapidPublicKey) {
     return {
       ok: false,
-      reason: 'missing_vapid_key',
+      reason: "missing_vapid_key",
       message:
-        'Push notifications are not configured on the server yet. Ask an admin to add Web Push keys in Integration Center.',
+        "Push notifications are not configured on the server yet. Ask an admin to add Web Push keys in Integration Center.",
     };
   }
 
@@ -156,22 +250,22 @@ export async function subscribeToPushDetailed(): Promise<PushSubscribeResult> {
   if (!user) {
     return {
       ok: false,
-      reason: 'unauthenticated',
-      message: 'Sign in to enable push notifications.',
+      reason: "unauthenticated",
+      message: "Sign in to enable push notifications.",
     };
   }
 
   try {
     const permission =
-      Notification.permission === 'granted'
-        ? 'granted'
+      Notification.permission === "granted"
+        ? "granted"
         : await Notification.requestPermission();
-    if (permission !== 'granted') {
+    if (permission !== "granted") {
       return {
         ok: false,
-        reason: 'permission_denied',
+        reason: "permission_denied",
         message:
-          'Notifications are blocked in your browser settings. Allow notifications for this site to enable alerts.',
+          "Notifications are blocked in your browser settings. Allow notifications for this site to enable alerts.",
       };
     }
 
@@ -179,7 +273,9 @@ export async function subscribeToPushDetailed(): Promise<PushSubscribeResult> {
     const appServerKey = urlBase64ToUint8Array(vapidPublicKey);
 
     let subscription = await reg.pushManager.getSubscription();
+    let retiredEndpoint: string | null = null;
     if (subscription && !keysMatch(subscription, appServerKey)) {
+      retiredEndpoint = subscription.endpoint;
       await subscription.unsubscribe().catch(() => {});
       subscription = null;
     }
@@ -193,7 +289,7 @@ export async function subscribeToPushDetailed(): Promise<PushSubscribeResult> {
       } catch (subErr) {
         if (
           subErr instanceof DOMException &&
-          subErr.name === 'InvalidStateError'
+          subErr.name === "InvalidStateError"
         ) {
           const stale = await reg.pushManager.getSubscription();
           if (stale) await stale.unsubscribe().catch(() => {});
@@ -209,23 +305,27 @@ export async function subscribeToPushDetailed(): Promise<PushSubscribeResult> {
 
     const subJSON = subscription.toJSON();
     const stored = await persistSubscription(user.id, subJSON);
+    if (retiredEndpoint && retiredEndpoint !== subJSON.endpoint) {
+      await deactivateEndpoint(user.id, retiredEndpoint);
+    }
     if (!stored || !subJSON.endpoint) {
       return {
         ok: false,
-        reason: 'storage_failed',
-        message: 'Could not save this device subscription. Please try again.',
+        reason: "storage_failed",
+        message: "Could not save this device subscription. Please try again.",
       };
     }
 
     return { ok: true, endpoint: subJSON.endpoint };
   } catch (err) {
     if (import.meta.env.DEV) {
-      console.error('[push] Subscription error:', err);
+      console.error("[push] Subscription error:", err);
     }
     return {
       ok: false,
-      reason: 'error',
-      message: 'Failed to enable notifications. Check your browser settings and try again.',
+      reason: "error",
+      message:
+        "Failed to enable notifications. Check your browser settings and try again.",
     };
   }
 }
@@ -254,15 +354,15 @@ export async function unsubscribeFromPush(): Promise<boolean> {
 
     if (endpoint) {
       await supabase
-        .from('push_subscriptions')
+        .from("push_subscriptions")
         .update({ is_active: false })
-        .eq('user_id', user.id)
-        .eq('endpoint', endpoint);
+        .eq("user_id", user.id)
+        .eq("endpoint", endpoint);
     }
 
     return true;
   } catch (err) {
-    if (import.meta.env.DEV) console.error('[push] Unsubscribe error:', err);
+    if (import.meta.env.DEV) console.error("[push] Unsubscribe error:", err);
     return false;
   }
 }
@@ -279,10 +379,10 @@ export async function syncSubscriptionChange(payload: {
 
   if (payload.oldEndpoint) {
     await supabase
-      .from('push_subscriptions')
+      .from("push_subscriptions")
       .update({ is_active: false })
-      .eq('user_id', user.id)
-      .eq('endpoint', payload.oldEndpoint);
+      .eq("user_id", user.id)
+      .eq("endpoint", payload.oldEndpoint);
   }
   return persistSubscription(user.id, payload.subscription);
 }
@@ -313,11 +413,11 @@ export async function loadNotificationPreferences(): Promise<NotificationPrefere
   if (!user) return { ...DEFAULT_NOTIFICATION_PREFS };
 
   const full = await supabase
-    .from('notification_preferences')
+    .from("notification_preferences")
     .select(
-      'push_enabled, new_message_notify, price_update_notify, feature_release_notify, workflow_notify',
+      "push_enabled, new_message_notify, price_update_notify, feature_release_notify, workflow_notify",
     )
-    .eq('user_id', user.id)
+    .eq("user_id", user.id)
     .maybeSingle();
 
   if (!full.error && full.data) {
@@ -331,9 +431,9 @@ export async function loadNotificationPreferences(): Promise<NotificationPrefere
   }
 
   const legacy = await supabase
-    .from('notification_preferences')
-    .select('push_enabled, new_message_notify')
-    .eq('user_id', user.id)
+    .from("notification_preferences")
+    .select("push_enabled, new_message_notify")
+    .eq("user_id", user.id)
     .maybeSingle();
   if (!legacy.error && legacy.data) {
     return {
@@ -354,7 +454,7 @@ export async function saveNotificationPreferences(
   } = await supabase.auth.getUser();
   if (!user) return false;
 
-  const { error } = await supabase.from('notification_preferences').upsert(
+  const { error } = await supabase.from("notification_preferences").upsert(
     {
       user_id: user.id,
       push_enabled: prefs.push_enabled,
@@ -363,17 +463,17 @@ export async function saveNotificationPreferences(
       feature_release_notify: prefs.feature_release_notify,
       workflow_notify: prefs.workflow_notify,
     },
-    { onConflict: 'user_id' },
+    { onConflict: "user_id" },
   );
   if (!error) return true;
 
-  const legacy = await supabase.from('notification_preferences').upsert(
+  const legacy = await supabase.from("notification_preferences").upsert(
     {
       user_id: user.id,
       push_enabled: prefs.push_enabled,
       new_message_notify: prefs.new_message_notify,
     },
-    { onConflict: 'user_id' },
+    { onConflict: "user_id" },
   );
   return !legacy.error;
 }
@@ -383,39 +483,98 @@ export async function sendProMessagePush(
   messageId: string,
 ): Promise<boolean> {
   if (!isSupabaseConfigured || !conversationId || !messageId) return false;
-  const { error } = await supabase.functions.invoke('send-push-notification', {
-    body: { type: 'pro_message', conversationId, messageId },
+  const { error } = await supabase.functions.invoke("send-push-notification", {
+    body: { type: "pro_message", conversationId, messageId },
   });
   if (error) {
     if (import.meta.env.DEV) {
-      console.error('[push] Failed to send pro message push:', error.message);
+      console.error("[push] Failed to send pro message push:", error.message);
     }
     return false;
   }
   return true;
 }
 
-export async function sendTestPush(): Promise<{
+export interface TestPushResult {
   ok: boolean;
   sent: number;
+  /**
+   * not_configured | no_subscriptions | opted_out from the server;
+   * "rejected" when the push service refused every device;
+   * otherwise the transport error message.
+   */
   reason?: string;
-}> {
+  /** True when the device had to be re-subscribed before the test got through. */
+  repaired?: boolean;
+}
+
+export async function sendTestPush(): Promise<TestPushResult> {
   if (!isSupabaseConfigured) {
-    return { ok: false, sent: 0, reason: 'not_configured' };
+    return { ok: false, sent: 0, reason: "not_configured" };
   }
   const { data, error } = await supabase.functions.invoke(
-    'send-push-notification',
-    { body: { type: 'test' } },
+    "send-push-notification",
+    { body: { type: "test" } },
   );
   if (error) {
     if (import.meta.env.DEV) {
-      console.error('[push] Failed to send test push:', error.message);
+      console.error("[push] Failed to send test push:", error.message);
     }
     return { ok: false, sent: 0, reason: error.message };
   }
-  const sent = Number((data as { sent?: number } | null)?.sent ?? 0);
-  const reason = (data as { reason?: string } | null)?.reason;
+  const payload = (data ?? {}) as {
+    sent?: number;
+    failed?: number;
+    pruned?: number;
+    reason?: string;
+  };
+  const sent = Number(payload.sent ?? 0);
+  let reason = payload.reason;
+  if (
+    !reason &&
+    sent === 0 &&
+    Number(payload.failed ?? 0) + Number(payload.pruned ?? 0) > 0
+  ) {
+    reason = "rejected";
+  }
   return { ok: sent > 0, sent, reason };
+}
+
+const UNREPAIRABLE = new Set(["not_configured", "opted_out"]);
+
+/**
+ * Sends a test push and, when the push service rejected this device, repairs
+ * the subscription and tries again: first with each other known public key
+ * (a subscription made with a key the server does not sign with is refused
+ * every time), then with a fresh subscription on the preferred key (an
+ * expired endpoint). Stops at the first delivery.
+ */
+export async function sendTestPushWithRepair(): Promise<TestPushResult> {
+  const first = await sendTestPush();
+  if (first.ok || (first.reason && UNREPAIRABLE.has(first.reason))) {
+    return first;
+  }
+  if (!isPushSupported() || getNotificationPermission() !== "granted") {
+    return first;
+  }
+
+  const candidates = await getPushPublicKeyCandidates();
+  const attempts: string[] = [];
+  for (const key of candidates) {
+    if (!(await currentSubscriptionMatches(key))) attempts.push(key);
+  }
+  if (candidates[0] && !attempts.includes(candidates[0])) {
+    attempts.push(candidates[0]);
+  }
+
+  let last = first;
+  for (const key of attempts) {
+    if (!(await resubscribeWithKey(key))) continue;
+    last = await sendTestPush();
+    if (last.ok) return { ...last, repaired: true };
+    if (last.reason && UNREPAIRABLE.has(last.reason)) return last;
+  }
+  return last;
 }
 
 export async function sendPushToUser(
@@ -426,13 +585,13 @@ export async function sendPushToUser(
 ): Promise<boolean> {
   if (!isSupabaseConfigured) return false;
 
-  const { error } = await supabase.functions.invoke('send-push-notification', {
-    body: { userId, title, body, url: url ?? '/messages' },
+  const { error } = await supabase.functions.invoke("send-push-notification", {
+    body: { userId, title, body, url: url ?? "/messages" },
   });
 
   if (error) {
     if (import.meta.env.DEV) {
-      console.error('[push] Failed to send push:', error.message);
+      console.error("[push] Failed to send push:", error.message);
     }
     return false;
   }
@@ -441,8 +600,8 @@ export async function sendPushToUser(
 }
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
   const rawData = atob(base64);
   const outputArray = new Uint8Array(rawData.length);
   for (let i = 0; i < rawData.length; ++i) {

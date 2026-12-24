@@ -89,7 +89,7 @@ export const PROVIDER_REGISTRY: readonly ProviderMeta[] = [
     exposure: "client",
     consumption: "live",
     consumptionNote:
-      "Client-side: the Workflows tab subscribes this browser with this key (VITE_VAPID_PUBLIC_KEY takes precedence if baked into the build). Public by design — this value cannot decrypt or send anything.",
+      "Client-side: browsers subscribe with this key; it takes precedence over VITE_VAPID_PUBLIC_KEY so the browser always matches the private key the server signs with. Public by design — this value cannot decrypt or send anything.",
     envVar: "VITE_VAPID_PUBLIC_KEY",
     docsUrl: "https://tools.webpush.dev/vapid-key-generator",
     icon: "bell",
@@ -231,18 +231,21 @@ const CLIENT_KEY_TTL_MS = 5 * 60 * 1000;
  * Returns undefined when neither exists — callers keep their
  * honest no-key fallback (e.g. seasonal weather estimates).
  */
-export async function resolveClientProviderKey(
+/**
+ * Providers whose stored (Integration Center) value must win over a key baked
+ * into the build. Web Push is one: the send-push-notification edge function
+ * signs with the Integration Center VAPID pair first, so a browser that
+ * subscribed with a different build-time public key gets every push rejected
+ * by the push service ("Could not deliver test notification").
+ */
+const STORED_KEY_FIRST = new Set(["web-push-public"]);
+
+/** Reads a client-visible key from Integration Center only (no build-time env). */
+export async function resolveStoredClientProviderKey(
   providerId: string,
 ): Promise<string | undefined> {
   const meta = getProviderMeta(providerId);
   if (meta?.exposure !== "client") return undefined;
-
-  // Build-time key wins: no network round-trip, zero behavior
-  // change for already-configured deployments.
-  if (meta.envVar) {
-    const envKey = import.meta.env[meta.envVar as string];
-    if (envKey) return envKey;
-  }
 
   const cached = clientKeyCache.get(providerId);
   if (cached && Date.now() - cached.at < CLIENT_KEY_TTL_MS) {
@@ -262,6 +265,26 @@ export async function resolveClientProviderKey(
     at: Date.now(),
   });
   return data.key_value;
+}
+
+export async function resolveClientProviderKey(
+  providerId: string,
+): Promise<string | undefined> {
+  const meta = getProviderMeta(providerId);
+  if (meta?.exposure !== "client") return undefined;
+  const envKey = meta.envVar
+    ? (import.meta.env[meta.envVar as string] as string | undefined)
+    : undefined;
+
+  if (STORED_KEY_FIRST.has(providerId)) {
+    const stored = await resolveStoredClientProviderKey(providerId);
+    return stored || envKey || undefined;
+  }
+
+  // Build-time key wins: no network round-trip, zero behavior
+  // change for already-configured deployments.
+  if (envKey) return envKey;
+  return resolveStoredClientProviderKey(providerId);
 }
 
 /** Test hook: clears the in-memory key cache. */
