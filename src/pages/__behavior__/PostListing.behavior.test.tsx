@@ -95,6 +95,20 @@ vi.mock("@/components/ui/LocationPicker", () => ({
       >
         use Lekki
       </button>
+      <button
+        type="button"
+        onClick={() =>
+          onLocationChange({
+            latitude: 6.13,
+            longitude: 1.22,
+            country: "TG",
+            state: "Maritime",
+            city: "Lomé",
+          })
+        }
+      >
+        use Lomé
+      </button>
     </>
   ),
 }));
@@ -436,18 +450,179 @@ describe("Post a job (S23)", () => {
     });
   });
 
-  it("a picked location abroad moves the budget currency too; Other keeps the visitor's own", async () => {
+  it("a picked location abroad moves the budget currency too, and back again", async () => {
     await renderForm();
     fireEvent.click(screen.getByRole("button", { name: "use Accra" }));
     expect(screen.getByLabelText("Budget Max (GH₵)")).toBeInTheDocument();
-    pick("Country", "OTHER");
+    pick("Country", "NG");
     type("Budget Max (₦)", "70000");
-    type(/job title/i, "Roof repair abroad");
+    type(/job title/i, "Roof repair in Lagos");
     postJob();
     expect(await sent()).toMatchObject({
       currency: "NGN",
       budget_max: 70000,
-      location_country: undefined,
+      location_country: "NG",
     });
+  });
+});
+
+describe("Post a job, follow-up (S23c)", () => {
+  it("an Austrian visitor's job is filed in Austria in euros, not under Nigeria", async () => {
+    // Austria is a FRELUX market but was not on the old country list: the
+    // form opened on Other, posted no country, and the column default filed
+    // the job under NG.
+    market.current = { marketCode: "AT", currencyCode: "EUR" };
+    await renderForm();
+    expect(screen.getByLabelText("Country")).toHaveValue("AT");
+    type(/job title/i, "Fliesen im Bad");
+    type("Budget Max (€)", "4000");
+    postJob();
+    expect(await sent()).toMatchObject({
+      location_country: "AT",
+      currency: "EUR",
+      budget_max: 4000,
+    });
+  });
+
+  it("offers every FRELUX market as a country and never posts a job without one", async () => {
+    const { ALL_43_MARKET_PROFILES } = await import(
+      "@/lib/international/market-context"
+    );
+    await renderForm();
+    const select = screen.getByLabelText("Country") as HTMLSelectElement;
+    const codes = [...select.options].map((o) => o.value);
+    expect(codes).not.toContain("OTHER");
+    expect([...codes].sort()).toEqual(
+      ALL_43_MARKET_PROFILES.map((p) => p.country_code.toUpperCase()).sort(),
+    );
+    for (const code of ["PH", "PK", "MY", "TH", "IE", "PT", "BE", "DK", "FI", "NO", "AT"]) {
+      expect(codes).toContain(code);
+    }
+  });
+
+  it("a Philippine job is budgeted in pesos", async () => {
+    await renderForm();
+    const { currencySymbolOrCode } = await import(
+      "@/lib/international/currency-format"
+    );
+    pick("Country", "PH");
+    expect(
+      screen.getByLabelText(`Budget Min (${currencySymbolOrCode("PHP")})`),
+    ).toBeInTheDocument();
+    type(/job title/i, "Repaint a house in Cebu");
+    postJob();
+    expect(await sent()).toMatchObject({
+      location_country: "PH",
+      currency: "PHP",
+    });
+  });
+
+  it("Accra's coordinates do not travel with a job moved back to Nigeria", async () => {
+    await renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "use Accra" }));
+    pick("Country", "NG");
+    type(/job title/i, "Tiling in Lagos");
+    postJob();
+    const job = await sent();
+    expect(job.location_country).toBe("NG");
+    expect(job.latitude).toBeUndefined();
+    expect(job.longitude).toBeUndefined();
+  });
+
+  it("a picked place in the job's own country keeps its coordinates", async () => {
+    await renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "use Lekki" }));
+    type(/job title/i, "Screed a floor in Lekki");
+    postJob();
+    expect(await sent()).toMatchObject({
+      location_country: "NG",
+      latitude: 6.45,
+      longitude: 3.47,
+      location_city: "Lekki",
+    });
+  });
+
+  it("a picked place outside every FRELUX market fills nothing", async () => {
+    await renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "use Lomé" }));
+    expect(screen.getByLabelText("Country")).toHaveValue("NG");
+    expect(screen.getByLabelText("City")).toHaveValue("");
+    type(/job title/i, "Paint a fence");
+    postJob();
+    const job = await sent();
+    expect(job.location_country).toBe("NG");
+    expect(job.location_state).toBeUndefined();
+    expect(job.location_city).toBeUndefined();
+    expect(job.latitude).toBeUndefined();
+  });
+
+  it("a budget problem is announced to screen readers", async () => {
+    await renderForm();
+    type(/job title/i, "Paint a hall");
+    type("Budget Min (₦)", "-5");
+    postJob();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /minimum budget/i,
+    );
+    expect(createListing).not.toHaveBeenCalled();
+  });
+
+  it("an old draft filed under Other opens on the visitor's own country", async () => {
+    sessionStorage.setItem(
+      LISTING_DRAFT_KEY,
+      JSON.stringify({
+        v: 1,
+        search: "",
+        savedAt: Date.now(),
+        draft: { title: "Old draft", country: "OTHER", countryChosen: true },
+      }),
+    );
+    market.current = { marketCode: "IE", currencyCode: "EUR" };
+    await renderForm();
+    expect(screen.getByLabelText("Country")).toHaveValue("IE");
+  });
+
+  it("shows the form in the visitor's language (French)", async () => {
+    localStorage.setItem("frelux_lang", "fr");
+    try {
+      const { LanguageProvider } = await import("@/lib/i18n");
+      const { default: PostListing } = await import(
+        "@/pages/marketplace/PostListing"
+      );
+      render(
+        <LanguageProvider>
+          <MemoryRouter initialEntries={["/marketplace/post/"]}>
+            <Routes>
+              <Route path="/marketplace/post/" element={<PostListing />} />
+              <Route path="/marketplace/:id/" element={<Where />} />
+            </Routes>
+          </MemoryRouter>
+        </LanguageProvider>,
+      );
+      expect(
+        await screen.findByRole("heading", { name: "Publier un chantier" }),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Titre du chantier *")).toBeInTheDocument();
+      expect(screen.getByLabelText("Budget min. (₦)")).toBeInTheDocument();
+      expect(
+        screen.getByRole("option", { name: "Tous corps d'état" }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("option", { name: "Allemagne" })).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText("Titre du chantier *"), {
+        target: { value: "Carrelage" },
+      });
+      fireEvent.change(screen.getByLabelText("Budget min. (₦)"), {
+        target: { value: "abc" },
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: /publier le chantier/i }),
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Ce budget minimum n'est pas un nombre",
+      );
+      expect(screen.queryByText("Post Job")).not.toBeInTheDocument();
+    } finally {
+      localStorage.removeItem("frelux_lang");
+    }
   });
 });

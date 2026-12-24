@@ -73,7 +73,9 @@
     "Cookie Policy": "Política de cookies",
     "Disclaimer": "Aviso legal",
     "AI Disclaimer": "Aviso sobre IA",
-    "Sign In": "Iniciar sesión"
+    "Sign In": "Iniciar sesión",
+    "Multi-Trade": "Varios oficios",
+    "Post a Job": "Publicar un trabajo"
   },
   "fr": {
     "Save": "Enregistrer",
@@ -148,7 +150,9 @@
     "Cookie Policy": "Politique de cookies",
     "Disclaimer": "Avertissement",
     "AI Disclaimer": "Avertissement IA",
-    "Sign In": "Se connecter"
+    "Sign In": "Se connecter",
+    "Multi-Trade": "Tous corps d'état",
+    "Post a Job": "Publier un chantier"
   },
   "de": {
     "Save": "Speichern",
@@ -223,7 +227,9 @@
     "Cookie Policy": "Cookie-Richtlinie",
     "Disclaimer": "Haftungsausschluss",
     "AI Disclaimer": "KI-Hinweis",
-    "Sign In": "Anmelden"
+    "Sign In": "Anmelden",
+    "Multi-Trade": "Mehrere Gewerke",
+    "Post a Job": "Auftrag einstellen"
   },
   "pt": {
     "Save": "Guardar",
@@ -298,7 +304,9 @@
     "Cookie Policy": "Política de cookies",
     "Disclaimer": "Aviso legal",
     "AI Disclaimer": "Aviso sobre IA",
-    "Sign In": "Entrar"
+    "Sign In": "Entrar",
+    "Multi-Trade": "Vários ofícios",
+    "Post a Job": "Publicar uma obra"
   },
   "ar": {
     "Save": "حفظ",
@@ -373,7 +381,9 @@
     "Cookie Policy": "سياسة ملفات تعريف الارتباط",
     "Disclaimer": "إخلاء المسؤولية",
     "AI Disclaimer": "إخلاء مسؤولية الذكاء الاصطناعي",
-    "Sign In": "تسجيل الدخول"
+    "Sign In": "تسجيل الدخول",
+    "Multi-Trade": "حِرَف متعددة",
+    "Post a Job": "انشر عملاً"
   },
   "hi": {
     "Save": "सहेजें",
@@ -448,7 +458,9 @@
     "Cookie Policy": "कुकी नीति",
     "Disclaimer": "अस्वीकरण",
     "AI Disclaimer": "AI अस्वीकरण",
-    "Sign In": "साइन इन"
+    "Sign In": "साइन इन",
+    "Multi-Trade": "बहु-कार्य",
+    "Post a Job": "काम पोस्ट करें"
   },
   "zh": {
     "Save": "保存",
@@ -523,7 +535,9 @@
     "Cookie Policy": "Cookie 政策",
     "Disclaimer": "免责声明",
     "AI Disclaimer": "AI 免责声明",
-    "Sign In": "登录"
+    "Sign In": "登录",
+    "Multi-Trade": "多工种",
+    "Post a Job": "发布工程需求"
   },
   "ja": {
     "Save": "保存",
@@ -598,7 +612,9 @@
     "Cookie Policy": "Cookieポリシー",
     "Disclaimer": "免責事項",
     "AI Disclaimer": "AIに関する免責事項",
-    "Sign In": "ログイン"
+    "Sign In": "ログイン",
+    "Multi-Trade": "複数工種",
+    "Post a Job": "工事を依頼する"
   },
   "ru": {
     "Save": "Сохранить",
@@ -673,7 +689,9 @@
     "Cookie Policy": "Политика cookie",
     "Disclaimer": "Отказ от ответственности",
     "AI Disclaimer": "Уведомление об ИИ",
-    "Sign In": "Войти"
+    "Sign In": "Войти",
+    "Multi-Trade": "Несколько видов работ",
+    "Post a Job": "Разместить заказ"
   },
   "id": {
     "Save": "Simpan",
@@ -748,7 +766,9 @@
     "Cookie Policy": "Kebijakan Cookie",
     "Disclaimer": "Penafian",
     "AI Disclaimer": "Penafian AI",
-    "Sign In": "Masuk"
+    "Sign In": "Masuk",
+    "Multi-Trade": "Multi-pekerjaan",
+    "Post a Job": "Pasang Pekerjaan"
   },
   "sw": {
     "Save": "Hifadhi",
@@ -823,7 +843,9 @@
     "Cookie Policy": "Sera ya Vidakuzi",
     "Disclaimer": "Kanusho",
     "AI Disclaimer": "Kanusho la AI",
-    "Sign In": "Ingia"
+    "Sign In": "Ingia",
+    "Multi-Trade": "Kazi mbalimbali",
+    "Post a Job": "Chapisha Kazi"
   },
   "nl": {
     "Save": "Opslaan",
@@ -898,6 +920,8 @@
     "Cookie Policy": "Cookiebeleid",
     "Disclaimer": "Disclaimer",
     "AI Disclaimer": "AI-disclaimer",
-    "Sign In": "Inloggen"
+    "Sign In": "Inloggen",
+    "Multi-Trade": "Meerdere vakgebieden",
+    "Post a Job": "Klus plaatsen"
   }
 }

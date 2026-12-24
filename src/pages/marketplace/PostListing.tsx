@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   getRegions,
   NIGERIA_STATES as NIGERIAN_STATES,
@@ -19,11 +19,12 @@ import { useSeo } from "@/lib/seo";
 import { getSafeError } from "@/lib/safeError";
 import { Button } from "@/components/ui/shadcn/button";
 import {
-  APPROVED_MARKET_CODES,
-  COUNTRY_OPTIONS,
-  getCountryCurrency,
-  getCountryName,
-} from "@/lib/international/countries";
+  isJobCountry,
+  jobCountryForMarket,
+  jobCountryName,
+  jobCountryOptions,
+  jobCurrencyFor,
+} from "@/lib/marketplace/job-location";
 import {
   clearListingDraft,
   loadListingDraft,
@@ -36,13 +37,15 @@ import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
 
 export default function PostListing() {
-  const { t: tr } = useLanguage();
+  const { t: tr, language } = useLanguage();
   const { market } = useMarket();
   const navigate = useNavigate();
   const { user } = useAuth();
   useSeo({
-    description: "FRELUX marketplace",
-    title: "Post a Job, FRELUX Marketplace",
+    description: tr(
+      "Describe your project and get bids from verified professionals.",
+    ),
+    title: tr("Post a Job, FRELUX Marketplace"),
     canonicalPath: "/marketplace/post",
   });
 
@@ -75,7 +78,7 @@ export default function PostListing() {
   const search = searchParams.toString();
   const [draft] = useState(() => loadListingDraft(search));
   const validCountry = (c: string | undefined) =>
-    c && (c === "OTHER" || APPROVED_MARKET_CODES.includes(c)) ? c : null;
+    c && isJobCountry(c) ? c.toUpperCase() : null;
   const validType = (v: string | undefined) =>
     v && v in PROJECT_TYPE_LABELS ? v : null;
   const validUrgency = (v: string | undefined) =>
@@ -95,10 +98,9 @@ export default function PostListing() {
   const [state, setState] = useState(draft?.state ?? "");
   // The job is filed in the visitor's own market (a US client is not filed
   // under Nigeria with a dollar budget) and follows the market until the
-  // client picks a country; markets not on the list open on Other.
-  const marketCountry = APPROVED_MARKET_CODES.includes(market.marketCode)
-    ? market.marketCode
-    : "OTHER";
+  // client picks a country. Every FRELUX market is on the list, so no job is
+  // posted without a country (the column would default it to NG).
+  const marketCountry = jobCountryForMarket(market.marketCode);
   const draftCountry = draft?.countryChosen
     ? validCountry(draft.country)
     : null;
@@ -107,10 +109,9 @@ export default function PostListing() {
   const [city, setCity] = useState(draft?.city ?? "");
   const [area, setArea] = useState(draft?.area ?? "");
   // The budget is in the currency of the country the job is in, so a job in
-  // Ghana is priced in cedis even when a Nigerian visitor posts it. "Other"
-  // keeps the visitor's own currency.
-  const budgetCurrency =
-    country === "OTHER" ? market.currencyCode : getCountryCurrency(country);
+  // Ghana is priced in cedis even when a Nigerian visitor posts it.
+  const budgetCurrency = jobCurrencyFor(country, market.currencyCode);
+  const countries = useMemo(() => jobCountryOptions(language), [language]);
   const budgetSymbol = currencySymbolOrCode(budgetCurrency);
   const [budgetCurrencyAtEntry, setBudgetCurrencyAtEntry] = useState<
     string | null
@@ -150,13 +151,12 @@ export default function PostListing() {
 
   useEffect(() => {
     // A location picked in another country moves the job there, with that
-    // place's region; otherwise it only fills the boxes left empty.
+    // place's region; otherwise it only fills the boxes left empty. A place
+    // outside every FRELUX market fills nothing: its region and town are not
+    // in the job's country.
     const picked = userLocation?.country?.toUpperCase();
-    if (
-      picked &&
-      APPROVED_MARKET_CODES.includes(picked) &&
-      picked !== country
-    ) {
+    if (picked && !isJobCountry(picked)) return;
+    if (picked && picked !== country) {
       countryChosen.current = true;
       setCountry(picked);
       setState(userLocation?.state ?? "");
@@ -202,27 +202,34 @@ export default function PostListing() {
     }
     setError("");
     if (!title.trim()) {
-      setError("Please enter a title for your job");
+      setError(tr("Please enter a title for your job"));
       return;
     }
     const budget = checkBudgetRange(budgetMin, budgetMax);
     if (!budget.ok) {
-      setError(budget.error ?? "Check the budget amounts");
+      setError(tr(budget.error ?? "Check the budget amounts"));
       return;
     }
+    // A pin only travels with the job when it is in the job's country: Accra's
+    // coordinates are not posted on a job moved back to Nigeria.
+    const pinCountry = userLocation?.country?.toUpperCase();
+    const pin =
+      userLocation && (!pinCountry || pinCountry === country)
+        ? userLocation
+        : null;
     setSubmitting(true);
     try {
       const listing = await createListing({
         user_id: user.id,
         title: title.trim(),
-        latitude: userLocation?.latitude ?? undefined,
-        longitude: userLocation?.longitude ?? undefined,
+        latitude: pin?.latitude ?? undefined,
+        longitude: pin?.longitude ?? undefined,
         description: description.trim() || undefined,
         project_type: projectType,
         budget_min: budget.min,
         budget_max: budget.max,
         currency: budgetCurrency,
-        location_country: country === "OTHER" ? undefined : country,
+        location_country: country,
         location_state: state.trim() || undefined,
         location_city: city.trim() || undefined,
         location_area: area.trim() || undefined,
@@ -236,7 +243,9 @@ export default function PostListing() {
       clearListingDraft();
       navigate(`/marketplace/${listing.id}/`);
     } catch (e) {
-      setError(getSafeError(e, "Failed to post listing"));
+      setError(
+        tr(getSafeError(e, "We could not post your job. Please try again.")),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -247,7 +256,7 @@ export default function PostListing() {
       <PageHeader
         variant="data"
         breadcrumbs={[
-          { label: "Home", path: "/" },
+          { label: tr("Home"), path: "/" },
           { label: tr("Marketplace"), path: "/marketplace" },
           { label: tr("Post a Job") },
         ]}
@@ -288,14 +297,15 @@ export default function PostListing() {
           {/* Title */}
           <div>
             <label className="text-sm font-medium text-card-foreground dark:text-muted-foreground/60">
-              Job Title *
+              {tr("Job Title")} *
             </label>
             <input
-              aria-label="Job Title *"
+              aria-label={`${tr("Job Title")} *`}
+              aria-required="true"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Paint 3-bedroom flat in Lekki"
+              placeholder={tr("e.g. Paint a 3-bedroom flat")}
               className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
             />
           </div>
@@ -309,7 +319,9 @@ export default function PostListing() {
               aria-label={tr("Description")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe the scope of work, number of rooms, condition of walls, any specific requirements..."
+              placeholder={tr(
+                "Describe the scope of work, number of rooms, condition of walls, any specific requirements...",
+              )}
               rows={4}
               className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
             />
@@ -329,7 +341,7 @@ export default function PostListing() {
               >
                 {Object.entries(PROJECT_TYPE_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
-                    {label}
+                    {tr(label)}
                   </option>
                 ))}
               </select>
@@ -355,10 +367,10 @@ export default function PostListing() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="text-sm font-medium text-card-foreground dark:text-muted-foreground/60">
-                Budget Min ({budgetSymbol})
+                {tr("Budget Min")} ({budgetSymbol})
               </label>
               <input
-                aria-label={`Budget Min (${budgetSymbol})`}
+                aria-label={`${tr("Budget Min")} (${budgetSymbol})`}
                 type="text"
                 inputMode="decimal"
                 value={budgetMin}
@@ -372,10 +384,10 @@ export default function PostListing() {
             </div>
             <div>
               <label className="text-sm font-medium text-card-foreground dark:text-muted-foreground/60">
-                Budget Max ({budgetSymbol})
+                {tr("Budget Max")} ({budgetSymbol})
               </label>
               <input
-                aria-label={`Budget Max (${budgetSymbol})`}
+                aria-label={`${tr("Budget Max")} (${budgetSymbol})`}
                 type="text"
                 inputMode="decimal"
                 value={budgetMax}
@@ -393,7 +405,11 @@ export default function PostListing() {
               role="status"
               className="-mt-2 text-xs text-amber-600 dark:text-amber-400"
             >
-              {`The budget is now in ${budgetCurrency}, the currency of ${country === "OTHER" ? "your market" : getCountryName(country)}. Check the amounts.`}
+              {tr(
+                "The budget is now in {currency}, the currency of {country}. Check the amounts.",
+              )
+                .replace("{currency}", budgetCurrency)
+                .replace("{country}", jobCountryName(country, language))}
             </p>
           )}
 
@@ -424,18 +440,11 @@ export default function PostListing() {
                 }}
                 className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
               >
-                {COUNTRY_OPTIONS.map((g) => (
-                  <optgroup key={g.group} label={g.group}>
-                    {g.countries.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </optgroup>
+                {countries.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
                 ))}
-                <option value="OTHER">
-                  {tr("Other (specify in city/area)")}
-                </option>
               </select>
             </div>
             <div>
@@ -479,7 +488,7 @@ export default function PostListing() {
                   type="text"
                   value={state}
                   onChange={(e) => setState(e.target.value)}
-                  placeholder={tr("Region, e.g. Greater Accra")}
+                  placeholder={tr("Region or province")}
                   className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
                 />
               )}
@@ -493,7 +502,7 @@ export default function PostListing() {
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                placeholder="e.g. Lekki"
+                placeholder={tr("Town or city")}
                 className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
               />
             </div>
@@ -506,13 +515,17 @@ export default function PostListing() {
                 type="text"
                 value={area}
                 onChange={(e) => setArea(e.target.value)}
-                placeholder="e.g. Phase 1"
+                placeholder={tr("Neighbourhood or estate")}
                 className="mt-1 w-full rounded-lg border border-border px-3 py-2.5 text-sm dark:border-white/10 dark:bg-background dark:text-primary-foreground"
               />
             </div>
           </div>
 
-          {error && <p className="text-sm text-red-500">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-red-500">
+              {error}
+            </p>
+          )}
 
           <div className="flex gap-3 border-t border-border/50 pt-4 dark:border-white/5">
             <Button
@@ -526,7 +539,7 @@ export default function PostListing() {
               ) : (
                 <Send aria-hidden="true" className="h-4 w-4" />
               )}
-              Post Job
+              {tr("Post Job")}
             </Button>
             <Button
               variant="ghost"
@@ -548,8 +561,8 @@ export default function PostListing() {
               to="/calculators/"
               className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm text-muted-foreground hover:border-brand-purple hover:text-brand-purple dark:border-white/10 dark:text-muted-foreground"
             >
-              <Calculator aria-hidden="true" className="h-4 w-4" /> Run a
-              calculator first for accurate scope
+              <Calculator aria-hidden="true" className="h-4 w-4" />{" "}
+              {tr("Run a calculator first for accurate scope")}
             </Link>
           </div>
         )}
