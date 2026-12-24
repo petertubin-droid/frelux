@@ -7,7 +7,7 @@
  * This is purely additive, does not modify any existing admin pages.
  */
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   Loader2,
   Plus,
@@ -154,11 +154,12 @@ function MarketSelector({
 }) {
   const [markets, setMarkets] = useState<MarketProfile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     fetchMarketProfiles(true)
       .then(setMarkets)
-      .catch(() => {})
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -168,6 +169,14 @@ function MarketSelector({
         aria-hidden="true"
         className="h-4 w-4 animate-spin text-brand-purple"
       />
+    );
+
+  if (failed)
+    return (
+      <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        Could not load the market list. Showing {value}; reload the page to
+        pick another market.
+      </p>
     );
 
   return (
@@ -355,17 +364,52 @@ function ProfilesTab() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<MarketProfile | null>(null);
   const [showNew, setShowNew] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [deleting, setDeleting] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<MarketProfile[] | null> => {
     setLoading(true);
+    setLoadError("");
     try {
-      setProfiles(await fetchMarketProfiles(true));
-    } catch {
-      /* ignore */
+      const rows = await fetchMarketProfiles(true);
+      setProfiles(rows);
+      return rows;
+    } catch (e) {
+      // A failed read must not look like "0 market profiles".
+      setLoadError(errorText(e, "Could not load market profiles."));
+      return null;
     } finally {
       setLoading(false);
     }
   }, []);
+
+  async function handleDelete(p: MarketProfile) {
+    if (
+      !confirm(
+        `Delete ${p.country_name}? This will cascade-delete all related rules, products, and pricing.`,
+      )
+    )
+      return;
+    setDeleting(p.country_code);
+    setActionError("");
+    try {
+      await deleteMarketProfile(p.country_code);
+      const rows = await load();
+      // Row-level security turns a refused delete into "0 rows, no error".
+      if (rows && rows.some((r) => r.country_code === p.country_code)) {
+        setActionError(
+          `${p.country_name} was not deleted. Your account may not have permission to delete markets.`,
+        );
+      }
+    } catch (e) {
+      setActionError(
+        `Could not delete ${p.country_name}: ${errorText(e, "unknown error")}`,
+      );
+    } finally {
+      setDeleting(null);
+    }
+  }
 
   useEffect(() => {
     load();
@@ -382,8 +426,13 @@ function ProfilesTab() {
     );
   }
 
+  if (loadError) {
+    return <LoadErrorBox message={loadError} onRetry={() => void load()} />;
+  }
+
   return (
     <div>
+      {actionError && <ErrorBanner message={actionError} />}
       <div className="mb-4 flex justify-between">
         <p className="text-sm text-muted-foreground">
           {profiles.length} market profiles
@@ -446,16 +495,9 @@ function ProfilesTab() {
               {p.country_code !== "NG" && (
                 <Button
                   variant="ghost"
-                  onClick={async () => {
-                    if (
-                      confirm(
-                        `Delete ${p.country_name}? This will cascade-delete all related rules, products, and pricing.`,
-                      )
-                    ) {
-                      await deleteMarketProfile(p.country_code);
-                      load();
-                    }
-                  }}
+                  aria-label={`Delete ${p.country_name}`}
+                  disabled={deleting === p.country_code}
+                  onClick={() => void handleDelete(p)}
                   className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-red-500"
                 >
                   <Trash2 aria-hidden="true" className="h-3 w-3" />{" "}
@@ -477,7 +519,8 @@ function ProfilesTab() {
           onSaved={() => {
             setEditing(null);
             setShowNew(false);
-            load();
+            setActionError("");
+            void load();
           }}
         />
       )}
@@ -513,7 +556,7 @@ function ProfileEditModal({
     default_language: profile?.default_language ?? "en",
     status: profile?.status ?? "unsupported",
     profile_version: profile?.profile_version ?? "1.0.0",
-    sort_order: profile?.sort_order ?? 100,
+    sort_order: String(profile?.sort_order ?? 100),
     is_visible: profile?.is_visible ?? false,
     inherits_from: profile?.inherits_from ?? "",
   });
@@ -521,11 +564,21 @@ function ProfileEditModal({
   const [error, setError] = useState("");
 
   async function handleSave() {
+    const problem = validateProfileForm(form);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setSaving(true);
     setError("");
     try {
       await upsertMarketProfile({
         ...form,
+        country_name: form.country_name.trim(),
+        region: form.region.trim(),
+        currency_symbol: form.currency_symbol.trim(),
+        currency_name: form.currency_name.trim(),
+        inherits_from: form.inherits_from.trim().toUpperCase() || null,
         supported_length_units:
           form.default_measurement_system === "imperial"
             ? ["feet"]
@@ -534,8 +587,8 @@ function ProfileEditModal({
               : ["meters", "feet"],
         supported_area_units: ["sqm", "sqft"],
         is_visible: form.is_visible,
-        sort_order: parseInt(String(form.sort_order)) || 100,
-      } as Partial<MarketProfile> & { country_code: string });
+        sort_order: Number(form.sort_order),
+      } as unknown as Partial<MarketProfile> & { country_code: string });
       onSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to save");
@@ -560,11 +613,7 @@ function ProfileEditModal({
           {profile ? `Edit ${profile.country_name}` : "New Market Profile"}
         </h2>
 
-        {error && (
-          <div className="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
-            {error}
-          </div>
-        )}
+        {error && <ErrorBanner message={error} />}
 
         <div className="grid grid-cols-2 gap-3">
           <Field
@@ -671,13 +720,15 @@ function ProfileEditModal({
           <Field
             label="Sort Order"
             value={String(form.sort_order)}
-            onChange={(v) => setForm({ ...form, sort_order: Number(v) })}
+            onChange={(v) => setForm({ ...form, sort_order: v })}
             placeholder="100"
           />
           <Field
             label="Inherits From (country code)"
             value={form.inherits_from}
-            onChange={(v) => setForm({ ...form, inherits_from: v })}
+            onChange={(v) =>
+              setForm({ ...form, inherits_from: v.toUpperCase() })
+            }
             placeholder=""
           />
           <label className="flex items-center gap-2 text-sm text-card-foreground dark:text-muted-foreground/60">
@@ -728,21 +779,57 @@ function RulesTab({ marketCode }: { marketCode: string }) {
   const [rules, setRules] = useState<MarketMaterialRule[]>([]);
   const [loading, setLoading] = useState(true);
   const [showNew, setShowNew] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [deleting, setDeleting] = useState<string | null>(null);
+  // Only the latest request may write state: a slow read for the market the
+  // admin just left must not replace the one they are looking at.
+  const requestRef = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<MarketMaterialRule[] | null> => {
+    const request = ++requestRef.current;
     setLoading(true);
+    setLoadError("");
     try {
-      setRules(await fetchMaterialRulesDb(marketCode));
-    } catch {
-      /* ignore */
+      const rows = await fetchMaterialRulesDb(marketCode);
+      if (request !== requestRef.current) return null;
+      setRules(rows);
+      return rows;
+    } catch (e) {
+      if (request !== requestRef.current) return null;
+      setRules([]);
+      setLoadError(errorText(e, `Could not load material rules for ${marketCode}.`));
+      return null;
     } finally {
-      setLoading(false);
+      if (request === requestRef.current) setLoading(false);
     }
   }, [marketCode]);
 
   useEffect(() => {
-    load();
+    setActionError("");
+    void load();
   }, [load]);
+
+  async function handleDelete(r: MarketMaterialRule) {
+    if (!confirm(`Delete rule "${r.rule_key}" for ${marketCode}?`)) return;
+    setDeleting(r.id);
+    setActionError("");
+    try {
+      await deleteMaterialRule(r.id);
+      const rows = await load();
+      if (rows && rows.some((x) => x.id === r.id)) {
+        setActionError(
+          `Rule "${r.rule_key}" was not deleted. Your account may not have permission to delete rules.`,
+        );
+      }
+    } catch (e) {
+      setActionError(
+        `Could not delete rule "${r.rule_key}": ${errorText(e, "unknown error")}`,
+      );
+    } finally {
+      setDeleting(null);
+    }
+  }
 
   if (loading) {
     return (
@@ -755,8 +842,13 @@ function RulesTab({ marketCode }: { marketCode: string }) {
     );
   }
 
+  if (loadError) {
+    return <LoadErrorBox message={loadError} onRetry={() => void load()} />;
+  }
+
   return (
     <div>
+      {actionError && <ErrorBanner message={actionError} />}
       <div className="mb-4 flex justify-between">
         <p className="text-sm text-muted-foreground">
           {rules.length} material rules for {marketCode}
@@ -808,12 +900,10 @@ function RulesTab({ marketCode }: { marketCode: string }) {
                 </pre>
               </div>
               <Button
-                aria-label="Delete material rule"
+                aria-label={`Delete material rule ${r.rule_key}`}
                 variant="ghost"
-                onClick={async () => {
-                  await deleteMaterialRule(r.id);
-                  load();
-                }}
+                disabled={deleting === r.id}
+                onClick={() => void handleDelete(r)}
                 className="rounded-md p-1.5 text-muted-foreground hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10"
               >
                 <Trash2 aria-hidden="true" className="h-4 w-4" />
@@ -829,7 +919,8 @@ function RulesTab({ marketCode }: { marketCode: string }) {
           onClose={() => setShowNew(false)}
           onSaved={() => {
             setShowNew(false);
-            load();
+            setActionError("");
+            void load();
           }}
         />
       )}
@@ -860,25 +951,47 @@ function RuleEditModal({
   const [error, setError] = useState("");
 
   async function handleSave() {
+    const ruleKey = form.rule_key.trim();
+    if (!ruleKey) {
+      setError("Rule key is required.");
+      return;
+    }
+    if (!/^[a-z][a-z0-9_]*$/.test(ruleKey)) {
+      setError(
+        "Rule key must be lower-case letters, digits and underscores, starting with a letter (e.g. paint_coverage_per_coat).",
+      );
+      return;
+    }
+    let parsedValue: unknown;
+    try {
+      parsedValue = JSON.parse(form.rule_value);
+    } catch {
+      setError("Rule value must be valid JSON");
+      return;
+    }
+    if (
+      parsedValue === null ||
+      typeof parsedValue !== "object" ||
+      Array.isArray(parsedValue)
+    ) {
+      setError('Rule value must be a JSON object, e.g. {"coverage": 35}.');
+      return;
+    }
+    if (!form.rule_version.trim()) {
+      setError("Rule version is required.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
-      let parsedValue = {};
-      try {
-        parsedValue = JSON.parse(form.rule_value);
-      } catch {
-        setError("Rule value must be valid JSON");
-        setSaving(false);
-        return;
-      }
       await upsertMaterialRule({
         market_code: marketCode,
         calculator_type: form.calculator_type,
-        rule_key: form.rule_key,
-        rule_label: form.rule_label || null,
+        rule_key: ruleKey,
+        rule_label: form.rule_label.trim() || null,
         rule_value: parsedValue,
-        rule_version: form.rule_version,
-        description: form.description || null,
+        rule_version: form.rule_version.trim(),
+        description: form.description.trim() || null,
         is_active: true,
       } as Partial<MarketMaterialRule>);
       onSaved();
@@ -904,11 +1017,7 @@ function RuleEditModal({
         <h2 className="mb-4 text-lg font-bold text-foreground dark:text-primary-foreground">
           New Material Rule ({marketCode})
         </h2>
-        {error && (
-          <div className="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400">
-            {error}
-          </div>
-        )}
+        {error && <ErrorBanner message={error} />}
         <div className="space-y-3">
           <SelectField
             label="Calculator"
@@ -992,21 +1101,61 @@ function RuleEditModal({
 function CalculatorsTab({ marketCode }: { marketCode: string }) {
   const [configs, setConfigs] = useState<MarketCalculatorConfig[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [pending, setPending] = useState<MarketCalculatorType | null>(null);
+  const requestRef = useRef(0);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setConfigs(await fetchCalculatorConfigsDb(marketCode));
-    } catch {
-      /* ignore */
-    } finally {
-      setLoading(false);
-    }
-  }, [marketCode]);
+  const load = useCallback(
+    async (opts: { quiet?: boolean } = {}) => {
+      const request = ++requestRef.current;
+      if (!opts.quiet) setLoading(true);
+      setLoadError("");
+      try {
+        const rows = await fetchCalculatorConfigsDb(marketCode);
+        if (request !== requestRef.current) return null;
+        setConfigs(rows);
+        return rows;
+      } catch (e) {
+        if (request !== requestRef.current) return null;
+        setConfigs([]);
+        // A failed read must not show every calculator as switched off.
+        setLoadError(
+          errorText(e, `Could not load calculator settings for ${marketCode}.`),
+        );
+        return null;
+      } finally {
+        if (request === requestRef.current) setLoading(false);
+      }
+    },
+    [marketCode],
+  );
 
   useEffect(() => {
-    load();
+    setActionError("");
+    void load();
   }, [load]);
+
+  async function handleToggle(calc: MarketCalculatorType, next: boolean) {
+    setPending(calc);
+    setActionError("");
+    try {
+      await toggleCalculatorAvailability(marketCode, calc, next);
+      const rows = await load({ quiet: true });
+      const saved = rows?.find((c) => c.calculator_type === calc);
+      if (rows && (!saved || saved.is_available !== next)) {
+        setActionError(
+          `${CALCULATOR_TYPE_LABELS[calc]} was not changed. Your account may not have permission to edit calculator settings.`,
+        );
+      }
+    } catch (e) {
+      setActionError(
+        `Could not ${next ? "enable" : "disable"} ${CALCULATOR_TYPE_LABELS[calc]}: ${errorText(e, "unknown error")}`,
+      );
+    } finally {
+      setPending(null);
+    }
+  }
 
   if (loading) {
     return (
@@ -1019,12 +1168,17 @@ function CalculatorsTab({ marketCode }: { marketCode: string }) {
     );
   }
 
+  if (loadError) {
+    return <LoadErrorBox message={loadError} onRetry={() => void load()} />;
+  }
+
   const allCalculators = Object.keys(
     CALCULATOR_TYPE_LABELS,
   ) as MarketCalculatorType[];
 
   return (
     <div>
+      {actionError && <ErrorBanner message={actionError} />}
       <p className="mb-4 text-sm text-muted-foreground">
         Control which calculators are available in this market.
         {marketCode === "NG" &&
@@ -1034,8 +1188,11 @@ function CalculatorsTab({ marketCode }: { marketCode: string }) {
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {allCalculators.map((calc) => {
           const config = configs.find((c) => c.calculator_type === calc);
+          // Nigeria defaults to on, but a saved "off" row is honoured by the
+          // capability registry, so the switch must show it (it used to stay
+          // on whatever the database said, so switching off looked broken).
           const isAvailable =
-            marketCode === "NG" ? true : (config?.is_available ?? false);
+            config?.is_available ?? marketCode === "NG";
 
           return (
             <div
@@ -1052,14 +1209,11 @@ function CalculatorsTab({ marketCode }: { marketCode: string }) {
               </div>
               <Button
                 variant="ghost"
-                onClick={async () => {
-                  await toggleCalculatorAvailability(
-                    marketCode,
-                    calc,
-                    !isAvailable,
-                  );
-                  load();
-                }}
+                role="switch"
+                aria-checked={isAvailable}
+                aria-label={`${CALCULATOR_TYPE_LABELS[calc]} available in ${marketCode}`}
+                disabled={pending !== null}
+                onClick={() => void handleToggle(calc, !isAvailable)}
                 className={classNames(
                   "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
                   isAvailable ? "bg-primary" : "bg-muted dark:bg-white/10",
@@ -1083,6 +1237,73 @@ function CalculatorsTab({ marketCode }: { marketCode: string }) {
 // ============================================================
 // SHARED FORM COMPONENTS
 // ============================================================
+
+function errorText(e: unknown, fallback: string): string {
+  if (e instanceof Error && e.message) return e.message;
+  if (e && typeof e === "object" && "message" in e) {
+    const m = (e as { message?: unknown }).message;
+    if (typeof m === "string" && m) return m;
+  }
+  return fallback;
+}
+
+function validateProfileForm(form: {
+  country_code: string;
+  country_name: string;
+  currency_code: string;
+  currency_symbol: string;
+  sort_order: string | number;
+  inherits_from: string;
+  profile_version: string;
+}): string | null {
+  const code = form.country_code.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code))
+    return "Country code must be a 2-letter ISO code, e.g. KE.";
+  if (!form.country_name.trim()) return "Country name is required.";
+  if (!/^[A-Z]{3}$/.test(form.currency_code.trim().toUpperCase()))
+    return "Currency code must be a 3-letter ISO code, e.g. KES.";
+  if (!form.currency_symbol.trim()) return "Currency symbol is required.";
+  const sort = String(form.sort_order).trim();
+  if (!/^-?\d+$/.test(sort))
+    return "Sort order must be a whole number.";
+  const parent = form.inherits_from.trim().toUpperCase();
+  if (parent && !/^[A-Z]{2}$/.test(parent))
+    return "Inherits from must be a 2-letter country code or blank.";
+  if (parent && parent === code) return "A market cannot inherit from itself.";
+  if (!form.profile_version.trim()) return "Profile version is required.";
+  return null;
+}
+
+function ErrorBanner({ message }: { message: string }) {
+  return (
+    <div
+      role="alert"
+      className="mb-3 rounded-lg bg-red-50 p-2 text-sm text-red-600 dark:bg-red-500/10 dark:text-red-400"
+    >
+      {message}
+    </div>
+  );
+}
+
+function LoadErrorBox({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-col items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-6 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400"
+    >
+      <p>{message}</p>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        Try again
+      </Button>
+    </div>
+  );
+}
 function Field({
   label,
   value,
