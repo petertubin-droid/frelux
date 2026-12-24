@@ -120,7 +120,7 @@ describe("AdminUsers", () => {
     };
     await renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: /edit user/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /edit ada obi/i }));
 
     const listed = await screen.findByRole("checkbox", {
       name: /list this professional in the directory/i,
@@ -138,7 +138,7 @@ describe("AdminUsers", () => {
     state.functionMessage = "This account has no professional profile";
     await renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: /edit user/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /edit ada obi/i }));
     fireEvent.click(
       await screen.findByRole("button", { name: /save changes/i }),
     );
@@ -157,7 +157,7 @@ describe("AdminUsers", () => {
     };
     await renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: /edit user/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /edit ada obi/i }));
     fireEvent.click(
       await screen.findByRole("button", { name: /save changes/i }),
     );
