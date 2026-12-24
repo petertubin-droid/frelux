@@ -118,6 +118,10 @@ export default function Rewards() {
   // state alone let one fast double tap send two redemptions with two
   // different idempotency keys and spend the credits twice.
   const redeemInFlight = useRef(false);
+  // Same reason as redeemInFlight: React state only blocks a second tap after
+  // the re-render, so two quick taps played two ads or opened two checkouts.
+  const adInFlight = useRef(false);
+  const purchaseInFlight = useRef(false);
   // A member with no wallet row yet really has 0; a failed read does not.
   const balanceKnown = !loading && !walletFailed;
   const [adConfig, setAdConfig] = useState<RewardedAdCreditConfig | null>(null);
@@ -226,6 +230,14 @@ export default function Rewards() {
               "If you were charged, your tokens will be credited automatically.",
           });
         }
+      } catch {
+        // A dropped check used to end in silence: no toast, no tokens shown.
+        toast({
+          type: "warning",
+          title: "Could not confirm the payment yet",
+          message:
+            "If you were charged, your tokens will be credited automatically. Refresh this page in a minute to see them.",
+        });
       } finally {
         setPurchasing(false);
       }
@@ -234,7 +246,8 @@ export default function Rewards() {
   }, []);
 
   async function handleBuyTokens() {
-    if (!user || !session || purchasing) return;
+    if (!user || !session || purchasing || purchaseInFlight.current) return;
+    purchaseInFlight.current = true;
     setPurchasing(true);
     const charge = tokenConfig
       ? resolveTokenCharge(tokenConfig.price_kobo, displayCurrency, tokenPrices)
@@ -258,6 +271,7 @@ export default function Rewards() {
       title: "Couldn't start checkout",
       message: result.error ?? "Please try again.",
     });
+    purchaseInFlight.current = false;
     setPurchasing(false);
   }
 
@@ -337,7 +351,7 @@ export default function Rewards() {
   }
 
   async function handleWatchAd() {
-    if (!user || watchingAd) return;
+    if (!user || watchingAd || adInFlight.current) return;
     if (!adConfig?.is_enabled) {
       toast({
         type: "warning",
@@ -371,6 +385,7 @@ export default function Rewards() {
       return;
     }
 
+    adInFlight.current = true;
     setWatchingAd(true);
     try {
       // Multi-provider earn flow (owner directive 2026-09-15): walk every
@@ -483,6 +498,7 @@ export default function Rewards() {
         message: "Unable to verify ad. Please try again.",
       });
     } finally {
+      adInFlight.current = false;
       setWatchingAd(false);
     }
   }
