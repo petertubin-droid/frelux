@@ -16,7 +16,8 @@
  * accepted.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useMarket } from "@/lib/international/market-context";
 import {
   DEVICE_TYPES,
   deleteDevice,
@@ -107,6 +108,22 @@ export default function IotTelemetry() {
   const [safetyThresholds, setSafetyThresholds] = useState<
     IotSafetyThresholdRow[]
   >([]);
+  // A failed threshold read must not look like "nothing breached".
+  const [safetyError, setSafetyError] = useState(false);
+  const [listError, setListError] = useState<string | null>(null);
+  const [telemetryError, setTelemetryError] = useState<string | null>(null);
+  const [copyNote, setCopyNote] = useState<string | null>(null);
+  // One action at a time per device (pause, activate, delete, consent).
+  const [deviceBusy, setDeviceBusy] = useState<string | null>(null);
+  const [consentDraft, setConsentDraft] = useState<{
+    deviceId: string;
+    scope: string;
+  } | null>(null);
+  const submitting = useRef(false);
+  const telemetryRequest = useRef(0);
+  const { marketCode: visitorMarket } = useMarket();
+  const visitorCode = (visitorMarket ?? "").toUpperCase();
+  const [marketTouched, setMarketTouched] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
@@ -117,47 +134,168 @@ export default function IotTelemetry() {
   });
   const [busy, setBusy] = useState(false);
 
+  // The market follows the visitor's market until the owner picks one; it
+  // used to open on Nigeria for everyone.
+  useEffect(() => {
+    if (marketTouched) return;
+    if ((MARKET_CODES as readonly string[]).includes(visitorCode)) {
+      setForm((f) => ({ ...f, market_code: visitorCode }));
+    }
+  }, [visitorCode, marketTouched]);
+
   const refresh = useCallback(async () => {
     try {
       setDevices(await listDevices());
-      setError(null);
+      setListError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load devices");
+      // A failed read used to read "No devices registered yet".
+      setListError(
+        e instanceof Error ? e.message : "We could not load your devices.",
+      );
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  const loadThresholds = useCallback(async () => {
+    try {
+      setSafetyThresholds(await listIotSafetyThresholds());
+      setSafetyError(false);
+    } catch {
+      setSafetyThresholds([]);
+      setSafetyError(true);
     }
   }, []);
 
   useEffect(() => {
     if (user) {
       void refresh();
-      void listIotSafetyThresholds()
-        .then(setSafetyThresholds)
-        .catch(() => setSafetyThresholds([]));
+      void loadThresholds();
     } else {
       setLoading(false);
     }
-  }, [user, refresh]);
+  }, [user, refresh, loadThresholds]);
 
   const loadTelemetry = useCallback(async (deviceId: string) => {
+    const request = ++telemetryRequest.current;
     setSelectedDevice(deviceId);
+    // Never show one device's readings under another device.
+    setTelemetry([]);
+    setTelemetryError(null);
     setTelemetryLoading(true);
     try {
-      setTelemetry(await listDeviceTelemetry(deviceId));
+      const rows = await listDeviceTelemetry(deviceId);
+      if (request !== telemetryRequest.current) return;
+      setTelemetry(rows);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load telemetry");
+      if (request !== telemetryRequest.current) return;
+      setTelemetryError(
+        e instanceof Error ? e.message : "We could not load the readings.",
+      );
     } finally {
-      setTelemetryLoading(false);
+      if (request === telemetryRequest.current) setTelemetryLoading(false);
     }
   }, []);
 
+  const toggleStatus = async (d: IotDeviceRow) => {
+    if (deviceBusy) return;
+    setDeviceBusy(d.id);
+    try {
+      await setDeviceStatus(d.id, d.status === "active" ? "paused" : "active");
+      setError(null);
+      await refresh();
+    } catch (e) {
+      setError(
+        `Could not ${d.status === "active" ? "pause" : "activate"} ${d.name}: ${
+          e instanceof Error ? e.message : "please try again"
+        }`,
+      );
+    } finally {
+      setDeviceBusy(null);
+    }
+  };
+
+  const removeDevice = async (d: IotDeviceRow) => {
+    if (deviceBusy) return;
+    if (
+      typeof window !== "undefined" &&
+      typeof window.confirm === "function" &&
+      !window.confirm(
+        `Delete ${d.name}? Its stored readings go with it and its API key stops working.`,
+      )
+    ) {
+      return;
+    }
+    setDeviceBusy(d.id);
+    try {
+      await deleteDevice(d.id);
+      setError(null);
+      if (selectedDevice === d.id) {
+        telemetryRequest.current++;
+        setSelectedDevice(null);
+        setTelemetry([]);
+        setTelemetryError(null);
+        setTelemetryLoading(false);
+      }
+      if (freshKey?.deviceId === d.id) setFreshKey(null);
+      await refresh();
+    } catch (e) {
+      setError(
+        `Could not delete ${d.name}: ${
+          e instanceof Error ? e.message : "please try again"
+        }`,
+      );
+    } finally {
+      setDeviceBusy(null);
+    }
+  };
+
+  const saveConsent = async () => {
+    if (!consentDraft || deviceBusy) return;
+    const scope = consentDraft.scope.trim();
+    if (!scope) {
+      setError("Say what this device collects before recording consent.");
+      return;
+    }
+    setDeviceBusy(consentDraft.deviceId);
+    try {
+      await recordConsent(consentDraft.deviceId, scope);
+      setConsentDraft(null);
+      setError(null);
+      await refresh();
+    } catch (e) {
+      setError(
+        `Consent was not recorded: ${
+          e instanceof Error ? e.message : "please try again"
+        }`,
+      );
+    } finally {
+      setDeviceBusy(null);
+    }
+  };
+
+  const copyKey = async (apiKey: string) => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
+      await navigator.clipboard.writeText(apiKey);
+      setCopyNote("Key copied.");
+    } catch {
+      setCopyNote("Could not copy. Select the key and copy it by hand.");
+    }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // A double tap used to register two devices (two keys, one shown).
+    if (submitting.current) return;
     if (!form.name.trim() || !form.consent_scope.trim()) {
       setError("Device name and consent scope are both required.");
       return;
     }
+    submitting.current = true;
     setBusy(true);
+    setError(null);
+    let registered = false;
     try {
       const { device, api_key } = await registerDevice({
         name: form.name.trim(),
@@ -165,9 +303,11 @@ export default function IotTelemetry() {
         market_code: form.market_code,
         provider: form.provider.trim() || null,
       });
-      // consent gate: owner records explicit scope at registration
-      await recordConsent(device.id, form.consent_scope.trim());
+      registered = true;
+      // The raw key exists only now. Show it before anything else can fail:
+      // a consent failure used to lose the key of a device already created.
       setFreshKey({ deviceId: device.id, apiKey: api_key });
+      setCopyNote(null);
       setForm({
         name: "",
         device_type: "concrete_maturity_sensor",
@@ -175,10 +315,23 @@ export default function IotTelemetry() {
         provider: "",
         consent_scope: "",
       });
+      try {
+        // consent gate: owner records explicit scope at registration
+        await recordConsent(device.id, form.consent_scope.trim());
+      } catch (ce) {
+        setError(
+          `${device.name} was registered, but consent was not recorded (${
+            ce instanceof Error ? ce.message : "unknown error"
+          }). Its readings are refused until you record consent below.`,
+        );
+      }
       await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Registration failed");
+      if (!registered) {
+        setError(e instanceof Error ? e.message : "Registration failed");
+      }
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   };
@@ -235,9 +388,7 @@ export default function IotTelemetry() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() =>
-                  void navigator.clipboard?.writeText(freshKey.apiKey)
-                }
+                onClick={() => void copyKey(freshKey.apiKey)}
                 aria-label={tr("Copy device API key")}
               >
                 <Copy className="size-4" aria-hidden /> {tr("Copy")}
@@ -246,12 +397,20 @@ export default function IotTelemetry() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setFreshKey(null)}
+                onClick={() => {
+                  setFreshKey(null);
+                  setCopyNote(null);
+                }}
                 aria-label={tr("Dismiss key")}
               >
                 <X className="size-4" aria-hidden /> {tr("Done")}
               </Button>
             </div>
+            {copyNote && (
+              <p role="status" className="mt-2 text-xs">
+                {copyNote}
+              </p>
+            )}
             <p className="mt-3 text-xs text-muted-foreground">
               POST readings to the ingest endpoint as{" "}
               <code>{`{ "device_id": "${freshKey.deviceId}", "api_key": "<key>", "readings": [{ "metric", "value", "unit", "recorded_at" }] }`}</code>
@@ -336,9 +495,10 @@ export default function IotTelemetry() {
                 <select
                   className={inputClass}
                   value={form.market_code}
-                  onChange={(e) =>
-                    setForm({ ...form, market_code: e.target.value })
-                  }
+                  onChange={(e) => {
+                    setMarketTouched(true);
+                    setForm({ ...form, market_code: e.target.value });
+                  }}
                 >
                   {MARKET_CODES.map((m) => (
                     <option key={m} value={m}>
@@ -394,6 +554,25 @@ export default function IotTelemetry() {
                   className="size-6 animate-spin text-muted-foreground"
                   aria-hidden
                 />
+              </div>
+            ) : listError ? (
+              <div
+                role="alert"
+                className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+              >
+                <p>We could not load your devices. {listError}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => {
+                    setLoading(true);
+                    void refresh();
+                  }}
+                >
+                  Try again
+                </Button>
               </div>
             ) : devices.length === 0 ? (
               <p className="mt-4 text-sm text-muted-foreground">
@@ -453,11 +632,62 @@ export default function IotTelemetry() {
                         </p>
                       ) : null;
                     })()}
+                    {!d.consent_granted_at &&
+                      (consentDraft?.deviceId === d.id ? (
+                        <div className="mt-3 flex flex-wrap items-end gap-2">
+                          <label className="grid flex-1 gap-1 text-xs font-medium">
+                            {`What ${d.name} collects`}
+                            <input
+                              className={inputClass}
+                              value={consentDraft.scope}
+                              onChange={(e) =>
+                                setConsentDraft({
+                                  deviceId: d.id,
+                                  scope: e.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={deviceBusy === d.id}
+                            onClick={() => void saveConsent()}
+                          >
+                            Save consent
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setConsentDraft(null)}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mt-3"
+                          aria-label={`Record consent for ${d.name}`}
+                          onClick={() =>
+                            setConsentDraft({
+                              deviceId: d.id,
+                              scope: d.consent_scope ?? "",
+                            })
+                          }
+                        >
+                          Record consent
+                        </Button>
+                      ))}
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
+                        aria-pressed={selectedDevice === d.id}
                         onClick={() => void loadTelemetry(d.id)}
                       >
                         {tr("View telemetry")}
@@ -466,13 +696,11 @@ export default function IotTelemetry() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={async () => {
-                          await setDeviceStatus(
-                            d.id,
-                            d.status === "active" ? "paused" : "active",
-                          );
-                          await refresh();
-                        }}
+                        disabled={deviceBusy === d.id}
+                        aria-label={`${
+                          d.status === "active" ? "Pause" : "Activate"
+                        } ${d.name}`}
+                        onClick={() => void toggleStatus(d)}
                       >
                         {d.status === "active" ? "Pause" : "Activate"}
                       </Button>
@@ -481,14 +709,9 @@ export default function IotTelemetry() {
                         variant="outline"
                         size="sm"
                         className="text-destructive"
-                        onClick={async () => {
-                          await deleteDevice(d.id);
-                          if (selectedDevice === d.id) {
-                            setSelectedDevice(null);
-                            setTelemetry([]);
-                          }
-                          await refresh();
-                        }}
+                        disabled={deviceBusy === d.id}
+                        aria-label={`Delete ${d.name}`}
+                        onClick={() => void removeDevice(d)}
                       >
                         {tr("Delete")}
                       </Button>
@@ -500,6 +723,26 @@ export default function IotTelemetry() {
 
             {selectedDevice && (
               <div className="mt-6">
+                {safetyError && (
+                  <div
+                    role="alert"
+                    className="mb-5 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm"
+                  >
+                    <p className="font-semibold">
+                      Safety thresholds could not be loaded, so these readings
+                      have not been checked for breaches.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-2"
+                      onClick={() => void loadThresholds()}
+                    >
+                      Try again
+                    </Button>
+                  </div>
+                )}
                 {(() => {
                   const device = devices.find((d) => d.id === selectedDevice);
                   const type = device?.device_type as DeviceType | undefined;
@@ -619,7 +862,23 @@ export default function IotTelemetry() {
                   );
                 })()}
                 <h3 className="font-semibold">{tr("Telemetry")}</h3>
-                {telemetryLoading ? (
+                {telemetryError ? (
+                  <div
+                    role="alert"
+                    className="mt-2 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+                  >
+                    <p>We could not load the readings. {telemetryError}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-2"
+                      onClick={() => void loadTelemetry(selectedDevice)}
+                    >
+                      Try again
+                    </Button>
+                  </div>
+                ) : telemetryLoading ? (
                   <div className="flex justify-center py-6">
                     <Loader2
                       className="size-5 animate-spin text-muted-foreground"
