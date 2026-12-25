@@ -245,6 +245,7 @@ import { SPACE_TYPE_LABELS } from "@/lib/measurement/types";
 import { useAuthSafe } from "@/lib/auth";
 import { useMarket } from "@/lib/international/market-context";
 import FeatureGate from "@/components/entitlements/FeatureGate";
+import FeedbackInlineNote from "@/components/FeedbackInlineNote";
 import {
   getStoredUnitSystem,
   inputUnitLabel,
@@ -3581,6 +3582,9 @@ export default function PlanStudio() {
           <StudioFaq />
 
           <StudioRelatedAndDisclaimer />
+
+          {/* In the page, not floating: the floating card covered tools. */}
+          <FeedbackInlineNote />
         </HeldWhileDragging>
       </Container>
     </div>

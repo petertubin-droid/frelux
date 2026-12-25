@@ -29,7 +29,15 @@ const HIDDEN_PREFIXES = [
   "/reset-password",
 ];
 
-function shouldShow(pathname: string): boolean {
+/**
+ * Pages that are a working surface edge to edge, where anything floating
+ * lies on top of a tool. They carry the invitation in the page instead
+ * (FeedbackInlineNote). Matches a language prefix too: /fr/plan-studio.
+ */
+const IN_PAGE_ROUTES = /(^|\/)plan-studio(\/|$)/;
+
+function feedbackFloats(pathname: string): boolean {
+  if (IN_PAGE_ROUTES.test(pathname)) return false;
   return !HIDDEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(p));
 }
 
@@ -49,7 +57,7 @@ export default function FeedbackBanner() {
     setReady(true);
   }, []);
 
-  if (!ready || !shouldShow(pathname)) return null;
+  if (!ready || !feedbackFloats(pathname)) return null;
   if (dismissedAt !== null && Date.now() - dismissedAt < THREE_DAYS_MS)
     return null;
 

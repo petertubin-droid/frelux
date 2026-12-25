@@ -60,4 +60,20 @@ describe("FeedbackBanner", () => {
     await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryByRole("link", { name: /give feedback/i })).toBeNull();
   });
+
+  it("does not float over Plan Studio, in any language (the card covered the tool rail)", async () => {
+    for (const path of ["/plan-studio", "/fr/plan-studio", "/plan-studio/"]) {
+      const view = renderAt(path);
+      await new Promise((r) => setTimeout(r, 30));
+      expect(screen.queryByRole("link", { name: /give feedback/i })).toBeNull();
+      view.unmount();
+    }
+  });
+
+  it("still floats on pages whose address only resembles the studio's", async () => {
+    renderAt("/plan-studio-guide");
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: /give feedback/i })).toBeTruthy(),
+    );
+  });
 });
