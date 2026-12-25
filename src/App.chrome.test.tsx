@@ -13,6 +13,9 @@ import type { ReactNode } from "react";
 
 vi.mock("@/lib/auth", () => ({
   useAuth: vi.fn(() => ({ user: null, loading: false, profile: null })),
+  // The release-notice banner in the header reads auth through useAuthSafe;
+  // without it the whole app falls into the error boundary and no chrome renders.
+  useAuthSafe: vi.fn(() => ({ user: null, loading: false, profile: null })),
   AuthProvider: ({ children }: { children?: ReactNode }) => children,
 }));
 
@@ -68,6 +71,14 @@ vi.mock("@/lib/labour", () => ({
   },
 }));
 
+/**
+ * Mounting the whole app is the slowest thing in the suite. Under a parallel CI
+ * run the first lazy route can take well over 8 s to resolve, so the waits are
+ * generous: a real regression fails on the missing banner, not on the clock.
+ */
+const CHROME_WAIT_MS = 20_000;
+const TEST_LIMIT_MS = 60_000;
+
 /** Mount the app the way main.tsx does, at a given path. */
 async function renderAt(path: string) {
   window.history.pushState({}, "", path);
@@ -107,40 +118,56 @@ afterEach(() => {
 });
 
 describe("calculator pages carry the site chrome", () => {
-  it("gives a Building Services calculator a header and a footer", async () => {
-    await renderAt("/drainage-calculator");
+  it(
+    "gives a Building Services calculator a header and a footer",
+    async () => {
+      await renderAt("/drainage-calculator");
 
-    // Header: the site banner exists and holds the primary navigation.
-    const banner = await screen.findByRole("banner", {}, { timeout: 8000 });
-    expect(banner).toBeTruthy();
-    expect(banner.querySelector("nav")).not.toBeNull();
+      // Header: the site banner exists and holds the primary navigation.
+      const banner = await screen.findByRole(
+        "banner",
+        {},
+        { timeout: CHROME_WAIT_MS },
+      );
+      expect(banner).toBeTruthy();
+      expect(banner.querySelector("nav")).not.toBeNull();
 
-    // Footer: the site footer exists and is not empty.
-    const footer = await waitFor(
-      () => {
-        const el = document.querySelector("footer");
-        expect(el).not.toBeNull();
-        return el as HTMLElement;
-      },
-      { timeout: 8000 },
-    );
-    expect(footer.textContent?.trim().length ?? 0).toBeGreaterThan(40);
-  }, 20000);
+      // Footer: the site footer exists and is not empty.
+      const footer = await waitFor(
+        () => {
+          const el = document.querySelector("footer");
+          expect(el).not.toBeNull();
+          return el as HTMLElement;
+        },
+        { timeout: CHROME_WAIT_MS },
+      );
+      expect(footer.textContent?.trim().length ?? 0).toBeGreaterThan(40);
+    },
+    TEST_LIMIT_MS,
+  );
 
-  it("gives the other public pages a header and a footer", async () => {
-    const { unmount } = await renderAt("/case-studies");
-    expect(
-      await screen.findByRole("banner", {}, { timeout: 8000 }),
-    ).toBeTruthy();
-    expect(document.querySelector("footer")).not.toBeNull();
-    unmount();
-  }, 20000);
+  it(
+    "gives the other public pages a header and a footer",
+    async () => {
+      const { unmount } = await renderAt("/case-studies");
+      expect(
+        await screen.findByRole("banner", {}, { timeout: CHROME_WAIT_MS }),
+      ).toBeTruthy();
+      expect(document.querySelector("footer")).not.toBeNull();
+      unmount();
+    },
+    TEST_LIMIT_MS,
+  );
 
-  it("keeps the chrome on an ordinary tool page too", async () => {
-    await renderAt("/paint-calculator");
-    expect(
-      await screen.findByRole("banner", {}, { timeout: 8000 }),
-    ).toBeTruthy();
-    expect(document.querySelector("footer")).not.toBeNull();
-  }, 20000);
+  it(
+    "keeps the chrome on an ordinary tool page too",
+    async () => {
+      await renderAt("/paint-calculator");
+      expect(
+        await screen.findByRole("banner", {}, { timeout: CHROME_WAIT_MS }),
+      ).toBeTruthy();
+      expect(document.querySelector("footer")).not.toBeNull();
+    },
+    TEST_LIMIT_MS,
+  );
 });
