@@ -21,6 +21,7 @@ import {
   verifyDocumentOnBlockchain,
   generateVerificationCertificateJson,
   fetchHostedCopy,
+  VERIFICATION_ID_PATTERN,
   type HostedCopyResult,
   type VerificationLookupResult,
 } from "@/lib/blockchain/opentimestamps";
@@ -87,7 +88,18 @@ export default function Verify() {
   const [result, setResult] = useState<VerificationLookupResult | null>(null);
   const [copiedHash, setCopiedHash] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
+  const [inputError, setInputError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Each lookup takes a ticket; only the newest one may write the result, so
+  // a slow earlier upload or search cannot overwrite the answer on screen.
+  const lookupSeq = useRef(0);
+  const copiedTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(
+    () => () => {
+      copiedTimers.current.forEach(clearTimeout);
+    },
+    [],
+  );
 
   // A QR on a sealed export carries ?c=<token>: open the hosted copy of the
   // document the client is holding, instead of asking them to upload it.
@@ -95,14 +107,21 @@ export default function Verify() {
   const copyToken = searchParams.get("c");
   const [copy, setCopy] = useState<HostedCopyResult | null>(null);
   const [copyLoading, setCopyLoading] = useState(false);
+  const [copyAttempt, setCopyAttempt] = useState(0);
 
   useEffect(() => {
     if (!copyToken) return;
     let active = true;
     setCopyLoading(true);
+    setCopy(null);
     fetchHostedCopy(copyToken)
       .then((result) => {
         if (active) setCopy(result);
+      })
+      .catch(() => {
+        if (active) {
+          setCopy({ success: false, available: false, reason: "unavailable" });
+        }
       })
       .finally(() => {
         if (active) setCopyLoading(false);
@@ -110,55 +129,77 @@ export default function Verify() {
     return () => {
       active = false;
     };
-  }, [copyToken]);
+  }, [copyToken, copyAttempt]);
 
   const handleFileUpload = async (file: File) => {
+    const ticket = ++lookupSeq.current;
     setFileName(file.name);
     setLoading(true);
     setResult(null);
+    setComputedHash(null);
+    setInputError(null);
 
     try {
       const { hash } = await calculateFileSha256(file);
+      if (ticket !== lookupSeq.current) return;
       setComputedHash(hash);
 
       const lookup = await verifyDocumentOnBlockchain({ documentHash: hash });
+      if (ticket !== lookupSeq.current) return;
       setResult(lookup);
 
       if (lookup.service_error) {
         toast.error("Could not reach the verification service. Try again.");
       } else if (lookup.verified) {
         toast.success("Document fingerprint matched original record!");
+      } else if (lookup.record_found) {
+        toast.error("This file does not match its registered record.");
       } else {
-        toast.error("Document fingerprint not found or tampered.");
+        toast.error("No registered FRELUX document matches this file.");
       }
     } catch (err: unknown) {
+      if (ticket !== lookupSeq.current) return;
       const msg = err instanceof Error ? err.message : String(err);
-      toast.error(`Verification error: ${msg}`);
+      toast.error(`Could not read this file: ${msg}`);
     } finally {
-      setLoading(false);
+      if (ticket === lookupSeq.current) setLoading(false);
     }
   };
 
   const handleSearchSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!searchId.trim()) return;
+    // Spaces or line breaks picked up when copying from a PDF are not part
+    // of an ID or fingerprint.
+    const trimmed = searchId.replace(/\s+/g, "");
+    if (!trimmed) return;
+    // A fingerprint pasted from a hex tool can carry a 0x prefix.
+    const unprefixed = trimmed.replace(/^0x/i, "");
+    const isHex = /^[a-f0-9]{64}$/i.test(unprefixed);
+    if (!isHex && !VERIFICATION_ID_PATTERN.test(trimmed)) {
+      // Checked here so a typo is explained at once instead of coming back
+      // from the verifier as a service failure.
+      setInputError(
+        /^[a-f0-9]+$/i.test(unprefixed) && unprefixed.length >= 32
+          ? `A SHA-256 fingerprint has exactly 64 characters; this one has ${unprefixed.length}. Check that it was copied in full.`
+          : "Enter a Verification ID like FRX-VER-2026-X8K2M9, or a 64-character SHA-256 fingerprint.",
+      );
+      return;
+    }
+    const cleanInput = isHex ? unprefixed.toLowerCase() : trimmed.toUpperCase();
 
+    const ticket = ++lookupSeq.current;
+    setInputError(null);
     setLoading(true);
     setFileName(null);
     setComputedHash(null);
     setResult(null);
 
     try {
-      const trimmed = searchId.trim();
-      // A fingerprint pasted from a hex tool can carry a 0x prefix.
-      const unprefixed = trimmed.replace(/^0x/i, "");
-      const isHex = /^[a-f0-9]{64}$/i.test(unprefixed);
-      const cleanInput = isHex ? unprefixed.toLowerCase() : trimmed;
-
       const lookup = await verifyDocumentOnBlockchain({
         verificationId: isHex ? undefined : cleanInput,
         documentHash: isHex ? cleanInput : undefined,
       });
+      if (ticket !== lookupSeq.current) return;
 
       setResult(lookup);
       if (lookup.service_error) {
@@ -169,53 +210,70 @@ export default function Verify() {
         toast.error("No record found matching this identifier.");
       }
     } catch (err: unknown) {
+      if (ticket !== lookupSeq.current) return;
       const msg = err instanceof Error ? err.message : String(err);
       toast.error(`Lookup error: ${msg}`);
     } finally {
-      setLoading(false);
+      if (ticket === lookupSeq.current) setLoading(false);
     }
   };
 
-  const copyToClipboard = (text: string, type: "hash" | "id") => {
-    navigator.clipboard.writeText(text);
-    if (type === "hash") {
-      setCopiedHash(true);
-      setTimeout(() => setCopiedHash(false), 2000);
-    } else {
-      setCopiedId(true);
-      setTimeout(() => setCopiedId(false), 2000);
+  const copyToClipboard = async (text: string, type: "hash" | "id") => {
+    // The clipboard is missing on plain-http pages and can be refused by the
+    // browser; only say "Copied" when it really was.
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
+      await navigator.clipboard.writeText(text);
+    } catch {
+      toast.error("Could not copy. Select the text and copy it by hand.");
+      return;
     }
+    const set = type === "hash" ? setCopiedHash : setCopiedId;
+    set(true);
+    copiedTimers.current.push(setTimeout(() => set(false), 2000));
     toast.success("Copied to clipboard");
+  };
+
+  // Revoking the link in the same tick can cancel the download in some
+  // browsers; give it a moment.
+  const saveBlob = (blob: Blob, name: string) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const downloadCertificate = () => {
     if (!result) return;
     const jsonStr = generateVerificationCertificateJson(result);
-    const blob = new Blob([jsonStr], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `certificate-${result.document?.verification_id || "frelux"}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    saveBlob(
+      new Blob([jsonStr], { type: "application/json" }),
+      `certificate-${result.document?.verification_id || "frelux"}.json`,
+    );
     toast.success("Certificate downloaded");
   };
 
   const downloadOtsProof = () => {
     if (!result?.proof?.ots_proof_base64) return;
-    const binary = atob(result.proof.ots_proof_base64);
-    const len = binary.length;
-    const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) {
-      bytes[i] = binary.charCodeAt(i);
+    let bytes: Uint8Array<ArrayBuffer>;
+    try {
+      const binary = atob(result.proof.ots_proof_base64.replace(/\s+/g, ""));
+      bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+    } catch {
+      toast.error(
+        "The stored proof file is damaged and could not be downloaded.",
+      );
+      return;
     }
-    const blob = new Blob([bytes], { type: "application/octet-stream" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${result.document?.verification_id || "document"}.ots`;
-    a.click();
-    URL.revokeObjectURL(url);
+    saveBlob(
+      new Blob([bytes], { type: "application/octet-stream" }),
+      `${result.document?.verification_id || "document"}.ots`,
+    );
     toast.success("OpenTimestamps (.ots) proof downloaded");
   };
 
@@ -241,9 +299,11 @@ export default function Verify() {
                   ? "Opening the copy registered for this QR code…"
                   : copy?.available
                     ? "This is the document FRELUX exported and registered. Compare it with the copy you are holding."
-                    : copy?.reason === "expired"
-                      ? "The hosted copy was deleted after its retention period. The fingerprint is still anchored, so upload your file below to confirm it."
-                      : "No hosted copy is registered for this QR code. Upload your document below to verify it against the anchored fingerprint."}
+                    : copy?.reason === "unavailable"
+                      ? "The copy for this QR code could not be opened right now. Try again, or upload your document below to verify it."
+                      : copy?.reason === "expired"
+                        ? "The hosted copy was deleted after its retention period. The fingerprint is still anchored, so upload your file below to confirm it."
+                        : "No hosted copy is registered for this QR code. Upload your document below to verify it against the anchored fingerprint."}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -307,9 +367,19 @@ export default function Verify() {
                 </div>
               )}
 
+              {!copyLoading && copy?.reason === "unavailable" && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setCopyAttempt((n) => n + 1)}
+                >
+                  <RefreshCw className="h-4 w-4" /> Try again
+                </Button>
+              )}
+
               {copy?.reason === "expired" && copy.expired_at && (
                 <p className="text-xs text-muted-foreground">
-                  Copy deleted {new Date(copy.expired_at).toLocaleString()}, 
+                  Copy deleted {new Date(copy.expired_at).toLocaleString()},
                   three days after export, as printed on the document.
                 </p>
               )}
@@ -337,7 +407,12 @@ export default function Verify() {
               const file = e.dataTransfer.files?.[0];
               if (file) handleFileUpload(file);
             }}
-            onClick={() => fileInputRef.current?.click()}
+            onClick={(e) => {
+              // The hidden input sits inside the card: its own click bubbles
+              // back here and would open the picker a second time.
+              if (e.target === fileInputRef.current) return;
+              fileInputRef.current?.click();
+            }}
           >
             <CardContent className="flex flex-col items-center justify-center p-8 text-center min-h-[220px]">
               <input
@@ -345,8 +420,11 @@ export default function Verify() {
                 type="file"
                 className="hidden"
                 accept=".pdf,.json,.txt"
+                aria-label="Document to verify"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
+                  // Cleared so picking the same file again checks it again.
+                  e.target.value = "";
                   if (file) handleFileUpload(file);
                 }}
               />
@@ -384,11 +462,27 @@ export default function Verify() {
                   <input
                     type="text"
                     value={searchId}
-                    onChange={(e) => setSearchId(e.target.value)}
+                    onChange={(e) => {
+                      setSearchId(e.target.value);
+                      setInputError(null);
+                    }}
                     aria-label="Verification ID or SHA-256 fingerprint"
+                    aria-invalid={inputError ? true : undefined}
+                    aria-describedby={
+                      inputError ? "verify-input-error" : undefined
+                    }
                     placeholder="e.g. FRX-VER-2026-X8K2M9 or 64-char hash"
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
+                  {inputError && (
+                    <p
+                      id="verify-input-error"
+                      role="alert"
+                      className="mt-2 text-xs text-destructive"
+                    >
+                      {inputError}
+                    </p>
+                  )}
                 </div>
                 <Button
                   type="submit"
@@ -415,12 +509,12 @@ export default function Verify() {
                 result.service_error
                   ? "bg-amber-500/10 border-amber-500/20 text-amber-800 dark:text-amber-300"
                   : result.fingerprint_matches === true
-                  ? result.result === "verified_confirmed"
-                    ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400"
-                    : "bg-blue-500/10 border-blue-500/20 text-blue-700 dark:text-blue-400"
-                  : result.fingerprint_matches === null && result.record_found
-                    ? "bg-muted border-border text-foreground"
-                    : "bg-destructive/10 border-destructive/20 text-destructive"
+                    ? result.result === "verified_confirmed"
+                      ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400"
+                      : "bg-blue-500/10 border-blue-500/20 text-blue-700 dark:text-blue-400"
+                    : result.fingerprint_matches === null && result.record_found
+                      ? "bg-muted border-border text-foreground"
+                      : "bg-destructive/10 border-destructive/20 text-destructive"
               }`}
             >
               <div className="flex items-center gap-3">
@@ -443,30 +537,30 @@ export default function Verify() {
                     {result.service_error
                       ? "Verification Service Unavailable"
                       : result.fingerprint_matches === true
-                      ? result.result === "verified_confirmed"
-                        ? "Fingerprint Matched & Bitcoin Anchored"
-                        : result.result === "hash_match_proof_pending"
-                          ? "Fingerprint Matched; Timestamp Proof Pending"
-                          : "Fingerprint Matched; Bitcoin Confirmation Pending"
-                      : result.record_found &&
-                          result.fingerprint_matches === null
-                        ? "Verification Record Found; File Not Compared"
-                        : result.record_found
-                          ? "Fingerprint Does Not Match This Record"
-                          : "Verification Failed / Unregistered Document"}
+                        ? result.result === "verified_confirmed"
+                          ? "Fingerprint Matched & Bitcoin Anchored"
+                          : result.result === "hash_match_proof_pending"
+                            ? "Fingerprint Matched; Timestamp Proof Pending"
+                            : "Fingerprint Matched; Bitcoin Confirmation Pending"
+                        : result.record_found &&
+                            result.fingerprint_matches === null
+                          ? "Verification Record Found; File Not Compared"
+                          : result.record_found
+                            ? "Fingerprint Does Not Match This Record"
+                            : "Verification Failed / Unregistered Document"}
                   </div>
                   <div className="text-xs opacity-90">
                     {result.service_error
                       ? "The check could not be completed, so this says nothing about the document. Try again in a moment."
                       : result.fingerprint_matches === true
-                      ? "The SHA-256 fingerprint matches the registered record. Bitcoin anchoring is confirmed only when the proof status below says it is confirmed."
-                      : result.record_found &&
-                          result.fingerprint_matches === null
-                        ? "This verification ID identifies a FRELUX record. Upload the document to compare its fingerprint; finding the record alone does not verify a file."
-                        : result.record_found
-                          ? result.message ||
-                            "The supplied document fingerprint does not match the registered record."
-                          : "The document fingerprint does not match any registered FRELUX record, or the document has been altered."}
+                        ? "The SHA-256 fingerprint matches the registered record. Bitcoin anchoring is confirmed only when the proof status below says it is confirmed."
+                        : result.record_found &&
+                            result.fingerprint_matches === null
+                          ? "This verification ID identifies a FRELUX record. Upload the document to compare its fingerprint; finding the record alone does not verify a file."
+                          : result.record_found
+                            ? result.message ||
+                              "The supplied document fingerprint does not match the registered record."
+                            : "The document fingerprint does not match any registered FRELUX record, or the document has been altered."}
                   </div>
                 </div>
               </div>
@@ -476,12 +570,13 @@ export default function Verify() {
                   result.service_error
                     ? "outline"
                     : result.fingerprint_matches === true
-                    ? result.result === "verified_confirmed"
-                      ? "default"
-                      : "secondary"
-                    : result.fingerprint_matches === null && result.record_found
-                      ? "outline"
-                      : "destructive"
+                      ? result.result === "verified_confirmed"
+                        ? "default"
+                        : "secondary"
+                      : result.fingerprint_matches === null &&
+                          result.record_found
+                        ? "outline"
+                        : "destructive"
                 }
                 className="text-xs font-mono uppercase"
               >
@@ -530,8 +625,10 @@ export default function Verify() {
                             "id",
                           )
                         }
+                        type="button"
                         className="text-muted-foreground hover:text-foreground"
                         title="Copy ID"
+                        aria-label="Copy verification ID"
                       >
                         {copiedId ? (
                           <Check className="h-3.5 w-3.5 text-emerald-500" />
@@ -546,7 +643,9 @@ export default function Verify() {
                       Original Creation Date
                     </span>
                     <p className="font-medium text-foreground text-sm mt-0.5">
-                      {new Date(result.document.created_at).toUTCString()}
+                      {Number.isNaN(Date.parse(result.document.created_at))
+                        ? "Not recorded"
+                        : new Date(result.document.created_at).toUTCString()}
                     </p>
                   </div>
                 </div>
@@ -562,6 +661,7 @@ export default function Verify() {
                       onClick={() =>
                         copyToClipboard(result.document!.document_hash, "hash")
                       }
+                      type="button"
                       className="text-xs text-brand-purple hover:underline flex items-center gap-1"
                     >
                       {copiedHash ? (
@@ -665,30 +765,43 @@ export default function Verify() {
             )}
 
             {!result.service_error &&
-              (!result.record_found || result.fingerprint_matches === false) && (
-              <CardContent className="p-6 space-y-4">
-                <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-4 text-destructive flex items-start gap-3">
-                  <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
-                  <div className="text-sm">
-                    <p className="font-semibold mb-1">
-                      {result.record_found
-                        ? "Fingerprint Mismatch"
-                        : "Untrusted or Modified File"}
-                    </p>
-                    <p className="text-xs opacity-90 leading-relaxed">
-                      {result.message ||
-                        "No registered document matches the provided identifier or cryptographic hash. If this document was generated by FRELUX, it may have been edited, compressed, re-saved, or the identifier was mistyped."}
-                    </p>
+              (!result.record_found ||
+                result.fingerprint_matches === false) && (
+                <CardContent className="p-6 space-y-4">
+                  <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-4 text-destructive flex items-start gap-3">
+                    <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
+                    <div className="text-sm">
+                      <p className="font-semibold mb-1">
+                        {result.record_found
+                          ? "Fingerprint Mismatch"
+                          : "Untrusted or Modified File"}
+                      </p>
+                      <p className="text-xs opacity-90 leading-relaxed">
+                        {result.message ||
+                          "No registered document matches the provided identifier or cryptographic hash. If this document was generated by FRELUX, it may have been edited, compressed, re-saved, or the identifier was mistyped."}
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                {computedHash && (
-                  <div className="text-xs font-mono bg-muted p-3 rounded border text-muted-foreground break-all">
-                    Calculated Hash: {computedHash}
-                  </div>
-                )}
-              </CardContent>
-            )}
+                  {computedHash && (
+                    <div className="text-xs font-mono bg-muted p-3 rounded border text-muted-foreground break-all">
+                      Calculated Hash: {computedHash}
+                    </div>
+                  )}
+                  <Button
+                    onClick={() => {
+                      setResult(null);
+                      setComputedHash(null);
+                      setFileName(null);
+                      setSearchId("");
+                    }}
+                    variant="ghost"
+                    size="sm"
+                  >
+                    Verify Another
+                  </Button>
+                </CardContent>
+              )}
           </Card>
         )}
 

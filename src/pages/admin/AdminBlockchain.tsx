@@ -202,6 +202,17 @@ export default function AdminBlockchain() {
     setUpgradingDocId(verificationId);
     try {
       const res = await verifyDocumentOnBlockchain({ verificationId });
+      if (res.service_error) {
+        // An outage is not "still pending": the proof was not checked.
+        toast.error(
+          `Upgrade check failed: ${res.message || "verification service unavailable"}`,
+        );
+        return;
+      }
+      if (!res.record_found && !res.document) {
+        toast.error(`No verification record ${verificationId} was found.`);
+        return;
+      }
       if (res.proof?.is_blockchain_confirmed) {
         toast.success(
           `Anchored in Bitcoin Block #${res.proof.bitcoin_block_height}!`,

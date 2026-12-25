@@ -147,7 +147,8 @@ export async function uploadHostedCopy(params: {
     const { data: sessionData } = await supabase.auth.getSession();
     const accessToken = sessionData?.session?.access_token;
     const baseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-    const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+    const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as
+      string | undefined;
     if (!accessToken || !baseUrl || !anonKey) return null;
 
     const response = await fetch(
@@ -173,7 +174,9 @@ export async function uploadHostedCopy(params: {
 export interface HostedCopyResult {
   success: boolean;
   available: boolean;
-  reason?: "expired" | "not_found";
+  /** "unavailable": the copy service could not be reached, so nothing is
+   * known about the copy; the page must not say none is registered. */
+  reason?: "expired" | "not_found" | "unavailable";
   url?: string;
   url_expires_in_seconds?: number;
   expires_at?: string | null;
@@ -196,57 +199,132 @@ export interface HostedCopyResult {
   } | null;
 }
 
-/** Open the hosted copy a document QR points at (token from ?c=). */
-export async function fetchHostedCopy(token: string): Promise<HostedCopyResult | null> {
+/** Open the hosted copy a document QR points at (token from ?c=).
+ *
+ * An unknown token comes back as HTTP 404 with a not_found body, a malformed
+ * one as HTTP 400: both mean no copy is registered for this QR. Anything else
+ * (outage, rate limit, network) is reported as "unavailable" so the page does
+ * not tell a client their QR has no copy when the service was simply down. */
+export async function fetchHostedCopy(
+  token: string,
+): Promise<HostedCopyResult> {
+  const unavailable: HostedCopyResult = {
+    success: false,
+    available: false,
+    reason: "unavailable",
+  };
   try {
     const { data, error } = await supabase.functions.invoke("verify-copy-get", {
       body: { token },
     });
-    if (error) return null;
+    if (error) {
+      if (error instanceof FunctionsHttpError) {
+        const response = error.context as Response;
+        if (response?.status === 400) {
+          return { success: false, available: false, reason: "not_found" };
+        }
+        try {
+          const body = await response.clone().json();
+          if (body && typeof body === "object" && body.reason === "not_found") {
+            return body as HostedCopyResult;
+          }
+        } catch {
+          // Not JSON: an outage.
+        }
+      }
+      return unavailable;
+    }
+    if (!data || typeof data !== "object") return unavailable;
     return data as HostedCopyResult;
   } catch {
-    return null;
+    return unavailable;
   }
 }
 
-/** Verify document by hash or verification ID */
+/** The Verification ID format the verifier accepts (FRX-VER-YYYY-XXXXXX). */
+export const VERIFICATION_ID_PATTERN = /^FRX-VER-\d{4}-[A-HJ-NP-Z2-9]{6,16}$/i;
+
+function serviceFailure(message: string): VerificationLookupResult {
+  return {
+    success: false,
+    verified: false,
+    service_error: true,
+    result: "not_found",
+    message,
+  };
+}
+
+/** Verify document by hash or verification ID.
+ *
+ * Never throws: a network failure, an outage or an empty answer comes back
+ * with service_error so the page says the check could not run, rather than
+ * leaving the client with nothing on screen. */
 export async function verifyDocumentOnBlockchain(params: {
   documentHash?: string;
   verificationId?: string;
 }): Promise<VerificationLookupResult> {
-  const { data, error } = await supabase.functions.invoke(
-    "opentimestamps-verify",
-    {
-      body: {
-        document_hash: params.documentHash,
-        verification_id: params.verificationId,
+  let data: unknown;
+  let error: unknown;
+  try {
+    ({ data, error } = await supabase.functions.invoke(
+      "opentimestamps-verify",
+      {
+        body: {
+          document_hash: params.documentHash,
+          verification_id: params.verificationId,
+        },
       },
-    },
-  );
+    ));
+  } catch (err) {
+    return serviceFailure(
+      err instanceof Error && err.message
+        ? err.message
+        : "Verification query failed",
+    );
+  }
 
   if (error) {
     // The verifier answers an unregistered fingerprint with HTTP 404 and a
     // not_found body. That is an answer, not a failure: pass it through.
     if (error instanceof FunctionsHttpError) {
+      const response = error.context as Response;
       try {
-        const body = await (error.context as Response).clone().json();
+        const body = await response.clone().json();
         if (body && typeof body === "object" && body.result === "not_found") {
           return body as VerificationLookupResult;
+        }
+        // A malformed ID or hash (HTTP 400) is the identifier's fault, not
+        // the service's: say so instead of "try again later".
+        if (
+          response.status === 400 &&
+          body &&
+          typeof body === "object" &&
+          typeof body.error === "string" &&
+          body.error.startsWith("INVALID_")
+        ) {
+          return {
+            success: false,
+            verified: false,
+            record_found: false,
+            fingerprint_matches: false,
+            result: "not_found",
+            message:
+              body.error === "INVALID_VERIFICATION_ID"
+                ? "That is not a valid FRELUX Verification ID. It looks like FRX-VER-2026-X8K2M9; check the characters printed on the document."
+                : "That is not a valid SHA-256 fingerprint. A fingerprint is exactly 64 characters, 0-9 and a-f.",
+          };
         }
       } catch {
         // Not JSON: treat as a service failure below.
       }
     }
     const msg = await getFunctionErrorMessage(error);
-    return {
-      success: false,
-      verified: false,
-      service_error: true,
-      result: "not_found",
-      message: msg || "Verification query failed",
-    };
+    return serviceFailure(msg || "Verification query failed");
   }
 
+  if (!data || typeof data !== "object") {
+    return serviceFailure("The verification service returned no answer.");
+  }
   return data as VerificationLookupResult;
 }
 
@@ -259,16 +337,19 @@ export async function fetchUserVerifiedDocuments(
     const query = supabase
       .from("blockchain_document_records")
       .select("*") as unknown as {
-        eq: (column: string, value: string) => {
-          order: (
-            column: string,
-            options: { ascending: boolean },
-          ) => PromiseLike<{
-            data: DocumentVerificationRecord[] | null;
-            error: unknown | null;
-          }>;
-        };
+      eq: (
+        column: string,
+        value: string,
+      ) => {
+        order: (
+          column: string,
+          options: { ascending: boolean },
+        ) => PromiseLike<{
+          data: DocumentVerificationRecord[] | null;
+          error: unknown | null;
+        }>;
       };
+    };
     const { data, error } = await query
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
@@ -299,9 +380,10 @@ export function generateVerificationCertificateJson(
     },
     verification_status: result.result,
     record_found: result.record_found ?? Boolean(result.document),
-    fingerprint_matches: result.fingerprint_matches === undefined
-      ? result.verified
-      : result.fingerprint_matches,
+    fingerprint_matches:
+      result.fingerprint_matches === undefined
+        ? result.verified
+        : result.fingerprint_matches,
     authenticity_statement:
       result.result === "verified_confirmed"
         ? "The supplied document SHA-256 fingerprint matches the original creation record and its OpenTimestamps proof was independently verified against Bitcoin block data."

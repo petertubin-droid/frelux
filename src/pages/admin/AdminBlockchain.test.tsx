@@ -65,6 +65,7 @@ const {
   docs: [
     {
       id: "d1",
+      verification_id: "FRX-VER-2026-AAAAAA",
       status: "Blockchain Verified",
       created_at: "2026-11-20T10:00:00Z",
     },
@@ -206,6 +207,78 @@ describe("AdminBlockchain verification dispatch", () => {
     await waitFor(() =>
       expect(toastError).toHaveBeenCalledWith(
         expect.stringContaining("gateway down"),
+      ),
+    );
+  });
+});
+
+describe("AdminBlockchain document block check", () => {
+  async function checkBlock() {
+    render(<AdminBlockchain />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /FRELUX VERIFY Proofs/ }),
+    );
+    const id = await screen.findByText("FRX-VER-2026-AAAAAA");
+    const row = id.closest("tr") as HTMLElement;
+    await userEvent.click(
+      Array.from(row.querySelectorAll("button")).find((b) =>
+        /Check Block/.test(b.textContent ?? ""),
+      ) as HTMLElement,
+    );
+  }
+
+  it("an unreachable verifier is an error, not 'still pending'", async () => {
+    verifyDoc.mockResolvedValue({
+      success: false,
+      verified: false,
+      service_error: true,
+      result: "not_found",
+      message: "Verification query failed",
+    });
+    await checkBlock();
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith(
+        "Upgrade check failed: Verification query failed",
+      ),
+    );
+    expect(toastInfo).not.toHaveBeenCalled();
+  });
+
+  it("a record the verifier cannot find is reported, not shown as pending", async () => {
+    verifyDoc.mockResolvedValue({
+      success: false,
+      verified: false,
+      record_found: false,
+      result: "not_found",
+    });
+    await checkBlock();
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith(
+        "No verification record FRX-VER-2026-AAAAAA was found.",
+      ),
+    );
+    expect(toastInfo).not.toHaveBeenCalled();
+  });
+
+  it("a confirmed proof names its block", async () => {
+    verifyDoc.mockResolvedValue({
+      success: true,
+      verified: false,
+      record_found: true,
+      fingerprint_matches: null,
+      result: "record_found",
+      document: { verification_id: "FRX-VER-2026-AAAAAA" },
+      proof: {
+        is_blockchain_confirmed: true,
+        bitcoin_block_height: 875001,
+        calendar_urls: [],
+        ots_proof_base64: null,
+      },
+    });
+    await checkBlock();
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith(
+        "Anchored in Bitcoin Block #875001!",
       ),
     );
   });
