@@ -4386,5 +4386,17 @@
   "The maximum budget is below the minimum. Swap them or correct one of the amounts.": "Максимальный бюджет меньше минимального. Поменяйте их местами или исправьте одну из сумм.",
   "Check the budget amounts": "Проверьте суммы бюджета",
   "We could not post your job. Please try again.": "Не удалось опубликовать заказ. Попробуйте ещё раз.",
-  "This account is paused pending a review. If you think this is a mistake, submit an appeal.": "Аккаунт приостановлен до проверки. Если считаете это ошибкой, подайте апелляцию."
+  "This account is paused pending a review. If you think this is a mistake, submit an appeal.": "Аккаунт приостановлен до проверки. Если считаете это ошибкой, подайте апелляцию.",
+  "1 cancelled record is not counted above.": "1 отменённая запись не учтена выше.",
+  "1 credential has expired and is not counted as verified": "Срок действия 1 документа истёк, он не считается проверенным",
+  "No timeline phases generated yet. Calendar-verified scheduling applies once a timeline exists.": "Этапы графика ещё не созданы. Планирование по проверенному календарю применяется, когда график создан.",
+  "Sign in to see your credentials": "Войдите, чтобы увидеть свои документы",
+  "Tax applied ({percent}%), source not recorded": "Налог применён ({percent}%), источник не записан",
+  "The site country is not recorded on this project, so no work calendar could be checked.": "Страна объекта не указана в этом проекте, поэтому рабочий календарь проверить не удалось.",
+  "The site country's work calendar is out of date": "Рабочий календарь страны объекта устарел",
+  "This quotation was made before FRELUX recorded where tax rates come from. Regenerate it to record a verified rule or a stated assumption.": "Это коммерческое предложение создано до того, как FRELUX начал записывать источник налоговых ставок. Создайте его заново, чтобы записать проверенное правило или заявленное допущение.",
+  "Your saved credentials are shown here once you are signed in.": "Сохранённые документы появятся здесь после входа.",
+  "{completed} of {phases} phases complete. The template plan runs to about {days} working days from project start. It is a planning estimate; phase dates are not calendar-scheduled.": "Завершено этапов: {completed} из {phases}. Типовой план занимает около {days} рабочих дней от начала проекта. Это плановая оценка; даты этапов не привязаны к календарю.",
+  "{count} cancelled records are not counted above.": "Отменённые записи ({count}) не учтены выше.",
+  "{count} credentials have expired and are not counted as verified": "Срок действия документов ({count}) истёк, они не считаются проверенными"
 }

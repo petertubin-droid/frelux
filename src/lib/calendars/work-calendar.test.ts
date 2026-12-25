@@ -198,4 +198,29 @@ describe("resolveWorkCalendar", () => {
     expect(r.calendar).toBeNull();
     expect(r.note).toContain("No verified work calendar");
   });
+
+  it("a failed lookup is 'unavailable', not 'no calendar exists'", async () => {
+    const failed = { data: null, error: { message: "network down" } };
+    vi.doMock("@/lib/supabase", () => ({
+      supabase: {
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                is: () => ({ order: () => ({ limit: () => failed }) }),
+                order: () => ({ limit: () => failed }),
+              }),
+            }),
+          }),
+        }),
+      },
+      isSupabaseConfigured: true,
+    }));
+    const { resolveWorkCalendar: resolve } = await import("./work-calendar");
+    const r = await resolve("NG", 2026);
+    expect(r.status).toBe("unavailable");
+    expect(r.calendar).toBeNull();
+    expect(r.note).toContain("could not be checked");
+    expect(r.note).not.toContain("No verified work calendar exists");
+  });
 });

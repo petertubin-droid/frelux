@@ -4386,5 +4386,17 @@
   "The maximum budget is below the minimum. Swap them or correct one of the amounts.": "Anggaran maksimum lebih rendah dari minimum. Tukar atau perbaiki salah satu jumlah.",
   "Check the budget amounts": "Periksa jumlah anggaran",
   "We could not post your job. Please try again.": "Pekerjaan Anda gagal dipasang. Silakan coba lagi.",
-  "This account is paused pending a review. If you think this is a mistake, submit an appeal.": "Akun ini dijeda sambil menunggu peninjauan. Jika menurut Anda ini keliru, ajukan banding."
+  "This account is paused pending a review. If you think this is a mistake, submit an appeal.": "Akun ini dijeda sambil menunggu peninjauan. Jika menurut Anda ini keliru, ajukan banding.",
+  "1 cancelled record is not counted above.": "1 catatan yang dibatalkan tidak dihitung di atas.",
+  "1 credential has expired and is not counted as verified": "1 kredensial telah kedaluwarsa dan tidak dihitung sebagai terverifikasi",
+  "No timeline phases generated yet. Calendar-verified scheduling applies once a timeline exists.": "Belum ada fase jadwal yang dibuat. Penjadwalan terverifikasi kalender berlaku setelah jadwal tersedia.",
+  "Sign in to see your credentials": "Masuk untuk melihat kredensial Anda",
+  "Tax applied ({percent}%), source not recorded": "Pajak diterapkan ({percent}%), sumber tidak dicatat",
+  "The site country is not recorded on this project, so no work calendar could be checked.": "Negara lokasi proyek belum dicatat, jadi tidak ada kalender kerja yang dapat diperiksa.",
+  "The site country's work calendar is out of date": "Kalender kerja negara lokasi proyek sudah usang",
+  "This quotation was made before FRELUX recorded where tax rates come from. Regenerate it to record a verified rule or a stated assumption.": "Penawaran ini dibuat sebelum FRELUX mencatat asal tarif pajak. Buat ulang untuk mencatat aturan terverifikasi atau asumsi yang dinyatakan.",
+  "Your saved credentials are shown here once you are signed in.": "Kredensial yang Anda simpan ditampilkan di sini setelah Anda masuk.",
+  "{completed} of {phases} phases complete. The template plan runs to about {days} working days from project start. It is a planning estimate; phase dates are not calendar-scheduled.": "{completed} dari {phases} fase selesai. Rencana templat berjalan sekitar {days} hari kerja sejak proyek dimulai. Ini perkiraan perencanaan; tanggal fase tidak dijadwalkan pada kalender.",
+  "{count} cancelled records are not counted above.": "{count} catatan yang dibatalkan tidak dihitung di atas.",
+  "{count} credentials have expired and are not counted as verified": "{count} kredensial telah kedaluwarsa dan tidak dihitung sebagai terverifikasi"
 }

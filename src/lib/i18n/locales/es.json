@@ -4386,5 +4386,17 @@
   "The maximum budget is below the minimum. Swap them or correct one of the amounts.": "El presupuesto máximo es menor que el mínimo. Intercámbialos o corrige uno de los importes.",
   "Check the budget amounts": "Revisa los importes del presupuesto",
   "We could not post your job. Please try again.": "No pudimos publicar tu trabajo. Inténtalo de nuevo.",
-  "This account is paused pending a review. If you think this is a mistake, submit an appeal.": "Esta cuenta está en pausa pendiente de revisión. Si crees que es un error, presenta una apelación."
+  "This account is paused pending a review. If you think this is a mistake, submit an appeal.": "Esta cuenta está en pausa pendiente de revisión. Si crees que es un error, presenta una apelación.",
+  "1 cancelled record is not counted above.": "1 registro cancelado no se cuenta arriba.",
+  "1 credential has expired and is not counted as verified": "1 credencial ha caducado y no se cuenta como verificada",
+  "No timeline phases generated yet. Calendar-verified scheduling applies once a timeline exists.": "Aún no se han generado fases del cronograma. La programación verificada por calendario se aplica cuando existe un cronograma.",
+  "Sign in to see your credentials": "Inicia sesión para ver tus credenciales",
+  "Tax applied ({percent}%), source not recorded": "Impuesto aplicado ({percent} %), fuente no registrada",
+  "The site country is not recorded on this project, so no work calendar could be checked.": "El país de la obra no está registrado en este proyecto, así que no se pudo comprobar ningún calendario laboral.",
+  "The site country's work calendar is out of date": "El calendario laboral del país de la obra está desactualizado",
+  "This quotation was made before FRELUX recorded where tax rates come from. Regenerate it to record a verified rule or a stated assumption.": "Esta cotización se hizo antes de que FRELUX registrara de dónde provienen las tasas de impuesto. Vuelve a generarla para registrar una regla verificada o una suposición declarada.",
+  "Your saved credentials are shown here once you are signed in.": "Tus credenciales guardadas aparecen aquí cuando inicias sesión.",
+  "{completed} of {phases} phases complete. The template plan runs to about {days} working days from project start. It is a planning estimate; phase dates are not calendar-scheduled.": "{completed} de {phases} fases completadas. El plan modelo dura unos {days} días laborables desde el inicio del proyecto. Es una estimación de planificación; las fechas de las fases no están programadas en un calendario.",
+  "{count} cancelled records are not counted above.": "{count} registros cancelados no se cuentan arriba.",
+  "{count} credentials have expired and are not counted as verified": "{count} credenciales han caducado y no se cuentan como verificadas"
 }

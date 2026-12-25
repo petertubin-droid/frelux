@@ -375,7 +375,7 @@ describe("Schedule section", () => {
     expect(screen.getByText(/planning estimate/i)).toBeTruthy();
   });
 
-  it("keeps fail-closed wording when no verified calendar exists for the country", async () => {
+  it("keeps fail-closed wording when the country's calendar is stale", async () => {
     mockCalendar.mockResolvedValue({
       status: "stale",
       calendar: null,
@@ -389,9 +389,12 @@ describe("Schedule section", () => {
     });
     await waitFor(() =>
       expect(
-        screen.getByText("No verified work calendar for the site country"),
+        screen.getByText("The site country's work calendar is out of date"),
       ).toBeTruthy(),
     );
     expect(screen.getByText(/not been refreshed recently/i)).toBeTruthy();
+    expect(
+      screen.queryByText("Verified work calendar covers the site country"),
+    ).toBeNull();
   });
 });

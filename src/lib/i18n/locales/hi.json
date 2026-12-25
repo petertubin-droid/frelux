@@ -4386,5 +4386,17 @@
   "The maximum budget is below the minimum. Swap them or correct one of the amounts.": "अधिकतम बजट न्यूनतम से कम है। दोनों को बदलें या एक रकम ठीक करें।",
   "Check the budget amounts": "बजट की रकम जाँचें",
   "We could not post your job. Please try again.": "आपका काम पोस्ट नहीं हो सका। कृपया फिर कोशिश करें।",
-  "This account is paused pending a review. If you think this is a mistake, submit an appeal.": "यह खाता समीक्षा तक रोका गया है। अगर आपको लगता है कि यह गलती है, तो अपील करें।"
+  "This account is paused pending a review. If you think this is a mistake, submit an appeal.": "यह खाता समीक्षा तक रोका गया है। अगर आपको लगता है कि यह गलती है, तो अपील करें।",
+  "1 cancelled record is not counted above.": "1 रद्द रिकॉर्ड ऊपर नहीं गिना गया है।",
+  "1 credential has expired and is not counted as verified": "1 प्रमाणपत्र की अवधि समाप्त हो गई है और इसे सत्यापित नहीं गिना जाता",
+  "No timeline phases generated yet. Calendar-verified scheduling applies once a timeline exists.": "अभी तक कोई समय-सारिणी चरण नहीं बनाए गए। समय-सारिणी बनने पर कैलेंडर-सत्यापित शेड्यूलिंग लागू होती है।",
+  "Sign in to see your credentials": "अपने प्रमाणपत्र देखने के लिए साइन इन करें",
+  "Tax applied ({percent}%), source not recorded": "कर लगाया गया ({percent}%), स्रोत दर्ज नहीं",
+  "The site country is not recorded on this project, so no work calendar could be checked.": "इस प्रोजेक्ट पर साइट का देश दर्ज नहीं है, इसलिए कोई कार्य कैलेंडर जाँचा नहीं जा सका।",
+  "The site country's work calendar is out of date": "साइट के देश का कार्य कैलेंडर पुराना है",
+  "This quotation was made before FRELUX recorded where tax rates come from. Regenerate it to record a verified rule or a stated assumption.": "यह कोटेशन तब बना था जब FRELUX कर दरों का स्रोत दर्ज नहीं करता था। सत्यापित नियम या बताई गई धारणा दर्ज करने के लिए इसे फिर से बनाएँ।",
+  "Your saved credentials are shown here once you are signed in.": "साइन इन करने के बाद आपके सहेजे गए प्रमाणपत्र यहाँ दिखते हैं।",
+  "{completed} of {phases} phases complete. The template plan runs to about {days} working days from project start. It is a planning estimate; phase dates are not calendar-scheduled.": "{phases} में से {completed} चरण पूरे। टेम्पलेट योजना प्रोजेक्ट शुरू होने से लगभग {days} कार्य दिवस तक चलती है। यह योजना अनुमान है; चरणों की तिथियाँ कैलेंडर पर निर्धारित नहीं हैं।",
+  "{count} cancelled records are not counted above.": "{count} रद्द रिकॉर्ड ऊपर नहीं गिने गए हैं।",
+  "{count} credentials have expired and are not counted as verified": "{count} प्रमाणपत्रों की अवधि समाप्त हो गई है और उन्हें सत्यापित नहीं गिना जाता"
 }

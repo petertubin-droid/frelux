@@ -215,7 +215,7 @@ export async function estimateTimelineWithCalendar(
       heuristic,
       scheduled: null,
       note:
-        resolution.status === "stale"
+        resolution.status === "stale" || resolution.status === "unavailable"
           ? resolution.note
           : "No verified work calendar covers this location and year. " +
             "Durations below are planning estimates and do not exclude local non-working days.",

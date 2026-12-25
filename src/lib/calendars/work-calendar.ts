@@ -36,7 +36,12 @@ export interface WorkCalendar {
   version: number;
 }
 
-export type CalendarResolutionStatus = "available" | "missing" | "stale";
+export type CalendarResolutionStatus =
+  | "available"
+  | "missing"
+  | "stale"
+  /** The lookup itself failed: coverage is unknown, not absent. */
+  | "unavailable";
 
 export interface CalendarResolution {
   status: CalendarResolutionStatus;
@@ -84,7 +89,16 @@ export async function resolveWorkCalendar(
   const { data, error } = await query
     .order("version", { ascending: false })
     .limit(1);
-  if (error || !data || data.length === 0) {
+  if (error) {
+    return {
+      status: "unavailable",
+      calendar: null,
+      note:
+        "The work calendar could not be checked right now. " +
+        "Durations are planning estimates only until it can be.",
+    };
+  }
+  if (!data || data.length === 0) {
     return {
       status: "missing",
       calendar: null,
