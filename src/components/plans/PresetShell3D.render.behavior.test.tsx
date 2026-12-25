@@ -67,6 +67,8 @@ const doc = {
       ],
     },
   ],
+  // These cases look at the shell itself; the roof has its own below.
+  roof: { style: "none", pitchDeg: 25 },
 } as unknown as PresetDocument;
 
 let meshes: THREE.Mesh[] = [];
@@ -253,5 +255,40 @@ describe("the 3D view renders like a presentation model", () => {
     render(<PresetShell3D document={{ ...doc, rooms: [] }} />);
     expect(screen.queryByRole("button", { name: "Cutaway" })).toBeNull();
     expect(screen.getByText("Add a room to see it in 3D.")).toBeInTheDocument();
+  });
+});
+
+describe("the 3D view's roof", () => {
+  const roofed = { ...doc, roof: undefined } as PresetDocument;
+  it("opens whole with a gable roof on, and the cutaway lifts it off", () => {
+    fresh();
+    render(<PresetShell3D document={roofed} />);
+    expect(pressed("Gable")).toBe("true");
+    expect(pressed("Cutaway")).toBe("false");
+    expect(byKind("roof").length).toBeGreaterThan(0);
+
+    fresh();
+    press("Cutaway");
+    expect(byKind("roof")).toHaveLength(0);
+    expect(screen.getByText(/Shell from the drawing:/)).toHaveTextContent(
+      "lifted off by the cutaway",
+    );
+
+    // Picking a roof again is asking to see it.
+    fresh();
+    press("Hip");
+    expect(pressed("Cutaway")).toBe("false");
+    expect(byKind("roof").length).toBeGreaterThan(0);
+  });
+
+  it("draws a flat roof as a deck and four parapets, and none at all", () => {
+    fresh();
+    render(<PresetShell3D document={roofed} />);
+    fresh();
+    press("Flat");
+    expect(byKind("roof")).toHaveLength(5);
+    fresh();
+    press("No roof");
+    expect(byKind("roof")).toHaveLength(0);
   });
 });

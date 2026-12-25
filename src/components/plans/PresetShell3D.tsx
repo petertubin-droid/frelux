@@ -38,12 +38,28 @@ import {
   type ShellFinish,
   type ShellView,
 } from "@/lib/plans/shell-style";
+import {
+  ROOF_PITCH_MAX,
+  ROOF_PITCH_MIN,
+  ROOF_STYLES,
+  buildRoof,
+  roofOf,
+  type PresetRoof,
+} from "@/lib/plans/roof-model";
+import PlanElevations2D from "@/components/plans/PlanElevations2D";
 
 interface PresetShell3DProps {
   document: PresetDocument;
   marketCode?: string | null;
   className?: string;
+  /**
+   * Saves a roof change into the drawing, so it is kept with the plan and
+   * undone like any other edit. Without it the choice lives in this panel.
+   */
+  onRoofChange?: (roof: PresetRoof) => void;
 }
+
+const ROOF_COLOR = { render: 0x9a4a33, white: 0xf7f6f3, lines: 0xffffff };
 
 /** Paper-white backdrop and a soft ground the shadows fall on. */
 const BACKDROP = { render: 0xeef1f4, white: 0xf3f4f6, lines: 0xffffff };
@@ -60,6 +76,7 @@ export default function PresetShell3D({
   document,
   marketCode,
   className,
+  onRoofChange,
 }: PresetShell3DProps) {
   const { t } = useLanguage();
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -67,7 +84,24 @@ export default function PresetShell3D({
   const [failure, setFailure] = useState<string | null>(null);
   const [finish, setFinish] = useState<ShellFinish>("render");
   const [view, setView] = useState<ShellView>("aerial");
-  const [cutaway, setCutaway] = useState(true);
+  const [localRoof, setLocalRoof] = useState<PresetRoof>(() =>
+    roofOf(document),
+  );
+  const roof = onRoofChange ? roofOf(document) : localRoof;
+  const setRoof = (next: PresetRoof) => {
+    if (onRoofChange) onRoofChange(next);
+    else setLocalRoof(next);
+  };
+  const [mode, setMode] = useState<"3d" | "2d">("3d");
+  // With a roof on, the model opens whole; the cutaway lifts it off to look in.
+  const [cutaway, setCutaway] = useState(
+    () => roofOf(document).style === "none",
+  );
+  const roofModel = useMemo(
+    () => buildRoof({ rooms: document.rooms, roof }),
+    [document.rooms, roof.style, roof.pitchDeg], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const roofShown = !cutaway && roofModel.style !== "none";
   // Bumped to put the camera back where the chosen view stands.
   const [resetCount, setResetCount] = useState(0);
 
@@ -82,7 +116,7 @@ export default function PresetShell3D({
 
   useEffect(() => {
     const mount = mountRef.current;
-    if (!mount || shell.boxes.length === 0) return;
+    if (!mount || shell.boxes.length === 0 || mode !== "3d") return;
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -116,7 +150,12 @@ export default function PresetShell3D({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(BACKDROP[finish]);
 
-    const { bounds } = shown;
+    const bounds = roofShown
+      ? {
+          ...shown.bounds,
+          heightM: Math.max(shown.bounds.heightM, roofModel.topM),
+        }
+      : shown.bounds;
     const span = Math.max(bounds.widthM, bounds.depthM, 3);
     const pose = cameraFor(view, bounds);
     const camera = new THREE.PerspectiveCamera(
@@ -255,6 +294,55 @@ export default function PresetShell3D({
       }
     }
 
+    // The roof: pitched faces and gable ends as triangles, a flat roof as its
+    // deck and parapets. Lifted off whenever the cutaway is on.
+    if (roofShown) {
+      const roofMaterial = new THREE.MeshStandardMaterial({
+        color: ROOF_COLOR[finish],
+        roughness: 0.75,
+        metalness: 0.05,
+        side: THREE.DoubleSide,
+      });
+      materials.set("roof", roofMaterial);
+      const addTriangles = (positions: number[], material: THREE.Material) => {
+        if (positions.length === 0) return;
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(positions, 3),
+        );
+        geometry.computeVertexNormals();
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.castShadow = finish !== "lines";
+        mesh.receiveShadow = finish !== "lines";
+        mesh.userData.kind = "roof";
+        scene.add(mesh);
+        const edges = new THREE.LineSegments(
+          new THREE.EdgesGeometry(geometry),
+          edgeMaterial,
+        );
+        scene.add(edges);
+      };
+      addTriangles(roofModel.slopes, roofMaterial);
+      addTriangles(
+        roofModel.gables,
+        materialFor({ kind: "wall", x: 0, y: 0, z: 0, w: 0, h: 0, d: 0 }),
+      );
+      for (const box of roofModel.boxes) {
+        const geometry = new THREE.BoxGeometry(box.w, box.h, box.d);
+        const mesh = new THREE.Mesh(geometry, roofMaterial);
+        mesh.position.set(
+          box.x + box.w / 2,
+          box.y + box.h / 2,
+          box.z + box.d / 2,
+        );
+        mesh.castShadow = finish !== "lines";
+        mesh.receiveShadow = finish !== "lines";
+        mesh.userData.kind = "roof";
+        scene.add(mesh);
+      }
+    }
+
     // Follow the panel's size: without this a window resize or a sidebar
     // opening left the picture stretched or cropped.
     const fit = () => {
@@ -302,7 +390,7 @@ export default function PresetShell3D({
         mount.removeChild(renderer.domElement);
       }
     };
-  }, [shell, shown, finish, view, resetCount]);
+  }, [shell, shown, finish, view, resetCount, mode, roofShown, roofModel]);
 
   /** Download what the panel shows, at its full resolution. */
   const saveImage = () => {
@@ -321,82 +409,151 @@ export default function PresetShell3D({
     link.click();
   };
 
-  const toolbar = shell.boxes.length > 0 && failure === null && (
+  const roofControls = shell.boxes.length > 0 && (
     <div className="mb-2 flex flex-wrap items-center gap-2">
       <div
         role="group"
-        aria-label={t("3D finish")}
+        aria-label={t("View mode")}
         className="inline-flex rounded-lg bg-muted p-0.5"
       >
-        {SHELL_FINISHES.map((option) => (
+        {(["3d", "2d"] as const).map((key) => (
           <button
-            key={option.key}
+            key={key}
             type="button"
-            aria-pressed={finish === option.key}
-            onClick={() => setFinish(option.key)}
-            className={segmentClass(finish === option.key)}
+            aria-pressed={mode === key}
+            onClick={() => setMode(key)}
+            className={segmentClass(mode === key)}
           >
-            {t(option.label)}
+            {key === "3d" ? t("3D model") : t("2D elevations")}
           </button>
         ))}
       </div>
       <div
         role="group"
-        aria-label={t("3D view")}
+        aria-label={t("Roof")}
         className="inline-flex rounded-lg bg-muted p-0.5"
       >
-        {SHELL_VIEWS.map((option) => (
+        {ROOF_STYLES.map((option) => (
           <button
             key={option.key}
             type="button"
-            aria-pressed={view === option.key}
+            aria-pressed={roof.style === option.key}
             onClick={() => {
-              setView(option.key);
-              setResetCount((count) => count + 1);
+              setRoof({ ...roof, style: option.key });
+              // Choosing a roof is asking to see it.
+              if (option.key !== "none") setCutaway(false);
             }}
-            className={segmentClass(view === option.key)}
+            className={segmentClass(roof.style === option.key)}
           >
             {t(option.label)}
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        aria-pressed={cutaway}
-        onClick={() => setCutaway((on) => !on)}
-        title={t("Cut the walls at sill height to look into every room")}
-        className={`rounded-lg px-2 py-1 text-xs font-medium ${
-          cutaway
-            ? "bg-primary text-primary-foreground"
-            : "bg-muted text-muted-foreground"
-        }`}
-      >
-        {t("Cutaway")}
-      </button>
-      <button
-        type="button"
-        onClick={() => setResetCount((count) => count + 1)}
-        className="rounded-lg bg-muted px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-      >
-        {t("Reset view")}
-      </button>
-      <button
-        type="button"
-        onClick={saveImage}
-        className="rounded-lg bg-muted px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-      >
-        {t("Save image")}
-      </button>
+      {(roof.style === "gable" || roof.style === "hip") && (
+        <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+          {t("Roof pitch")}
+          <input
+            type="range"
+            min={ROOF_PITCH_MIN}
+            max={ROOF_PITCH_MAX}
+            step={1}
+            value={roof.pitchDeg}
+            onChange={(event) =>
+              setRoof({ ...roof, pitchDeg: Number(event.target.value) })
+            }
+            className="w-24 accent-primary"
+          />
+          <span className="tabular-nums text-foreground">{roof.pitchDeg}°</span>
+        </label>
+      )}
     </div>
   );
+
+  const toolbar = shell.boxes.length > 0 &&
+    failure === null &&
+    mode === "3d" && (
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <div
+          role="group"
+          aria-label={t("3D finish")}
+          className="inline-flex rounded-lg bg-muted p-0.5"
+        >
+          {SHELL_FINISHES.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={finish === option.key}
+              onClick={() => setFinish(option.key)}
+              className={segmentClass(finish === option.key)}
+            >
+              {t(option.label)}
+            </button>
+          ))}
+        </div>
+        <div
+          role="group"
+          aria-label={t("3D view")}
+          className="inline-flex rounded-lg bg-muted p-0.5"
+        >
+          {SHELL_VIEWS.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={view === option.key}
+              onClick={() => {
+                setView(option.key);
+                setResetCount((count) => count + 1);
+              }}
+              className={segmentClass(view === option.key)}
+            >
+              {t(option.label)}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          aria-pressed={cutaway}
+          onClick={() => setCutaway((on) => !on)}
+          title={t(
+            "Lift the roof off and cut the walls at sill height to look into every room",
+          )}
+          className={`rounded-lg px-2 py-1 text-xs font-medium ${
+            cutaway
+              ? "bg-primary text-primary-foreground"
+              : "bg-muted text-muted-foreground"
+          }`}
+        >
+          {t("Cutaway")}
+        </button>
+        <button
+          type="button"
+          onClick={() => setResetCount((count) => count + 1)}
+          className="rounded-lg bg-muted px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          {t("Reset view")}
+        </button>
+        <button
+          type="button"
+          onClick={saveImage}
+          className="rounded-lg bg-muted px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          {t("Save image")}
+        </button>
+      </div>
+    );
 
   const { summary } = shell;
 
   return (
     <div className={className}>
+      {roofControls}
       {toolbar}
+      {mode === "2d" && shell.boxes.length > 0 && (
+        <PlanElevations2D document={document} roof={roofModel} />
+      )}
       <div
         ref={mountRef}
+        hidden={mode !== "3d"}
         role="img"
         aria-label={t(
           "Three-dimensional shell of the drawn plan, built from the rooms and openings on the board",
@@ -433,7 +590,18 @@ export default function PresetShell3D({
             {summary.unplacedOpenings}.
           </>
         )}{" "}
-        {t("Rooms only: no foundation, structure or roof is modelled.")}
+        {roofModel.style === "none"
+          ? t("No roof is shown.")
+          : `${t("Roof:")} ${t(ROOF_STYLES.find((o) => o.key === roofModel.style)?.label ?? "")}${
+              roofModel.style === "flat" ? "" : ` ${roofModel.pitchDeg}°`
+            }, ${t("top")} ${roofModel.topM.toFixed(2)} m${
+              cutaway && mode === "3d"
+                ? ` (${t("lifted off by the cutaway")})`
+                : ""
+            }.`}{" "}
+        {t(
+          "Massing only: no foundation, roof structure or members are modelled, and the roof shown here is not priced.",
+        )}
       </p>
     </div>
   );

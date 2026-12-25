@@ -2903,8 +2903,8 @@ export default function PlanStudio() {
                           3D shell
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          Rooms, walls and openings as a solid, at your market's
-                          wall thicknesses.
+                          Rooms, walls, openings and a roof as a full building,
+                          in 3D or as 2D front and side elevations.
                         </p>
                       </div>
                       <button
@@ -2930,6 +2930,13 @@ export default function PlanStudio() {
                             document={document}
                             marketCode={marketCode}
                             className="mt-3"
+                            onRoofChange={(roof) =>
+                              commit(
+                                (current) => ({ ...current, roof }),
+                                "roof",
+                                "change the roof",
+                              )
+                            }
                           />
                         </LazySuspense>
                       )}

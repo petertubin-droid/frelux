@@ -37,7 +37,7 @@ describe("the 3D shell panel", () => {
     expect(caption).toHaveTextContent("203 mm outer wall");
     expect(caption).toHaveTextContent("(US)");
     expect(caption).toHaveTextContent(
-      "no foundation, structure or roof is modelled",
+      "no foundation, roof structure or members are modelled",
     );
   });
 

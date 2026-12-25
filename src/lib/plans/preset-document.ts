@@ -911,6 +911,11 @@ export interface PresetDocument {
    * doors and windows.
    */
   partitions?: PresetWall[];
+  /**
+   * The roof shown on the 3D model and the 2D elevations. Absent means a
+   * gable at 25 degrees. Massing only: it is not priced from here.
+   */
+  roof?: { style: "gable" | "hip" | "flat" | "none"; pitchDeg: number };
 }
 
 export interface Point {
