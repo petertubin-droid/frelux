@@ -118,4 +118,28 @@ describe("fetchAdConfig stale-while-error", () => {
     // 1 DB placement plus the code-defined gap-fillers.
     expect(second.placements).toHaveLength(expectedPlacementCount);
   });
+
+  // ADS-11: the readout used to say "No active ad provider" when the database
+  // refused the read, sending an admin to check provider rows that were fine.
+  it("marks a failed first read as unavailable, not as 'nothing configured'", async () => {
+    callState.current.providersError = { message: "permission denied" };
+    const first = await fetchAdConfig();
+    expect(first.unavailable).toBe(true);
+    // the short-lived failed snapshot keeps saying so until it expires
+    const cached = await fetchAdConfig();
+    expect(cached.unavailable).toBe(true);
+  });
+
+  it("a good read clears the flag, and a stale good copy is not 'unavailable'", async () => {
+    callState.current.providersError = { message: "permission denied" };
+    await fetchAdConfig();
+    callState.current.providersError = null;
+    const good = await fetchAdConfig(true);
+    expect(good.unavailable).toBeUndefined();
+    expect(good.providers).toHaveLength(1);
+    callState.current.placementsError = { message: "network down" };
+    const stale = await fetchAdConfig(true);
+    expect(stale.unavailable).toBeUndefined();
+    expect(stale.providers).toHaveLength(1);
+  });
 });

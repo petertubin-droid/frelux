@@ -28,12 +28,20 @@ function withCanonicalAdsensePublisher(provider: DbAdProvider): DbAdProvider {
 let providersCache: DbAdProvider[] | null = null;
 let placementsCache: DbAdPlacement[] | null = null;
 let cacheExpiry = 0;
+// True while the cached empty snapshot stands for a failed read, not for
+// "no provider is configured". Callers must be able to tell the two apart.
+let cachedReadFailed = false;
 const CACHE_TTL = 60_000; // 1 minute
 const FAILED_FETCH_RETRY_MS = 5_000; // retry a failed config fetch quickly
 
 interface AdConfigResult {
   providers: DbAdProvider[];
   placements: DbAdPlacement[];
+  /**
+   * Set when the database refused the read and no earlier good copy exists,
+   * so the empty lists mean "could not load", not "nothing configured".
+   */
+  unavailable?: boolean;
 }
 
 /**
@@ -87,7 +95,9 @@ export function getAdProviderPolicy(): AdProviderPolicy {
 export async function fetchAdConfig(force = false): Promise<AdConfigResult> {
   const now = Date.now();
   if (!force && providersCache && placementsCache && now < cacheExpiry) {
-    return { providers: providersCache, placements: placementsCache };
+    return cachedReadFailed
+      ? { providers: providersCache, placements: placementsCache, unavailable: true }
+      : { providers: providersCache, placements: placementsCache };
   }
 
   const supabase = await getSupabase();
@@ -109,14 +119,16 @@ export async function fetchAdConfig(force = false): Promise<AdConfigResult> {
   // Serve the last known-good config if we have one; otherwise cache
   // the empty result for only a short retry interval.
   if (provRes.error || placeRes.error) {
-    if (providersCache && placementsCache) {
+    if (providersCache && placementsCache && !cachedReadFailed) {
       return { providers: providersCache, placements: placementsCache };
     }
     providersCache = [];
     placementsCache = [];
+    cachedReadFailed = true;
     cacheExpiry = now + FAILED_FETCH_RETRY_MS;
-    return { providers: [], placements: [] };
+    return { providers: [], placements: [], unavailable: true };
   }
+  cachedReadFailed = false;
 
   // A failed policy read must not silently widen or narrow the chain: keep the
   // last known policy and fall back to the waterfall on first load.
@@ -523,4 +535,5 @@ export function clearAdConfigCache(): void {
   providersCache = null;
   placementsCache = null;
   cacheExpiry = 0;
+  cachedReadFailed = false;
 }

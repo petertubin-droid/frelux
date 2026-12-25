@@ -704,6 +704,11 @@ export default function AdSlot({
       } else {
         setResolved("none");
       }
+    }).catch(() => {
+      // The ad settings read threw (offline, the database client failed to
+      // load): render nothing instead of a slot stuck loading and an
+      // unhandled rejection.
+      if (!cancelled) setResolved("none");
     });
     return () => {
       cancelled = true;

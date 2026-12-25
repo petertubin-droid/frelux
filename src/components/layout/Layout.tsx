@@ -283,7 +283,14 @@ export default function Layout() {
         const [{ fetchAdConfig }] = await Promise.all([
           import("@/lib/ad-config"),
         ]);
-        const { providers } = await fetchAdConfig();
+        const { providers, unavailable } = await fetchAdConfig();
+        // The database refused the read: say so in the readout rather than
+        // "No active ad provider", which sends an admin to check rows that
+        // are fine.
+        if (unavailable) {
+          if (!cancelled) markAdGate("config-unavailable");
+          return;
+        }
         // ── Additional format tags (additive; dormant until configured) ──
         // NOTE: Monetag's site-wide SDK zone tag (credentials.sdk_url)
         // is the primary Monetag revenue path (popunder / on-click

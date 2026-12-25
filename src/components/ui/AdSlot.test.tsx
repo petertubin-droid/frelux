@@ -111,6 +111,24 @@ describe("AdSlot", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  // ADS-11: a thrown settings read left the slot loading and surfaced as an
+  // unhandled promise rejection.
+  it("renders nothing, without an unhandled rejection, when the settings read throws", async () => {
+    const { fetchAdConfig } = await import("@/lib/ad-config");
+    vi.mocked(fetchAdConfig).mockRejectedValue(new Error("offline"));
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      const { container } = await renderAdSlot();
+      await waitFor(() => expect(container.innerHTML).toBe(""));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+  });
+
   it("auto-fills an unmapped slot from AdSense publisher_id when no unit ID is configured", async () => {
     const provider = {
       id: "prov-adsense",

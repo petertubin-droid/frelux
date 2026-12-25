@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   auth: { isPaid: false, loading: false } as { isPaid: boolean; loading: boolean },
   providers: [] as unknown[],
   configFails: false,
+  configUnavailable: false,
   sdks: true,
 }));
 
@@ -41,6 +42,8 @@ vi.mock("@/lib/ad-config", async (orig) => {
     ...real,
     fetchAdConfig: vi.fn(async () => {
       if (h.configFails) throw new Error("ad_providers_public unavailable");
+      if (h.configUnavailable)
+        return { providers: [], placements: [], unavailable: true };
       return { providers: h.providers, placements: [] };
     }),
   };
@@ -120,6 +123,7 @@ beforeEach(() => {
   h.auth = { isPaid: false, loading: false };
   h.providers = [adsense()];
   h.configFails = false;
+  h.configUnavailable = false;
   h.sdks = true;
   setThirdPartyNetworksForTests(null);
 });
@@ -191,6 +195,15 @@ describe("site-wide AdSense page-level tag", () => {
     await renderAt();
     await waitFor(() => expect(readAdGate()).toBe("config-unavailable"));
     expect(pageLevelScript()).toBeNull();
+  });
+
+  it("a database error on the settings read says 'could not be loaded', not 'no provider'", async () => {
+    acceptAll();
+    h.configUnavailable = true;
+    await renderAt();
+    await waitFor(() => expect(readAdGate()).toBe("config-unavailable"));
+    expect(pageLevelScript()).toBeNull();
+    expect(monetagSdk()).toBeNull();
   });
 });
 
