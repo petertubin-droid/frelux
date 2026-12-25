@@ -76,7 +76,11 @@ export const THIRD_PARTY_SITEWIDE_TAG_SELECTORS: Record<
   "monetag" | "adsterra",
   readonly string[]
 > = {
-  monetag: ["script[data-monetag-auto]", 'script[data-monetag-sdk="true"]'],
+  monetag: [
+    "script[data-monetag-auto]",
+    'script[data-monetag-sdk="true"]',
+    "script[data-frelux-monetag-push]",
+  ],
   adsterra: [
     "script[data-adsterra-format]",
     'script[data-adsterra-native-sitewide="true"]',

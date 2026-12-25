@@ -5,7 +5,11 @@ import {
   getPlacement,
   shouldDisplayPlacement,
 } from "@/lib/ad-config";
-import { MONETAG_TAG_URL, MONETAG_TAG_DOMAIN } from "@/lib/ad-network-formats";
+import {
+  MONETAG_TAG_URL,
+  MONETAG_TAG_DOMAIN,
+  displayAdsEnabled,
+} from "@/lib/ad-network-formats";
 import { getMonetagPushZone } from "@/lib/monetag-rewarded";
 import { shouldLoadAdSdks } from "@/lib/network";
 import { adsAllowedForViewer } from "@/lib/ad-entitlement";
@@ -27,6 +31,13 @@ import type { DbAdProvider } from "@/types/database";
  * Save-Data/slow mode. Once per browser session.
  */
 const SESSION_KEY = "frelux_monetag_push_shown";
+const PUSH_SELECTOR = "script[data-frelux-monetag-push]";
+
+/** Take the push tag back out (consent withdrawn, paid, switched off). */
+function removePushTag() {
+  for (const el of Array.from(document.querySelectorAll(PUSH_SELECTOR)))
+    el.remove();
+}
 
 export function MonetagInPagePush() {
   const { isPaid, loading: authLoading } = useAuth();
@@ -44,19 +55,28 @@ export function MonetagInPagePush() {
       if (!adsAllowedForViewer({ isPaid, loading: authLoading })) {
         setEnabled(false);
         setProvider(null);
+        removePushTag();
         return;
       }
       if (!shouldLoadAdSdks() || !canServeProviderAds("monetag")) {
         setEnabled(false);
+        // A "Reject" after an earlier "Accept" takes the push tag away too.
+        removePushTag();
         return;
       }
       fetchAdConfig()
         .then(({ providers, placements }) => {
           if (cancelled) return;
           const placement = getPlacement("calculator_push", placements);
-          const monetag = providers.find((p) => p.slug === "monetag") ?? null;
+          const monetag =
+            providers.find((p) => p.slug === "monetag" && p.is_active !== false) ??
+            null;
+          // Same switch the site-wide Monetag tags honour in Layout.
           const allowed = Boolean(
-            placement && shouldDisplayPlacement(placement) && monetag,
+            placement &&
+              shouldDisplayPlacement(placement) &&
+              monetag &&
+              displayAdsEnabled(monetag),
           );
           setProvider(monetag);
           setEnabled(allowed);
@@ -83,7 +103,10 @@ export function MonetagInPagePush() {
     } catch {
       // Private mode with storage blocked: still show once per page view.
     }
-    if (document.querySelector("script[data-frelux-monetag-push]")) return;
+    if (document.querySelector(PUSH_SELECTOR)) return;
+    // Layout's site-wide auto zones may already carry the push zone.
+    if (document.querySelector('script[data-monetag-auto="inpage_push"]'))
+      return;
 
     const s = document.createElement("script");
     s.async = true;

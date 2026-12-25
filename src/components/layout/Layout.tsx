@@ -480,6 +480,13 @@ export default function Layout() {
         if (cancelled) return;
         if (document.querySelector(`script[data-monetag-auto="${m.format}"]`))
           continue;
+        // MonetagInPagePush may already have put the push tag in; one push
+        // tag per page, whichever path got there first.
+        if (
+          m.format === "inpage_push" &&
+          document.querySelector("script[data-frelux-monetag-push]")
+        )
+          continue;
         const s = document.createElement("script");
         s.src = m.src;
         s.async = true;

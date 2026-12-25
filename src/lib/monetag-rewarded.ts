@@ -89,25 +89,36 @@ export function getMonetagDisplayZone(
 }
 
 /**
- * Monetag in-page push zone. Monetag serves push from the same tag as the
- * display zone and lets a zone carry both formats; a dedicated push zone can
- * be set with `push_zone_id` when the dashboard separates them.
+ * Monetag in-page push zone.
+ *
+ * Admin -> Ads saves the dedicated push zone as `inpage_push_zone_id` (the
+ * same key Layout's site-wide auto zones read); `push_zone_id` / `push_zone`
+ * are older spellings still honoured. A dedicated value must be a 4 to 10
+ * digit zone ID (the rule the site-wide tags use); a malformed one resolves
+ * to null rather than serving push on another zone. Only when no dedicated
+ * zone is set does push ride the display zone (Monetag lets a zone carry
+ * both formats), and that too must be numeric.
  */
 export function getMonetagPushZone(
   provider?: DbAdProvider | null,
 ): string | null {
   const creds = (provider?.credentials ?? {}) as Record<string, unknown>;
   const settings = (provider?.settings ?? {}) as Record<string, unknown>;
-  const raw =
-    creds.push_zone_id ??
-    settings.push_zone_id ??
-    settings.push_zone ??
-    getMonetagDisplayZone(provider);
-  const zone =
+  const text = (raw: unknown) =>
     typeof raw === "string" || typeof raw === "number"
       ? String(raw).trim()
       : "";
-  return zone || null;
+  const dedicated = [
+    creds.inpage_push_zone_id,
+    creds.push_zone_id,
+    settings.push_zone_id,
+    settings.push_zone,
+  ]
+    .map(text)
+    .find((v) => v.length > 0);
+  if (dedicated) return /^\d{4,10}$/.test(dedicated) ? dedicated : null;
+  const display = getMonetagDisplayZone(provider) ?? "";
+  return /^\d{3,12}$/.test(display) ? display : null;
 }
 
 /**
