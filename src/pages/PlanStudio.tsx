@@ -3281,6 +3281,7 @@ export default function PlanStudio() {
                     commit={(next, label) => commit(next, undefined, label)}
                   />
                 </InspectorGroup>
+
                 <HeldWhileDragging held={dragUnderWay} version={readoutTick}>
                   <InspectorGroup
                     id="plot"
@@ -3304,46 +3305,48 @@ export default function PlanStudio() {
                     />
                   </InspectorGroup>
                 </HeldWhileDragging>
-                <InspectorGroup
-                  id="rooms"
-                  title="Rooms & openings"
-                  open={inspectorOpen.rooms}
-                  onToggle={() => toggleGroup("rooms")}
-                >
-                  <RoomListSection
-                    addRoomAndSelect={addRoomAndSelect}
-                    boardView={boardView}
-                    floor={floor}
-                    floors={floors}
-                    roomsOnBoard={roomsOnBoard}
-                    selectedId={selectedId}
-                    setSelectedId={setSelectedId}
-                    setSelectedOpeningId={setSelectedOpeningId}
-                  />
+                <HeldWhileDragging held={dragUnderWay} version={readoutTick}>
+                  <InspectorGroup
+                    id="rooms"
+                    title="Rooms & openings"
+                    open={inspectorOpen.rooms}
+                    onToggle={() => toggleGroup("rooms")}
+                  >
+                    <RoomListSection
+                      addRoomAndSelect={addRoomAndSelect}
+                      boardView={boardView}
+                      floor={floor}
+                      floors={floors}
+                      roomsOnBoard={roomsOnBoard}
+                      selectedId={selectedId}
+                      setSelectedId={setSelectedId}
+                      setSelectedOpeningId={setSelectedOpeningId}
+                    />
 
-                  <SelectedRoomSection
-                    addRoomAndSelect={addRoomAndSelect}
-                    boardView={boardView}
-                    commit={commit}
-                    deleteSelected={deleteSelected}
-                    document={document}
-                    duplicateSelected={duplicateSelected}
-                    floors={floors}
-                    marketCode={marketCode}
-                    openingCategory={openingCategory}
-                    openingPalette={openingPalette}
-                    openingWall={openingWall}
-                    patchSelected={patchSelected}
-                    roomsOnBoard={roomsOnBoard}
-                    selected={selected}
-                    selectedOpeningId={selectedOpeningId}
-                    selectedOpenings={selectedOpenings}
-                    setOpeningCategory={setOpeningCategory}
-                    setOpeningWall={setOpeningWall}
-                    setSelectedOpeningId={setSelectedOpeningId}
-                    setStatus={setStatus}
-                  />
-                </InspectorGroup>
+                    <SelectedRoomSection
+                      addRoomAndSelect={addRoomAndSelect}
+                      boardView={boardView}
+                      commit={commit}
+                      deleteSelected={deleteSelected}
+                      document={document}
+                      duplicateSelected={duplicateSelected}
+                      floors={floors}
+                      marketCode={marketCode}
+                      openingCategory={openingCategory}
+                      openingPalette={openingPalette}
+                      openingWall={openingWall}
+                      patchSelected={patchSelected}
+                      roomsOnBoard={roomsOnBoard}
+                      selected={selected}
+                      selectedOpeningId={selectedOpeningId}
+                      selectedOpenings={selectedOpenings}
+                      setOpeningCategory={setOpeningCategory}
+                      setOpeningWall={setOpeningWall}
+                      setSelectedOpeningId={setSelectedOpeningId}
+                      setStatus={setStatus}
+                    />
+                  </InspectorGroup>
+                </HeldWhileDragging>
                 <HeldWhileDragging held={dragUnderWay} version={readoutTick}>
                   <InspectorGroup
                     id="checks"
