@@ -251,6 +251,27 @@ function joinery(
   const { category, style } = opening;
   // An archway is the wall's own opening: plastered reveals, nothing in it.
   if (style === "archway") return;
+  if (
+    category === "window" &&
+    (style === "frameless" || style === "frameless_tall")
+  ) {
+    // Frameless glass: toughened panels standing in a channel hidden in the
+    // floor (or sill) and head, butted with a 6 mm silicone joint. No frame,
+    // no mullion and no projecting sill: that is the look.
+    const panes = Math.max(1, opening.panes);
+    const joint = 0.006;
+    const channel = 0.02;
+    const glassH = height - 2 * channel;
+    if (glassH <= 0.02) return;
+    box("frame", from, to, sill, channel, Math.min(thickness, 0.06));
+    box("frame", from, to, top - channel, channel, Math.min(thickness, 0.06));
+    const panel = (width - joint * (panes - 1)) / panes;
+    for (let i = 0; i < panes; i += 1) {
+      const a = from + i * (panel + joint);
+      box("glass", a, a + panel, sill + channel, glassH, 0.015);
+    }
+    return;
+  }
   const frameDepth = Math.min(thickness, 0.1);
   const inFrom = from + FRAME_M;
   const inTo = to - FRAME_M;

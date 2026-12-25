@@ -130,6 +130,8 @@ describe("door and window styles", () => {
       "sliding",
       "fixed",
       "louvre",
+      "frameless",
+      "frameless_tall",
     ]);
     fireEvent.change(screen.getByLabelText(`Panes of ${id}`), {
       target: { value: "3" },

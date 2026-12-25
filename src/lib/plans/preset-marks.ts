@@ -4,7 +4,11 @@
  * from the canvas component so it can be tested and reused without rendering.
  */
 import type { PresetOpening, PresetRoom } from "@/lib/plans/preset-document";
-import { openingStyleOf, panesOf } from "@/lib/plans/opening-styles";
+import {
+  isFramelessStyle,
+  openingStyleOf,
+  panesOf,
+} from "@/lib/plans/opening-styles";
 import { roomRotationDeg } from "@/lib/plans/preset-document";
 import { isOpenSpace } from "@/lib/plans/plan-walls";
 import {
@@ -226,6 +230,29 @@ export function openingMarks(
   };
   const style = openingStyleOf(opening);
   const marks: OpeningMark[] = [];
+
+  if (opening.category === "window" && isFramelessStyle(style)) {
+    // Frameless glass: no frame either side of the wall, only the glass on
+    // the wall line and short ticks where its panels butt, so it reads as one
+    // clear sheet. Tall glass is drawn as a doubled glass line, the way a
+    // floor-to-ceiling sheet is told apart from a window on a sill.
+    const panes = panesOf(opening);
+    if (style === "frameless_tall") {
+      marks.push(seg("glass", 0, -0.012, width, -0.012));
+      marks.push(seg("glass", 0, 0.012, width, 0.012));
+    } else {
+      marks.push(seg("glass", 0, 0, width, 0));
+    }
+    marks.push(
+      seg("jamb", 0, -0.02, 0, 0.02),
+      seg("jamb", width, -0.02, width, 0.02),
+    );
+    for (let i = 1; i < panes; i += 1) {
+      const t = (width * i) / panes;
+      marks.push(seg("pane", t, -0.02, t, 0.02));
+    }
+    return marks;
+  }
 
   if (opening.category === "window") {
     const f = 0.03;

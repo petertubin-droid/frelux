@@ -63,6 +63,7 @@ import {
   openingStyleOf,
   type OpeningStyle,
   widthForStyleChange,
+  sizeForStyleChange,
   styleOptionsFor,
   styleHasPaneChoice,
   panesOf,
@@ -656,6 +657,19 @@ export function SelectedRoomSection({
                                 opening.category
                               ].widthMm,
                             );
+                            const categoryDefaults =
+                              openingDefaultsForMarket(marketCode)[
+                                opening.category
+                              ];
+                            const size = sizeForStyleChange(
+                              opening,
+                              style,
+                              Math.round(selected.ceilingM * 1000),
+                              {
+                                heightMm: categoryDefaults.heightMm,
+                                sillMm: opening.category === "window" ? 900 : 0,
+                              },
+                            );
                             commit(
                               (current) =>
                                 updateOpening(
@@ -666,6 +680,8 @@ export function SelectedRoomSection({
                                     style,
                                     widthMm,
                                     panes: undefined,
+                                    heightMm: size.heightMm,
+                                    sillMm: size.sillMm,
                                   },
                                 ),
                               undefined,

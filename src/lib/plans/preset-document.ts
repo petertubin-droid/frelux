@@ -1007,6 +1007,7 @@ export interface PresetIssue {
     | "pocket-no-wall"
     | "entrance-archway"
     | "window-panes"
+    | "frameless-tall-short"
     | "furniture-outside"
     | "furniture-overlap"
     | "furniture-blocks-door"

@@ -21,7 +21,8 @@ import {
 export type DoorStyle =
   "single" | "double" | "sliding" | "pocket" | "bifold" | "archway";
 
-export type WindowStyle = "casement" | "sliding" | "fixed" | "louvre";
+export type WindowStyle =
+  "casement" | "sliding" | "fixed" | "louvre" | "frameless" | "frameless_tall";
 
 export type OpeningStyle = DoorStyle | WindowStyle;
 
@@ -39,6 +40,8 @@ export const WINDOW_STYLES: readonly WindowStyle[] = [
   "sliding",
   "fixed",
   "louvre",
+  "frameless",
+  "frameless_tall",
 ];
 
 export const DOOR_STYLE_LABELS: Record<DoorStyle, string> = {
@@ -55,6 +58,8 @@ export const WINDOW_STYLE_LABELS: Record<WindowStyle, string> = {
   sliding: "Sliding",
   fixed: "Fixed",
   louvre: "Louvre",
+  frameless: "Frameless glass",
+  frameless_tall: "Tall frameless glass (floor to ceiling)",
 };
 
 /** Short nouns for schedules: "Double door", "Louvre window". */
@@ -72,6 +77,8 @@ const WINDOW_NOUNS: Record<WindowStyle, string> = {
   sliding: "Sliding window",
   fixed: "Fixed window",
   louvre: "Louvre window",
+  frameless: "Frameless glass window",
+  frameless_tall: "Tall frameless glass",
 };
 
 /**
@@ -90,7 +97,60 @@ export const STYLE_MIN_WIDTH_MM: Record<string, number> = {
   "window:sliding": 900,
   "window:fixed": 300,
   "window:louvre": 300,
+  "window:frameless": 300,
+  "window:frameless_tall": 300,
 };
+
+/**
+ * Frameless glass: toughened panels held in a hidden floor and head channel
+ * with no frame or mullion round them, the glass that wraps the corners and
+ * stair walls of duplexes. A single panel is commonly cut up to about 2400 mm
+ * wide, wider than a framed pane.
+ */
+export const FRAMELESS_PANEL_MAX_MM = 2400;
+
+/**
+ * Tall frameless glass runs from the floor (or a low upstand) to the ceiling.
+ * One whose sill or head stops short of that is a normal frameless window.
+ */
+export const FRAMELESS_TALL_MAX_SILL_MM = 300;
+export const FRAMELESS_TALL_MIN_HEIGHT_MM = 1800;
+
+export function isFramelessStyle(style: unknown): boolean {
+  return style === "frameless" || style === "frameless_tall";
+}
+
+/**
+ * The height and sill a window takes when its style changes. Tall frameless
+ * glass fills the wall from the floor to the ceiling; a window switched back
+ * from it returns to the market's normal window size and sill, so it does not
+ * stay a 2.7 m sheet called a casement.
+ */
+export function sizeForStyleChange(
+  current: {
+    heightMm: number;
+    sillMm?: number;
+    style?: OpeningStyle;
+    category: OpeningCategory;
+  },
+  style: OpeningStyle,
+  ceilingMm: number,
+  categoryDefaults: { heightMm: number; sillMm: number },
+): { heightMm: number; sillMm: number } {
+  const sill = current.sillMm ?? categoryDefaults.sillMm;
+  if (current.category !== "window")
+    return { heightMm: current.heightMm, sillMm: sill };
+  if (style === "frameless_tall") {
+    return { heightMm: Math.max(300, Math.round(ceilingMm)), sillMm: 0 };
+  }
+  if (current.style === "frameless_tall") {
+    return {
+      heightMm: categoryDefaults.heightMm,
+      sillMm: categoryDefaults.sillMm,
+    };
+  }
+  return { heightMm: current.heightMm, sillMm: sill };
+}
 
 /** A casement or fixed pane outside this range is a drawing slip. */
 export const PANE_MIN_MM = 250;
@@ -191,6 +251,19 @@ export function panesOf(opening: StyledOpeningLike): number {
     }
     case "fixed":
       return requested ?? 1;
+    case "frameless":
+    case "frameless_tall":
+      // As few panels as glass is cut in: one up to 2400 mm, then split.
+      return (
+        requested ??
+        Math.max(
+          1,
+          Math.min(
+            MAX_PANES,
+            Math.ceil(opening.widthMm / FRAMELESS_PANEL_MAX_MM),
+          ),
+        )
+      );
     case "casement":
     case "louvre":
     default:
@@ -208,6 +281,7 @@ export function styleHasPaneChoice(opening: StyledOpeningLike): boolean {
     style === "casement" ||
     style === "fixed" ||
     style === "louvre" ||
+    isFramelessStyle(style) ||
     style === "sliding" ||
     style === "bifold"
   );
@@ -280,7 +354,8 @@ export interface StyleIssue {
     | "opening-style-too-narrow"
     | "pocket-no-wall"
     | "entrance-archway"
-    | "window-panes";
+    | "window-panes"
+    | "frameless-tall-short";
   message: string;
 }
 
@@ -296,6 +371,8 @@ export function openingStyleIssues(
     wall: OpeningWall;
     offsetMm: number;
     hinge?: "start" | "end";
+    heightMm?: number;
+    sillMm?: number;
   },
   wallMm: number,
   neighbours: WallNeighbour[],
@@ -349,10 +426,25 @@ export function openingStyleIssues(
   if (!isDoor && styleHasPaneChoice(opening)) {
     const panes = panesOf(opening);
     const pane = opening.widthMm / panes;
-    if (style !== "louvre" && (pane < PANE_MIN_MM || pane > PANE_MAX_MM)) {
+    const paneMax = isFramelessStyle(style)
+      ? FRAMELESS_PANEL_MAX_MM
+      : PANE_MAX_MM;
+    if (style !== "louvre" && (pane < PANE_MIN_MM || pane > paneMax)) {
       issues.push({
         code: "window-panes",
-        message: `${panes} pane${panes === 1 ? "" : "s"} across ${Math.round(opening.widthMm)} mm makes each ${Math.round(pane)} mm wide; glass is normally cut between ${PANE_MIN_MM} and ${PANE_MAX_MM} mm. Change the pane count.`,
+        message: `${panes} pane${panes === 1 ? "" : "s"} across ${Math.round(opening.widthMm)} mm makes each ${Math.round(pane)} mm wide; glass is normally cut between ${PANE_MIN_MM} and ${paneMax} mm. Change the pane count.`,
+      });
+    }
+  }
+  if (style === "frameless_tall" && opening.heightMm !== undefined) {
+    const sill = opening.sillMm ?? 0;
+    if (
+      sill > FRAMELESS_TALL_MAX_SILL_MM ||
+      opening.heightMm < FRAMELESS_TALL_MIN_HEIGHT_MM
+    ) {
+      issues.push({
+        code: "frameless-tall-short",
+        message: `tall frameless glass runs from the floor to the ceiling; this one is ${Math.round(opening.heightMm)} mm tall on a ${Math.round(sill)} mm sill. Bring it down to the floor and up to the ceiling, or choose Frameless glass.`,
       });
     }
   }
