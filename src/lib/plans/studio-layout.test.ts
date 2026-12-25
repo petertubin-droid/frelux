@@ -5,7 +5,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  COMPACT_RAIL_PX,
   INSPECTOR_GROUPS,
+  PAGE_THREE_MIN_PX,
+  pageColumns,
+  pageGridColumns,
+  pageRailShowsLabels,
   defaultInspectorState,
   effectiveInspectorState,
   openForSelection,
@@ -131,5 +136,40 @@ describe("ruler ticks", () => {
     expect(rulerTicks(-5)).toEqual([]);
     expect(rulerTicks(Number.NaN)).toEqual([]);
     expect(rulerTicks(100, 0)).toEqual([]);
+  });
+});
+
+describe("page window layout (measured by the window, not the screen)", () => {
+  it("keeps the full palette and inspector only in a wide window", () => {
+    expect(pageColumns(1300)).toBe("three");
+    expect(pageColumns(PAGE_THREE_MIN_PX)).toBe("three");
+    expect(pageGridColumns("three")).toBe("200px minmax(0, 1fr) 340px");
+  });
+
+  it("drops to captioned icons beside the site navigation before squeezing the board", () => {
+    // A 1440 px screen less the ~300 px side navigation.
+    expect(pageColumns(1060)).toBe("three-compact");
+    expect(pageGridColumns("three-compact")).toBe(
+      `${COMPACT_RAIL_PX}px minmax(0, 1fr) 300px`,
+    );
+    expect(pageRailShowsLabels("three-compact", false)).toBe(false);
+  });
+
+  it("puts the inspector under the board in a medium window", () => {
+    expect(pageColumns(800)).toBe("two");
+    expect(pageGridColumns("two")).toBe(`${COMPACT_RAIL_PX}px minmax(0, 1fr)`);
+  });
+
+  it("stacks narrow and unmeasured windows in one column that cannot grow", () => {
+    expect(pageColumns(500)).toBe("stacked");
+    expect(pageColumns(0)).toBe("stacked");
+    expect(pageColumns(Number.NaN)).toBe("stacked");
+    expect(pageGridColumns("stacked")).toBe("minmax(0, 1fr)");
+  });
+
+  it("captions the stacked palette with names off a phone, icons on one", () => {
+    expect(pageRailShowsLabels("stacked", false)).toBe(true);
+    expect(pageRailShowsLabels("stacked", true)).toBe(false);
+    expect(pageRailShowsLabels("three", true)).toBe(true);
   });
 });
