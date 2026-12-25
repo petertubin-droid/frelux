@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import {
+  LOUPE_COPY_MS,
   LOUPE_PX,
   LOUPE_ZOOM,
   PresetCanvas,
@@ -124,7 +125,7 @@ describe("the position loupe", () => {
     // Centred on the fingertip.
     expect(view[0] + view[2] / 2).toBeCloseTo(at.x, 6);
     expect(view[1] + view[3] / 2).toBeCloseTo(at.y, 6);
-    // It shows the board itself, not a copy drawn by hand.
+    // The chosen room in it is the board's own drawing, not one drawn again.
     const use = loupe().querySelector("use")!;
     const target = use.getAttribute("href")!.slice(1);
     expect(board().querySelector(`[id="${target}"]`)).not.toBeNull();
@@ -156,6 +157,75 @@ describe("the position loupe", () => {
     fireEvent.pointerDown(room("b"), press("mouse", 450, 300));
     fireEvent.pointerMove(board(), press("mouse", 470, 300));
     expect(loupe().hidden).toBe(true);
+  });
+
+  // 2026-12-25: the loupe showed the board through one <use> of the whole
+  // drawing, which the browser rebuilds on every change to what it points at,
+  // so every pointer step of a drag built a second full copy of the plan.
+  it("never mirrors the whole board through <use>", () => {
+    render(<Harness />);
+    sizeBoard();
+    fireEvent.pointerDown(room("b"), press("touch", 450, 300));
+    fireEvent.pointerMove(board(), press("touch", 460, 310));
+    const uses = [...loupe().querySelectorAll("use")];
+    expect(uses.length).toBeGreaterThan(0);
+    for (const use of uses) {
+      const target = document.getElementById(
+        use.getAttribute("href")!.slice(1),
+      );
+      if (!target) continue;
+      // What a <use> shows is a part of the chosen room, never a part
+      // holding another room.
+      expect(target.querySelector('[data-room-id="a"]')).toBeNull();
+      expect(
+        target.closest(
+          "[data-room-id], [data-room-openings], [data-room-handles]",
+        ),
+      ).not.toBeNull();
+    }
+  });
+
+  it("holds a copy of the rest of the plan, with the chosen room shown live over it", () => {
+    render(<Harness />);
+    sizeBoard();
+    fireEvent.pointerDown(room("b"), press("touch", 450, 300));
+    fireEvent.pointerMove(board(), press("touch", 460, 310));
+    const copy = loupe().querySelector("[data-loupe-copy]")!;
+    expect(copy.querySelector('[data-room-id="a"]')).not.toBeNull();
+    // The chosen room is not in the copy (it is shown live), and the copy
+    // repeats no id from the board.
+    expect(copy.querySelector('[data-room-id="b"]')).toBeNull();
+    expect(copy.querySelector("[id]")).toBeNull();
+    const live = loupe().querySelector("use")!.getAttribute("href")!.slice(1);
+    expect(document.getElementById(live)?.getAttribute("data-room-id")).toBe(
+      "b",
+    );
+  });
+
+  it("refreshes its copy a few times a second, not on every step", () => {
+    vi.useFakeTimers();
+    try {
+      render(<Harness />);
+      sizeBoard();
+      fireEvent.pointerDown(room("b"), press("touch", 450, 300));
+      fireEvent.pointerMove(board(), press("touch", 455, 300));
+      const copy = loupe().querySelector("[data-loupe-copy]")!;
+      const first = copy.firstElementChild;
+      expect(first).not.toBeNull();
+      for (let i = 1; i <= 10; i++) {
+        fireEvent.pointerMove(board(), press("touch", 455 + i * 3, 300));
+      }
+      expect(copy.firstElementChild).toBe(first);
+      vi.advanceTimersByTime(LOUPE_COPY_MS + 1);
+      expect(copy.firstElementChild).not.toBe(first);
+      expect(copy.childElementCount).toBe(1);
+      fireEvent.pointerUp(board(), press("touch", 485, 300));
+      // Let go, the copy is dropped.
+      vi.advanceTimersByTime(LOUPE_COPY_MS + 1);
+      expect(copy.childElementCount).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("follows a resize grip too", () => {

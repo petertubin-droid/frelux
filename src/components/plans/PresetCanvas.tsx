@@ -482,9 +482,63 @@ export function PresetCanvas({
   const [loupeOn, setLoupeOn] = useState(false);
   const loupeFrameRef = useRef<HTMLDivElement>(null);
   const loupeSvgRef = useRef<SVGSVGElement>(null);
+  /*
+   * The loupe used to show the board through one <use> of the whole drawing.
+   * A <use> is rebuilt from scratch whenever anything inside what it points
+   * at changes, so every pointer step of every drag built a second copy of
+   * the entire plan, its styles and its layout: on a phone that was more work
+   * than drawing the step itself (2026-12-25). The loupe now holds a plain
+   * copy of the board, taken when it opens and refreshed at most every
+   * LOUPE_COPY_MS, without the chosen room; the chosen room, which is what a
+   * drag almost always moves, is shown through <use> of its own small layers,
+   * so it follows the finger exactly.
+   */
+  const loupeCopyRef = useRef<SVGGElement>(null);
+  const loupeCopyAt = useRef(0);
+  const loupeCopyTimer = useRef<number | null>(null);
+  const loupeLive = (
+    selected: boolean,
+    pass: "body" | "openings" | "handles",
+  ) =>
+    selected
+      ? { id: `${boardContentId}-live-${pass}`, "data-loupe-live": "" }
+      : {};
+  const refreshLoupeCopy = () => {
+    const target = loupeCopyRef.current;
+    const source = window.document.getElementById(boardContentId);
+    if (!target || !source) return;
+    const copy = source.cloneNode(true) as Element;
+    copy.removeAttribute("id");
+    copy.querySelectorAll("[data-loupe-live]").forEach((node) => node.remove());
+    copy.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+    target.replaceChildren(copy);
+    loupeCopyAt.current = performance.now();
+  };
+  const scheduleLoupeCopy = () => {
+    if (loupeCopyTimer.current !== null) return;
+    const wait = Math.max(
+      0,
+      LOUPE_COPY_MS - (performance.now() - loupeCopyAt.current),
+    );
+    loupeCopyTimer.current = window.setTimeout(() => {
+      loupeCopyTimer.current = null;
+      refreshLoupeCopy();
+    }, wait);
+  };
+  const dropLoupeCopy = () => {
+    if (loupeCopyTimer.current !== null) {
+      window.clearTimeout(loupeCopyTimer.current);
+      loupeCopyTimer.current = null;
+    }
+    loupeCopyRef.current?.replaceChildren();
+  };
   useEffect(() => {
-    if (!drag) setLoupeOn(false);
+    if (!drag) {
+      setLoupeOn(false);
+      dropLoupeCopy();
+    }
   }, [drag]);
+  useEffect(() => dropLoupeCopy, []);
   /**
    * What the magnet is holding onto right now, drawn as guide lines. Held in a
    * ref as well so a move that changes nothing does not re-render the board:
@@ -1165,7 +1219,12 @@ export function PresetCanvas({
       frameEl.style.left = right ? "" : "8px";
       frameEl.style.right = right ? "8px" : "";
     }
-    if (!loupeOn) setLoupeOn(true);
+    if (!loupeOn) {
+      refreshLoupeCopy();
+      setLoupeOn(true);
+    } else {
+      scheduleLoupeCopy();
+    }
   };
 
   const onPointerMove = (event: React.PointerEvent) => {
@@ -1888,7 +1947,9 @@ export function PresetCanvas({
     const wall = walls.find(
       (entry) =>
         entry.id === selectedWallId &&
-        (entry.openings ?? []).some((each) => each.id === selectedWallOpeningId),
+        (entry.openings ?? []).some(
+          (each) => each.id === selectedWallOpeningId,
+        ),
     );
     const opening = wall?.openings?.find(
       (entry) => entry.id === selectedWallOpeningId,
@@ -2018,6 +2079,7 @@ export function PresetCanvas({
         <g
           key={`${room.id}:openings`}
           data-room-openings={room.id}
+          {...loupeLive(selected, "openings")}
           transform={frame}
         >
           {/* Openings sit on the wall they are placed on: a window as a pair
@@ -2213,6 +2275,7 @@ export function PresetCanvas({
         <g
           key={`${room.id}:handles`}
           data-room-handles={room.id}
+          {...loupeLive(selected, "handles")}
           transform={frame}
         >
           {selected &&
@@ -2327,6 +2390,7 @@ export function PresetCanvas({
       <g
         key={room.id}
         data-room-id={room.id}
+        {...loupeLive(selected, "body")}
         data-faulty={faulty || undefined}
         data-rotation={angle || undefined}
         // Everything about the room is drawn in its own frame: the walls,
@@ -3455,7 +3519,12 @@ export function PresetCanvas({
             height={LOUPE_PX}
             className="block text-slate-500"
           >
-            <use href={`#${boardContentId}`} />
+            {/* A copy of the board, taken when the loupe opens and again a few
+                times a second; the chosen room is shown live over it. */}
+            <g ref={loupeCopyRef} data-loupe-copy />
+            <use href={`#${boardContentId}-live-body`} />
+            <use href={`#${boardContentId}-live-openings`} />
+            <use href={`#${boardContentId}-live-handles`} />
           </svg>
           {/* The exact point under the fingertip. */}
           <span className="absolute left-1/2 top-1/2 h-5 w-px -translate-x-1/2 -translate-y-1/2 bg-rose-600" />
@@ -3527,6 +3596,8 @@ export function PresetCanvas({
 /** The position loupe: its size on screen, and how much it magnifies. */
 export const LOUPE_PX = 132;
 export const LOUPE_ZOOM = 2.5;
+/** How often the loupe's copy of the board is refreshed during a drag. */
+export const LOUPE_COPY_MS = 120;
 /** Two presses on a room this close together are a double tap. */
 const DOUBLE_TAP_MS = 350;
 
