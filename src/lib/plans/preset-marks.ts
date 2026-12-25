@@ -5,6 +5,13 @@
  */
 import type { PresetOpening, PresetRoom } from "@/lib/plans/preset-document";
 import { openingStyleOf, panesOf } from "@/lib/plans/opening-styles";
+import { roomRotationDeg } from "@/lib/plans/preset-document";
+import { isOpenSpace } from "@/lib/plans/plan-walls";
+import {
+  openEdgesOf,
+  postsOf as outdoorBoxesPreview,
+  STEP_GOING_M,
+} from "@/lib/plans/preset-shell-scene";
 
 /** Where an opening sits on the drawing: a line along its wall, in metres. */
 export function openingLine(room: PresetRoom, opening: PresetOpening) {
@@ -386,3 +393,56 @@ export function wallDoorSymbol(
     (tip.y - hinge.y) * (far.x - hinge.x);
   return { hinge, tip, far, sweep: cross > 0 ? 1 : 0 };
 }
+
+/**
+ * What an outdoor space shows on the plan, as an architect draws it: its open
+ * sides dashed (there is no wall), the posts holding up its roof as solid
+ * squares, a balustrade as a line just inside each open side, and a porch's
+ * step as a tread outside its front. The same posts and edges as the 3D model,
+ * from the same rule, so plan and model agree.
+ */
+export function outdoorMarks(room: PresetRoom, others: PresetRoom[]) {
+  const empty = {
+    openEdges: [] as Line[],
+    posts: [] as Array<{ x: number; y: number; size: number }>,
+    rails: [] as Line[],
+    step: null as null | { x: number; y: number; w: number; h: number },
+  };
+  if (!isOpenSpace(room.spaceType)) return empty;
+  const floor = room.floor ?? 0;
+  const solids = others.filter(
+    (other) =>
+      other.id !== room.id &&
+      (other.floor ?? 0) === floor &&
+      !isOpenSpace(other.spaceType) &&
+      roomRotationDeg(other) === 0,
+  );
+  const edges = openEdgesOf(room, roomRotationDeg(room) === 0 ? solids : []);
+  const line = (edge: (typeof edges)[number], inset = 0): Line => {
+    const at = edge.at - edge.outward * inset;
+    return edge.vertical
+      ? { x1: at, y1: edge.from, x2: at, y2: edge.to }
+      : { x1: edge.from, y1: at, x2: edge.to, y2: at };
+  };
+  const out = { ...empty, openEdges: edges.map((edge) => line(edge)) };
+  const type = room.spaceType ?? "";
+  const posted = type === "veranda" || type === "sitout" || type === "porch";
+  if (posted) {
+    out.posts = outdoorBoxesPreview(room, solids).map((post) => ({
+      x: post.x,
+      y: post.z,
+      size: post.w,
+    }));
+  }
+  if (!posted || floor > 0) out.rails = edges.map((edge) => line(edge, 0.06));
+  if (type === "porch" && floor === 0 && edges.length > 0) {
+    const front = [...edges].sort((a, b) => b.to - b.from - (a.to - a.from))[0];
+    const outer = front.outward === 1 ? front.at : front.at - STEP_GOING_M;
+    out.step = front.vertical
+      ? { x: outer, y: front.from, w: STEP_GOING_M, h: front.to - front.from }
+      : { x: front.from, y: outer, w: front.to - front.from, h: STEP_GOING_M };
+  }
+  return out;
+}
+
+type Line = { x1: number; y1: number; x2: number; y2: number };

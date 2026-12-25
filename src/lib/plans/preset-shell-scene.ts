@@ -32,8 +32,18 @@ import { isOpenSpace } from "./plan-walls";
 import { planWallSpecFor } from "./plan-wall-spec";
 import type { SpaceType } from "@/lib/measurement/types";
 import type { OpeningCategory } from "@/lib/estimation/openings";
+import { openingStyleOf, panesOf, type OpeningStyle } from "./opening-styles";
 
-export type ShellBoxKind = "slab" | "wall" | "lintel";
+export type ShellBoxKind =
+  | "slab"
+  | "wall"
+  | "lintel"
+  /** A square post holding up the roof over a porch, veranda or sit-out. */
+  | "column"
+  /** A balustrade's rails and balusters round a balcony or terrace. */
+  | "rail"
+  /** A tread down from a raised porch to the ground. */
+  | "step";
 
 export interface ShellBox {
   kind: ShellBoxKind;
@@ -60,7 +70,14 @@ export interface ShellBox {
  * and a frame in a door. Kept apart from the shell's boxes, which are the
  * measured masonry; a fill is the joinery that sits in a hole of it.
  */
-export type ShellFillKind = "glass" | "frame" | "door";
+export type ShellFillKind =
+  | "glass"
+  | "frame"
+  | "door"
+  /** Lever, pull or flush grip: metal, on both faces. */
+  | "handle"
+  /** The weathered sill under a window, proud of both faces of the wall. */
+  | "sill";
 
 export interface ShellFill extends Omit<ShellBox, "kind" | "spaceType"> {
   kind: ShellFillKind;
@@ -157,59 +174,274 @@ interface Hole {
   sillM: number;
   topM: number;
   category: OpeningCategory;
+  /** What kind of door or window: decides leaves, sashes, blades, handles. */
+  style: OpeningStyle;
+  /** Sashes across a window or leaves in a door, as the drawing counts them. */
+  panes: number;
+  /** Which jamb a hinged leaf hangs on, along the run. */
+  hinge: "start" | "end";
 }
+
+/** What the joinery needs to know about an opening. */
+type JoineryOf = Pick<Hole, "category" | "style" | "panes" | "hinge">;
+
+/** The style facts of a placed opening, read once. */
+function joineryFacts(opening: {
+  category: OpeningCategory;
+  widthMm: number;
+  style?: OpeningStyle;
+  panes?: number;
+  hinge?: "start" | "end";
+}): JoineryOf {
+  return {
+    category: opening.category,
+    style: openingStyleOf(opening),
+    panes: panesOf(opening),
+    hinge: opening.hinge === "end" ? "end" : "start",
+  };
+}
+
+/** Lever height above the floor, metres. */
+export const HANDLE_Y_M = 1.0;
+/** A handle's size: along the leaf, up, and out from each face, metres. */
+const HANDLE_W = 0.13;
+const HANDLE_H = 0.025;
+const HANDLE_PROUD = 0.06;
+/** Louvre blades: depth of one blade seen face-on, and the pitch they repeat at. */
+export const LOUVRE_BLADE_M = 0.085;
+export const LOUVRE_PITCH_M = 0.1;
+
+type JoineryBox = (
+  kind: ShellFillKind,
+  from: number,
+  to: number,
+  y: number,
+  h: number,
+  depth: number,
+  /** Shift across the wall from its centre line, metres. */
+  offset?: number,
+) => void;
 
 /**
  * The joinery for one opening, given along its wall run (from, to), from the
  * floor at y = sill to the head at y = top, centred in a wall of the given
  * thickness. `box` turns a run-relative piece into a placed box, so the same
  * frame serves straight lines and turned rooms.
+ *
+ * Each style is built the way it is made: a casement is split by mullions into
+ * its sashes, a slider has two sashes on two tracks, a louvre is a stack of
+ * glass blades, a fixed light is one sheet. A door leaf carries two raised
+ * panels and a lever on its latch side; a pair meets in the middle with a lever
+ * on each leaf; a sliding door is glazed panels in their own frames on two
+ * tracks; a bifold is its leaves side by side; an archway is a plastered
+ * opening with no frame and no door. Windows sit on a sill proud of the wall.
  */
 function joinery(
-  category: OpeningCategory,
+  opening: JoineryOf,
   from: number,
   to: number,
   sill: number,
   top: number,
   thickness: number,
-  box: (
-    kind: ShellFillKind,
-    from: number,
-    to: number,
-    y: number,
-    h: number,
-    depth: number,
-  ) => void,
+  box: JoineryBox,
 ) {
   const width = to - from;
   const height = top - sill;
   if (width <= 2 * FRAME_M + 0.01 || height <= FRAME_M + 0.01) return;
+  const { category, style } = opening;
+  // An archway is the wall's own opening: plastered reveals, nothing in it.
+  if (style === "archway") return;
   const frameDepth = Math.min(thickness, 0.1);
-  // Jambs, then the head; a window has a sill rail too, a door does not.
-  box("frame", from, from + FRAME_M, sill, height, frameDepth);
-  box("frame", to - FRAME_M, to, sill, height, frameDepth);
-  box(
-    "frame",
-    from + FRAME_M,
-    to - FRAME_M,
-    top - FRAME_M,
-    FRAME_M,
-    frameDepth,
-  );
+  const inFrom = from + FRAME_M;
+  const inTo = to - FRAME_M;
+  const inner = inTo - inFrom;
+  // Jambs and head; a window has a bottom rail too, a door does not.
+  box("frame", from, inFrom, sill, height, frameDepth);
+  box("frame", inTo, to, sill, height, frameDepth);
+  box("frame", inFrom, inTo, top - FRAME_M, FRAME_M, frameDepth);
+
   if (category === "window") {
-    box("frame", from + FRAME_M, to - FRAME_M, sill, FRAME_M, frameDepth);
-    box(
-      "glass",
-      from + FRAME_M,
-      to - FRAME_M,
-      sill + FRAME_M,
-      height - 2 * FRAME_M,
-      PANE_M,
-    );
-  } else {
-    // The leaf stands closed in its frame, so the doorway reads as a door.
-    box("door", from + FRAME_M, to - FRAME_M, sill, height - FRAME_M, LEAF_M);
+    box("frame", inFrom, inTo, sill, FRAME_M, frameDepth);
+    // The sill: a weathered ledge proud of both faces, a little wider than
+    // the opening, sitting just under it.
+    if (sill >= 0.06) {
+      box("sill", from - 0.04, to + 0.04, sill - 0.04, 0.04, thickness + 0.06);
+    }
+    const y0 = sill + FRAME_M;
+    const h0 = height - 2 * FRAME_M;
+    if (h0 <= 0.02) return;
+    const panes = Math.max(1, opening.panes);
+    if (style === "sliding") {
+      // Two (or more) sashes on alternate tracks, each overlapping the next
+      // by a frame's width, so the window reads as one that slides.
+      const sash = (inner + FRAME_M * (panes - 1)) / panes;
+      const track = Math.min(0.025, frameDepth / 4);
+      for (let i = 0; i < panes; i += 1) {
+        const a = inFrom + i * (sash - FRAME_M);
+        const b = a + sash;
+        const off = i % 2 === 0 ? -track : track;
+        const rail = FRAME_M * 0.7;
+        box("frame", a, a + rail, y0, h0, 0.03, off);
+        box("frame", b - rail, b, y0, h0, 0.03, off);
+        box("frame", a + rail, b - rail, y0, rail, 0.03, off);
+        box("frame", a + rail, b - rail, y0 + h0 - rail, rail, 0.03, off);
+        box("glass", a + rail, b - rail, y0 + rail, h0 - 2 * rail, PANE_M, off);
+        // A finger pull on the meeting stile.
+        const pullAt = i % 2 === 0 ? b - rail - 0.03 : a + rail + 0.01;
+        box(
+          "handle",
+          pullAt,
+          pullAt + 0.02,
+          y0 + h0 / 2 - 0.06,
+          0.12,
+          0.05,
+          off,
+        );
+      }
+      return;
+    }
+    // Casement, fixed and louvre: mullions split the light into its panes.
+    const mullion = FRAME_M * 0.8;
+    const pane = (inner - mullion * (panes - 1)) / panes;
+    for (let i = 0; i < panes; i += 1) {
+      const a = inFrom + i * (pane + mullion);
+      const b = a + pane;
+      if (i > 0) box("frame", a - mullion, a, y0, h0, frameDepth * 0.8);
+      if (style === "louvre") {
+        // Glass blades in their clips, top to bottom.
+        const blades = Math.max(1, Math.floor(h0 / LOUVRE_PITCH_M));
+        const used = blades * LOUVRE_PITCH_M;
+        const start = y0 + (h0 - used) / 2 + (LOUVRE_PITCH_M - LOUVRE_BLADE_M);
+        for (let k = 0; k < blades; k += 1) {
+          box(
+            "glass",
+            a,
+            b,
+            start + k * LOUVRE_PITCH_M,
+            LOUVRE_BLADE_M,
+            PANE_M,
+          );
+        }
+        box("frame", a, a + 0.015, y0, h0, 0.03);
+        box("frame", b - 0.015, b, y0, h0, 0.03);
+        continue;
+      }
+      if (style === "casement") {
+        // Each casement is a sash in its own frame, with a stay handle.
+        const rail = FRAME_M * 0.6;
+        box("frame", a, a + rail, y0, h0, 0.04);
+        box("frame", b - rail, b, y0, h0, 0.04);
+        box("frame", a + rail, b - rail, y0, rail, 0.04);
+        box("frame", a + rail, b - rail, y0 + h0 - rail, rail, 0.04);
+        box("glass", a + rail, b - rail, y0 + rail, h0 - 2 * rail, PANE_M);
+        const latch = i % 2 === 0 ? b - rail - 0.02 : a + rail;
+        box("handle", latch, latch + 0.02, y0 + h0 / 2 - 0.05, 0.1, 0.07);
+        continue;
+      }
+      box("glass", a, b, y0, h0, PANE_M);
+    }
+    return;
   }
+
+  // ---- Doors.
+  const leafTop = height - FRAME_M;
+  const handleY = Math.min(HANDLE_Y_M, leafTop * 0.6);
+  const handleDepth = LEAF_M + 2 * HANDLE_PROUD;
+  /** A hinged leaf with two raised panels and its lever on the latch side. */
+  const leaf = (a: number, b: number, latch: "a" | "b" | null) => {
+    box("door", a, b, sill, leafTop, LEAF_M);
+    const w = b - a;
+    const margin = Math.min(0.12, w * 0.15);
+    if (w > 2 * margin + 0.1 && leafTop > 0.9) {
+      const panelDepth = LEAF_M + 0.012;
+      const upperH = leafTop * 0.42;
+      const lowerH = leafTop * 0.3;
+      box(
+        "door",
+        a + margin,
+        b - margin,
+        sill + leafTop - margin - upperH,
+        upperH,
+        panelDepth,
+      );
+      box("door", a + margin, b - margin, sill + margin, lowerH, panelDepth);
+    }
+    if (latch) {
+      const at = latch === "b" ? b - 0.06 - HANDLE_W : a + 0.06;
+      box("handle", at, at + HANDLE_W, sill + handleY, HANDLE_H, handleDepth);
+      // The lock's rose under the lever.
+      const rose = latch === "b" ? b - 0.075 : a + 0.055;
+      box(
+        "handle",
+        rose,
+        rose + 0.02,
+        sill + handleY - 0.09,
+        0.04,
+        LEAF_M + 0.02,
+      );
+    }
+  };
+  const hingeAtStart = opening.hinge !== "end";
+  if (style === "double") {
+    const mid = (inFrom + inTo) / 2;
+    leaf(inFrom, mid - 0.002, "b");
+    leaf(mid + 0.002, inTo, "a");
+    return;
+  }
+  if (style === "bifold") {
+    const leaves = Math.max(2, opening.panes);
+    const w = (inner - 0.004 * (leaves - 1)) / leaves;
+    for (let i = 0; i < leaves; i += 1) {
+      const a = inFrom + i * (w + 0.004);
+      const last = hingeAtStart ? i === leaves - 1 : i === 0;
+      leaf(a, a + w, last ? (hingeAtStart ? "b" : "a") : null);
+    }
+    return;
+  }
+  if (style === "sliding") {
+    // Glazed panels in their own frames on two tracks, with a pull bar.
+    const panes = Math.max(2, opening.panes);
+    const panel = (inner + FRAME_M * (panes - 1)) / panes;
+    const track = Math.min(0.03, frameDepth / 3);
+    for (let i = 0; i < panes; i += 1) {
+      const a = inFrom + i * (panel - FRAME_M);
+      const b = a + panel;
+      const off = i % 2 === 0 ? -track : track;
+      const rail = FRAME_M * 0.9;
+      box("frame", a, a + rail, sill, leafTop, 0.035, off);
+      box("frame", b - rail, b, sill, leafTop, 0.035, off);
+      box("frame", a + rail, b - rail, sill, rail * 2, 0.035, off);
+      box("frame", a + rail, b - rail, sill + leafTop - rail, rail, 0.035, off);
+      box(
+        "glass",
+        a + rail,
+        b - rail,
+        sill + rail * 2,
+        leafTop - rail * 3,
+        PANE_M,
+        off,
+      );
+      const pullAt = i % 2 === 0 ? b - rail - 0.035 : a + rail + 0.015;
+      box(
+        "handle",
+        pullAt,
+        pullAt + 0.02,
+        sill + handleY - 0.2,
+        0.4,
+        0.035 + 2 * 0.03,
+        off,
+      );
+    }
+    return;
+  }
+  if (style === "pocket") {
+    // Closed, with a flush pull set into the leaf rather than a lever.
+    box("door", inFrom, inTo, sill, leafTop, LEAF_M);
+    const at = hingeAtStart ? inTo - 0.09 : inFrom + 0.05;
+    box("handle", at, at + 0.04, sill + handleY - 0.06, 0.12, LEAF_M + 0.006);
+    return;
+  }
+  leaf(inFrom, inTo, hingeAtStart ? "b" : "a");
 }
 
 const overlapOf = (a: Interval, b: Interval): Interval | null => {
@@ -258,7 +490,7 @@ function holesFor(
       span: { from: start / 1000, to: (start + widthMm) / 1000 },
       sillM,
       topM,
-      category: opening.category,
+      ...joineryFacts(opening),
     });
     byWall.set(opening.wall, list);
   }
@@ -422,6 +654,9 @@ function rotatedRoomBoxes(
         sillM: hole.sillM,
         topM: hole.topM,
         category: hole.category,
+        style: hole.style,
+        panes: hole.panes,
+        hinge: hole.hinge,
       }))
       .filter((hole) => hole.to - hole.from > 0.001)
       .sort((a, b) => a.from - b.from);
@@ -440,16 +675,17 @@ function rotatedRoomBoxes(
       {
         const vertical = edge.wall === "east" || edge.wall === "west";
         joinery(
-          cut.category,
+          cut,
           cut.from,
           cut.to,
           cut.sillM,
           Math.min(cut.topM, ceiling),
           edge.thickness,
-          (kind, from, to, y, h, depth) => {
+          (kind, from, to, y, h, depth, offset = 0) => {
             const piece = edge.at(from, to);
-            // Centre the joinery in the wall's thickness.
-            const inset = (edge.thickness - depth) / 2;
+            // Centre the joinery in the wall's thickness, then shift it to
+            // its own track when it has one.
+            const inset = (edge.thickness - depth) / 2 + offset;
             place(
               kind,
               vertical ? piece.x + inset : piece.x,
@@ -535,9 +771,10 @@ function wallBoxes(
         solid,
         ceilingM: room.ceilingM,
       });
-      // Only a solid room's openings cut a wall: a veranda has no wall of its
-      // own for a hole to sit in.
-      if (solid) {
+      // A veranda or porch has no wall of its own, but a front door placed
+      // from the porch side still opens through the house wall it stands
+      // against. A hole on a stretch with no wall behind it cuts nothing.
+      {
         for (const hole of holes.get(wall) ?? []) {
           line.holes.push({
             span: {
@@ -547,6 +784,9 @@ function wallBoxes(
             sillM: hole.sillM,
             topM: hole.topM,
             category: hole.category,
+            style: hole.style,
+            panes: hole.panes,
+            hinge: hole.hinge,
           });
         }
       }
@@ -593,19 +833,19 @@ function wallBoxes(
       if (hole.sillM > 0.001)
         place(cut.from, cut.to, 0, Math.min(hole.sillM, height), "wall");
       joinery(
-        hole.category,
+        hole,
         cut.from,
         cut.to,
         Math.min(hole.sillM, height),
         top,
         thickness,
-        (kind, from, to, y, h, depth) => {
+        (kind, from, to, y, h, depth, offset = 0) => {
           if (to - from <= 0.001 || h <= 0.001) return;
           fills.push({
             kind,
             category: hole.category,
-            x: mm(line.vertical ? line.at - depth / 2 : from),
-            z: mm(line.vertical ? from : line.at - depth / 2),
+            x: mm(line.vertical ? line.at - depth / 2 + offset : from),
+            z: mm(line.vertical ? from : line.at - depth / 2 + offset),
             y: mm(floorY + y),
             w: mm(line.vertical ? depth : to - from),
             d: mm(line.vertical ? to - from : depth),
@@ -661,6 +901,243 @@ function wallBoxes(
   return boxes;
 }
 
+/** Column section, metres: a 225 mm square post, a 9-inch block pier. */
+export const COLUMN_M = 0.225;
+/** Widest clear span between two posts along an open edge, metres. */
+export const COLUMN_SPACING_M = 3.0;
+/** Balustrade height, rail section and baluster pitch, metres. */
+export const RAIL_HEIGHT_M = 1.0;
+const RAIL_M = 0.05;
+const BALUSTER_M = 0.03;
+export const BALUSTER_PITCH_M = 0.15;
+/** A porch tread: going and rise down to the ground, metres. */
+export const STEP_GOING_M = 0.3;
+
+/** Spaces open to the air that hold up the main roof on posts. */
+const POSTED = new Set(["veranda", "sitout", "porch"]);
+
+/**
+ * The open edges of an outdoor space: its four edges, less every stretch that
+ * runs against a walled room on the same floor.
+ */
+export function openEdgesOf(
+  room: PresetRoom,
+  solids: PresetRoom[],
+): Array<{
+  vertical: boolean;
+  at: number;
+  from: number;
+  to: number;
+  outward: -1 | 1;
+}> {
+  const tol = 0.02;
+  const edges = [
+    {
+      vertical: false,
+      at: room.y,
+      from: room.x,
+      to: room.x + room.w,
+      outward: -1 as const,
+    },
+    {
+      vertical: false,
+      at: room.y + room.h,
+      from: room.x,
+      to: room.x + room.w,
+      outward: 1 as const,
+    },
+    {
+      vertical: true,
+      at: room.x,
+      from: room.y,
+      to: room.y + room.h,
+      outward: -1 as const,
+    },
+    {
+      vertical: true,
+      at: room.x + room.w,
+      from: room.y,
+      to: room.y + room.h,
+      outward: 1 as const,
+    },
+  ];
+  const out: ReturnType<typeof openEdgesOf> = [];
+  for (const edge of edges) {
+    const covers: Interval[] = [];
+    for (const other of solids) {
+      const lo = edge.vertical ? other.x : other.y;
+      const hi = edge.vertical ? other.x + other.w : other.y + other.h;
+      const touches =
+        Math.abs(edge.at - lo) < tol || Math.abs(edge.at - hi) < tol;
+      if (!touches) continue;
+      const a = edge.vertical ? other.y : other.x;
+      const b = edge.vertical ? other.y + other.h : other.x + other.w;
+      covers.push({ from: a, to: b });
+    }
+    for (const piece of subtract([{ from: edge.from, to: edge.to }], covers)) {
+      if (piece.to - piece.from > 0.05) out.push({ ...edge, ...piece });
+    }
+  }
+  return out;
+}
+
+/**
+ * Where the posts of a roofed outdoor space stand: at each free corner and at
+ * no more than three metres along every open side, set inside the space so
+ * their outer faces are flush with its edge. A corner against the house stands
+ * on the house wall and needs no post.
+ */
+export function postsOf(
+  room: PresetRoom,
+  solids: PresetRoom[],
+): Array<{ x: number; z: number; w: number }> {
+  const inSolid = (px: number, py: number) =>
+    solids.some(
+      (r) =>
+        px > r.x - 0.03 &&
+        px < r.x + r.w + 0.03 &&
+        py > r.y - 0.03 &&
+        py < r.y + r.h + 0.03,
+    );
+  const posts = new Map<string, { x: number; z: number; w: number }>();
+  for (const edge of openEdgesOf(room, solids)) {
+    const length = edge.to - edge.from;
+    const bays = Math.max(1, Math.ceil(length / COLUMN_SPACING_M - 1e-9));
+    for (let i = 0; i <= bays; i += 1) {
+      const t = edge.from + (length * i) / bays;
+      const px = edge.vertical ? edge.at : t;
+      const py = edge.vertical ? t : edge.at;
+      if ((i === 0 || i === bays) && inSolid(px, py)) continue;
+      const x = Math.min(
+        Math.max(px - COLUMN_M / 2, room.x),
+        room.x + room.w - COLUMN_M,
+      );
+      const z = Math.min(
+        Math.max(py - COLUMN_M / 2, room.y),
+        room.y + room.h - COLUMN_M,
+      );
+      posts.set(`${mm(x)}:${mm(z)}`, { x: mm(x), z: mm(z), w: COLUMN_M });
+    }
+  }
+  return [...posts.values()];
+}
+
+/**
+ * What makes an outdoor space read as built: posts holding up the roof over a
+ * veranda, sit-out or porch, with a beam along each open side under it; a
+ * balustrade round a balcony, a terrace and anything open on an upper floor;
+ * and a step down from a porch to the ground. All of it stands on the open
+ * edges only: a side against the house is the house's wall.
+ */
+function outdoorBoxes(
+  room: PresetRoom,
+  solids: PresetRoom[],
+  floorY: number,
+  ground: boolean,
+): ShellBox[] {
+  const boxes: ShellBox[] = [];
+  const type = room.spaceType ?? "";
+  const open = openEdgesOf(room, solids);
+  if (open.length === 0) return boxes;
+  const posted = POSTED.has(type);
+  const railed = !posted || !ground;
+  const along = (
+    edge: (typeof open)[number],
+    kind: ShellBoxKind,
+    from: number,
+    to: number,
+    y: number,
+    h: number,
+    depth: number,
+  ) => {
+    // Inside the space, flush with its open edge.
+    const inner = edge.outward === 1 ? edge.at - depth : edge.at;
+    boxes.push({
+      kind,
+      x: mm(edge.vertical ? inner : from),
+      z: mm(edge.vertical ? from : inner),
+      y: mm(floorY + y),
+      w: mm(edge.vertical ? depth : to - from),
+      d: mm(edge.vertical ? to - from : depth),
+      h: mm(h),
+    });
+  };
+  if (posted) {
+    const height = room.ceilingM;
+    const beamH = Math.min(0.3, height * 0.12);
+    for (const edge of open) {
+      // The beam the roof sits on, along the open side.
+      along(
+        edge,
+        "lintel",
+        edge.from,
+        edge.to,
+        height - beamH,
+        beamH,
+        COLUMN_M,
+      );
+    }
+    for (const post of postsOf(room, solids)) {
+      boxes.push({
+        kind: "column",
+        x: post.x,
+        z: post.z,
+        y: mm(floorY),
+        w: COLUMN_M,
+        d: COLUMN_M,
+        h: mm(room.ceilingM - Math.min(0.3, room.ceilingM * 0.12)),
+      });
+    }
+  }
+
+  if (railed) {
+    for (const edge of open) {
+      along(
+        edge,
+        "rail",
+        edge.from,
+        edge.to,
+        RAIL_HEIGHT_M - RAIL_M,
+        RAIL_M,
+        RAIL_M * 1.6,
+      );
+      along(edge, "rail", edge.from, edge.to, 0.08, RAIL_M * 0.8, RAIL_M);
+      const length = edge.to - edge.from;
+      const count = Math.max(1, Math.floor(length / BALUSTER_PITCH_M));
+      const gap = length / count;
+      for (let i = 1; i < count; i += 1) {
+        const c = edge.from + i * gap;
+        along(
+          edge,
+          "rail",
+          c - BALUSTER_M / 2,
+          c + BALUSTER_M / 2,
+          0.08 + RAIL_M * 0.8,
+          RAIL_HEIGHT_M - RAIL_M - 0.08 - RAIL_M * 0.8,
+          BALUSTER_M,
+        );
+      }
+    }
+  }
+
+  if (type === "porch" && ground) {
+    // A tread down to the ground along the porch's longest open side.
+    const front = [...open].sort((a, b) => b.to - b.from - (a.to - a.from))[0];
+    const outer = front.outward === 1 ? front.at : front.at - STEP_GOING_M;
+    const lift = SLAB_M + 0.01;
+    boxes.push({
+      kind: "step",
+      x: mm(front.vertical ? outer : front.from),
+      z: mm(front.vertical ? front.from : outer),
+      y: mm(floorY - lift),
+      w: mm(front.vertical ? STEP_GOING_M : front.to - front.from),
+      d: mm(front.vertical ? front.to - front.from : STEP_GOING_M),
+      h: mm(lift / 2),
+    });
+  }
+  return boxes;
+}
+
 /**
  * Build the shell for a drawing.
  *
@@ -712,6 +1189,12 @@ export function buildPresetShell(
       });
     }
     boxes.push(...wallBoxes(square, base, walls, fills));
+    const solids = square.filter((room) => !isOpenSpace(room.spaceType));
+    for (const room of square) {
+      if (isOpenSpace(room.spaceType)) {
+        boxes.push(...outdoorBoxes(room, solids, base, floor === 0));
+      }
+    }
   }
 
   const measures = measuresOf(document);

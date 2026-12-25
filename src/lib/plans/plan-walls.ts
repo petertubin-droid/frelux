@@ -13,8 +13,17 @@
 import type { PlacedRoom } from "./layout";
 
 /** Open spaces carry no walls of their own. */
-export const isOpenSpace = (spaceType: string) =>
-  spaceType === "veranda" || spaceType === "balcony";
+/**
+ * Spaces open to the air: a balcony, veranda, sit-out, terrace or porch. They
+ * have a floor and, where roofed, posts, but no walls of their own; the side
+ * that meets the house is the house's wall.
+ */
+export const isOpenSpace = (spaceType: string | undefined) =>
+  spaceType === "veranda" ||
+  spaceType === "balcony" ||
+  spaceType === "sitout" ||
+  spaceType === "terrace" ||
+  spaceType === "porch";
 
 export interface WallSegment {
   axis: "h" | "v";

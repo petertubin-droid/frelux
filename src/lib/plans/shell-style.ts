@@ -134,6 +134,27 @@ export function materialSpec(
     case "door":
       // Walnut veneer.
       return { ...base, color: 0x7a5236, roughness: 0.55 };
+    case "handle":
+      // Brushed stainless steel.
+      return {
+        ...base,
+        color: 0xc9ccd1,
+        roughness: 0.3,
+        metalness: 0.9,
+        edges: false,
+      };
+    case "sill":
+      // Precast concrete sill.
+      return { ...base, color: 0xd9d4cb, roughness: 0.8 };
+    case "column":
+      // Rendered and painted pier, a shade off the walls.
+      return { ...base, color: 0xefebe4, roughness: 0.85 };
+    case "rail":
+      // Painted mild-steel balustrade.
+      return { ...base, color: 0x2f343b, roughness: 0.5, metalness: 0.4 };
+    case "step":
+      // Terrazzo tread.
+      return { ...base, color: 0xbdb7ad, roughness: 0.75 };
     default:
       // Warm white plaster.
       return base;

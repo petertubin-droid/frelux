@@ -167,17 +167,26 @@ describe("doors and windows are filled with joinery", () => {
   it("glazes a window inside a frame that fits the hole", () => {
     const fills = withOpenings().fills.filter((f) => f.category === "window");
     const glass = fills.filter((f) => f.kind === "glass");
-    const frames = fills.filter((f) => f.kind === "frame");
-    expect(glass).toHaveLength(1);
-    expect(frames).toHaveLength(4); // two jambs, a head and a sill
-    const pane = glass[0];
-    // 1.2 m wide less two 50 mm jambs; 1.2 m high less head and sill.
-    expect(pane.w).toBeCloseTo(1.2 - 2 * FRAME_M, 3);
-    expect(pane.h).toBeCloseTo(1.2 - 2 * FRAME_M, 3);
-    expect(pane.x).toBeCloseTo(1 + FRAME_M, 3);
-    expect(pane.y).toBeCloseTo(0.9 + FRAME_M, 3);
-    // Centred in the north wall, which runs along the drawing's y = 0.
-    expect(pane.z + pane.d / 2).toBeCloseTo(0, 3);
+    // 1200 mm casement divides at about 600 mm a sash: two sashes, two panes.
+    expect(glass).toHaveLength(2);
+    // Outer frame: two jambs, a head and a bottom rail, all inside the hole.
+    const outer = fills.filter(
+      (f) => f.kind === "frame" && (f.w === FRAME_M || f.h === FRAME_M),
+    );
+    expect(outer.length).toBeGreaterThanOrEqual(4);
+    for (const piece of fills.filter((f) => f.kind !== "sill")) {
+      expect(piece.x).toBeGreaterThanOrEqual(1 - 1e-6);
+      expect(piece.x + piece.w).toBeLessThanOrEqual(2.2 + 1e-6);
+      expect(piece.y).toBeGreaterThanOrEqual(0.9 - 1e-6);
+      expect(piece.y + piece.h).toBeLessThanOrEqual(2.1 + 1e-6);
+    }
+    // Glass sits centred in the north wall, which runs along y = 0.
+    for (const pane of glass) expect(pane.z + pane.d / 2).toBeCloseTo(0, 3);
+    // The light opening less frame, mullion and sash rails is all glass.
+    const inner = 1.2 - 2 * FRAME_M;
+    const mullion = FRAME_M * 0.8;
+    const sash = (inner - mullion) / 2;
+    expect(glass[0].w).toBeCloseTo(sash - 2 * FRAME_M * 0.6, 3);
   });
 
   it("hangs a closed leaf in a door and no glass", () => {
@@ -185,7 +194,7 @@ describe("doors and windows are filled with joinery", () => {
       (f) => f.category === "internal_door",
     );
     expect(fills.filter((f) => f.kind === "glass")).toHaveLength(0);
-    const leaf = fills.find((f) => f.kind === "door")!;
+    const leaf = fills.find((f) => f.kind === "door" && f.d === 0.04)!;
     expect(leaf.y).toBe(0);
     expect(leaf.h).toBeCloseTo(2.1 - FRAME_M, 3);
     expect(leaf.w).toBeCloseTo(0.9 - 2 * FRAME_M, 3);
@@ -212,8 +221,9 @@ describe("doors and windows are filled with joinery", () => {
       ]),
     );
     const glass = shell.fills.filter((f) => f.kind === "glass");
-    expect(glass).toHaveLength(1);
-    expect(glass[0].rotY).toBe(30);
+    // 1000 mm divides into two casement sashes.
+    expect(glass).toHaveLength(2);
+    expect(shell.fills.every((f) => f.rotY === 30)).toBe(true);
   });
 
   it("draws nothing for doors and windows only counted, not placed", () => {

@@ -133,13 +133,15 @@ describe("the 3D view renders like a presentation model", () => {
     fresh();
     render(<PresetShell3D document={doc} />);
     const glass = byKind("glass");
-    expect(glass).toHaveLength(1);
-    expect(glass[0].material).toBeInstanceOf(THREE.MeshPhysicalMaterial);
-    expect(glass[0].castShadow).toBe(false);
-    expect(byKind("door")).toHaveLength(1);
-    // Jambs and the window's sill rail; the heads (at 2.1 m) are above the
-    // cutaway, so 4 + 3 - 2 = 5 frame pieces show.
-    expect(byKind("frame")).toHaveLength(5);
+    expect(glass.length).toBeGreaterThanOrEqual(1);
+    expect(
+      glass.every((g) => g.material instanceof THREE.MeshPhysicalMaterial),
+    ).toBe(true);
+    expect(glass.every((g) => g.castShadow === false)).toBe(true);
+    // The leaf and its two raised panels, and a lever on the latch side.
+    expect(byKind("door").length).toBeGreaterThanOrEqual(2);
+    expect(byKind("handle").length).toBeGreaterThanOrEqual(1);
+    expect(byKind("frame").length).toBeGreaterThanOrEqual(5);
     const wall = byKind("wall")[0].material as THREE.MeshStandardMaterial;
     const door = byKind("door")[0].material as THREE.MeshStandardMaterial;
     const slab = byKind("slab")[0].material as THREE.MeshStandardMaterial;

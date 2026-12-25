@@ -64,6 +64,7 @@ import {
 import {
   openingLine,
   openingMarks,
+  outdoorMarks,
   stairTreads,
   type OpeningMark,
 } from "@/lib/plans/preset-marks";
@@ -1851,6 +1852,64 @@ export function PresetCanvas({
               </g>
             );
           })()}
+        {(() => {
+          // Open to the air: no wall on the open sides (dashed), posts that
+          // hold up the roof, a balustrade on a balcony or terrace, and a
+          // porch's step down to the ground — the same as the 3D model.
+          const marks = outdoorMarks(room, rooms);
+          if (marks.openEdges.length === 0) return null;
+          return (
+            <g
+              data-outdoor-marks={room.spaceType}
+              data-outdoor-posts={marks.posts.length}
+              data-outdoor-rails={marks.rails.length}
+              data-outdoor-step={marks.step ? "yes" : "no"}
+              className="pointer-events-none"
+            >
+              {marks.openEdges.map((line, index) => (
+                <line
+                  key={`edge-${index}`}
+                  {...line}
+                  stroke="#475569"
+                  strokeWidth={0.03}
+                  strokeDasharray="0.18 0.12"
+                />
+              ))}
+              {marks.rails.map((line, index) => (
+                <line
+                  key={`rail-${index}`}
+                  {...line}
+                  stroke="#334155"
+                  strokeWidth={0.04}
+                />
+              ))}
+              {marks.step && (
+                <g data-porch-step="">
+                  <rect
+                    x={marks.step.x}
+                    y={marks.step.y}
+                    width={marks.step.w}
+                    height={marks.step.h}
+                    fill="rgba(148,163,184,0.25)"
+                    stroke="#475569"
+                    strokeWidth={0.02}
+                  />
+                </g>
+              )}
+              {marks.posts.map((post, index) => (
+                <rect
+                  key={`post-${index}`}
+                  data-outdoor-post=""
+                  x={post.x}
+                  y={post.y}
+                  width={post.size}
+                  height={post.size}
+                  className="fill-slate-700 dark:fill-slate-300"
+                />
+              ))}
+            </g>
+          );
+        })()}
         <text
           x={room.x + room.w / 2}
           y={room.y + room.h / 2 - 0.15}
