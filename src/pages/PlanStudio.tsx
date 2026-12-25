@@ -16,7 +16,6 @@
 
 import {
   useCallback,
-  useDeferredValue,
   useEffect,
   useMemo,
   useReducer,
@@ -597,8 +596,12 @@ export default function PlanStudio() {
    * the keyboard. A hand-drawn wall chosen earlier used to keep it, so the
    * arrow keys moved that wall instead of the room just picked.
    */
+  // Only when a wall is held: clearing an empty choice again still cost the
+  // studio a draw on every add (2026-12-25).
+  const wallHeld = useRef(selectedWallId);
+  wallHeld.current = selectedWallId;
   useEffect(() => {
-    if (selectedId) setSelectedWallId(null);
+    if (selectedId && wallHeld.current !== null) setSelectedWallId(null);
   }, [selectedId]);
 
   const undo = useCallback(() => dispatchHistory({ type: "undo" }), []);
@@ -614,7 +617,13 @@ export default function PlanStudio() {
    * heavy to drag. React's deferred value lets the board stay on the live
    * document while those three catch up a frame later.
    */
-  const deferred = useDeferredValue(document);
+  // Outside a drag the costing, takeoff and checks now run with the edit
+  // itself. A deferred copy made every add, undo, delete or typed value redraw
+  // the whole studio twice, once for the board and once more a moment later
+  // for the totals, and the second pass cost as much as the first (measured
+  // 2026-12-25: about half of each add or undo on a slowed phone). The three
+  // together take a few milliseconds; a whole-studio redraw takes tens.
+  // Drags keep their own catch-up below, so a drag still never waits on them.
   // While a drag is running the costing, takeoff and checks hold the drawing as
   // it was picked up and are worked out once, when it is let go. A deferred
   // copy alone still re-ran all three between pointer samples, which is most of
@@ -633,15 +642,22 @@ export default function PlanStudio() {
   const latestDocument = useRef(document);
   latestDocument.current = document;
   const readoutTimer = useRef<number | null>(null);
+  const readoutHeld = useRef(false);
   useEffect(() => {
     if (!dragging) {
       if (readoutTimer.current !== null) {
         window.clearTimeout(readoutTimer.current);
         readoutTimer.current = null;
       }
-      setReadout(null);
+      // Only when a drag left one behind: setting it to null again on every
+      // edit still cost the studio an extra (if short) draw (2026-12-25).
+      if (readoutHeld.current) {
+        readoutHeld.current = false;
+        setReadout(null);
+      }
       return;
     }
+    readoutHeld.current = true;
     // One tick at a time: a change while one is pending is picked up by it.
     if (readoutTimer.current !== null) return;
     readoutTimer.current = window.setTimeout(() => {
@@ -663,7 +679,7 @@ export default function PlanStudio() {
   const settled =
     dragging && history.liveBase
       ? (readout?.value ?? history.liveBase.value)
-      : deferred;
+      : document;
   // The whole-plan total only shows on a multi-floor plan's readout; it is held
   // with the costing while a drag runs, so a frame re-traces only the floor
   // under the pointer (audit item 5).
@@ -1218,12 +1234,12 @@ export default function PlanStudio() {
   }, [floor]);
 
   /** A selection that undo or a floor change removed is let go. */
-  useEffect(() => {
-    if (selectedId && !document.rooms.some((room) => room.id === selectedId)) {
-      setSelectedId(null);
-      setSelectedOpeningId(null);
-    }
-  }, [document, selectedId]);
+  // Let go during the render rather than in an effect afterwards: as an
+  // effect it cost an undo a second whole-studio redraw (2026-12-25).
+  if (selectedId && !document.rooms.some((room) => room.id === selectedId)) {
+    setSelectedId(null);
+    setSelectedOpeningId(null);
+  }
 
   const boardRef = useRef<HTMLDivElement | null>(null);
   /**
@@ -1505,13 +1521,17 @@ export default function PlanStudio() {
   const [inspector, setInspector] = useState<InspectorOpenState>(
     defaultInspectorState,
   );
+  // Asked only when the group is shut: handing React the same state again
+  // still cost a draw of the studio on every add (2026-12-25).
+  const inspectorNow = useRef(inspector);
+  inspectorNow.current = inspector;
   useEffect(() => {
-    setInspector((current) =>
-      openForSelection(current, {
-        room: Boolean(selectedId),
-        wall: Boolean(selectedWallId || selectedRoomWallKey),
-      }),
-    );
+    const current = inspectorNow.current;
+    const next = openForSelection(current, {
+      room: Boolean(selectedId),
+      wall: Boolean(selectedWallId || selectedRoomWallKey),
+    });
+    if (next !== current) setInspector(next);
   }, [selectedId, selectedWallId, selectedRoomWallKey]);
   const inspectorOpen = effectiveInspectorState(
     inspector,
@@ -1599,7 +1619,8 @@ export default function PlanStudio() {
 
   return (
     <div className="min-h-screen bg-background pb-16">
-      <HeldWhileDragging held={dragUnderWay}>
+      {/* Fixed wording: drawn once, not again on every edit of the plan. */}
+      <HeldWhileDragging held>
         <PageHeader
           variant="tool"
           eyebrow="Free · Runs in your browser · Every market"
@@ -3452,7 +3473,8 @@ export default function PlanStudio() {
           />
         ) : null}
 
-        <HeldWhileDragging held={dragUnderWay}>
+        {/* Fixed wording: drawn once, not again on every edit of the plan. */}
+        <HeldWhileDragging held>
           <StudioHowItWorks />
 
           <AdSlot slotKey="calculator_mid" className="my-2" />
