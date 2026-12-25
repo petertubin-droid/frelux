@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useId } from "react";
 import {
   X,
   PlayCircle,
@@ -32,7 +32,20 @@ export function RewardedAdModal({ access, featureName, features }: Props) {
     offerwallUrl,
     offerwallProviderName,
     adProviderUsed,
+    error,
   } = access;
+  const titleId = useId();
+
+  // Escape closes the modal, as the backdrop and the X do.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (offerwallUrl) closeOfferwall();
+      cancelUnlock();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [cancelUnlock, closeOfferwall, offerwallUrl]);
 
   const [adWatchSeconds, setAdWatchSeconds] = useState(0);
 
@@ -55,16 +68,15 @@ export function RewardedAdModal({ access, featureName, features }: Props) {
   }, [watchAd]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+    >
+      {/* Pointer-only backdrop; keyboard users close with Escape or the X. */}
       <div
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            (e.currentTarget as HTMLElement).click();
-          }
-        }}
+        aria-hidden="true"
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={cancelUnlock}
       />
@@ -76,7 +88,10 @@ export function RewardedAdModal({ access, featureName, features }: Props) {
           <div className="flex items-center justify-between border-b border-border px-4 py-3 dark:border-white/5">
             <div className="flex items-center gap-2">
               <Gift aria-hidden="true" className="h-5 w-5 text-brand-purple" />
-              <h2 className="text-sm font-bold text-foreground dark:text-primary-foreground">
+              <h2
+                id={titleId}
+                className="text-sm font-bold text-foreground dark:text-primary-foreground"
+              >
                 {offerwallProviderName ?? adProviderUsed}, Complete offers to
                 unlock
               </h2>
@@ -88,6 +103,7 @@ export function RewardedAdModal({ access, featureName, features }: Props) {
                 closeOfferwall();
                 cancelUnlock();
               }}
+              aria-label={t("Close")}
               className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-card-foreground dark:hover:bg-white/10 dark:hover:text-primary-foreground"
             >
               <X className="h-5 w-5" />
@@ -136,12 +152,15 @@ export function RewardedAdModal({ access, featureName, features }: Props) {
                   aria-hidden="true"
                   className="h-6 w-6 text-accent-green"
                 />
-                <h2 className="text-lg font-bold">{featureName}</h2>
+                <h2 id={titleId} className="text-lg font-bold">
+                  {featureName}
+                </h2>
               </div>
               <Button
                 variant="ghost"
                 type="button"
                 onClick={cancelUnlock}
+                aria-label={t("Close")}
                 className="rounded-lg p-1 text-primary-foreground/60 hover:bg-white/10 hover:text-primary-foreground"
               >
                 <X className="h-5 w-5" />
@@ -193,14 +212,14 @@ export function RewardedAdModal({ access, featureName, features }: Props) {
                     {offerwallProviderName
                       ? "Opening offerwall…"
                       : canProceed
-                        ? "Ad complete, unlocking…"
+                        ? "Waiting for the ad network to confirm the view…"
                         : "Sponsored ad playing…"}
                   </p>
                   <p className="text-xs text-muted-foreground dark:text-muted-foreground">
                     {offerwallProviderName
                       ? "Complete offers in the offerwall to earn your unlock."
                       : canProceed
-                        ? "Your access is being granted."
+                        ? "Access opens only once the network confirms it."
                         : `Please keep this tab open, ${minWatchTime - adWatchSeconds}s remaining.`}
                   </p>
                   {/* Progress bar */}
@@ -216,6 +235,15 @@ export function RewardedAdModal({ access, featureName, features }: Props) {
                   )}
                 </div>
               </div>
+            )}
+
+            {error && !isUnlocked && (
+              <p
+                role="alert"
+                className="mt-4 rounded-lg border border-amber-300/60 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+              >
+                {error}
+              </p>
             )}
 
             {/* CTA */}
@@ -239,13 +267,13 @@ export function RewardedAdModal({ access, featureName, features }: Props) {
                 className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-accent-green px-4 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-accent-green/90"
               >
                 <Lock aria-hidden="true" className="h-4 w-4" />
-                {t("Continue to Advanced Calculator")}
+                {t("Continue to")} {featureName}
               </Button>
             )}
 
-            {offerwallProviderName && adLoading && (
+            {offerwallProviderName && adLoading && offerwallUrl && (
               <a
-                href={offerwallUrl ?? "#"}
+                href={offerwallUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-3 flex items-center justify-center gap-1.5 text-xs text-brand-purple hover:underline"

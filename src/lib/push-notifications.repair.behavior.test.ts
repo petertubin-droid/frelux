@@ -150,7 +150,7 @@ describe("test notification repair", () => {
     const res = await sendTestPushWithRepair();
     expect(res).toMatchObject({ ok: true, sent: 1, repaired: true });
     expect(current?.key).toBe(SERVER_KEY);
-    expect(m.upserts.at(-1)).toMatchObject({
+    expect(m.upserts[m.upserts.length - 1]).toMatchObject({
       user_id: "user-1",
       endpoint: current?.endpoint,
       is_active: true,
