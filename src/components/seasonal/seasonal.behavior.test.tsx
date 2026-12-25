@@ -301,6 +301,11 @@ describe("bottom navigation bar decoration", () => {
       "data-accessory",
       "santa-hat",
     );
+    // Big enough to read as the bar wearing it (it was 28px and looked lost).
+    expect(screen.getByTestId("nav-seasonal-accessory")).toHaveStyle({
+      width: "56px",
+      height: "56px",
+    });
     // The cap is the same artwork as the logo's.
     expect(
       within(decor).getByTestId("seasonal-accessory"),

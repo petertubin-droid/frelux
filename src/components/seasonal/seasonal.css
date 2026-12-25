@@ -152,21 +152,31 @@
   pointer-events: none;
   z-index: 1;
 }
+/* The bar wears the cap: the white brim rests on the top edge where the
+   top-left corner starts to round, tipped a little towards the corner, with
+   the red crown and pompom standing above the bar. The box is the 56px
+   NAV_ACCESSORY_EDGE; LogoAccessory offsets the art up and left inside it,
+   so the brim's middle lands at about (3px, 7px) of this box, which is where
+   it pivots. RTL mirrors it onto the top-right corner: flip about the box
+   centre (the translate turns a flip about the pivot into one about the
+   centre: 56 - 2 x 3 = 50px), then tip the other way. */
 .nav-seasonal-cap {
   position: absolute;
-  top: 5px;
-  inset-inline-start: 11px;
-  transform: rotate(-14deg);
-  filter: drop-shadow(0 1px 1.5px rgb(15 23 42 / 0.3));
+  top: -2px;
+  inset-inline-start: 10px;
+  transform: rotate(-16deg);
+  transform-origin: 3px 7px;
+  filter: drop-shadow(0 2px 2px rgb(15 23 42 / 0.32));
   z-index: 1;
 }
 [dir="rtl"] .nav-seasonal-cap {
-  transform: scaleX(-1) rotate(-14deg);
+  transform-origin: calc(100% - 3px) 7px;
+  transform: rotate(16deg) translateX(-50px) scaleX(-1);
 }
 .nav-snow-heap {
   position: absolute;
   top: -13px;
-  left: 30px;
+  left: 50px;
   right: 18px;
   height: 17px;
   filter: drop-shadow(0 1px 1.5px rgb(15 23 42 / 0.22));

@@ -16,8 +16,12 @@ import "./seasonal.css";
  * decorations off.
  */
 
-/** Accessory size on the bar, in px. Small enough to clear the Home icon. */
-export const NAV_ACCESSORY_EDGE = 28;
+/**
+ * Accessory size on the bar, in px. Big enough to read as the bar wearing a
+ * cap on its top-left corner; it sits above the bar, so it still clears the
+ * Home icon.
+ */
+export const NAV_ACCESSORY_EDGE = 56;
 
 export default function BottomNavSeasonal({
   preview,
