@@ -275,14 +275,24 @@ export async function saveProjectOutcome(input: ProjectOutcomeInput) {
 export async function fetchProjectOutcomes(opts?: {
   market_code?: string;
   limit?: number;
+  /**
+   * With a limit, keep the MOST RECENT completions (returned oldest first).
+   * Without it a limit keeps the oldest rows, so a long history would
+   * silently drop every recent project from recency and back-test checks.
+   */
+  newest_first?: boolean;
 }) {
   let q = supabase
     .from("project_outcomes")
     .select("*")
-    .order("actual_end_date", { ascending: true });
+    .order("actual_end_date", { ascending: !opts?.newest_first });
   if (opts?.market_code) q = q.eq("market_code", opts.market_code);
   if (opts?.limit) q = q.limit(opts.limit);
   const { data, error } = await q;
   if (error) return { ok: false as const, error: error.message };
-  return { ok: true as const, records: (data ?? []) as ProjectOutcomeRecord[] };
+  const rows = (data ?? []) as ProjectOutcomeRecord[];
+  return {
+    ok: true as const,
+    records: opts?.newest_first ? [...rows].reverse() : rows,
+  };
 }

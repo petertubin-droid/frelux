@@ -14,7 +14,7 @@
  * history renders honest refusals, never invented numbers.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchProjectOutcomes,
   OUTCOME_LABELS,
@@ -22,6 +22,7 @@ import {
   type ProjectOutcomeRecord,
 } from "@/lib/predictive-intelligence/outcomes";
 import {
+  MIN_TRAIN,
   walkForwardBacktest,
   type OutcomeLabelKey,
   type OutcomePredictor,
@@ -36,6 +37,8 @@ import {
   type SafetyValidationRecord,
 } from "@/lib/predictive-intelligence/safety";
 import { ALL_MARKET_CODES } from "@/lib/international/capability-registry";
+import { useMarket } from "@/lib/international/market-context";
+import { getCountryCurrency } from "@/lib/international/countries";
 import { Loader2, TrendingUp, ShieldAlert, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { useLanguage } from "@/lib/i18n";
@@ -60,34 +63,71 @@ function VerdictChip({ verdict }: { verdict: string }) {
   );
 }
 
-/** Market-mean predictor used for the honest baseline back-test. */
+/** "Nigeria (NG)" where the browser knows the name, the code otherwise. */
+function marketLabel(code: string): string {
+  try {
+    const name = new Intl.DisplayNames(["en"], { type: "region" }).of(code);
+    return name && name !== code && !/^unknown/i.test(name)
+      ? `${name} (${code})`
+      : code;
+  } catch {
+    return code;
+  }
+}
+
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+
+/**
+ * Market-mean predictor used for the honest baseline back-test: a target is
+ * predicted only from earlier completions in ITS OWN market (a Lagos delay
+ * history says nothing about a Manchester job), and declines — counted as
+ * insufficient history — until that market has MIN_TRAIN labelled ones.
+ */
 function meanPredictor(
   label: OutcomeLabelKey,
 ): OutcomePredictor<OutcomeLabelKey> {
-  return (train) => {
+  return (train, target) => {
     const labelled = train.filter(
-      (r) => r[label] !== null && r[label] !== undefined,
+      (r) =>
+        r.market_code === target.market_code &&
+        r[label] !== null &&
+        r[label] !== undefined,
     );
-    if (labelled.length === 0) return null;
+    if (labelled.length < MIN_TRAIN) return null;
     const mean =
       labelled.reduce((s, r) => s + (r[label] as number), 0) / labelled.length;
     return { prediction: mean };
   };
 }
 
-const FORM_DEFAULT = {
-  market_code: "NG",
+const formFor = (market: string) => ({
+  market_code: market,
   project_type: "",
   planned_end_date: "",
   actual_end_date: "",
   budgeted_amount: "",
-  budgeted_currency: "NGN",
+  budgeted_currency: getCountryCurrency(market),
   final_amount: "",
   safety_incident_count: "0",
-};
+});
+
+/** Plain decimal (commas/spaces as thousands separators); anything else refused. */
+function parseAmount(text: string): number | undefined | null {
+  const v = text.trim().replace(/[\s,]/g, "");
+  if (!v) return undefined;
+  if (!/^\d+(\.\d+)?$/.test(v)) return null;
+  return Number(v);
+}
 
 export default function PredictiveAnalytics() {
   const { t } = useLanguage();
+  // Open on the visitor's market when it is one of the registered markets.
+  const { marketCode: visitorMarket } = useMarket();
+  const visitorCode = (visitorMarket ?? "").toUpperCase();
+  const defaultMarket = ALL_MARKET_CODES.includes(visitorCode)
+    ? visitorCode
+    : "NG";
   const [records, setRecords] = useState<ProjectOutcomeRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -95,22 +135,52 @@ export default function PredictiveAnalytics() {
     null,
   );
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState(FORM_DEFAULT);
+  const [form, setForm] = useState(() => formFor(defaultMarket));
+  // Until the contractor touches market or currency, the form follows the
+  // visitor's market (which may resolve after the first render).
+  const [marketTouched, setMarketTouched] = useState(false);
+  const [currencyTouched, setCurrencyTouched] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [savedNote, setSavedNote] = useState<string | null>(null);
+  const [safetyPick, setSafetyPick] = useState<string | null>(null);
+  const loadSeq = useRef(0);
+
+  useEffect(() => {
+    if (marketTouched) return;
+    setForm((f) => ({
+      ...f,
+      market_code: defaultMarket,
+      budgeted_currency: currencyTouched
+        ? f.budgeted_currency
+        : getCountryCurrency(defaultMarket),
+    }));
+  }, [defaultMarket, marketTouched, currencyTouched]);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     setLoadError(null);
-    const res = await fetchProjectOutcomes({ limit: 500 });
-    if (!res.ok) setLoadError(res.error);
-    else setRecords(res.records);
-    setLoading(false);
+    try {
+      const res = await fetchProjectOutcomes({ limit: 500, newest_first: true });
+      if (seq !== loadSeq.current) return;
+      if (!res.ok) setLoadError(res.error);
+      else setRecords(res.records);
+    } catch (e) {
+      if (seq !== loadSeq.current) return;
+      setLoadError(
+        e instanceof Error ? e.message : "Outcome history could not be loaded.",
+      );
+    } finally {
+      if (seq === loadSeq.current) setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    load();
-    fetchSafetyValidation().then(setValidation);
+    void load();
+    fetchSafetyValidation()
+      .then(setValidation)
+      .catch(() => setValidation(null));
   }, [load]);
 
   const marketsWithData = useMemo(
@@ -152,11 +222,29 @@ export default function PredictiveAnalytics() {
     [records],
   );
 
+  // Safety is assessed for one market at a time: the contractor's pick,
+  // else the visitor's market when it has history, else the market with
+  // the most recorded completions (never simply the oldest record's).
+  const safetyMarket = useMemo(() => {
+    if (safetyPick && marketsWithData.includes(safetyPick)) return safetyPick;
+    if (marketsWithData.includes(defaultMarket)) return defaultMarket;
+    let best: string | null = null;
+    let bestCount = 0;
+    for (const m of marketsWithData) {
+      const n = records.filter((r) => r.market_code === m).length;
+      if (n > bestCount) {
+        best = m;
+        bestCount = n;
+      }
+    }
+    return best ?? defaultMarket;
+  }, [safetyPick, marketsWithData, defaultMarket, records]);
+
   const safetyAssessment = useMemo(
     () =>
       assessSafetyRisk({
         project: {
-          market_code: records[0]?.market_code ?? "NG",
+          market_code: safetyMarket,
           stories: null,
           excavation_depth_m: null,
           weather_delay_days: null,
@@ -165,11 +253,26 @@ export default function PredictiveAnalytics() {
         records,
         validation,
       }),
-    [records, validation],
+    [records, validation, safetyMarket],
   );
 
   const onSave = async () => {
+    if (saving) return;
     setFormError(null);
+    setSavedNote(null);
+    const budget = parseAmount(form.budgeted_amount);
+    const final = parseAmount(form.final_amount);
+    const incidentsText = form.safety_incident_count.trim() || "0";
+    if (budget === null || final === null) {
+      setFormError(
+        "Budgeted and final amounts must be plain numbers (for example 25000000 or 25,000,000).",
+      );
+      return;
+    }
+    if (!/^\d+$/.test(incidentsText)) {
+      setFormError("Safety incidents must be a whole number of 0 or more.");
+      return;
+    }
     setSaving(true);
     try {
       const result = await saveProjectOutcome({
@@ -177,20 +280,27 @@ export default function PredictiveAnalytics() {
         project_type: form.project_type,
         planned_end_date: form.planned_end_date || undefined,
         actual_end_date: form.actual_end_date,
-        budgeted_amount: form.budgeted_amount
-          ? Number(form.budgeted_amount)
-          : undefined,
+        budgeted_amount: budget,
         budgeted_currency: form.budgeted_currency,
-        final_amount: form.final_amount ? Number(form.final_amount) : undefined,
-        safety_incident_count: Number(form.safety_incident_count || "0"),
+        final_amount: final,
+        safety_incident_count: Number(incidentsText),
       });
       if (!result.ok) {
         setFormError(result.error);
         return;
       }
-      setForm(FORM_DEFAULT);
+      // Keep the market (and currency) the contractor is recording for.
+      setForm((f) => ({
+        ...formFor(f.market_code),
+        budgeted_currency: f.budgeted_currency,
+      }));
       setShowForm(false);
+      setSavedNote(`Outcome saved for ${marketLabel(result.record?.market_code ?? form.market_code)}.`);
       await load();
+    } catch (e) {
+      setFormError(
+        e instanceof Error ? e.message : "The outcome could not be saved.",
+      );
     } finally {
       setSaving(false);
     }
@@ -225,27 +335,42 @@ export default function PredictiveAnalytics() {
           </p>
           <div className="mt-3 flex flex-wrap gap-3 text-xs">
             <span className="rounded-full bg-secondary px-2.5 py-0.5 font-medium text-secondary-foreground">
-              {records.length} outcome records
+              {plural(records.length, "outcome record", "outcome records")}
             </span>
             <span className="rounded-full bg-secondary px-2.5 py-0.5 font-medium text-secondary-foreground">
-              {marketsWithData.length} market
-              {marketsWithData.length === 1 ? "" : "s"} with history
+              {plural(marketsWithData.length, "market", "markets")} with
+              history
             </span>
           </div>
         </div>
       </div>
 
       {loading && (
-        <div className="flex justify-center py-8">
+        <div role="status" className="flex justify-center py-8">
           <Loader2
             aria-hidden="true"
             className="h-6 w-6 animate-spin text-primary"
           />
+          <span className="sr-only">Loading outcome history…</span>
         </div>
       )}
       {loadError && (
-        <p className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-          {loadError}
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+        >
+          <span>
+            Your outcome history could not be loaded ({loadError}). No
+            back-test or safety figures are shown until it loads.
+          </span>
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            Try again
+          </Button>
+        </div>
+      )}
+      {savedNote && (
+        <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">
+          {savedNote}
         </p>
       )}
 
@@ -282,13 +407,21 @@ export default function PredictiveAnalytics() {
               <select
                 className={field}
                 value={form.market_code}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, market_code: e.target.value }))
-                }
+                onChange={(e) => {
+                  const m = e.target.value;
+                  setMarketTouched(true);
+                  setForm((f) => ({
+                    ...f,
+                    market_code: m,
+                    budgeted_currency: currencyTouched
+                      ? f.budgeted_currency
+                      : getCountryCurrency(m),
+                  }));
+                }}
               >
                 {ALL_MARKET_CODES.map((m) => (
                   <option key={m} value={m}>
-                    {m}
+                    {marketLabel(m)}
                   </option>
                 ))}
               </select>
@@ -329,8 +462,7 @@ export default function PredictiveAnalytics() {
             <label className="text-xs font-medium text-muted-foreground">
               {t("Budgeted amount")}
               <input
-                type="number"
-                min="0"
+                inputMode="decimal"
                 className={field}
                 value={form.budgeted_amount}
                 onChange={(e) =>
@@ -344,19 +476,19 @@ export default function PredictiveAnalytics() {
                 className={field}
                 maxLength={3}
                 value={form.budgeted_currency}
-                onChange={(e) =>
+                onChange={(e) => {
+                  setCurrencyTouched(true);
                   setForm((f) => ({
                     ...f,
                     budgeted_currency: e.target.value.toUpperCase(),
-                  }))
-                }
+                  }));
+                }}
               />
             </label>
             <label className="text-xs font-medium text-muted-foreground">
               {t("Final amount")}
               <input
-                type="number"
-                min="0"
+                inputMode="decimal"
                 className={field}
                 value={form.final_amount}
                 onChange={(e) =>
@@ -367,8 +499,7 @@ export default function PredictiveAnalytics() {
             <label className="text-xs font-medium text-muted-foreground">
               {t("Safety incidents")}
               <input
-                type="number"
-                min="0"
+                inputMode="numeric"
                 className={field}
                 value={form.safety_incident_count}
                 onChange={(e) =>
@@ -380,7 +511,9 @@ export default function PredictiveAnalytics() {
               />
             </label>
             {formError && (
-              <p className="sm:col-span-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              <p
+                role="alert"
+                className="sm:col-span-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                 {formError}
               </p>
             )}
@@ -399,6 +532,8 @@ export default function PredictiveAnalytics() {
         )}
       </div>
 
+      {!loading && !loadError && (
+      <>
       {/* ── Per-market data quality ── */}
       {qualityReports.length > 0 && (
         <div className="rounded-lg border border-border bg-card p-4 dark:border-white/5">
@@ -416,9 +551,11 @@ export default function PredictiveAnalytics() {
                 className="rounded-md border border-border bg-background/60 p-3"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">{market}</span>
+                  <span className="text-xs font-semibold">
+                    {marketLabel(market)}
+                  </span>
                   <span className="text-xs text-muted-foreground">
-                    {reports[0].sample_size} records
+                    {plural(reports[0].sample_size, "record", "records")}
                   </span>
                 </div>
                 <div className="mt-2 space-y-1.5">
@@ -453,7 +590,9 @@ export default function PredictiveAnalytics() {
         <p className="text-xs text-muted-foreground">
           Targets are predicted only from strictly earlier completions;
           intervals are calibrated on the earlier half of residuals and their
-          coverage is measured out-of-sample on the later half.
+          coverage is measured out-of-sample on the later half. Each project
+          is predicted only from earlier projects in its own market, once that
+          market has {MIN_TRAIN}.
         </p>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           {backtests.map((bt) => (
@@ -512,6 +651,22 @@ export default function PredictiveAnalytics() {
           <h3 className="text-sm font-semibold">
             Safety risk — decision support only
           </h3>
+          {marketsWithData.length > 1 && (
+            <label className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
+              Market
+              <select
+                className="rounded-md border border-input bg-background px-2 py-1 text-xs"
+                value={safetyMarket}
+                onChange={(e) => setSafetyPick(e.target.value)}
+              >
+                {marketsWithData.map((m) => (
+                  <option key={m} value={m}>
+                    {marketLabel(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {safetyAssessment.validation ? (
             <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
               independently validated
@@ -531,6 +686,8 @@ export default function PredictiveAnalytics() {
           </p>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 }
