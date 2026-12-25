@@ -4398,5 +4398,7 @@
   "Your saved credentials are shown here once you are signed in.": "Tus credenciales guardadas aparecen aquí cuando inicias sesión.",
   "{completed} of {phases} phases complete. The template plan runs to about {days} working days from project start. It is a planning estimate; phase dates are not calendar-scheduled.": "{completed} de {phases} fases completadas. El plan modelo dura unos {days} días laborables desde el inicio del proyecto. Es una estimación de planificación; las fechas de las fases no están programadas en un calendario.",
   "{count} cancelled records are not counted above.": "{count} registros cancelados no se cuentan arriba.",
-  "{count} credentials have expired and are not counted as verified": "{count} credenciales han caducado y no se cuentan como verificadas"
+  "{count} credentials have expired and are not counted as verified": "{count} credenciales han caducado y no se cuentan como verificadas",
+  "Unread messages": "Mensajes no leídos",
+  "Your conversations could not be loaded.": "No se pudieron cargar tus conversaciones."
 }

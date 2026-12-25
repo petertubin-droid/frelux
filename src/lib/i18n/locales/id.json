@@ -4398,5 +4398,7 @@
   "Your saved credentials are shown here once you are signed in.": "Kredensial yang Anda simpan ditampilkan di sini setelah Anda masuk.",
   "{completed} of {phases} phases complete. The template plan runs to about {days} working days from project start. It is a planning estimate; phase dates are not calendar-scheduled.": "{completed} dari {phases} fase selesai. Rencana templat berjalan sekitar {days} hari kerja sejak proyek dimulai. Ini perkiraan perencanaan; tanggal fase tidak dijadwalkan pada kalender.",
   "{count} cancelled records are not counted above.": "{count} catatan yang dibatalkan tidak dihitung di atas.",
-  "{count} credentials have expired and are not counted as verified": "{count} kredensial telah kedaluwarsa dan tidak dihitung sebagai terverifikasi"
+  "{count} credentials have expired and are not counted as verified": "{count} kredensial telah kedaluwarsa dan tidak dihitung sebagai terverifikasi",
+  "Unread messages": "Pesan belum dibaca",
+  "Your conversations could not be loaded.": "Percakapan Anda tidak dapat dimuat."
 }

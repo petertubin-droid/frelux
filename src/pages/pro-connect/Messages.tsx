@@ -102,6 +102,8 @@ export default function Messages() {
   const [loading, setLoading] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  const [listFailed, setListFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
 
   // File attachment state
@@ -136,7 +138,15 @@ export default function Messages() {
     (async () => {
       setLoading(true);
       setUnavailable(false);
-      const convos = await getMyConversations();
+      setListFailed(false);
+      let convos: DbProConversation[] = [];
+      try {
+        convos = await getMyConversations({ throwOnError: true });
+      } catch {
+        // An outage is not an empty inbox; an opened conversation can still
+        // load on its own below.
+        setListFailed(true);
+      }
       setConversations(convos);
       setLoading(false);
 
@@ -166,7 +176,7 @@ export default function Messages() {
         setActiveConvo(null);
       }
     })();
-  }, [user, conversationId]);
+  }, [user, conversationId, reloadKey]);
 
   useEffect(() => {
     if (!conversationId || !user) return;
@@ -564,6 +574,22 @@ export default function Messages() {
                       className="h-16 animate-pulse rounded-xl bg-muted/60 dark:bg-white/5"
                     />
                   ))}
+                </div>
+              ) : listFailed && conversations.length === 0 ? (
+                <div role="alert" className="p-8 text-center">
+                  <p className="text-sm font-medium text-foreground">
+                    {t("Your conversations could not be loaded.")}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {t("Check your connection and try again.")}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setReloadKey((k) => k + 1)}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-border px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+                  >
+                    {t("Try again")}
+                  </button>
                 </div>
               ) : conversations.length === 0 ? (
                 <div className="p-8 text-center">

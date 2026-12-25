@@ -4398,5 +4398,7 @@
   "Your saved credentials are shown here once you are signed in.": "साइन इन करने के बाद आपके सहेजे गए प्रमाणपत्र यहाँ दिखते हैं।",
   "{completed} of {phases} phases complete. The template plan runs to about {days} working days from project start. It is a planning estimate; phase dates are not calendar-scheduled.": "{phases} में से {completed} चरण पूरे। टेम्पलेट योजना प्रोजेक्ट शुरू होने से लगभग {days} कार्य दिवस तक चलती है। यह योजना अनुमान है; चरणों की तिथियाँ कैलेंडर पर निर्धारित नहीं हैं।",
   "{count} cancelled records are not counted above.": "{count} रद्द रिकॉर्ड ऊपर नहीं गिने गए हैं।",
-  "{count} credentials have expired and are not counted as verified": "{count} प्रमाणपत्रों की अवधि समाप्त हो गई है और उन्हें सत्यापित नहीं गिना जाता"
+  "{count} credentials have expired and are not counted as verified": "{count} प्रमाणपत्रों की अवधि समाप्त हो गई है और उन्हें सत्यापित नहीं गिना जाता",
+  "Unread messages": "अपठित संदेश",
+  "Your conversations could not be loaded.": "आपकी बातचीत लोड नहीं हो सकी।"
 }

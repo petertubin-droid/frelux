@@ -4398,5 +4398,7 @@
   "Your saved credentials are shown here once you are signed in.": "登录后，您保存的资质会显示在这里。",
   "{completed} of {phases} phases complete. The template plan runs to about {days} working days from project start. It is a planning estimate; phase dates are not calendar-scheduled.": "已完成 {completed}/{phases} 个阶段。模板计划自项目开工起约 {days} 个工作日。这是规划估算；各阶段日期未按日历排期。",
   "{count} cancelled records are not counted above.": "{count} 条已取消记录未计入上方。",
-  "{count} credentials have expired and are not counted as verified": "{count} 项资质已过期，不计为已验证"
+  "{count} credentials have expired and are not counted as verified": "{count} 项资质已过期，不计为已验证",
+  "Unread messages": "未读消息",
+  "Your conversations could not be loaded.": "无法加载您的对话。"
 }

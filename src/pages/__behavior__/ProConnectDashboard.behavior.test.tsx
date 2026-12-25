@@ -185,6 +185,42 @@ describe("Pro Connect dashboard (behaviour)", () => {
     expect(screen.queryByText(/Some sections could not load/)).toBeNull();
   });
 
+  it("says conversations could not load instead of showing an empty inbox", async () => {
+    pc.getMyConversations.mockRejectedValueOnce(new Error("x"));
+    renderPage();
+    const banner = await screen.findByText(/Some sections could not load/);
+    expect(banner).toHaveTextContent("Conversations");
+    expect(screen.queryByText(/No conversations yet/)).toBeNull();
+    expect(screen.getByText("Could not load")).toBeInTheDocument();
+    expect(pc.getMyConversations).toHaveBeenCalledWith({ throwOnError: true });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText(/No conversations yet/)).toBeInTheDocument();
+    expect(screen.queryByText(/Some sections could not load/)).toBeNull();
+  });
+
+  it("does not show 0 unread when the unread count fails, but keeps the conversation list", async () => {
+    pc.getMyConversations.mockResolvedValue([
+      {
+        id: "c1",
+        customer_id: "cust",
+        professional_id: "p1",
+        last_message: "Hello",
+        other_party: { id: "cust", display_name: "Bola", is_pro: false },
+      },
+    ]);
+    pc.getUnreadCount.mockRejectedValueOnce(new Error("x"));
+    renderPage();
+    const banner = await screen.findByText(/Some sections could not load/);
+    expect(banner).toHaveTextContent("Unread messages");
+    expect(pc.getUnreadCount).toHaveBeenCalledWith({ throwOnError: true });
+    expect(screen.getByText("Could not load")).toBeInTheDocument();
+    expect(screen.queryByText("conversation")).toBeNull();
+    expect(
+      screen.queryByText(/No conversations yet/),
+    ).toBeNull();
+    expect(screen.getAllByText(/Bola|Hello/).length).toBeGreaterThan(0);
+  });
+
   it("uses singular and plural correctly in the stats", async () => {
     renderPage();
     expect(await screen.findByText("1 review")).toBeInTheDocument();

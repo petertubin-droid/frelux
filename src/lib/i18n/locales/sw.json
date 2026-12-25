@@ -4398,5 +4398,7 @@
   "Your saved credentials are shown here once you are signed in.": "Vyeti vyako vilivyohifadhiwa vinaonekana hapa ukishaingia.",
   "{completed} of {phases} phases complete. The template plan runs to about {days} working days from project start. It is a planning estimate; phase dates are not calendar-scheduled.": "Awamu {completed} kati ya {phases} zimekamilika. Mpango wa kiolezo unafika takriban siku {days} za kazi tangu mradi uanze. Ni makadirio ya upangaji; tarehe za awamu hazijapangwa kwenye kalenda.",
   "{count} cancelled records are not counted above.": "Rekodi {count} zilizoghairiwa hazihesabiwi hapo juu.",
-  "{count} credentials have expired and are not counted as verified": "Vyeti {count} vimeisha muda na havihesabiwi kama vimethibitishwa"
+  "{count} credentials have expired and are not counted as verified": "Vyeti {count} vimeisha muda na havihesabiwi kama vimethibitishwa",
+  "Unread messages": "Ujumbe ambao haujasomwa",
+  "Your conversations could not be loaded.": "Mazungumzo yako hayakuweza kupakiwa."
 }

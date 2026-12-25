@@ -4398,5 +4398,7 @@
   "Your saved credentials are shown here once you are signed in.": "保存した資格はサインイン後にここに表示されます。",
   "{completed} of {phases} phases complete. The template plan runs to about {days} working days from project start. It is a planning estimate; phase dates are not calendar-scheduled.": "{phases}フェーズ中{completed}フェーズ完了。テンプレート計画はプロジェクト開始から約{days}稼働日です。これは計画上の見積もりで、各フェーズの日付はカレンダーで予定されていません。",
   "{count} cancelled records are not counted above.": "キャンセルされた記録{count}件は上の集計に含まれていません。",
-  "{count} credentials have expired and are not counted as verified": "資格{count}件の有効期限が切れており、検証済みとして数えていません"
+  "{count} credentials have expired and are not counted as verified": "資格{count}件の有効期限が切れており、検証済みとして数えていません",
+  "Unread messages": "未読メッセージ",
+  "Your conversations could not be loaded.": "会話を読み込めませんでした。"
 }

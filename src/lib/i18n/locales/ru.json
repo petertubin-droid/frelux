@@ -4398,5 +4398,7 @@
   "Your saved credentials are shown here once you are signed in.": "Сохранённые документы появятся здесь после входа.",
   "{completed} of {phases} phases complete. The template plan runs to about {days} working days from project start. It is a planning estimate; phase dates are not calendar-scheduled.": "Завершено этапов: {completed} из {phases}. Типовой план занимает около {days} рабочих дней от начала проекта. Это плановая оценка; даты этапов не привязаны к календарю.",
   "{count} cancelled records are not counted above.": "Отменённые записи ({count}) не учтены выше.",
-  "{count} credentials have expired and are not counted as verified": "Срок действия документов ({count}) истёк, они не считаются проверенными"
+  "{count} credentials have expired and are not counted as verified": "Срок действия документов ({count}) истёк, они не считаются проверенными",
+  "Unread messages": "Непрочитанные сообщения",
+  "Your conversations could not be loaded.": "Не удалось загрузить ваши беседы."
 }

@@ -76,6 +76,7 @@ type Section =
   | "portfolio"
   | "reviews"
   | "conversations"
+  | "unread"
   | "verification"
   | "marketplace";
 
@@ -84,6 +85,7 @@ const SECTION_LABELS: Record<Section, string> = {
   portfolio: "Portfolio",
   reviews: "Reviews",
   conversations: "Conversations",
+  unread: "Unread messages",
   verification: "Verification",
   marketplace: "Marketplace",
 };
@@ -198,8 +200,8 @@ export default function ProConnectDashboard() {
         getProProfileLocations(p.id, strict),
         getProPortfolio(p.id, strict),
         getProReviews(p.id, strict),
-        getMyConversations(),
-        getUnreadCount(),
+        getMyConversations(strict),
+        getUnreadCount(strict),
         getMyVerificationRequests(p.id, strict),
         checkProLevelEligibility(p.id),
         fetchMyBids(p.id),
@@ -223,7 +225,11 @@ export default function ProConnectDashboard() {
     else bad.add("reviews");
     if (convos.status === "fulfilled") setConversations(convos.value);
     else bad.add("conversations");
-    setUnreadCount(unread.status === "fulfilled" ? unread.value : 0);
+    if (unread.status === "fulfilled") setUnreadCount(unread.value);
+    else {
+      setUnreadCount(0);
+      bad.add("unread");
+    }
     if (verif.status === "fulfilled") setVerificationRequests(verif.value);
     else bad.add("verification");
     setProLevelEligible(eligible.status === "fulfilled" && eligible.value);
@@ -475,7 +481,7 @@ export default function ProConnectDashboard() {
             icon={<MessageSquare aria-hidden="true" className="h-4 w-4" />}
             label={t("Messages")}
             value={
-              failed.has("conversations")
+              failed.has("conversations") || failed.has("unread")
                 ? "–"
                 : (unreadCount > 0
                     ? unreadCount
@@ -483,7 +489,7 @@ export default function ProConnectDashboard() {
                   ).toLocaleString(locale)
             }
             note={
-              failed.has("conversations")
+              failed.has("conversations") || failed.has("unread")
                 ? t("Could not load")
                 : unreadCount > 0
                   ? t("unread")

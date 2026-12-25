@@ -1073,8 +1073,13 @@ export async function getConversationById(
   return null;
 }
 
-export async function getMyConversations(): Promise<DbProConversation[]> {
+/** With `{ throwOnError: true }` it throws when neither the RPC nor the table
+ *  fallback can be read, so an outage is not shown as an empty inbox. */
+export async function getMyConversations(
+  options: LookupOptions = {},
+): Promise<DbProConversation[]> {
   if (!isSupabaseConfigured) return [];
+  let lastError: unknown = null;
   try {
     const { data, error } = await supabase.rpc("get_my_pro_conversations");
     if (!error && Array.isArray(data)) {
@@ -1092,7 +1097,9 @@ export async function getMyConversations(): Promise<DbProConversation[]> {
         unread_count: Number(row.unread_count) || 0,
       }));
     }
+    lastError = error ?? new Error("get_my_pro_conversations returned no rows");
   } catch (err) {
+    lastError = err;
     if (import.meta.env.DEV)
       console.error("[pro-connect] getMyConversations RPC error:", err);
   }
@@ -1129,11 +1136,18 @@ export async function getMyConversations(): Promise<DbProConversation[]> {
         return conv;
       });
     }
+    lastError = error ?? lastError;
   } catch (err) {
+    lastError = err;
     if (import.meta.env.DEV)
       console.error("[pro-connect] getMyConversations fallback error:", err);
   }
 
+  if (options.throwOnError) {
+    throw lastError instanceof Error
+      ? lastError
+      : new Error("Conversations could not be loaded");
+  }
   return [];
 }
 
@@ -1370,47 +1384,69 @@ export async function markMessagesRead(
   return true;
 }
 
-export async function getUnreadCount(): Promise<number> {
+/** With `{ throwOnError: true }` a failed read throws instead of reporting 0
+ *  unread messages. */
+export async function getUnreadCount(
+  options: LookupOptions = {},
+): Promise<number> {
   if (!isSupabaseConfigured) return 0;
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return 0;
+  const fail = (error: unknown): number => {
+    if (import.meta.env.DEV)
+      console.error("[pro-connect] getUnreadCount:", error);
+    if (options.throwOnError) {
+      throw error instanceof Error
+        ? error
+        : new Error("Unread messages could not be counted");
+    }
+    return 0;
+  };
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return 0;
 
-  // Get conversation IDs where user is a participant
-  const { data: asCustomer } = await supabase
-    .from("pro_conversations")
-    .select("id")
-    .eq("customer_id", user.id);
-
-  const { data: proProfile } = await supabase
-    .from("pro_profiles")
-    .select("id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  let proConvIds: { id: string }[] = [];
-  if (proProfile) {
-    const { data: proConvos } = await supabase
+    // Get conversation IDs where user is a participant
+    const { data: asCustomer, error: customerError } = await supabase
       .from("pro_conversations")
       .select("id")
-      .eq("professional_id", (proProfile as { id: string }).id);
-    proConvIds = proConvos || [];
+      .eq("customer_id", user.id);
+    if (customerError) return fail(customerError);
+
+    const { data: proProfile, error: profileError } = await supabase
+      .from("pro_profiles")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (profileError) return fail(profileError);
+
+    let proConvIds: { id: string }[] = [];
+    if (proProfile) {
+      const { data: proConvos, error: proError } = await supabase
+        .from("pro_conversations")
+        .select("id")
+        .eq("professional_id", (proProfile as { id: string }).id);
+      if (proError) return fail(proError);
+      proConvIds = proConvos || [];
+    }
+
+    const allConvIds = [...(asCustomer || []), ...proConvIds].map(
+      (c) => (c as { id: string }).id,
+    );
+    if (allConvIds.length === 0) return 0;
+
+    const { count, error: countError } = await supabase
+      .from("pro_messages")
+      .select("*", { count: "exact", head: true })
+      .in("conversation_id", allConvIds)
+      .neq("sender_id", user.id)
+      .eq("is_read", false);
+    if (countError) return fail(countError);
+
+    return count || 0;
+  } catch (err) {
+    return fail(err);
   }
-
-  const allConvIds = [...(asCustomer || []), ...proConvIds].map(
-    (c) => (c as { id: string }).id,
-  );
-  if (allConvIds.length === 0) return 0;
-
-  const { count } = await supabase
-    .from("pro_messages")
-    .select("*", { count: "exact", head: true })
-    .in("conversation_id", allConvIds)
-    .neq("sender_id", user.id)
-    .eq("is_read", false);
-
-  return count || 0;
 }
 
 // -- Reports --

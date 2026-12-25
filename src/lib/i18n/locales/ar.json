@@ -4398,5 +4398,7 @@
   "Your saved credentials are shown here once you are signed in.": "تظهر شهاداتك المحفوظة هنا بعد تسجيل الدخول.",
   "{completed} of {phases} phases complete. The template plan runs to about {days} working days from project start. It is a planning estimate; phase dates are not calendar-scheduled.": "اكتملت {completed} من {phases} مراحل. تمتد الخطة النموذجية نحو {days} يوم عمل من بدء المشروع. هذا تقدير تخطيطي؛ تواريخ المراحل غير مجدولة على تقويم.",
   "{count} cancelled records are not counted above.": "{count} سجلات ملغاة غير محسوبة أعلاه.",
-  "{count} credentials have expired and are not counted as verified": "انتهت صلاحية {count} شهادات ولا تُحتسب كموثقة"
+  "{count} credentials have expired and are not counted as verified": "انتهت صلاحية {count} شهادات ولا تُحتسب كموثقة",
+  "Unread messages": "الرسائل غير المقروءة",
+  "Your conversations could not be loaded.": "تعذّر تحميل محادثاتك."
 }

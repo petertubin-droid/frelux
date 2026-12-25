@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 const conversations = vi.hoisted(() => ({
   list: [] as unknown[],
   byId: null as unknown,
+  fail: false,
 }));
 
 // A stable object: a fresh identity on every render would re-run the page's
@@ -38,7 +39,10 @@ vi.mock("@/lib/supabase", () => ({
 }));
 
 vi.mock("@/lib/pro-connect", () => ({
-  getMyConversations: vi.fn(async () => conversations.list),
+  getMyConversations: vi.fn(async () => {
+    if (conversations.fail) throw new Error("conversations down");
+    return conversations.list;
+  }),
   getConversationById: vi.fn(async () => conversations.byId),
   getMessages: vi.fn(async () => []),
   getMessagesChecked: vi.fn(async () => ({ ok: true, messages: [] })),
@@ -96,6 +100,39 @@ describe("Pro Connect messages", () => {
   beforeEach(() => {
     conversations.list = [];
     conversations.byId = null;
+    conversations.fail = false;
+  });
+
+  it("says the inbox could not load instead of 'No conversations yet', and retries", async () => {
+    conversations.fail = true;
+    renderAt("/messages");
+    expect(
+      await screen.findByText("Your conversations could not be loaded."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No conversations yet.")).toBeNull();
+    const { getMyConversations } = await import("@/lib/pro-connect");
+    expect(getMyConversations).toHaveBeenCalledWith({ throwOnError: true });
+    conversations.fail = false;
+    conversations.list = [convo];
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(screen.getAllByText("Ada Obi").length).toBeGreaterThan(0),
+    );
+    expect(
+      screen.queryByText("Your conversations could not be loaded."),
+    ).toBeNull();
+  });
+
+  it("still opens a linked conversation when the inbox list fails", async () => {
+    conversations.fail = true;
+    conversations.byId = convo;
+    renderAt("/messages/convo-1");
+    await waitFor(() =>
+      expect(screen.getAllByText("Ada Obi").length).toBeGreaterThan(0),
+    );
+    expect(
+      screen.queryByText("This conversation could not be opened"),
+    ).toBeNull();
   });
 
   it("opens a linked conversation that the list did not return", async () => {

@@ -4398,5 +4398,7 @@
   "Your saved credentials are shown here once you are signed in.": "Je opgeslagen certificaten verschijnen hier zodra je bent ingelogd.",
   "{completed} of {phases} phases complete. The template plan runs to about {days} working days from project start. It is a planning estimate; phase dates are not calendar-scheduled.": "{completed} van {phases} fasen voltooid. Het modelplan loopt tot ongeveer {days} werkdagen na de start van het project. Het is een planningsschatting; de fasedata zijn niet op een kalender ingepland.",
   "{count} cancelled records are not counted above.": "{count} geannuleerde records zijn hierboven niet meegeteld.",
-  "{count} credentials have expired and are not counted as verified": "{count} certificaten zijn verlopen en tellen niet als geverifieerd"
+  "{count} credentials have expired and are not counted as verified": "{count} certificaten zijn verlopen en tellen niet als geverifieerd",
+  "Unread messages": "Ongelezen berichten",
+  "Your conversations could not be loaded.": "Uw gesprekken konden niet worden geladen."
 }
