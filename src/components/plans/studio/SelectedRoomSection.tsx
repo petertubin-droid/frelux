@@ -2,6 +2,7 @@
  * The selected room: its name, type, size, position, turn, walls, doors and windows. Moved out of src/pages/PlanStudio.tsx.
  */
 import type * as React from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { drawerSectionClass } from "@/lib/plans/board-view";
 import { type SpaceType, SPACE_TYPE_LABELS } from "@/lib/measurement/types";
 import {
@@ -170,16 +171,12 @@ export function SelectedRoomSection({
         <div className="mt-3 space-y-3 text-sm">
           <label className="block">
             <span className="text-xs text-muted-foreground">Name</span>
-            <input
-              value={selected.name}
-              aria-label="Room name"
-              onChange={(event) =>
-                patchSelected(
-                  { name: event.target.value },
-                  `room-name:${selected.id}`,
-                )
+            <RoomNameField
+              roomId={selected.id}
+              name={selected.name}
+              onRename={(name) =>
+                patchSelected({ name }, `room-name:${selected.id}`)
               }
-              className="mt-1 w-full rounded border border-border bg-background px-2 py-1"
             />
           </label>
           <label className="block">
@@ -1071,5 +1068,51 @@ export function SelectedRoomSection({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * The room name box. Each keystroke used to redraw the whole studio (board,
+ * lists, totals) before the letter appeared, which made typing lag on a
+ * phone. The box now shows the letter at once from its own copy and hands
+ * the rename to React as a low-priority update, so the board catches up
+ * without holding up the typing. Undo, redo or picking another room still
+ * replaces the text, because the copy follows the room's saved name.
+ */
+export function RoomNameField({
+  roomId,
+  name,
+  onRename,
+}: {
+  roomId: string;
+  name: string;
+  onRename: (name: string) => void;
+}) {
+  const [draft, setDraft] = useState(name);
+  const pending = useRef<string | null>(null);
+  useEffect(() => {
+    // A rename still on its way is not overwritten by the older saved name.
+    if (pending.current !== null && pending.current !== name) return;
+    pending.current = null;
+    setDraft(name);
+  }, [name, roomId]);
+  useEffect(() => {
+    pending.current = null;
+    setDraft(name);
+    // Only on switching rooms: the effect above follows the name itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomId]);
+  return (
+    <input
+      value={draft}
+      aria-label="Room name"
+      onChange={(event) => {
+        const next = event.target.value;
+        setDraft(next);
+        pending.current = next;
+        startTransition(() => onRename(next));
+      }}
+      className="mt-1 w-full rounded border border-border bg-background px-2 py-1"
+    />
   );
 }
