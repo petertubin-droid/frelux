@@ -132,15 +132,27 @@ function buildChain(table: string) {
     Promise.resolve({ data: tableData(table), error: null }).then(resolve);
   chain.update = vi.fn((payload: Row) => {
     updateCalls.push({ table, payload });
+    // Writes ask for the changed rows back (row-level security refuses
+    // without an error, so an empty result means "not saved").
+    const rowsBack = () =>
+      Promise.resolve({ data: [{ id: "row" }], error: null });
     const tail = {
-      eq: vi.fn().mockResolvedValue({ error: null }),
-      neq: vi.fn().mockResolvedValue({ error: null }),
+      eq: vi.fn(() => ({ select: vi.fn(rowsBack) })),
+      not: vi.fn(() => ({ select: vi.fn(rowsBack) })),
     };
     return tail;
   });
   chain.upsert = vi.fn((payload: Row | Row[]) => {
     upsertCalls.push({ table, payload });
-    return Promise.resolve({ error: null });
+    const list = Array.isArray(payload) ? payload : [payload];
+    return {
+      select: vi.fn(() =>
+        Promise.resolve({
+          data: list.map((r) => ({ slug: r.slug })),
+          error: null,
+        }),
+      ),
+    };
   });
   return chain;
 }

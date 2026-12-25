@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import AdGateReadout from "@/components/admin/AdGateReadout";
 import { Save, Loader2, Radio, RefreshCw, Activity, Wand2 } from "lucide-react";
 import {
@@ -10,7 +10,20 @@ import {
 } from "@/components/admin/AdminUi";
 import { supabase } from "@/lib/supabase";
 import { clearAdConfigCache } from "@/lib/ad-config";
-import { adsTxtRecords, parsePublisherList } from "@/lib/ad-sellers";
+import {
+  adsTxtRecords,
+  parsePublisherList,
+  toPublisherId,
+} from "@/lib/ad-sellers";
+import {
+  invalidPublisherTokens,
+  isAdsenseUnitId,
+  isMonetagZoneId,
+  isServableDirectLink,
+  isServableMonetagSdkUrl,
+  publisherIdProblem,
+} from "@/lib/ads/network-hub-checks";
+import { safeHttpUrl } from "@/lib/house-promo";
 import { siteConfig } from "@/config/site";
 import { classNames } from "@/lib/utils";
 import type { DbAdProvider, DbAdPlacement } from "@/types/database";
@@ -276,6 +289,78 @@ export function monetagTagPreview(zoneId: string): string {
   return `<script src="https://quge5.com/88/tag.min.js" data-zone="${zone}" async data-cfasync="false"></script>`;
 }
 
+/**
+ * Everything that would be saved but not served (or not saved at all),
+ * named by tab and field. Save is refused while any remain, because the
+ * live site ignores these values without saying so.
+ */
+export function hubProblems(
+  state: HubState,
+  placementKeys: readonly string[],
+): string[] {
+  const out: string[] = [];
+  const pub = publisherIdProblem(state.adsense.publisherId);
+  if (pub) out.push(`AdSense: ${pub}`);
+  const badExtra = invalidPublisherTokens(state.adsense.additionalPublisherIds);
+  if (badExtra.length)
+    out.push(
+      `AdSense: additional publisher ID ${badExtra.map((b) => `"${b}"`).join(", ")} is not a publisher ID.`,
+    );
+
+  const monetagZones: Array<[string, string]> = [
+    ["Display tag Zone ID", state.monetag.zoneId],
+    ["Native Banner Zone ID", state.monetag.nativeZoneId],
+    ["Rewarded Zone ID", state.monetag.rewardedZoneId],
+    ["Interstitial Zone ID", state.monetag.interstitialZoneId],
+    ["Popunder Zone ID", state.monetag.popunderZoneId],
+    ["Vignette Zone ID", state.monetag.vignetteZoneId],
+  ];
+  for (const [label, v] of monetagZones) {
+    if (v.trim() && !isMonetagZoneId(v))
+      out.push(`Monetag: ${label} "${v.trim()}" must be a number (3 to 12 digits).`);
+  }
+  if (state.monetag.sdkUrl.trim() && !isServableMonetagSdkUrl(state.monetag.sdkUrl))
+    out.push(
+      "Monetag: SDK Script URL must be the https:// address from Get SDK (https://<host>/<route>/<zone> or an https .js file); the site would not load this one.",
+    );
+  if (
+    state.adsterra.directLinkUrl.trim() &&
+    !isServableDirectLink(state.adsterra.directLinkUrl)
+  )
+    out.push(
+      "Adsterra: Direct Link URL must be a full https:// address; the site does not show other links.",
+    );
+  if (state.housePromo.baseUrl.trim() && !safeHttpUrl(state.housePromo.baseUrl))
+    out.push(
+      "House Promos: Heartsyncx site URL is not a web address; the site would fall back to the default.",
+    );
+  state.housePromo.externalPromos.forEach((r, i) => {
+    const n = `House Promos: partner ${i + 1}`;
+    if (!r.label.trim() && !r.url.trim()) return; // blank rows are dropped
+    if (!r.label.trim()) out.push(`${n} needs a headline.`);
+    if (!r.url.trim()) out.push(`${n} needs a link.`);
+    else if (!safeHttpUrl(r.url)) out.push(`${n}: "${r.url.trim()}" is not a web address.`);
+    if ((r.logo_url ?? "").trim() && !safeHttpUrl(r.logo_url))
+      out.push(`${n}: logo "${(r.logo_url ?? "").trim()}" is not a web address.`);
+  });
+
+  for (const { family, label, placementKey } of SLOT_MAP) {
+    const unit = state.adsense.slotIds[family].trim();
+    if (unit && !isAdsenseUnitId(unit))
+      out.push(`AdSense: ${label} unit "${unit}" must be digits only.`);
+    const zone = state.monetag.slotZones[family].trim();
+    if (zone && !isMonetagZoneId(zone))
+      out.push(`Monetag: ${label} zone "${zone}" must be a number (3 to 12 digits).`);
+    const typed =
+      unit || zone || state.adsterra.slotKeys[family].trim();
+    if (typed && !placementKeys.includes(placementKey))
+      out.push(
+        `${label} (${placementKey}): there is no placement row for this slot yet, so its unit IDs cannot be saved. Create the placement under Ad Placements first.`,
+      );
+  }
+  return out;
+}
+
 const COMPLIANCE_WARNING =
   "AdSense approval pending: the other networks keep serving. Once AdSense is approved and serves ads, Google Program policies require the intrusive site-wide formats (popunder, social bar, interstitial, in-page push, vignette) to be turned off here: pop-ups, pop-unders and interstitials are prohibited on pages carrying AdSense code. Compliant display banners may stay if clearly labelled.";
 
@@ -333,7 +418,12 @@ export default function NetworkHub() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** A failed read: the form is hidden so a save cannot blank live rows. */
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
+  const savingRef = useRef(false);
+  const aiRef = useRef(false);
   const [dirty, setDirty] = useState(false);
   // AI Assistant state (House Promos tab): create an ad from a URL.
   const [aiUrl, setAiUrl] = useState("");
@@ -345,13 +435,19 @@ export default function NetworkHub() {
    *  filled-in partner row in for review before saving. */
   const runAiAssistant = async () => {
     const target = aiUrl.trim();
-    if (!target) return;
+    if (!target || aiRef.current) return;
+    const safe = safeHttpUrl(target);
+    if (!safe) {
+      setAiError(`"${target}" is not a web address. Paste the site's https:// link.`);
+      return;
+    }
+    aiRef.current = true;
     setAiLoading(true);
     setAiError("");
     try {
       const { data, error: fnError } = await supabase.functions.invoke(
         "ad-from-url",
-        { body: { url: target } },
+        { body: { url: safe } },
       );
       if (fnError) throw new Error(fnError.message || "Request failed");
       const body = (data ?? {}) as {
@@ -368,7 +464,7 @@ export default function NetworkHub() {
           id: `ext-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           enabled: true,
           label: body.label || "",
-          url: body.url || target,
+          url: body.url || safe,
           blurb: body.blurb || "",
           owner_name: body.owner_name || "",
           logo_url: body.logo_url || "",
@@ -382,20 +478,27 @@ export default function NetworkHub() {
           : "Could not generate an ad from that URL.",
       );
     } finally {
+      aiRef.current = false;
       setAiLoading(false);
     }
   };
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<boolean> => {
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       const [provRes, placeRes] = await Promise.all([
         supabase.from("ad_providers").select("*").order("priority"),
         supabase.from("ad_placements").select("*").order("sort_order"),
       ]);
-      if (provRes.error) setError(provRes.error.message);
-      else if (placeRes.error) setError(placeRes.error.message);
+      // A failed read must not become an empty form: saving that form
+      // would overwrite the live publisher id, zones and keys with blanks.
+      if (provRes.error || placeRes.error) {
+        setLoadError(
+          `Could not load the ad network settings: ${(provRes.error ?? placeRes.error)!.message}`,
+        );
+        return false;
+      }
       const providers = (provRes.data as DbAdProvider[]) ?? [];
       const places = (placeRes.data as DbAdPlacement[]) ?? [];
       setRows({
@@ -408,10 +511,14 @@ export default function NetworkHub() {
       setPlacements(places);
       setState(hubStateFromDb(providers, places));
       setDirty(false);
+      return true;
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Failed to load ad network settings.",
+      setLoadError(
+        `Could not load the ad network settings: ${
+          e instanceof Error ? e.message : "unknown error"
+        }`,
       );
+      return false;
     } finally {
       setLoading(false);
     }
@@ -429,14 +536,27 @@ export default function NetworkHub() {
     });
     setDirty(true);
     setMessage(null);
+    setWarning(null);
   };
+
+  const problems = hubProblems(
+    state,
+    placements.map((p) => p.placement_key),
+  );
 
   /** Persist everything: provider rows, per-slot unit IDs, slot toggles,
    *  site_settings mirror. One master sync, like Heartsyncx's pane. */
   const save = async () => {
+    if (savingRef.current) return;
+    if (problems.length) {
+      setError("Not saved: fix the items listed above Save first.");
+      return;
+    }
+    savingRef.current = true;
     setSaving(true);
     setError(null);
     setMessage(null);
+    setWarning(null);
     try {
       // ── Provider rows (upsert on slug; credentials merge over existing) ──
       const providerUpserts: Array<{
@@ -457,7 +577,7 @@ export default function NetworkHub() {
           is_active: state.adsense.active,
           credentials: {
             ...(rows.adsense?.credentials ?? {}),
-            publisher_id: state.adsense.publisherId.trim(),
+            publisher_id: toPublisherId(state.adsense.publisherId),
           },
           settings: {
             ...(rows.adsense?.settings ?? {}),
@@ -533,8 +653,20 @@ export default function NetworkHub() {
       });
       const upRes = await supabase
         .from("ad_providers")
-        .upsert(providerUpserts, { onConflict: "slug" });
-      if (upRes.error) throw new Error(upRes.error.message);
+        .upsert(providerUpserts, { onConflict: "slug" })
+        .select("slug");
+      if (upRes.error) throw new Error(`Not saved: ${upRes.error.message}`);
+      // Row-level security refuses without an error: no rows come back.
+      const written = new Set(
+        ((upRes.data ?? []) as Array<{ slug: string }>).map((r) => r.slug),
+      );
+      const missing = providerUpserts
+        .map((p) => p.slug)
+        .filter((slug) => !written.has(slug));
+      if (missing.length)
+        throw new Error(
+          `Not saved: the database did not accept ${missing.join(", ")}. Check that you are signed in as an admin.`,
+        );
 
       // Re-read the upserted rows so per-slot unit IDs map to real ids
       // (fresh inserts get server-generated ids).
@@ -547,7 +679,10 @@ export default function NetworkHub() {
           "adsterra",
           "house_cross_promo",
         ]);
-      if (freshErr) throw new Error(freshErr.message);
+      if (freshErr)
+        throw new Error(
+          `Network settings saved, but the slot unit IDs were not, because the saved rows could not be read back: ${freshErr.message}`,
+        );
       const freshRows: ProviderRows = {
         adsense: fresh?.find((p) => p.slug === "google_adsense") ?? null,
         monetag: fresh?.find((p) => p.slug === "monetag") ?? null,
@@ -556,7 +691,8 @@ export default function NetworkHub() {
       };
 
       // ── Per-slot unit IDs + slot toggles on the mapped placements ──
-      for (const { family, placementKey } of SLOT_MAP) {
+      const slotFailures: string[] = [];
+      for (const { family, label, placementKey } of SLOT_MAP) {
         const placement = placements.find(
           (p) => p.placement_key === placementKey,
         );
@@ -571,11 +707,14 @@ export default function NetworkHub() {
         assign(freshRows.adsense, state.adsense.slotIds[family]);
         assign(freshRows.monetag, state.monetag.slotZones[family]);
         assign(freshRows.adsterra, state.adsterra.slotKeys[family]);
-        const { error: plErr } = await supabase
+        const { data: plRows, error: plErr } = await supabase
           .from("ad_placements")
           .update({ ad_unit_ids: units, is_active: state.slots[family] })
-          .eq("id", placement.id);
-        if (plErr) throw new Error(plErr.message);
+          .eq("id", placement.id)
+          .select("id");
+        if (plErr) slotFailures.push(`${label} (${plErr.message})`);
+        else if (!plRows || plRows.length === 0)
+          slotFailures.push(`${label} (refused by the database)`);
       }
 
       // ── site_settings mirror (legacy AdSense fallback path reads this) ──
@@ -586,24 +725,39 @@ export default function NetworkHub() {
           state.adsense.additionalPublisherIds,
         ).join(", "),
       };
-      const { error: setErr } = await supabase
+      // site_settings.id is a uuid: `.neq("id", "")` was an invalid uuid
+      // comparison, so this mirror failed on every save. Match any row.
+      const { data: setRows, error: setErr } = await supabase
         .from("site_settings")
         .update(settingsUpdate)
-        .neq("id", "");
-      if (setErr) {
-        // Non-fatal: the provider row above is the primary source of truth.
-        console.warn(
-          "[NetworkHub] site_settings mirror failed:",
-          setErr.message,
-        );
-      }
+        .not("id", "is", null)
+        .select("id");
+      // Non-fatal: the provider row above is the primary source of truth,
+      // but say so instead of claiming everything synced.
+      const mirrorNote = setErr
+        ? `The legacy site settings copy of the publisher ID was not updated (${setErr.message}).`
+        : !setRows || setRows.length === 0
+          ? "The legacy site settings copy of the publisher ID was not updated (no row was changed)."
+          : null;
 
       clearAdConfigCache();
-      await load();
-      setMessage("Saved: all network settings synced to the database.");
+      const reloaded = await load();
+      if (slotFailures.length) {
+        setError(
+          `Network settings saved, but these slots were not: ${slotFailures.join("; ")}.`,
+        );
+      } else {
+        setMessage(
+          reloaded
+            ? "Saved: all network settings synced to the database."
+            : "Saved. The page could not re-read the settings; use Try again.",
+        );
+      }
+      if (mirrorNote) setWarning(mirrorNote);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Save failed.");
+      setError(e instanceof Error ? e.message : "Not saved.");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -621,6 +775,24 @@ export default function NetworkHub() {
     { key: "placements", label: "Placement Slots", on: true },
     { key: "house_promo", label: "House Promos", on: state.housePromo.active },
   ];
+
+  if (loadError && !loading) {
+    return (
+      <HubCard title={tr("Ad Network Hub")}>
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400"
+        >
+          {`${loadError}. Nothing is shown, so nothing can be overwritten by mistake.`}
+        </div>
+        <div className="mt-3">
+          <AdminButton variant="secondary" onClick={() => void load()}>
+            <RefreshCw className="h-3.5 w-3.5" /> {tr("Try again")}
+          </AdminButton>
+        </div>
+      </HubCard>
+    );
+  }
 
   if (loading) {
     return (
@@ -673,6 +845,14 @@ export default function NetworkHub() {
             className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400"
           >
             {message}
+          </div>
+        )}
+        {warning && (
+          <div
+            role="status"
+            className="mt-3 rounded-lg border border-amber-300/60 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-300"
+          >
+            {warning}
           </div>
         )}
       </HubCard>
@@ -1221,7 +1401,7 @@ export default function NetworkHub() {
               </p>
               <div className="mt-2 flex gap-2">
                 <input
-                  aria-label="https://partner-site.com"
+                  aria-label={tr("Website to turn into an ad")}
                   value={aiUrl}
                   onChange={(e) => setAiUrl(e.target.value)}
                   onKeyDown={(e) => {
@@ -1268,7 +1448,7 @@ export default function NetworkHub() {
               </p>
             )}
             <div className="mt-3 space-y-2">
-              {state.housePromo.externalPromos.map((r) => (
+              {state.housePromo.externalPromos.map((r, idx) => (
                 <div
                   key={r.id}
                   className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-center p-2.5 rounded-lg border border-border bg-muted/30"
@@ -1311,7 +1491,7 @@ export default function NetworkHub() {
                     className="lg:col-span-3 h-9 rounded-md border border-border bg-background px-3 text-xs"
                   />
                   <input
-                    aria-label="https://partner-site.com"
+                    aria-label={`Partner ${idx + 1} link`}
                     value={r.url}
                     onChange={(e) =>
                       patch((d) => {
@@ -1381,6 +1561,7 @@ export default function NetworkHub() {
                       }
                       className="shrink-0 h-9 px-2.5 rounded-md border border-red-200 text-red-600 text-xs font-bold hover:bg-red-50 dark:border-red-500/20 dark:hover:bg-red-500/10"
                       title={tr("Remove this partner promo")}
+                      aria-label={`Remove partner ${idx + 1}`}
                     >
                       ✕
                     </button>
@@ -1412,6 +1593,23 @@ export default function NetworkHub() {
         </HubCard>
       )}
 
+      {problems.length > 0 && (
+        <div
+          role="alert"
+          aria-label={tr("Fix before saving")}
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400"
+        >
+          <p className="font-bold">
+            Fix before saving: the live site would ignore these.
+          </p>
+          <ul className="mt-1 list-disc pl-4">
+            {problems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* Master sync (Heartsyncx "Database Synchronization & Live Deployment") */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
         <div>
@@ -1424,7 +1622,10 @@ export default function NetworkHub() {
             ad-config cache.
           </p>
         </div>
-        <AdminButton onClick={save} disabled={saving || !dirty}>
+        <AdminButton
+          onClick={save}
+          disabled={saving || !dirty || problems.length > 0}
+        >
           {saving ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
@@ -1508,8 +1709,8 @@ function SlotConnectivity({
         );
         const domain = (
           domMatch?.[1] ??
-          str(cred(adsterra).serve_domain) ??
-          "www.highperformanceformat.com"
+          (str(cred(adsterra).serve_domain) ||
+            "www.highperformanceformat.com")
         ).toLowerCase();
         return {
           provider: "adsterra",

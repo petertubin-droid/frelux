@@ -75,6 +75,7 @@ import { isOnboardingComplete } from "@/lib/onboarding";
 import { trackVisit } from "@/lib/achievements";
 import { shouldLoadAdSdks, shouldAnimate } from "@/lib/network";
 import BackToTopButton from "@/components/ui/BackToTopButton";
+import { isServableMonetagSdkUrl } from "@/lib/ads/network-hub-checks";
 import { isForwardStepLabel, scrollToPageTop } from "@/lib/ux/scroll-to-top";
 
 /**
@@ -368,10 +369,7 @@ export default function Layout() {
             const sdkUrl =
               typeof mc.sdk_url === "string" ? mc.sdk_url.trim() : "";
             // Monetag SDK tag shape: https://<host>/<route>/<zone-id> or valid https script URL
-            if (
-              /^https:\/\/[a-z0-9.-]+\/\d+\/\d{5,10}$/i.test(sdkUrl) ||
-              /^https:\/\/[a-z0-9.-]+(?:\/[a-z0-9._-]+)+\.js$/i.test(sdkUrl)
-            ) {
+            if (isServableMonetagSdkUrl(sdkUrl)) {
               monetagSdkUrl = sdkUrl;
             }
           }

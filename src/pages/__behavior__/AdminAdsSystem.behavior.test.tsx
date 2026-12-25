@@ -82,6 +82,13 @@ function makeChain(table: string, action: string, payload?: unknown) {
     if (action === "select") {
       return { data: defaultRows(table), error: null };
     }
+    // Writes hand the changed rows back, as PostgREST does after .select().
+    if (action === "upsert" || action === "update") {
+      return {
+        data: Array.isArray(payload) ? payload : [payload],
+        error: null,
+      };
+    }
     return { data: null, error: null };
   };
 
@@ -92,6 +99,7 @@ function makeChain(table: string, action: string, payload?: unknown) {
     gte: () => chain,
     in: () => chain,
     neq: () => chain,
+    not: () => chain,
     eq: (col: string, val: unknown) => {
       eqs[col] = val;
       return chain;
@@ -468,7 +476,7 @@ describe("Admin Ads system behavior", () => {
       renderAdmin(<NetworkHub />);
 
       expect(
-        await screen.findByText("Supabase unreachable"),
+        await screen.findByText(/Supabase unreachable/),
       ).toBeInTheDocument();
     });
 
