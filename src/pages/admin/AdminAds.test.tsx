@@ -123,6 +123,19 @@ function tableData(table: string): Row[] {
 const updateCalls: { table: string; payload: Row }[] = [];
 const eqResults = vi.fn().mockResolvedValue({ error: null });
 
+// Writes may ask for the changed rows back (.select()), as the page does to
+// tell a row-security refusal from a save: a write with no error returns one.
+function eqWrite(...args: unknown[]) {
+  const p = Promise.resolve(eqResults(...args)) as Promise<{
+    error: unknown;
+    data?: unknown;
+  }>;
+  return Object.assign(p, {
+    select: () =>
+      p.then((r) => ({ ...r, data: r.error ? null : (r.data ?? [{ id: "row" }]) })),
+  });
+}
+
 function buildChain(table: string) {
   const chain: Record<string, unknown> = {};
   chain.select = vi.fn(() => chain);
@@ -137,9 +150,9 @@ function buildChain(table: string) {
     resolve({ data: tableData(table), error: null });
   chain.update = vi.fn((payload: Row) => {
     updateCalls.push({ table, payload });
-    return { eq: eqResults };
+    return { eq: eqWrite };
   });
-  chain.delete = vi.fn(() => ({ eq: eqResults }));
+  chain.delete = vi.fn(() => ({ eq: eqWrite }));
   chain.insert = vi.fn().mockResolvedValue({ error: null });
   chain.upsert = vi.fn().mockResolvedValue({ error: null });
   return chain;

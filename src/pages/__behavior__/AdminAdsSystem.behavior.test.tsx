@@ -335,7 +335,7 @@ describe("Admin Ads system behavior", () => {
 
       // Move Calculator Top down, then move it right back up.
       const moveDownButtons = screen.getAllByRole("button", {
-        name: "Move down",
+        name: /^Move down/,
       });
       await user.click(moveDownButtons[0]);
 
@@ -359,7 +359,7 @@ describe("Admin Ads system behavior", () => {
       });
 
       db.mutations.length = 0;
-      const moveUpButtons = screen.getAllByRole("button", { name: "Move up" });
+      const moveUpButtons = screen.getAllByRole("button", { name: /^Move up/ });
       await user.click(moveUpButtons[1]);
 
       await waitFor(() => {
@@ -394,7 +394,7 @@ describe("Admin Ads system behavior", () => {
 
       await user.click(screen.getByRole("button", { name: "Placements" }));
       expect(
-        await screen.findByText("Providers fetch forbidden"),
+        await screen.findByText(/Providers fetch forbidden/),
       ).toBeInTheDocument();
     });
 

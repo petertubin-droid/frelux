@@ -1439,12 +1439,47 @@ function isDeadSlot(pl: DbAdPlacement, providers: DbAdProvider[]): boolean {
 
 // Placements Tab
 // =========================================================
+/**
+ * sort_order writes that move one placement one place in the displayed list.
+ * Distinct values are swapped; equal ones (new placements often share 0) are
+ * renumbered 1..n in the new order, since swapping them would change nothing.
+ */
+function reorderPlacements(
+  ordered: Pick<DbAdPlacement, "id" | "sort_order">[],
+  id: string,
+  dir: -1 | 1,
+): { id: string; sort_order: number }[] {
+  const idx = ordered.findIndex((p) => p.id === id);
+  const swapIdx = idx + dir;
+  if (idx < 0 || swapIdx < 0 || swapIdx >= ordered.length) return [];
+  const a = ordered[idx];
+  const b = ordered[swapIdx];
+  if (a.sort_order !== b.sort_order) {
+    return [
+      { id: a.id, sort_order: b.sort_order },
+      { id: b.id, sort_order: a.sort_order },
+    ];
+  }
+  const next = [...ordered];
+  next[idx] = b;
+  next[swapIdx] = a;
+  return next
+    .map((p, i) => ({ id: p.id, sort_order: i + 1, was: p.sort_order }))
+    .filter((p) => p.sort_order !== p.was)
+    .map(({ id: rowId, sort_order }) => ({ id: rowId, sort_order }));
+}
+
 function PlacementsTab() {
   const { t } = useLanguage();
   const [placements, setPlacements] = useState<DbAdPlacement[]>([]);
   const [providers, setProviders] = useState<DbAdProvider[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // A failed read: the list is unknown, so it is not shown as empty.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // A failed or refused change: the list stays, a banner says what did not happen.
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [editing, setEditing] = useState<DbAdPlacement | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [showMap, setShowMap] = useState(false);
@@ -1454,7 +1489,7 @@ function PlacementsTab() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       const [pRes, provRes] = await Promise.all([
         supabase
@@ -1464,12 +1499,17 @@ function PlacementsTab() {
           .order("placement_key"),
         supabase.from("ad_providers").select("*").order("priority"),
       ]);
-      if (pRes.error) setError(pRes.error.message);
-      else if (provRes.error) setError(provRes.error.message);
+      const err = pRes.error ?? provRes.error;
+      if (err) {
+        setLoadError(
+          `${pRes.error ? "Ad placements" : "Ad providers"} could not be loaded: ${err.message}`,
+        );
+        return;
+      }
       setPlacements((pRes.data as DbAdPlacement[]) ?? []);
       setProviders((provRes.data as DbAdProvider[]) ?? []);
     } catch (e) {
-      setError(
+      setLoadError(
         e instanceof Error ? e.message : "Failed to load ad placements.",
       );
     } finally {
@@ -1481,65 +1521,118 @@ function PlacementsTab() {
     load();
   }, [load]);
 
-  async function toggleActive(pl: DbAdPlacement) {
-    const { error } = await supabase
-      .from("ad_placements")
-      .update({ is_active: !pl.is_active })
-      .eq("id", pl.id);
-    if (error) {
-      setError(error.message);
-      return;
+  /** One change at a time: a double tap must not write twice. */
+  async function run(action: () => Promise<void>) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setActionError(null);
+    try {
+      await action();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : String(e));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
-    setPlacements((prev) =>
-      prev.map((p) => (p.id === pl.id ? { ...p, is_active: !p.is_active } : p)),
-    );
-    clearAdConfigCache();
   }
 
-  async function move(pl: DbAdPlacement, dir: -1 | 1) {
-    // Swap sort_order with the neighbouring placement in the ordered list
-    const idx = placements.findIndex((p) => p.id === pl.id);
-    const swapIdx = idx + dir;
-    if (idx < 0 || swapIdx < 0 || swapIdx >= placements.length) return;
-    const other = placements[swapIdx];
-    const [res1, res2] = await Promise.all([
-      supabase
+  function toggleActive(pl: DbAdPlacement) {
+    return run(async () => {
+      const next = !pl.is_active;
+      const { data, error } = await supabase
         .from("ad_placements")
-        .update({ sort_order: other.sort_order })
-        .eq("id", pl.id),
-      supabase
-        .from("ad_placements")
-        .update({ sort_order: pl.sort_order })
-        .eq("id", other.id),
-    ]);
-    const err = res1.error ?? res2.error;
-    if (err) {
-      setError(err.message);
-      return;
-    }
-    setPlacements((prev) => {
-      const next = [...prev];
-      const a = { ...next[idx], sort_order: other.sort_order };
-      const b = { ...next[swapIdx], sort_order: pl.sort_order };
-      next[idx] = b;
-      next[swapIdx] = a;
-      return next;
+        .update({ is_active: next })
+        .eq("id", pl.id)
+        .select("id");
+      const what = `"${pl.placement_name}" was not switched ${next ? "on" : "off"}`;
+      if (error) {
+        setActionError(`${what}: ${error.message}`);
+        return;
+      }
+      if (!wroteRows(data)) {
+        setActionError(
+          `${what}: the change was refused (no permission or the placement no longer exists).`,
+        );
+        return;
+      }
+      setPlacements((prev) =>
+        prev.map((p) => (p.id === pl.id ? { ...p, is_active: next } : p)),
+      );
+      clearAdConfigCache();
     });
-    clearAdConfigCache();
   }
 
-  async function remove(pl: DbAdPlacement) {
+  function move(pl: DbAdPlacement, dir: -1 | 1) {
+    return run(async () => {
+      const writes = reorderPlacements(placements, pl.id, dir);
+      if (writes.length === 0) return;
+      const results = await Promise.all(
+        writes.map((w) =>
+          supabase
+            .from("ad_placements")
+            .update({ sort_order: w.sort_order })
+            .eq("id", w.id)
+            .select("id"),
+        ),
+      );
+      const failed = results.find((r) => r.error || !wroteRows(r.data));
+      if (failed) {
+        setActionError(
+          `"${pl.placement_name}" was not moved: ${
+            failed.error?.message ??
+            "the change was refused (no permission or the placement no longer exists)."
+          }`,
+        );
+        // Some rows may have been written: reread the true order.
+        if (results.some((r) => !r.error && wroteRows(r.data))) {
+          const { data, error } = await supabase
+            .from("ad_placements")
+            .select("*")
+            .order("sort_order")
+            .order("placement_key");
+          if (!error && data) setPlacements(data as DbAdPlacement[]);
+        }
+        return;
+      }
+      const byId = new Map(writes.map((w) => [w.id, w.sort_order]));
+      setPlacements((prev) =>
+        prev
+          .map((p) =>
+            byId.has(p.id) ? { ...p, sort_order: byId.get(p.id)! } : p,
+          )
+          .sort(
+            (x, y) =>
+              x.sort_order - y.sort_order ||
+              x.placement_key.localeCompare(y.placement_key),
+          ),
+      );
+      clearAdConfigCache();
+    });
+  }
+
+  function remove(pl: DbAdPlacement) {
     if (!confirm(`Delete placement "${pl.placement_name}"?`)) return;
-    const { error } = await supabase
-      .from("ad_placements")
-      .delete()
-      .eq("id", pl.id);
-    if (error) {
-      setError(error.message);
-      return;
-    }
-    setPlacements((prev) => prev.filter((p) => p.id !== pl.id));
-    clearAdConfigCache();
+    return run(async () => {
+      const { data, error } = await supabase
+        .from("ad_placements")
+        .delete()
+        .eq("id", pl.id)
+        .select("id");
+      const what = `"${pl.placement_name}" was not deleted`;
+      if (error) {
+        setActionError(`${what}: ${error.message}`);
+        return;
+      }
+      if (!wroteRows(data)) {
+        setActionError(
+          `${what}: the change was refused (no permission or the placement no longer exists).`,
+        );
+        return;
+      }
+      setPlacements((prev) => prev.filter((p) => p.id !== pl.id));
+      clearAdConfigCache();
+    });
   }
 
   if (loading)
@@ -1551,11 +1644,35 @@ function PlacementsTab() {
       />
     );
 
+  if (loadError)
+    return (
+      <div className="space-y-3">
+        <StateMessage
+          type="error"
+          title="Ad placements could not be loaded"
+          message={loadError}
+        />
+        <AdminButton variant="secondary" onClick={() => load()}>
+          {t("Try again")}
+        </AdminButton>
+      </div>
+    );
+
   return (
     <>
-      {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
+      {actionError && (
+        <div
+          role="alert"
+          className="mb-4 flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
+          <span>{actionError}</span>
+          <button
+            type="button"
+            className="text-xs font-semibold underline"
+            onClick={() => setActionError(null)}
+          >
+            Dismiss
+          </button>
         </div>
       )}
       {deadSlots.length > 0 && (
@@ -1662,11 +1779,13 @@ function PlacementsTab() {
                 <Toggle
                   srLabel={`Active: ${pl.placement_name}`}
                   checked={pl.is_active}
+                  disabled={busy}
                   onChange={() => toggleActive(pl)}
                 />
                 <div className="flex items-center gap-0.5">
                   <AdminIconButton
-                    aria-label="Move up"
+                    aria-label={`Move up: ${pl.placement_name}`}
+                    disabled={busy}
                     variant="ghost"
                     type="button"
                     title={t("Move up")}
@@ -1675,7 +1794,8 @@ function PlacementsTab() {
                     <ArrowUp className="h-3 w-3" />
                   </AdminIconButton>
                   <AdminIconButton
-                    aria-label="Move down"
+                    aria-label={`Move down: ${pl.placement_name}`}
+                    disabled={busy}
                     variant="ghost"
                     type="button"
                     title={t("Move down")}
@@ -1696,6 +1816,7 @@ function PlacementsTab() {
                   </AdminIconButton>
                   <AdminIconButton
                     aria-label={`Delete ${pl.placement_name}`}
+                    disabled={busy}
                     variant="danger"
                     type="button"
                     onClick={() => remove(pl)}
@@ -1957,15 +2078,33 @@ function PlacementForm({
       ad_unit_ids: adUnitIds,
       display_rules: displayRules,
     };
-    const { error } = initial
-      ? await supabase
-          .from("ad_placements")
-          .update(payload)
-          .eq("id", initial.id)
-      : await supabase.from("ad_placements").insert(payload);
+    let data: unknown = null;
+    let error: { message: string; code?: string } | null = null;
+    try {
+      ({ data, error } = initial
+        ? await supabase
+            .from("ad_placements")
+            .update(payload)
+            .eq("id", initial.id)
+            .select("id")
+        : await supabase.from("ad_placements").insert(payload).select("id"));
+    } catch (e) {
+      error = { message: e instanceof Error ? e.message : String(e) };
+    }
     setSaving(false);
     if (error) {
-      setFormError(error.message);
+      setFormError(
+        error.code === "23505" || /duplicate key/i.test(error.message)
+          ? `Not saved: another placement already uses the key "${finalKey}". Choose a different key.`
+          : `Not saved: ${error.message}`,
+      );
+      return;
+    }
+    // Row security can refuse a write without an error: nothing comes back.
+    if (!wroteRows(data)) {
+      setFormError(
+        "Not saved: the change was refused (no permission or the placement no longer exists).",
+      );
       return;
     }
     clearAdConfigCache();
