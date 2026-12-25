@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   Plus,
   Pencil,
@@ -98,9 +98,15 @@ function ProviderControlCard() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Without the stored mode the form would show "auto" and Apply would
+  // overwrite whatever is really set, so a failed read hides the form.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
     (async () => {
       try {
         const [settingsRes, providersRes] = await Promise.all([
@@ -116,7 +122,11 @@ function ProviderControlCard() {
             .order("priority"),
         ]);
         if (cancelled) return;
-        if (settingsRes.error) setError(settingsRes.error.message);
+        const readError = settingsRes.error ?? providersRes.error;
+        if (readError) {
+          setLoadError(readError.message);
+          return;
+        }
         const row = settingsRes.data as {
           ad_provider_mode?: string | null;
           ad_provider_slug?: string | null;
@@ -132,7 +142,8 @@ function ProviderControlCard() {
         setSlug(row?.ad_provider_slug ?? "");
         setProviders((providersRes.data as DbAdProvider[]) ?? []);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+        if (!cancelled)
+          setLoadError(e instanceof Error ? e.message : String(e));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -140,7 +151,7 @@ function ProviderControlCard() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   async function save() {
     if (mode === "single" && !slug) {
@@ -150,16 +161,32 @@ function ProviderControlCard() {
     setSaving(true);
     setError(null);
     setSaved(false);
-    const { error: writeError } = await supabase
-      .from("site_settings")
-      .update({
-        ad_provider_mode: mode,
-        ad_provider_slug: mode === "single" ? slug : null,
-      })
-      .not("id", "is", null);
-    setSaving(false);
+    let written: unknown = null;
+    let writeError: { message: string } | null = null;
+    try {
+      const res = await supabase
+        .from("site_settings")
+        .update({
+          ad_provider_mode: mode,
+          ad_provider_slug: mode === "single" ? slug : null,
+        })
+        .not("id", "is", null)
+        .select("id");
+      written = res.data;
+      writeError = res.error;
+    } catch (e) {
+      writeError = { message: e instanceof Error ? e.message : String(e) };
+    } finally {
+      setSaving(false);
+    }
     if (writeError) {
-      setError(writeError.message);
+      setError(`Not saved: ${writeError.message}`);
+      return;
+    }
+    if (!wroteRows(written)) {
+      setError(
+        "Not saved: the site settings row was not changed. Check that you are signed in as an admin.",
+      );
       return;
     }
     // The resolver caches config for a minute; force it so the switch is
@@ -194,6 +221,20 @@ function ProviderControlCard() {
 
       {loading ? (
         <p className="mt-4 text-xs text-muted-foreground">Reading settings…</p>
+      ) : loadError ? (
+        <div role="alert" className="mt-4 text-xs font-medium text-destructive">
+          <p>
+            The current provider setting could not be read: {loadError}. Nothing
+            can be applied until it is.
+          </p>
+          <AdminButton
+            variant="secondary"
+            className="mt-2"
+            onClick={() => setReloadKey((k) => k + 1)}
+          >
+            Try again
+          </AdminButton>
+        </div>
       ) : (
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <AdminField label="Which network may serve">
@@ -237,11 +278,16 @@ function ProviderControlCard() {
       )}
 
       {error && (
-        <p className="mt-3 text-xs font-medium text-destructive">{error}</p>
+        <p role="alert" className="mt-3 text-xs font-medium text-destructive">
+          {error}
+        </p>
       )}
 
       <div className="mt-4">
-        <AdminButton onClick={save} disabled={saving || loading}>
+        <AdminButton
+          onClick={save}
+          disabled={saving || loading || loadError !== null}
+        >
           {saving ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
@@ -298,6 +344,51 @@ export default function AdminAds() {
 }
 
 // =========================================================
+// Write helpers
+// =========================================================
+
+/**
+ * Row security refuses a write by changing nothing: no error, no rows. Writes
+ * ask for the changed rows back so a refused change is not reported as saved.
+ */
+function wroteRows(data: unknown): boolean {
+  return Array.isArray(data) ? data.length > 0 : data != null;
+}
+
+/**
+ * Priority writes that move one provider one place up or down the ordered
+ * list. Distinct priorities are swapped; when the two share a value (every
+ * provider added without one gets 99) swapping would change nothing, so the
+ * whole list is renumbered 1..n in its new order. Only changed rows are
+ * written.
+ */
+function reorderPriorities(
+  providers: Pick<DbAdProvider, "id" | "priority">[],
+  id: string,
+  dir: -1 | 1,
+): { id: string; priority: number }[] {
+  const sorted = [...providers].sort((a, b) => a.priority - b.priority);
+  const idx = sorted.findIndex((p) => p.id === id);
+  const swapIdx = idx + dir;
+  if (idx < 0 || swapIdx < 0 || swapIdx >= sorted.length) return [];
+  const a = sorted[idx];
+  const b = sorted[swapIdx];
+  if (a.priority !== b.priority) {
+    return [
+      { id: a.id, priority: b.priority },
+      { id: b.id, priority: a.priority },
+    ];
+  }
+  const order = [...sorted];
+  order[idx] = b;
+  order[swapIdx] = a;
+  return order
+    .map((p, i) => ({ id: p.id, priority: i + 1, was: p.priority }))
+    .filter((p) => p.priority !== p.was)
+    .map(({ id: rowId, priority }) => ({ id: rowId, priority }));
+}
+
+// =========================================================
 // Providers Tab
 // =========================================================
 function ProvidersTab() {
@@ -309,6 +400,12 @@ function ProvidersTab() {
   const [showForm, setShowForm] = useState(false);
   const [showImport, setShowImport] = useState(false);
 
+  // A load failure replaces the list (there is nothing safe to show); a
+  // failed action keeps the list and says what did not happen.
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const busyRef = useRef(false);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -317,12 +414,15 @@ function ProvidersTab() {
         .from("ad_providers")
         .select("*")
         .order("priority");
-      if (error) setError(error.message);
-      setProviders((data as DbAdProvider[]) ?? []);
+      if (error) {
+        setError(error.message);
+        setProviders([]);
+      } else {
+        setProviders((data as DbAdProvider[]) ?? []);
+      }
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Failed to load ad providers.",
-      );
+      setError(e instanceof Error ? e.message : "Failed to load ad providers.");
+      setProviders([]);
     } finally {
       setLoading(false);
     }
@@ -332,95 +432,125 @@ function ProvidersTab() {
     load();
   }, [load]);
 
-  async function toggleActive(prov: DbAdProvider) {
-    const { error } = await supabase
-      .from("ad_providers")
-      .update({ is_active: !prov.is_active })
-      .eq("id", prov.id);
-    if (error) {
-      setError(error.message);
-      return;
+  /**
+   * Run one write for one provider at a time. A second tap while a write is
+   * in flight is ignored, so a quick double tap cannot flip a switch twice.
+   */
+  async function runAction(
+    id: string,
+    action: () => Promise<string | null>,
+  ): Promise<void> {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusyId(id);
+    setActionError(null);
+    try {
+      const problem = await action();
+      if (problem) setActionError(problem);
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : String(e));
+    } finally {
+      busyRef.current = false;
+      setBusyId(null);
     }
-    setProviders((prev) =>
-      prev.map((p) =>
-        p.id === prov.id ? { ...p, is_active: !p.is_active } : p,
-      ),
-    );
-    clearAdConfigCache();
+  }
+
+  function toggleActive(prov: DbAdProvider) {
+    return runAction(prov.id, async () => {
+      const next = !prov.is_active;
+      const { data, error } = await supabase
+        .from("ad_providers")
+        .update({ is_active: next })
+        .eq("id", prov.id)
+        .select("id");
+      if (error)
+        return `${prov.name} was not ${next ? "switched on" : "switched off"}: ${error.message}`;
+      if (!wroteRows(data))
+        return `${prov.name} was not ${next ? "switched on" : "switched off"}: the change was not saved. Check that you are signed in as an admin.`;
+      setProviders((prev) =>
+        prev.map((p) => (p.id === prov.id ? { ...p, is_active: next } : p)),
+      );
+      clearAdConfigCache();
+      return null;
+    });
   }
 
   // Toggle a provider's VISUAL display ads without disabling the provider.
   // Impressions keep being logged and rewarded flows keep working, only
   // the visible ad rendering is suppressed (e.g. while awaiting AdSense
   // approval, intrusive display networks can be hidden).
-  async function toggleDisplayAds(prov: DbAdProvider) {
+  function toggleDisplayAds(prov: DbAdProvider) {
     if (prov.provider_type === "rewarded") return; // rewarded flows are never gated by this toggle
-    const nextEnabled = prov.settings?.display_ads_enabled === false;
-    const nextSettings = {
-      ...(prov.settings ?? {}),
-      display_ads_enabled: nextEnabled,
-    };
-    const { error } = await supabase
-      .from("ad_providers")
-      .update({ settings: nextSettings })
-      .eq("id", prov.id);
-    if (error) {
-      setError(error.message);
-      return;
-    }
-    setProviders((prev) =>
-      prev.map((p) =>
-        p.id === prov.id ? { ...p, settings: nextSettings } : p,
-      ),
-    );
-    clearAdConfigCache();
-  }
-
-  async function movePriority(prov: DbAdProvider, dir: -1 | 1) {
-    const sorted = [...providers].sort((a, b) => a.priority - b.priority);
-    const idx = sorted.findIndex((p) => p.id === prov.id);
-    const swapIdx = idx + dir;
-    if (swapIdx < 0 || swapIdx >= sorted.length) return;
-    const swapProv = sorted[swapIdx];
-    const [res1, res2] = await Promise.all([
-      supabase
+    return runAction(prov.id, async () => {
+      const nextEnabled = prov.settings?.display_ads_enabled === false;
+      const nextSettings = {
+        ...(prov.settings ?? {}),
+        display_ads_enabled: nextEnabled,
+      };
+      const { data, error } = await supabase
         .from("ad_providers")
-        .update({ priority: swapProv.priority })
-        .eq("id", prov.id),
-      supabase
-        .from("ad_providers")
-        .update({ priority: prov.priority })
-        .eq("id", swapProv.id),
-    ]);
-    if (res1.error || res2.error) {
-      setError(
-        res1.error?.message ||
-          res2.error?.message ||
-          "Failed to swap priorities",
+        .update({ settings: nextSettings })
+        .eq("id", prov.id)
+        .select("id");
+      const what = nextEnabled ? "shown" : "hidden";
+      if (error)
+        return `Display ads for ${prov.name} were not ${what}: ${error.message}`;
+      if (!wroteRows(data))
+        return `Display ads for ${prov.name} were not ${what}: the change was not saved.`;
+      setProviders((prev) =>
+        prev.map((p) =>
+          p.id === prov.id ? { ...p, settings: nextSettings } : p,
+        ),
       );
-      load();
-      return;
-    }
-    load();
-    clearAdConfigCache();
+      clearAdConfigCache();
+      return null;
+    });
   }
 
-  async function remove(prov: DbAdProvider) {
+  function movePriority(prov: DbAdProvider, dir: -1 | 1) {
+    const writes = reorderPriorities(providers, prov.id, dir);
+    if (writes.length === 0) return;
+    return runAction(prov.id, async () => {
+      const results = await Promise.all(
+        writes.map((w) =>
+          supabase
+            .from("ad_providers")
+            .update({ priority: w.priority })
+            .eq("id", w.id)
+            .select("id"),
+        ),
+      );
+      const failed = results.find((r) => r.error || !wroteRows(r.data));
+      // Re-read either way: after a half-done swap the list must show what
+      // is really stored, not what was intended.
+      await load();
+      clearAdConfigCache();
+      if (failed)
+        return `${prov.name} was not moved: ${failed.error?.message ?? "the change was not saved."}`;
+      return null;
+    });
+  }
+
+  function remove(prov: DbAdProvider) {
     if (prov.is_system) {
-      setError("Built in providers cannot be deleted. Disable them instead.");
+      setActionError(
+        "Built in providers cannot be deleted. Disable them instead.",
+      );
       return;
     }
     if (!confirm(`Delete provider "${prov.name}"?`)) return;
-    const { error } = await supabase
-      .from("ad_providers")
-      .delete()
-      .eq("id", prov.id);
-    if (error) {
-      setError(error.message);
-      return;
-    }
-    setProviders((prev) => prev.filter((p) => p.id !== prov.id));
-    clearAdConfigCache();
+    return runAction(prov.id, async () => {
+      const { data, error } = await supabase
+        .from("ad_providers")
+        .delete()
+        .eq("id", prov.id)
+        .select("id");
+      if (error) return `${prov.name} was not deleted: ${error.message}`;
+      if (!wroteRows(data)) return `${prov.name} was not deleted.`;
+      setProviders((prev) => prev.filter((p) => p.id !== prov.id));
+      clearAdConfigCache();
+      return null;
+    });
   }
 
   async function exportConfig() {
@@ -432,7 +562,8 @@ function ProvidersTab() {
     a.href = url;
     a.download = "ad_providers_export.json";
     a.click();
-    URL.revokeObjectURL(url);
+    // Revoking straight away can cancel the download in some browsers.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   if (loading)
@@ -444,10 +575,31 @@ function ProvidersTab() {
       />
     );
   if (error)
-    return <StateMessage type="error" title={t("Error")} message={error} />;
+    return (
+      <div role="alert">
+        <StateMessage
+          type="error"
+          title={t("Error")}
+          message={`Ad providers could not be loaded: ${error}`}
+          action={
+            <AdminButton variant="secondary" onClick={() => load()}>
+              {t("Try again")}
+            </AdminButton>
+          }
+        />
+      </div>
+    );
 
   return (
     <>
+      {actionError && (
+        <div
+          role="alert"
+          className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
+        >
+          {actionError}
+        </div>
+      )}
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground dark:text-muted-foreground">
           {providers.length} providers configured ·{" "}
@@ -524,9 +676,10 @@ function ProvidersTab() {
                     </p>
                   </div>
                   <Toggle
-                    srLabel="Display ads"
+                    srLabel={`Display ads: ${prov.name}`}
                     checked={prov.settings?.display_ads_enabled !== false}
                     onChange={() => toggleDisplayAds(prov)}
+                    disabled={busyId === prov.id}
                   />
                 </div>
               )}
@@ -536,8 +689,8 @@ function ProvidersTab() {
                     variant="ghost"
                     type="button"
                     onClick={() => movePriority(prov, -1)}
-                    disabled={idx === 0}
-                    aria-label={t("Move up")}
+                    disabled={idx === 0 || busyId !== null}
+                    aria-label={`${t("Move up")}: ${prov.name}`}
                   >
                     <ArrowUp className="h-3 w-3" />
                   </AdminIconButton>
@@ -545,8 +698,8 @@ function ProvidersTab() {
                     variant="ghost"
                     type="button"
                     onClick={() => movePriority(prov, 1)}
-                    disabled={idx === arr.length - 1}
-                    aria-label={t("Move down")}
+                    disabled={idx === arr.length - 1 || busyId !== null}
+                    aria-label={`${t("Move down")}: ${prov.name}`}
                   >
                     <ArrowDown className="h-3 w-3" />
                   </AdminIconButton>
@@ -554,6 +707,7 @@ function ProvidersTab() {
                     srLabel={`Active: ${prov.name}`}
                     checked={prov.is_active}
                     onChange={() => toggleActive(prov)}
+                    disabled={busyId === prov.id}
                   />
                 </div>
                 <div className="flex items-center gap-0.5">
@@ -574,6 +728,7 @@ function ProvidersTab() {
                       variant="danger"
                       type="button"
                       onClick={() => remove(prov)}
+                      disabled={busyId === prov.id}
                     >
                       <Trash2 className="h-3 w-3" />
                     </AdminIconButton>
@@ -597,10 +752,7 @@ function ProvidersTab() {
       {showImport && (
         <ImportModal
           onClose={() => setShowImport(false)}
-          onDone={() => {
-            setShowImport(false);
-            load();
-          }}
+          onChanged={() => load()}
         />
       )}
     </>
@@ -633,7 +785,9 @@ function ProviderForm({
   const [providerType, setProviderType] = useState<AdProviderType>(
     initial?.provider_type ?? "display",
   );
-  const [priority, setPriority] = useState(initial?.priority ?? 99);
+  // Kept as typed so a cleared box is not silently saved as priority 0
+  // (which would put the provider first everywhere).
+  const [priority, setPriority] = useState(String(initial?.priority ?? 99));
   // Owner directive 2026-10-08: activation is AUTOMATIC. A newly created
   // provider starts on; the toggle stays only as an emergency kill switch.
   const [isActive, setIsActive] = useState(initial?.is_active ?? true);
@@ -662,36 +816,77 @@ function ProviderForm({
       .replace(/^_|_$/g, "");
   }
 
+  const savingRef = useRef(false);
+
   async function onSave() {
+    if (savingRef.current) return;
     if (!name.trim()) {
       setFormError("Name is required");
       return;
     }
-    const finalSlug = slug || slugify(name);
-    if (!finalSlug) {
-      setFormError("Invalid slug");
+    // The slug of a saved provider cannot be changed here, so only a new
+    // one is checked.
+    const finalSlug = initial
+      ? initial.slug
+      : (slug.trim() || slugify(name)).trim();
+    if (!initial && (!finalSlug || !/^[a-z0-9_-]+$/.test(finalSlug))) {
+      setFormError("Slug must use lower-case letters, numbers, - or _ only.");
       return;
     }
+    const priorityText = priority.trim();
+    const priorityNumber = Number(priorityText);
+    if (
+      priorityText === "" ||
+      !Number.isInteger(priorityNumber) ||
+      priorityNumber < 0 ||
+      priorityNumber > 9999
+    ) {
+      setFormError("Priority must be a whole number from 0 to 9999.");
+      return;
+    }
+    savingRef.current = true;
     setSaving(true);
     setFormError(null);
     const payload = {
       name: name.trim(),
       slug: finalSlug,
       provider_type: providerType,
-      priority,
+      priority: priorityNumber,
       is_active: isActive,
       credentials,
       settings,
     };
-    const { error } = initial
-      ? await supabase.from("ad_providers").update(payload).eq("id", initial.id)
-      : await supabase
-          .from("ad_providers")
-          .insert({ ...payload, is_system: false });
-    setSaving(false);
-    if (error) {
-      setFormError(error.message);
+    try {
+      const { data, error } = initial
+        ? await supabase
+            .from("ad_providers")
+            .update(payload)
+            .eq("id", initial.id)
+            .select("id")
+        : await supabase
+            .from("ad_providers")
+            .insert({ ...payload, is_system: false })
+            .select("id");
+      if (error) {
+        setFormError(
+          (error as { code?: string }).code === "23505"
+            ? `A provider with the slug "${finalSlug}" already exists. Edit that one instead.`
+            : `Not saved: ${error.message}`,
+        );
+        return;
+      }
+      if (!wroteRows(data)) {
+        setFormError(
+          "Not saved: the change was refused. Check that you are signed in as an admin.",
+        );
+        return;
+      }
+    } catch (e) {
+      setFormError(`Not saved: ${e instanceof Error ? e.message : String(e)}`);
       return;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
     clearAdConfigCache();
     onSaved();
@@ -786,7 +981,7 @@ function ProviderForm({
           <AdminInput
             type="number"
             value={priority}
-            onChange={(e) => setPriority(Number(e.target.value))}
+            onChange={(e) => setPriority(e.target.value)}
           />
         </AdminField>
         <AdminField label="Active">
@@ -892,7 +1087,10 @@ function ProviderForm({
       )}
 
       {formError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
           {formError}
         </div>
       )}
@@ -913,61 +1111,169 @@ function ProviderForm({
   );
 }
 
+const PROVIDER_TYPES: AdProviderType[] = [
+  "display",
+  "rewarded",
+  "interstitial",
+  "native",
+  "mixed",
+];
+
+type ImportRow = {
+  name: string;
+  slug: string;
+  provider_type: AdProviderType;
+  priority: number;
+  is_active: boolean;
+  credentials: Record<string, unknown>;
+  settings: Record<string, unknown>;
+};
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/** Check one pasted item; `n` is its 1-based position for messages. */
+function checkImportItem(
+  item: unknown,
+  n: number,
+): { row: ImportRow } | { problem: string } {
+  if (!isPlainObject(item)) return { problem: `Item ${n}: not an object` };
+  const name = typeof item.name === "string" ? item.name.trim() : "";
+  const slug = typeof item.slug === "string" ? item.slug.trim() : "";
+  if (!name || !slug) return { problem: `Item ${n}: missing name or slug` };
+  if (!/^[a-z0-9_-]+$/.test(slug))
+    return {
+      problem: `Item ${n} (${name}): slug "${slug}" must use a-z, 0-9, - or _`,
+    };
+  const type = item.provider_type ?? "display";
+  if (!PROVIDER_TYPES.includes(type as AdProviderType))
+    return { problem: `Item ${n} (${name}): unknown type "${String(type)}"` };
+  const priority = item.priority ?? 99;
+  if (
+    typeof priority !== "number" ||
+    !Number.isInteger(priority) ||
+    priority < 0 ||
+    priority > 9999
+  )
+    return {
+      problem: `Item ${n} (${name}): priority must be a whole number from 0 to 9999`,
+    };
+  if (item.credentials != null && !isPlainObject(item.credentials))
+    return { problem: `Item ${n} (${name}): credentials must be an object` };
+  if (item.settings != null && !isPlainObject(item.settings))
+    return { problem: `Item ${n} (${name}): settings must be an object` };
+  return {
+    row: {
+      name,
+      slug,
+      provider_type: type as AdProviderType,
+      priority,
+      is_active: item.is_active === true,
+      credentials: (item.credentials as Record<string, unknown>) ?? {},
+      settings: (item.settings as Record<string, unknown>) ?? {},
+    },
+  };
+}
+
 function ImportModal({
   onClose,
-  onDone,
+  onChanged,
 }: {
   onClose: () => void;
-  onDone: () => void;
+  /** Called after any row was written, so the list behind can re-read. */
+  onChanged: () => void;
 }) {
   const { t } = useLanguage();
   const [text, setText] = useState("");
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<{
     added: number;
+    updated: number;
     errors: string[];
   } | null>(null);
+  const importingRef = useRef(false);
 
   async function doImport() {
+    if (importingRef.current) return;
+    let data: unknown;
     try {
-      const data = JSON.parse(text);
-      if (!Array.isArray(data)) {
-        setResult({ added: 0, errors: ["JSON must be an array"] });
+      data = JSON.parse(text);
+    } catch {
+      setResult({ added: 0, updated: 0, errors: ["Invalid JSON"] });
+      return;
+    }
+    if (!Array.isArray(data)) {
+      setResult({ added: 0, updated: 0, errors: ["JSON must be an array"] });
+      return;
+    }
+    const checked = data.map((item, i) => checkImportItem(item, i + 1));
+    importingRef.current = true;
+    setImporting(true);
+    let added = 0;
+    let updated = 0;
+    const errors: string[] = [];
+    try {
+      // Existing rows are updated in place and keep their built-in flag, so an
+      // import can never turn a built-in provider into a deletable one.
+      const { data: existing, error: readError } = await supabase
+        .from("ad_providers")
+        .select("id, slug");
+      if (readError) {
+        setResult({
+          added: 0,
+          updated: 0,
+          errors: [
+            `Nothing imported: providers could not be read (${readError.message}).`,
+          ],
+        });
         return;
       }
-      setImporting(true);
-      let added = 0;
-      const errors: string[] = [];
-      for (const item of data) {
-        if (!item.name || !item.slug) {
-          errors.push(`Missing name/slug for item ${data.indexOf(item)}`);
+      const idBySlug = new Map(
+        ((existing as { id: string; slug: string }[]) ?? []).map((r) => [
+          r.slug,
+          r.id,
+        ]),
+      );
+      for (const item of checked) {
+        if ("problem" in item) {
+          errors.push(item.problem);
           continue;
         }
-        const { error } = await supabase.from("ad_providers").upsert(
-          {
-            name: item.name,
-            slug: item.slug,
-            provider_type: item.provider_type ?? "display",
-            priority: item.priority ?? 99,
-            is_active: item.is_active ?? false,
-            credentials: item.credentials ?? {},
-            settings: item.settings ?? {},
-            is_system: false,
-          },
-          { onConflict: "slug" },
-        );
-        if (error) errors.push(`${item.name}: ${error.message}`);
-        else added++;
+        const row = item.row;
+        const existingId = idBySlug.get(row.slug);
+        const res = existingId
+          ? await supabase
+              .from("ad_providers")
+              .update(row)
+              .eq("id", existingId)
+              .select("id")
+          : await supabase
+              .from("ad_providers")
+              .insert({ ...row, is_system: false })
+              .select("id");
+        if (res.error) errors.push(`${row.name}: ${res.error.message}`);
+        else if (!wroteRows(res.data)) errors.push(`${row.name}: not saved`);
+        else if (existingId) updated++;
+        else {
+          added++;
+          const newId = (res.data as { id?: string }[] | null)?.[0]?.id;
+          if (newId) idBySlug.set(row.slug, newId);
+        }
       }
-      setResult({ added, errors });
+    } catch (e) {
+      errors.push(e instanceof Error ? e.message : String(e));
+    } finally {
+      importingRef.current = false;
       setImporting(false);
-      if (added > 0) {
-        clearAdConfigCache();
-        onDone();
-      }
-    } catch {
-      setResult({ added: 0, errors: ["Invalid JSON"] });
-      setImporting(false);
+    }
+    setResult({ added, updated, errors });
+    if (added + updated > 0) {
+      clearAdConfigCache();
+      onChanged();
+      // Close only when everything went in; otherwise keep the list of what
+      // did not, so it is not lost behind a closed dialog.
+      if (errors.length === 0) onClose();
     }
   }
 
@@ -991,11 +1297,18 @@ function ImportModal({
       />
       {result && (
         <div className="mt-3 rounded-lg border border-border bg-muted/50 dark:bg-card-foreground/90 p-3 text-sm dark:border-border border-border">
-          <p className="font-semibold text-foreground dark:text-primary-foreground">
-            Added/Updated: {result.added}
+          <p
+            role="status"
+            className="font-semibold text-foreground dark:text-primary-foreground"
+          >
+            Added: {result.added} · Updated: {result.updated}
           </p>
           {result.errors.length > 0 && (
-            <p className="mt-1 text-red-600">{result.errors.join(", ")}</p>
+            <ul role="alert" className="mt-1 list-disc pl-5 text-red-600">
+              {result.errors.map((e, i) => (
+                <li key={i}>{e}</li>
+              ))}
+            </ul>
           )}
         </div>
       )}
@@ -2045,36 +2358,36 @@ function AnalyticsTab() {
           return;
         }
 
-      // Aggregate by event type
-      const byType: Record<string, { count: number; revenue: number }> = {};
-      const byProvider: Record<
-        string,
-        {
-          provider_name: string;
-          event_type: string;
-          count: number;
-          revenue: number;
+        // Aggregate by event type
+        const byType: Record<string, { count: number; revenue: number }> = {};
+        const byProvider: Record<
+          string,
+          {
+            provider_name: string;
+            event_type: string;
+            count: number;
+            revenue: number;
+          }
+        > = {};
+        for (const ev of (data ?? []) as Array<Record<string, unknown>>) {
+          const et = ev.event_type as string;
+          const rev = Number(ev.revenue_estimated ?? 0);
+          const provName =
+            (ev.ad_providers as { name: string } | null)?.name ?? "Unknown";
+          if (!byType[et]) byType[et] = { count: 0, revenue: 0 };
+          byType[et].count++;
+          byType[et].revenue += rev;
+          const pk = `${provName}_${et}`;
+          if (!byProvider[pk])
+            byProvider[pk] = {
+              provider_name: provName,
+              event_type: et,
+              count: 0,
+              revenue: 0,
+            };
+          byProvider[pk].count++;
+          byProvider[pk].revenue += rev;
         }
-      > = {};
-      for (const ev of (data ?? []) as Array<Record<string, unknown>>) {
-        const et = ev.event_type as string;
-        const rev = Number(ev.revenue_estimated ?? 0);
-        const provName =
-          (ev.ad_providers as { name: string } | null)?.name ?? "Unknown";
-        if (!byType[et]) byType[et] = { count: 0, revenue: 0 };
-        byType[et].count++;
-        byType[et].revenue += rev;
-        const pk = `${provName}_${et}`;
-        if (!byProvider[pk])
-          byProvider[pk] = {
-            provider_name: provName,
-            event_type: et,
-            count: 0,
-            revenue: 0,
-          };
-        byProvider[pk].count++;
-        byProvider[pk].revenue += rev;
-      }
         setEvents(
           Object.entries(byType).map(([event_type, v]) => ({
             event_type,

@@ -317,7 +317,7 @@ describe("Admin Ads system behavior", () => {
 
       renderAdmin(<AdminAds />);
 
-      expect((await screen.findAllByText("Connection dropped")).length).toBeGreaterThan(0);
+      expect((await screen.findAllByText(/Connection dropped/)).length).toBeGreaterThan(0);
       expect(screen.queryByText(/Fetching ad providers/i)).not.toBeInTheDocument();
     });
 
