@@ -105,6 +105,7 @@ interface HubState {
     interstitialZoneId: string;
     popunderZoneId: string;
     vignetteZoneId: string;
+    inPagePushZoneId: string;
     sdkUrl: string;
     slotZones: Record<SlotFamily, string>;
   };
@@ -169,6 +170,7 @@ export function emptyHubState(): HubState {
       interstitialZoneId: "",
       popunderZoneId: "",
       vignetteZoneId: "",
+      inPagePushZoneId: "",
       sdkUrl: "",
       slotZones: emptySlotRecord(),
     },
@@ -200,6 +202,18 @@ type ProviderRows = {
   adsterra: DbAdProvider | null;
   housePromo: DbAdProvider | null;
 };
+
+/** Older keys the site still reads for the Monetag In-Page Push zone. */
+const LEGACY_PUSH_KEYS = ["push_zone_id", "push_zone"] as const;
+
+function withoutKeys<T extends Record<string, unknown>>(
+  obj: T | null | undefined,
+  keys: readonly string[],
+): T {
+  const out = { ...(obj ?? {}) } as Record<string, unknown>;
+  for (const k of keys) delete out[k];
+  return out as T;
+}
 
 /** Build the editable hub state from the live DB rows. */
 export function hubStateFromDb(
@@ -259,6 +273,19 @@ export function hubStateFromDb(
   state.monetag.interstitialZoneId = str(cred(monetag).interstitial_zone_id);
   state.monetag.popunderZoneId = str(cred(monetag).popunder_zone_id);
   state.monetag.vignetteZoneId = str(cred(monetag).vignette_zone_id);
+  // In-Page Push is saved as inpage_push_zone_id. Older rows may only carry
+  // a legacy push_zone_id / push_zone key, which the site still serves (see
+  // getMonetagPushZone); show that value so the field reflects what is live.
+  {
+    const mc = cred(monetag);
+    const ms = setg(monetag);
+    const zoneText = (v: unknown) =>
+      typeof v === "string" || typeof v === "number" ? String(v).trim() : "";
+    state.monetag.inPagePushZoneId =
+      [mc.inpage_push_zone_id, mc.push_zone_id, ms.push_zone_id, ms.push_zone]
+        .map(zoneText)
+        .find((v) => v.length > 0) ?? "";
+  }
   state.monetag.sdkUrl = str(cred(monetag).sdk_url);
 
   state.adsterra.active = adsterra ? adsterra.is_active : false;
@@ -319,6 +346,7 @@ export function hubProblems(
     ["Interstitial Zone ID", state.monetag.interstitialZoneId, true],
     ["Popunder Zone ID", state.monetag.popunderZoneId, true],
     ["Vignette Zone ID", state.monetag.vignetteZoneId, true],
+    ["In-Page Push Zone ID", state.monetag.inPagePushZoneId, true],
   ];
   const { min, max } = MONETAG_AUTO_ZONE_DIGITS;
   for (const [label, v, auto] of monetagZones) {
@@ -607,8 +635,12 @@ export default function NetworkHub() {
           provider_type: rows.monetag?.provider_type ?? "mixed",
           priority: rows.monetag?.priority ?? 2,
           is_active: state.monetag.active,
+          // The legacy push keys are folded into inpage_push_zone_id (the
+          // field loads them), so they are dropped here; otherwise clearing
+          // the field would leave the old zone serving.
           credentials: {
-            ...(rows.monetag?.credentials ?? {}),
+            ...withoutKeys(rows.monetag?.credentials, LEGACY_PUSH_KEYS),
+            inpage_push_zone_id: state.monetag.inPagePushZoneId.trim(),
             zone_id: state.monetag.zoneId.trim(),
             native_banner_zone_id: state.monetag.nativeZoneId.trim(),
             rewarded_zone_id: state.monetag.rewardedZoneId.trim(),
@@ -617,7 +649,7 @@ export default function NetworkHub() {
             vignette_zone_id: state.monetag.vignetteZoneId.trim(),
             sdk_url: state.monetag.sdkUrl.trim(),
           },
-          settings: rows.monetag?.settings ?? {},
+          settings: withoutKeys(rows.monetag?.settings, LEGACY_PUSH_KEYS),
           is_system: rows.monetag?.is_system ?? true,
         },
         {
@@ -1079,6 +1111,20 @@ export default function NetworkHub() {
                   })
                 }
                 placeholder="zone id"
+              />
+            </AdminField>
+            <AdminField
+              label="In-Page Push Zone ID"
+              hint="Monetag dashboard > In-Page Push zone (4 to 10 digits). Leave blank to fall back to the display tag zone."
+            >
+              <TextInput
+                value={state.monetag.inPagePushZoneId}
+                onChange={(v) =>
+                  patch((d) => {
+                    d.monetag.inPagePushZoneId = v;
+                  })
+                }
+                placeholder="push zone id"
               />
             </AdminField>
             <AdminField

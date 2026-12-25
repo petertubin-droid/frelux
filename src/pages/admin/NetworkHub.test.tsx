@@ -209,6 +209,35 @@ describe("NetworkHub (Heartsyncx ads settings port)", () => {
     expect(screen.getByText(/tag\.min\.js/)).toBeDefined();
   });
 
+  it("Monetag tab edits the In-Page Push zone and save writes inpage_push_zone_id, dropping legacy push keys", async () => {
+    const mon = providersData.find((r) => r.slug === "monetag")!;
+    const saved = { credentials: mon.credentials, settings: mon.settings };
+    mon.credentials = { zone_id: "1234567", push_zone_id: "22222" };
+    mon.settings = { push_zone: "22222", keep: true };
+    try {
+      const user = userEvent.setup();
+      await renderHub();
+      await screen.findByText("Placement Slots");
+      await user.click(screen.getAllByText("Monetag")[0]);
+      const field = (await screen.findByPlaceholderText("push zone id")) as HTMLInputElement;
+      expect(screen.getByText("In-Page Push Zone ID")).toBeDefined();
+      expect(field.value).toBe("22222");
+      await user.clear(field);
+      await user.type(field, "275357");
+      await user.click(screen.getByRole("button", { name: /Save & Sync/i }));
+      await waitFor(() => expect(upsertCalls.length).toBeGreaterThan(0));
+      const row = (upsertCalls[0].payload as Row[]).find((r) => r.slug === "monetag")!;
+      const creds = row.credentials as Row;
+      expect(creds.inpage_push_zone_id).toBe("275357");
+      expect(creds.zone_id).toBe("1234567");
+      expect("push_zone_id" in creds).toBe(false);
+      expect(row.settings).toEqual({ keep: true });
+    } finally {
+      mon.credentials = saved.credentials;
+      mon.settings = saved.settings;
+    }
+  });
+
   it("shows the Adsterra tab with the Direct Link loaded from the DB", async () => {
     const user = userEvent.setup();
     await renderHub();
