@@ -105,6 +105,14 @@ import {
 } from "@/lib/plans/partition-walls";
 import { roomWallFreeSpansWorld, type RoomWall } from "@/lib/plans/room-walls";
 import type { Point } from "@/lib/plans/preset-document";
+import {
+  DOOR_INK,
+  GLASS_BAND_SHARE,
+  OPENING_INK,
+  WALL_WINDOW_LINE_SHARE,
+  WINDOW_GLASS,
+  WINDOW_INK,
+} from "@/lib/plans/opening-ink";
 
 const FILL: Partial<Record<SpaceType, string>> = {
   bedroom: "rgba(59,130,246,0.12)",
@@ -353,12 +361,6 @@ export interface PresetCanvasProps {
 
 /** Wall ink: walls are drawn solid, as a drawing office draws them. */
 const WALL_INK = "#1e293b";
-/** The pale band a window's glass is drawn on, so it never reads as a gap. */
-const WINDOW_GLASS = "#e0f2fe";
-/** Windows are blue, doors violet, plain openings slate: never wall ink. */
-const WINDOW_INK = "#0284c7";
-const DOOR_INK = "#7c3aed";
-const OPENING_INK = "#64748b";
 
 /** One press of an arrow moves a door or window by the board's grid step. */
 const NUDGE_STEP_MM = Math.round(PRESET_GRID_M * 1000);
@@ -2160,7 +2162,7 @@ export function PresetCanvas({
                     {...line}
                     data-opening-glass
                     stroke={WINDOW_GLASS}
-                    strokeWidth={openingCutM * 0.55}
+                    strokeWidth={openingCutM * GLASS_BAND_SHARE}
                     strokeLinecap="butt"
                   />
                 )}
@@ -2989,22 +2991,22 @@ export function PresetCanvas({
                                 x2={b.x}
                                 y2={b.y}
                                 stroke={WINDOW_GLASS}
-                                strokeWidth={thickness * 0.55}
+                                strokeWidth={thickness * GLASS_BAND_SHARE}
                                 strokeLinecap="butt"
                               />
                               <line
-                                x1={a.x + nx * thickness * 0.22}
-                                y1={a.y + ny * thickness * 0.22}
-                                x2={b.x + nx * thickness * 0.22}
-                                y2={b.y + ny * thickness * 0.22}
+                                x1={a.x + nx * thickness * WALL_WINDOW_LINE_SHARE}
+                                y1={a.y + ny * thickness * WALL_WINDOW_LINE_SHARE}
+                                x2={b.x + nx * thickness * WALL_WINDOW_LINE_SHARE}
+                                y2={b.y + ny * thickness * WALL_WINDOW_LINE_SHARE}
                                 stroke={WINDOW_INK}
                                 strokeWidth={0.018}
                               />
                               <line
-                                x1={a.x - nx * thickness * 0.22}
-                                y1={a.y - ny * thickness * 0.22}
-                                x2={b.x - nx * thickness * 0.22}
-                                y2={b.y - ny * thickness * 0.22}
+                                x1={a.x - nx * thickness * WALL_WINDOW_LINE_SHARE}
+                                y1={a.y - ny * thickness * WALL_WINDOW_LINE_SHARE}
+                                x2={b.x - nx * thickness * WALL_WINDOW_LINE_SHARE}
+                                y2={b.y - ny * thickness * WALL_WINDOW_LINE_SHARE}
                                 stroke={WINDOW_INK}
                                 strokeWidth={0.018}
                               />

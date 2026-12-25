@@ -30,6 +30,12 @@ import {
 } from "./preset-document";
 import { wallLengthMm, wallsOnFloor } from "./partition-walls";
 import {
+  GLASS_BAND_SHARE,
+  WALL_WINDOW_LINE_SHARE,
+  WINDOW_GLASS,
+  WINDOW_INK,
+} from "./opening-ink";
+import {
   openingLine,
   openingMarks,
   wallDoorSymbol,
@@ -208,11 +214,15 @@ function wrapWords(
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
+/** How wide the wall is cut for a door or window, in sheet millimetres. */
+const OPENING_CUT_MM = 0.9;
+
 function markSvg(
   mark: OpeningMark,
   tx: (x: number) => number,
   ty: (y: number) => number,
   k: number,
+  category?: string,
 ): string {
   const weight: Record<string, number> = {
     frame: 0.3,
@@ -227,8 +237,12 @@ function markSvg(
     pocket: 0.2,
     head: 0.2,
   };
+  // A window is drawn in the board's window blue, every part of it, so the
+  // print and the screen agree. Glazing in a door keeps the darker blue.
   const stroke =
-    mark.role === "frame" ||
+    category === "window"
+      ? WINDOW_INK
+      : mark.role === "frame" ||
     mark.role === "glass" ||
     mark.role === "sash" ||
     mark.role === "louvre" ||
@@ -374,11 +388,16 @@ export function planSheet(
         `<line data-wall-opening="${escapeXml(opening.id)}" x1="${n(tx(from.x))}" y1="${n(ty(from.y))}" x2="${n(tx(to.x))}" y2="${n(ty(to.y))}" stroke="#ffffff" stroke-width="${n(thickness * k + 0.6)}"/>`,
       );
       if (opening.category === "window") {
-        for (const offset of [-0.25, 0.25]) {
+        // Glazed as the board glazes it: a pale band of glass across the
+        // cut, between two lines in window blue.
+        parts.push(
+          `<line data-opening-glass="true" x1="${n(tx(from.x))}" y1="${n(ty(from.y))}" x2="${n(tx(to.x))}" y2="${n(ty(to.y))}" stroke="${WINDOW_GLASS}" stroke-width="${n(thickness * k * GLASS_BAND_SHARE)}" stroke-linecap="butt"/>`,
+        );
+        for (const offset of [-WALL_WINDOW_LINE_SHARE, WALL_WINDOW_LINE_SHARE]) {
           const nx = -uy * thickness * offset;
           const ny = ux * thickness * offset;
           parts.push(
-            `<line x1="${n(tx(from.x + nx))}" y1="${n(ty(from.y + ny))}" x2="${n(tx(to.x + nx))}" y2="${n(ty(to.y + ny))}" stroke="#0f172a" stroke-width="0.35"/>`,
+            `<line data-wall-window-line="true" x1="${n(tx(from.x + nx))}" y1="${n(ty(from.y + ny))}" x2="${n(tx(to.x + nx))}" y2="${n(ty(to.y + ny))}" stroke="${WINDOW_INK}" stroke-width="0.3"/>`,
           );
         }
       } else if (opening.category === "door") {
@@ -430,14 +449,21 @@ export function planSheet(
     )) {
       const line = openingLine(room, opening);
       group.push(
-        `<line x1="${n(tx(line.x1))}" y1="${n(ty(line.y1))}" x2="${n(tx(line.x2))}" y2="${n(ty(line.y2))}" stroke="#ffffff" stroke-width="0.9"/>`,
+        `<line x1="${n(tx(line.x1))}" y1="${n(ty(line.y1))}" x2="${n(tx(line.x2))}" y2="${n(ty(line.y2))}" stroke="#ffffff" stroke-width="${OPENING_CUT_MM}"/>`,
       );
+      if (opening.category === "window") {
+        // The glass: the same pale band the board draws, so a printed window
+        // reads as glazing in the wall and never as a gap.
+        group.push(
+          `<line data-opening-glass="true" x1="${n(tx(line.x1))}" y1="${n(ty(line.y1))}" x2="${n(tx(line.x2))}" y2="${n(ty(line.y2))}" stroke="${WINDOW_GLASS}" stroke-width="${n(OPENING_CUT_MM * GLASS_BAND_SHARE)}" stroke-linecap="butt"/>`,
+        );
+      }
       group.push(
         `<g data-opening="${escapeXml(opening.id)}" data-category="${opening.category}">${openingMarks(
           room,
           opening,
         )
-          .map((mark) => markSvg(mark, tx, ty, k))
+          .map((mark) => markSvg(mark, tx, ty, k, opening.category))
           .join("")}</g>`,
       );
     }
