@@ -1366,6 +1366,13 @@ select {
   background-size: 200% 100%;
   animation: hero-line-sweep 4s linear infinite;
 }
+/* A page header scrolled off screen holds its motion (see PageHeader). */
+[data-motion="paused"] .animate-float-slow,
+[data-motion="paused"] .animate-float-slower,
+[data-motion="paused"] .hero-shimmer-line,
+[data-motion="paused"] .animate-pulse {
+  animation-play-state: paused;
+}
 
 /* =========================================================
    ENTRY EXPERIENCE (first-visit welcome overlay)

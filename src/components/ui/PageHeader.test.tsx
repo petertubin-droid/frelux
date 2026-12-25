@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import PageHeader from "@/components/ui/PageHeader";
@@ -110,5 +110,52 @@ describe("PageHeader", () => {
     expect(
       container.querySelector("[data-header-variant=data] .max-w-7xl"),
     ).toBeTruthy();
+  });
+});
+
+// 2026-12-25: the header's endless decorative motion kept being restyled and
+// repainted after it scrolled away, under every drag in Plan Studio.
+describe("PageHeader motion off screen", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("pauses its motion while off screen and resumes it when back", () => {
+    let report: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: typeof report) {
+          report = callback;
+        }
+        observe() {}
+        disconnect = disconnect;
+      },
+    );
+    const { container, unmount } = renderHeader({ title: "My Page" });
+    const root = container.querySelector(
+      "[data-header-variant]",
+    ) as HTMLElement;
+    report([{ isIntersecting: false }]);
+    expect(root.dataset.motion).toBe("paused");
+    expect(root.querySelector(".hero-shimmer-line")).not.toBeNull();
+    report([{ isIntersecting: true }]);
+    expect(root.dataset.motion).toBe("on");
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
+  });
+
+  it("pauses the drifting orbs, the light sweep and the pulse in CSS", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/index.css", "utf8");
+    const rule = css.match(/([^}]*)\{\s*animation-play-state: paused;\s*\}/);
+    expect(rule).not.toBeNull();
+    for (const name of [
+      ".animate-float-slow",
+      ".animate-float-slower",
+      ".hero-shimmer-line",
+      ".animate-pulse",
+    ]) {
+      expect(rule![1]).toContain(`[data-motion="paused"] ${name}`);
+    }
   });
 });

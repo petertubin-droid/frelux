@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import HeroTitle from "./HeroTitle";
 import { resolveHeaderImage } from "@/config/page-header-images";
 import { useHeaderImageOverrides } from "@/lib/header-image-overrides";
@@ -48,9 +48,25 @@ export default function PageHeader({
     image ?? resolveHeaderImage(stripLocaleFromPathname(pathname), overrides);
   const isTool = variant === "tool";
   const isData = variant === "data";
+  // The drifting orbs, the light sweep and the pulsing dot never stop on
+  // their own, and a browser keeps restyling and repainting them after the
+  // header has scrolled away. On a working page such as Plan Studio that ran
+  // under every drag on a phone (2026-12-25), so they are paused while the
+  // header is off screen. Set straight on the element: no re-render.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry) root.dataset.motion = entry.isIntersecting ? "on" : "paused";
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div
+      ref={rootRef}
       data-header-variant={variant}
       className={`relative overflow-hidden rounded-b-[2rem] ${
         resolvedImage
