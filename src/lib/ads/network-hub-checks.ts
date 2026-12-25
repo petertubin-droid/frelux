@@ -6,6 +6,10 @@
  */
 import { toPublisherId } from "@/lib/ad-sellers";
 import { safeHttpUrl } from "@/lib/house-promo";
+export {
+  isMonetagAutoZoneId,
+  MONETAG_AUTO_ZONE_DIGITS,
+} from "@/lib/ad-network-formats";
 
 /** Monetag SDK tag: https://<host>/<route>/<zone-id> or an https .js URL. */
 export function isServableMonetagSdkUrl(raw: string): boolean {
@@ -16,7 +20,8 @@ export function isServableMonetagSdkUrl(raw: string): boolean {
   );
 }
 
-/** Monetag zone ids are numbers (3 to 12 digits), as the rewarded loader reads them. */
+/** Monetag zone ids are numbers (3 to 12 digits), as the rewarded and display loaders read them.
+ * Site-wide auto zones are narrower: use `isMonetagAutoZoneId`. */
 export function isMonetagZoneId(raw: string): boolean {
   return /^\d{3,12}$/.test(raw.trim());
 }

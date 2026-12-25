@@ -19,6 +19,8 @@ import {
   invalidPublisherTokens,
   isAdsenseUnitId,
   isMonetagZoneId,
+  isMonetagAutoZoneId,
+  MONETAG_AUTO_ZONE_DIGITS,
   isServableDirectLink,
   isServableMonetagSdkUrl,
   publisherIdProblem,
@@ -307,17 +309,24 @@ export function hubProblems(
       `AdSense: additional publisher ID ${badExtra.map((b) => `"${b}"`).join(", ")} is not a publisher ID.`,
     );
 
-  const monetagZones: Array<[string, string]> = [
-    ["Display tag Zone ID", state.monetag.zoneId],
-    ["Native Banner Zone ID", state.monetag.nativeZoneId],
-    ["Rewarded Zone ID", state.monetag.rewardedZoneId],
-    ["Interstitial Zone ID", state.monetag.interstitialZoneId],
-    ["Popunder Zone ID", state.monetag.popunderZoneId],
-    ["Vignette Zone ID", state.monetag.vignetteZoneId],
+  // Display and rewarded zones are read by loaders that take 3 to 12 digits;
+  // the site-wide auto zones are injected only for 4 to 10 (see
+  // getMonetagAutoZoneScripts), so those fields are held to that rule.
+  const monetagZones: Array<[string, string, boolean]> = [
+    ["Display tag Zone ID", state.monetag.zoneId, false],
+    ["Native Banner Zone ID", state.monetag.nativeZoneId, true],
+    ["Rewarded Zone ID", state.monetag.rewardedZoneId, false],
+    ["Interstitial Zone ID", state.monetag.interstitialZoneId, true],
+    ["Popunder Zone ID", state.monetag.popunderZoneId, true],
+    ["Vignette Zone ID", state.monetag.vignetteZoneId, true],
   ];
-  for (const [label, v] of monetagZones) {
-    if (v.trim() && !isMonetagZoneId(v))
-      out.push(`Monetag: ${label} "${v.trim()}" must be a number (3 to 12 digits).`);
+  const { min, max } = MONETAG_AUTO_ZONE_DIGITS;
+  for (const [label, v, auto] of monetagZones) {
+    if (!v.trim()) continue;
+    if (auto ? !isMonetagAutoZoneId(v) : !isMonetagZoneId(v))
+      out.push(
+        `Monetag: ${label} "${v.trim()}" must be a number (${auto ? `${min} to ${max}` : "3 to 12"} digits).`,
+      );
   }
   if (state.monetag.sdkUrl.trim() && !isServableMonetagSdkUrl(state.monetag.sdkUrl))
     out.push(

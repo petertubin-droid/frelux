@@ -235,10 +235,20 @@ export const MONETAG_AUTO_ZONES = [
   { credentialKey: "inpage_push_zone_id", format: "inpage_push" },
 ] as const;
 
+/** Site-wide Monetag auto zones (interstitial, popunder, vignette, native
+ * banner, in-page push) are injected only for a 4 to 10 digit zone ID. Network
+ * Hub checks those fields with this same rule, so it never saves one the site
+ * then skips. */
+export const MONETAG_AUTO_ZONE_DIGITS = { min: 4, max: 10 } as const;
+
 function validMonetagZoneId(raw: unknown): string | null {
   if (typeof raw !== "string" && typeof raw !== "number") return null;
   const zone = String(raw).trim();
   return /^\d{4,10}$/.test(zone) ? zone : null;
+}
+
+export function isMonetagAutoZoneId(raw: unknown): boolean {
+  return validMonetagZoneId(raw) !== null;
 }
 
 /**
