@@ -286,6 +286,11 @@ export interface PresetCanvasProps {
   /** Controls drawn over the board's corner, such as undo and redo. */
   overlay?: ReactNode;
   /**
+   * Shown in the middle of an empty floor (no rooms and no walls): what to do
+   * first, instead of a blank grid with "0 m" dimension lines.
+   */
+  emptyState?: ReactNode;
+  /**
    * The magnet. While a room is dragged, an edge or centre that comes within a
    * few pixels of a neighbour's is held exactly on it and a guide line shows
    * what it is holding onto; a dragged opening is held on the two corners and
@@ -430,6 +435,7 @@ export function PresetCanvas({
   formatArea = squareMetres,
   measurements = "full",
   overlay,
+  emptyState,
   magnet = true,
   onRotateRoom,
   selectedFurnitureId = null,
@@ -3411,50 +3417,53 @@ export function PresetCanvas({
               );
             })()}
 
-          {/* Overall dimensions. */}
-          <g className="fill-slate-700 dark:fill-slate-200" fontSize={0.34}>
-            <line
-              x1={0}
-              y1={-1.1}
-              x2={measures.widthM}
-              y2={-1.1}
-              stroke="currentColor"
-              strokeWidth={0.03}
-              className="text-slate-500"
-              markerStart="url(#dim-tick)"
-              markerEnd="url(#dim-tick)"
-            />
-            <text x={measures.widthM / 2} y={-1.4} textAnchor="middle">
-              {formatLength(measures.widthM)}
-            </text>
-            <line
-              x1={-1.1}
-              y1={0}
-              x2={-1.1}
-              y2={measures.depthM}
-              stroke="currentColor"
-              strokeWidth={0.03}
-              className="text-slate-500"
-            />
-            <text
-              x={-1.5}
-              y={measures.depthM / 2}
-              textAnchor="middle"
-              transform={`rotate(-90 -1.5 ${measures.depthM / 2})`}
-            >
-              {formatLength(measures.depthM)}
-            </text>
-            <text
-              x={0}
-              y={measures.depthM + 1.2}
-              fontSize={0.3}
-              className="fill-slate-500"
-            >
-              {formatArea(measures.floorAreaM2)} floor ·{" "}
-              {formatLength(measures.externalWallM)} external wall ·{" "}
-              {formatLength(measures.internalWallM)} partitions
-            </text>
-          </g>
+          {/* Overall dimensions: none on an empty floor, where every line
+            would read 0. */}
+          {rooms.length > 0 && (
+            <g className="fill-slate-700 dark:fill-slate-200" fontSize={0.34}>
+              <line
+                x1={0}
+                y1={-1.1}
+                x2={measures.widthM}
+                y2={-1.1}
+                stroke="currentColor"
+                strokeWidth={0.03}
+                className="text-slate-500"
+                markerStart="url(#dim-tick)"
+                markerEnd="url(#dim-tick)"
+              />
+              <text x={measures.widthM / 2} y={-1.4} textAnchor="middle">
+                {formatLength(measures.widthM)}
+              </text>
+              <line
+                x1={-1.1}
+                y1={0}
+                x2={-1.1}
+                y2={measures.depthM}
+                stroke="currentColor"
+                strokeWidth={0.03}
+                className="text-slate-500"
+              />
+              <text
+                x={-1.5}
+                y={measures.depthM / 2}
+                textAnchor="middle"
+                transform={`rotate(-90 -1.5 ${measures.depthM / 2})`}
+              >
+                {formatLength(measures.depthM)}
+              </text>
+              <text
+                x={0}
+                y={measures.depthM + 1.2}
+                fontSize={0.3}
+                className="fill-slate-500"
+              >
+                {formatArea(measures.floorAreaM2)} floor ·{" "}
+                {formatLength(measures.externalWallM)} external wall ·{" "}
+                {formatLength(measures.internalWallM)} partitions
+              </text>
+            </g>
+          )}
           {/* Draw mode lays a sheet over everything, so a wall can start inside
             a room as easily as on the empty grid. */}
           {drawingWall && onDrawWall && (
@@ -3544,6 +3553,19 @@ export function PresetCanvas({
           at {formatLength(draggedRoom.x)}, {formatLength(draggedRoom.y)}
         </div>
       )}
+      {emptyState &&
+      rooms.length === 0 &&
+      walls.length === 0 &&
+      !drawingWall ? (
+        <div
+          data-board-empty
+          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-4"
+        >
+          <div className="pointer-events-auto w-full max-w-sm">
+            {emptyState}
+          </div>
+        </div>
+      ) : null}
       <div className="absolute right-2 top-2 flex flex-wrap items-center justify-end gap-1">
         {overlay}
         <div

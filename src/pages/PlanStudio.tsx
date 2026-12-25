@@ -52,6 +52,7 @@ import {
   MonitorSmartphone,
   DoorOpen,
   AppWindow,
+  X,
 } from "lucide-react";
 
 import PageHeader from "@/components/ui/PageHeader";
@@ -130,6 +131,9 @@ import {
   defaultInspectorState,
   effectiveInspectorState,
   openForSelection,
+  pageColumns,
+  pageGridColumns,
+  pageRailShowsLabels,
   railShowsLabels,
   setAllInspectorGroups,
   studioGridStyle,
@@ -268,6 +272,13 @@ import {
  * On a narrow rail every tile shows its icon over a short caption, at a fixed
  * width so the palette reads as an even grid of named buttons.
  */
+/**
+ * A phone's page palette: each group one row that scrolls sideways, with a
+ * soft edge so the row reads as continuing past the screen.
+ */
+const PHONE_RAIL_ROWS =
+  "[&>[role=group]]:space-y-1.5 [&>[role=group]>div]:flex-nowrap [&>[role=group]>div]:overflow-x-auto [&>[role=group]>div]:overscroll-x-contain [&>[role=group]>div]:pb-1 [&>[role=group]>div]:[scrollbar-width:none] [&>[role=group]>div]:[mask-image:linear-gradient(to_right,#000_88%,transparent)] [&>[role=group]>div]:snap-x [&_.studio-tool]:snap-start";
+
 const RAIL_CAPTION_TILES =
   "[&_.studio-tool]:w-[4.75rem] [&_.studio-tool]:shrink-0 [&_.studio-tool]:flex-col [&_.studio-tool]:justify-center [&_.studio-tool]:gap-1 [&_.studio-tool]:px-1 [&_.studio-tool]:py-1.5";
 import {
@@ -295,6 +306,9 @@ const PresetShell3D = lazy(() => import("@/components/plans/PresetShell3D"));
  * does not hold the board back on a phone.
  */
 const DRAG_READOUT_MS = 250;
+
+/** How long a note about the last action stays above the board. */
+export const STATUS_NOTE_MS = 7000;
 
 export default function PlanStudio() {
   const { market } = useMarket();
@@ -338,6 +352,28 @@ export default function PlanStudio() {
   );
   const [library, setLibrary] = useState<SavedPreset[]>([]);
   const [status, setStatus] = useState<string | null>(null);
+  // A note about the last action is read and then gone: it used to stay above
+  // the board until the next one replaced it, a line of stale news.
+  useEffect(() => {
+    if (!status) return;
+    const timer = window.setTimeout(() => setStatus(null), STATUS_NOTE_MS);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+  // The window's own width decides the page layout (see pageColumns).
+  const [studioWindowWidth, setStudioWindowWidth] = useState(0);
+  const studioWindowObserver = useRef<ResizeObserver | null>(null);
+  const setStudioWindowNode = useCallback((node: HTMLDivElement | null) => {
+    studioWindowObserver.current?.disconnect();
+    studioWindowObserver.current = null;
+    if (!node) return;
+    const read = () =>
+      setStudioWindowWidth(Math.round(node.getBoundingClientRect().width));
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(read);
+    observer.observe(node);
+    studioWindowObserver.current = observer;
+  }, []);
   const [floor, setFloor] = useState(0);
   const roomWalls = useMemo(
     () => roomWallsOnFloor(document, floor),
@@ -1233,10 +1269,20 @@ export default function PlanStudio() {
     setSelectedSegmentIndex(null);
   }, [floor]);
 
-  /** A selection that undo or a floor change removed is let go. */
+  /**
+   * A selection that undo or a floor change removed is let go, and so is a
+   * room on a floor the board is not showing: the drawer's Delete and size
+   * fields must never act on a room the visitor cannot see (Add floor used to
+   * keep the room below chosen, and Delete removed it from the hidden floor).
+   */
   // Let go during the render rather than in an effect afterwards: as an
   // effect it cost an undo a second whole-studio redraw (2026-12-25).
-  if (selectedId && !document.rooms.some((room) => room.id === selectedId)) {
+  if (
+    selectedId &&
+    !document.rooms.some(
+      (room) => room.id === selectedId && floorOf(room) === floor,
+    )
+  ) {
     setSelectedId(null);
     setSelectedOpeningId(null);
   }
@@ -1570,6 +1616,19 @@ export default function PlanStudio() {
       node?.scrollIntoView?.({ behavior: "smooth", block: "start" });
     });
   };
+  /** Open the library group and put the published-plan picker in focus. */
+  const goToPublishedPlans = () => {
+    if (!inspectorOpen.library) toggleGroup("library");
+    window.requestAnimationFrame(() => {
+      const section = window.document.querySelector(
+        '[data-tutorial="start-from"]',
+      );
+      section?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      section?.querySelector<HTMLSelectElement>("select")?.focus({
+        preventScroll: true,
+      });
+    });
+  };
   /** One step out or in for the outer wall in the bar, as one undo. */
   const nudgeStepM =
     presetGridFor(getStoredUnitSystem()) === PRESET_GRID_M ? 0.1 : 0.1016;
@@ -1609,7 +1668,13 @@ export default function PlanStudio() {
       setStatus("Wall deleted. Undo puts it back.");
     }
   };
-  const railLabels = railShowsLabels(boardView.viewport, boardView.workspace);
+  const pageLayout = pageColumns(studioWindowWidth);
+  const railLabels = boardView.workspace
+    ? railShowsLabels(boardView.viewport, true)
+    : pageRailShowsLabels(pageLayout, isPhone(boardView.viewport));
+  // On a phone the page palette scrolls sideways one row per group, so the
+  // board is a screen higher than it was under five wrapped rows of tiles.
+  const phoneRail = !boardView.workspace && isPhone(boardView.viewport);
   // Group titles ("Rooms & spaces", "Outdoor spaces"…) stay visible on a
   // phone's wrapping palette; only the one-row stacked workspace hides them.
   const railTitles =
@@ -1699,7 +1764,9 @@ export default function PlanStudio() {
             gate is inert and the studio renders exactly as it does today. */}
         <FeatureGate feature="plan_editor">
           <div
+            ref={setStudioWindowNode}
             data-studio-window
+            data-page-columns={boardView.workspace ? undefined : pageLayout}
             data-workspace={boardView.workspace ? "true" : undefined}
             data-workspace-layout={
               boardView.workspace
@@ -1724,7 +1791,9 @@ export default function PlanStudio() {
                 floor and grid, the file actions and the workspace switch. */}
               <div className="studio-titlebar flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-3 py-2">
                 <WindowLights />
-                <div className="flex min-w-0 flex-1 items-center gap-2">
+                {/* At least a readable name: on a phone the toolbar wraps
+                    under it instead of squeezing the name to three letters. */}
+                <div className="flex min-w-[11rem] flex-1 items-center gap-2">
                   <input
                     value={document.name}
                     onChange={(event) =>
@@ -1755,7 +1824,7 @@ export default function PlanStudio() {
                   data-tutorial="toolbar"
                   role="toolbar"
                   aria-label="Plan Studio actions"
-                  className="flex scroll-mt-24 flex-wrap items-center gap-0.5"
+                  className="flex scroll-mt-36 flex-wrap items-center gap-0.5"
                 >
                   <button
                     type="button"
@@ -1897,12 +1966,19 @@ export default function PlanStudio() {
             </HeldWhileDragging>
 
             {status && (
-              <p
-                role="status"
-                className="border-b border-border bg-primary/10 px-4 py-2 text-sm"
-              >
-                {status}
-              </p>
+              <div className="flex items-start justify-between gap-3 border-b border-border bg-primary/10 px-4 py-2">
+                <p role="status" className="text-sm">
+                  {status}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setStatus(null)}
+                  aria-label="Dismiss this note"
+                  className="-my-0.5 shrink-0 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                >
+                  <X className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
             )}
 
             <div
@@ -1910,9 +1986,13 @@ export default function PlanStudio() {
               className={
                 boardView.workspace
                   ? "grid min-h-0 flex-1 overflow-hidden"
-                  : "grid gap-0 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_340px]"
+                  : "grid gap-0"
               }
-              style={studioGridStyle(boardView.viewport, boardView.workspace)}
+              style={
+                boardView.workspace
+                  ? studioGridStyle(boardView.viewport, true)
+                  : { gridTemplateColumns: pageGridColumns(pageLayout) }
+              }
             >
               {/* Tool palette */}
               <nav
@@ -1925,7 +2005,11 @@ export default function PlanStudio() {
                     ? "studio-rail min-h-0 space-y-5 overflow-y-auto border-r border-border p-2"
                     : boardView.workspace
                       ? "studio-rail flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-border px-2 py-1.5 [&>[role=group]>div]:flex-nowrap [&>[role=group]]:shrink-0 [&>[role=group]]:space-y-0"
-                      : "studio-rail flex flex-wrap gap-4 border-b border-border p-3 lg:block lg:space-y-5 lg:border-b-0 lg:border-r"
+                      : pageLayout !== "stacked"
+                        ? "studio-rail space-y-5 border-r border-border p-2 [&>[role=group]>div]:flex-col [&>[role=group]>div]:items-stretch"
+                        : phoneRail
+                          ? `studio-rail space-y-3 border-b border-border px-3 py-2.5 ${PHONE_RAIL_ROWS}`
+                          : "studio-rail flex flex-wrap gap-4 border-b border-border p-3"
                 } ${railLabels ? "" : RAIL_CAPTION_TILES}`}
               >
                 <HeldWhileDragging held={dragUnderWay}>
@@ -2190,6 +2274,8 @@ export default function PlanStudio() {
                             undefined,
                             "add floor",
                           );
+                          setSelectedId(null);
+                          setSelectedOpeningId(null);
                           setFloor(floors);
                         }}
                         className="rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent"
@@ -2686,6 +2772,15 @@ export default function PlanStudio() {
                           )
                         }
                         errorRoomIds={errorRoomIds}
+                        emptyState={
+                          <EmptyBoardCard
+                            floorNumber={floor + 1}
+                            firstFloor={document.rooms.length === 0}
+                            onAddRoom={addRoomAndSelect}
+                            onPublishedPlan={goToPublishedPlans}
+                            onTour={() => openTutorial(0)}
+                          />
+                        }
                         formatLength={
                           unitSystem === "imperial" ? lengthReadout : undefined
                         }
@@ -3226,7 +3321,11 @@ export default function PlanStudio() {
                 className={
                   boardView.workspace
                     ? "studio-inspector min-h-0 overflow-y-auto border-l border-border"
-                    : "studio-inspector border-t border-border lg:col-span-2 xl:col-span-1 xl:border-l xl:border-t-0"
+                    : pageLayout === "three" || pageLayout === "three-compact"
+                      ? "studio-inspector border-l border-border"
+                      : pageLayout === "two"
+                        ? "studio-inspector col-span-2 border-t border-border"
+                        : "studio-inspector border-t border-border"
                 }
               >
                 <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
@@ -3484,6 +3583,75 @@ export default function PlanStudio() {
           <StudioRelatedAndDisclaimer />
         </HeldWhileDragging>
       </Container>
+    </div>
+  );
+}
+
+/**
+ * The first thing on an empty board: three ways in, so a new visitor is not
+ * left reading a blank grid. On an upper floor it is one line and one button.
+ */
+function EmptyBoardCard({
+  floorNumber,
+  firstFloor,
+  onAddRoom,
+  onPublishedPlan,
+  onTour,
+}: {
+  floorNumber: number;
+  firstFloor: boolean;
+  onAddRoom: () => void;
+  onPublishedPlan: () => void;
+  onTour: () => void;
+}) {
+  return (
+    <div
+      role="region"
+      aria-label="Start drawing"
+      className="rounded-2xl border border-slate-200 bg-white/95 p-4 text-center text-slate-800 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-100"
+    >
+      <span className="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <LayoutGrid className="h-5 w-5" aria-hidden />
+      </span>
+      <p className="mt-2 text-sm font-semibold">
+        {firstFloor ? "Start your plan" : `Floor ${floorNumber} is empty`}
+      </p>
+      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+        {firstFloor
+          ? "Add a room and drag it into place, or start from a published plan and reshape it."
+          : "Add a room, or pick a space from the palette."}
+      </p>
+      <div className="mt-3 flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={onAddRoom}
+          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          <Plus className="h-4 w-4" aria-hidden />
+          {firstFloor
+            ? "Add your first room"
+            : `Add a room to floor ${floorNumber}`}
+        </button>
+        {firstFloor ? (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={onPublishedPlan}
+              className="min-h-10 rounded-lg border border-slate-200 px-2 py-2 text-xs font-medium hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:hover:bg-slate-800"
+            >
+              Use a published plan
+            </button>
+            <button
+              type="button"
+              onClick={onTour}
+              className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-slate-200 px-2 py-2 text-xs font-medium hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:hover:bg-slate-800"
+            >
+              <GraduationCap className="h-3.5 w-3.5" aria-hidden />
+              Guided tour
+            </button>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

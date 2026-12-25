@@ -160,3 +160,64 @@ export const toolTileClass = (active = false): string =>
       ? "bg-primary text-primary-foreground"
       : "text-foreground/90 hover:bg-white/10"
   }`;
+
+/* ------------------------------------------------------------ page window -- */
+
+/**
+ * How the studio window lays out on the page (not in the landscape
+ * workspace), decided by the window's own width rather than the screen's.
+ *
+ * The site's side navigation takes ~300 px of a desktop screen, so a 1440 px
+ * screen leaves the window ~1060 px. Laid out by screen width, that window got
+ * the full 200 px palette and the 340 px inspector and the board was squeezed
+ * to ~450 px: the smallest pane on the page was the drawing. Measuring the
+ * window keeps the board the largest pane: the palette drops to captioned
+ * icon tiles before the board gives up its width.
+ *
+ * - `three`: palette with names | board | inspector.
+ * - `three-compact`: captioned icon palette | board | narrower inspector.
+ * - `two`: captioned icon palette | board, the inspector full width below.
+ * - `stacked`: one column (phones, and before the window has been measured).
+ */
+export type PageColumns = "three" | "three-compact" | "two" | "stacked";
+
+export const PAGE_THREE_MIN_PX = 1180;
+export const PAGE_THREE_COMPACT_MIN_PX = 960;
+export const PAGE_TWO_MIN_PX = 720;
+
+export function pageColumns(windowWidth: number): PageColumns {
+  if (!Number.isFinite(windowWidth) || windowWidth <= 0) return "stacked";
+  if (windowWidth >= PAGE_THREE_MIN_PX) return "three";
+  if (windowWidth >= PAGE_THREE_COMPACT_MIN_PX) return "three-compact";
+  if (windowWidth >= PAGE_TWO_MIN_PX) return "two";
+  return "stacked";
+}
+
+/** Width of the captioned icon palette (4.75rem tiles plus padding). */
+export const COMPACT_RAIL_PX = 96;
+
+/** CSS grid columns for the window body on the page. */
+export function pageGridColumns(columns: PageColumns): string {
+  switch (columns) {
+    case "three":
+      return "200px minmax(0, 1fr) 340px";
+    case "three-compact":
+      return `${COMPACT_RAIL_PX}px minmax(0, 1fr) 300px`;
+    case "two":
+      return `${COMPACT_RAIL_PX}px minmax(0, 1fr)`;
+    default:
+      // One column that never grows past the window: a palette row that
+      // scrolls sideways must not widen the grid to its full length.
+      return "minmax(0, 1fr)";
+  }
+}
+
+/** The palette shows names beside its icons only in the wide layout. */
+export function pageRailShowsLabels(
+  columns: PageColumns,
+  phone: boolean,
+): boolean {
+  if (columns === "three") return true;
+  if (columns === "stacked") return !phone;
+  return false;
+}
