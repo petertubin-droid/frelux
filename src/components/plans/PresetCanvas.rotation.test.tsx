@@ -5,7 +5,7 @@
  * the handles turn together. The test holds the two things a person relies on:
  * the drawing carries the angle, and the keyboard can set it without a pointer.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import { PresetCanvas } from "@/components/plans/PresetCanvas";
 import {
@@ -38,6 +38,11 @@ function renderBoard(rotationDeg: number, onRotateRoom = vi.fn()) {
   return { group, onRotateRoom };
 }
 
+/** Presses happen at the given clock time, in milliseconds. */
+const clockAt = (ms: number) =>
+  vi.spyOn(performance, "now").mockReturnValue(ms);
+afterEach(() => vi.restoreAllMocks());
+
 describe("room rotation on the board", () => {
   it("draws a square room with no transform", () => {
     const { group } = renderBoard(0);
@@ -52,8 +57,16 @@ describe("room rotation on the board", () => {
     expect(group.getAttribute("data-rotation")).toBe("30");
   });
 
-  it("offers a rotate handle only while the room is chosen", () => {
-    renderBoard(0);
+  it("keeps the rotate handle away until the chosen room is double tapped", () => {
+    const { group: g } = renderBoard(0);
+    const group = g.querySelector(":scope > rect") as SVGRectElement;
+    expect(document.querySelector('[data-rotate-handle="a"]')).toBeNull();
+    clockAt(1000);
+    fireEvent.pointerDown(group, { pointerId: 1 });
+    fireEvent.pointerUp(group, { pointerId: 1 });
+    clockAt(1200);
+    fireEvent.pointerDown(group, { pointerId: 1 });
+    fireEvent.pointerUp(group, { pointerId: 1 });
     expect(document.querySelector('[data-rotate-handle="a"]')).not.toBeNull();
   });
 
