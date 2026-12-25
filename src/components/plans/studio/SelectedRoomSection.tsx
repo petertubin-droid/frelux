@@ -799,8 +799,9 @@ export function SelectedRoomSection({
                     </div>
                     <p className="text-[10px] text-muted-foreground">
                       Measured from the{" "}
-                      {OPENING_WALL_START_CORNER[opening.wall]}, or drag the
-                      opening on the board.
+                      {OPENING_WALL_START_CORNER[opening.wall]}. On the board,
+                      drag it anywhere along a wall or onto another, or use the
+                      arrows round it (arrow keys too; Shift for 500 mm).
                     </p>
                     <div className="grid grid-cols-4 gap-1">
                       {(

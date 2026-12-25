@@ -302,3 +302,22 @@ StructuralCalculator (Column batch 53, Beam and Slab batch 55, Wind batch 57; Co
 - Bug fixed: a new client clicking Post a Job / Sell Materials was redirected to /onboarding and, on finishing, dumped on "/" so they never reached the form. Layout now sends `/onboarding?next=<path>`, Login sign-up forwards its `redirect` as `next`, and Onboarding returns clients to the safe `next` path (pro workers still go to /pro-connect/register). Unsafe or self-referencing `next` values fall back to "/".
 - Tests: 6 new cases in `src/pages/__behavior__/Onboarding.behavior.test.tsx`, 1 in `src/pages/__behavior__/Login.behavior.test.tsx`.
 - Follow-ups noticed, not fixed: admin Products tab shows the posting admin's profile name instead of the supplier/company name; a fresh sign-in auto-created 3 workspaces for one user.
+
+## Plan Studio — moving doors/windows and frameless glass (2026-12-25)
+
+- Frameless glass windows: `frameless` (normal, keeps size/sill) and `frameless_tall`
+  (floor to ceiling: sill 0, height = room ceiling; switching back restores the
+  market's window size). No frame on the board, print or 3D; panels up to 2.4 m;
+  warning `frameless-tall-short` when sill > 300 mm or height < 1.8 m.
+  Tests: `src/lib/plans/__tests__/frameless-glass.test.ts`, `src/pages/PlanStudio.openings-move.test.tsx`.
+- Arrow pad: tap a door/window on the board → four arrows inside the room.
+  Along the wall: 50 mm per press (onto the 50 mm grid), hold to repeat, stops at corners.
+  Across the wall: jumps to the opposite wall keeping its place; arrow pointing out of the room is disabled.
+  Arrow keys on a focused opening do the same (Shift = 500 mm). Held presses coalesce into one undo.
+- Drag: slides anywhere along its wall (existing), and now carries onto another wall of the room
+  when the pointer is clearly nearer it (0.15 m margin, no corner flicker), centred under the pointer;
+  never onto a wall too short. Turned rooms keep along-wall drag only.
+  Logic: `src/lib/plans/opening-nudge.ts`; tests `opening-nudge.test.ts`,
+  `PresetCanvas.opening-pad.behavior.test.tsx`, `PlanStudio.openings-move.test.tsx`.
+- Not done: arrow pad / wall jump for openings in freestanding partition walls; browser E2E
+  (Chromium not available in the sandbox).

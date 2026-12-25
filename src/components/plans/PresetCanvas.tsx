@@ -19,6 +19,14 @@
  */
 
 import {
+  NUDGE_DIRECTIONS,
+  nudgeLabel,
+  nudgeOpening,
+  wallSwitchForDrag,
+  type NudgeDirection,
+  type OpeningPlace,
+} from "@/lib/plans/opening-nudge";
+import {
   useCallback,
   useEffect,
   useId,
@@ -226,6 +234,24 @@ export interface PresetCanvasProps {
    * from the wall's start corner in millimetres, as the inspector shows it.
    */
   onMoveOpening?: (roomId: string, openingId: string, offsetMm: number) => void;
+  /**
+   * An opening dragged round onto another wall of its room, during the drag
+   * (a live edit, like onMoveOpening).
+   */
+  onMoveOpeningToWall?: (
+    roomId: string,
+    openingId: string,
+    place: OpeningPlace,
+  ) => void;
+  /**
+   * One press of the arrow pad or an arrow key on a door or window: a finished
+   * edit, undone on its own.
+   */
+  onPlaceOpening?: (
+    roomId: string,
+    openingId: string,
+    place: OpeningPlace,
+  ) => void;
   selectedOpeningId?: string | null;
   /** Rooms an error names; they are outlined in red on the board. */
   errorRoomIds?: ReadonlySet<string>;
@@ -304,6 +330,33 @@ const WINDOW_INK = "#0284c7";
 const DOOR_INK = "#7c3aed";
 const OPENING_INK = "#64748b";
 
+/** One press of an arrow moves a door or window by the board's grid step. */
+const NUDGE_STEP_MM = Math.round(PRESET_GRID_M * 1000);
+/** Held down, the arrow keeps moving it after this pause, at this rate. */
+const NUDGE_REPEAT_DELAY_MS = 400;
+const NUDGE_REPEAT_MS = 70;
+
+const ARROW_DIRECTION: Record<string, NudgeDirection | undefined> = {
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  ArrowUp: "up",
+  ArrowDown: "down",
+};
+
+/** The arrow drawn in each pad button, pointing its way, in a unit box. */
+const ARROW_PATH: Record<NudgeDirection, string> = {
+  up: "M 0 -0.45 L 0.4 0.25 L -0.4 0.25 Z",
+  down: "M 0 0.45 L 0.4 -0.25 L -0.4 -0.25 Z",
+  left: "M -0.45 0 L 0.25 -0.4 L 0.25 0.4 Z",
+  right: "M 0.45 0 L -0.25 -0.4 L -0.25 0.4 Z",
+};
+const PAD_VECTOR: Record<NudgeDirection, { x: number; y: number }> = {
+  up: { x: 0, y: -1 },
+  down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+};
+
 /** Stroke weight of each part of a door or window, in plan metres. */
 const MARK_WEIGHT: Partial<Record<OpeningMark["role"], number>> = {
   frame: 0.05,
@@ -340,6 +393,8 @@ export function PresetCanvas({
   floor = 0,
   onSelectOpening,
   onMoveOpening,
+  onMoveOpeningToWall,
+  onPlaceOpening,
   selectedOpeningId = null,
   errorRoomIds,
   formatLength = metres,
@@ -409,6 +464,20 @@ export function PresetCanvas({
    */
   const [guides, setGuides] = useState<AlignmentGuide[]>([]);
   const guideKey = useRef("");
+  /** The plan as last drawn, for a held pad arrow's repeats to read. */
+  const latestPreset = useRef(preset);
+  latestPreset.current = preset;
+  /** A held arrow on the pad: its timers, so letting go stops it. */
+  const padRepeat = useRef<{
+    delay: ReturnType<typeof setTimeout> | null;
+    every: ReturnType<typeof setInterval> | null;
+  }>({ delay: null, every: null });
+  const stopPadRepeat = useCallback(() => {
+    if (padRepeat.current.delay) clearTimeout(padRepeat.current.delay);
+    if (padRepeat.current.every) clearInterval(padRepeat.current.every);
+    padRepeat.current = { delay: null, every: null };
+  }, []);
+  useEffect(() => stopPadRepeat, [stopPadRepeat]);
   /** The wall place a dragged opening is held on, mm from the wall's corner. */
   const [openingHold, setOpeningHold] = useState<{
     roomId: string;
@@ -1127,6 +1196,27 @@ export function PresetCanvas({
         (entry) => entry.id === drag.openingId,
       );
       if (!room || !opening) return;
+      // Carried round a corner or across the room: once the pointer is clearly
+      // nearer another wall the opening moves onto it, centred under the
+      // pointer, and the slide carries on from there.
+      if (onMoveOpeningToWall && !roomRotationDeg(room)) {
+        const jump = wallSwitchForDrag(room, opening, point);
+        if (jump) {
+          setOpeningHold(null);
+          onMoveOpeningToWall(drag.roomId, drag.openingId, jump);
+          setDrag((current) =>
+            current && current.kind === "opening"
+              ? {
+                  ...current,
+                  originX: point.x,
+                  originY: point.y,
+                  startOffsetMm: jump.offsetMm,
+                }
+              : current,
+          );
+          return;
+        }
+      }
       const horizontal = opening.wall === "north" || opening.wall === "south";
       const delta = snapDelta(
         horizontal ? point.x - drag.originX : point.y - drag.originY,
@@ -1512,6 +1602,155 @@ export function PresetCanvas({
     else heldLayers.current.delete(key);
     return drawn;
   };
+  /**
+   * One press of a pad arrow, read against the plan as it is now (a held arrow
+   * repeats, and each repeat has to start from where the last one left it).
+   */
+  const stepOpening = (
+    roomId: string,
+    openingId: string,
+    direction: NudgeDirection,
+  ): boolean => {
+    const room = latestPreset.current.rooms.find(
+      (entry) => entry.id === roomId,
+    );
+    const opening = room?.openings?.find((entry) => entry.id === openingId);
+    if (!room || !opening || !onPlaceOpening) return false;
+    const place = nudgeOpening(room, opening, direction, NUDGE_STEP_MM);
+    if (!place) return false;
+    // Keep the plan the next repeat reads in step before React re-renders.
+    latestPreset.current = {
+      ...latestPreset.current,
+      rooms: latestPreset.current.rooms.map((entry) =>
+        entry.id === roomId
+          ? {
+              ...entry,
+              openings: (entry.openings ?? []).map((each) =>
+                each.id === openingId ? { ...each, ...place } : each,
+              ),
+            }
+          : entry,
+      ),
+    };
+    onPlaceOpening(roomId, openingId, place);
+    return true;
+  };
+
+  const renderOpeningPad = (): ReactElement | null => {
+    if (!onPlaceOpening || !selectedOpeningId) return null;
+    if (drag && drag.kind !== "pan" && drag.kind !== "page") return null;
+    const room = preset.rooms.find((entry) =>
+      (entry.openings ?? []).some((each) => each.id === selectedOpeningId),
+    );
+    const opening = room?.openings?.find(
+      (entry) => entry.id === selectedOpeningId,
+    );
+    if (!room || !opening) return null;
+    const line = openingLine(room, opening);
+    const mid = { x: (line.x1 + line.x2) / 2, y: (line.y1 + line.y2) / 2 };
+    const inward =
+      opening.wall === "north"
+        ? { x: 0, y: 1 }
+        : opening.wall === "south"
+          ? { x: 0, y: -1 }
+          : opening.wall === "west"
+            ? { x: 1, y: 0 }
+            : { x: -1, y: 0 };
+    // A 40 px button, whatever the zoom, so a thumb can hit it.
+    const r = perPixel * (takesTouch ? 22 : 16);
+    const spacing = r * 2.3;
+    const gap = spacing + r + perPixel * 12;
+    const centre = { x: mid.x + inward.x * gap, y: mid.y + inward.y * gap };
+    const angle = roomRotationDeg(room);
+    const turned = angle
+      ? `rotate(${angle} ${roomCentre(room).x} ${roomCentre(room).y})`
+      : undefined;
+    const noun =
+      opening.category === "window"
+        ? "window"
+        : opening.category === "entrance_door"
+          ? "entrance door"
+          : "door";
+    return (
+      <g
+        data-opening-pad={opening.id}
+        transform={turned}
+        role="group"
+        aria-label={`Move the ${noun}`}
+      >
+        {NUDGE_DIRECTIONS.map((direction) => {
+          const place = nudgeOpening(room, opening, direction, NUDGE_STEP_MM);
+          const disabled = place === null;
+          const v = PAD_VECTOR[direction];
+          const at = {
+            x: centre.x + v.x * spacing,
+            y: centre.y + v.y * spacing,
+          };
+          const label = nudgeLabel(opening.wall, direction, noun);
+          return (
+            <g
+              key={direction}
+              role="button"
+              tabIndex={disabled ? -1 : 0}
+              aria-label={label}
+              aria-disabled={disabled || undefined}
+              data-pad-direction={direction}
+              transform={`translate(${at.x} ${at.y})`}
+              className={disabled ? "cursor-not-allowed" : "cursor-pointer"}
+              style={{ outline: "none", touchAction: "none" }}
+              onPointerDown={(event) => {
+                event.stopPropagation();
+                event.preventDefault();
+                if (disabled) return;
+                stopPadRepeat();
+                if (!stepOpening(room.id, opening.id, direction)) return;
+                const roomId = room.id;
+                const openingId = opening.id;
+                padRepeat.current.delay = setTimeout(() => {
+                  padRepeat.current.every = setInterval(() => {
+                    if (!stepOpening(roomId, openingId, direction)) {
+                      stopPadRepeat();
+                    }
+                  }, NUDGE_REPEAT_MS);
+                }, NUDGE_REPEAT_DELAY_MS);
+              }}
+              onPointerUp={stopPadRepeat}
+              onPointerLeave={stopPadRepeat}
+              onPointerCancel={stopPadRepeat}
+              onClick={(event) => {
+                event.stopPropagation();
+                // A pointer press already moved it; a keyboard "click" has not.
+                if (event.detail === 0 && !disabled) {
+                  stepOpening(room.id, opening.id, direction);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                event.stopPropagation();
+                if (!disabled) stepOpening(room.id, opening.id, direction);
+              }}
+            >
+              <title>{label}</title>
+              <circle
+                r={r}
+                fill={disabled ? "#e2e8f0" : "#ffffff"}
+                stroke={disabled ? "#cbd5e1" : "#b45309"}
+                strokeWidth={perPixel * 1.5}
+                opacity={disabled ? 0.6 : 0.95}
+              />
+              <path
+                d={ARROW_PATH[direction]}
+                transform={`scale(${r})`}
+                fill={disabled ? "#94a3b8" : "#b45309"}
+              />
+            </g>
+          );
+        })}
+      </g>
+    );
+  };
+
   const drawRoomLayer = (
     room: PresetRoom,
     pass: "body" | "openings" | "handles",
@@ -1569,6 +1808,19 @@ export function PresetCanvas({
                   onSelectOpening?.(room.id, opening.id);
                 }}
                 onKeyDown={(event) => {
+                  const arrow = ARROW_DIRECTION[event.key];
+                  if (arrow && onPlaceOpening) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const place = nudgeOpening(
+                      room,
+                      opening,
+                      arrow,
+                      event.shiftKey ? NUDGE_STEP_MM * 10 : NUDGE_STEP_MM,
+                    );
+                    if (place) onPlaceOpening(room.id, opening.id, place);
+                    return;
+                  }
                   if (event.key !== "Enter" && event.key !== " ") return;
                   event.preventDefault();
                   onSelectOpening?.(room.id, opening.id);
@@ -2183,6 +2435,9 @@ export function PresetCanvas({
 
           {/* The chosen room's grips, over everything they sit on. */}
           {roomsInOrder.map((room) => roomLayer(room, "handles"))}
+
+          {/* The arrow pad round a tapped door or window. */}
+          {renderOpeningPad()}
 
           {/*
           The walls between rooms, as things to take hold of. Only the stretches

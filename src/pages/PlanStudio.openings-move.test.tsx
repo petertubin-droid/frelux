@@ -126,3 +126,65 @@ describe("frameless glass in the studio", () => {
     expect(opening.querySelectorAll('[data-mark="glass"]')).toHaveLength(1);
   });
 });
+
+describe("moving a door or window with the arrow pad", () => {
+  it("tapping a window on the board shows the pad; arrows move it, cross walls, and undo", () => {
+    const id = roomWithWindow();
+    const opening = () => board().querySelector(`[data-opening-id="${id}"]`)!;
+    fireEvent.click(opening());
+    expect(board().querySelector(`[data-opening-pad="${id}"]`)).not.toBeNull();
+    const wall = () =>
+      (screen.getByLabelText(`Wall of ${id}`) as HTMLSelectElement).value;
+    const at = () => Number(field(`At mm of ${id}`).value);
+    const startWall = wall();
+    const start = at();
+    const horizontal = startWall === "north" || startWall === "south";
+    const back = horizontal ? "left" : "up";
+    const fwd = horizontal ? "right" : "down";
+    const across = horizontal
+      ? startWall === "south"
+        ? "north"
+        : "south"
+      : startWall === "east"
+        ? "west"
+        : "east";
+    const tap = (name: string) => {
+      const b = screen.getByRole("button", { name });
+      fireEvent.pointerDown(b, { pointerId: 3 });
+      fireEvent.pointerUp(b, { pointerId: 3 });
+    };
+    const forward = `Move window ${fwd}`;
+    const backward = `Move window ${back}`;
+    if (
+      screen
+        .getByRole("button", { name: forward })
+        .getAttribute("aria-disabled")
+    ) {
+      tap(backward);
+      expect(at()).toBeLessThan(start);
+    } else {
+      tap(forward);
+      expect(at()).toBeGreaterThan(start);
+      expect(at() - Math.ceil(start / 50) * 50).toBeLessThanOrEqual(50);
+    }
+    tap(`Move window to the ${across} wall`);
+    expect(wall()).toBe(across);
+    // The pad follows the window to its new wall.
+    expect(board().querySelector(`[data-opening-pad="${id}"]`)).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(wall()).toBe(startWall);
+  });
+
+  it("arrow keys on the focused window nudge it along its wall", () => {
+    const id = roomWithWindow();
+    const opening = board().querySelector(`[data-opening-id="${id}"]`)!;
+    const at = () => Number(field(`At mm of ${id}`).value);
+    const w = (screen.getByLabelText(`Wall of ${id}`) as HTMLSelectElement)
+      .value;
+    const key = w === "north" || w === "south" ? "ArrowLeft" : "ArrowUp";
+    const before = at();
+    fireEvent.keyDown(opening, { key });
+    if (before > 0) expect(at()).toBeLessThan(before);
+    else expect(at()).toBe(0);
+  });
+});

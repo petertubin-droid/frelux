@@ -2523,6 +2523,21 @@ export default function PlanStudio() {
                             "slide opening",
                           )
                         }
+                        onMoveOpeningToWall={(roomId, openingId, place) =>
+                          liveEdit(
+                            (current) =>
+                              updateOpening(current, roomId, openingId, place),
+                            "move opening to another wall",
+                          )
+                        }
+                        onPlaceOpening={(roomId, openingId, place) =>
+                          commit(
+                            (current) =>
+                              updateOpening(current, roomId, openingId, place),
+                            `nudge-opening:${openingId}`,
+                            "move opening",
+                          )
+                        }
                         document={document}
                         selectedId={selectedId}
                         onSelect={(roomId) => {
