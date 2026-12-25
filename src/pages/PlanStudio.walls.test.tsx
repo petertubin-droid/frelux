@@ -304,4 +304,56 @@ describe("walls drawn by hand", () => {
       2,
     );
   });
+  it("a door in a freestanding wall: tapped on the board it shows the arrow pad; arrows move it, and one undo puts it back", () => {
+    renderStudio();
+    addRoom();
+    addWall();
+    const length = field("Wall length");
+    fireEvent.focus(length);
+    fireEvent.change(length, { target: { value: "5" } });
+    fireEvent.blur(length);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add a door to this wall" }),
+    );
+    const at = () =>
+      Number(field("Position of the door along the wall").value);
+    const start = at();
+
+    const door = drawnWallOpenings()[0];
+    expect(document.querySelector("[data-wall-opening-pad]")).toBeNull();
+    fireEvent.pointerDown(door, { pointerId: 1 });
+    fireEvent.pointerUp(door, { pointerId: 1 });
+    const pad = document.querySelector("[data-wall-opening-pad]");
+    expect(pad).not.toBeNull();
+    const arrows = within(pad as HTMLElement).getAllByRole("button");
+    expect(arrows).toHaveLength(2);
+
+    const enabled = arrows.filter((b) => !b.getAttribute("aria-disabled"));
+    expect(enabled.length).toBeGreaterThan(0);
+    const arrow = enabled[0];
+    fireEvent.pointerDown(arrow, { pointerId: 2 });
+    fireEvent.pointerUp(arrow, { pointerId: 2 });
+    fireEvent.pointerDown(arrow, { pointerId: 2 });
+    fireEvent.pointerUp(arrow, { pointerId: 2 });
+    expect(at()).not.toBe(start);
+    expect(Math.abs(at() - start)).toBeLessThanOrEqual(100);
+    // Two presses in a row are one edit, as a held arrow is.
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(at()).toBe(start);
+  });
+
+  it("choosing the wall itself puts the door's arrow pad away", () => {
+    renderStudio();
+    addRoom();
+    addWall();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add a door to this wall" }),
+    );
+    const door = drawnWallOpenings()[0];
+    fireEvent.pointerDown(door, { pointerId: 1 });
+    fireEvent.pointerUp(door, { pointerId: 1 });
+    expect(document.querySelector("[data-wall-opening-pad]")).not.toBeNull();
+    fireEvent.click(wallButtons()[0]);
+    expect(document.querySelector("[data-wall-opening-pad]")).toBeNull();
+  });
 });

@@ -20,8 +20,14 @@
 
 import {
   NUDGE_DIRECTIONS,
+  boardDirectionInRoom,
   nudgeLabel,
   nudgeOpening,
+  nudgeWallOpening,
+  pointInRoomFrame,
+  wallOpeningDragOffset,
+  wallSignForDirection,
+  wallSlideDirections,
   wallSwitchForDrag,
   type NudgeDirection,
   type OpeningPlace,
@@ -149,6 +155,7 @@ interface DragState {
     | "wallEnd"
     | "drawWall"
     | "roomWall"
+    | "wallOpening"
     | "furniture";
   /** A wall between rooms being slid: its key and the line it started on. */
   roomWallKey?: string;
@@ -253,6 +260,24 @@ export interface PresetCanvasProps {
     place: OpeningPlace,
   ) => void;
   selectedOpeningId?: string | null;
+  /**
+   * A door, window or opening in a freestanding partition, tapped on the
+   * board. The wall it is in is selected with it.
+   */
+  selectedWallOpeningId?: string | null;
+  onSelectWallOpening?: (wallId: string, openingId: string) => void;
+  /** A partition opening dragged along its wall: a live edit, mm offset. */
+  onMoveWallOpening?: (
+    wallId: string,
+    openingId: string,
+    offsetMm: number,
+  ) => void;
+  /** One press of the arrow pad or an arrow key on a partition opening. */
+  onPlaceWallOpening?: (
+    wallId: string,
+    openingId: string,
+    offsetMm: number,
+  ) => void;
   /** Rooms an error names; they are outlined in red on the board. */
   errorRoomIds?: ReadonlySet<string>;
   /** Lengths and areas in the visitor's own units. Metres when absent. */
@@ -396,6 +421,10 @@ export function PresetCanvas({
   onMoveOpeningToWall,
   onPlaceOpening,
   selectedOpeningId = null,
+  selectedWallOpeningId = null,
+  onSelectWallOpening,
+  onMoveWallOpening,
+  onPlaceWallOpening,
   errorRoomIds,
   formatLength = metres,
   formatArea = squareMetres,
@@ -933,6 +962,36 @@ export function PresetCanvas({
     });
   };
 
+  /**
+   * A door, window or opening in a partition, pressed: it is chosen (with its
+   * wall), and held it slides along the wall. A tap without moving only
+   * chooses it, so the arrow pad appears.
+   */
+  const beginWallOpeningDrag = (
+    event: React.PointerEvent,
+    wall: PresetWall,
+    opening: PresetWallOpening,
+  ) => {
+    event.stopPropagation();
+    event.preventDefault();
+    onSelectWallOpening?.(wall.id, opening.id);
+    if (!onMoveWallOpening) return;
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    const frame = captureFrame();
+    const point = toPlan(event.clientX, event.clientY, frame);
+    onDragStart?.();
+    setDrag({
+      kind: "wallOpening",
+      wallId: wall.id,
+      openingId: opening.id,
+      startOffsetMm: opening.offsetMm,
+      originX: point.x,
+      originY: point.y,
+      start: { x: wall.x1, y: wall.y1, w: 0, h: 0 },
+      frame,
+    });
+  };
+
   const beginFurnitureDrag = (
     event: React.PointerEvent,
     item: PresetFurniture,
@@ -1190,6 +1249,29 @@ export function PresetCanvas({
       return;
     }
 
+    if (
+      drag.kind === "wallOpening" &&
+      drag.wallId &&
+      drag.openingId &&
+      onMoveWallOpening
+    ) {
+      const wall = walls.find((entry) => entry.id === drag.wallId);
+      if (!wall) return;
+      // Along the wall only, from where it was picked up, on the board grid.
+      const raw = wallOpeningDragOffset(wall, drag.startOffsetMm ?? 0, {
+        x: point.x - drag.originX,
+        y: point.y - drag.originY,
+      });
+      const start = drag.startOffsetMm ?? 0;
+      const offset = Math.round(start + snapDelta((raw - start) / 1000) * 1000);
+      const wallId = drag.wallId;
+      const openingId = drag.openingId;
+      sendStep(`wall-opening:${wallId}:${openingId}:${offset}`, () =>
+        onMoveWallOpening(wallId, openingId, offset),
+      );
+      return;
+    }
+
     if (drag.kind === "opening" && drag.roomId && drag.openingId) {
       const room = preset.rooms.find((entry) => entry.id === drag.roomId);
       const opening = room?.openings?.find(
@@ -1199,8 +1281,15 @@ export function PresetCanvas({
       // Carried round a corner or across the room: once the pointer is clearly
       // nearer another wall the opening moves onto it, centred under the
       // pointer, and the slide carries on from there.
-      if (onMoveOpeningToWall && !roomRotationDeg(room)) {
-        const jump = wallSwitchForDrag(room, opening, point);
+      // A turned room is read in its own frame, so its walls run square and
+      // both the slide and the jump to another wall work as in a square room.
+      const local = pointInRoomFrame(room, point);
+      const localOrigin = pointInRoomFrame(room, {
+        x: drag.originX,
+        y: drag.originY,
+      });
+      if (onMoveOpeningToWall) {
+        const jump = wallSwitchForDrag(room, opening, local);
         if (jump) {
           setOpeningHold(null);
           onMoveOpeningToWall(drag.roomId, drag.openingId, jump);
@@ -1219,7 +1308,7 @@ export function PresetCanvas({
       }
       const horizontal = opening.wall === "north" || opening.wall === "south";
       const delta = snapDelta(
-        horizontal ? point.x - drag.originX : point.y - drag.originY,
+        horizontal ? local.x - localOrigin.x : local.y - localOrigin.y,
       );
       // Measured from where it was picked up, so the pointer and the opening
       // stay together and bringing the pointer back puts it back.
@@ -1464,6 +1553,13 @@ export function PresetCanvas({
       drag.startOffsetMm !== undefined
     ) {
       onMoveOpening?.(drag.roomId, drag.openingId, drag.startOffsetMm);
+    } else if (
+      drag.kind === "wallOpening" &&
+      drag.wallId &&
+      drag.openingId &&
+      drag.startOffsetMm !== undefined
+    ) {
+      onMoveWallOpening?.(drag.wallId, drag.openingId, drag.startOffsetMm);
     } else if (drag.kind === "wall" && drag.wallId && drag.startCentre) {
       onMoveWallTo?.(drag.wallId, drag.startCentre);
     } else if (drag.kind === "wallEnd" && drag.wallId && drag.wallEnd) {
@@ -1751,6 +1847,160 @@ export function PresetCanvas({
     );
   };
 
+  /** The plan's partitions as last drawn, for a held arrow's repeats. */
+  const latestWalls = useRef(walls);
+  latestWalls.current = walls;
+
+  /** One press of an arrow on a partition opening, read against the plan now. */
+  const stepWallOpening = (
+    wallId: string,
+    openingId: string,
+    sign: 1 | -1,
+    stepMm = NUDGE_STEP_MM,
+  ): boolean => {
+    if (!onPlaceWallOpening) return false;
+    const wall = latestWalls.current.find((entry) => entry.id === wallId);
+    if (!wall) return false;
+    const offset = nudgeWallOpening(wall, openingId, sign, stepMm);
+    if (offset === null) return false;
+    latestWalls.current = latestWalls.current.map((entry) =>
+      entry.id === wallId
+        ? {
+            ...entry,
+            openings: (entry.openings ?? []).map((each) =>
+              each.id === openingId ? { ...each, offsetMm: offset } : each,
+            ),
+          }
+        : entry,
+    );
+    onPlaceWallOpening(wallId, openingId, offset);
+    return true;
+  };
+
+  /**
+   * The arrow pad on a door, window or opening in a freestanding partition:
+   * two arrows beside it, pointing each way along its wall. A partition has no
+   * opposite wall to jump to, so there are no across arrows.
+   */
+  const renderWallOpeningPad = (): ReactElement | null => {
+    if (!onPlaceWallOpening || !selectedWallOpeningId) return null;
+    if (drag && drag.kind !== "pan" && drag.kind !== "page") return null;
+    const wall = walls.find(
+      (entry) =>
+        entry.id === selectedWallId &&
+        (entry.openings ?? []).some((each) => each.id === selectedWallOpeningId),
+    );
+    const opening = wall?.openings?.find(
+      (entry) => entry.id === selectedWallOpeningId,
+    );
+    if (!wall || !opening) return null;
+    const length = wallLengthM(wall);
+    if (length <= 0) return null;
+    const ux = (wall.x2 - wall.x1) / length;
+    const uy = (wall.y2 - wall.y1) / length;
+    const midAt = (opening.offsetMm + opening.widthMm / 2) / 1000;
+    const mid = { x: wall.x1 + ux * midAt, y: wall.y1 + uy * midAt };
+    const r = perPixel * (takesTouch ? 22 : 16);
+    const spacing = r * 1.3;
+    // Beside the wall, on the side a person reading the board looks at first
+    // (below a level wall, right of an upright one), clear of the wall itself.
+    let nx = -uy;
+    let ny = ux;
+    if (ny < 0 || (Math.abs(ny) < 1e-9 && nx < 0)) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const gap = wallThicknessM(preset, wall) / 2 + r + perPixel * 10;
+    const centre = { x: mid.x + nx * gap, y: mid.y + ny * gap };
+    const wallDeg = (Math.atan2(uy, ux) * 180) / Math.PI;
+    const noun =
+      opening.category === "window"
+        ? "window"
+        : opening.category === "opening"
+          ? "opening"
+          : "door";
+    const [towardsStart, towardsEnd] = wallSlideDirections(wall);
+    const arrows: Array<{ sign: 1 | -1; direction: NudgeDirection }> = [
+      { sign: -1, direction: towardsStart },
+      { sign: 1, direction: towardsEnd },
+    ];
+    return (
+      <g
+        data-wall-opening-pad={opening.id}
+        role="group"
+        aria-label={`Move the ${noun} along the wall`}
+      >
+        {arrows.map(({ sign, direction }) => {
+          const disabled =
+            nudgeWallOpening(wall, opening.id, sign, NUDGE_STEP_MM) === null;
+          const at = {
+            x: centre.x + ux * sign * spacing,
+            y: centre.y + uy * sign * spacing,
+          };
+          const label = `Move ${noun} ${direction}`;
+          return (
+            <g
+              key={direction}
+              role="button"
+              tabIndex={disabled ? -1 : 0}
+              aria-label={label}
+              aria-disabled={disabled || undefined}
+              data-pad-direction={direction}
+              transform={`translate(${at.x} ${at.y})`}
+              className={disabled ? "cursor-not-allowed" : "cursor-pointer"}
+              style={{ outline: "none", touchAction: "none" }}
+              onPointerDown={(event) => {
+                event.stopPropagation();
+                event.preventDefault();
+                if (disabled) return;
+                stopPadRepeat();
+                if (!stepWallOpening(wall.id, opening.id, sign)) return;
+                const wallId = wall.id;
+                const openingId = opening.id;
+                padRepeat.current.delay = setTimeout(() => {
+                  padRepeat.current.every = setInterval(() => {
+                    if (!stepWallOpening(wallId, openingId, sign)) {
+                      stopPadRepeat();
+                    }
+                  }, NUDGE_REPEAT_MS);
+                }, NUDGE_REPEAT_DELAY_MS);
+              }}
+              onPointerUp={stopPadRepeat}
+              onPointerLeave={stopPadRepeat}
+              onPointerCancel={stopPadRepeat}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (event.detail === 0 && !disabled) {
+                  stepWallOpening(wall.id, opening.id, sign);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                event.stopPropagation();
+                if (!disabled) stepWallOpening(wall.id, opening.id, sign);
+              }}
+            >
+              <title>{label}</title>
+              <circle
+                r={r}
+                fill={disabled ? "#e2e8f0" : "#ffffff"}
+                stroke={disabled ? "#cbd5e1" : "#b45309"}
+                strokeWidth={perPixel * 1.5}
+                opacity={disabled ? 0.6 : 0.95}
+              />
+              <path
+                d={ARROW_PATH.right}
+                transform={`rotate(${wallDeg + (sign < 0 ? 180 : 0)}) scale(${r})`}
+                fill={disabled ? "#94a3b8" : "#b45309"}
+              />
+            </g>
+          );
+        })}
+      </g>
+    );
+  };
+
   const drawRoomLayer = (
     room: PresetRoom,
     pass: "body" | "openings" | "handles",
@@ -1815,7 +2065,9 @@ export function PresetCanvas({
                     const place = nudgeOpening(
                       room,
                       opening,
-                      arrow,
+                      // Read on screen: in a turned room the key's way is
+                      // turned into the room's own frame first.
+                      boardDirectionInRoom(room, arrow),
                       event.shiftKey ? NUDGE_STEP_MM * 10 : NUDGE_STEP_MM,
                     );
                     if (place) onPlaceOpening(room.id, opening.id, place);
@@ -2579,7 +2831,75 @@ export function PresetCanvas({
                           key={opening.id}
                           data-wall-opening-id={opening.id}
                           data-wall-opening-kind={opening.category}
+                          data-wall-opening-selected={
+                            opening.id === selectedWallOpeningId || undefined
+                          }
+                          role={onSelectWallOpening ? "button" : undefined}
+                          tabIndex={onSelectWallOpening ? 0 : undefined}
+                          aria-label={
+                            onSelectWallOpening
+                              ? `${
+                                  opening.category === "window"
+                                    ? "Window"
+                                    : opening.category === "opening"
+                                      ? "Opening"
+                                      : "Door"
+                                } in wall, ${formatLength(opening.widthMm / 1000)} wide`
+                              : undefined
+                          }
+                          style={
+                            onSelectWallOpening
+                              ? { cursor: "grab", outline: "none" }
+                              : undefined
+                          }
+                          onPointerDown={(event) => {
+                            if (!onSelectWallOpening) return;
+                            beginWallOpeningDrag(event, wall, opening);
+                          }}
+                          onClick={(event) => {
+                            if (onSelectWallOpening) event.stopPropagation();
+                          }}
+                          onKeyDown={(event) => {
+                            if (!onSelectWallOpening) return;
+                            const arrow = ARROW_DIRECTION[event.key];
+                            if (arrow && onPlaceWallOpening) {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              const sign = wallSignForDirection(wall, arrow);
+                              if (sign === null) return;
+                              const offset = nudgeWallOpening(
+                                wall,
+                                opening.id,
+                                sign,
+                                event.shiftKey
+                                  ? NUDGE_STEP_MM * 10
+                                  : NUDGE_STEP_MM,
+                              );
+                              if (offset !== null) {
+                                onPlaceWallOpening(wall.id, opening.id, offset);
+                              }
+                              return;
+                            }
+                            if (event.key !== "Enter" && event.key !== " ") {
+                              return;
+                            }
+                            event.preventDefault();
+                            onSelectWallOpening(wall.id, opening.id);
+                          }}
                         >
+                          {/* A finger-wide target over the gap in the wall. */}
+                          {onSelectWallOpening && (
+                            <line
+                              data-wall-opening-hit
+                              x1={a.x}
+                              y1={a.y}
+                              x2={b.x}
+                              y2={b.y}
+                              stroke="transparent"
+                              strokeWidth={Math.max(thickness, 0.3)}
+                              strokeLinecap="butt"
+                            />
+                          )}
                           <line
                             x1={a.x}
                             y1={a.y}
@@ -2716,6 +3036,9 @@ export function PresetCanvas({
               })}
             </g>
           )}
+
+          {/* The arrow pad on a door or window in a freestanding wall. */}
+          {renderWallOpeningPad()}
 
           {/* Furniture, over the rooms: layout only. */}
           {furniture.length > 0 && (

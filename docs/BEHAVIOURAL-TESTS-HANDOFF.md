@@ -316,8 +316,21 @@ StructuralCalculator (Column batch 53, Beam and Slab batch 55, Wind batch 57; Co
   Arrow keys on a focused opening do the same (Shift = 500 mm). Held presses coalesce into one undo.
 - Drag: slides anywhere along its wall (existing), and now carries onto another wall of the room
   when the pointer is clearly nearer it (0.15 m margin, no corner flicker), centred under the pointer;
-  never onto a wall too short. Turned rooms keep along-wall drag only.
+  never onto a wall too short. Turned rooms now work the same: the pointer is read in the room's
+  own frame (`pointInRoomFrame`), so drag along a wall and drag onto another wall both work, and
+  arrow keys follow the screen (`boardDirectionInRoom`: in a room turned 90° the south wall faces left).
   Logic: `src/lib/plans/opening-nudge.ts`; tests `opening-nudge.test.ts`,
   `PresetCanvas.opening-pad.behavior.test.tsx`, `PlanStudio.openings-move.test.tsx`.
-- Not done: arrow pad / wall jump for openings in freestanding partition walls; browser E2E
-  (Chromium not available in the sandbox).
+- Freestanding partition walls (done 2026-12-25): doors/windows/openings in a partition can be tapped
+  on the board (selects the wall and the opening), dragged along the wall (only the along-wall part of
+  the pointer move counts, 50 mm grid, live edit), and moved with a two-arrow pad beside the wall
+  (50 mm per press, hold to repeat, disabled at the 50 mm end nib or against a neighbouring opening; it
+  never leaps over a neighbour). Arrow keys on the focused opening: along-wall directions only,
+  Shift = 500 mm. Arrow steps coalesce into one undo (`nudge-wall-opening:<wall>:<opening>`).
+  Choosing the wall itself, a room opening, or loading a drawing puts the pad away.
+  A partition is a single straight wall, so there is no wall-to-wall jump for its openings.
+  Logic: `nudgeWallOpening`, `wallOpeningDragOffset`, `wallSignForDirection`, `wallSlideDirections`
+  in `opening-nudge.ts`. Tests: `src/lib/plans/__tests__/opening-nudge-turned-partition.test.ts`,
+  `src/components/plans/PresetCanvas.opening-pad-turned-partition.behavior.test.tsx`,
+  `src/pages/PlanStudio.walls.test.tsx` (pad + undo, pad put away).
+- Not done: browser E2E (Chromium not available in the sandbox); no site build run (credit constraint).

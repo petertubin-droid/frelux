@@ -275,6 +275,7 @@ import {
   addWall,
   moveWall,
   moveWallEnd,
+  moveWallOpening,
   placeWallCentre,
   removeWall,
   rotateWallBy,
@@ -371,6 +372,10 @@ export default function PlanStudio() {
   const [selectedOpeningId, setSelectedOpeningId] = useState<string | null>(
     null,
   );
+  /** A door, window or opening in a freestanding partition, tapped on the board. */
+  const [selectedWallOpeningId, setSelectedWallOpeningId] = useState<
+    string | null
+  >(null);
   const [openingCategory, setOpeningCategory] =
     useState<OpeningCategory>("internal_door");
   const [openingWall, setOpeningWall] =
@@ -518,6 +523,7 @@ export default function PlanStudio() {
       setSelectedId(null);
       setSelectedOpeningId(null);
       setSelectedWallId(null);
+      setSelectedWallOpeningId(null);
       setSelectedFurnitureId(null);
       setFloor(0);
     },
@@ -2470,6 +2476,7 @@ export default function PlanStudio() {
                         onSelectWall={(wallId) => {
                           setSelectedSegmentIndex(null);
                           setSelectedWallId(wallId);
+                          setSelectedWallOpeningId(null);
                           if (wallId) {
                             setSelectedRoomWallKey(null);
                             setSelectedId(null);
@@ -2508,8 +2515,44 @@ export default function PlanStudio() {
                             "move wall end",
                           )
                         }
+                        selectedWallOpeningId={selectedWallOpeningId}
+                        onSelectWallOpening={(wallId, openingId) => {
+                          setSelectedSegmentIndex(null);
+                          setSelectedWallId(wallId);
+                          setSelectedWallOpeningId(openingId);
+                          setSelectedRoomWallKey(null);
+                          setSelectedId(null);
+                          setSelectedOpeningId(null);
+                          setSelectedFurnitureId(null);
+                        }}
+                        onMoveWallOpening={(wallId, openingId, offsetMm) =>
+                          liveEdit(
+                            (current) =>
+                              moveWallOpening(
+                                current,
+                                wallId,
+                                openingId,
+                                offsetMm,
+                              ),
+                            "slide opening in wall",
+                          )
+                        }
+                        onPlaceWallOpening={(wallId, openingId, offsetMm) =>
+                          commit(
+                            (current) =>
+                              moveWallOpening(
+                                current,
+                                wallId,
+                                openingId,
+                                offsetMm,
+                              ),
+                            `nudge-wall-opening:${wallId}:${openingId}`,
+                            "move opening",
+                          )
+                        }
                         selectedOpeningId={selectedOpeningId}
                         onSelectOpening={(roomId, openingId) => {
+                          setSelectedWallOpeningId(null);
                           setSelectedSegmentIndex(null);
                           setSelectedId(roomId);
                           setSelectedOpeningId(openingId);
@@ -3167,6 +3210,7 @@ export default function PlanStudio() {
                     onSelectWall={(wallId) => {
                       setSelectedSegmentIndex(null);
                       setSelectedWallId(wallId);
+                      setSelectedWallOpeningId(null);
                       if (wallId) {
                         setSelectedId(null);
                         setSelectedOpeningId(null);
