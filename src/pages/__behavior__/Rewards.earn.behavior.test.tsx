@@ -213,6 +213,28 @@ describe("Rewards: earning and buying (site-wide batch S8b)", () => {
     expect(screen.getByRole("button", { name: /Daily limit reached/ })).toBeDisabled();
   });
 
+  it("the counter follows the server's UTC day and says when it resets", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-25T23:30:00Z"));
+    try {
+      tables.current.rewarded_ad_credit_events = {
+        data: [
+          { id: "y", status: "completed", created_at: "2026-12-24T23:50:00Z" },
+          ...["09", "12", "18"].map((h) => ({ id: `e${h}`, status: "completed", created_at: `2026-12-25T${h}:00:00Z` })),
+        ],
+        error: null,
+      };
+      openPage();
+      // Yesterday's 23:50 UTC ad is not counted; today's three are, so the
+      // limit holds until the server's day ends, as award_ad_credits does.
+      expect(await screen.findByText("Today: 3 / 3 ads watched")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Daily limit reached/ })).toBeDisabled();
+      expect(screen.getByText(/^Resets (today|tomorrow) at /)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("a fast double tap on Buy Tokens starts one checkout; a refused start is named and the button comes back", async () => {
     let finish: (v: unknown) => void = () => {};
     checkout.init.mockReturnValue(new Promise((r) => (finish = r)));

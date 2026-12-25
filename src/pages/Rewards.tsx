@@ -27,6 +27,7 @@ import { classNames } from "@/lib/utils";
 import { AchievementBadges } from "@/components/ui/AchievementBadges";
 import { OfferwallAd } from "@/components/rewarded/OfferwallAd";
 import { hasRewardedAdProvider, fetchAdConfig } from "@/lib/ad-config";
+import { countAdsToday, resetSentence } from "@/lib/rewarded-ad-day";
 import {
   getTokenPurchaseConfig,
   getTokenPurchasePrices,
@@ -370,17 +371,14 @@ export default function Rewards() {
       return;
     }
 
-    const today = new Date().toISOString().split("T")[0];
-    const todayEarned = adHistory.filter(
-      (e) => e.created_at.startsWith(today) && e.status === "completed",
-    ).length;
+    const todayEarned = countAdsToday(adHistory);
     const dailyLimit = adConfig?.daily_earn_limit ?? 10;
 
     if (todayEarned >= dailyLimit) {
       toast({
         type: "info",
         title: "Daily limit reached",
-        message: `You can earn up to ${dailyLimit} ad credits per day. Come back tomorrow!`,
+        message: `You can watch up to ${dailyLimit} ads per day. ${resetSentence()}.`,
       });
       return;
     }
@@ -481,7 +479,7 @@ export default function Rewards() {
           toast({
             type: "info",
             title: "Daily limit reached",
-            message: result.error ?? "Come back tomorrow!",
+            message: result.error ?? `${resetSentence()}.`,
           });
         } else {
           toast({
@@ -639,10 +637,7 @@ export default function Rewards() {
         {/* Watch Ad to Earn Credits */}
         {adConfig?.is_enabled &&
           (() => {
-            const today = new Date().toISOString().split("T")[0];
-            const todayEarned = adHistory.filter(
-              (e) => e.created_at.startsWith(today) && e.status === "completed",
-            ).length;
+            const todayEarned = countAdsToday(adHistory);
             const dailyLimit = adConfig?.daily_earn_limit ?? 10;
             const creditsPerAd = adConfig?.credits_per_ad ?? 5;
             const canEarn = todayEarned < dailyLimit && adProviderReady;
@@ -660,6 +655,9 @@ export default function Rewards() {
                       </p>
                       <p className="text-xs text-muted-foreground">
                         Today: {todayEarned} / {dailyLimit} ads watched
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {resetSentence()}
                       </p>
                     </div>
                   </div>
