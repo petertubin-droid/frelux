@@ -147,7 +147,6 @@ export default function DocumentStudio() {
             type: "materials",
             title: "Bill of Materials / Schedule",
             rows: imported.materials.map((m) => ({
-              id: crypto.randomUUID(),
               label: safeText(m.label, 120),
               quantity: Math.max(0, m.quantity),
               unit: safeText(m.unit, 24),
@@ -272,6 +271,10 @@ export default function DocumentStudio() {
         document_type?: StudioTemplate["document_type"];
         currency?: string;
       };
+      const currencyCode = safeText(parsed.currency, 12).trim().toUpperCase();
+      const importedCurrency = /^[A-Z]{3}$/.test(currencyCode)
+        ? currencyCode
+        : null;
       if (parsed.title) setName(safeText(parsed.title, 120));
       if (parsed.document_type && types.includes(parsed.document_type))
         setDocType(parsed.document_type);
@@ -282,12 +285,16 @@ export default function DocumentStudio() {
             type: "heading",
             text: safeText(parsed.title || "Project details", 160),
           },
-          {
+        ];
+        // No notes: leave the paragraph out rather than print an empty one.
+        const importedNotes = safeText(parsed.notes || "", 2000);
+        if (importedNotes.trim()) {
+          blocks.push({
             id: crypto.randomUUID(),
             type: "paragraph",
-            text: safeText(parsed.notes || "", 2000),
-          },
-        ];
+            text: importedNotes,
+          });
+        }
         if (Array.isArray(parsed.materials) && parsed.materials.length > 0) {
           blocks.push({
             id: crypto.randomUUID(),
@@ -303,7 +310,9 @@ export default function DocumentStudio() {
         }
         return {
           ...prev,
-          currency: safeText(parsed.currency, 3) || prev.currency,
+          // A calculator may hand over "ngn" or a currency name; only a
+          // three-letter code is taken, otherwise the document keeps its own.
+          currency: importedCurrency ?? prev.currency,
           blocks,
         };
       });
