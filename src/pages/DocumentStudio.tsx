@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   ArrowDown,
@@ -42,6 +42,7 @@ import {
   saveStudioTemplate,
   consumeStudioImport,
   safeText,
+  studioEditorProblems,
   validateStudioConfig,
   type StudioBlock,
   type StudioConfig,
@@ -98,15 +99,20 @@ export default function DocumentStudio() {
   const [subGateOpen, setSubGateOpen] = useState(false);
   const [userProjects, setUserProjects] = useState<DbUserProject[]>([]);
   const [loadingProjects, setLoadingProjects] = useState(false);
+  const [projectsError, setProjectsError] = useState(false);
+  const busyRef = useRef(false);
 
   const handleOpenProjectModal = async () => {
     setProjectModalOpen(true);
     setLoadingProjects(true);
+    setProjectsError(false);
     try {
       const res = await fetchUserProjects();
       if (res.error) throw new Error(res.error);
       setUserProjects(res.data || []);
     } catch {
+      setUserProjects([]);
+      setProjectsError(true);
       toast.error("Could not fetch your saved projects.");
     } finally {
       setLoadingProjects(false);
@@ -173,6 +179,8 @@ export default function DocumentStudio() {
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Clear the picker so choosing the same file again after an error retries.
+    e.target.value = "";
     if (!file || !user) return;
     if (!canSave) {
       toast.error(
@@ -225,19 +233,28 @@ export default function DocumentStudio() {
     setConfig((c) => ({ ...c, logoPath: null, logoUrl: null }));
   };
 
-  useEffect(() => {
+  const [loadError, setLoadError] = useState(false);
+  const loadSaved = useCallback(() => {
     if (!user) {
       setLoading(false);
       return;
     }
+    setLoading(true);
+    setLoadError(false);
     Promise.all([listStudioTemplates(), listStudioDocuments()])
       .then(([saved, docs]) => {
         setTemplates(saved);
         setDocuments(docs);
       })
-      .catch(() => toast.error("Could not load your saved documents."))
+      .catch(() => {
+        setLoadError(true);
+        toast.error("Could not load your saved documents.");
+      })
       .finally(() => setLoading(false));
   }, [user]);
+  useEffect(() => {
+    loadSaved();
+  }, [loadSaved]);
   useEffect(() => {
     if (!searchParams.has("calculatorImport")) return;
     try {
@@ -309,6 +326,7 @@ export default function DocumentStudio() {
       ),
     [config],
   );
+  const problems = useMemo(() => studioEditorProblems(config), [config]);
   const updateBlock = (id: string, patch: Partial<StudioBlock>) =>
     setConfig((c) => ({
       ...c,
@@ -366,11 +384,19 @@ export default function DocumentStudio() {
     });
   };
   const loadTemplate = async (template: StudioTemplate) => {
+    let validated: StudioConfig;
+    try {
+      validated = validateStudioConfig(template.config);
+    } catch {
+      // Leave the editor as it was: switching the name and type while keeping
+      // the previous sections would mix two documents.
+      toast.error("This template has invalid data.");
+      return;
+    }
     setActive(template);
     setName(template.name);
     setDocType(template.document_type);
     try {
-      const validated = validateStudioConfig(template.config);
       if (validated.logoPath && !validated.logoUrl) {
         const { data: signData } = await supabase.storage
           .from("pdf-studio-logos")
@@ -391,6 +417,12 @@ export default function DocumentStudio() {
       );
       return;
     }
+    if (problems.blocking.length > 0) {
+      toast.error(problems.blocking[0]);
+      return;
+    }
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     try {
       const saved = await saveStudioTemplate({
@@ -411,10 +443,13 @@ export default function DocumentStudio() {
         error instanceof Error ? error.message : "Could not save template.",
       );
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
   const duplicate = async (template: StudioTemplate) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     try {
       const copy = await saveStudioTemplate({
@@ -423,7 +458,7 @@ export default function DocumentStudio() {
         config: template.config,
       });
       setTemplates((current) => [copy, ...current]);
-      loadTemplate(copy);
+      await loadTemplate(copy);
       toast.success("Template duplicated.");
     } catch (error) {
       toast.error(
@@ -432,10 +467,18 @@ export default function DocumentStudio() {
           : "Could not duplicate template.",
       );
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
   const archive = async (template: StudioTemplate) => {
+    const editing = active?.id === template.id;
+    const ok = window.confirm(
+      editing
+        ? `Archive "${template.name}"? It is open in the editor; unsaved changes will be cleared.`
+        : `Archive "${template.name}"? It will be removed from My templates.`,
+    );
+    if (!ok) return;
     try {
       await archiveStudioTemplate(template.id);
       setTemplates((current) => current.filter((t) => t.id !== template.id));
@@ -454,16 +497,29 @@ export default function DocumentStudio() {
       setSubGateOpen(true);
       return;
     }
+    if (problems.blocking.length > 0) {
+      toast.error(problems.blocking[0]);
+      return;
+    }
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     try {
       await generateStudioPdf(name, config);
-      setDocuments(await listStudioDocuments());
       toast.success("PDF generated and saved to My Documents.");
+      try {
+        setDocuments(await listStudioDocuments());
+      } catch {
+        toast.error(
+          "The PDF was generated, but My Documents could not be refreshed. Reload the page to see it.",
+        );
+      }
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "PDF could not be generated.",
       );
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -537,6 +593,13 @@ export default function DocumentStudio() {
               <p className="text-sm text-muted-foreground">
                 Loading templates…
               </p>
+            ) : loadError ? (
+              <div role="alert" className="space-y-2 text-sm text-destructive">
+                <p>{t("Your saved templates and documents could not be loaded.")}</p>
+                <Button variant="outline" size="sm" onClick={loadSaved}>
+                  {t("Try again")}
+                </Button>
+              </div>
             ) : templates.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 {t("No saved templates yet.")}
@@ -582,7 +645,7 @@ export default function DocumentStudio() {
             )}
             <div className="border-t pt-4">
               <h3 className="mb-2 font-semibold">{t("My Documents")}</h3>
-              {documents.length === 0 ? (
+              {loadError ? null : documents.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   {t("No generated PDFs yet.")}
                 </p>
@@ -1168,6 +1231,24 @@ export default function DocumentStudio() {
                 </article>
               ))}
             </div>
+            {(problems.blocking.length > 0 || problems.warnings.length > 0) && (
+              <div className="space-y-1 text-sm">
+                {problems.blocking.length > 0 && (
+                  <ul role="alert" aria-label={t("Fix before export")} className="list-disc pl-5 text-destructive">
+                    {problems.blocking.map((p) => (
+                      <li key={p}>{p}</li>
+                    ))}
+                  </ul>
+                )}
+                {problems.warnings.length > 0 && (
+                  <ul role="status" className="list-disc pl-5 text-amber-700 dark:text-amber-400">
+                    {problems.warnings.map((p) => (
+                      <li key={p}>{p}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button onClick={save} disabled={busy || !user || !canSave}>
                 <Save className="mr-2 h-4 w-4" />
@@ -1177,7 +1258,11 @@ export default function DocumentStudio() {
                   "Save template"
                 )}
               </Button>
-              <Button variant="outline" onClick={download} disabled={busy}>
+              <Button
+                variant="outline"
+                onClick={download}
+                disabled={busy || problems.blocking.length > 0}
+              >
                 <Download className="mr-2 h-4 w-4" />
                 {t("Export PDF")}
               </Button>
@@ -1352,6 +1437,13 @@ export default function DocumentStudio() {
                 <div className="flex items-center justify-center p-8 text-muted-foreground">
                   <Loader2 className="h-6 w-6 animate-spin mr-2" />
                   {t("Loading your projects...")}
+                </div>
+              ) : projectsError ? (
+                <div role="alert" className="space-y-3 p-6 text-center text-sm text-destructive">
+                  <p>{t("Your saved projects could not be loaded.")}</p>
+                  <Button variant="outline" size="sm" onClick={handleOpenProjectModal}>
+                    {t("Try again")}
+                  </Button>
                 </div>
               ) : userProjects.length === 0 ? (
                 <p className="p-6 text-center text-sm text-muted-foreground">

@@ -509,3 +509,64 @@ export function convertSavedProjectToDocument(project: {
     materials,
   };
 }
+
+/**
+ * Problems the Document Studio editor must show before an export or save.
+ * `blocking` stops the export (the server would refuse it, or the PDF would
+ * carry a wrong figure); `warnings` are shown but do not stop it.
+ */
+export interface StudioEditorProblems {
+  blocking: string[];
+  warnings: string[];
+}
+
+export function studioEditorProblems(config: StudioConfig): StudioEditorProblems {
+  const blocking: string[] = [];
+  const warnings: string[] = [];
+  if (!/^[A-Z]{3}$/.test(config.currency)) {
+    blocking.push("Currency must be a three-letter ISO 4217 code, for example USD or NGN.");
+  } else {
+    try {
+      new Intl.NumberFormat("en", { style: "currency", currency: config.currency });
+    } catch {
+      blocking.push(`${config.currency} is not a currency code this browser recognises.`);
+    }
+  }
+  try {
+    new Intl.NumberFormat(config.locale || undefined);
+    if (!config.locale.trim()) throw new Error("empty");
+  } catch {
+    blocking.push("Locale must be a language tag such as en-US or fr-FR.");
+  }
+  for (const block of config.blocks) {
+    if (block.type === "materials") {
+      block.rows.forEach((row, i) => {
+        const where = `${block.title || "Materials"}, row ${i + 1}`;
+        if (!Number.isFinite(row.quantity) || row.quantity < 0)
+          blocking.push(`${where}: quantity cannot be negative.`);
+        if (!Number.isFinite(row.unitPrice) || row.unitPrice < 0)
+          blocking.push(`${where}: unit price cannot be negative.`);
+      });
+    }
+    if (block.type === "payment_schedule" && block.milestones.length > 0) {
+      const title = block.title || "Payment Schedule";
+      let bad = false;
+      block.milestones.forEach((m, i) => {
+        if (!Number.isFinite(m.percentage) || m.percentage < 0 || m.percentage > 100) {
+          bad = true;
+          blocking.push(`${title}, milestone ${i + 1}: percentage must be between 0 and 100.`);
+        }
+        if (m.amount !== undefined && (!Number.isFinite(m.amount) || m.amount < 0)) {
+          bad = true;
+          blocking.push(`${title}, milestone ${i + 1}: amount cannot be negative.`);
+        }
+      });
+      if (!bad) {
+        const sum = Math.round(block.milestones.reduce((s, m) => s + m.percentage, 0) * 100) / 100;
+        if (sum > 100) blocking.push(`${title}: milestones add up to ${sum}%, more than 100%.`);
+        else if (sum < 100) warnings.push(`${title}: milestones add up to ${sum}%, not 100%.`);
+      }
+    }
+  }
+  return { blocking, warnings };
+}

@@ -171,6 +171,7 @@ describe("DocumentStudio page behavior", () => {
       expect(screen.getByText("Client Quote Template")).toBeInTheDocument();
     });
 
+    vi.stubGlobal("confirm", vi.fn(() => true));
     fireEvent.click(screen.getByRole("button", { name: /Archive Client Quote Template/i }));
     await waitFor(() => {
       expect(mockArchiveStudioTemplate).toHaveBeenCalledWith("tpl-1");
