@@ -45,6 +45,7 @@ import {
   LogOut,
   Handshake,
   Mail,
+  BellRing,
   MapPin,
   Megaphone,
   Menu,
@@ -350,6 +351,11 @@ export const navModules: NavModule[] = [
         label: "Subscriber Broadcasts",
         to: "/admin/broadcasts",
         icon: Mail,
+      },
+      {
+        label: "Site Notifications",
+        to: "/admin/site-notifications",
+        icon: BellRing,
       },
       {
         label: "Roles & Permissions",

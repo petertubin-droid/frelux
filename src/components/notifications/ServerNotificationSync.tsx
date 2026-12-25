@@ -39,6 +39,14 @@ import {
   type NotificationInput,
 } from "@/lib/notifications/centre";
 import { useNotifications } from "@/lib/notifications/centre-context";
+import {
+  fetchNoticePreferences,
+  fetchPublishedNotices,
+} from "@/lib/site-notifications/client";
+import {
+  SITE_NOTICES_CHANGED_EVENT,
+  noticeToBellItem,
+} from "@/lib/site-notifications/delivery";
 
 export interface ServerNotificationRow {
   id: string;
@@ -211,33 +219,15 @@ export function ServerNotificationSync() {
 
     const loadReleaseNotices = async () => {
       try {
-        const nowIso = new Date().toISOString();
-        const { data, error } = await supabase
-          .from("release_notices")
-          .select("id, notice_key, title, body, published_at")
-          .eq("is_active", true)
-          .lte("published_at", nowIso)
-          .gt("expires_at", nowIso)
-          .order("published_at", { ascending: false })
-          .limit(5);
-        if (cancelled || error || !Array.isArray(data)) return;
-        for (const notice of [...data].reverse() as Array<{
-          id: string;
-          notice_key: string | null;
-          title: string;
-          body: string;
-          published_at: string;
-        }>) {
-          const key = `release:${notice.notice_key || notice.id}`;
-          emitNotification({
-            id: key,
-            key,
-            category: "system",
-            title: notice.title,
-            body: notice.body,
-            createdAt: notice.published_at,
-            owner: null,
-          });
+        const [notices, prefs] = await Promise.all([
+          fetchPublishedNotices(10),
+          fetchNoticePreferences(userId),
+        ]);
+        if (cancelled) return;
+        // Oldest first, so the newest ends up on top of the bell.
+        for (const notice of [...notices].reverse()) {
+          const item = noticeToBellItem(notice, prefs);
+          if (item) emitNotification(item);
         }
       } catch {
         /* non-fatal */
@@ -320,16 +310,19 @@ export function ServerNotificationSync() {
       if (pageVisible()) void sync();
     };
     const onOnline = () => void sync(true);
+    const onNoticesChanged = () => void loadReleaseNotices();
 
     window.addEventListener(NOTIFICATION_SYNC_EVENT, onSyncAction);
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
+    window.addEventListener(SITE_NOTICES_CHANGED_EVENT, onNoticesChanged);
 
     return () => {
       cancelled = true;
       window.removeEventListener(NOTIFICATION_SYNC_EVENT, onSyncAction);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
+      window.removeEventListener(SITE_NOTICES_CHANGED_EVENT, onNoticesChanged);
       supabase.removeChannel(channel);
     };
   }, [loading, userId, reconcile, applyServerState]);

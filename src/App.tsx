@@ -420,6 +420,9 @@ const AdminTileMaterials = lazy(
 );
 const AdminMedia = lazy(() => import("@/pages/admin/AdminMedia"));
 const AdminBroadcasts = lazy(() => import("@/pages/admin/AdminBroadcasts"));
+const AdminSiteNotifications = lazy(
+  () => import("@/pages/admin/AdminSiteNotifications"),
+);
 const AdminUsers = lazy(() => import("@/pages/admin/AdminUsers"));
 const AdminGallery = lazy(() => import("@/pages/admin/AdminGallery"));
 const AdminCaseStudies = lazy(() => import("@/pages/admin/AdminCaseStudies"));
@@ -3126,6 +3129,10 @@ export default function App() {
                           <Route
                             path="broadcasts"
                             element={<AdminBroadcasts />}
+                          />
+                          <Route
+                            path="site-notifications"
+                            element={<AdminSiteNotifications />}
                           />
 
                           {/* Analytics */}

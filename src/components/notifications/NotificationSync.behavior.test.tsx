@@ -13,6 +13,7 @@ type Handler = (payload: { new?: Row }) => void;
 const db = vi.hoisted(() => ({
   rows: [] as Row[],
   releases: [] as Row[],
+  prefs: null as Row | null,
   handlers: [] as Array<{ event: string; handler: Handler }>,
   writes: [] as Array<{ kind: "update" | "delete"; ids: unknown }>,
   selects: 0,
@@ -34,6 +35,11 @@ vi.mock("@/lib/supabase", () => {
       gt: () => q,
       order: () => q,
       limit: () => q,
+      maybeSingle: () =>
+        Promise.resolve({
+          data: table === "notification_preferences" ? db.prefs : null,
+          error: null,
+        }),
       update: (values: Record<string, unknown>) => ((update = values), q),
       delete: () => ((removing = true), q),
       then: (resolve: (v: unknown) => void) => {
@@ -164,6 +170,7 @@ function setVisibility(state: "visible" | "hidden") {
 beforeEach(() => {
   db.rows = [];
   db.releases = [];
+  db.prefs = null;
   db.handlers = [];
   db.writes = [];
   db.selects = 0;
@@ -306,6 +313,36 @@ describe("cleared and read stay that way", () => {
     render(site(storage));
     await settle();
     expect(bell()).toHaveAccessibleName("Notifications");
+  });
+
+  it("site notices follow the admin's bell switch and my price/feature settings", async () => {
+    db.prefs = { id: "p", price_update_notify: false, feature_release_notify: true };
+    db.releases = [
+      { id: "r1", notice_key: "price:a:2026-12-24", title: "3 prices changed today", body: "", category: "price", href: "/material-prices", published_at: "2026-12-24T08:00:00.000Z" },
+      { id: "r2", notice_key: "feature:x", title: "New: Fence calculator", body: "", category: "feature", href: "/fence-calculator", show_in_bell: true, published_at: "2026-12-24T07:00:00.000Z" },
+      { id: "r3", notice_key: "banner-only", title: "Banner only", body: "", category: "announcement", show_in_bell: false, published_at: "2026-12-24T06:00:00.000Z" },
+    ];
+    render(site(memoryStorage()));
+    await settle();
+    expect(bell()).toHaveAccessibleName("Notifications (1 Unread)");
+    fireEvent.click(bell());
+    expect(within(panel()).getByText("New: Fence calculator")).toBeInTheDocument();
+    expect(within(panel()).queryByText("3 prices changed today")).not.toBeInTheDocument();
+    expect(within(panel()).queryByText("Banner only")).not.toBeInTheDocument();
+  });
+
+  it("a notice an admin publishes in this browser reaches the bell at once", async () => {
+    render(site(memoryStorage()));
+    await settle();
+    expect(bell()).toHaveAccessibleName("Notifications");
+    db.releases = [
+      { id: "r9", notice_key: null, title: "Maintenance tonight", body: "Back by 2am.", category: "announcement", published_at: "2026-12-24T09:00:00.000Z" },
+    ];
+    act(() => {
+      window.dispatchEvent(new Event("frelux:site-notices-changed"));
+    });
+    await settle();
+    expect(bell()).toHaveAccessibleName("Notifications (1 Unread)");
   });
 
   it("Mark all as read only touches the rows the bell showed", async () => {

@@ -11,8 +11,20 @@
 // people who are not looking for them.
 // =========================================================
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Megaphone, X } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { useAuthSafe } from "@/lib/auth";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import { safeHref } from "@/lib/notifications/centre";
+import {
+  fetchNoticePreferences,
+  fetchPublishedNotices,
+} from "@/lib/site-notifications/client";
+import {
+  SITE_NOTICES_CHANGED_EVENT,
+  showsInBanner,
+  type PublishedNotice,
+} from "@/lib/site-notifications/delivery";
 import {
   DISMISS_KEY_PREFIX,
   visibleNotices,
@@ -27,33 +39,47 @@ function isDismissed(id: string): boolean {
   }
 }
 
+type BannerNotice = ReleaseNotice & Pick<PublishedNotice, "href">;
+
 export function ReleaseNoticeBanner() {
-  const [notice, setNotice] = useState<ReleaseNotice | null>(null);
+  const [notice, setNotice] = useState<BannerNotice | null>(null);
+  const auth = useAuthSafe();
+  const userId = auth?.user?.id ?? null;
+  const authLoading = auth?.loading ?? false;
 
   const load = useCallback(async () => {
+    if (!isSupabaseConfigured) return;
+    // Row security already limits the rows to this visitor's audience; the
+    // admin's banner switch and the visitor's own price/feature settings
+    // are applied here.
+    const [rows, prefs] = await Promise.all([
+      fetchPublishedNotices(10),
+      fetchNoticePreferences(userId),
+    ]);
     const now = new Date();
-    const { data } = await supabase
-      .from("release_notices")
-      .select("id,title,body,category,published_at,expires_at")
-      .eq("is_active", true)
-      .lte("published_at", now.toISOString())
-      .gt("expires_at", now.toISOString())
-      .order("published_at", { ascending: false })
-      .limit(5);
-
+    const eligible = rows.filter((row) => showsInBanner(row, prefs));
     const [first] = visibleNotices(
-      (data ?? []) as ReleaseNotice[],
+      eligible.map((row) => ({
+        ...row,
+        body: row.body ?? "",
+        category: row.category ?? null,
+        expires_at: row.expires_at ?? "",
+      })),
       now,
       isDismissed,
     );
-    setNotice(first ?? null);
-  }, []);
+    setNotice((first as BannerNotice | undefined) ?? null);
+  }, [userId]);
 
   useEffect(() => {
+    if (authLoading) return;
     let cancelled = false;
     void (async () => {
       if (!cancelled) await load();
     })();
+    // An admin publishing or ending a notice in this browser sees it at once.
+    const onChanged = () => void load();
+    window.addEventListener(SITE_NOTICES_CHANGED_EVENT, onChanged);
     // A notice can expire while a tab sits open, so re-check when the reader
     // comes back to it rather than leaving a finished notice on screen.
     const onVisible = () => {
@@ -63,8 +89,9 @@ export function ReleaseNoticeBanner() {
     return () => {
       cancelled = true;
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener(SITE_NOTICES_CHANGED_EVENT, onChanged);
     };
-  }, [load]);
+  }, [load, authLoading]);
 
   const dismiss = () => {
     if (!notice) return;
@@ -77,6 +104,7 @@ export function ReleaseNoticeBanner() {
   };
 
   if (!notice) return null;
+  const href = safeHref(notice.href ?? undefined);
 
   return (
     <div
@@ -92,6 +120,17 @@ export function ReleaseNoticeBanner() {
         <p className="min-w-0 flex-1 text-sm leading-snug text-foreground">
           <span className="font-semibold">{notice.title}</span>
           <span className="text-muted-foreground"> {notice.body}</span>
+          {href && (
+            <>
+              {" "}
+              <Link
+                to={href}
+                className="font-medium text-brand-purple underline-offset-2 hover:underline"
+              >
+                Find out more
+              </Link>
+            </>
+          )}
         </p>
         <button
           type="button"
