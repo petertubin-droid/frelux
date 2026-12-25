@@ -353,7 +353,7 @@ function DisplayAd({
         {showLogo ? (
           <img
             src={d.logo}
-            alt=""
+            alt={`${d.label} logo`}
             loading="lazy"
             decoding="async"
             onError={() => setLogoFailed(true)}
