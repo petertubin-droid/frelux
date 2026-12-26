@@ -1,5 +1,6 @@
+import { UpgradeLink } from "@/components/app/UpgradeLink";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { Crown, ArrowRight, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
@@ -187,14 +188,14 @@ export default function AdFreePromptNotice({
 
         {/* Right action controls */}
         <div className="flex shrink-0 items-center gap-2">
-          <Link
+          <UpgradeLink
             to="/pricing"
             onClick={handleCtaClick}
             className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 active:scale-95"
           >
             <span>{t("Remove Ads")}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
+          </UpgradeLink>
           <button
             type="button"
             onClick={dismiss}

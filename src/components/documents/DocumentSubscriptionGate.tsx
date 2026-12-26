@@ -1,5 +1,6 @@
+import { UpgradeLink } from "@/components/app/UpgradeLink";
+import { IN_APP_UNAVAILABLE } from "@/components/app/upgrade-copy";
 import React, { useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import {
   FileText,
   Lock,
@@ -165,7 +166,12 @@ export function DocumentSubscriptionGate({
           </div>
 
           <div className="flex flex-col gap-2.5">
-            <Link
+            <UpgradeLink
+              inAppFallback={
+                <p className="text-sm text-muted-foreground">
+                  {IN_APP_UNAVAILABLE}
+                </p>
+              }
               to="/pricing"
               onClick={() => onOpenChange?.(false)}
               className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-purple px-6 text-sm font-bold text-white shadow transition hover:bg-brand-purple/90"
@@ -173,7 +179,7 @@ export function DocumentSubscriptionGate({
               <Crown className="h-4 w-4 fill-current" />
               <span>Subscribe for Unlimited Exports ({proMonthly}/mo)</span>
               <ArrowRight className="h-4 w-4" />
-            </Link>
+            </UpgradeLink>
 
             {onEmailSummary && (
               <div className="mt-1">
@@ -315,14 +321,19 @@ export function DocumentSubscriptionGate({
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-          <Link
+          <UpgradeLink
+            inAppFallback={
+              <p className="text-sm text-muted-foreground">
+                {IN_APP_UNAVAILABLE}
+              </p>
+            }
             to="/pricing"
             className="flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-brand-purple px-6 text-sm font-bold text-white shadow transition hover:bg-brand-purple/90"
           >
             <Crown className="h-4 w-4 fill-current" />
             <span>Subscribe for Full Access ($4.99/mo)</span>
             <ArrowRight className="h-4 w-4" />
-          </Link>
+          </UpgradeLink>
 
           <button
             type="button"
@@ -375,12 +386,17 @@ export function DocumentSubscriptionGate({
           >
             Print ({printFee.formatted})
           </button>
-          <Link
+          <UpgradeLink
+            inAppFallback={
+              <p className="text-sm text-muted-foreground">
+                {IN_APP_UNAVAILABLE}
+              </p>
+            }
             to="/pricing"
             className="rounded-lg bg-brand-purple px-3 py-1.5 font-semibold text-white hover:bg-brand-purple/90 transition"
           >
             Subscribe
-          </Link>
+          </UpgradeLink>
         </div>
       </div>
 

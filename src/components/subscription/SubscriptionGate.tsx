@@ -1,3 +1,5 @@
+import { UpgradeLink } from "@/components/app/UpgradeLink";
+import { IN_APP_UNAVAILABLE } from "@/components/app/upgrade-copy";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Lock, Clock, CheckCircle2, Gem } from "lucide-react";
@@ -133,7 +135,9 @@ export function SubscriptionGate({
           </div>
 
           <p className="mt-3 text-xs text-muted-foreground">
-            {t("Premium subscriptions are not currently available. Contact support for current availability.")}
+            {t(
+              "Premium subscriptions are not currently available. Contact support for current availability.",
+            )}
           </p>
           <Link
             to="/contact?subject=Premium%20availability"
@@ -197,13 +201,18 @@ export function SubscriptionGate({
         </div>
 
         {user ? (
-          <Link
-            to="/pricing/"
+          <UpgradeLink
+            inAppFallback={
+              <p className="text-sm text-muted-foreground">
+                {IN_APP_UNAVAILABLE}
+              </p>
+            }
+            to="/pricing"
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90"
           >
             <PremiumBadge size="xs" />
             {t("Upgrade")}
-          </Link>
+          </UpgradeLink>
         ) : (
           <Link
             to="/login/?redirect=/pricing"

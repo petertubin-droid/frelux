@@ -272,6 +272,6 @@ describe("Profile: account and subscription", () => {
     open();
     expect(screen.getByText("Free Plan")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: /upgrade/i }));
-    expect(screen.getByTestId("where")).toHaveTextContent("/pricing/");
+    expect(screen.getByTestId("where")).toHaveTextContent(/\/pricing\/?$/);
   });
 });

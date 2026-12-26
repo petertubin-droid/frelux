@@ -4,8 +4,9 @@
  * Opening the link is what authorises the summary email, so this page does one
  * thing: hand the token to the server and report exactly what happened.
  */
+import { UpgradeLink } from "@/components/app/UpgradeLink";
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
 import { confirmSummaryEmail } from "@/lib/documents/document-lead";
 
@@ -111,12 +112,12 @@ export default function ConfirmSummary() {
       </div>
       <h1 className="text-xl font-bold text-foreground">{copy.title}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{copy.body}</p>
-      <Link
+      <UpgradeLink
         to="/pricing"
         className="mt-6 inline-flex items-center justify-center rounded-xl bg-brand-purple px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-purple/90"
       >
         See what a subscription adds
-      </Link>
+      </UpgradeLink>
     </main>
   );
 }

@@ -1,3 +1,4 @@
+import { UpgradeLink } from "@/components/app/UpgradeLink";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
@@ -965,12 +966,12 @@ export default function AppRail({
                     {paidStatus?.plan || "Pro"}
                   </span>
                 ) : (
-                  <Link
+                  <UpgradeLink
                     to="/pricing"
                     className="rounded bg-muted px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground hover:text-foreground"
                   >
                     Free
-                  </Link>
+                  </UpgradeLink>
                 )}
               </div>
             </div>

@@ -1,3 +1,4 @@
+import { isInstalledApp } from "@/lib/app-mode";
 import React, { useState, useEffect, useCallback } from "react";
 import { useCredits } from "@/lib/credits-context";
 import { useAuth } from "@/lib/auth";
@@ -371,20 +372,22 @@ export const ProfileCreditsWallet: React.FC = () => {
               )}
             </p>
           </div>
-          <div className="flex gap-2 w-full sm:w-auto">
-            <button
-              onClick={() => navigate("/pricing")}
-              className="flex-1 sm:flex-none px-4 py-2 text-xs font-medium rounded-lg border border-border bg-background hover:bg-muted transition-colors"
-            >
-              {t("Credit Bundles")}
-            </button>
-            <button
-              onClick={() => navigate("/pricing")}
-              className="flex-1 sm:flex-none px-4 py-2 text-xs font-semibold rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors"
-            >
-              {t("Subscription Plans")}
-            </button>
-          </div>
+          {!isInstalledApp() && (
+            <div className="flex gap-2 w-full sm:w-auto">
+              <button
+                onClick={() => navigate("/pricing")}
+                className="flex-1 sm:flex-none px-4 py-2 text-xs font-medium rounded-lg border border-border bg-background hover:bg-muted transition-colors"
+              >
+                {t("Credit Bundles")}
+              </button>
+              <button
+                onClick={() => navigate("/pricing")}
+                className="flex-1 sm:flex-none px-4 py-2 text-xs font-semibold rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors"
+              >
+                {t("Subscription Plans")}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Transaction History */}

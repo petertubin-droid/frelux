@@ -264,453 +264,461 @@ export default function AdSlot({
       setResolved("none");
       return;
     }
-    fetchAdConfig().then(({ providers, placements }) => {
-      if (cancelled) return;
-      const placement = placements.find((p) => p.placement_key === slotKey);
-      if (!placement || !placement.is_active) {
-        setResolved("none");
-        return;
-      }
-      if (!shouldDisplayPlacement(placement)) {
-        setResolved("none");
-        return;
-      }
+    fetchAdConfig()
+      .then(({ providers, placements }) => {
+        if (cancelled) return;
+        const placement = placements.find((p) => p.placement_key === slotKey);
+        if (!placement || !placement.is_active) {
+          setResolved("none");
+          return;
+        }
+        if (!shouldDisplayPlacement(placement)) {
+          setResolved("none");
+          return;
+        }
 
-      const chain = getProvidersForPlacement(slotKey, providers, placements);
-      // If a specific providerId is requested, filter to just that one.
-      // If providerSlug is given, lock the slot to that single provider —
-      // dedicated slots (e.g. AdSense-only) never fall back to others.
-      const providerChain = chain.filter((p) => {
-        if (providerId && p.id !== providerId) return false;
-        if (providerSlug && p.slug !== providerSlug) return false;
-        if (excludeAdsense && p.slug === "google_adsense") return false;
-        return true;
-      });
-      // Display-disabled providers never claim a slot. Filtering here
-      // (instead of only hiding the resolved slot at render time) keeps
-      // the fallback chain intact: when a higher-priority provider is
-      // toggled off, the next enabled provider fills the slot instead of
-      // it resolving to a hidden reserved zone. This also stops
-      // impression events from being logged for ads that never render.
-      const targetChain = providerChain.filter(
-        (p) => isDisplayAdsEnabled(p) && canServeProviderAds(p.slug),
-      );
+        const chain = getProvidersForPlacement(slotKey, providers, placements);
+        // If a specific providerId is requested, filter to just that one.
+        // If providerSlug is given, lock the slot to that single provider —
+        // dedicated slots (e.g. AdSense-only) never fall back to others.
+        const providerChain = chain.filter((p) => {
+          if (providerId && p.id !== providerId) return false;
+          if (providerSlug && p.slug !== providerSlug) return false;
+          if (excludeAdsense && p.slug === "google_adsense") return false;
+          return true;
+        });
+        // Display-disabled providers never claim a slot. Filtering here
+        // (instead of only hiding the resolved slot at render time) keeps
+        // the fallback chain intact: when a higher-priority provider is
+        // toggled off, the next enabled provider fills the slot instead of
+        // it resolving to a hidden reserved zone. This also stops
+        // impression events from being logged for ads that never render.
+        const targetChain = providerChain.filter(
+          (p) => isDisplayAdsEnabled(p) && canServeProviderAds(p.slug),
+        );
 
-      // Simultaneous multi-provider serving across the page:
-      // When multiple providers are active, distribute candidate priority
-      // so different slots on the page lead with different providers
-      // (Google AdSense, Adsterra, Monetag) at the same time simultaneously.
-      const isTestSlot = slotKey === "test-slot" || slotKey.startsWith("slot-");
-      let chainToUse = targetChain;
-      if (
-        !isTestSlot &&
-        !providerId &&
-        !providerSlug &&
-        targetChain.length > 1
-      ) {
-        const isNative =
-          format === "native" ||
-          placement.placement_type === "native" ||
-          slotKey.includes("native");
-        if (isNative) {
-          const nativeCapable = targetChain.filter((p) => {
-            const creds = (p.credentials ?? {}) as Record<string, unknown>;
-            if (p.slug === "adsterra") return Boolean(creds.native_banner_key);
-            if (p.slug === "monetag")
-              return Boolean(creds.native_banner_zone_id || creds.zone_id);
-            if (p.slug === "google_adsense") return Boolean(creds.publisher_id);
-            return false;
-          });
-          if (nativeCapable.length > 1) {
+        // Simultaneous multi-provider serving across the page:
+        // When multiple providers are active, distribute candidate priority
+        // so different slots on the page lead with different providers
+        // (Google AdSense, Adsterra, Monetag) at the same time simultaneously.
+        const isTestSlot =
+          slotKey === "test-slot" || slotKey.startsWith("slot-");
+        let chainToUse = targetChain;
+        if (
+          !isTestSlot &&
+          !providerId &&
+          !providerSlug &&
+          targetChain.length > 1
+        ) {
+          const isNative =
+            format === "native" ||
+            placement.placement_type === "native" ||
+            slotKey.includes("native");
+          if (isNative) {
+            const nativeCapable = targetChain.filter((p) => {
+              const creds = (p.credentials ?? {}) as Record<string, unknown>;
+              if (p.slug === "adsterra")
+                return Boolean(creds.native_banner_key);
+              if (p.slug === "monetag")
+                return Boolean(creds.native_banner_zone_id || creds.zone_id);
+              if (p.slug === "google_adsense")
+                return Boolean(creds.publisher_id);
+              return false;
+            });
+            if (nativeCapable.length > 1) {
+              let hash = 0;
+              for (let i = 0; i < slotKey.length; i++)
+                hash = (hash << 5) - hash + slotKey.charCodeAt(i);
+              const offset = Math.abs(hash) % nativeCapable.length;
+              const rotated = [
+                ...nativeCapable.slice(offset),
+                ...nativeCapable.slice(0, offset),
+              ];
+              const others = targetChain.filter(
+                (p) => !nativeCapable.includes(p),
+              );
+              chainToUse = [...rotated, ...others];
+            }
+          } else {
             let hash = 0;
             for (let i = 0; i < slotKey.length; i++)
               hash = (hash << 5) - hash + slotKey.charCodeAt(i);
-            const offset = Math.abs(hash) % nativeCapable.length;
-            const rotated = [
-              ...nativeCapable.slice(offset),
-              ...nativeCapable.slice(0, offset),
+            const offset = Math.abs(hash) % targetChain.length;
+            chainToUse = [
+              ...targetChain.slice(offset),
+              ...targetChain.slice(0, offset),
             ];
-            const others = targetChain.filter(
-              (p) => !nativeCapable.includes(p),
-            );
-            chainToUse = [...rotated, ...others];
           }
-        } else {
-          let hash = 0;
-          for (let i = 0; i < slotKey.length; i++)
-            hash = (hash << 5) - hash + slotKey.charCodeAt(i);
-          const offset = Math.abs(hash) % targetChain.length;
-          chainToUse = [
-            ...targetChain.slice(offset),
-            ...targetChain.slice(0, offset),
-          ];
         }
-      }
 
-      // Providers that use global credentials (not per-placement ad unit IDs).
-      // They can render on any placement as long as their credentials are set.
-      const GLOBAL_CREDENTIAL_PROVIDERS = [
-        "monetag",
-        "adsterra",
-        "ezoic",
-        "snigel",
-        "monumetric",
-        "carbon_ads",
-        "ethical_ads",
-        "amazon_publisher",
-        "yllix",
-        "revcontent",
-      ];
+        // Providers that use global credentials (not per-placement ad unit IDs).
+        // They can render on any placement as long as their credentials are set.
+        const GLOBAL_CREDENTIAL_PROVIDERS = [
+          "monetag",
+          "adsterra",
+          "ezoic",
+          "snigel",
+          "monumetric",
+          "carbon_ads",
+          "ethical_ads",
+          "amazon_publisher",
+          "yllix",
+          "revcontent",
+        ];
 
-      // ── Pass 1: Per-unit providers (AdSense, Media.net, ...) ──
-      // Per-placement mapping wins, but mapping is OPTIONAL (owner
-      // directive 2026-10-08): when FRELUX pastes a default display
-      // unit into the provider (e.g. one AdSense unit ID), every
-      // unmapped display-capable slot fills from it automatically.
-      // Rewarded/interstitial placements never take a display unit.
-      for (const provider of chainToUse) {
-        if (GLOBAL_CREDENTIAL_PROVIDERS.includes(provider.slug)) continue;
-        const isRewardedOrInterstitial =
-          placement.placement_type === "rewarded" ||
-          placement.placement_type === "interstitial";
-        const rawUnit =
-          getAdUnitId(placement, provider.id) ??
-          (isRewardedOrInterstitial
-            ? null
-            : getProviderDefaultDisplayUnit(provider));
-        const adUnitId =
-          provider.slug === "adsterra"
-            ? extractAdsterraZoneKey(rawUnit)
-            : rawUnit;
-        if (adUnitId) {
-          setResolved({ provider, adUnitId, placement });
-          if (
-            !loggedRef.current &&
-            !hasLoggedImpressionThisSession(
-              slotKey + (providerId ?? "") + (providerSlug ?? ""),
-            )
-          ) {
-            loggedRef.current = true;
-            logAdEvent({
-              event_type: "impression",
-              provider_id: provider.id,
-              placement_key: slotKey,
-              revenue_estimated: 0,
-            });
+        // ── Pass 1: Per-unit providers (AdSense, Media.net, ...) ──
+        // Per-placement mapping wins, but mapping is OPTIONAL (owner
+        // directive 2026-10-08): when FRELUX pastes a default display
+        // unit into the provider (e.g. one AdSense unit ID), every
+        // unmapped display-capable slot fills from it automatically.
+        // Rewarded/interstitial placements never take a display unit.
+        for (const provider of chainToUse) {
+          if (GLOBAL_CREDENTIAL_PROVIDERS.includes(provider.slug)) continue;
+          const isRewardedOrInterstitial =
+            placement.placement_type === "rewarded" ||
+            placement.placement_type === "interstitial";
+          const rawUnit =
+            getAdUnitId(placement, provider.id) ??
+            (isRewardedOrInterstitial
+              ? null
+              : getProviderDefaultDisplayUnit(provider));
+          const adUnitId =
+            provider.slug === "adsterra"
+              ? extractAdsterraZoneKey(rawUnit)
+              : rawUnit;
+          if (adUnitId) {
+            setResolved({ provider, adUnitId, placement });
+            if (
+              !loggedRef.current &&
+              !hasLoggedImpressionThisSession(
+                slotKey + (providerId ?? "") + (providerSlug ?? ""),
+              )
+            ) {
+              loggedRef.current = true;
+              logAdEvent({
+                event_type: "impression",
+                provider_id: provider.id,
+                placement_key: slotKey,
+                revenue_estimated: 0,
+              });
+            }
+            return;
           }
-          return;
         }
-      }
 
-      // ── Pass 2: Global credential providers ──
-      // Only reached when no per-placement provider resolved. This
-      // ensures Monetag (site-wide tag) doesn't block AdSense or other
-      // specifically-configured providers from rendering.
-      // For global providers that also have a per-placement ad unit ID
-      // configured, use that ID, it allows dedicated zones per placement.
-      for (const provider of chainToUse) {
-        if (!GLOBAL_CREDENTIAL_PROVIDERS.includes(provider.slug)) continue;
-        const hasCreds = Object.values(provider.credentials ?? {}).some(
-          (v) => typeof v === "string" && v.length > 0,
-        );
-        if (!hasCreds) continue;
-        // Adsterra density cap, at most 3 banner renders per page. When
-        // the cap is hit, later slots skip Adsterra entirely and fall
-        // through to the next provider in the chain (e.g. Monetag), so
-        // slots never render empty while another provider could fill them.
-        if (provider.slug === "adsterra" && !reserveAdsterraSlot()) continue;
+        // ── Pass 2: Global credential providers ──
+        // Only reached when no per-placement provider resolved. This
+        // ensures Monetag (site-wide tag) doesn't block AdSense or other
+        // specifically-configured providers from rendering.
+        // For global providers that also have a per-placement ad unit ID
+        // configured, use that ID, it allows dedicated zones per placement.
+        for (const provider of chainToUse) {
+          if (!GLOBAL_CREDENTIAL_PROVIDERS.includes(provider.slug)) continue;
+          const hasCreds = Object.values(provider.credentials ?? {}).some(
+            (v) => typeof v === "string" && v.length > 0,
+          );
+          if (!hasCreds) continue;
+          // Adsterra density cap, at most 3 banner renders per page. When
+          // the cap is hit, later slots skip Adsterra entirely and fall
+          // through to the next provider in the chain (e.g. Monetag), so
+          // slots never render empty while another provider could fill them.
+          if (provider.slug === "adsterra" && !reserveAdsterraSlot()) continue;
 
-        // Check if this placement has a specific ad unit for this provider
-        let perPlacementUnitId =
-          provider.slug === "adsterra"
-            ? extractAdsterraZoneKey(getAdUnitId(placement, provider.id))
-            : getAdUnitId(placement, provider.id);
-        // Site-wide Native Banner mode: the Layout container owns the
-        // Native Banner zone. Never resolve that zone into an in-slot
-        // render (duplicate container-<key> IDs, double fill). NATIVE
-        // placements skip Adsterra entirely so the next provider in the
-        // chain can try. NON-native placements whose per-placement unit
-        // happens to be the native zone key (e.g. an in_article slot the
-        // admin mapped to the native zone) stay with Adsterra: clear the
-        // per-placement unit so the slot falls through to the provider's
-        // banner zone and renders a real banner. Skipping Adsterra here
-        // used to hand the slot to Monetag's fallback container, which
-        // renders nothing in-slot (verified live: the slot sat as an
-        // empty 32px labeled box while the banner zone could fill it).
-        if (
-          provider.slug === "adsterra" &&
-          perPlacementUnitId &&
-          perPlacementUnitId === getAdsterraNativeBannerKey(provider) &&
-          getAdsterraNativeBannerSitewide(provider)
-        ) {
-          if (placement.placement_type === "native") continue;
-          perPlacementUnitId = "";
-        }
-        if (perPlacementUnitId) {
-          // The Adsterra Native Banner zone has ONE fillable container per
-          // page (see reserveAdsterraNativeSlot). A per-placement mapping
-          // to the native key must respect the same reservation as the
-          // global-key path: without this check, N slots mapped to the
-          // native key each resolve it and render N labeled containers
-          // for a single possible fill.
+          // Check if this placement has a specific ad unit for this provider
+          let perPlacementUnitId =
+            provider.slug === "adsterra"
+              ? extractAdsterraZoneKey(getAdUnitId(placement, provider.id))
+              : getAdUnitId(placement, provider.id);
+          // Site-wide Native Banner mode: the Layout container owns the
+          // Native Banner zone. Never resolve that zone into an in-slot
+          // render (duplicate container-<key> IDs, double fill). NATIVE
+          // placements skip Adsterra entirely so the next provider in the
+          // chain can try. NON-native placements whose per-placement unit
+          // happens to be the native zone key (e.g. an in_article slot the
+          // admin mapped to the native zone) stay with Adsterra: clear the
+          // per-placement unit so the slot falls through to the provider's
+          // banner zone and renders a real banner. Skipping Adsterra here
+          // used to hand the slot to Monetag's fallback container, which
+          // renders nothing in-slot (verified live: the slot sat as an
+          // empty 32px labeled box while the banner zone could fill it).
           if (
             provider.slug === "adsterra" &&
+            perPlacementUnitId &&
             perPlacementUnitId === getAdsterraNativeBannerKey(provider) &&
-            !getAdsterraNativeBannerSitewide(provider) &&
-            !reserveAdsterraNativeSlot(perPlacementUnitId)
+            getAdsterraNativeBannerSitewide(provider)
           ) {
+            if (placement.placement_type === "native") continue;
             perPlacementUnitId = "";
-            continue;
           }
-          // Has a per-placement zone, render with it
-          setResolved({ provider, adUnitId: perPlacementUnitId, placement });
-          if (
-            !loggedRef.current &&
-            !hasLoggedImpressionThisSession(
-              slotKey + (providerId ?? "") + (providerSlug ?? ""),
-            )
-          ) {
-            loggedRef.current = true;
-            logAdEvent({
-              event_type: "impression",
-              provider_id: provider.id,
-              placement_key: slotKey,
-              revenue_estimated: 0,
-            });
-          }
-          return;
-        } else {
-          // No per-placement zone, global tag handles display.
-          // For Monetag specifically, don't render a container (the
-          // global tag in Layout.tsx handles it). For other global
-          // providers, resolve with empty adUnitId and let the render
-          // code handle it.
-          if (provider.slug === "monetag") {
-            // Monetag site-wide tags are NOT injected (they hijack the
-            // tab). In-page display works through a Monetag Native Banner
-            // zone: when FRELUX configures one (Admin → Ads → Monetag
-            // → "Native Banner Zone ID"), the slot renders an SDK
-            // container the tag fills in-page. Without a native zone
-            // there is nothing to render in-slot, resolve "none" and do
-            // NOT log a placement-level impression (that would be a false
-            // impression, no visible ad was shown in this slot).
-            const nativeZone = getMonetagNativeZone(provider);
-            // The MultiTag zone (credentials.zone_id) is NOT an in-content
-            // display zone: injecting its SDK into a slot container renders
-            // zero creative and leaves an empty "Advertisement" label
-            // (verified live: seven fallback slots on a learn article each
-            // rendered 32px of label and no ad). Only a Native Banner zone
-            // that is DISTINCT from the MultiTag zone can fill a slot.
-            const monetagMultiTagZone = String(
-              ((provider.credentials ?? {}) as Record<string, unknown>)
-                .zone_id ?? "",
-            ).trim();
-            if (nativeZone && nativeZone !== monetagMultiTagZone) {
-              setResolved({ provider, adUnitId: nativeZone, placement });
-              if (
-                !loggedRef.current &&
-                !hasLoggedImpressionThisSession(
-                  slotKey + (providerId ?? "") + (providerSlug ?? ""),
-                )
-              ) {
-                loggedRef.current = true;
-                logAdEvent({
-                  event_type: "impression",
-                  provider_id: provider.id,
-                  placement_key: slotKey,
-                  revenue_estimated: 0,
-                });
-              }
-              return;
-            }
-            // No native zone: Monetag has nothing to render in this
-            // slot, but the CHAIN is not done - continue so a later
-            // provider (e.g. Adsterra) can still fill it. Resolving
-            // "none" here used to cut the fallback chain short.
-            continue;
-          }
-          // Adsterra native placements: when the placement is typed
-          // "native" and the configured a Native Banner zone key,
-          // resolve with that key so the slot renders Adsterra's native.js
-          // unit instead of a fixed-size banner iframe.
-          let resolvedUnitId = "";
-          if (provider.slug === "adsterra") {
-            const nativeKey = getAdsterraNativeBannerKey(provider);
-            const isNative =
-              format === "native" ||
-              placement.placement_type === "native" ||
-              slotKey.includes("native");
+          if (perPlacementUnitId) {
+            // The Adsterra Native Banner zone has ONE fillable container per
+            // page (see reserveAdsterraNativeSlot). A per-placement mapping
+            // to the native key must respect the same reservation as the
+            // global-key path: without this check, N slots mapped to the
+            // native key each resolve it and render N labeled containers
+            // for a single possible fill.
             if (
-              nativeKey &&
-              isNative &&
-              // Site-wide native mode: Layout injects the single
-              // site-wide container, so in-slot native placements
-              // resolve nothing (prevents a double render).
-              !getAdsterraNativeBannerSitewide(provider)
+              provider.slug === "adsterra" &&
+              perPlacementUnitId === getAdsterraNativeBannerKey(provider) &&
+              !getAdsterraNativeBannerSitewide(provider) &&
+              !reserveAdsterraNativeSlot(perPlacementUnitId)
             ) {
-              resolvedUnitId = nativeKey;
-            }
-            // The Native Banner zone key has exactly one fillable
-            // container per page (see reserveAdsterraNativeSlot): every
-            // "native" placement on the page resolves the SAME key, but
-            // only the first can ever actually fill. Reserve it once and
-            // send every later native slot to the next provider in the
-            // chain instead of resolving a container that will never fill
-            // (verified live: an article with ~9 native slots rendered 1
-            // real ad and 8 empty "Advertisement" labels).
-            if (resolvedUnitId && !reserveAdsterraNativeSlot(resolvedUnitId)) {
-              resolvedUnitId = "";
+              perPlacementUnitId = "";
               continue;
             }
-            // No native resolution and no banner zone key: this
-            // provider has nothing to show in this slot. Skip it
-            // (fall through to the next provider in the chain)
-            // instead of resolving an empty labeled box.
-            if (!resolvedUnitId) {
-              // In site-wide mode a native placement must NOT fall into
-              // the banner-zone rescue: the fixed-size banner zone
-              // (468x60) no-fills in a native slot, and the sitewide
-              // container already renders the native zone. Fall through
-              // to the next provider instead.
+            // Has a per-placement zone, render with it
+            setResolved({ provider, adUnitId: perPlacementUnitId, placement });
+            if (
+              !loggedRef.current &&
+              !hasLoggedImpressionThisSession(
+                slotKey + (providerId ?? "") + (providerSlug ?? ""),
+              )
+            ) {
+              loggedRef.current = true;
+              logAdEvent({
+                event_type: "impression",
+                provider_id: provider.id,
+                placement_key: slotKey,
+                revenue_estimated: 0,
+              });
+            }
+            return;
+          } else {
+            // No per-placement zone, global tag handles display.
+            // For Monetag specifically, don't render a container (the
+            // global tag in Layout.tsx handles it). For other global
+            // providers, resolve with empty adUnitId and let the render
+            // code handle it.
+            if (provider.slug === "monetag") {
+              // Monetag site-wide tags are NOT injected (they hijack the
+              // tab). In-page display works through a Monetag Native Banner
+              // zone: when FRELUX configures one (Admin → Ads → Monetag
+              // → "Native Banner Zone ID"), the slot renders an SDK
+              // container the tag fills in-page. Without a native zone
+              // there is nothing to render in-slot, resolve "none" and do
+              // NOT log a placement-level impression (that would be a false
+              // impression, no visible ad was shown in this slot).
+              const nativeZone = getMonetagNativeZone(provider);
+              // The MultiTag zone (credentials.zone_id) is NOT an in-content
+              // display zone: injecting its SDK into a slot container renders
+              // zero creative and leaves an empty "Advertisement" label
+              // (verified live: seven fallback slots on a learn article each
+              // rendered 32px of label and no ad). Only a Native Banner zone
+              // that is DISTINCT from the MultiTag zone can fill a slot.
+              const monetagMultiTagZone = String(
+                ((provider.credentials ?? {}) as Record<string, unknown>)
+                  .zone_id ?? "",
+              ).trim();
+              if (nativeZone && nativeZone !== monetagMultiTagZone) {
+                setResolved({ provider, adUnitId: nativeZone, placement });
+                if (
+                  !loggedRef.current &&
+                  !hasLoggedImpressionThisSession(
+                    slotKey + (providerId ?? "") + (providerSlug ?? ""),
+                  )
+                ) {
+                  loggedRef.current = true;
+                  logAdEvent({
+                    event_type: "impression",
+                    provider_id: provider.id,
+                    placement_key: slotKey,
+                    revenue_estimated: 0,
+                  });
+                }
+                return;
+              }
+              // No native zone: Monetag has nothing to render in this
+              // slot, but the CHAIN is not done - continue so a later
+              // provider (e.g. Adsterra) can still fill it. Resolving
+              // "none" here used to cut the fallback chain short.
+              continue;
+            }
+            // Adsterra native placements: when the placement is typed
+            // "native" and the configured a Native Banner zone key,
+            // resolve with that key so the slot renders Adsterra's native.js
+            // unit instead of a fixed-size banner iframe.
+            let resolvedUnitId = "";
+            if (provider.slug === "adsterra") {
+              const nativeKey = getAdsterraNativeBannerKey(provider);
+              const isNative =
+                format === "native" ||
+                placement.placement_type === "native" ||
+                slotKey.includes("native");
               if (
-                getAdsterraNativeBannerSitewide(provider) &&
-                placement.placement_type === "native"
+                nativeKey &&
+                isNative &&
+                // Site-wide native mode: Layout injects the single
+                // site-wide container, so in-slot native placements
+                // resolve nothing (prevents a double render).
+                !getAdsterraNativeBannerSitewide(provider)
               ) {
+                resolvedUnitId = nativeKey;
+              }
+              // The Native Banner zone key has exactly one fillable
+              // container per page (see reserveAdsterraNativeSlot): every
+              // "native" placement on the page resolves the SAME key, but
+              // only the first can ever actually fill. Reserve it once and
+              // send every later native slot to the next provider in the
+              // chain instead of resolving a container that will never fill
+              // (verified live: an article with ~9 native slots rendered 1
+              // real ad and 8 empty "Advertisement" labels).
+              if (
+                resolvedUnitId &&
+                !reserveAdsterraNativeSlot(resolvedUnitId)
+              ) {
+                resolvedUnitId = "";
                 continue;
               }
-              const creds = (provider.credentials ?? {}) as Record<
-                string,
-                unknown
-              >;
-              const bannerKey = extractAdsterraZoneKey(
-                typeof creds.key === "string" ? creds.key : "",
-              );
-              if (!bannerKey) continue;
+              // No native resolution and no banner zone key: this
+              // provider has nothing to show in this slot. Skip it
+              // (fall through to the next provider in the chain)
+              // instead of resolving an empty labeled box.
+              if (!resolvedUnitId) {
+                // In site-wide mode a native placement must NOT fall into
+                // the banner-zone rescue: the fixed-size banner zone
+                // (468x60) no-fills in a native slot, and the sitewide
+                // container already renders the native zone. Fall through
+                // to the next provider instead.
+                if (
+                  getAdsterraNativeBannerSitewide(provider) &&
+                  placement.placement_type === "native"
+                ) {
+                  continue;
+                }
+                const creds = (provider.credentials ?? {}) as Record<
+                  string,
+                  unknown
+                >;
+                const bannerKey = extractAdsterraZoneKey(
+                  typeof creds.key === "string" ? creds.key : "",
+                );
+                if (!bannerKey) continue;
+              }
             }
+            setResolved({ provider, adUnitId: resolvedUnitId, placement });
+            if (
+              !loggedRef.current &&
+              !hasLoggedImpressionThisSession(
+                slotKey + (providerId ?? "") + (providerSlug ?? ""),
+              )
+            ) {
+              loggedRef.current = true;
+              logAdEvent({
+                event_type: "impression",
+                provider_id: provider.id,
+                placement_key: slotKey,
+                revenue_estimated: 0,
+              });
+            }
+            return;
           }
-          setResolved({ provider, adUnitId: resolvedUnitId, placement });
+        }
+
+        // ── Pass 3: Per-placement ad units for global credential providers ──
+        // Already handled in Pass 2 above (global providers with per-placement
+        // ad unit IDs are resolved there). This pass is kept as a safety net for
+        // any edge case where a global provider has a per-placement ID but no
+        // credentials configured.
+        for (const provider of chainToUse) {
+          if (!GLOBAL_CREDENTIAL_PROVIDERS.includes(provider.slug)) continue;
+          if (provider.slug === "adsterra" && !reserveAdsterraSlot()) continue;
+          const rawUnit = getAdUnitId(placement, provider.id);
+          const adUnitId =
+            provider.slug === "adsterra"
+              ? extractAdsterraZoneKey(rawUnit)
+              : rawUnit;
+          // The Native Banner zone has ONE fillable container per page and,
+          // in site-wide mode, is owned by the Layout container. Pass 3 is a
+          // safety net and must not bypass the Pass 2 guards: without this
+          // check a blocked native slot re-resolved the SAME native zone key
+          // here and double-rendered it (found by the same-page native-slot
+          // regression test once the banner cap stopped masking it).
           if (
-            !loggedRef.current &&
-            !hasLoggedImpressionThisSession(
-              slotKey + (providerId ?? "") + (providerSlug ?? ""),
-            )
+            provider.slug === "adsterra" &&
+            adUnitId &&
+            adUnitId === getAdsterraNativeBannerKey(provider) &&
+            (getAdsterraNativeBannerSitewide(provider) ||
+              !reserveAdsterraNativeSlot(adUnitId))
           ) {
-            loggedRef.current = true;
-            logAdEvent({
-              event_type: "impression",
-              provider_id: provider.id,
-              placement_key: slotKey,
-              revenue_estimated: 0,
-            });
+            continue;
           }
+          if (adUnitId) {
+            setResolved({ provider, adUnitId, placement });
+            if (
+              !loggedRef.current &&
+              !hasLoggedImpressionThisSession(
+                slotKey + (providerId ?? "") + (providerSlug ?? ""),
+              )
+            ) {
+              loggedRef.current = true;
+              logAdEvent({
+                event_type: "impression",
+                provider_id: provider.id,
+                placement_key: slotKey,
+                revenue_estimated: 0,
+              });
+            }
+            return;
+          }
+        }
+
+        // ── Pass 4: AdSense publisher-only fallback (LAST resort) ──
+        // A publisher_id alone (no per-slot unit) lets AdSense serve
+        // responsive auto ads, but it must never claim a slot ahead of a
+        // provider that has a REAL configured unit/zone for it. While the
+        // AdSense account is pending approval Google no-fills every
+        // request: resolving pub-only first starved Adsterra/Monetag of
+        // every mixed slot and displayed nothing (owner-reported 2026-10-27).
+        // Slots locked with providerSlug/providerId keep their chain and
+        // still resolve here; open chains only reach this pass when no
+        // configured unit/zone anywhere in the chain could fill the slot.
+        for (const provider of chainToUse) {
+          if (provider.slug !== "google_adsense") continue;
+          if (excludeAdsense) continue;
+          if (
+            placement.placement_type === "rewarded" ||
+            placement.placement_type === "interstitial"
+          )
+            continue;
+          const creds = (provider.credentials ?? {}) as Record<string, unknown>;
+          const pubId =
+            typeof creds.publisher_id === "string"
+              ? creds.publisher_id.trim()
+              : "";
+          if (!pubId) continue;
+          setResolved({ provider, adUnitId: "", placement });
+          // Honest impressions: a pub-only unit has no ad unit ID, the
+          // fill is NOT guaranteed. The impression is logged by the
+          // unfilled-watcher effect once Google actually fills the unit,
+          // never on a no-fill.
           return;
         }
-      }
 
-      // ── Pass 3: Per-placement ad units for global credential providers ──
-      // Already handled in Pass 2 above (global providers with per-placement
-      // ad unit IDs are resolved there). This pass is kept as a safety net for
-      // any edge case where a global provider has a per-placement ID but no
-      // credentials configured.
-      for (const provider of chainToUse) {
-        if (!GLOBAL_CREDENTIAL_PROVIDERS.includes(provider.slug)) continue;
-        if (provider.slug === "adsterra" && !reserveAdsterraSlot()) continue;
-        const rawUnit = getAdUnitId(placement, provider.id);
-        const adUnitId =
-          provider.slug === "adsterra"
-            ? extractAdsterraZoneKey(rawUnit)
-            : rawUnit;
-        // The Native Banner zone has ONE fillable container per page and,
-        // in site-wide mode, is owned by the Layout container. Pass 3 is a
-        // safety net and must not bypass the Pass 2 guards: without this
-        // check a blocked native slot re-resolved the SAME native zone key
-        // here and double-rendered it (found by the same-page native-slot
-        // regression test once the banner cap stopped masking it).
+        // Fallback: check legacy site_settings config for AdSense
         if (
-          provider.slug === "adsterra" &&
-          adUnitId &&
-          adUnitId === getAdsterraNativeBannerKey(provider) &&
-          (getAdsterraNativeBannerSitewide(provider) ||
-            !reserveAdsterraNativeSlot(adUnitId))
+          targetChain.length === 0 ||
+          targetChain.some((p) => p.slug === "google_adsense")
         ) {
-          continue;
-        }
-        if (adUnitId) {
-          setResolved({ provider, adUnitId, placement });
-          if (
-            !loggedRef.current &&
-            !hasLoggedImpressionThisSession(
-              slotKey + (providerId ?? "") + (providerSlug ?? ""),
-            )
-          ) {
-            loggedRef.current = true;
-            logAdEvent({
-              event_type: "impression",
-              provider_id: provider.id,
-              placement_key: slotKey,
-              revenue_estimated: 0,
+          fetchLegacyAdSense(slotKey)
+            .then((legacy) => {
+              if (cancelled) return;
+              setResolved(legacy ?? "none");
+            })
+            .catch(() => {
+              // Legacy config fetch failed (offline / flaky network): render
+              // nothing rather than leaving the slot in its loading state.
+              if (!cancelled) setResolved("none");
             });
-          }
-          return;
+        } else {
+          setResolved("none");
         }
-      }
-
-      // ── Pass 4: AdSense publisher-only fallback (LAST resort) ──
-      // A publisher_id alone (no per-slot unit) lets AdSense serve
-      // responsive auto ads, but it must never claim a slot ahead of a
-      // provider that has a REAL configured unit/zone for it. While the
-      // AdSense account is pending approval Google no-fills every
-      // request: resolving pub-only first starved Adsterra/Monetag of
-      // every mixed slot and displayed nothing (owner-reported 2026-10-27).
-      // Slots locked with providerSlug/providerId keep their chain and
-      // still resolve here; open chains only reach this pass when no
-      // configured unit/zone anywhere in the chain could fill the slot.
-      for (const provider of chainToUse) {
-        if (provider.slug !== "google_adsense") continue;
-        if (excludeAdsense) continue;
-        if (
-          placement.placement_type === "rewarded" ||
-          placement.placement_type === "interstitial"
-        )
-          continue;
-        const creds = (provider.credentials ?? {}) as Record<string, unknown>;
-        const pubId =
-          typeof creds.publisher_id === "string"
-            ? creds.publisher_id.trim()
-            : "";
-        if (!pubId) continue;
-        setResolved({ provider, adUnitId: "", placement });
-        // Honest impressions: a pub-only unit has no ad unit ID, the
-        // fill is NOT guaranteed. The impression is logged by the
-        // unfilled-watcher effect once Google actually fills the unit,
-        // never on a no-fill.
-        return;
-      }
-
-      // Fallback: check legacy site_settings config for AdSense
-      if (
-        targetChain.length === 0 ||
-        targetChain.some((p) => p.slug === "google_adsense")
-      ) {
-        fetchLegacyAdSense(slotKey)
-          .then((legacy) => {
-            if (cancelled) return;
-            setResolved(legacy ?? "none");
-          })
-          .catch(() => {
-            // Legacy config fetch failed (offline / flaky network): render
-            // nothing rather than leaving the slot in its loading state.
-            if (!cancelled) setResolved("none");
-          });
-      } else {
-        setResolved("none");
-      }
-    }).catch(() => {
-      // The ad settings read threw (offline, the database client failed to
-      // load): render nothing instead of a slot stuck loading and an
-      // unhandled rejection.
-      if (!cancelled) setResolved("none");
-    });
+      })
+      .catch(() => {
+        // The ad settings read threw (offline, the database client failed to
+        // load): render nothing instead of a slot stuck loading and an
+        // unhandled rejection.
+        if (!cancelled) setResolved("none");
+      });
     return () => {
       cancelled = true;
     };

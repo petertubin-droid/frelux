@@ -1,3 +1,4 @@
+import { UpgradeLink } from "@/components/app/UpgradeLink";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useToast } from "@/components/ui/Toast";
@@ -723,12 +724,12 @@ export default function Dashboard() {
                     {t("Bitcoin Payments (FRELUX PAY)")}
                   </h2>
                 </div>
-                <Link
+                <UpgradeLink
                   to="/pricing"
                   className="text-xs font-semibold text-brand-purple hover:underline"
                 >
                   {t("Pricing & Pay Options")} →
-                </Link>
+                </UpgradeLink>
               </div>
 
               {cryptoInvoices.length === 0 ? (

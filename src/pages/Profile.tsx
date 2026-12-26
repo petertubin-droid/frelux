@@ -1,3 +1,4 @@
+import { UpgradeLink } from "@/components/app/UpgradeLink";
 import { ProfileCreditsWallet } from "@/components/profile/ProfileCreditsWallet";
 import { DeleteAccountSection } from "@/components/profile/DeleteAccountSection";
 import { useState, useRef, useEffect } from "react";
@@ -741,13 +742,13 @@ export default function Profile() {
                   <p className="text-sm font-semibold text-muted-foreground dark:text-muted-foreground">
                     {t("Free Plan")}
                   </p>
-                  <Link
-                    to="/pricing/"
+                  <UpgradeLink
+                    to="/pricing"
                     className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-purple hover:underline"
                   >
                     <PremiumBadge size="xs" />
                     {t("Upgrade")}
-                  </Link>
+                  </UpgradeLink>
                 </div>
               )}
             </div>

@@ -1,3 +1,4 @@
+import { UpgradeLink } from "@/components/app/UpgradeLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -351,12 +352,12 @@ function AccessGate({
             {decision.nextAction === "paid" && (
               <p className="mt-2 text-xs text-muted-foreground">
                 {t("AI tools are included with a FRELUX subscription.")}{" "}
-                <Link
+                <UpgradeLink
                   to="/pricing"
                   className="font-semibold text-brand-purple hover:underline"
                 >
                   {t("See the plans")}
-                </Link>
+                </UpgradeLink>
               </p>
             )}
             {!isAuthenticated && (

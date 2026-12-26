@@ -1,3 +1,4 @@
+import { UpgradeLink } from "@/components/app/UpgradeLink";
 import { methodologyText } from "@/lib/calculatorMethodology";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
 import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
@@ -7,7 +8,6 @@ import ToolShell from "@/components/tools/ToolShell";
 import SaveToProjectButton from "@/components/calculators/SaveToProjectButton";
 import { useState, useCallback, useRef, useEffect, useId } from "react";
 import { useAuth } from "@/lib/auth";
-import { Link } from "react-router-dom";
 import { trackAiPhotoEstimatorRewards } from "@/lib/rewards-integration";
 import { supabase } from "@/lib/supabase";
 import { recordExtractionCorrection } from "@/lib/learning/learning-client";
@@ -1148,10 +1148,10 @@ function LockedView({
             variant="default"
             className="w-full inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-medium hover:bg-primary/90"
           >
-            <Link to="/pricing">
+            <UpgradeLink to="/pricing">
               <PremiumBadge size="xs" />
               Upgrade
-            </Link>
+            </UpgradeLink>
           </Button>
         )}
         {"nextAction" in decision && decision.nextAction === "login" && (

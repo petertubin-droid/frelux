@@ -1,3 +1,4 @@
+import { UpgradeLink } from "@/components/app/UpgradeLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
@@ -13,7 +14,7 @@ import {
   Save,
   Trash2,
 } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   Dialog,
   DialogContent,
@@ -604,7 +605,9 @@ export default function DocumentStudio() {
               </p>
             ) : loadError ? (
               <div role="alert" className="space-y-2 text-sm text-destructive">
-                <p>{t("Your saved templates and documents could not be loaded.")}</p>
+                <p>
+                  {t("Your saved templates and documents could not be loaded.")}
+                </p>
                 <Button variant="outline" size="sm" onClick={loadSaved}>
                   {t("Try again")}
                 </Button>
@@ -673,7 +676,12 @@ export default function DocumentStudio() {
                         size="sm"
                         aria-label={`Download ${document.file_name}`}
                         onClick={() => {
-                          if (!canExportDocuments({ isPaid: subscription.isActive, isAdmin })) {
+                          if (
+                            !canExportDocuments({
+                              isPaid: subscription.isActive,
+                              isAdmin,
+                            })
+                          ) {
                             setSubGateOpen(true);
                             return;
                           }
@@ -695,9 +703,12 @@ export default function DocumentStudio() {
                 : "Free plan"}{" "}
               · ask server for current usage when exporting.
             </p>
-            <Link className="text-sm text-primary underline" to="/pricing">
+            <UpgradeLink
+              className="text-sm text-primary underline"
+              to="/pricing"
+            >
               {t("View plans and billing")}
-            </Link>
+            </UpgradeLink>
           </aside>
           <section className="space-y-6">
             <div className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2">
@@ -1243,14 +1254,21 @@ export default function DocumentStudio() {
             {(problems.blocking.length > 0 || problems.warnings.length > 0) && (
               <div className="space-y-1 text-sm">
                 {problems.blocking.length > 0 && (
-                  <ul role="alert" aria-label={t("Fix before export")} className="list-disc pl-5 text-destructive">
+                  <ul
+                    role="alert"
+                    aria-label={t("Fix before export")}
+                    className="list-disc pl-5 text-destructive"
+                  >
                     {problems.blocking.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
                   </ul>
                 )}
                 {problems.warnings.length > 0 && (
-                  <ul role="status" className="list-disc pl-5 text-amber-700 dark:text-amber-400">
+                  <ul
+                    role="status"
+                    className="list-disc pl-5 text-amber-700 dark:text-amber-400"
+                  >
                     {problems.warnings.map((p) => (
                       <li key={p}>{p}</li>
                     ))}
@@ -1284,9 +1302,9 @@ export default function DocumentStudio() {
                 Saving templates is available on paid plans. Basic editing and
                 export usage are governed by your account's server-side
                 allowance.{" "}
-                <Link className="text-primary underline" to="/pricing">
+                <UpgradeLink className="text-primary underline" to="/pricing">
                   {t("Compare plans")}
-                </Link>
+                </UpgradeLink>
                 .
               </p>
             )}
@@ -1448,9 +1466,16 @@ export default function DocumentStudio() {
                   {t("Loading your projects...")}
                 </div>
               ) : projectsError ? (
-                <div role="alert" className="space-y-3 p-6 text-center text-sm text-destructive">
+                <div
+                  role="alert"
+                  className="space-y-3 p-6 text-center text-sm text-destructive"
+                >
                   <p>{t("Your saved projects could not be loaded.")}</p>
-                  <Button variant="outline" size="sm" onClick={handleOpenProjectModal}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleOpenProjectModal}
+                  >
                     {t("Try again")}
                   </Button>
                 </div>

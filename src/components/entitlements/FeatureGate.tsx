@@ -16,8 +16,9 @@
  * Purchases are read from the viewer's own record; an expired pass is not access.
  */
 
+import { UpgradeLink } from "@/components/app/UpgradeLink";
+import { IN_APP_UNAVAILABLE } from "@/components/app/upgrade-copy";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { Lock } from "lucide-react";
 
 import { readEntitlement, subscribeEntitlement } from "@/lib/entitlement-store";
@@ -176,12 +177,15 @@ export default function FeatureGate({
         Prices are shown in {market.currencyCode} for {market.countryName}.
         Checkout is not connected yet, so nothing is charged here.
       </p>
-      <Link
+      <UpgradeLink
+        inAppFallback={
+          <p className="text-sm text-muted-foreground">{IN_APP_UNAVAILABLE}</p>
+        }
         to="/pricing"
         className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
       >
         See plans
-      </Link>
+      </UpgradeLink>
     </section>
   );
 }

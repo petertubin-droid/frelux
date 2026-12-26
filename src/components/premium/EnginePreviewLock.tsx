@@ -7,7 +7,8 @@
  * an answer they can already judge.
  */
 
-import { Link } from "react-router-dom";
+import { UpgradeLink } from "@/components/app/UpgradeLink";
+import { IN_APP_UNAVAILABLE } from "@/components/app/upgrade-copy";
 import { Lock, ArrowRight } from "lucide-react";
 import { FREE_FEATURES, type PremiumEngine } from "@/config/premium-engines";
 
@@ -63,13 +64,18 @@ export function EnginePreviewLock({ engine, hiddenLines }: Props) {
               ))}
             </ul>
           </div>
-          <Link
+          <UpgradeLink
+            inAppFallback={
+              <p className="text-sm text-muted-foreground">
+                {IN_APP_UNAVAILABLE}
+              </p>
+            }
             to="/pricing"
             className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
           >
             See the plans
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          </UpgradeLink>
         </div>
       </div>
     </div>

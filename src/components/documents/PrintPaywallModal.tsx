@@ -1,5 +1,6 @@
+import { UpgradeLink } from "@/components/app/UpgradeLink";
+import { IN_APP_UNAVAILABLE } from "@/components/app/upgrade-copy";
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
 import {
   Printer,
   ShieldCheck,
@@ -292,7 +293,12 @@ export function PrintPaywallModal({
             </span>
           </div>
 
-          <Link
+          <UpgradeLink
+            inAppFallback={
+              <p className="text-sm text-muted-foreground">
+                {IN_APP_UNAVAILABLE}
+              </p>
+            }
             to="/pricing"
             onClick={handleClose}
             className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-brand-purple/40 bg-brand-purple/5 px-4 text-xs font-semibold text-brand-purple transition hover:bg-brand-purple/10"
@@ -300,7 +306,7 @@ export function PrintPaywallModal({
             <Crown className="h-3.5 w-3.5 fill-current" />
             <span>Subscribe for Unlimited Prints ($4.99/mo)</span>
             <ArrowRight className="h-3.5 w-3.5 ml-1" />
-          </Link>
+          </UpgradeLink>
         </div>
       </div>
     </div>

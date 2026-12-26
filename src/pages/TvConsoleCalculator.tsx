@@ -1,10 +1,10 @@
+import { UpgradeLink } from "@/components/app/UpgradeLink";
 import CalculatorGuideBlock from "@/components/calculators/CalculatorGuideBlock";
 import { tvConsoleCalculatorGuide } from "@/content/calculator-guides/tv-console-calculator";
 import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
 import { ShareEstimateButton } from "@/components/ShareEstimateButton";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   ArrowRight,
   BookOpen,
@@ -1147,12 +1147,12 @@ export default function TvConsoleCalculator() {
                       <ImagePlus className="mr-2 h-4 w-4" />
                       Choose image
                     </Button>
-                    <Link
-                      to="/pricing/"
+                    <UpgradeLink
+                      to="/pricing"
                       className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
                     >
                       Upgrade to Pro <ArrowRight className="ml-2 h-4 w-4" />
-                    </Link>
+                    </UpgradeLink>
                   </div>
                 }
               >
