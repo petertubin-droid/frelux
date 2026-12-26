@@ -27,9 +27,17 @@ export function DeleteAccountSection() {
     setBusy(true);
     setError(null);
     try {
+      // Account deletion shares the client-identity function's slot: the
+      // project is at the Free plan's 100-function ceiling, so there is no
+      // delete-my-account function of its own.
       const { data, error: fnError } = await supabase.functions.invoke(
-        "delete-my-account",
-        { body: { confirm: DELETE_CONFIRM_WORD } },
+        "client-identity",
+        {
+          body: {
+            action: "account_delete",
+            confirm: DELETE_CONFIRM_WORD,
+          },
+        },
       );
       if (fnError) throw new Error(await getFunctionErrorMessage(fnError));
       if (!data?.ok) throw new Error(t("Your account could not be deleted."));

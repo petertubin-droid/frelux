@@ -87,8 +87,12 @@ links to the deletion page.
 
 **Update (batch 5): deletion is now immediate.** My Profile → Delete your
 account → Delete my account → type DELETE → "Delete my account permanently".
-Edge Function `supabase/functions/delete-my-account` (JWT required) checks the
-caller, refuses administrator accounts, then:
+The handler lives in `supabase/functions/_shared/account-deletion.ts` and is
+served by the `client-identity` Edge Function (JWT required) as
+`{ action: "account_delete", confirm: "DELETE" }` — the project is at the Free
+plan's 100-function ceiling, so account deletion shares that slot instead of
+deploying a function of its own. It checks the caller, refuses administrator
+accounts, then:
 - no orders/contracts/verification history (`admin_account_has_history`):
   `admin_delete_account` deletes the auth user in one transaction (linked rows
   go with it) with an audit row in `admin_account_events`;
@@ -97,9 +101,9 @@ caller, refuses administrator accounts, then:
   metadata cleared), profile name/photo/phone blanked, sessions signed out.
 The person is signed out and sent to `/?account=deleted`. The deletion page
 lists the self-serve steps first; the 30-day emailed request remains only for
-people who can't sign in. **Deploy the new function** (`supabase functions
-deploy delete-my-account`) or the button reports an error. Uploaded files in
-storage (e.g. avatars) are not removed by this function yet.
+people who can't sign in. **Deploy `client-identity`** (`supabase functions
+deploy client-identity`) or the button reports an error. Uploaded files in
+storage (e.g. avatars) are not removed by this handler yet.
 
 Tests: `src/components/profile/DeleteAccountSection.test.tsx` (7),
 Tests: `src/pages/__behavior__/AccountDeletion.behavior.test.tsx` (5).

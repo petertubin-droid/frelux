@@ -27,6 +27,13 @@ const tableFixtures = new Map<string, any[]>();
 const authHooks = {
   /** auth.getUser(token) → { data: { user } } */
   getUser: null as null | ((token?: string) => { data: { user: any } }),
+  /** auth.admin.deleteUser(id) → { error } (default: succeeds) */
+  deleteUser: null as null | ((id: string) => { data?: any; error: any }),
+  /** auth.admin.updateUserById(id, attrs) → { data, error } (default: succeeds) */
+  updateUserById:
+    null as null | ((id: string, attrs: any) => { data?: any; error: any }),
+  /** auth.admin.signOut(token) → { error } (default: succeeds) */
+  signOut: null as null | ((token: string) => { error: any }),
 };
 
 /** rpc(name, args) stubs, per function name. */
@@ -72,6 +79,9 @@ export function resetCapture() {
   state.handler = null;
   tableFixtures.clear();
   authHooks.getUser = null;
+  authHooks.deleteUser = null;
+  authHooks.updateUserById = null;
+  authHooks.signOut = null;
   rpcStubs.clear();
 }
 
@@ -319,6 +329,16 @@ export function makeMockClient() {
       admin: {
         getUserById: async () => ({ data: { user: null } }),
         listUsers: async () => ({ data: { users: [] } }),
+        deleteUser: async (id: string) =>
+          authHooks.deleteUser
+            ? authHooks.deleteUser(id)
+            : { data: { user: { id } }, error: null },
+        updateUserById: async (id: string, attrs: any) =>
+          authHooks.updateUserById
+            ? authHooks.updateUserById(id, attrs)
+            : { data: { user: { id } }, error: null },
+        signOut: async (token: string) =>
+          authHooks.signOut ? authHooks.signOut(token) : { error: null },
       },
     },
     rpc: async (name: string, args?: any) => {

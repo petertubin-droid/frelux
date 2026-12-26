@@ -74,7 +74,9 @@ verify_jwt = false
 [functions.admin-user-management]
 verify_jwt = true
 
-[functions.delete-my-account]
+# Also serves self-service account deletion (action: "account_delete") so the
+# project stays inside the Free plan's 100-function ceiling.
+[functions.client-identity]
 verify_jwt = true
 
 [functions.product-updates-digest]

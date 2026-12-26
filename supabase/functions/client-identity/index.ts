@@ -5,9 +5,16 @@
 // This was hosted inside paystack-verify for a while because the project was
 // at its function limit and a deploy returned 402. Eighteen retired ARCHIE
 // functions freed the slot, so it stands on its own again.
+//
+// It now carries a second, unrelated job for the same reason: the project is
+// back at the Free plan's 100-function ceiling, so self-service account
+// deletion (action: "account_delete") shares this slot instead of deploying
+// its own function. Both are rare, sensitive, signed-in account operations,
+// which is why they share the auth rate-limit budget below.
 // =========================================================
 import { serveWithCors } from "../_shared/serve.ts";
 import { handleClientIdentity } from "../_shared/client-identity.ts";
+import { handleAccountDeletion } from "../_shared/account-deletion.ts";
 import {
   checkRateLimit,
   getRateLimitKey,
@@ -29,8 +36,8 @@ function json(body: unknown, status = 200) {
 }
 
 serveWithCors(async (req: Request) => {
-  // Identity submissions are rare and sensitive, so they get the auth budget
-  // rather than the general one.
+  // Identity submissions and account deletion are rare and sensitive, so they
+  // get the auth budget rather than the general one.
   const rl = checkRateLimit(await getRateLimitKey(req), RATE_LIMITS.AUTH);
   if (!rl.allowed) return rateLimitedResponse(rl.resetAt);
 
@@ -42,6 +49,11 @@ serveWithCors(async (req: Request) => {
     body = await req.json();
   } catch {
     return json({ error: "Invalid JSON body" }, 400);
+  }
+
+  if (body.action === "account_delete") {
+    const deletion = await handleAccountDeletion(req, body);
+    return json(deletion.body, deletion.status);
   }
 
   const result = await handleClientIdentity(req, body);

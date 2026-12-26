@@ -1,43 +1,56 @@
-/**
- * Self-service account deletion, effective immediately.
- *
- * The signed-in person confirms in My Profile (typing DELETE); this function
- * then deletes the account at once. There is no email round trip and no
- * waiting period.
- *
- * - No orders, contracts or verification history: the auth user is deleted,
- *   and everything linked to it goes with it (admin_delete_account, one
- *   transaction, one audit row).
- * - With that history (records the law requires us to keep): sign-in is
- *   closed for good straight away, the email and profile details are erased,
- *   and the kept records stay with an anonymous account.
- * - Administrator accounts are refused; another administrator must remove them.
- */
+// =========================================================
+// Self-service account deletion, effective immediately.
+//
+// The project sits at the Free plan's ceiling of 100 edge functions, so this
+// handler has no function of its own: the client-identity function (JWT
+// required, POST only) routes `action: "account_delete"` here. That is the
+// same slot-sharing this project used when client-identity itself lived
+// inside paystack-verify.
+//
+// The signed-in person confirms in My Profile (typing DELETE); deletion then
+// happens at once. There is no email round trip and no waiting period.
+//
+// - No orders, contracts or verification history: the auth user is deleted,
+//   and everything linked to it goes with it (admin_delete_account, one
+//   transaction, one audit row).
+// - With that history (records the law requires us to keep): sign-in is
+//   closed for good straight away, the email and profile details are erased,
+//   and the kept records stay with an anonymous account.
+// - Administrator accounts are refused; another administrator must remove them.
+// =========================================================
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { errorResponse, handleCors, jsonResponse } from "../_shared/cors.ts";
-import { serveWithCors } from "../_shared/serve.ts";
 
 const CONFIRM_WORD = "DELETE";
 
-serveWithCors(async (req: Request) => {
-  const cors = handleCors(req);
-  if (cors) return cors;
-  if (req.method !== "POST") return errorResponse("Method not allowed", 405);
+/** Same shape the client-identity router answers with. */
+export interface DeletionResult {
+  status: number;
+  body: Record<string, unknown>;
+}
+
+const fail = (message: string, status: number): DeletionResult => ({
+  status,
+  body: { error: message },
+});
+
+export async function handleAccountDeletion(
+  req: Request,
+  body: Record<string, unknown>,
+): Promise<DeletionResult> {
   try {
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !serviceKey)
-      return errorResponse("Account deletion is not configured.", 500);
+      return fail("Account deletion is not configured.", 500);
 
     const token = (req.headers.get("Authorization") ?? "").replace(
       /^Bearer\s+/i,
       "",
     );
-    if (!token) return errorResponse("Sign in to delete your account.", 401);
+    if (!token) return fail("Sign in to delete your account.", 401);
 
-    const body = await req.json().catch(() => ({}));
     if (String(body?.confirm ?? "").trim() !== CONFIRM_WORD)
-      return errorResponse(`Type ${CONFIRM_WORD} to confirm.`, 400);
+      return fail(`Type ${CONFIRM_WORD} to confirm.`, 400);
 
     const admin = createClient(url, serviceKey, {
       auth: { autoRefreshToken: false, persistSession: false },
@@ -45,7 +58,7 @@ serveWithCors(async (req: Request) => {
     const { data: authData, error: authError } =
       await admin.auth.getUser(token);
     if (authError || !authData.user)
-      return errorResponse("Your session has expired. Sign in again.", 401);
+      return fail("Your session has expired. Sign in again.", 401);
     const userId = authData.user.id;
 
     const { data: profile } = await admin
@@ -54,7 +67,7 @@ serveWithCors(async (req: Request) => {
       .eq("id", userId)
       .maybeSingle();
     if (profile?.role === "admin" || profile?.role === "super_admin")
-      return errorResponse(
+      return fail(
         "Administrator accounts can't be deleted here. Ask another administrator to remove it.",
         403,
       );
@@ -70,11 +83,12 @@ serveWithCors(async (req: Request) => {
         p_actor: userId,
         p_reason: "Deleted by the account holder",
       });
-      if (!rpcError) return jsonResponse({ ok: true, mode: "deleted" });
+      if (!rpcError) return { status: 200, body: { ok: true, mode: "deleted" } };
       const { error } = await admin.auth.admin.deleteUser(userId);
-      if (!error) return jsonResponse({ ok: true, mode: "deleted" });
+      if (!error)
+        return { status: 200, body: { ok: true, mode: "deleted" } };
       // Something still references the account: fall through and close it.
-      console.error("[delete-my-account] delete failed", rpcError, error);
+      console.error("[account-deletion] delete failed", rpcError, error);
     }
 
     // Records we must keep: close the account now and strip what identifies it.
@@ -88,7 +102,7 @@ serveWithCors(async (req: Request) => {
       },
     );
     if (closeError)
-      return errorResponse(
+      return fail(
         "Your account could not be deleted. Nothing was changed; please try again.",
         500,
       );
@@ -103,9 +117,9 @@ serveWithCors(async (req: Request) => {
       action: "delete",
       reason: "Deleted by the account holder; legal records kept",
     });
-    return jsonResponse({ ok: true, mode: "closed" });
+    return { status: 200, body: { ok: true, mode: "closed" } };
   } catch (error) {
-    console.error("[delete-my-account] request failed", error);
-    return errorResponse("Account deletion failed. Please try again.", 500);
+    console.error("[account-deletion] request failed", error);
+    return fail("Account deletion failed. Please try again.", 500);
   }
-});
+}

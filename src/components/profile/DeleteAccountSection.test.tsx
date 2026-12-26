@@ -81,8 +81,8 @@ describe("Delete your account (My Profile)", () => {
     await user.click(
       screen.getByRole("button", { name: "Delete my account permanently" }),
     );
-    expect(h.invoke).toHaveBeenCalledWith("delete-my-account", {
-      body: { confirm: "DELETE" },
+    expect(h.invoke).toHaveBeenCalledWith("client-identity", {
+      body: { action: "account_delete", confirm: "DELETE" },
     });
     await waitFor(() => expect(h.signOut).toHaveBeenCalled());
     expect(await screen.findByTestId("where")).toHaveTextContent(
