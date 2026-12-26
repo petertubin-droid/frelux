@@ -1275,7 +1275,12 @@ export function buildingTypeProgrammeSummary(
     key: programme.key,
     path: `/building-types/${programme.key}`,
     label: programme.label,
-    title: `${programme.label} Room Sizes, Floor Area and Wall Area | FRELUX`,
+    // Houses and flats are searched by what they cost to build; the page
+    // prices each plan stage by stage from the market price book, so the
+    // title states that intent. Other types keep the room-schedule title.
+    title: programme.residential
+      ? `Cost of Building a ${programme.label}: Plans & Stage Costs`
+      : `${programme.label} Room Sizes, Floor Area and Wall Area | FRELUX`,
     description: fitMetaDescription([
       `${programme.label}: ${programme.description.toLowerCase()}`,
       `About ${Math.round(floorAreaM2)} m² of floor and ${Math.round(
