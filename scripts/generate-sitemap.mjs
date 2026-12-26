@@ -190,7 +190,12 @@ const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
  * INDEXABLE_LOCALES in src/lib/translation-index.ts and prerender.mjs: a locale
  * is listed here only once its content is genuinely translated.
  */
-const INDEXABLE_LOCALE_CODES = ["es"];
+// Empty since 2026-12-26: netlify.toml force-serves every /es/* URL as the
+// English page (noindex, English canonical), so listing Spanish pages or
+// hreflang alternates advertised URLs Google is told to drop. Restore "es"
+// in all three lists (see src/lib/translation-index.ts) only once the edge
+// serves the translated pages.
+const INDEXABLE_LOCALE_CODES = [];
 const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || "";
 /**
  * Whether this build can read the live catalogue. Without it the market pages

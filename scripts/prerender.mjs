@@ -4472,7 +4472,12 @@ for (const hub of publicHubRoutes) {
 // Mirrors INDEXABLE_LOCALES in src/lib/translation-index.ts. Raising this list
 // alone does nothing yet: the loop below only emits locale pages for translated
 // learn articles. Locale route emission has to exist before a locale goes live.
-const INDEXABLE_LOCALES = ["es"];
+// Empty since 2026-12-26: netlify.toml force-serves every /es/* URL as the
+// English page (noindex, English canonical), so listing Spanish pages or
+// hreflang alternates advertised URLs Google is told to drop. Restore "es"
+// in all three lists (see src/lib/translation-index.ts) only once the edge
+// serves the translated pages.
+const INDEXABLE_LOCALES = [];
 
 // ── Learn section: dynamic article + category pages from Supabase ───
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";

@@ -1,3 +1,4 @@
+import type { Language } from "@/lib/i18n";
 /**
  * Which locale URLs are currently indexable.
  *
@@ -23,6 +24,9 @@ function normalisePath(path: string): string {
 
 export function registerIndexableLocalePath(locale: string, path: string) {
   if (!locale || locale === "en") return;
+  // A locale that is not launched never marks its pages indexable, even when a
+  // translation row loads: the edge serves those URLs as English copies.
+  if (!isLocaleLaunched(locale)) return;
   const clean = normalisePath(path);
   if (clean.startsWith(`/${locale}/`) || clean === `/${locale}`) {
     indexable.add(clean);
@@ -34,7 +38,11 @@ export function isLocalePathIndexable(locale: string, path: string): boolean {
   const clean = normalisePath(path);
   if (indexable.has(clean)) return true;
   // Spanish learn articles are reviewed, published translations with dedicated index, follow headers
-  if (locale === "es" && clean.startsWith("/es/learn/")) {
+  if (
+    locale === "es" &&
+    clean.startsWith("/es/learn/") &&
+    isLocaleLaunched(locale)
+  ) {
     return true;
   }
   // If the prerendered HTML was already stamped as indexable by prerender.mjs
@@ -71,8 +79,15 @@ export function __clearIndexableLocalePaths() {
  * articles, so an unlaunched locale would be an English shell behind an
  * indexable URL. A locale joins this list when prerender can emit its routes
  * with hreflang and a self-referencing canonical.
+ *
+ * Spanish was withdrawn on 2026-12-26: the edge (netlify.toml) force-serves
+ * every /es/* URL as the English page with noindex and an English canonical,
+ * so the 150 /es/learn/ entries in the sitemap and their hreflang links were
+ * advertising pages Google is told to drop. Put "es" back here, in
+ * scripts/prerender.mjs and in scripts/generate-sitemap.mjs only once the edge
+ * actually serves the translated Spanish pages.
  */
-export const INDEXABLE_LOCALES = ["es"] as const;
+export const INDEXABLE_LOCALES: readonly Language[] = [];
 
 export function isLocaleLaunched(locale: string): boolean {
   return (INDEXABLE_LOCALES as readonly string[]).includes(locale);

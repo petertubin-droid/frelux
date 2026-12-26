@@ -335,3 +335,26 @@ StructuralCalculator (Column batch 53, Beam and Slab batch 55, Wind batch 57; Co
   `src/components/plans/PresetCanvas.opening-pad-turned-partition.behavior.test.tsx`,
   `src/pages/PlanStudio.walls.test.tsx` (pad + undo, pad put away).
 - Not done: browser E2E (Chromium not available in the sandbox); no site build run (credit constraint).
+
+## SEO-ES1 — Spanish pages withdrawn from sitemap and hreflang (2026-12-26)
+
+Live check found every `/es/learn/...` URL served as the English page with
+`noindex` and an English canonical, because the forced `/es/*` rule in
+`netlify.toml` overrides the prerendered Spanish pages (and the
+`/es/learn/*  ! X-Robots-Tag` rule in `public/_headers` was not taking effect).
+The sitemap still listed 150 `/es/` URLs and 150 English pages pointed at them
+with `hreflang="es"`.
+
+Owner chose option 1 (withdraw now, re-launch later):
+- `INDEXABLE_LOCALES` is now empty in `scripts/prerender.mjs`,
+  `scripts/generate-sitemap.mjs` and `src/lib/translation-index.ts`, so the
+  build emits no Spanish pages, no Spanish sitemap entries and no Spanish
+  alternates, and the browser no longer marks `/es/learn/` pages indexable.
+- Committed `public/sitemap.xml` stripped of the 150 `/es/` entries and all
+  300 alternate links (Spain market pages under `/market/es/` are untouched).
+- `src/lib/sitemap-hreflang.test.ts` now guards the withdrawal.
+
+Open (option 2): add a non-forced rule ahead of the forced `/es/*` rule in
+`netlify.toml` so prerendered Spanish articles are served, fix the header rule,
+verify on a deploy preview, then put `"es"` back in all three lists and revert
+the test.
