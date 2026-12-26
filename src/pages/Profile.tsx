@@ -1,4 +1,5 @@
 import { ProfileCreditsWallet } from "@/components/profile/ProfileCreditsWallet";
+import { DeleteAccountSection } from "@/components/profile/DeleteAccountSection";
 import { useState, useRef, useEffect } from "react";
 import {
   User,
@@ -752,29 +753,7 @@ export default function Profile() {
             </div>
           </div>
         </div>
-        {/* Google Play requires an in-app way to start account deletion. */}
-        <section
-          aria-labelledby="delete-account-title"
-          className="mt-8 rounded-2xl border border-border bg-card p-5 dark:border-white/10"
-        >
-          <h2
-            id="delete-account-title"
-            className="text-base font-semibold text-foreground"
-          >
-            {t("Delete your account")}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t(
-              "Ask us to delete your FRELUX account and the data linked to it. We confirm by email before anything is deleted.",
-            )}
-          </p>
-          <Link
-            to="/data-request?type=deletion#delete-account"
-            className="mt-3 inline-flex min-h-11 items-center rounded-md border border-destructive/40 px-4 text-sm font-semibold text-destructive hover:bg-destructive/10"
-          >
-            {t("Request account deletion")}
-          </Link>
-        </section>
+        <DeleteAccountSection />
       </div>
     </>
   );

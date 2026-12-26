@@ -83,12 +83,23 @@ requires an in-app way to *start* deletion). The privacy policy no longer
 claims a self-serve delete button in account settings, which did not exist; it
 links to the deletion page.
 
-**Owner to confirm:** the page promises deletion within 30 days and keeps only
-legally required payment records and anonymous stats. Make sure that matches
-how requests are actually handled. A real self-serve "delete now" (Edge
-Function with the service role deleting the auth user and their rows) is a
-possible later upgrade; not needed for Play.
+**Update (batch 5): deletion is now immediate.** My Profile → Delete your
+account → Delete my account → type DELETE → "Delete my account permanently".
+Edge Function `supabase/functions/delete-my-account` (JWT required) checks the
+caller, refuses administrator accounts, then:
+- no orders/contracts/verification history (`admin_account_has_history`):
+  `admin_delete_account` deletes the auth user in one transaction (linked rows
+  go with it) with an audit row in `admin_account_events`;
+- with history the law requires keeping: sign-in is closed for good at once
+  (banned, email replaced by `deleted-<id>@deleted.invalid`, phone and
+  metadata cleared), profile name/photo/phone blanked, sessions signed out.
+The person is signed out and sent to `/?account=deleted`. The deletion page
+lists the self-serve steps first; the 30-day emailed request remains only for
+people who can't sign in. **Deploy the new function** (`supabase functions
+deploy delete-my-account`) or the button reports an error. Uploaded files in
+storage (e.g. avatars) are not removed by this function yet.
 
+Tests: `src/components/profile/DeleteAccountSection.test.tsx` (7),
 Tests: `src/pages/__behavior__/AccountDeletion.behavior.test.tsx` (5).
 
 ## Digital purchases in the app (batch 4)
@@ -131,4 +142,5 @@ Pricing, which then explains). Hiding them in app mode is a polish item.
 | 1 | `3eafcd5c` | App mode + ads off in the app |
 | 3 | `c2ba3de0` | Account deletion page + in-app entry |
 | 2 | `6937899a` | Offline worker, offline page, browser tests |
-| 4 | (this) | No outside checkout for digital goods in the app |
+| 4 | `4b7991f9` | No outside checkout for digital goods in the app |
+| 5 | (this) | Immediate self-serve account deletion |

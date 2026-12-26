@@ -77,9 +77,9 @@ export default function PrivacyPolicy() {
               </p>
               <p>
                 <strong>How long we keep it.</strong> Your name, email and photo
-                are kept for as long as your account exists. You can ask us to
-                delete your account from My Profile, or without signing in on
-                the{" "}
+                are kept for as long as your account exists. You can delete your
+                account yourself, immediately, from My Profile, or ask us to
+                without signing in on the{" "}
                 <Link
                   to="/data-request?type=deletion#delete-account"
                   className="text-primary underline"

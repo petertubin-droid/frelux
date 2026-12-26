@@ -41,7 +41,8 @@ describe("account deletion page", () => {
     const section = screen.getByRole("region", { name: "Delete your FRELUX account" });
     expect(section).toHaveAttribute("id", "delete-account");
     expect(section).toHaveTextContent(/FRELUX Android app/);
-    expect(section).toHaveTextContent(/don't need to be signed in/);
+    expect(section).toHaveTextContent(/Delete it yourself, immediately/);
+    expect(section).toHaveTextContent(/Can't sign in\?/);
     expect(within(section).getAllByRole("listitem")).toHaveLength(3);
     expect(section).toHaveTextContent(/What we delete:.*saved projects/);
     expect(section).toHaveTextContent(/What we keep:.*required by law/);

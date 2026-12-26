@@ -74,6 +74,9 @@ verify_jwt = false
 [functions.admin-user-management]
 verify_jwt = true
 
+[functions.delete-my-account]
+verify_jwt = true
+
 [functions.product-updates-digest]
 verify_jwt = false
 

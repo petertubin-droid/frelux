@@ -101,22 +101,28 @@ export default function DataRequest() {
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
             {tr(
-              "This applies to FRELUX SMART CALC on the web and the FRELUX Android app. You don't need to be signed in.",
+              "This applies to FRELUX SMART CALC on the web and the FRELUX Android app.",
             )}
           </p>
-          <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm">
+          <p className="mt-4 text-sm font-medium">
+            {tr("Delete it yourself, immediately:")}
+          </p>
+          <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">
+            <li>{tr("Sign in and open My Profile.")}</li>
             <li>
-              {tr(
-                "Enter the email address of your FRELUX account below and choose “Deletion: delete my personal data”.",
-              )}
+              {tr("Under “Delete your account”, choose Delete my account.")}
             </li>
-            <li>{tr("Submit the request.")}</li>
             <li>
               {tr(
-                "We email you to confirm it's your account, then delete it within 30 days.",
+                "Type DELETE and confirm. Your account is deleted straight away and you're signed out.",
               )}
             </li>
           </ol>
+          <p className="mt-3 text-sm">
+            {tr(
+              "Can't sign in? Enter your account's email below, choose “Deletion: delete my personal data” and submit. We confirm it's your account by email, then delete it within 30 days.",
+            )}
+          </p>
           <p className="mt-4 text-sm">
             <strong>{tr("What we delete:")}</strong>{" "}
             {tr(
@@ -127,11 +133,6 @@ export default function DataRequest() {
             <strong>{tr("What we keep:")}</strong>{" "}
             {tr(
               "payment and invoice records we're required by law to keep, for as long as the law requires, and anonymous usage statistics that can't identify you.",
-            )}
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {tr(
-              "Signed in on your phone? You can also start this from My Profile → Delete your account.",
             )}
           </p>
         </section>
