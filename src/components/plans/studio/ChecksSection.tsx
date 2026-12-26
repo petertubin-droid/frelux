@@ -4,11 +4,11 @@
  */
 import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
 import { drawerSectionClass } from "@/lib/plans/board-view";
-import { type BoardViewState } from "@/lib/plans/use-board-view";
+import { type BoardView } from "@/lib/plans/use-board-view";
 import { type PresetIssue } from "@/lib/plans/preset-document";
 
 export interface ChecksSectionProps {
-  boardView: BoardViewState;
+  boardView: BoardView;
   errors: PresetIssue[];
   issues: PresetIssue[];
 }

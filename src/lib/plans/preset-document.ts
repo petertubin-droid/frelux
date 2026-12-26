@@ -3143,6 +3143,60 @@ export function drawnOpenings(
   return placed.length > 0 ? placed : countedOpenings(room, marketCode);
 }
 
+/**
+ * Promote a room's counted (not yet placed) openings onto its walls so they can
+ * be clicked, dragged, resized, restyled or deleted like any placed opening.
+ * Preserves the exact positions drawn by `countedOpenings`, and returns the
+ * promoted opening that matches `countedOpeningId` (or the first opening when
+ * no id is specified). Idempotent once openings are already placed.
+ */
+export function promoteCountedOpening(
+  document: PresetDocument,
+  roomId: string,
+  countedOpeningId?: string | null,
+  marketCode?: string | null,
+): { document: PresetDocument; opening: PresetOpening | null; promoted: boolean } {
+  const room = document.rooms.find((entry) => entry.id === roomId);
+  if (!room) return { document, opening: null, promoted: false };
+  const existing = roomOpenings(room);
+  if (existing.length > 0) {
+    const match = countedOpeningId
+      ? existing.find((entry) => entry.id === countedOpeningId) ?? null
+      : existing[0] ?? null;
+    return { document, opening: match, promoted: false };
+  }
+  const counted =
+    Math.max(0, Math.round(room.doors ?? 0)) +
+    Math.max(0, Math.round(room.windows ?? 0));
+  if (counted === 0) return { document, opening: null, promoted: false };
+  const defaults = openingDefaultsForMarket(
+    marketCode ?? document.marketCode ?? null,
+  );
+  const seeded = seedFromCounts(room, defaults);
+  if (seeded.length === 0) return { document, opening: null, promoted: false };
+  const prefix = `counted-${room.id}-`;
+  let targetIndex = 0;
+  if (countedOpeningId && countedOpeningId.startsWith(prefix)) {
+    const parsed = Number.parseInt(countedOpeningId.slice(prefix.length), 10);
+    if (Number.isInteger(parsed) && parsed >= 0 && parsed < seeded.length) {
+      targetIndex = parsed;
+    }
+  }
+  const nextDoc: PresetDocument = {
+    ...document,
+    rooms: document.rooms.map((entry) =>
+      entry.id === roomId
+        ? withDerivedCounts({ ...entry, openings: seeded })
+        : entry,
+    ),
+  };
+  return {
+    document: nextDoc,
+    opening: seeded[targetIndex] ?? seeded[0] ?? null,
+    promoted: true,
+  };
+}
+
 /** Move, resize or retype a placed opening. */
 export function updateOpening(
   document: PresetDocument,

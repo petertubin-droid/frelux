@@ -202,6 +202,7 @@ import {
   removeRoom,
   OUTDOOR_SPACE_SIZE_M,
   OUTDOOR_SPACE_TYPES,
+  promoteCountedOpening,
   removeOpening,
   roomOpenings,
   scaleFloorPlan,
@@ -3026,6 +3027,44 @@ export default function PlanStudio() {
                           setSelectedSegmentIndex(null);
                           setSelectedId(roomId);
                           setSelectedOpeningId(openingId);
+                        }}
+                        onEditCountedOpening={(
+                          roomId,
+                          countedOpening,
+                          mode,
+                          place,
+                        ) => {
+                          const result = promoteCountedOpening(
+                            document,
+                            roomId,
+                            countedOpening.id,
+                            marketCode,
+                          );
+                          if (!result.opening) return;
+                          const realId = result.opening.id;
+                          const nextDoc =
+                            mode === "place" && place
+                              ? updateOpening(
+                                  result.document,
+                                  roomId,
+                                  realId,
+                                  place,
+                                )
+                              : result.document;
+                          const label =
+                            countedOpening.category === "window"
+                              ? "edit window"
+                              : "edit door";
+                          if (mode === "drag") {
+                            liveEdit(() => nextDoc, label);
+                          } else if (result.promoted || mode === "place") {
+                            commit(nextDoc, undefined, label);
+                          }
+                          setSelectedWallOpeningId(null);
+                          setSelectedSegmentIndex(null);
+                          setSelectedId(roomId);
+                          setSelectedOpeningId(realId);
+                          return realId;
                         }}
                         onMoveOpening={(roomId, openingId, offsetMm) =>
                           liveEdit(

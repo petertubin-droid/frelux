@@ -35,6 +35,7 @@ import {
   isStair,
   stairFlightFrom,
   alignStairAbove,
+  promoteCountedOpening,
   removeOpening,
   updateOpening,
   type PresetOpening,
@@ -582,14 +583,42 @@ export function SelectedRoomSection({
               {t("Doors and windows")}
             </p>
             {selectedOpenings.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                {fill(
-                  t(
-                    "None placed yet. The room is priced on its {doors} doors and {windows} windows; place one below to choose the wall.",
-                  ),
-                  { doors: selected.doors, windows: selected.windows },
-                )}
-              </p>
+              <div className="space-y-1.5">
+                <p className="text-xs text-muted-foreground">
+                  {fill(
+                    t(
+                      "None placed yet. The room is priced on its {doors} doors and {windows} windows; place one below to choose the wall.",
+                    ),
+                    { doors: selected.doors, windows: selected.windows },
+                  )}
+                </p>
+                {selected.doors > 0 || selected.windows > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const result = promoteCountedOpening(
+                        document,
+                        selected.id,
+                        null,
+                        marketCode,
+                      );
+                      if (!result.opening) return;
+                      commit(
+                        result.document,
+                        undefined,
+                        "edit counted openings",
+                      );
+                      setSelectedOpeningId(result.opening.id);
+                      setStatus(
+                        `Placed ${selected.name}'s doors and windows on its walls so you can edit them.`,
+                      );
+                    }}
+                    className="w-full rounded border border-border px-2 py-1 text-xs font-medium hover:bg-accent"
+                  >
+                    {t("Edit these on walls")}
+                  </button>
+                ) : null}
+              </div>
             ) : (
               <ul className="space-y-2">
                 {selectedOpenings.map((opening) => (

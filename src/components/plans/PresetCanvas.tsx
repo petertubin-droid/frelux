@@ -272,6 +272,17 @@ export interface PresetCanvasProps {
     openingId: string,
     place: OpeningPlace,
   ) => void;
+  /**
+   * Called when a counted (not yet placed) opening is selected, dragged, or
+   * nudged from the board. Returning the promoted opening's real id lets a
+   * drag carry on seamlessly on that same opening.
+   */
+  onEditCountedOpening?: (
+    roomId: string,
+    opening: PresetOpening,
+    mode: "select" | "drag" | "place",
+    place?: OpeningPlace,
+  ) => string | void;
   selectedOpeningId?: string | null;
   /**
    * A door, window or opening in a freestanding partition, tapped on the
@@ -456,6 +467,7 @@ export function PresetCanvas({
   onMoveOpening,
   onMoveOpeningToWall,
   onPlaceOpening,
+  onEditCountedOpening,
   selectedOpeningId = null,
   selectedWallOpeningId = null,
   onSelectWallOpening,
@@ -1109,6 +1121,40 @@ export function PresetCanvas({
       kind: "opening",
       roomId: room.id,
       openingId: opening.id,
+      startOffsetMm: opening.offsetMm,
+      originX: point.x,
+      originY: point.y,
+      start: { x: room.x, y: room.y, w: room.w, h: room.h },
+      frame,
+    });
+  };
+
+  const beginCountedOpeningDrag = (
+    event: React.PointerEvent,
+    room: PresetRoom,
+    opening: PresetOpening,
+  ) => {
+    if (!onEditCountedOpening) return;
+    event.stopPropagation();
+    const frame = captureFrame();
+    const point = toPlan(event.clientX, event.clientY, frame);
+    if (!onMoveOpening) {
+      onEditCountedOpening(room.id, opening, "select");
+      return;
+    }
+    onDragStart?.();
+    const realId = onEditCountedOpening(room.id, opening, "drag");
+    if (!realId) {
+      onDragCancel?.();
+      return;
+    }
+    // Capture on the svg (which stays mounted) because promoting the counted
+    // opening swaps this <g> for a placed opening node before pointermove.
+    svgRef.current?.setPointerCapture?.(event.pointerId);
+    setDrag({
+      kind: "opening",
+      roomId: room.id,
+      openingId: realId,
       startOffsetMm: opening.offsetMm,
       originX: point.x,
       originY: point.y,
@@ -2344,14 +2390,88 @@ export function PresetCanvas({
             (opening) => {
               const line = openingLine(room, opening);
               const isWindow = opening.category === "window";
+              const editable = Boolean(onEditCountedOpening);
               return (
                 <g
                   key={opening.id}
                   data-counted-opening={opening.id}
                   data-category={opening.category}
-                  pointerEvents="none"
+                  pointerEvents={editable ? undefined : "none"}
+                  role={editable ? "button" : undefined}
+                  tabIndex={editable ? 0 : undefined}
+                  aria-label={
+                    editable
+                      ? `Edit counted ${isWindow ? "window" : "door"} on the ${opening.wall} wall of ${room.name}`
+                      : undefined
+                  }
+                  className={editable ? "cursor-pointer" : undefined}
+                  style={
+                    editable
+                      ? {
+                          outline: "none",
+                          ...(onMoveOpening
+                            ? {
+                                cursor:
+                                  opening.wall === "north" ||
+                                  opening.wall === "south"
+                                    ? "ew-resize"
+                                    : "ns-resize",
+                              }
+                            : {}),
+                        }
+                      : undefined
+                  }
+                  onFocus={
+                    editable
+                      ? (event) => showFocus(event, room.id, opening.id)
+                      : undefined
+                  }
+                  onBlur={editable ? hideFocus : undefined}
+                  onPointerDown={
+                    editable
+                      ? (event) => beginCountedOpeningDrag(event, room, opening)
+                      : undefined
+                  }
+                  onClick={
+                    editable
+                      ? (event) => {
+                          event.stopPropagation();
+                          onEditCountedOpening?.(room.id, opening, "select");
+                        }
+                      : undefined
+                  }
+                  onKeyDown={
+                    editable
+                      ? (event) => {
+                          const arrow = ARROW_DIRECTION[event.key];
+                          if (arrow && onPlaceOpening) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            const place = nudgeOpening(
+                              room,
+                              opening,
+                              boardDirectionInRoom(room, arrow),
+                              event.shiftKey ? NUDGE_STEP_MM * 10 : NUDGE_STEP_MM,
+                            );
+                            if (place) {
+                              onEditCountedOpening?.(
+                                room.id,
+                                opening,
+                                "place",
+                                place,
+                              );
+                            }
+                            return;
+                          }
+                          if (event.key !== "Enter" && event.key !== " ") return;
+                          event.preventDefault();
+                          event.stopPropagation();
+                          onEditCountedOpening?.(room.id, opening, "select");
+                        }
+                      : undefined
+                  }
                 >
-                  <title>{`Counted ${isWindow ? "window" : "door"} on the ${opening.wall} wall of ${room.name}, not placed yet`}</title>
+                  <title>{`Counted ${isWindow ? "window" : "door"} on the ${opening.wall} wall of ${room.name}${editable ? " — click or drag to edit" : ", not placed yet"}`}</title>
                   <line
                     {...line}
                     stroke="white"
@@ -2382,6 +2502,16 @@ export function PresetCanvas({
                         strokeDasharray="0.12 0.08"
                       />
                     ),
+                  )}
+                  {editable && (
+                    <line
+                      {...line}
+                      data-opening-grip
+                      stroke="transparent"
+                      strokeWidth={openingGrip}
+                      strokeLinecap="butt"
+                      pointerEvents="stroke"
+                    />
                   )}
                 </g>
               );
