@@ -35,12 +35,17 @@ export default function SectionJumpNav({
 }: SectionJumpNavProps) {
   const [active, setActive] = useState<string>(sections[0]?.id ?? "");
   const clickedRef = useRef<string | null>(null);
+  const sectionKey = sections.map((section) => section.id).join("\n");
+  // A section not on the page yet (rendered later, behind a tab) is looked
+  // for again on the next redraw, as before.
+  const incomplete = useRef(false);
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
     const targets = sections
       .map((section) => document.getElementById(section.id))
       .filter((element): element is HTMLElement => Boolean(element));
+    incomplete.current = targets.length < sections.length;
     if (targets.length === 0) return;
 
     const visible = new Map<string, number>();
@@ -74,7 +79,10 @@ export default function SectionJumpNav({
 
     targets.forEach((target) => observer.observe(target));
     return () => observer.disconnect();
-  }, [sections]);
+    // Pages pass the list inline, a new array each render: watching the ids,
+    // not the array, keeps one observer instead of a new one per redraw.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sectionKey, incomplete.current ? {} : null]);
 
   const jump = (id: string) => {
     const target = document.getElementById(id);

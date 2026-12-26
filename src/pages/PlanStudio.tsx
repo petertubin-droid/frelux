@@ -15,6 +15,7 @@
  */
 
 import {
+  startTransition,
   useCallback,
   useEffect,
   useMemo,
@@ -169,6 +170,7 @@ import {
   presetGridFor,
   addFloor,
   addRoom,
+  nextRoomId,
   placeOpening,
   addStaircase,
   stairFlightFrom,
@@ -702,8 +704,23 @@ export default function PlanStudio() {
     if (selectedId && wallHeld.current !== null) setSelectedWallId(null);
   }, [selectedId]);
 
-  const undo = useCallback(() => dispatchHistory({ type: "undo" }), []);
-  const redo = useCallback(() => dispatchHistory({ type: "redo" }), []);
+  /**
+   * Undo and redo swap the whole plan, and the whole studio draws it again.
+   * They go as a transition (2026-12-25): the press shows at once, the studio
+   * draws the plan in one pass that yields to the next tap or key, and the
+   * board and the slower costing and checks get there together instead of the
+   * board first and the rest a second pass behind. Undo and redo carry no
+   * copy of the plan, so a second press before the first is drawn still steps
+   * back from where the first left it.
+   */
+  const undo = useCallback(
+    () => startTransition(() => dispatchHistory({ type: "undo" })),
+    [],
+  );
+  const redo = useCallback(
+    () => startTransition(() => dispatchHistory({ type: "redo" })),
+    [],
+  );
 
   /**
    * The drawing settles a moment behind the pointer.
@@ -1220,13 +1237,22 @@ export default function PlanStudio() {
   const addRoomAndSelect = () => {
     // On the floor being drawn: a room added while looking at the first floor
     // must not land on the ground floor where nobody can see it.
-    const next = addRoom(document, { spaceType: "bedroom", floor });
-    commit(next, undefined, "add room");
-    const added = next.rooms[next.rooms.length - 1];
-    if (added) {
-      setSelectedId(added.id);
+    //
+    // Drawn as a transition (2026-12-25): the press answers at once and the
+    // studio draws the new room, its panel and the costing in one pass that
+    // yields to the next tap. The room is added to the plan as it is when the
+    // pass runs, with its id chosen here, so a second press before the first
+    // is drawn adds a second room rather than replacing the first.
+    const id = nextRoomId();
+    startTransition(() => {
+      commit(
+        (current) => addRoom(current, { id, spaceType: "bedroom", floor }),
+        undefined,
+        "add room",
+      );
+      setSelectedId(id);
       setSelectedOpeningId(null);
-    }
+    });
   };
 
   /**

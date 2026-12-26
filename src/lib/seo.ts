@@ -132,13 +132,25 @@ function absoluteAlternateHref(href: string | undefined): string | null {
   if (!raw) return null;
   try {
     const url = new URL(raw, `${SITE_URL}/`);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+    return url.protocol === "https:" || url.protocol === "http:"
+      ? url.href
+      : null;
   } catch {
     return null;
   }
 }
 
 export function useSeo(meta: SeoMeta | null) {
+  // Pages pass a fresh object literal on every render, so the head was taken
+  // apart and written again (alternates removed and re-added, every meta tag
+  // set) each time the page redrew, which on Plan Studio was every letter
+  // typed (2026-12-25). The head now changes when what it says changes: the
+  // tags' content, or the address it is read against (locale and canonical
+  // follow the path).
+  const seoKey =
+    meta === null
+      ? null
+      : `${typeof window === "undefined" ? "" : window.location.pathname}\n${JSON.stringify(meta)}`;
   useEffect(() => {
     if (!meta) return;
     // Directory, legal, guide and template pages take their listing copy from
@@ -166,14 +178,15 @@ export function useSeo(meta: SeoMeta | null) {
         rawCanonicalPath = "";
       }
     }
-    rawCanonicalPath = rawCanonicalPath.replace(/[?#].*$/, "").replace(/\/{2,}/g, "/");
+    rawCanonicalPath = rawCanonicalPath
+      .replace(/[?#].*$/, "")
+      .replace(/\/{2,}/g, "/");
     const trimmedCanonical = rawCanonicalPath.replace(/\/+$/, "");
-    const canonicalPath =
-      !rawCanonicalPath
-        ? ""
-        : !trimmedCanonical
-          ? "/"
-          : `${trimmedCanonical.startsWith("/") ? trimmedCanonical : `/${trimmedCanonical}`}/`;
+    const canonicalPath = !rawCanonicalPath
+      ? ""
+      : !trimmedCanonical
+        ? "/"
+        : `${trimmedCanonical.startsWith("/") ? trimmedCanonical : `/${trimmedCanonical}`}/`;
     const canonicalUrl = `${SITE_URL}${canonicalPath}`;
     const seoLocale = localeFromPathname(window.location.pathname);
     const ogImage = meta.ogImage ?? DEFAULT_OG_IMAGE;
@@ -371,7 +384,9 @@ export function useSeo(meta: SeoMeta | null) {
         .querySelectorAll('link[rel="alternate"][data-seo-alternate]')
         .forEach((el) => el.remove());
     };
-  }, [meta]);
+    // The key stands for meta: same content, same head.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seoKey]);
 }
 
 export { SITE_URL };
