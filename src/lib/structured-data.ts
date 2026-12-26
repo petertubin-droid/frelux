@@ -69,6 +69,7 @@ export function siteGraph(opts: { inLanguage?: string } = {}) {
       {
         "@type": "Service",
         "@id": SCHEMA_IDS.service,
+        name: "FRELUX construction estimation",
         serviceType: "Construction calculators and estimation",
         provider: { "@id": SCHEMA_IDS.organization },
         areaServed: { "@type": "Place", name: "Worldwide" },
