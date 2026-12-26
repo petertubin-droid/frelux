@@ -1,8 +1,8 @@
 {
   "generatedFrom": "supabase/migrations",
-  "migrations": 849,
-  "tables": 623,
-  "userScopedTables": 236,
+  "migrations": 859,
+  "tables": 626,
+  "userScopedTables": 238,
   "userScopedRlsMissing": 0,
   "userScopedDenyAll": 17,
   "userScopedUnscopedPolicies": 2,
@@ -152,8 +152,8 @@
     {
       "table": "ai_feature_usage",
       "rls": true,
-      "policies": 1,
-      "scopedPolicies": 1,
+      "policies": 2,
+      "scopedPolicies": 2,
       "userScoped": true,
       "ownerColumns": [
         "user_id"
@@ -1193,8 +1193,8 @@
     {
       "table": "credit_transactions",
       "rls": true,
-      "policies": 1,
-      "scopedPolicies": 1,
+      "policies": 2,
+      "scopedPolicies": 2,
       "userScoped": true,
       "ownerColumns": [
         "user_id"
@@ -1204,8 +1204,8 @@
     {
       "table": "credit_wallets",
       "rls": true,
-      "policies": 1,
-      "scopedPolicies": 1,
+      "policies": 2,
+      "scopedPolicies": 2,
       "userScoped": true,
       "ownerColumns": [
         "user_id"
@@ -3533,8 +3533,8 @@
     {
       "table": "marketplace_artisan_nominations",
       "rls": true,
-      "policies": 4,
-      "scopedPolicies": 3,
+      "policies": 6,
+      "scopedPolicies": 5,
       "userScoped": true,
       "ownerColumns": [
         "created_by"
@@ -3553,8 +3553,8 @@
     {
       "table": "marketplace_concierge_requests",
       "rls": true,
-      "policies": 4,
-      "scopedPolicies": 3,
+      "policies": 6,
+      "scopedPolicies": 5,
       "userScoped": true,
       "ownerColumns": [
         "created_by"
@@ -4759,8 +4759,8 @@
     {
       "table": "project_attachments",
       "rls": true,
-      "policies": 2,
-      "scopedPolicies": 1,
+      "policies": 4,
+      "scopedPolicies": 3,
       "userScoped": false,
       "ownerColumns": [],
       "createdIn": "20260817100000_phase5_contractor_experience.sql"
@@ -5111,8 +5111,8 @@
     {
       "table": "release_notices",
       "rls": true,
-      "policies": 1,
-      "scopedPolicies": 0,
+      "policies": 3,
+      "scopedPolicies": 2,
       "userScoped": false,
       "ownerColumns": [],
       "createdIn": "20261120100000_release_notices.sql"
@@ -5169,8 +5169,8 @@
     {
       "table": "rewarded_ad_credit_events",
       "rls": true,
-      "policies": 1,
-      "scopedPolicies": 1,
+      "policies": 2,
+      "scopedPolicies": 2,
       "userScoped": true,
       "ownerColumns": [
         "user_id"
@@ -5395,6 +5395,26 @@
       "userScoped": false,
       "ownerColumns": [],
       "createdIn": "20261031090000_site_intelligence.sql"
+    },
+    {
+      "table": "site_notification_price_moves",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": false,
+      "ownerColumns": [],
+      "createdIn": "20261225090000_site_notification_automations.sql"
+    },
+    {
+      "table": "site_notification_rules",
+      "rls": true,
+      "policies": 1,
+      "scopedPolicies": 1,
+      "userScoped": true,
+      "ownerColumns": [
+        "created_by"
+      ],
+      "createdIn": "20261225090000_site_notification_automations.sql"
     },
     {
       "table": "site_settings",
@@ -5766,6 +5786,17 @@
         "user_id"
       ],
       "createdIn": "20260825040000_phase40_credits_rewards.sql"
+    },
+    {
+      "table": "user_notifications",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261219000000_end_to_end_notifications.sql"
     },
     {
       "table": "user_paid_status",
